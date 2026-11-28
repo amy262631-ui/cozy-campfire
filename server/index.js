@@ -6850,18 +6850,30 @@ io.on('connection', (socket) => {
     if (cat === 'furn' && !th?.tent) return ack?.({ ok: false, reason: 'noTent' });
     const store = cat === 'dish' ? (wal.dish ??= {}) : cat === 'furn' ? h?.inv : (wal.bk ??= {});
     if (!store || (store[id] ?? 0) < n) return ack?.({ ok: false, reason: 'none' });
-    // 🪑 家具：擺在家裡的、有配色的不能送（只送收在背包、原色的），免得送出去家裡的東西不見
-    if (cat === 'furn' && available(h, id, 0) < n) return ack?.({ ok: false, reason: 'placed' });
+    // 🪑 家具：擺在家裡的不能送（只送收在背包的），免得送出去家裡的東西不見
+    // 🎨 作者 11/29「家具送禮有顏色可以送」：c＝送哪個顏色（0＝原色）；有配色的送過去顏色照樣保留
+    const c = cat === 'furn' && hasColors(CATALOG_BY_ID[id]) ? Math.floor(num(data.c, 0, ALL_COLORS.length - 1, 0)) : 0;
+    if (ALL_COLORS[c]?.pass) return ack?.({ ok: false, reason: 'passColor' }); // 🎫 月票限定配色不能送（作者 11/29）
+    if (cat === 'furn' && available(h, id, c) < n) return ack?.({ ok: false, reason: 'placed' });
     store[id] -= n;
     if (store[id] <= 0) delete store[id];
+    const ck = `${id}~${c}`;
+    if (c) {
+      h.cinv[ck] -= n;
+      if (h.cinv[ck] <= 0) delete h.cinv[ck];
+    }
     // 放進對方那邊
     const dest = cat === 'dish' ? (tw.dish ??= {}) : cat === 'furn' ? (th.inv ??= {}) : (tw.bk ??= {});
     dest[id] = (dest[id] ?? 0) + n;
+    if (c) {
+      th.cinv ??= {};
+      th.cinv[ck] = (th.cinv[ck] ?? 0) + n;
+    }
     lastGift = now;
     wal.gsc.n++;
     tw.grc.v += value;
     // 密頻留一句（對方不在線上也看得到）
-    const text = `🎁 ${info.icon} ${info.zh} ×${n}`;
+    const text = `🎁 ${info.icon} ${info.zh}${c ? `（${ALL_COLORS[c].icon} ${ALL_COLORS[c].zh}）` : ''} ×${n}`;
     const k = pairKey(me, to);
     const list = (dms[k] ??= []);
     list.push({ f: me, t: text, at: now, g: 1 });
@@ -6872,7 +6884,7 @@ io.on('connection', (socket) => {
     bump('gifts');
     for (const so of socketsOf(to)) {
       so.emit('dm', { hid: homeId(me), name: nameOfVid(me), t: text, at: now });
-      so.emit('giftGot', { name: nameOfVid(me), icon: info.icon, zh: info.zh, n, cat, basket: tw.bk ?? {}, dishes: tw.dish ?? {}, home: cat === 'furn' ? publicHome(th) : null });
+      so.emit('giftGot', { name: nameOfVid(me), icon: info.icon, zh: info.zh, c, n, cat, basket: tw.bk ?? {}, dishes: tw.dish ?? {}, home: cat === 'furn' ? publicHome(th) : null });
     }
     pushBadge(to);
     chal('gift', 1, { who: to }); // 📒 送朋友禮物

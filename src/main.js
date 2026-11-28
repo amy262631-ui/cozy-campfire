@@ -2236,9 +2236,10 @@ async function init() {
         .map(([id, n]) => ({ id, n, f: FURNITURE_BY_ID[id], placed: items.filter((x) => x.i === id).length }));
       const atHome = inHome() && homeRoom.mine;
       for (const o of own) {
-        const colored = Object.entries(myHome?.cinv ?? {}).reduce((a, [k, v]) => (k.startsWith(`${o.id}~`) ? a + v : a), 0);
-        const spare = Math.max(0, o.n - colored - items.filter((x) => x.i === o.id && !x.c).length);
-        info[o.id] = `<b>${o.f.icon} ${o.f.name} ×${o.n}</b><small class="fx-tag">${t('🏠 家裡擺了 {n} 個', { n: o.placed })}・${t('背包裡 {n} 個', { n: Math.max(0, o.n - o.placed) })}</small><button type="button" class="mini-btn" data-build="1">${atHome ? t('🛠️ 布置') : t('🏠 回家布置')}</button>${giftInfo('furn', o.id) && spare > 0 ? `<button type="button" class="mini-btn" data-giftfr="furn|${o.id}">${t('🎁 送朋友')}</button>` : ''}`;
+        // 🎨 每個顏色各一顆「送朋友」（收在背包的才能送）
+        const gifts = giftInfo('furn', o.id) ? furVariants(o.id).filter((v) => v.spare > 0 && !ALL_COLORS[v.c]?.pass) : []; // 🎫 月票配色不能送
+        const giftBtns = gifts.map((v) => `<button type="button" class="mini-btn" data-giftfr="furn|${o.id}|${v.c}">${t('🎁 送朋友')}${gifts.length > 1 || v.c ? ` ${v.c ? ALL_COLORS[v.c]?.icon ?? '' : '⚪'}` : ''}</button>`).join('');
+        info[o.id] = `<b>${o.f.icon} ${o.f.name} ×${o.n}</b><small class="fx-tag">${t('🏠 家裡擺了 {n} 個', { n: o.placed })}・${t('背包裡 {n} 個', { n: Math.max(0, o.n - o.placed) })}</small><button type="button" class="mini-btn" data-build="1">${atHome ? t('🛠️ 布置') : t('🏠 回家布置')}</button>${giftBtns}`;
       }
       html = !myHome?.tent
         ? `<div class="dex-note">${t('還沒有帳篷。到營火旁的「🏪 營地小舖」買一頂，就能放家具了')}</div>`
@@ -2299,10 +2300,11 @@ async function init() {
             bindEat(box);
             bindBin(box.querySelectorAll('[data-bin]'), body);
             body.querySelector('.bin-ask[data-binfor="item"]').hidden = true;
-            box.querySelector('[data-giftfr]')?.addEventListener('click', (e) => {
-              const [cat, id] = e.currentTarget.dataset.giftfr.split('|');
-              pickFriendToGift(cat, id, tab);
-            });
+            for (const gb of box.querySelectorAll('[data-giftfr]'))
+              gb.addEventListener('click', (e) => {
+                const [cat, id, c] = e.currentTarget.dataset.giftfr.split('|');
+                pickFriendToGift(cat, id, tab, Number(c) || 0);
+              });
             // 🪑 家具：在自己家就直接開布置，不在家就先回家
             box.querySelector('[data-build]')?.addEventListener('click', () => {
               modal.close();
@@ -2317,8 +2319,28 @@ async function init() {
       },
     );
   }
-  /** 🎁 背包裡點東西 →「送朋友」→ 選一位好友送 1 個（作者 11/12：背包、密頻兩邊都能送） */
-  async function pickFriendToGift(cat, id, backTab) {
+  // 🎨 作者 11/29「家具送禮有顏色可以送」：家具照顏色分開算（跟伺服器 homes.js 的 available 一樣）
+  /** 某件家具每個顏色各有幾個、收在背包（沒擺出來）的有幾個；c＝0 是原色 */
+  const furVariants = (id) => {
+    const h = myHome ?? {};
+    const items = h.items ?? [];
+    const out = [];
+    let colored = 0;
+    for (const [k, v] of Object.entries(h.cinv ?? {})) {
+      const [kid, kc] = k.split('~');
+      if (kid !== id || !(v > 0)) continue;
+      const c = Number(kc);
+      colored += v;
+      out.push({ c, n: v, spare: Math.max(0, v - items.filter((x) => x.i === id && x.c === c).length) });
+    }
+    const plain = (h.inv?.[id] ?? 0) - colored;
+    if (plain > 0) out.unshift({ c: 0, n: plain, spare: Math.max(0, plain - items.filter((x) => x.i === id && !x.c).length) });
+    return out.sort((a, b) => a.c - b.c);
+  };
+  /** 顏色小標籤：（🌸 粉嫩）；原色不寫 */
+  const colorTag = (c) => (c && ALL_COLORS[c] ? `（${ALL_COLORS[c].icon} ${t(ALL_COLORS[c].zh)}）` : '');
+  /** 🎁 背包裡點東西 →「送朋友」→ 選一位好友送 1 個（作者 11/12：背包、密頻兩邊都能送）；c＝家具的顏色 */
+  async function pickFriendToGift(cat, id, backTab, c = 0) {
     if (!net.online) return hud.toast(t('連上伺服器才能送禮'));
     const g = giftInfo(cat, id);
     const r = await net.request('friendList');
@@ -2329,7 +2351,7 @@ async function init() {
     const near = cat === 'dish' ? [...(remotes?.players?.entries?.() ?? [])].filter(([, p]) => !p.npc && p.name && !frNames.has(p.name)).map(([sid, p]) => ({ sid, name: p.name })) : [];
     const nearHtml = near.length ? `<div class="dex-note">${t('📍 在你附近的人（還不是好友也能送料理）')}</div><div class="fr-chips">${near.map((f) => `<button type="button" class="fr-chip" data-sid="${escapeHtml(f.sid)}" data-name="${escapeHtml(f.name)}"><b><i class="fr-dot on"></i>${escapeHtml(f.name)}</b></button>`).join('')}</div>` : '';
     modal.open(
-      t('🎁 把 {icon} {item} 送給誰？', { icon: g.icon, item: t(g.zh) }),
+      t('🎁 把 {icon} {item} 送給誰？', { icon: g.icon, item: t(g.zh) + colorTag(c) }),
       `<div class="dm-top"><button type="button" class="mini-btn ghost" id="gfp-back">‹ ${t('回到背包')}</button></div>
       ${mutual.length ? `<div class="dex-note">${t('選一位好友，送 1 個（價值 {v} 🌰）', { v: g.value })}</div><div class="fr-chips">${mutual.map((f) => `<button type="button" class="fr-chip" data-to="${f.hid}" data-name="${escapeHtml(f.name)}"><b><i class="fr-dot${f.online ? ' on' : ''}"></i>${escapeHtml(f.name)}</b>${f.plot ? `<small>🏕️ ${plotName(f.plot)}</small>` : ''}</button>`).join('')}</div>` : `<div class="dex-note">${t('還沒有好友。點下面「👫 好友」加朋友，就能互相送禮了')}</div>`}${nearHtml}`,
       (body) => {
@@ -2337,8 +2359,8 @@ async function init() {
         for (const b of body.querySelectorAll('[data-to], [data-sid]'))
           b.addEventListener('click', async () => {
             const name = b.dataset.name;
-            if (!(await confirmBuy.ask({ icon: '🎁', name: t('送 {icon} {item} 給 {name}', { icon: g.icon, item: t(g.zh), name }), price: 0, desc: t('送出去就會從你的身上拿走喔'), title: t('🎁 要送這個嗎？'), yes: t('送出') }))) return pickFriendToGift(cat, id, backTab);
-            const res = await net.request('giftSend', b.dataset.sid ? { sid: b.dataset.sid, cat, id, n: 1 } : { hid: b.dataset.to, cat, id, n: 1 });
+            if (!(await confirmBuy.ask({ icon: '🎁', name: t('送 {icon} {item} 給 {name}', { icon: g.icon, item: t(g.zh) + colorTag(c), name }), price: 0, desc: t('送出去就會從你的身上拿走喔'), title: t('🎁 要送這個嗎？'), yes: t('送出') }))) return pickFriendToGift(cat, id, backTab, c);
+            const res = await net.request('giftSend', b.dataset.sid ? { sid: b.dataset.sid, cat, id, n: 1, c } : { hid: b.dataset.to, cat, id, n: 1, c });
             if (!res?.ok) {
               hud.toast(
                 ({
@@ -2347,6 +2369,8 @@ async function init() {
                   sendMax: t('今天已經送很多次了，明天再送吧'),
                   notFriend: b.dataset.sid ? t('對方已經離開這裡了') : t('要互相加好友才能送禮'),
                   tooFast: t('慢慢來 🙂'),
+                  noTent: t('對方還沒有帳篷，家具先不能送'),
+                  placed: t('這件擺在家裡，要先收起來才能送'),
                 })[res?.reason] ?? t('沒有成功，再試一次'),
                 4000,
               );
@@ -2354,6 +2378,7 @@ async function init() {
             }
             basket = res.basket ?? basket;
             dishes = res.dishes ?? dishes;
+            if (res.home) setMyHome(res.home);
             audio.sfx?.('bell');
             hud.toast(t('🎁 送給 {name} 了！', { name }), 3500);
             openBag(backTab);
@@ -6994,11 +7019,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     else if (cat === 'furn')
       for (const [id, n] of Object.entries(myHome?.inv ?? {})) {
         if (!(n > 0)) continue;
-        // 🪑 家裡擺了幾個、有配色的幾個：只能送收在背包的原色那些
-        const placed = (myHome?.items ?? []).filter((x) => x.i === id).length;
-        const colored = Object.entries(myHome?.cinv ?? {}).reduce((a, [k, v]) => (k.startsWith(`${id}~`) ? a + v : a), 0);
-        const spare = Math.max(0, n - colored - (myHome?.items ?? []).filter((x) => x.i === id && !x.c).length);
-        own.push({ id, n, placed, colored, spare });
+        // 🪑 家裡擺了幾個：只能送收在背包的那些；🎨 每個顏色分開一行（11/29 起有配色的也能送，顏色跟著過去）
+        for (const v of furVariants(id)) own.push({ id, c: v.c, n: v.n, placed: v.n - v.spare, spare: v.spare });
       }
     else for (const [id, n] of Object.entries(basket ?? {})) n > 0 && basketCat(id) === cat && own.push({ id, n });
     const rows = own
@@ -7008,9 +7030,10 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       .map((o) => {
         const tooMuch = cat !== 'dish' && o.g.value > info.left; // 🍲 料理不算額度（作者 11/28）
         const furn = o.spare != null;
-        const note = furn && (o.placed || o.colored) ? `<small class="gf-placed">${o.placed ? t('🏠 家裡擺了 {n} 個', { n: o.placed }) : ''}${o.placed && o.colored ? '・' : ''}${o.colored ? t('🎨 有配色的 {n} 個不能送', { n: o.colored }) : ''}・${t('可以送 {n} 個', { n: o.spare })}</small>` : '';
+        const passC = furn && !!ALL_COLORS[o.c]?.pass; // 🎫 月票限定配色：不能送
+        const note = passC ? `<small class="gf-placed">${t('🎫 月票限定配色不能送')}</small>` : furn && o.placed ? `<small class="gf-placed">${t('🏠 家裡擺了 {n} 個', { n: o.placed })}・${t('可以送 {n} 個', { n: o.spare })}</small>` : '';
         const none = furn && o.spare <= 0;
-        return `<div class="craft-row"><i class="dex-emoji">${o.g.icon}</i><div class="craft-info"><b>${t(o.g.zh)} ×${o.n}</b><small>${t('價值 {v} 🌰', { v: o.g.value })}</small>${note}</div><button type="button" class="mini-btn" data-give="${o.id}" ${tooMuch || none ? 'disabled' : ''}>${none ? t('都擺在家裡了') : t('送 1 個')}</button></div>`;
+        return `<div class="craft-row"><i class="dex-emoji">${o.g.icon}</i><div class="craft-info"><b>${t(o.g.zh)}${colorTag(o.c)} ×${o.n}</b><small>${t('價值 {v} 🌰', { v: o.g.value })}</small>${note}</div><button type="button" class="mini-btn" data-give="${o.id}" data-c="${o.c ?? 0}" ${tooMuch || none || passC ? 'disabled' : ''}>${passC ? t('不能送') : none ? t('都擺在家裡了') : t('送 1 個')}</button></div>`;
       })
       .join('');
     const block = !info.account
@@ -7032,14 +7055,16 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
           if (block) b.disabled = true;
           b.addEventListener('click', async () => {
             const g = giftInfo(cat, b.dataset.give);
-            if (!(await confirmBuy.ask({ icon: '🎁', name: t('送 {icon} {item} 給 {name}', { icon: g.icon, item: t(g.zh), name }), price: 0, desc: t('送出去就會從你的身上拿走喔'), title: t('🎁 要送這個嗎？'), yes: t('送出') }))) return openGiftPick(hid, name, cat);
-            const res = await net.request('giftSend', { hid, cat, id: b.dataset.give, n: 1 });
+            const c = Number(b.dataset.c) || 0;
+            if (!(await confirmBuy.ask({ icon: '🎁', name: t('送 {icon} {item} 給 {name}', { icon: g.icon, item: t(g.zh) + colorTag(c), name }), price: 0, desc: t('送出去就會從你的身上拿走喔'), title: t('🎁 要送這個嗎？'), yes: t('送出') }))) return openGiftPick(hid, name, cat);
+            const res = await net.request('giftSend', { hid, cat, id: b.dataset.give, n: 1, c });
             if (!res?.ok) {
               hud.toast(
                 ({
                   account: t('要先建立帳號才能送禮'),
                   young: t('玩滿 {d} 天才能送禮（還差 {n} 天）', { d: GIFT_MIN_DAYS, n: res?.days ?? 1 }),
-                  placed: t('這件擺在家裡（或是有配色的），要先收起來才能送'),
+                  placed: t('這件擺在家裡，要先收起來才能送'),
+                  passColor: t('🎫 月票限定配色不能送'),
                   cap: t('{name} 今天收的禮物已經夠多了，明天再送吧 🎁', { name }),
                   sendMax: t('今天已經送很多次了，明天再送吧'),
                   noTent: t('對方還沒有帳篷，家具先不能送'),
@@ -7054,7 +7079,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
             dishes = res.dishes ?? dishes;
             if (res.home) setMyHome(res.home);
             audio.sfx('bell');
-            hud.toast(t('🎁 送給 {name} 了：{icon} {item}', { name, icon: g.icon, item: t(g.zh) }), 4000);
+            hud.toast(t('🎁 送給 {name} 了：{icon} {item}', { name, icon: g.icon, item: t(g.zh) + colorTag(c) }), 4000);
             openDm(hid);
           });
         }
@@ -7066,7 +7091,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     dishes = g.dishes ?? dishes;
     if (g.home) setMyHome(g.home);
     audio.sfx('bell');
-    hud.toast(t('🎁 {name} 送你 {icon} {item} ×{n}！', { name: g.name, icon: g.icon, item: t(g.zh), n: g.n }), 6000);
+    hud.toast(t('🎁 {name} 送你 {icon} {item} ×{n}！', { name: g.name, icon: g.icon, item: t(g.zh) + colorTag(g.c), n: g.n }), 6000);
   });
   async function openSupport() {
     if (!net.online) return hud.toast(t('連上伺服器才能聯絡作者'));
