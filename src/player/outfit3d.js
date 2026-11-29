@@ -709,14 +709,16 @@ export function buildOutfit(id, opts = {}) {
         P.push([x, y]);
       }
       add(puffy(P, 0.34, 0.07, 0.4, 0.008), fur, 0, 0, 0);
-      // 鼻子下面一小團雲朵小鬍子（三顆圓圓的）
+      // 鼻子下面兩撇短短的小鬍子（作者 11/30：不要尖、不要往上翹，短短圓圓的）
       const M = [];
-      for (let k = 0; k <= 60; k++) {
-        const th = (k / 60) * Math.PI * 2;
-        const bump = 1 + 0.12 * Math.abs(Math.sin(th * 3));
-        M.push([Math.cos(th) * 0.13 * bump, -0.13 + Math.sin(th) * 0.045 * bump]);
-      }
+      const NM = 24;
+      const mx = (u) => 0.012 + u * 0.12;
+      const my = (u) => -0.125 + u * u * 0.012 - Math.sin(u * Math.PI) * 0.01;
+      const mt = (u) => 0.042 * Math.sqrt(1 - (u * 0.92) ** 2); // 尾巴圓圓的收起來
+      for (let k = 0; k <= NM; k++) M.push([mx(k / NM), my(k / NM) + mt(k / NM)]);
+      for (let k = NM; k >= 0; k--) M.push([mx(k / NM), my(k / NM) - mt(k / NM)]);
       add(puffy(M, 0.3, 0.04, 0, 0.005), fur, 0, 0, 0);
+      add(puffy(M.map(([x, y]) => [-x, y]).reverse(), 0.3, 0.04, 0, 0.005), fur, 0, 0, 0);
       break;
     }
     case 'vest':
