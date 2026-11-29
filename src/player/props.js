@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeStatic } from '../scene/mergeStatic.js';
 
 /**
  * 角色手上的道具：烤棉花糖樹枝、木柴、毛毯。
@@ -189,6 +190,8 @@ export function createFishingRod(skin = '') {
 
   const tip = new THREE.Object3D();
   tip.position.z = len;
+  // ⚡ 作者 11/29「注意卡頓」：竿身一段一段、金環、導線環、握把⋯同一種材質合成一塊（星河、調色款原本 40 多塊 → 幾塊）；會閃的星星、燈泡（InstancedMesh）不合
+  mergeStatic(group);
   group.add(tip);
   return { group, tip, skin };
 }
@@ -224,17 +227,34 @@ function buildRodLook(group, len, L) {
     const j = Math.min(g.length - 2, Math.floor(x));
     return new THREE.Color(g[j]).lerp(new THREE.Color(g[j + 1]), x - j);
   };
+  let shaftMat = null;
+  const segMats = {};
+  const nodeMat = L.node ? new THREE.MeshStandardMaterial({ color: L.node, roughness: 0.8 }) : null;
   for (let i = 0; i < N; i++) {
     const r0 = 0.02 - (0.012 * i) / N;
     const r1 = 0.02 - (0.012 * (i + 1)) / N;
     const k = L.shaft.length > 1 ? Math.min(L.shaft.length - 1, Math.floor((i / N) * L.shaft.length)) : 0;
     const col = L.grad ? gradAt((i + 0.5) / N) : (L.node || L.alt) && i % 2 ? L.shaft[1] : L.shaft[k];
-    const seg = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len / N, 8).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: col, roughness: L.shine ?? 0.7, metalness: L.metal ?? 0, emissive: L.glowTint ?? 0x000000 }));
+    const geo = new THREE.CylinderGeometry(r1, r0, len / N, 8).rotateX(Math.PI / 2);
+    let segMat;
+    if (L.grad) {
+      // ⚡ 漸層：每段的顏色寫在頂點上、大家共用一個材質 → 之後能合成一塊（原本 24 段 24 個材質）
+      const c = new THREE.Color(col);
+      const n = geo.attributes.position.count;
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).map((_, j) => [c.r, c.g, c.b][j % 3]), 3));
+      shaftMat ??= new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: L.shine ?? 0.7, metalness: L.metal ?? 0, emissive: L.glowTint ?? 0x000000 });
+      segMat = shaftMat;
+    } else {
+      const key = col;
+      segMats[key] ??= new THREE.MeshStandardMaterial({ color: col, roughness: L.shine ?? 0.7, metalness: L.metal ?? 0, emissive: L.glowTint ?? 0x000000 });
+      segMat = segMats[key];
+    }
+    const seg = new THREE.Mesh(geo, segMat);
     seg.position.z = (len / N) * (i + 0.5);
     seg.castShadow = true;
     group.add(seg);
     if (L.node && i % 3 === 2) {
-      const node = new THREE.Mesh(new THREE.CylinderGeometry(r1 + 0.004, r1 + 0.004, 0.025, 8).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: L.node, roughness: 0.8 }));
+      const node = new THREE.Mesh(new THREE.CylinderGeometry(r1 + 0.004, r1 + 0.004, 0.025, 8).rotateX(Math.PI / 2), nodeMat);
       node.position.z = (len / N) * (i + 1);
       group.add(node);
     }

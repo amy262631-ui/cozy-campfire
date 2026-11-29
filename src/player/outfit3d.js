@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeStatic } from '../scene/mergeStatic.js';
 import { OUTFIT_BY_ID } from '../game/outfits.js';
 import { buildHair } from './hair3d.js';
 
@@ -966,6 +967,8 @@ export function buildOutfit(id, opts = {}) {
     default:
       return null;
   }
+  // ⚡ 作者 11/29「這批新東西要注意卡頓」：鞋子、魚簍、漁夫帽零件多（登山靴一隻 15 塊），同一種材質合成一塊
+  if (['boots', 'creel', 'bucket'].includes(o.kind)) mergeStatic(g);
   return g;
 }
 
