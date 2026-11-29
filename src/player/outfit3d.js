@@ -630,6 +630,97 @@ export function buildOutfit(id, opts = {}) {
       g.userData.hatTop = 0.42;
       break;
     }
+    case 'beard': {
+      // 🧔 聖誕老人白鬍子（作者 11/30 給參考圖：上面兩撇捲捲的小鬍子、下面一大片往下收成尖尖、邊緣一撮一撮的）
+      //   頭的座標；鼻子在 (0, -0.078, 0.37)。用細格子剪出形狀、中間鼓起來（毛茸茸），再貼著臉彎成圓弧
+      const fur = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 0.95, side: THREE.DoubleSide });
+      const inside = (P, x, y) => {
+        let c = false;
+        for (let a = 0, b = P.length - 1; a < P.length; b = a++) if (P[a][1] > y !== P[b][1] > y && x < ((P[b][0] - P[a][0]) * (y - P[a][1])) / (P[b][1] - P[a][1]) + P[a][0]) c = !c;
+        return c;
+      };
+      const edgeDist = (P, x, y) => {
+        let m = 9;
+        for (let a = 0, b = P.length - 1; a < P.length; b = a++) {
+          const [x1, y1] = P[b];
+          const [x2, y2] = P[a];
+          const dx = x2 - x1;
+          const dy = y2 - y1;
+          const u = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy || 1)));
+          m = Math.min(m, Math.hypot(x - x1 - u * dx, y - y1 - u * dy));
+        }
+        return m;
+      };
+      const puffy = (P, R, puff, lean, res = 0.012) => {
+        const xs = P.map((q) => q[0]);
+        const ys = P.map((q) => q[1]);
+        const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+        const nx = Math.ceil((x1 - x0) / res);
+        const ny = Math.ceil((y1 - y0) / res);
+        const pos = [];
+        const ok = [];
+        for (let jy = 0; jy <= ny; jy++)
+          for (let ix = 0; ix <= nx; ix++) {
+            const x = x0 + ix * res;
+            const y = y0 + jy * res;
+            const inn = inside(P, x, y);
+            ok.push(inn);
+            const z = inn ? puff * Math.min(1, edgeDist(P, x, y) / 0.045) ** 0.6 : 0;
+            const r = R + z + Math.max(0, -0.28 - y) * lean;
+            pos.push(Math.sin(x / R) * r, y, Math.cos(x / R) * r);
+          }
+        const idx = [];
+        const id = (ix, jy) => jy * (nx + 1) + ix;
+        for (let jy = 0; jy < ny; jy++)
+          for (let ix = 0; ix < nx; ix++) {
+            const [a, b, c, d] = [id(ix, jy), id(ix + 1, jy), id(ix + 1, jy + 1), id(ix, jy + 1)];
+            if (ok[a] && ok[b] && ok[c]) idx.push(a, b, c);
+            if (ok[a] && ok[c] && ok[d]) idx.push(a, c, d);
+          }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        return geo;
+      };
+      // 大鬍子：兩邊臉頰往下，外緣一撮一撮（波浪），最下面收成尖
+      const half = [];
+      const N = 40;
+      for (let k = 0; k <= N; k++) {
+        const u = k / N;
+        // 作者 11/30：短一點、下擺自然一點 → 兩邊順順的往下，越下面越圓，下擺才有幾撮軟軟的波浪
+        const w = 0.23 * (1 - u ** 1.8) ** 0.55 + 0.014 * Math.abs(Math.sin(u * Math.PI * 4.5)) * u * u;
+        half.push([w, -0.06 - u * 0.37]);
+      }
+      const P = [...half.map(([x, y]) => [-x, y]), ...half.reverse().map(([x, y]) => [x, y])];
+      // 上緣：嘴巴那裡往下凹（小鬍子會蓋住）
+      for (let k = 1; k < 12; k++) {
+        const u = k / 12;
+        P.push([0.23 - u * 0.46, -0.06 - Math.sin(u * Math.PI) * 0.1]);
+      }
+      add(puffy(P, 0.3, 0.06, 0.3, 0.009), fur, 0, 0, 0);
+      // 兩撇小鬍子：中間厚、往兩邊變細，尾巴往上翹
+      const M = [];
+      const NM = 30;
+      for (let k = 0; k <= NM; k++) {
+        const u = k / NM;
+        const x = 0.015 + u * 0.2;
+        const yc = -0.13 + u * u * 0.04 - Math.sin(u * Math.PI) * 0.012; // 作者 11/30：小鬍子不要太翹
+        const th = 0.05 * (1 - u * 0.6);
+        M.push([x, yc + th]);
+      }
+      for (let k = NM; k >= 0; k--) {
+        const u = k / NM;
+        const x = 0.015 + u * 0.2;
+        const yc = -0.13 + u * u * 0.04 - Math.sin(u * Math.PI) * 0.012;
+        const th = 0.05 * (1 - u * 0.6);
+        M.push([x, yc - th]);
+      }
+      // 左右各一撇（中間鼻子下面留一點點縫）
+      add(puffy(M, 0.37, 0.05, 0, 0.005), fur, 0, 0, 0);
+      add(puffy(M.map(([x, y]) => [-x, y]).reverse(), 0.37, 0.05, 0, 0.005), fur, 0, 0, 0);
+      break;
+    }
     case 'vest':
     case 'lifejacket': {
       // 套在身體外面的一層殼（身體：半徑 0.34、中心 y 0.36、縮放 1.02／0.88／0.95）；前面開口露出肚子
@@ -779,7 +870,21 @@ export function buildOutfit(id, opts = {}) {
         // 作者 11/29：跟圍巾一起穿時，圍巾垂下來那段在右邊（x＋）、脖子那圈蓋到胸口上面 → 裝飾都放左邊、往下一點
         const nk = !!opts?.neck;
         const freeSide = nk ? 1 : -1;
-        if (o.gent) {
+        if (o.deco === 'santa') {
+          // 🎅 聖誕老人外套：前面一條白毛邊、下擺一圈白毛、黑腰帶＋金扣、脖子一圈白毛領
+          const fur = new THREE.MeshStandardMaterial({ color: o.c2, roughness: 1 });
+          const cz = (y) => { const k = (y - 0.36) / (R * 0.88); return R * Math.sqrt(Math.max(0, 1 - k * k)); };
+          for (let yy = 0.5; yy >= 0.17; yy -= 0.022) sphere(0.04, fur, 0, yy, cz(yy) * SZ + 0.008, 1.1, 1, 0.55); // 前面一條連起來的白毛邊
+          const hemY = 0.36 + R * Math.cos(T3) * 0.88;
+          const hem = add(new THREE.TorusGeometry(R * Math.sin(T3) + 0.006, 0.034, 8, 40), fur, 0, hemY + 0.01, 0, 1.02, 1.06, 1);
+          hem.rotation.x = Math.PI / 2;
+          const belt = add(new THREE.TorusGeometry(cz(0.25) + 0.006, 0.02, 6, 40), mat(0x1c1714), 0, 0.25, 0, 1.02, 1.06, 1.15);
+          belt.rotation.x = Math.PI / 2;
+          add(new THREE.BoxGeometry(0.075, 0.055, 0.02), mat(0xe8c25a), 0, 0.25, cz(0.25) * SZ + 0.03);
+          add(new THREE.BoxGeometry(0.04, 0.025, 0.024), mat(0x1c1714), 0, 0.25, cz(0.25) * SZ + 0.032);
+          const col = add(new THREE.TorusGeometry(0.18, 0.045, 8, 28), fur, 0, 0.6, 0.01, 1.05, 1, 1);
+          col.rotation.x = Math.PI / 2 - 0.25;
+        } else if (o.gent) {
           // 🎩 紳士背心：前面一排扣子、兩個斜口袋、懷錶金鏈（掛在口袋之間）；🖤 黑背心多一條口袋方巾
           const btn = mat(o.btn ?? 0xd8b24a);
           const cz = (y) => { const k = (y - 0.36) / (0.34 * 0.88); return (R + 0.008) * Math.sqrt(Math.max(0, 1 - k * k)) * SZ; };
@@ -968,7 +1073,7 @@ export function buildOutfit(id, opts = {}) {
       return null;
   }
   // ⚡ 作者 11/29「這批新東西要注意卡頓」：鞋子、魚簍、漁夫帽零件多（登山靴一隻 15 塊），同一種材質合成一塊
-  if (['boots', 'creel', 'bucket'].includes(o.kind)) mergeStatic(g);
+  if (['boots', 'creel', 'bucket', 'beard'].includes(o.kind)) mergeStatic(g);
   return g;
 }
 

@@ -391,6 +391,7 @@ export class ShopPanel {
         <div class="shop-hint">${t('想釣到稀有魚：讓營火燒旺、坐船釣，或吃「釣魚好運」料理')}</div>
         <button type="button" class="shop-buy-tent" data-bait ${coins == null || coins < (this.baitPrice ?? 15) ? 'disabled' : ''}>${t('🐟 買一包魚飼料 🌰 {n}', { n: this.baitPrice ?? 15 })}</button>
       </div>
+      ${open1204() ? '' : `<div class="shop-soon">${t('🗓️ 12/4（五）凌晨開賣：🪱 特殊魚餌、🎣 新釣竿（竹、碳纖維、黃金、銀河藍星河、月票調色款）、🦺 釣客造型和背心、👟 鞋子 5 款、🛥️ 自己的船、🐟 魚拓標本牆')}</div>`}
       ${open1204() ? `${this.#lureCards(coins)}
       ${this.#rodCards(coins)}
       ${this.#wearCards(coins)}

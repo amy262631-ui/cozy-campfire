@@ -745,8 +745,14 @@ export class ProceduralFox {
     const key = `${wear.head ?? ''}|${wear.back ?? ''}|${wear.neck ?? ''}|${wear.hair ?? ''}|${wear.clip ?? ''}|${wear.face ?? ''}|${wear.coat ?? ''}|${wear.feet ?? ''}`;
     if (this._outfitKey === key) return;
     this._outfitKey = key;
-    this.setMakeup(wear.face ?? ''); // 💄 臉妝（任務本集章送的；id 就是臉妝的樣子）
+    const faceO = OUTFIT_BY_ID[wear.face];
+    this.setMakeup(faceO?.kind === 'beard' ? '' : wear.face ?? ''); // 💄 臉妝（任務本集章送的；id 就是臉妝的樣子）
+    // 🧔 臉妝格的鬍子（作者 11/30 聖誕老人）：是立體的，掛在頭上
+    if (this.outfit?.beard) this.outfit.beard.parent?.remove(this.outfit.beard);
+    const beard = faceO?.kind === 'beard' ? buildOutfit(wear.face) : null;
+    if (beard) this.head.add(beard);
     this.outfit ??= {};
+    this.outfit.beard = beard;
     // 💇 頭髮會看同時戴了什麼：戴帽子就收起頭頂的丸子、刺刺；背背包、圍圍巾就把長髮收短一點
     const fit = { hat: !!wear.head, back: !!wear.back, neck: !!wear.neck };
     for (const slot of ['head', 'back', 'neck', 'hair', 'coat']) {
@@ -1095,6 +1101,69 @@ export class ProceduralFox {
       headRX = 0.3 * bow;
       eyesOpen = 0.12;
       tailWag = Math.sin(t * 1.2) * 0.1;
+    } else if (P === 'dance') {
+      // 💃 跳舞（作者 11/30 多一些動作）：左右扭、兩手一上一下輪流、腳一抬一抬
+      const k = Math.sin(t * 6);
+      torsoRZ = k * 0.16;
+      torsoY = Math.abs(k) * 0.05;
+      headRZ = -k * 0.12;
+      armsT[0].set(-0.36, 0.52 + k * 0.18, 0.14);
+      armsT[1].set(0.36, 0.52 - k * 0.18, 0.14);
+      feetT.forEach((f, i) => (f.y += Math.max(0, Math.sin(t * 6 + i * Math.PI)) * 0.07));
+      eyesOpen = 0.12;
+      tailWag = Math.sin(t * 12) * 0.7;
+    } else if (P === 'clap') {
+      // 👏 拍手：兩手在胸前一開一合、輕輕跳
+      const c = Math.abs(Math.sin(t * 11));
+      armsT[0].set(-0.04 - c * 0.13, 0.56, 0.3);
+      armsT[1].set(0.04 + c * 0.13, 0.56, 0.3);
+      torsoY = Math.abs(Math.sin(t * 5.5)) * 0.03;
+      eyesOpen = 0.12;
+      tailWag = Math.sin(t * 10) * 0.5;
+    } else if (P === 'jump') {
+      // 🦘 開心跳跳：原地跳、雙手舉高
+      const b = Math.abs(Math.sin(t * 6.5));
+      torsoY = b * 0.28;
+      feetT.forEach((f) => (f.y += b * 0.28));
+      scaleY = 1 + (b - 0.5) * 0.08;
+      armsT[0].set(-0.4, 0.58 + b * 0.12, 0.12); // 兩手往外張開（太高會躲到頭後面）
+      armsT[1].set(0.4, 0.58 + b * 0.12, 0.12);
+      eyesOpen = 0.12;
+      tailWag = Math.sin(t * 12) * 0.6;
+    } else if (P === 'heart') {
+      // 💕 比愛心：兩手捧著臉頰、身體左右輕輕搖（頭上會冒 ❤️，大家看得到）
+      armsT[0].set(-0.25, 0.7, 0.27);
+      armsT[1].set(0.25, 0.7, 0.27);
+      torsoRZ = Math.sin(t * 3) * 0.08;
+      headRZ = Math.sin(t * 3) * 0.1;
+      eyesOpen = 0.12;
+      tailWag = Math.sin(t * 6) * 0.5;
+    } else if (P === 'bow') {
+      // 🙇 鞠躬：手放在身體前面、慢慢彎下去再起來
+      const pt = this.poseTime;
+      const d = pt < 0.6 ? pt / 0.6 : pt < 1.6 ? 1 : Math.max(0, 1 - (pt - 1.6) / 0.6);
+      armsT[0].set(-0.12, 0.34, 0.28);
+      armsT[1].set(0.12, 0.34, 0.28);
+      torsoRX = 0.45 * d;
+      headRX = 0.25 * d;
+      eyesOpen = d > 0.5 ? 0.12 : 1;
+      tailWag = 0;
+    } else if (P === 'think') {
+      // 🤔 想一想：右手托下巴、左手抱胸、頭歪一邊
+      armsT[0].set(-0.06, 0.44, 0.3);
+      armsT[1].set(0.12, 0.62, 0.32);
+      headRZ = 0.2 + Math.sin(t * 1.5) * 0.04;
+      headRX = -0.05;
+      tailWag = Math.sin(t * 2) * 0.25;
+    } else if (P === 'cry') {
+      // 😭 哭哭：兩手揉眼睛、肩膀一抖一抖、頭低低的
+      armsT[0].set(-0.13 + Math.sin(t * 14) * 0.015, 0.74, 0.3);
+      armsT[1].set(0.13 - Math.sin(t * 14) * 0.015, 0.74, 0.3);
+      torsoRZ = Math.sin(t * 18) * 0.025;
+      torsoY = Math.abs(Math.sin(t * 9)) * 0.015;
+      headRX = 0.15;
+      eyesOpen = 0.12;
+      tailWag = 0;
     } else if (P === 'showOff') {
       // 舉魚炫耀：雙手高舉、開心瞇眼、一跳一跳
       const bounce = Math.abs(Math.sin(this.poseTime * 6.5));

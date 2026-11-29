@@ -131,6 +131,9 @@ export const OUTFITS = [
   { id: 'shoe_snow', slot: 'feet', kind: 'boots', st: 'snow', c1: 0xd9c2a0, c2: 0xfaf6ee, icon: '❄️', zh: '毛毛雪靴', src: 'fish', price: 500 },
   { id: 'shoe_loafer', slot: 'feet', kind: 'boots', st: 'loafer', c1: 0x2a2224, c2: 0x15110f, btn: 0xe8c25a, icon: '👞', zh: '紳士小皮鞋', src: 'fish', price: 600 },
   { id: 'shoe_frog', slot: 'feet', kind: 'boots', st: 'frog', c1: 0x7ccf5a, c2: 0x3f7a2e, icon: '🐸', zh: '青蛙雨鞋', src: 'fish', price: 500 },
+  // 🎅 作者 11/30：聖誕期間遇到聖誕老人雪橇——第一次送鬍子（臉妝格）、第二次送聖誕老人外套（衣服格）
+  { id: 'santa_beard', slot: 'face', kind: 'beard', c1: 0xfaf7f0, icon: '🧔', zh: '聖誕老人白鬍子', src: 'sleigh' },
+  { id: 'santa_coat', slot: 'coat', kind: 'vest', gent: true, deco: 'santa', c1: 0xc8302a, c2: 0xfaf7f0, icon: '🧥', zh: '聖誕老人外套', src: 'sleigh' },
 ];
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish');
 

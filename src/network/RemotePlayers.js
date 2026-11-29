@@ -26,7 +26,7 @@ const SNAP_DIST = 4; // 一次跳太遠（例如重連）就直接瞬移
 /** 遠端玩家的動作狀態 → 角色姿勢 */
 const POSE_OF = {
   addWood: 'throw', roast: 'roast', eat: 'eat', ride: 'ride', blanket: 'blanket', stargaze: 'lookUp', fish: 'roast', reel: 'reel', showFish: 'showOff',
-  wave: 'wave', salute: 'salute', bye: 'bye', pray: 'pray', // 表情動作
+  wave: 'wave', salute: 'salute', bye: 'bye', pray: 'pray', dance: 'dance', clap: 'clap', jump: 'jump', heart: 'heart', bow: 'bow', think: 'think', cry: 'cry', // 表情動作
   pick: 'pick', catch: 'catch', plant: 'plant', water: 'water', // 採摘、揮網、種菜、澆水
   sofa: 'sit', sleep: 'sleep', // 🛋️ 坐沙發、躺床
   bounce: 'bounce', // 🛏️ 彈簧床

@@ -36,7 +36,7 @@ const GADGET_HINT = {
   globe: ['🌍', '轉一轉', '轉一下地球儀'],
   crystal: ['🔮', '占卜', '看看水晶球'],
   easel: ['🎨', '畫畫', '畫兩筆'],
-  tea: ['☕', '喝一口', '喝一口熱茶'],
+  tea: ['🍵', '喝茶', '泡一杯茶喝'],
   plush: ['🧸', '抱抱', '抱一下'],
   chime: ['🎐', '搖一搖', '搖一下風鈴'],
   lamp: ['💡', '開關燈', '開燈／關燈'],
@@ -69,7 +69,7 @@ export function gadgetKind(id) {
   if (id === 'xm_cane') return 'lamp'; // 🍭 拐杖糖小燈：開關燈
   if (id === 'bookshelf' || id === 'books') return 'book';
   if (id === 'clock' || id === 'globe' || id === 'crystal' || id === 'easel') return id;
-  if (id === 'teapot' || id === 'mug') return 'tea';
+  if (id === 'teapot' || id === 'mug' || id === 'eu_teacart' || id === 'cn_teatable') return 'tea'; // 🍵 作者 11/30：下午茶推車、茶几和茶具也能喝茶
   if (id === 'chime' || id === 'shellchime') return 'chime';
   if (id.startsWith('tank')) return 'feed';
   const f = CATALOG_BY_ID[id];
