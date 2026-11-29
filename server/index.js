@@ -94,7 +94,7 @@ const FUR_COUNT = FUR_TOTAL; // 毛色數量（5 種一般＋特殊毛色）
 const SPECIES_COUNT = 6; // 狐狸、貓、熊、兔、熊貓、柴犬
 const ACTION_STATES = new Set([
   'idle', 'walk', 'run', 'addWood', 'roast', 'eat', 'ride', 'blanket', 'stargaze', 'fish', 'reel', 'showFish',
-  'wave', 'salute', 'bye', 'pray', // 表情動作
+  'wave', 'salute', 'bye', 'pray', 'dance', 'clap', 'jump', 'heart', 'bow', 'think', 'cry', // 表情動作（11/30 多 7 個）
   'pick', 'catch', 'plant', 'water', // 採摘、揮網捕蟲、種菜、澆水
   'sofa', 'sleep', 'bounce', // 🛋️ 坐沙發、躺床、🛏️ 彈簧床
   'boat', // ⛵ 坐在船上

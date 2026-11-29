@@ -455,7 +455,15 @@ async function init() {
     return true;
   };
   const social = new SocialPanel({
-    onEmote: (id) => actions.emote(id),
+    onEmote: (id) => {
+      actions.emote(id);
+      // 💕 作者 11/30：比愛心、哭哭頭上順便冒一個表情（大家看得到，手勢比較看得懂）
+      const e = { heart: '❤️', cry: '🥺', clap: '🎉' }[id];
+      if (e) {
+        bubbles.show('self', e, { emoji: true });
+        net.emoji(e);
+      }
+    },
     onEmoji: (e) => {
       bubbles.show('self', e, { emoji: true });
       net.emoji(e);
