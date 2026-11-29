@@ -5543,6 +5543,13 @@ io.on('connection', (socket) => {
     const first = !wal.lg[lg.id];
     wal.lg[lg.id] = (wal.lg[lg.id] ?? 0) + 1;
     if (first) award(LEGEND_GAIN, 'legend');
+    // 🎅 作者 11/30：聖誕老人雪橇——遇到第一次送白鬍子、第二次送聖誕老人外套（從這次更新後開始算）
+    let santa = null;
+    if (lg.id === 'sleigh') {
+      const own = wal.outfits ?? [];
+      santa = !own.includes('santa_beard') ? grantOutfit(socket.data.vid, 'santa_beard', 'sleigh') : !own.includes('santa_coat') ? grantOutfit(socket.data.vid, 'santa_coat', 'sleigh') : null;
+      if (santa) console.log(`[聖誕老人] ${player.name} 拿到 ${santa}`);
+    }
     // 🌟 傳說目擊牆（標本櫃）：開了以後第一個遇見的人自動寫上
     const wallId = `legend_${lg.id}`;
     if (MUSEUM_BY_ID[wallId] && isOpen(MUSEUM_BY_ID[wallId]) && !museum[wallId]) {
@@ -6011,6 +6018,39 @@ io.on('connection', (socket) => {
     saveJson('homes.json', homes);
     chal('henfeed'); // 📒
     ack?.({ ...henInfo(player.vid), basket: wal.bk, up: fatOf(hen.fed) > before ? fatOf(hen.fed) : 0 });
+  });
+  // 🌾 作者 11/30「一個按鍵餵小雞」：現在能吃的每一隻都餵一次（用採集籃裡最多的蔬菜、果實）
+  socket.on('henFeedAll', (data, ack) => {
+    if (!player?.vid || !wal) return ack?.({ ok: false });
+    const hens = homes[player.vid]?.hens ?? [];
+    const today = dayKey();
+    const now = Date.now();
+    let fed = 0;
+    let up = 0;
+    for (const hen of hens) {
+      if (hen.fd !== today) [hen.fd, hen.fn] = [today, 0];
+      if (hen.fn >= FEED_PER_DAY) continue;
+      henMigrate(hen, now);
+      if (feedWait(hen, now) > 0) continue;
+      const id = Object.keys(wal.bk ?? {})
+        .filter((k) => wal.bk[k] > 0 && canFeed(materialOf(k)))
+        .sort((a, b) => wal.bk[b] - wal.bk[a])[0];
+      if (!id) break;
+      const before = fatOf(hen.fed);
+      hen.fn++;
+      hen.fed = (hen.fed ?? 0) + 1;
+      hen.lf = now;
+      layOnFeed(hen, now);
+      wal.bk[id]--;
+      if (!wal.bk[id]) delete wal.bk[id];
+      fed++;
+      if (fatOf(hen.fed) > before) up = Math.max(up, fatOf(hen.fed));
+      chal('henfeed'); // 📒
+    }
+    if (!fed) return ack?.({ ok: false, reason: Object.keys(wal.bk ?? {}).some((k) => wal.bk[k] > 0 && canFeed(materialOf(k))) ? 'none' : 'noFood' });
+    saveJson('players.json', players);
+    saveJson('homes.json', homes);
+    ack?.({ ...henInfo(player.vid), basket: wal.bk, fed, up });
   });
   // 🥚 撿蛋：全部的雞一起撿；1% 是金蛋
   socket.on('henEggs', (data, ack) => {

@@ -630,6 +630,20 @@ export function buildOutfit(id, opts = {}) {
       g.userData.hatTop = 0.42;
       break;
     }
+    case 'beard': {
+      // 🧔 聖誕老人白鬍子（頭的座標；鼻子在 0, -0.078, 0.37）：蓬蓬的一大團包住下巴＋兩撇翹翹的小鬍子
+      const fur = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 1 });
+      // 下巴一大團（扁扁的大球）＋旁邊幾顆小蓬蓬，讓邊緣不規則
+      sphere(0.17, fur, 0, -0.25, 0.22, 1.15, 1, 0.75);
+      sphere(0.1, fur, 0, -0.38, 0.24, 1, 1.05, 0.8); // 往下垂的鬍子尖
+      for (const [x, y, z, r] of [[-0.15, -0.17, 0.24, 0.08], [0.15, -0.17, 0.24, 0.08], [-0.12, -0.3, 0.24, 0.085], [0.12, -0.3, 0.24, 0.085], [-0.06, -0.38, 0.28, 0.07], [0.06, -0.38, 0.28, 0.07], [0, -0.46, 0.25, 0.06], [-0.18, -0.24, 0.18, 0.07], [0.18, -0.24, 0.18, 0.07]]) sphere(r, fur, x, y, z);
+      for (const sg of [-1, 1]) {
+        const m = sphere(0.06, fur, sg * 0.075, -0.12, 0.35, 1.45, 0.62, 0.75); // 兩撇小鬍子
+        m.rotation.z = sg * 0.3;
+        sphere(0.035, fur, sg * 0.15, -0.095, 0.32, 1.1, 0.8, 0.8); // 小鬍子翹起來的尾巴
+      }
+      break;
+    }
     case 'vest':
     case 'lifejacket': {
       // 套在身體外面的一層殼（身體：半徑 0.34、中心 y 0.36、縮放 1.02／0.88／0.95）；前面開口露出肚子
@@ -779,7 +793,21 @@ export function buildOutfit(id, opts = {}) {
         // 作者 11/29：跟圍巾一起穿時，圍巾垂下來那段在右邊（x＋）、脖子那圈蓋到胸口上面 → 裝飾都放左邊、往下一點
         const nk = !!opts?.neck;
         const freeSide = nk ? 1 : -1;
-        if (o.gent) {
+        if (o.deco === 'santa') {
+          // 🎅 聖誕老人外套：前面一條白毛邊、下擺一圈白毛、黑腰帶＋金扣、脖子一圈白毛領
+          const fur = new THREE.MeshStandardMaterial({ color: o.c2, roughness: 1 });
+          const cz = (y) => { const k = (y - 0.36) / (R * 0.88); return R * Math.sqrt(Math.max(0, 1 - k * k)); };
+          for (let yy = 0.5; yy >= 0.17; yy -= 0.022) sphere(0.04, fur, 0, yy, cz(yy) * SZ + 0.008, 1.1, 1, 0.55); // 前面一條連起來的白毛邊
+          const hemY = 0.36 + R * Math.cos(T3) * 0.88;
+          const hem = add(new THREE.TorusGeometry(R * Math.sin(T3) + 0.006, 0.034, 8, 40), fur, 0, hemY + 0.01, 0, 1.02, 1.06, 1);
+          hem.rotation.x = Math.PI / 2;
+          const belt = add(new THREE.TorusGeometry(cz(0.25) + 0.006, 0.02, 6, 40), mat(0x1c1714), 0, 0.25, 0, 1.02, 1.06, 1.15);
+          belt.rotation.x = Math.PI / 2;
+          add(new THREE.BoxGeometry(0.075, 0.055, 0.02), mat(0xe8c25a), 0, 0.25, cz(0.25) * SZ + 0.03);
+          add(new THREE.BoxGeometry(0.04, 0.025, 0.024), mat(0x1c1714), 0, 0.25, cz(0.25) * SZ + 0.032);
+          const col = add(new THREE.TorusGeometry(0.18, 0.045, 8, 28), fur, 0, 0.6, 0.01, 1.05, 1, 1);
+          col.rotation.x = Math.PI / 2 - 0.25;
+        } else if (o.gent) {
           // 🎩 紳士背心：前面一排扣子、兩個斜口袋、懷錶金鏈（掛在口袋之間）；🖤 黑背心多一條口袋方巾
           const btn = mat(o.btn ?? 0xd8b24a);
           const cz = (y) => { const k = (y - 0.36) / (0.34 * 0.88); return (R + 0.008) * Math.sqrt(Math.max(0, 1 - k * k)) * SZ; };
@@ -968,7 +996,7 @@ export function buildOutfit(id, opts = {}) {
       return null;
   }
   // ⚡ 作者 11/29「這批新東西要注意卡頓」：鞋子、魚簍、漁夫帽零件多（登山靴一隻 15 塊），同一種材質合成一塊
-  if (['boots', 'creel', 'bucket'].includes(o.kind)) mergeStatic(g);
+  if (['boots', 'creel', 'bucket', 'beard'].includes(o.kind)) mergeStatic(g);
   return g;
 }
 

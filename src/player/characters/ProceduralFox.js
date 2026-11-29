@@ -745,8 +745,14 @@ export class ProceduralFox {
     const key = `${wear.head ?? ''}|${wear.back ?? ''}|${wear.neck ?? ''}|${wear.hair ?? ''}|${wear.clip ?? ''}|${wear.face ?? ''}|${wear.coat ?? ''}|${wear.feet ?? ''}`;
     if (this._outfitKey === key) return;
     this._outfitKey = key;
-    this.setMakeup(wear.face ?? ''); // 💄 臉妝（任務本集章送的；id 就是臉妝的樣子）
+    const faceO = OUTFIT_BY_ID[wear.face];
+    this.setMakeup(faceO?.kind === 'beard' ? '' : wear.face ?? ''); // 💄 臉妝（任務本集章送的；id 就是臉妝的樣子）
+    // 🧔 臉妝格的鬍子（作者 11/30 聖誕老人）：是立體的，掛在頭上
+    if (this.outfit?.beard) this.outfit.beard.parent?.remove(this.outfit.beard);
+    const beard = faceO?.kind === 'beard' ? buildOutfit(wear.face) : null;
+    if (beard) this.head.add(beard);
     this.outfit ??= {};
+    this.outfit.beard = beard;
     // 💇 頭髮會看同時戴了什麼：戴帽子就收起頭頂的丸子、刺刺；背背包、圍圍巾就把長髮收短一點
     const fit = { hat: !!wear.head, back: !!wear.back, neck: !!wear.neck };
     for (const slot of ['head', 'back', 'neck', 'hair', 'coat']) {
