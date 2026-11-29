@@ -29,7 +29,7 @@ import { buildYard } from '../../rooms/yardModels.js';
  */
 
 const UP_Y = new THREE.Vector3(0, 1, 0);
-const SIT_POSES = new Set(['sit', 'roast', 'blanket', 'lookUp', 'reel', 'sleep', 'eat', 'ride']);
+const SIT_POSES = new Set(['sit', 'roast', 'blanket', 'lookUp', 'reel', 'sleep', 'eat', 'ride', 'piano']);
 
 // 兩隻腳（像小人一樣站著，手是另外兩顆小丸子）
 const FEET_STAND = [[-0.13, 0.07, 0.04], [0.13, 0.07, 0.04]];
@@ -1101,6 +1101,15 @@ export class ProceduralFox {
       headRX = 0.3 * bow;
       eyesOpen = 0.12;
       tailWag = Math.sin(t * 1.2) * 0.1;
+    } else if (P === 'piano') {
+      // 🎹 彈鋼琴：坐著、兩手在琴鍵上左右輪流按、頭跟著輕輕搖、瞇眼陶醉
+      const k = Math.sin(t * 9);
+      armsT[0].set(-0.17 + Math.sin(t * 2.3) * 0.05, 0.5 + Math.max(0, k) * 0.05, 0.36);
+      armsT[1].set(0.17 + Math.sin(t * 2.9) * 0.05, 0.5 + Math.max(0, -k) * 0.05, 0.36);
+      headRZ = Math.sin(t * 2) * 0.12;
+      torsoRZ = Math.sin(t * 2) * 0.04;
+      eyesOpen = 0.12;
+      tailWag = Math.sin(t * 3) * 0.3;
     } else if (P === 'dance') {
       // 💃 跳舞（作者 11/30 多一些動作）：左右扭、兩手一上一下輪流、腳一抬一抬
       const k = Math.sin(t * 6);

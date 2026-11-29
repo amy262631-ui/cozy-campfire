@@ -7943,6 +7943,15 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   };
   actions.onWarm = () => hud.toast(t('🔥 小暖爐暖呼呼的'));
   actions.onVanity = () => hud.onLook?.(); // 🪞 坐到化妝台前：打開換造型（作者 11/22）
+  // 🎹 坐到小鋼琴前（作者 11/30）：彈一小段，頭上冒音符；再按 E 再彈一段、移動就起來
+  let pianoAt = 0;
+  actions.onPiano = () => {
+    if (performance.now() - pianoAt < 2600) return; // 一段還沒彈完
+    pianoAt = performance.now();
+    audio.sfx('piano');
+    popEmoji('🎵');
+    hud.toast(t('🎹 叮叮咚咚～ 再按 E 再彈一段，移動就起來'), 3000);
+  };
   actions.onBath = () => {
     popEmoji('🫧');
     hud.toast(t('🛁 泡個熱水澡，好舒服～ 移動就起來'));
