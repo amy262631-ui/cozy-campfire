@@ -311,15 +311,27 @@ export class ShopPanel {
   /** 🧢 釣客造型（作者 11/29）：買了永久是你的、直接穿上 */
   #wearCards(coins) {
     const { owned = [], wear = {} } = this.fishWear?.() ?? {};
-    const cards = FISH_OUTFITS.map((o) => {
+    const card = (o) => {
       const has = owned.includes(o.id);
       const on = wear[o.slot] === o.id;
       const poor = !has && (coins == null || coins < o.price);
       return `<button type="button" class="shop-item rod-item${on ? ' on' : ''}${has ? ' owned' : ''}" data-fwear="${o.id}" ${on || poor ? 'disabled' : ''}><i class="dex-emoji">${o.icon}</i><b>${t(o.zh)}</b><em>${on ? t('穿著中') : has ? t('點一下穿上') : `🌰 ${o.price}`}</em></button>`;
-    }).join('');
+    };
+    // 👟 作者 11/29：鞋子多了好幾款 → 分類：衣服、鞋子、帽子＋魚簍
+    const groups = [
+      [t('🦺 衣服'), ['coat']],
+      [t('👟 鞋子'), ['feet']],
+      [t('👒 帽子・🧺 魚簍'), ['head', 'back']],
+    ];
+    const sec = groups
+      .map(([title, slots]) => {
+        const list = FISH_OUTFITS.filter((o) => slots.includes(o.slot));
+        return list.length ? `<div class="shop-sub-title">${title}</div><div class="shop-grid rod-grid">${list.map(card).join('')}</div>` : '';
+      })
+      .join('');
     return `<div class="shop-sec-title">${t('🧢 釣客造型')}</div>
-      <div class="shop-hint">${t('買了永久是你的，直接穿上；背心、救生衣是「衣服」，膠鞋是「鞋子」，可以跟圍巾、背包一起穿')}</div>
-      <div class="shop-grid rod-grid">${cards}</div>`;
+      <div class="shop-hint">${t('買了永久是你的，直接穿上；背心、救生衣是「衣服」，可以跟圍巾、背包一起穿')}</div>
+      ${sec}`;
   }
 
   /** 🪱 特殊魚餌（作者 11/29）：買了放背包，釣魚時按「🪱」掛上 */

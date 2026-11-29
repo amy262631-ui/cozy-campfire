@@ -857,6 +857,63 @@ export function buildOutfit(id, opts = {}) {
       break;
     }
     case 'boots': {
+      // 👟 作者 11/29：鞋子多幾款（st）：帆布鞋、登山靴、毛毛雪靴、紳士小皮鞋、青蛙雨鞋
+      if (o.st === 'sneaker') {
+        const body = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 0.85 });
+        add(new THREE.SphereGeometry(0.11, 18, 12), body, 0, 0.0, 0.005, 1.02, 0.66, 1.3);
+        add(new THREE.CylinderGeometry(0.118, 0.121, 0.042, 18), m2, 0, -0.05, 0.012, 1, 1, 1.3); // 白色厚鞋底
+        add(new THREE.SphereGeometry(0.06, 12, 8), m2, 0, -0.012, 0.1, 1.5, 0.75, 1); // 白色鞋頭
+        for (let k = 0; k < 3; k++) add(new THREE.BoxGeometry(0.08, 0.014, 0.016), m2, 0, 0.074 - k * 0.012, 0.0 + k * 0.034); // 鞋帶
+        break;
+      }
+      if (o.st === 'hike') {
+        const body = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 0.9 });
+        add(new THREE.SphereGeometry(0.112, 18, 12), body, 0, 0.006, 0.01, 1.04, 0.8, 1.3);
+        add(new THREE.CylinderGeometry(0.098, 0.105, 0.09, 16), body, 0, 0.075, -0.02); // 高筒
+        add(new THREE.CylinderGeometry(0.122, 0.125, 0.04, 18), m2, 0, -0.056, 0.012, 1, 1, 1.3); // 鞋底
+        for (let k = 0; k < 5; k++) add(new THREE.BoxGeometry(0.2, 0.012, 0.016), m2, 0, -0.078, -0.09 + k * 0.05); // 鞋底紋
+        const lace = mat(o.lace ?? 0xf2a33a);
+        for (let k = 0; k < 4; k++) add(new THREE.BoxGeometry(0.075, 0.014, 0.014), lace, 0, 0.11 - k * 0.022, 0.088 + k * 0.012).rotation.x = -0.5;
+        const top = add(new THREE.TorusGeometry(0.098, 0.016, 6, 18), mat(0xc84a3a), 0, 0.12, -0.02); // 紅色鞋口
+        top.rotation.x = Math.PI / 2;
+        break;
+      }
+      if (o.st === 'snow') {
+        const body = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 1 });
+        add(new THREE.SphereGeometry(0.115, 18, 12), body, 0, 0.008, 0.01, 1.05, 0.82, 1.3);
+        add(new THREE.CylinderGeometry(0.102, 0.108, 0.08, 16), body, 0, 0.07, -0.02);
+        add(new THREE.CylinderGeometry(0.12, 0.123, 0.03, 18), mat(0x6a5a48), 0, -0.058, 0.012, 1, 1, 1.3);
+        const fluff = new THREE.MeshStandardMaterial({ color: o.c2, roughness: 1 });
+        for (let k = 0; k < 10; k++) {
+          const a = (k / 10) * Math.PI * 2;
+          add(new THREE.SphereGeometry(0.036, 8, 6), fluff, Math.cos(a) * 0.1, 0.12, -0.02 + Math.sin(a) * 0.1); // 毛毛鞋口
+        }
+        add(new THREE.SphereGeometry(0.03, 8, 6), fluff, 0.07, 0.04, 0.09); // 側邊小毛球
+        break;
+      }
+      if (o.st === 'loafer') {
+        const shine = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 0.18, metalness: 0.15 });
+        add(new THREE.SphereGeometry(0.108, 18, 12), shine, 0, -0.006, 0.02, 1, 0.6, 1.35);
+        add(new THREE.CylinderGeometry(0.114, 0.117, 0.026, 18), m2, 0, -0.054, 0.016, 1, 1, 1.35);
+        add(new THREE.CylinderGeometry(0.02, 0.022, 0.03, 10), m2, 0, -0.058, -0.1); // 小鞋跟
+        add(new THREE.BoxGeometry(0.06, 0.016, 0.02), mat(o.btn ?? 0xe8c25a), 0, 0.05, 0.06).rotation.x = -0.45; // 金色扣環
+        break;
+      }
+      if (o.st === 'frog') {
+        const skin = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 0.35 });
+        add(new THREE.SphereGeometry(0.112, 18, 12), skin, 0, 0.004, 0.012, 1.02, 0.78, 1.28);
+        add(new THREE.CylinderGeometry(0.115, 0.118, 0.03, 18), m2, 0, -0.058, 0.014, 1, 1, 1.28);
+        const cuff = add(new THREE.TorusGeometry(0.085, 0.018, 6, 18), skin, 0, 0.07, -0.01);
+        cuff.rotation.x = Math.PI / 2;
+        const white = mat(0xffffff);
+        const black = mat(0x1a1a1a);
+        for (const ex of [-0.04, 0.04]) {
+          add(new THREE.SphereGeometry(0.03, 10, 8), white, ex, 0.07, 0.085); // 青蛙眼睛
+          add(new THREE.SphereGeometry(0.015, 8, 6), black, ex, 0.078, 0.11);
+        }
+        add(new THREE.TorusGeometry(0.032, 0.007, 4, 12, Math.PI), mat(0xd84a5a), 0, 0.012, 0.152).rotation.z = Math.PI; // 微笑
+        break;
+      }
       // 一隻膠鞋（腳的座標；ProceduralFox 會幫兩隻腳各套一隻）：亮亮的鞋身＋深色鞋底＋鞋口一圈
       const shiny = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 0.35 });
       add(new THREE.SphereGeometry(0.112, 18, 12), shiny, 0, 0.004, 0.012, 1.02, 0.78, 1.28);

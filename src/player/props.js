@@ -210,8 +210,11 @@ function paintLook(skin) {
   const a = parseInt(m[2], 16);
   const b = parseInt(m[3], 16);
   // 🌌 星河版：跟星河釣竿一樣有一顆顆會閃的星星（白、淡黃、淡藍）、竿尖發光、寶石捲線器
-  if (m[1] === 'pstar') return { shaft: [a], grad: [a, b], shine: 0.3, metal: 0.15, glowTint: 0x101848, stars: 1, grip: 0x14183a, gripRough: 0.7, reel: 0x9ab8ff, reelMetal: 0.6, gem: 0x9af0ff, tipGlow: 0xbfe8ff };
-  return { shaft: [a], grad: [a, b], shine: 0.3, metal: 0.15, stars: 1, starCols: [0xffffff, 0xfff6d8, 0xffffff], grip: 0x2a2a30, gripRough: 0.6, reel: 0xe8ecf2, reelMetal: 0.5, gem: b, tipGlow: b };
+  // 作者 11/29「調色黃金跟星河很像」→ 拉開差異：
+  //   🌌 星河版：霧面、滿滿一閃一閃的星星（白、淡藍）、竿身微微發光、竿尖一顆大星星
+  if (m[1] === 'pstar') return { shaft: [a], grad: [a, b], shine: 0.55, metal: 0.05, glowTint: 0x182060, stars: 1, dense: 1, starCols: [0xffffff, 0xbfe8ff, 0xffffff, 0xd8c8ff], grip: 0x14183a, gripRough: 0.7, reel: 0x9ab8ff, reelMetal: 0.6, gem: 0x9af0ff, tipGlow: 0xdff4ff, tipBig: 1 };
+  //   🌟 黃金版：亮面金屬感、金色導線環、金色捲線器、酒紅握把（跟黃金釣竿同一套），金色亮片
+  return { shaft: [a], grad: [a, b], shine: 0.2, metal: 0.3, node: 0xffd84a, rings: 0xffd84a, stars: 1, starCols: [0xfff6c0, 0xffe066, 0xffffff], grip: 0x8a1f2a, gripRough: 0.7, reel: 0xffe070, reelMetal: 0.5, gem: 0xff3a5a, tipGlow: 0xfff2a0 };
 }
 function buildRodLook(group, len, L) {
   const N = L.grad ? 24 : 12;
@@ -245,7 +248,7 @@ function buildRodLook(group, len, L) {
     }
   }
   if (L.stars) {
-    const NS = L.starCols ? 14 : 10;
+    const NS = L.dense ? 24 : L.starCols ? 14 : 10;
     const st = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.011), new THREE.MeshBasicMaterial({ color: 0xffffff }), NS);
     const m4 = new THREE.Matrix4();
     const C = (L.starCols ?? [0xfff2b0, 0xbfe8ff, 0xffffff]).map((c) => new THREE.Color(c));
@@ -262,7 +265,7 @@ function buildRodLook(group, len, L) {
     group.userData.bulbs = st; // 跟聖誕竿一樣用 twinkleRod 一閃一閃
   }
   if (L.tipGlow) {
-    const g = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), new THREE.MeshBasicMaterial({ color: L.tipGlow, transparent: true, opacity: 0.9 }));
+    const g = L.tipBig ? new THREE.Mesh(new THREE.OctahedronGeometry(0.034), new THREE.MeshBasicMaterial({ color: L.tipGlow })) : new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), new THREE.MeshBasicMaterial({ color: L.tipGlow, transparent: true, opacity: 0.9 })); // 🌌 星河版竿尖一顆大星星
     g.position.z = len;
     group.add(g);
   }

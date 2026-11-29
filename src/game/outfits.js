@@ -125,6 +125,12 @@ export const OUTFITS = [
   { id: 'life_vest', slot: 'coat', kind: 'lifejacket', c1: 0xf47a2a, c2: 0xf2f2ee, icon: '🛟', zh: '救生衣', src: 'fish', price: 600 },
   { id: 'rain_boots', slot: 'feet', kind: 'boots', c1: 0xf2c632, c2: 0x3a3632, icon: '🥾', zh: '黃色膠鞋', src: 'fish', price: 400 },
   { id: 'fish_creel', slot: 'back', kind: 'creel', c1: 0xc99a5a, c2: 0x8a6234, icon: '🧺', zh: '竹編魚簍', src: 'fish', price: 800 },
+  // 👟 作者 11/29：鞋子多幾款（跟釣客造型一起 12/4 上）
+  { id: 'shoe_canvas', slot: 'feet', kind: 'boots', st: 'sneaker', c1: 0xe0524a, c2: 0xf6f3ec, icon: '👟', zh: '紅色帆布鞋', src: 'fish', price: 300 },
+  { id: 'shoe_hike', slot: 'feet', kind: 'boots', st: 'hike', c1: 0x8a5a34, c2: 0x2e2a26, lace: 0xf2a33a, icon: '🥾', zh: '登山靴', src: 'fish', price: 500 },
+  { id: 'shoe_snow', slot: 'feet', kind: 'boots', st: 'snow', c1: 0xd9c2a0, c2: 0xfaf6ee, icon: '❄️', zh: '毛毛雪靴', src: 'fish', price: 500 },
+  { id: 'shoe_loafer', slot: 'feet', kind: 'boots', st: 'loafer', c1: 0x2a2224, c2: 0x15110f, btn: 0xe8c25a, icon: '👞', zh: '紳士小皮鞋', src: 'fish', price: 600 },
+  { id: 'shoe_frog', slot: 'feet', kind: 'boots', st: 'frog', c1: 0x7ccf5a, c2: 0x3f7a2e, icon: '🐸', zh: '青蛙雨鞋', src: 'fish', price: 500 },
 ];
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish');
 
