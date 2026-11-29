@@ -200,8 +200,8 @@ export function createFishingRod(skin = '') {
 export const ROD_LOOKS = {
   bamboo: { shaft: [0xc9c46a, 0xb8b25a], node: 0x8a8a3a, grip: 0xb89a6a, reel: 0x9a6a3a, reelMetal: 0 },
   carbon: { shaft: [0xc4cad4, 0xaeb4be], alt: true, shine: 0.22, metal: 0.3, glowTint: 0x23272e, rings: 0xe8443a, grip: 0x2e3440, gripRough: 0.6, reel: 0xe8ecf2, reelMetal: 0.5 }, // 作者 11/29：太暗 → 銀灰色
-  gold: { shaft: [0xffd84a, 0xffe680], alt: true, shine: 0.18, metal: 0.35, glowTint: 0x7a5200, rings: 0xffffff, grip: 0x8a1f2a, gripRough: 0.7, reel: 0xffe070, reelMetal: 0.35, gem: 0xff3a5a, stars: 1, starCols: [0xffffff, 0xfff6c0, 0xffffff, 0xffe066], tipGlow: 0xfff2a0 }, // 作者 11/29：不夠閃 → 更亮＋閃閃亮片
-  star: { shaft: [0x1a2a7a], grad: [0x1a2a7a, 0x4a3ab8, 0x9a5ad8, 0xe07ac8, 0x8ad8ff], shine: 0.3, metal: 0.15, glowTint: 0x141a50, stars: 1, grip: 0x14183a, gripRough: 0.7, reel: 0x9ab8ff, reelMetal: 0.6, gem: 0x9af0ff, tipGlow: 0xbfe8ff }, // 作者 11/29：要漸變色（深藍→紫→粉→淡藍）
+  gold: { shaft: [0xffd84a, 0xffe680], alt: true, shine: 0.18, metal: 0.35, glowTint: 0x7a5200, node: 0xfff2b0, rings: 0xffffff, grip: 0x8a1f2a, gripRough: 0.7, reel: 0xffe070, reelMetal: 0.35, gem: 0xff3a5a, stars: 1, starCols: [0xffffff, 0xfff6c0, 0xffffff, 0xffe066], tipGlow: 0xfff2a0 }, // 作者 11/29：不夠閃 → 更亮＋閃閃亮片
+  star: { shaft: [0x1a2a7a], grad: [0x1a2a7a, 0x4a3ab8, 0x9a5ad8, 0xe07ac8, 0x8ad8ff], shine: 0.3, metal: 0.15, glowTint: 0x141a50, stars: 1, dense: 1, starCols: [0xffffff, 0xbfe8ff, 0xffffff, 0xd8c8ff], tipBig: 1, grip: 0x14183a, gripRough: 0.7, reel: 0x9ab8ff, reelMetal: 0.6, gem: 0x9af0ff, tipGlow: 0xbfe8ff }, // 作者 11/29：要漸變色（深藍→紫→粉→淡藍）
 };
 /** 🎨 月票調色釣竿：'paint~RRGGBB~RRGGBB' → 跟其他釣竿一樣的外觀資料（頭→尾漸層、白色亮片、竿尖發光、銀色捲線器） */
 function paintLook(skin) {
@@ -214,7 +214,7 @@ function paintLook(skin) {
   //   🌌 星河版：霧面、滿滿一閃一閃的星星（白、淡藍）、竿身微微發光、竿尖一顆大星星
   if (m[1] === 'pstar') return { shaft: [a], grad: [a, b], shine: 0.55, metal: 0.05, glowTint: 0x182060, stars: 1, dense: 1, starCols: [0xffffff, 0xbfe8ff, 0xffffff, 0xd8c8ff], grip: 0x14183a, gripRough: 0.7, reel: 0x9ab8ff, reelMetal: 0.6, gem: 0x9af0ff, tipGlow: 0xdff4ff, tipBig: 1 };
   //   🌟 黃金版：亮面金屬感、金色導線環、金色捲線器、酒紅握把（跟黃金釣竿同一套），金色亮片
-  return { shaft: [a], grad: [a, b], shine: 0.2, metal: 0.3, node: 0xffd84a, rings: 0xffd84a, stars: 1, starCols: [0xfff6c0, 0xffe066, 0xffffff], grip: 0x8a1f2a, gripRough: 0.7, reel: 0xffe070, reelMetal: 0.5, gem: 0xff3a5a, tipGlow: 0xfff2a0 };
+  return { shaft: [a], grad: [a, b], shine: 0.2, metal: 0.3, node: 0xffd84a, rings: 0xffffff, stars: 1, starCols: [0xfff6c0, 0xffe066, 0xffffff], grip: 0x8a1f2a, gripRough: 0.7, reel: 0xffe070, reelMetal: 0.5, gem: 0xff3a5a, tipGlow: 0xfff2a0 };
 }
 function buildRodLook(group, len, L) {
   const N = L.grad ? 24 : 12;
