@@ -1133,6 +1133,7 @@ export function createHomeRoom() {
       if (actions?.state === 'sofa' && actions.dineSeat) return ['🍽️', mine ? t('擺料理') : t('吃一份')];
       if (actions?.state === 'sofa' && rest && teaNear()) return ['🍵', t('喝茶')];
       if (actions?.state === 'piano') return ['🎹', t('再彈一段')];
+      if (actions?.state === 'sofa') return null; // 坐著、旁邊沒有茶具：不顯示按鈕
       const u = nearUse();
       if (u?.gadget) return [GADGET_HINT[u.gadget.id][0], t(GADGET_HINT[u.gadget.id][1])];
       const s = u?.seat;

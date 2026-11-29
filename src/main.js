@@ -8784,7 +8784,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     hud.setSoundBlocked(joined && !audio.running); // 聲音還沒被瀏覽器放行時，顯示「點一下開啟聲音」
     if (mobile) {
       // 手機：互動按鈕跟著位置換（祈福處、告示牌），提示裡的按鍵換成按鈕圖示
-      mobile.setInteract(actions.state === 'free' || actions.seat || (actions.state === 'sofa' && actions.dineSeat) ? (roomMgr.current.interactHint?.(actions) ?? null) : null); // 坐在圓木上：互動按鈕變成「起身」
+      mobile.setInteract(actions.state === 'free' || actions.seat || (actions.state === 'sofa' && actions.dineSeat) || (roomMgr.current === rooms.home && (actions.state === 'sofa' || actions.state === 'piano')) ? // 🍵🎹 作者 11/30：手機坐著也要有「喝茶」「再彈一段」按鈕
+         (roomMgr.current.interactHint?.(actions) ?? null) : null); // 坐在圓木上：互動按鈕變成「起身」
       mobile.setRoast(roomMgr.current.roastHint?.(actions) ?? null);
       const p = actions.prompt;
       hud.setPrompt(p && p.replace(/<kbd>([^<]*)<\/kbd>/g, (_, k) => {
