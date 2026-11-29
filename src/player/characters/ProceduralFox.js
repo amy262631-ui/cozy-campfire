@@ -668,7 +668,8 @@ export class ProceduralFox {
     this.poseTime = 0;
     // 🎉 月票調色釣竿（作者 11/29）：舉魚炫耀時，選的顏色的亮片從魚旁邊爆開（大家都看得到）
     if (name === 'showOff') {
-      const cols = paintCols(this.rod?.skin);
+      const sk = this.rod?.skin;
+      const cols = paintCols(sk) ?? (sk === 'gold' ? [0xffd84a, 0xfff6c0] : sk === 'star' ? [0xbfe8ff, 0xd8c8ff] : null); // 🌟🌌 黃金、星河也有（作者 11/29）
       if (cols) {
         this.sparks ??= makeSparks(this.root, 30);
         this._sparkAt ??= new THREE.Vector3();
