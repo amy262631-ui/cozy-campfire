@@ -672,7 +672,7 @@ export function createForestRoom() {
     snowman,
     /** 手機的 F 按鈕：在水邊變成「釣魚」、釣魚中變成「拉竿」 */
     roastHint(actions) {
-      if (river.aiming) return ['🪨', t('丟')];
+      if (river.aiming) return ['🪨', t('丟'), 'glow']; // 瞄準時亮「丟」，不是「不丟了」（作者 11/29）
       if (actions.state === 'fish') return this.fishing?.phase === 'show' ? ['🎣', t('繼續')] : ['🎣', t('拉竿')];
       return actions.state === 'free' && pond.spotAt(actions.player.position) ? ['🎣', t('釣魚')] : null;
     },

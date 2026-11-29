@@ -57,7 +57,7 @@ export const FISH = [
   { name: t('銀河鯨鯉'), rarity: 5, min: 90, max: 128, color: 0x1a2050, glow: 0xc8a0ff, weight: 1.2, pull: 26, fight: 0.14, window: 1.0, when: 'event', note: t('只在早晚 9:30 營火時間出現') },
   { name: t('鳳凰鯉'), rarity: 5, min: 80, max: 125, color: 0xff5030, glow: 0xffd060, weight: 1.2, pull: 26, fight: 0.14, window: 1.0, when: 'contest', note: t('只在釣魚大賽時出現') },
   { name: t('彩虹獨角魚'), rarity: 5, min: 50, max: 90, color: 0xffb0e0, glow: 0xa0e0ff, weight: 0.25, pull: 26, fight: 0.14, window: 1.0, note: t('看過的人都說會帶來好運') },
-  { name: t('漂流瓶'), rarity: 0, junk: 'bottle', glass: true, min: 18, max: 22, color: 0xd8f0ff, weight: 1.5, pull: 4, fight: 0.02, window: 1.6, note: t('裡面有一張紙條') },
+  { name: t('漂流瓶'), rarity: 0, junk: 'bottle', glass: true, min: 18, max: 22, color: 0xd8f0ff, weight: 1.5, pull: 4, fight: 0.02, window: 1.6, note: t('有時候裡面會有一封信') },
   { name: t('生鏽罐頭'), rarity: 0, junk: 'can', min: 10, max: 12, color: 0x9a8a7a, weight: 1.5, pull: 4, fight: 0.02, window: 1.6 },
   // ---- 🐉 傳說之魚：超大、超稀有，釣到時整個伺服器都會看到公告 ----
   { name: t('遠古湖神鯨'), rarity: 5, legend: true, min: 180, max: 299, color: 0x2d4a6a, glow: 0x7ad8ff, weight: 0.12, pull: 34, fight: 0.17, window: 0.95, where: 'lake', note: t('傳說中住在湖底最深處') },
@@ -93,7 +93,9 @@ export const isMonthFish = (f) => !!f?.month;
 /** 🗓️ 限定魚（每月限定、⛵ 船釣限定）：不算進全收集、異色全收集、標本櫃 */
 export const isLimitedFish = (f) => !!(f?.month || f?.boat || f?.fire || f?.coop);
 /** 算進魚類圖鑑全收集的魚 */
-export const DEX_TOTAL = FISH.filter((f) => !isLimitedFish(f)).length;
+/** 作者 11/29：釣到的雜物（舊靴子、寶特瓶、漂流瓶、生鏽罐頭）不放魚類圖鑑（放進垃圾袋、垃圾圖鑑） */
+export const isDexFish = (f) => !!f && !isLimitedFish(f) && !f.junk;
+export const DEX_TOTAL = FISH.filter(isDexFish).length;
 /** 台北時間現在是幾月（1～12） */
 export const fishMonth = (now = new Date()) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', month: 'numeric' }).format(now));
 
@@ -139,9 +141,9 @@ export function rollFish(ctx = {}) {
 }
 
 /** 隨機尺寸：大的比較少見 */
-export function rollSize(index) {
+export function rollSize(index, pow = 1.6) {
   const f = FISH[index];
-  return Math.round(f.min + (f.max - f.min) * Math.pow(Math.random(), 1.6));
+  return Math.round(f.min + (f.max - f.min) * Math.pow(Math.random(), pow)); // pow：⚓ 深水餌會傳比較小的數（大魚比較多）
 }
 
 export const stars = (rarity) => (rarity > 0 ? '★'.repeat(rarity) + '☆'.repeat(5 - rarity) : '');

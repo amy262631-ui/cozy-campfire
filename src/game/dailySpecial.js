@@ -12,6 +12,9 @@ export const FISH_BOOST = 3;
 export const LAUNCH_1120 = '2026-11-19'; // 作者 11/19 晚上：推上去就打開，不用等 11/20 凌晨
 /** 🏮🏰🐉 風格系列（作者 11/19：先藏起來，12/1 聖誕大更新一起開） */
 export const LAUNCH_STYLE = '2026-11-27'; // 作者 11/19：原本 12/1 的全部提早到 11/27
+/** 🎣 作者 11/29：釣魚玩家更新（魚餌、釣竿、釣客造型、魚拓、自己的船）先推上去藏著，12/4（五）凌晨 0 點（台北）自動打開 */
+export const LAUNCH_1204 = '2026-12-04';
+export const open1204 = () => isOpen({ from: LAUNCH_1204 });
 /** 東西有 from（'YYYY-MM-DD'）：台北時間到那天才打開；網址 ?open1120=1 可以先看（只影響自己的畫面） */
 export function isOpen(x, now = new Date()) {
   if (!x?.from) return true;

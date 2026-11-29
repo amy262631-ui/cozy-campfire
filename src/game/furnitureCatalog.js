@@ -309,7 +309,12 @@ export const FURNITURE_CATALOG = [
   { id: 'q_tro_xmas', icon: '🏆', zh: '聖誕交換禮物獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true },
   { id: 'q_snowglobe', icon: '🔮', zh: '聖誕雪花水晶球', cat: 'deco', kind: 'small', quest: 1, trophy: true },
   { id: 'q_cabinet', icon: '🗄️', zh: '獎盃展示牆', price: 40, cat: 'table', shelf: 9, wide: 0.8, color: false }, // 一面牆的格子櫃：3×3 九格，擺獎盃、小東西
+  // 🐟 魚拓標本牆（作者 11/29）：兩格寬的木板牆，掛 3 個標本（自己釣過最大的魚＋尺寸＋日期）；按 E 做標本（每個 🌰 MOUNT_PRICE）
+  { id: 'fish_mount', icon: '🐟', zh: '魚拓標本牆', price: 400, cat: 'fish', wide: 0.8, color: false, mount: 3, from: '2026-12-04' },
 ];
+/** 🐟 做一個標本（或換成更大的）要幾顆松果；一個帳篷最多幾面標本牆 */
+export const MOUNT_PRICE = 200;
+export const MOUNT_WALLS_MAX = 2;
 /** 🍽️ 餐桌上的盤子放哪（相對格子中心；大餐桌往右多一格） */
 export const DINE_SLOTS = {
   k_dtable_s: [[-0.08, 0], [0.08, 0]],

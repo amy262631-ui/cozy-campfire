@@ -66,6 +66,7 @@ export function buildMiniLayer() {
   let route = null; // 這一場 5 盞燈籠的位置（伺服器給）
   setRace(false);
 
+  let restartAt = 0; // 在 1 號燈籠旁邊站了多久（跑到一半想重來）
   function setRace(on, nextIndex = 0, r = null) {
     raceOn = on;
     next = nextIndex;
@@ -136,9 +137,12 @@ export function buildMiniLayer() {
       if (!raceOn || !route) return -1;
       const p = route[next];
       if (Math.hypot(pos.x - p.x, pos.z - p.z) < TOUCH_R) return next;
-      // 隨時可以回到 1 號重新開始
+      // 隨時可以回到 1 號重新開始；作者 11/29：跑到一半「經過」1 號就被重來 → 要在 1 號旁邊站 2 秒才重新開始
       const s = route[0];
-      if (next !== 0 && next !== 1 && Math.hypot(pos.x - s.x, pos.z - s.z) < TOUCH_R) return 0;
+      if (next !== 0 && next !== 1 && Math.hypot(pos.x - s.x, pos.z - s.z) < TOUCH_R) {
+        restartAt ||= performance.now();
+        if (performance.now() - restartAt >= 2000) return (restartAt = 0), 0;
+      } else restartAt = 0;
       return -1;
     },
     /** 這一場的燈籠位置拿到了沒 */

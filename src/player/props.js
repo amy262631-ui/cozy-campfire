@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeStatic } from '../scene/mergeStatic.js';
 
 /**
  * 角色手上的道具：烤棉花糖樹枝、木柴、毛毯。
@@ -151,6 +152,10 @@ export function createFishingRod(skin = '') {
     bulbs.userData.bulbColors = BULB_COLORS;
     group.add(bulbs);
     group.userData.bulbs = bulbs;
+  } else if (paintLook(skin)) {
+    buildRodLook(group, len, paintLook(skin)); // 🎨 月票調色釣竿：玩家自己選的兩個顏色做漸層
+  } else if (ROD_LOOKS[skin]) {
+    buildRodLook(group, len, ROD_LOOKS[skin]);
   } else {
     const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: 0.9 });
     const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.02, len, 6).rotateX(Math.PI / 2), wood);
@@ -160,25 +165,130 @@ export function createFishingRod(skin = '') {
   }
 
   // 握把與捲線器
+  const look = paintLook(skin) ?? ROD_LOOKS[skin];
   const grip = new THREE.Mesh(
     new THREE.CylinderGeometry(0.026, 0.026, 0.22, 8).rotateX(Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: skin === 'xmas' ? 0x1f5a34 : 0x3d2a1e, roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: look ? look.grip : skin === 'xmas' ? 0x1f5a34 : 0x3d2a1e, roughness: look?.gripRough ?? 1 }),
   );
   grip.position.z = 0.1;
   group.add(grip);
   const reel = new THREE.Mesh(
     new THREE.CylinderGeometry(0.04, 0.04, 0.03, 12).rotateZ(Math.PI / 2),
-    skin === 'xmas'
+    look
+      ? new THREE.MeshStandardMaterial({ color: look.reel, roughness: 0.3, metalness: look.reelMetal ?? 0.6 })
+      : skin === 'xmas'
       ? new THREE.MeshStandardMaterial({ color: 0xf2c24a, roughness: 0.3, metalness: 0.6 })
       : new THREE.MeshStandardMaterial({ color: 0xd8c9a8, roughness: 0.6 }),
   );
+  if (look?.gem) {
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.018), new THREE.MeshBasicMaterial({ color: look.gem }));
+    gem.position.set(0.022, -0.04, 0.2);
+    group.add(gem);
+  }
   reel.position.set(0, -0.04, 0.2);
   group.add(reel);
 
   const tip = new THREE.Object3D();
   tip.position.z = len;
+  // ⚡ 作者 11/29「注意卡頓」：竿身一段一段、金環、導線環、握把⋯同一種材質合成一塊（星河、調色款原本 40 多塊 → 幾塊）；會閃的星星、燈泡（InstancedMesh）不合
+  mergeStatic(group);
   group.add(tip);
   return { group, tip, skin };
+}
+
+/**
+ * 🎣 釣竿收藏（作者 11/29：給愛釣魚、松果很多的玩家）：竹 500、碳纖維 1500、黃金 4000、星河 8000
+ * 竿身一段一段慢慢變細；rings＝竿上的導線環；stars＝會閃的星星點
+ */
+export const ROD_LOOKS = {
+  bamboo: { shaft: [0xc9c46a, 0xb8b25a], node: 0x8a8a3a, grip: 0xb89a6a, reel: 0x9a6a3a, reelMetal: 0 },
+  carbon: { shaft: [0xc4cad4, 0xaeb4be], alt: true, shine: 0.22, metal: 0.3, glowTint: 0x23272e, rings: 0xe8443a, grip: 0x2e3440, gripRough: 0.6, reel: 0xe8ecf2, reelMetal: 0.5 }, // 作者 11/29：太暗 → 銀灰色
+  gold: { shaft: [0xffd84a, 0xffe680], alt: true, shine: 0.18, metal: 0.35, glowTint: 0x7a5200, node: 0xfff2b0, rings: 0xffffff, grip: 0x8a1f2a, gripRough: 0.7, reel: 0xffe070, reelMetal: 0.35, gem: 0xff3a5a, stars: 1, starCols: [0xffffff, 0xfff6c0, 0xffffff, 0xffe066], tipGlow: 0xfff2a0 }, // 作者 11/29：不夠閃 → 更亮＋閃閃亮片
+  star: { shaft: [0x2440a8], shine: 0.3, metal: 0.15, glowTint: 0x141a50, stars: 1, dense: 1, starCols: [0xffffff, 0xbfe8ff, 0xffffff, 0xd8c8ff], tipBig: 1, grip: 0x14183a, gripRough: 0.7, reel: 0x9ab8ff, reelMetal: 0.6, gem: 0x9af0ff, tipGlow: 0xbfe8ff }, // 作者 11/29 晚：原本款不要漸層，改銀河藍（漸層留給月票調色款）
+};
+/** 🎨 月票調色釣竿：'paint~RRGGBB~RRGGBB' → 跟其他釣竿一樣的外觀資料（頭→尾漸層、白色亮片、竿尖發光、銀色捲線器） */
+function paintLook(skin) {
+  const m = /^(paint|pstar)~([0-9a-f]{6})~([0-9a-f]{6})$/i.exec(String(skin ?? ''));
+  if (!m) return null;
+  const a = parseInt(m[2], 16);
+  const b = parseInt(m[3], 16);
+  // 🌌 星河版：跟星河釣竿一樣有一顆顆會閃的星星（白、淡黃、淡藍）、竿尖發光、寶石捲線器
+  // 作者 11/29「調色黃金跟星河很像」→ 拉開差異：
+  //   🌌 星河版：霧面、滿滿一閃一閃的星星（白、淡藍）、竿身微微發光、竿尖一顆大星星
+  if (m[1] === 'pstar') return { shaft: [a], grad: [a, b], shine: 0.55, metal: 0.05, glowTint: 0x182060, stars: 1, dense: 1, starCols: [0xffffff, 0xbfe8ff, 0xffffff, 0xd8c8ff], grip: 0x14183a, gripRough: 0.7, reel: 0x9ab8ff, reelMetal: 0.6, gem: 0x9af0ff, tipGlow: 0xdff4ff, tipBig: 1 };
+  //   🌟 黃金版：亮面金屬感、金色導線環、金色捲線器、酒紅握把（跟黃金釣竿同一套），金色亮片
+  return { shaft: [a], grad: [a, b], shine: 0.2, metal: 0.3, node: 0xffd84a, rings: 0xffffff, stars: 1, starCols: [0xfff6c0, 0xffe066, 0xffffff], grip: 0x8a1f2a, gripRough: 0.7, reel: 0xffe070, reelMetal: 0.5, gem: 0xff3a5a, tipGlow: 0xfff2a0 };
+}
+function buildRodLook(group, len, L) {
+  const N = L.grad ? 24 : 12;
+  const gradAt = (u) => {
+    const g = L.grad;
+    const x = u * (g.length - 1);
+    const j = Math.min(g.length - 2, Math.floor(x));
+    return new THREE.Color(g[j]).lerp(new THREE.Color(g[j + 1]), x - j);
+  };
+  let shaftMat = null;
+  const segMats = {};
+  const nodeMat = L.node ? new THREE.MeshStandardMaterial({ color: L.node, roughness: 0.8 }) : null;
+  for (let i = 0; i < N; i++) {
+    const r0 = 0.02 - (0.012 * i) / N;
+    const r1 = 0.02 - (0.012 * (i + 1)) / N;
+    const k = L.shaft.length > 1 ? Math.min(L.shaft.length - 1, Math.floor((i / N) * L.shaft.length)) : 0;
+    const col = L.grad ? gradAt((i + 0.5) / N) : (L.node || L.alt) && i % 2 ? L.shaft[1] : L.shaft[k];
+    const geo = new THREE.CylinderGeometry(r1, r0, len / N, 8).rotateX(Math.PI / 2);
+    let segMat;
+    if (L.grad) {
+      // ⚡ 漸層：每段的顏色寫在頂點上、大家共用一個材質 → 之後能合成一塊（原本 24 段 24 個材質）
+      const c = new THREE.Color(col);
+      const n = geo.attributes.position.count;
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).map((_, j) => [c.r, c.g, c.b][j % 3]), 3));
+      shaftMat ??= new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: L.shine ?? 0.7, metalness: L.metal ?? 0, emissive: L.glowTint ?? 0x000000 });
+      segMat = shaftMat;
+    } else {
+      const key = col;
+      segMats[key] ??= new THREE.MeshStandardMaterial({ color: col, roughness: L.shine ?? 0.7, metalness: L.metal ?? 0, emissive: L.glowTint ?? 0x000000 });
+      segMat = segMats[key];
+    }
+    const seg = new THREE.Mesh(geo, segMat);
+    seg.position.z = (len / N) * (i + 0.5);
+    seg.castShadow = true;
+    group.add(seg);
+    if (L.node && i % 3 === 2) {
+      const node = new THREE.Mesh(new THREE.CylinderGeometry(r1 + 0.004, r1 + 0.004, 0.025, 8).rotateX(Math.PI / 2), nodeMat);
+      node.position.z = (len / N) * (i + 1);
+      group.add(node);
+    }
+  }
+  if (L.rings) {
+    for (const z of [0.45, 0.8, 1.1, 1.38]) {
+      const r = 0.02 - (0.012 * z) / len;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(r + 0.012, 0.004, 4, 10), new THREE.MeshStandardMaterial({ color: L.rings, roughness: 0.3, metalness: 0.7 }));
+      ring.position.set(0, -(r + 0.012), z);
+      group.add(ring);
+    }
+  }
+  if (L.stars) {
+    const NS = L.dense ? 24 : L.starCols ? 14 : 10;
+    const st = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.011), new THREE.MeshBasicMaterial({ color: 0xffffff }), NS);
+    const m4 = new THREE.Matrix4();
+    const C = (L.starCols ?? [0xfff2b0, 0xbfe8ff, 0xffffff]).map((c) => new THREE.Color(c));
+    for (let i = 0; i < NS; i++) {
+      const z = 0.3 + (i / (NS - 1)) * 1.1;
+      const r = 0.02 - (0.012 * z) / len + 0.004;
+      const a = i * 2.1;
+      m4.makeTranslation(Math.cos(a) * r, Math.sin(a) * r, z);
+      st.setMatrixAt(i, m4);
+      st.setColorAt(i, C[i % C.length]);
+    }
+    st.userData.bulbColors = C;
+    group.add(st);
+    group.userData.bulbs = st; // 跟聖誕竿一樣用 twinkleRod 一閃一閃
+  }
+  if (L.tipGlow) {
+    const g = L.tipBig ? new THREE.Mesh(new THREE.OctahedronGeometry(0.034), new THREE.MeshBasicMaterial({ color: L.tipGlow })) : new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), new THREE.MeshBasicMaterial({ color: L.tipGlow, transparent: true, opacity: 0.9 })); // 🌌 星河版竿尖一顆大星星
+    g.position.z = len;
+    group.add(g);
+  }
 }
 
 /** 🎄 換釣竿皮膚：拿掉舊的竿子、在同一個位置換上新的（owner.rod 是 createFishingRod 回傳的） */

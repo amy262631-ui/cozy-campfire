@@ -61,6 +61,7 @@ export function gadgetKind(id) {
   if (id === 'pass_starlamp') return 'starlamp';
   if (id === 'pass_coffee') return 'coffee';
   if (id === 'pass_photowall') return 'photo';
+  if (id === 'fish_mount') return 'mount'; // 🐟 魚拓標本牆：按 E 做標本
   if (id === 'pass_jelly') return null; // 🪼 水母燈一直亮著
   if (id === 'pass_glowtree') return 'glowtree';
   if (id === 'box12_lux') return 'xmtree'; // 🌟 豪華聖誕樹：換燈色
@@ -525,6 +526,12 @@ export function createHomeRoom() {
     // ⚡ 作者 11/27「電腦布置移動、編輯很卡」：原本每動一件，整個帳篷的家具全部重做一次（還沒清掉舊的）
     //   → 沒變的家具（同一件、同顏色）直接拿來重用，只做新的；用不到的舊家具從顯示卡記憶體清掉
     const rackSig = JSON.stringify(home.rack ?? null);
+    // 🐟 魚拓標本牆：照擺放的順序，第 1 面牆掛第 1～3 個標本、第 2 面掛第 4～6 個
+    const mountWalls = (home.items ?? []).filter((it) => it.i === 'fish_mount');
+    const mountsFor = (it) => {
+      const k = Math.max(0, mountWalls.indexOf(it));
+      return (home.mounts ?? []).slice(k * 3, k * 3 + 3);
+    };
     const reuse = new Map();
     for (const c of furnitureGroup.children) {
       const k = c.userData.reuseKey;
@@ -570,8 +577,9 @@ export function createHomeRoom() {
       const stack = stackAt(home.items, x, z).filter((it) => FURNITURE_BY_ID[it.i]);
       const c = cellPos(x, z);
       stack.forEach((it, lv) => {
-        const rk = `${it.i}|${it.c ?? 0}|${it.fish ?? ''}|${rackSig}`;
-        const m = reuse.get(rk)?.pop() ?? buildFurniture(it.i, { rack: home.rack, color: it.c, fish: it.fish });
+        const mts = it.i === 'fish_mount' ? mountsFor(it) : null;
+        const rk = `${it.i}|${it.c ?? 0}|${it.fish ?? ''}|${rackSig}${mts ? `|${JSON.stringify(mts)}` : ''}`;
+        const m = reuse.get(rk)?.pop() ?? buildFurniture(it.i, { rack: home.rack, color: it.c, fish: it.fish, mounts: mts });
         m.userData.reuseKey = rk;
         m.visible = true;
         m.userData.upHidden = m.userData.underHidden = false;

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { createCarriedStone } from '../../rooms/cairns.js';
 import { createRoastStick, createLogProp, createBlanket, createFishingRod, swapRodSkin, twinkleRod, donenessColor } from '../props.js';
+import { makeSparks } from '../../fx/sparks.js';
+import { paintCols } from '../../game/rods.js';
 import { FUR_PALETTES } from './furPalettes.js';
 import { SPECIES } from './species.js';
 import { buildAccessory } from '../accessories.js';
@@ -664,6 +666,16 @@ export class ProceduralFox {
     if (name === this.pose) return;
     this.pose = name;
     this.poseTime = 0;
+    // 🎉 月票調色釣竿（作者 11/29）：舉魚炫耀時，選的顏色的亮片從魚旁邊爆開（大家都看得到）
+    if (name === 'showOff') {
+      const sk = this.rod?.skin;
+      const cols = paintCols(sk) ?? (sk === 'gold' ? [0xffd84a, 0xfff6c0] : sk === 'star' ? [0xbfe8ff, 0xd8c8ff] : null); // 🌟🌌 黃金、星河也有（作者 11/29）
+      if (cols) {
+        this.sparks ??= makeSparks(this.root, 30);
+        this._sparkAt ??= new THREE.Vector3();
+        this.sparks.emit(this._sparkAt.set(0, (this.fishY ?? 1.42) + 0.1, 0.1), [...cols, 0xffffff], 24, { speed: 1.2, up: 1.1, life: 1.0, size: 0.024 });
+      }
+    }
   }
 
   setProp(name, visible) {
@@ -730,20 +742,32 @@ export class ProceduralFox {
   }
 
   setOutfit(wear = {}) {
-    const key = `${wear.head ?? ''}|${wear.back ?? ''}|${wear.neck ?? ''}|${wear.hair ?? ''}|${wear.clip ?? ''}|${wear.face ?? ''}`;
+    const key = `${wear.head ?? ''}|${wear.back ?? ''}|${wear.neck ?? ''}|${wear.hair ?? ''}|${wear.clip ?? ''}|${wear.face ?? ''}|${wear.coat ?? ''}|${wear.feet ?? ''}`;
     if (this._outfitKey === key) return;
     this._outfitKey = key;
     this.setMakeup(wear.face ?? ''); // 💄 臉妝（任務本集章送的；id 就是臉妝的樣子）
     this.outfit ??= {};
     // 💇 頭髮會看同時戴了什麼：戴帽子就收起頭頂的丸子、刺刺；背背包、圍圍巾就把長髮收短一點
     const fit = { hat: !!wear.head, back: !!wear.back, neck: !!wear.neck };
-    for (const slot of ['head', 'back', 'neck', 'hair']) {
+    for (const slot of ['head', 'back', 'neck', 'hair', 'coat']) {
       const old = this.outfit[slot];
       if (old) old.parent?.remove(old);
-      const g = wear[slot] ? buildOutfit(wear[slot], slot === 'hair' ? fit : undefined) : null;
+      const g = wear[slot] ? buildOutfit(wear[slot], slot === 'hair' || slot === 'coat' ? fit : undefined) : null; // 🦺 背心也看有沒有圍圍巾（裝飾讓開）
       if (g) mergeOutfit(g);
       this.outfit[slot] = g;
       if (g) (slot === 'head' || slot === 'hair' ? this.head : this.torso).add(g);
+    }
+    // 🥾 鞋子（作者 11/29）：兩隻腳各套一隻（腳是壓扁的球，套進去時把壓扁抵銷掉）
+    for (const b of this.outfit.feetMeshes ?? []) b.parent?.remove(b);
+    this.outfit.feetMeshes = [];
+    if (wear.feet) {
+      for (const f of this.feet ?? []) {
+        const b = buildOutfit(wear.feet);
+        if (!b) break;
+        b.scale.set(1 / f.scale.x, 1 / f.scale.y, 1 / f.scale.z);
+        f.add(b);
+        this.outfit.feetMeshes.push(b);
+      }
     }
     // 耳朵太長（兔耳）時帽子稍微往上
     if (this.outfit.head && this.species.ears === 'long') this.outfit.head.position.y = 0.03;
@@ -917,6 +941,7 @@ export class ProceduralFox {
   update(dt, t, speed) {
     this.poseTime += dt;
     twinkleRod(this.rod, t);
+    this.sparks?.update(dt);
     if (this.burnt) {
       for (const p of this.burnt.puffs) {
         const f = (t * 0.45 + p.userData.ph) % 1;

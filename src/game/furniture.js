@@ -4,6 +4,7 @@ import { OUTFIT_BY_ID } from './outfits.js';
 import { t } from '../i18n/i18n.js';
 import { FURNITURE_CATALOG, FURNITURE_CATS, FURNITURE_COLORS, PASS_COLORS } from './furnitureCatalog.js';
 import { FISH } from '../fishing/fishData.js';
+import { createFishMesh } from '../fishing/fishModel.js';
 
 /**
  * 家具：資料（價格、分類、疊放規則）在 furnitureCatalog.js，前端、伺服器共用。
@@ -3259,6 +3260,148 @@ export function buildFurniture(id, opts = {}) {
       box(1.5, 1.6, 0.02, back, X, 0.81, -0.16);
       for (const y of [0.52, 1.04, 1.58]) for (const dx of [-0.46, 0, 0.46]) ball(0.016, mat(0xfff2c0, { emissive: 0xffd88a, emissiveIntensity: 0.8 }), X + dx, y, -0.12);
       box(0.4, 0.08, 0.01, mat(0xc9a14a, { metalness: 0.4 }), X, 1.62, 0.185); // 金色小牌子
+      break;
+    }
+    case 'fish_mount': {
+      // 🐟 魚拓標本牆（作者 11/29；「太樸素」→ 改豪華）：深色胡桃木框＋墨綠絨布底板＋金邊；上面拱形招牌、兩支交叉的小釣竿；
+      //   三塊金邊橢圓木牌，每塊上面一盞暖色小燈照著魚；下面黃銅名牌；左下角掛漁網和紅白浮球
+      const X = 0.4;
+      const walnut = mat(0x4a2e1c);
+      const felt = mat(0x2c5a44);
+      const gold = mat(0xd8b24a, { metalness: 0.55, roughness: 0.35 });
+      for (const dx of [-0.77, 0.77]) {
+        box(0.08, 1.62, 0.08, walnut, X + dx, 0.81, -0.12);
+        ball(0.05, gold, X + dx, 1.66, -0.12);
+      }
+      box(1.42, 0.92, 0.04, felt, X, 1.1, -0.11);
+      // 外框（上下左右）＋內圈金線
+      box(1.52, 0.07, 0.08, walnut, X, 1.6, -0.1);
+      box(1.52, 0.07, 0.08, walnut, X, 0.6, -0.1);
+      for (const dx of [-0.73, 0.73]) box(0.07, 1.06, 0.08, walnut, X + dx, 1.1, -0.1);
+      box(1.38, 0.012, 0.01, gold, X, 1.555, -0.085);
+      box(1.38, 0.012, 0.01, gold, X, 0.645, -0.085);
+      for (const dx of [-0.69, 0.69]) box(0.012, 0.92, 0.01, gold, X + dx, 1.1, -0.085);
+      // 拱形招牌（半圓木板＋金邊）
+      {
+        const sh = new THREE.Shape();
+        sh.absarc(0, 0, 0.34, 0, Math.PI, false);
+        sh.lineTo(0.34, 0);
+        const arch = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: false, curveSegments: 24 }), walnut);
+        arch.scale.set(1, 0.45, 1);
+        arch.position.set(X, 1.63, -0.14);
+        g.add(arch);
+        const archRim = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.012, 6, 28, Math.PI), gold);
+        archRim.scale.set(1, 0.45, 1);
+        archRim.position.set(X, 1.63, -0.075);
+        g.add(archRim);
+      }
+      // 交叉的兩支小釣竿（在招牌後面）
+      for (const sgn of [-1, 1]) {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.014, 0.95, 6), mat(0x8a5a32));
+        rod.position.set(X, 1.72, -0.14);
+        rod.rotation.z = sgn * 1.05;
+        g.add(rod);
+        const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 10), gold);
+        reel.rotation.x = Math.PI / 2;
+        reel.position.set(X + sgn * 0.33, 1.53, -0.13);
+        g.add(reel);
+      }
+      {
+        const cv = document.createElement('canvas');
+        cv.width = 256;
+        cv.height = 64;
+        const c2 = cv.getContext('2d');
+        c2.fillStyle = '#4a2e1c';
+        c2.fillRect(0, 0, 256, 64);
+        c2.fillStyle = '#f2d27a';
+        c2.font = 'bold 34px sans-serif';
+        c2.textAlign = 'center';
+        c2.fillText(t('🎣 我的大魚'), 128, 44);
+        const tx = new THREE.CanvasTexture(cv);
+        tx.colorSpace = THREE.SRGBColorSpace;
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.1), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.6 }));
+        sign.position.set(X, 1.69, -0.074);
+        g.add(sign);
+      }
+      const mounts = Array.isArray(opts.mounts) ? opts.mounts : [];
+      const bulbMat = mat(0xfff2c0, { emissive: 0xffd27a, emissiveIntensity: 1.1 });
+      for (let i = 0; i < 3; i++) {
+        const cx = X + (i - 1) * 0.46;
+        // 金邊橢圓木牌
+        const plaque = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.03, 28), mat(0x6a4226));
+        plaque.rotation.x = Math.PI / 2;
+        plaque.scale.set(1, 1, 0.74);
+        plaque.position.set(cx, 1.14, -0.075);
+        g.add(plaque);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.012, 6, 32), gold);
+        rim.scale.set(1, 0.74, 1);
+        rim.position.set(cx, 1.14, -0.058);
+        g.add(rim);
+        // 小燈：黃銅燈臂＋燈罩＋暖暖的燈泡
+        box(0.012, 0.012, 0.09, gold, cx, 1.47, -0.06);
+        const shade = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.05, 12, 1, true), gold);
+        shade.position.set(cx, 1.45, -0.01);
+        shade.material.side = THREE.DoubleSide;
+        g.add(shade);
+        ball(0.018, bulbMat, cx, 1.435, -0.01);
+        const m = mounts[i];
+        const card = document.createElement('canvas');
+        card.width = 256;
+        card.height = 96;
+        const cx2 = card.getContext('2d');
+        const grad = cx2.createLinearGradient(0, 0, 0, 96);
+        grad.addColorStop(0, '#f6dc8a');
+        grad.addColorStop(1, '#c99a3a');
+        cx2.fillStyle = grad;
+        cx2.fillRect(0, 0, 256, 96);
+        cx2.strokeStyle = '#7a5a1a';
+        cx2.lineWidth = 5;
+        cx2.strokeRect(4, 4, 248, 88);
+        cx2.fillStyle = '#3a240c';
+        cx2.textAlign = 'center';
+        if (m && FISH[m.f]) {
+          const f = createFishMesh(m.f, !!m.sh);
+          const bb = new THREE.Box3().setFromObject(f);
+          const w = Math.max(0.01, bb.max.x - bb.min.x);
+          const k = 0.33 / w;
+          f.scale.setScalar(k);
+          f.position.set(cx - ((bb.max.x + bb.min.x) / 2) * k, 1.14 - ((bb.max.y + bb.min.y) / 2) * k, -0.03);
+          f.rotation.z = 0.12; // 微微往上翹，像在跳
+          g.add(f);
+          const txt = `${FISH[m.f].name} ${m.s} cm`;
+          let fs = 34;
+          do cx2.font = `bold ${fs}px sans-serif`;
+          while (cx2.measureText(txt).width > 236 && (fs -= 2) > 16);
+          cx2.fillText(txt, 128, 44);
+          cx2.font = '26px sans-serif';
+          cx2.fillText(String(m.d ?? '').replaceAll('-', '/'), 128, 80);
+          if ((FISH[m.f].rarity ?? 0) >= 4) {
+            // ★4 以上的稀有魚：名牌旁邊一顆小星星
+            const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.025), mat(0xffe27a, { emissive: 0xffc83a, emissiveIntensity: 0.8 }));
+            star.position.set(cx + 0.17, 1.28, -0.04);
+            g.add(star);
+          }
+        } else {
+          cx2.font = 'bold 40px sans-serif';
+          cx2.fillText('?', 128, 62);
+        }
+        const tex = new THREE.CanvasTexture(card);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const label = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.14), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4, metalness: 0.25 }));
+        label.position.set(cx, 0.8, -0.085);
+        g.add(label);
+      }
+      // 左上角掛一小片漁網＋兩顆紅白浮球（不擋到標本和名牌）
+      const netMat = mat(0xe8dcc0);
+      for (let k = 0; k < 4; k++) {
+        const v = box(0.006, 0.2 - k * 0.04, 0.006, netMat, X - 0.67 + k * 0.045, 1.46 + k * 0.02, -0.075);
+        v.rotation.z = 0.15;
+        box(0.18 - k * 0.045, 0.006, 0.006, netMat, X - 0.6 - k * 0.022, 1.53 - k * 0.045, -0.075);
+      }
+      for (const [dx, dy] of [[-0.64, 1.36], [-0.55, 1.4]]) {
+        ball(0.035, mat(0xe8443a), X + dx, dy, -0.05);
+        ball(0.036, mat(0xffffff), X + dx, dy + 0.01, -0.05, 1, 0.45, 1);
+      }
       break;
     }
     case 'q_tro_silver':

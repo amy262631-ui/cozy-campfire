@@ -157,7 +157,7 @@ export function createRiverFun(group) {
   const meter = document.createElement('div');
   meter.className = 'skip-meter';
   meter.hidden = true;
-  meter.innerHTML = `<div class="sm-title">${t('🪨 看準綠色，按 F 丟！')}</div><div class="sm-bar"><i class="sm-good" style="left:${SKIP_SWEET[0] * 100}%;width:${(SKIP_SWEET[1] - SKIP_SWEET[0]) * 100}%"></i><b class="sm-mark"></b></div>`;
+  meter.innerHTML = `<div class="sm-title"><span class="key-only">${t('🪨 看準綠色，按 F 丟！')}</span><span class="touch-only">${t('🪨 看準綠色，按「丟」！')}</span></div><div class="sm-bar"><i class="sm-good" style="left:${SKIP_SWEET[0] * 100}%;width:${(SKIP_SWEET[1] - SKIP_SWEET[0]) * 100}%"></i><b class="sm-mark"></b></div>`;
   document.getElementById('ui')?.appendChild(meter);
   const mark = meter.querySelector('.sm-mark');
   let aiming = null; // { t }

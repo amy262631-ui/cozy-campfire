@@ -1,4 +1,4 @@
-import { FISH, stars, dexGain, DEX_BONUS, DEX_TOTAL, SHINY_TOTAL, SHINY_DEX_GAIN, SHINY_BONUS, fishMonth, isLimitedFish } from '../fishing/fishData.js';
+import { FISH, stars, dexGain, DEX_BONUS, DEX_TOTAL, isDexFish, SHINY_TOTAL, SHINY_DEX_GAIN, SHINY_BONUS, fishMonth, isLimitedFish } from '../fishing/fishData.js';
 import { monthOn } from '../game/season.js';
 import { shinyLook } from '../fishing/fishModel.js';
 import { t } from '../i18n/i18n.js';
@@ -223,7 +223,7 @@ export class FishingUI {
   }
 
   get dexCount() {
-    return FISH.filter((f, i) => !isLimitedFish(f) && this.creel[i]?.count).length;
+    return FISH.filter((f, i) => isDexFish(f) && this.creel[i]?.count).length;
   }
 
   /** ✨ 異色圖鑑：{ 魚種: 最大公分 }（伺服器給） */
@@ -312,7 +312,7 @@ export class FishingUI {
       body = `<div class="dex-note">${t('那個月才釣得到，隔年同一個月會再出現。不算進全收集。')}${FISH.some((f) => f.boat && isOpen(f)) ? `<br>${t('⛵ 船釣限定：在湖畔碼頭租船，坐在船上才釣得到。')}<br>${t('🔥 營火河畔限定：營火越旺，河裡的稀有魚越多。')}` : ''}</div><div class="dex-grid">${cards}</div>`;
     } else {
       this.el.modalTitle.textContent = t('📖 魚類圖鑑 {found}／{total}', { found, total: DEX_TOTAL });
-      const cards = FISH.filter((f) => !isLimitedFish(f))
+      const cards = FISH.filter(isDexFish)
         .map((f) => {
           const i = FISH.indexOf(f);
           const e = this.creel[i];

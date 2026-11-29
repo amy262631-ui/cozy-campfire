@@ -1,3 +1,5 @@
+import { makeSparks } from '../fx/sparks.js';
+import { paintCols } from '../game/rods.js';
 import * as THREE from 'three';
 import { FISH, rollFish, rollSize, packFish, SHINY_CHANCE, canShiny } from './fishData.js';
 import { todaySpecial, SHINY_DAY_MULT } from '../game/dailySpecial.js';
@@ -111,6 +113,7 @@ export class FishingGame {
     this.line.frustumCulled = false;
     this.line.visible = false;
     group.add(this.line);
+    this.sparks = makeSparks(group, 70); // 🎨 月票調色釣竿的亮片
 
     // 頭上的「！」
     const c = document.createElement('canvas');
@@ -146,9 +149,28 @@ export class FishingGame {
   setSkin(skin = '') {
     if (this.skin === skin) return;
     this.skin = skin;
-    const cols = skin === 'xmas' ? [0xff2020, 0xfafafa, 0x20c040, 0xff2020, 0xfafafa, 0x20c040] : [0xff2020, 0xffe020, 0x20ff40, 0xff2020, 0xffe020, 0x20ff40];
+    // 🎨 月票調色釣竿（作者 11/29「分月票版功能」）：釣線變成選的顏色、甩竿有光尾巴、釣到魚亮片爆開
+    this.paint = paintCols(skin);
+    // 🎣 作者 11/29「釣起來的水花、浮標有不同嗎」→ 每支釣竿的浮標、釣線不一樣；黃金、星河釣到魚會爆亮片，星河甩竿還有光尾巴
+    const FX = {
+      bamboo: { bob: [0x6aa83a, 0xf2e8c8], tip: 0xd8ff9a },
+      carbon: { bob: [0xd8dce4, 0xe8443a], tip: 0xff6a5a, line: 0xd8dce4 },
+      gold: { bob: [0xffd84a, 0xffffff], tip: 0xfff2a0, line: 0xffe680, burst: [0xffd84a, 0xfff6c0, 0xffffff] },
+      star: { bob: [0x2440a8, 0xbfe8ff], tip: 0xdff4ff, line: 0x9ab8ff, burst: [0xffffff, 0xbfe8ff, 0xd8c8ff], trail: [0xbfe8ff, 0xffffff] },
+    }[skin];
+    this.burstCols = this.paint ? [...this.paint, 0xffffff] : FX?.burst ?? null;
+    this.trailCols = this.paint ?? FX?.trail ?? null;
+    this.line.material.color.setHex(this.paint ? this.paint[1] : FX?.line ?? 0xf0ece2);
+    this.line.material.opacity = this.paint || FX?.line ? 0.95 : 0.75;
+    const cols = this.paint
+      ? [this.paint[0], 0xffffff, this.paint[1], this.paint[0], 0xffffff, this.paint[1]]
+      : FX
+        ? [FX.bob[0], FX.bob[1], FX.bob[0], FX.bob[1], FX.bob[0], FX.bob[1]]
+        : skin === 'xmas'
+          ? [0xff2020, 0xfafafa, 0x20c040, 0xff2020, 0xfafafa, 0x20c040]
+          : [0xff2020, 0xffe020, 0x20ff40, 0xff2020, 0xffe020, 0x20ff40];
     this.segs.forEach((m, i) => m.material.color.setHex(cols[i]));
-    this.tipMesh.material.color.setHex(skin === 'xmas' ? 0xffd24a : 0xeaff9a);
+    this.tipMesh.material.color.setHex(this.paint ? this.paint[1] : FX?.tip ?? (skin === 'xmas' ? 0xffd24a : 0xeaff9a));
   }
 
   get active() {
@@ -323,7 +345,7 @@ export class FishingGame {
     }
     if (phase === 'wait') {
       this.#requestRoll(); // 浮標落水：跟伺服器要這一竿的魚
-      this.biteAt = this.fast?.() ? 2.2 + Math.random() * 4.3 : 4 + Math.random() * 9; // 🐟 撒了魚飼料：等魚上鉤的時間減半
+      this.biteAt = (this.fast?.() ? 2.2 + Math.random() * 4.3 : 4 + Math.random() * 9) * (1 - (this.rodPerk?.()?.wait ?? 0)); // 🐟 撒了魚飼料：等魚上鉤的時間減半；🎣 好釣竿再快一點（大賽中沒有）
       // 試探：浮標輕輕點一下（1～3 次），這時拉竿會把魚嚇跑
       const n = 1 + Math.floor(Math.random() * 3);
       this.nibbles = Array.from({ length: n }, () => 1 + Math.random() * (this.biteAt - 1.6)).sort((a, b) => a - b);
@@ -408,7 +430,7 @@ export class FishingGame {
     this.ui.showAlert(false);
     const f = FISH[this.fish.index];
     // 浮標一沉就拉（前 45% 的時間）：漂亮的時機，魚會大一點
-    if (this.t < this.window * 0.45 && !f.junk) {
+    if (this.t < this.window * 0.45 * (1 + (this.rodPerk?.()?.perfect ?? 0)) && !f.junk) { // 🎣 好釣竿：完美時機寬一點
       this.fish.size = Math.min(f.max, Math.round(this.fish.size * 1.15) + 1);
       this.fish.perfect = true; // 伺服器用同一個算法加大
       this.hud.toast(t('🎯 時機抓得漂亮！'), 1600);
@@ -484,6 +506,7 @@ export class FishingGame {
     if (!fl.junk) this.#splash(this.bobber.position.x, this.bobber.position.z, 12 + fl.rarity * 8, 0.8 + fl.rarity * 0.2); // 拉出水面的大水花
     this.audio?.sfx?.('splash');
     haptic([30, 40, 30, 40, 60]);
+    if (this.burstCols) this.sparks.emit(this.bobber.position, this.burstCols, 36, { speed: 2.2, up: 1.4, life: 1.2, size: 0.04 }); // 🎉 釣到魚：亮片爆開（調色、黃金、星河）
   }
 
   #clearFlying() {
@@ -526,6 +549,7 @@ export class FishingGame {
   }
 
   update(dt, time) {
+    this.sparks?.update(dt);
     // 漣漪動畫
     for (const r of this.rings) {
       if (r.t >= 1) continue;
@@ -573,6 +597,7 @@ export class FishingGame {
         const u = Math.min((this.t - 0.5) / 0.9, 1);
         this.bobber.position.lerpVectors(this.from, this.target, u);
         this.bobber.position.y += Math.sin(u * Math.PI) * 1.3;
+        if (this.trailCols && u < 1) this.sparks.emit(this.bobber.position, this.trailCols, 2, { speed: 0.25, up: 0, life: 0.6, size: 0.028 }); // 💫 甩竿的光尾巴（調色、星河）
         if (u >= 1) {
           this.#ring(this.target.x, this.target.z);
           this.audio?.sfx?.('plop');

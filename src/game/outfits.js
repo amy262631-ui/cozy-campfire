@@ -18,6 +18,8 @@ export const OUTFIT_SLOTS = [
   { id: 'hair', icon: '💇', zh: '頭髮' }, // 💇 贊助限定假髮（可以跟帽子一起戴）
   { id: 'clip', icon: '📎', zh: '髮夾' }, // 📎 月票本月髮夾（12 月起；每種頭髮、帽子都能一起戴）
   { id: 'face', icon: '💄', zh: '臉妝' }, // 💄 任務本集章送的臉妝（作者 11/22；畫在臉上，什麼都能一起戴）
+  { id: 'coat', icon: '🦺', zh: '衣服' }, // 🦺 釣客造型（作者 11/29）：背心、救生衣，穿在身上
+  { id: 'feet', icon: '🥾', zh: '鞋子' }, // 🥾 釣客造型（作者 11/29）：膠鞋
 ];
 
 export const OUTFITS = [
@@ -111,7 +113,26 @@ export const OUTFITS = [
   { id: 'mk_star', slot: 'face', kind: 'makeup', icon: '⭐', zh: '星星貼紙', src: 'quest' },
   { id: 'mk_heart', slot: 'face', kind: 'makeup', icon: '💗', zh: '愛心貼紙', src: 'quest' },
   { id: 'mk_shimmer', slot: 'face', kind: 'makeup', icon: '✨', zh: '閃閃眼影', src: 'quest' },
+  // 🎣 釣客造型（作者 11/29：給愛釣魚、松果很多的玩家；小舖「🎣 釣具」用松果買）
+  { id: 'fish_hat', slot: 'head', kind: 'bucket', c1: 0xc8b48a, c2: 0x6a5a3a, icon: '👒', zh: '漁夫帽', src: 'fish', price: 300 },
+  { id: 'fish_vest', slot: 'coat', kind: 'vest', c1: 0x7d8c5c, c2: 0x55623e, icon: '🦺', zh: '釣魚背心', src: 'fish', price: 500 },
+  { id: 'vest_berry', slot: 'coat', kind: 'vest', deco: 'berry', c1: 0xf6a5b8, c2: 0xffffff, icon: '🍓', zh: '草莓點點背心', src: 'fish', price: 500 }, // 作者 11/29：可愛風背心
+  { id: 'vest_bear', slot: 'coat', kind: 'vest', deco: 'bear', c1: 0xf6ecdc, c2: 0xffffff, icon: '🧸', zh: '小熊毛絨背心', src: 'fish', price: 600 },
+  { id: 'vest_flower', slot: 'coat', kind: 'vest', deco: 'flower', c1: 0xb8e2cf, c2: 0x9ccfb8, icon: '🌼', zh: '小雛菊針織背心', src: 'fish', price: 500 },
+  { id: 'vest_plaid', slot: 'coat', kind: 'vest', deco: 'plaid', gent: 1, c1: 0x8a6a48, c2: 0x5a4028, icon: '🎩', zh: '格紋紳士背心', src: 'fish', price: 700 }, // 作者 11/29：紳士一點的背心
+  { id: 'vest_black', slot: 'coat', kind: 'vest', deco: 'pin', gent: 1, c1: 0x2a2a30, c2: 0x55555e, btn: 0xd8dce4, icon: '🖤', zh: '黑色西裝背心', src: 'fish', price: 700 },
+  { id: 'vest_wine', slot: 'coat', kind: 'vest', deco: 'velvet', gent: 1, c1: 0x7a1f30, c2: 0x4a1220, icon: '🍷', zh: '酒紅絨面背心', src: 'fish', price: 800 },
+  { id: 'life_vest', slot: 'coat', kind: 'lifejacket', c1: 0xf47a2a, c2: 0xf2f2ee, icon: '🛟', zh: '救生衣', src: 'fish', price: 600 },
+  { id: 'rain_boots', slot: 'feet', kind: 'boots', c1: 0xf2c632, c2: 0x3a3632, icon: '🥾', zh: '黃色膠鞋', src: 'fish', price: 400 },
+  { id: 'fish_creel', slot: 'back', kind: 'creel', c1: 0xc99a5a, c2: 0x8a6234, icon: '🧺', zh: '竹編魚簍', src: 'fish', price: 800 },
+  // 👟 作者 11/29：鞋子多幾款（跟釣客造型一起 12/4 上）
+  { id: 'shoe_canvas', slot: 'feet', kind: 'boots', st: 'sneaker', c1: 0xe0524a, c2: 0xf6f3ec, icon: '👟', zh: '紅色帆布鞋', src: 'fish', price: 300 },
+  { id: 'shoe_hike', slot: 'feet', kind: 'boots', st: 'hike', c1: 0x8a5a34, c2: 0x2e2a26, lace: 0xf2a33a, icon: '🥾', zh: '登山靴', src: 'fish', price: 500 },
+  { id: 'shoe_snow', slot: 'feet', kind: 'boots', st: 'snow', c1: 0xd9c2a0, c2: 0xfaf6ee, icon: '❄️', zh: '毛毛雪靴', src: 'fish', price: 500 },
+  { id: 'shoe_loafer', slot: 'feet', kind: 'boots', st: 'loafer', c1: 0x2a2224, c2: 0x15110f, btn: 0xe8c25a, icon: '👞', zh: '紳士小皮鞋', src: 'fish', price: 600 },
+  { id: 'shoe_frog', slot: 'feet', kind: 'boots', st: 'frog', c1: 0x7ccf5a, c2: 0x3f7a2e, icon: '🐸', zh: '青蛙雨鞋', src: 'fish', price: 500 },
 ];
+export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish');
 
 export const OUTFIT_BY_ID = Object.fromEntries(OUTFITS.map((o) => [o.id, o]));
 /** 線上同步用的代號：第幾個 +1（0＝沒穿） */
