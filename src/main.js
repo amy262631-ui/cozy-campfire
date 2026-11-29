@@ -852,7 +852,7 @@ async function init() {
         audio.sfx('bell');
         if (i === 0) {
           raceStart = performance.now();
-          hud.toast(t('🏃 開跑！下一個：{n} 號燈籠', { n: 2 }), 2500);
+          hud.toast(`${t('🏃 開跑！下一個：{n} 號燈籠', { n: 2 })}　${t('（想重跑：在 1 號燈籠旁邊站 2 秒）')}`, 3500);
         } else if (res.time != null) {
           hud.toast(
             res.best
