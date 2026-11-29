@@ -30,6 +30,7 @@ const POSE_OF = {
   pick: 'pick', catch: 'catch', plant: 'plant', water: 'water', // 採摘、揮網、種菜、澆水
   sofa: 'sit', sleep: 'sleep', // 🛋️ 坐沙發、躺床
   bounce: 'bounce', // 🛏️ 彈簧床
+  piano: 'piano', // 🎹 彈鋼琴
   boat: 'sit', // ⛵ 坐在船上
 };
 

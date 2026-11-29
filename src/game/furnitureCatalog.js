@@ -253,7 +253,7 @@ export const FURNITURE_CATALOG = [
   { id: 'eu_arch', icon: '🤍', zh: '白色拱門牆', price: 14, cat: 'eu', cat2: 'wall', style: 'eu', from: '2026-11-27', kind: 'wall', walk: true, color: false },
   { id: 'eu_iron', icon: '🌀', zh: '鐵藝隔屏', price: 15, cat: 'eu', cat2: 'wall', style: 'eu', from: '2026-11-27', kind: 'wall', color: false },
   { id: 'eu_french', icon: '🪟', zh: '落地窗牆', price: 18, cat: 'eu', cat2: 'wall', style: 'eu', from: '2026-11-27', kind: 'wall', color: false },
-  { id: 'eu_piano', icon: '🎹', zh: '小鋼琴', price: 90, cat: 'eu', cat2: 'deco', style: 'eu', from: '2026-11-27', pass: 1, color: false, wide: 0.8 },
+  { id: 'eu_piano', icon: '🎹', zh: '小鋼琴', price: 90, cat: 'eu', cat2: 'deco', style: 'eu', from: '2026-11-27', pass: 1, color: false, wide: 0.8, seat: 0.46, seatX: 0.4, seatZ: 0.62, seatRot: Math.PI, seat2: false, piano: true }, // 🎹 作者 11/30：坐到椅子上就彈
   // ---- 🐉 古風（作者 11/19：第三彈）----
   { id: 'cn_mat', icon: '🟨', zh: '竹編地墊', price: 10, cat: 'cn', cat2: 'rug', style: 'cn', from: '2026-11-27', kind: 'mat', top: 0.025, walk: true },
   { id: 'cn_chair', icon: '🪑', zh: '太師椅', price: 24, cat: 'cn', cat2: 'sit', style: 'cn', from: '2026-11-27', seat: 0.47 },

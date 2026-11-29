@@ -330,6 +330,18 @@ export function createHomeRoom() {
     if (s && (!g || Math.hypot(lastPos.x - s.x, lastPos.z - s.z) <= g.d)) return { seat: s };
     return g ? { gadget: g } : null;
   };
+  /** 🍵 坐著的位置旁邊（1.4 公尺內、同一層）有沒有茶具 */
+  const teaNear = () => {
+    if (!rest) return null;
+    let best = null;
+    let bd = 1.4;
+    for (const g of gadgets) {
+      if (g.id !== 'tea' || g.loft !== (level >= 2)) continue;
+      const d = Math.hypot(rest.sx - g.x, rest.sz - g.z);
+      if (d < bd) [best, bd] = [g, d];
+    }
+    return best;
+  };
   const nearSeat = () => {
     let best = null;
     let bd = 0.95;
@@ -646,6 +658,7 @@ export function createHomeRoom() {
           bounce: !!f.bounce,
           vanity: !!f.vanity,
           bath: !!f.bath,
+          piano: !!f.piano,
           loft: isLoftCell(z),
         });
         // 🛋️ 兩格寬的家具（雙人小沙發）：右邊那一格再一個座位
@@ -709,7 +722,7 @@ export function createHomeRoom() {
       const r = prev.rest;
       if (r && r.actions.state === r.kind) {
         // 找回同一個座位重新接上；那件家具被收掉了才起身
-        const s = seats.find((q) => Math.abs(q.x - r.sx) < 0.02 && Math.abs(q.z - r.sz) < 0.02 && Math.abs(q.y - r.y) < 0.02 && (q.bounce ? 'bounce' : q.sleep ? 'sleep' : 'sofa') === r.kind);
+        const s = seats.find((q) => Math.abs(q.x - r.sx) < 0.02 && Math.abs(q.z - r.sz) < 0.02 && Math.abs(q.y - r.y) < 0.02 && (q.piano ? 'piano' : q.bounce ? 'bounce' : q.sleep ? 'sleep' : 'sofa') === r.kind);
         if (s) rest = r;
         else r.actions.stop();
       }
@@ -1057,6 +1070,19 @@ export function createHomeRoom() {
         actions.onGadget?.('dine', mine, { cell: actions.dineSeat, seated: true });
         return true;
       }
+      // 🍵 作者 11/30「坐下後無法喝茶」：坐著、旁邊有茶具 → 按 E 坐著喝
+      if (actions.state === 'sofa' && name === 'interact' && rest) {
+        const tea = teaNear();
+        if (tea) {
+          actions.onGadget?.('tea', mine, tea);
+          return true;
+        }
+      }
+      // 🎹 坐在鋼琴前按 E：再彈一段
+      if (actions.state === 'piano' && name === 'interact') {
+        actions.onPiano?.();
+        return true;
+      }
       if (actions.state === 'free' && name === 'interact') {
         const u = nearUse();
         // 🍽️ 站在餐桌旁按 E：直接坐到最近的空椅子（再按 E 吃／擺料理）
@@ -1082,13 +1108,14 @@ export function createHomeRoom() {
         }
         if (s) {
           // 坐下：坐在家具中間；躺下：腳在床尾、頭朝床頭（家具的後面）
-          const kind = s.bounce ? 'bounce' : s.sleep ? 'sleep' : 'sofa';
-          const off = s.sleep ? 0.3 : s.dine || s.bounce || s.bath ? 0 : 0.06; // 餐桌椅子、彈簧床、浴缸：在正中間
+          const kind = s.piano ? 'piano' : s.bounce ? 'bounce' : s.sleep ? 'sleep' : 'sofa';
+          const off = s.sleep ? 0.3 : s.dine || s.bounce || s.bath || s.piano ? 0 : 0.06; // 餐桌椅子、彈簧床、浴缸：在正中間
           rest = { x: s.x + Math.sin(s.a) * off, y: s.y, z: s.z + Math.cos(s.a) * off, sx: s.x, sz: s.z, kind, actions };
           actions.rest(kind, s.a);
           actions.dineSeat = s.dine ?? null; // 🍽️ 坐在餐桌的椅子上：按 E 吃桌上的料理
           if (s.vanity) actions.onVanity?.(); // 🪞 坐到化妝台前：打開換造型
           if (s.bath) actions.onBath?.(); // 🛁 泡澡
+          if (s.piano) actions.onPiano?.(); // 🎹 坐到鋼琴前：開始彈
           // 🔥 小暖爐在旁邊：坐著暖呼呼
           if (stoves.some((q) => q.loft === s.loft && Math.hypot(q.x - s.x, q.z - s.z) < 1.8)) actions.onWarm?.();
           return true;
@@ -1104,17 +1131,19 @@ export function createHomeRoom() {
     },
     interactHint(actions) {
       if (actions?.state === 'sofa' && actions.dineSeat) return ['🍽️', mine ? t('擺料理') : t('吃一份')];
+      if (actions?.state === 'sofa' && rest && teaNear()) return ['🍵', t('喝茶')];
+      if (actions?.state === 'piano') return ['🎹', t('再彈一段')];
       const u = nearUse();
       if (u?.gadget) return [GADGET_HINT[u.gadget.id][0], t(GADGET_HINT[u.gadget.id][1])];
       const s = u?.seat;
-      if (s) return s.bounce ? ['🤸', t('跳上去')] : s.bath ? ['🛁', t('泡澡')] : s.vanity ? ['🪞', t('化妝')] : s.sleep ? ['🛏️', t('躺下')] : ['🛋️', t('坐下')];
+      if (s) return s.piano ? ['🎹', t('彈鋼琴')] : s.bounce ? ['🤸', t('跳上去')] : s.bath ? ['🛁', t('泡澡')] : s.vanity ? ['🪞', t('化妝')] : s.sleep ? ['🛏️', t('躺下')] : ['🛋️', t('坐下')];
       return mine ? ['🛠️', t('布置')] : null;
     },
     prompt() {
       const u = nearUse();
       if (u?.gadget) return t('<kbd>E</kbd> {icon} {name}', { icon: GADGET_HINT[u.gadget.id][0], name: t(GADGET_HINT[u.gadget.id][2]) });
       const s = u?.seat;
-      if (s) return s.bounce ? t('<kbd>E</kbd> 🤸 跳上彈簧床') : s.bath ? t('<kbd>E</kbd> 🛁 泡個澡') : s.vanity ? t('<kbd>E</kbd> 🪞 坐下來換造型') : s.sleep ? t('<kbd>E</kbd> 躺下睡一下') : t('<kbd>E</kbd> 坐下');
+      if (s) return s.piano ? t('<kbd>E</kbd> 🎹 坐下來彈鋼琴') : s.bounce ? t('<kbd>E</kbd> 🤸 跳上彈簧床') : s.bath ? t('<kbd>E</kbd> 🛁 泡個澡') : s.vanity ? t('<kbd>E</kbd> 🪞 坐下來換造型') : s.sleep ? t('<kbd>E</kbd> 躺下睡一下') : t('<kbd>E</kbd> 坐下');
       return mine ? t('<kbd>E</kbd> 布置帳篷') : null;
     },
     /** ✨ 主人身邊的小精靈要去玩：離 (x,z) 最近、沒有小精靈住的精靈家具（同一層樓）；回傳 { kind, pos(), done() } */
