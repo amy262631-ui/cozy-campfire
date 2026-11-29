@@ -6906,8 +6906,11 @@ io.on('connection', (socket) => {
     if (race.mid !== m.id) race = { next: 0, t0: 0, mid: m.id };
     if (data.op === 'route') return ack?.({ ok: true, route, next: race.next });
     const i = Math.floor(num(data.i, -1, RACE_LANTERNS.length - 1, -1));
-    if (i < 0 || (i !== 0 && i !== race.next)) return ack?.({ ok: false, reason: 'order', next: race.next });
-    if (!nearSpot(route[i])) return ack?.({ ok: false, reason: 'far', next: race.next });
+    // 🔍 作者 11/29「跑到 2 號、3 號沒亮，一離開 2 號又亮」：沒算到的時候記一行，下次比賽查原因
+    const raceLog = (why) => console.log(`[燈籠] ${player.name} 碰 ${i + 1} 號沒算：${why}（伺服器記的下一個 ${race.next + 1} 號；距離 ${route[i] ? Math.hypot(player.x - route[i].x, player.z - route[i].z).toFixed(1) : '-'}m）`);
+    if (i < 0 || (i !== 0 && i !== race.next)) return raceLog('順序不對'), ack?.({ ok: false, reason: 'order', next: race.next });
+    if (!nearSpot(route[i])) return raceLog('太遠'), ack?.({ ok: false, reason: 'far', next: race.next });
+    if (i === 0 && race.next > 1) console.log(`[燈籠] ${player.name} 碰到 1 號，從頭開始（原本跑到 ${race.next} 號）`);
     if (i === 0) {
       race = { next: 1, t0: Date.now(), mid: m.id }; // 隨時可以從 1 號重新開始
       return ack?.({ ok: true, next: 1 });
