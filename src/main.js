@@ -4231,6 +4231,7 @@ async function init() {
       },
     );
   });
+  net.on('bottleEmpty', () => hud.toast(t('🍾 打開瓶子看看⋯這次是空的，沒有信。想寫一封給有緣人？釣魚時按「🍾 寫信」'), 5000)); // 作者 11/29
   net.on('bottleHeart', ({ name, text }) => hud.toast(t('💗 {name} 撈到你的漂流瓶「{text}⋯」，送你一顆愛心！', { name, text }), 6000));
   /** 每 0.25 秒：釣魚時顯示「🐟 撒」按鈕、飼料還剩多久 */
   let baitUiT = 0;

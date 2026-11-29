@@ -6851,8 +6851,10 @@ io.on('connection', (socket) => {
     if (FISH_RARITY[fish] >= 5 || shiny) io.emit('bigCatch', { name: player.name, fish, size, ch: chan.ch, place: roomId, shiny }); // ✨ 異色魚也全營地公告
     io.to(rkey).emit('caught', { id: socket.id, name: player.name, fish, size, rank, shiny });
     // 🍾 撈到漂流瓶：一半機會裡面有別人寫的信
-    if (FISH[fish].junk === 'bottle' && FISH[fish].glass && Math.random() < 0.5) { // 作者 11/23：只有玻璃的「漂流瓶」裡面有信，寶特瓶沒有
-      const b = pickBottle(socket.data.vid);
+    if (FISH[fish].junk === 'bottle' && FISH[fish].glass) { // 作者 11/23：只有玻璃的「漂流瓶」裡面有信，寶特瓶沒有
+      const b = Math.random() < 0.5 ? pickBottle(socket.data.vid) : null;
+      // 🍾 作者 11/29「釣到漂流瓶，但沒有跳出信」：空瓶子也講一聲（原本什麼都沒有，以為壞掉）
+      if (!b) setTimeout(() => socket.emit('bottleEmpty', {}), 1600);
       if (b) {
         b.read = (b.read ?? 0) + 1;
         (b.rv ??= []).push(socket.data.vid); // 誰讀過（不會再撈到同一封）

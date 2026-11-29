@@ -57,7 +57,7 @@ export const FISH = [
   { name: t('銀河鯨鯉'), rarity: 5, min: 90, max: 128, color: 0x1a2050, glow: 0xc8a0ff, weight: 1.2, pull: 26, fight: 0.14, window: 1.0, when: 'event', note: t('只在早晚 9:30 營火時間出現') },
   { name: t('鳳凰鯉'), rarity: 5, min: 80, max: 125, color: 0xff5030, glow: 0xffd060, weight: 1.2, pull: 26, fight: 0.14, window: 1.0, when: 'contest', note: t('只在釣魚大賽時出現') },
   { name: t('彩虹獨角魚'), rarity: 5, min: 50, max: 90, color: 0xffb0e0, glow: 0xa0e0ff, weight: 0.25, pull: 26, fight: 0.14, window: 1.0, note: t('看過的人都說會帶來好運') },
-  { name: t('漂流瓶'), rarity: 0, junk: 'bottle', glass: true, min: 18, max: 22, color: 0xd8f0ff, weight: 1.5, pull: 4, fight: 0.02, window: 1.6, note: t('裡面有一張紙條') },
+  { name: t('漂流瓶'), rarity: 0, junk: 'bottle', glass: true, min: 18, max: 22, color: 0xd8f0ff, weight: 1.5, pull: 4, fight: 0.02, window: 1.6, note: t('有時候裡面會有一封信') },
   { name: t('生鏽罐頭'), rarity: 0, junk: 'can', min: 10, max: 12, color: 0x9a8a7a, weight: 1.5, pull: 4, fight: 0.02, window: 1.6 },
   // ---- 🐉 傳說之魚：超大、超稀有，釣到時整個伺服器都會看到公告 ----
   { name: t('遠古湖神鯨'), rarity: 5, legend: true, min: 180, max: 299, color: 0x2d4a6a, glow: 0x7ad8ff, weight: 0.12, pull: 34, fight: 0.17, window: 0.95, where: 'lake', note: t('傳說中住在湖底最深處') },
