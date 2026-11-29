@@ -666,10 +666,8 @@ export function buildOutfit(id, opts = {}) {
             const inn = inside(P, x, y);
             ok.push(inn);
             const z = inn ? puff * Math.min(1, edgeDist(P, x, y) / 0.045) ** 0.6 : 0;
-            // 貼著頭的球面（頭半徑約 0.385）：上面跟著臉頰往後彎，下巴以下不再往內縮、慢慢往前垂
-            const r = Math.max(R, Math.sqrt(Math.max(0, 0.385 * 0.385 - y * y))) + z + Math.max(0, -0.28 - y) * lean;
-            const ang = x / 0.33;
-            pos.push(Math.sin(ang) * r, y, Math.cos(ang) * r);
+            const r = R + z + Math.max(0, -0.28 - y) * lean;
+            pos.push(Math.sin(x / R) * r, y, Math.cos(x / R) * r);
           }
         const idx = [];
         const id = (ix, jy) => jy * (nx + 1) + ix;
@@ -685,40 +683,42 @@ export function buildOutfit(id, opts = {}) {
         geo.computeVertexNormals();
         return geo;
       };
-      // 作者 11/30 參考圖二：一大團雲朵形狀的鬍子，從兩邊臉頰（眼睛旁邊）一路包到下巴，比頭還寬，邊緣一顆一顆圓圓鼓鼓的
-      const P = [];
-      const cx = 0;
-      const cy = -0.2;
-      const A = 0.33;
-      const B = 0.33;
-      const T0 = (143 / 180) * Math.PI;
-      const T1 = (397 / 180) * Math.PI; // 從左上 → 下面 → 右上
-      const NB = 11; // 外緣幾顆圓鼓鼓
-      for (let k = 0; k <= 120; k++) {
-        const th = T0 + ((T1 - T0) * k) / 120;
-        const bump = 1 + 0.09 * Math.abs(Math.sin(((th - T0) / (T1 - T0)) * Math.PI * NB));
-        P.push([cx + A * Math.cos(th) * bump, cy + B * Math.sin(th) * bump]);
+      // 大鬍子：兩邊臉頰往下，外緣一撮一撮（波浪），最下面收成尖
+      const half = [];
+      const N = 40;
+      for (let k = 0; k <= N; k++) {
+        const u = k / N;
+        // 作者 11/30：短一點、下擺自然一點 → 兩邊順順的往下，越下面越圓，下擺才有幾撮軟軟的波浪
+        const w = 0.23 * (1 - u ** 1.8) ** 0.55 + 0.014 * Math.abs(Math.sin(u * Math.PI * 4.5)) * u * u;
+        half.push([w, -0.06 - u * 0.37]);
       }
-      // 內緣：臉露出來的地方（眼睛、鼻子、嘴巴上面）
-      const ex = A * Math.cos(T1);
-      const ey = cy + B * Math.sin(T1);
-      for (let k = 1; k < 30; k++) {
-        const u = k / 30;
-        const x = ex * Math.cos(u * Math.PI); // U 字形：兩邊高（到眼睛旁邊）、中間低（嘴巴下面）
-        const y = ey - (ey + 0.16) * Math.sin(u * Math.PI) ** 0.8;
-        P.push([x, y]);
+      const P = [...half.map(([x, y]) => [-x, y]), ...half.reverse().map(([x, y]) => [x, y])];
+      // 上緣：嘴巴那裡往下凹（小鬍子會蓋住）
+      for (let k = 1; k < 12; k++) {
+        const u = k / 12;
+        P.push([0.23 - u * 0.46, -0.06 - Math.sin(u * Math.PI) * 0.1]);
       }
-      add(puffy(P, 0.34, 0.07, 0.4, 0.008), fur, 0, 0, 0);
-      // 鼻子下面兩撇短短的小鬍子（作者 11/30：不要尖、不要往上翹，短短圓圓的）
+      add(puffy(P, 0.3, 0.06, 0.3, 0.009), fur, 0, 0, 0);
+      // 兩撇小鬍子：中間厚、往兩邊變細，尾巴往上翹
       const M = [];
-      const NM = 24;
-      const mx = (u) => 0.012 + u * 0.12;
-      const my = (u) => -0.125 + u * u * 0.012 - Math.sin(u * Math.PI) * 0.01;
-      const mt = (u) => 0.042 * Math.sqrt(1 - (u * 0.92) ** 2); // 尾巴圓圓的收起來
-      for (let k = 0; k <= NM; k++) M.push([mx(k / NM), my(k / NM) + mt(k / NM)]);
-      for (let k = NM; k >= 0; k--) M.push([mx(k / NM), my(k / NM) - mt(k / NM)]);
-      add(puffy(M, 0.3, 0.04, 0, 0.005), fur, 0, 0, 0);
-      add(puffy(M.map(([x, y]) => [-x, y]).reverse(), 0.3, 0.04, 0, 0.005), fur, 0, 0, 0);
+      const NM = 30;
+      for (let k = 0; k <= NM; k++) {
+        const u = k / NM;
+        const x = 0.015 + u * 0.2;
+        const yc = -0.13 + u * u * 0.04 - Math.sin(u * Math.PI) * 0.012; // 作者 11/30：小鬍子不要太翹
+        const th = 0.05 * (1 - u * 0.6);
+        M.push([x, yc + th]);
+      }
+      for (let k = NM; k >= 0; k--) {
+        const u = k / NM;
+        const x = 0.015 + u * 0.2;
+        const yc = -0.13 + u * u * 0.04 - Math.sin(u * Math.PI) * 0.012;
+        const th = 0.05 * (1 - u * 0.6);
+        M.push([x, yc - th]);
+      }
+      // 左右各一撇（中間鼻子下面留一點點縫）
+      add(puffy(M, 0.37, 0.05, 0, 0.005), fur, 0, 0, 0);
+      add(puffy(M.map(([x, y]) => [-x, y]).reverse(), 0.37, 0.05, 0, 0.005), fur, 0, 0, 0);
       break;
     }
     case 'vest':
