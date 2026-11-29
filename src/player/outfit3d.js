@@ -689,36 +689,17 @@ export function buildOutfit(id, opts = {}) {
       for (let k = 0; k <= N; k++) {
         const u = k / N;
         // 作者 11/30：短一點、下擺自然一點 → 兩邊順順的往下，越下面越圓，下擺才有幾撮軟軟的波浪
-        const w = 0.23 * (1 - u ** 1.8) ** 0.55 + 0.014 * Math.abs(Math.sin(u * Math.PI * 4.5)) * u * u;
+        const w = 0.28 * (1 - u ** 1.8) ** 0.55 + 0.014 * Math.abs(Math.sin(u * Math.PI * 4.5)) * u * u;
         half.push([w, -0.06 - u * 0.37]);
       }
       const P = [...half.map(([x, y]) => [-x, y]), ...half.reverse().map(([x, y]) => [x, y])];
       // 上緣：嘴巴那裡往下凹（小鬍子會蓋住）
       for (let k = 1; k < 12; k++) {
         const u = k / 12;
-        P.push([0.23 - u * 0.46, -0.06 - Math.sin(u * Math.PI) * 0.1]);
+        P.push([0.28 - u * 0.56, -0.06 - Math.sin(u * Math.PI) * 0.1]);
       }
       add(puffy(P, 0.3, 0.06, 0.3, 0.009), fur, 0, 0, 0);
-      // 兩撇小鬍子：中間厚、往兩邊變細，尾巴往上翹
-      const M = [];
-      const NM = 30;
-      for (let k = 0; k <= NM; k++) {
-        const u = k / NM;
-        const x = 0.015 + u * 0.2;
-        const yc = -0.13 + u * u * 0.04 - Math.sin(u * Math.PI) * 0.012; // 作者 11/30：小鬍子不要太翹
-        const th = 0.05 * (1 - u * 0.6);
-        M.push([x, yc + th]);
-      }
-      for (let k = NM; k >= 0; k--) {
-        const u = k / NM;
-        const x = 0.015 + u * 0.2;
-        const yc = -0.13 + u * u * 0.04 - Math.sin(u * Math.PI) * 0.012;
-        const th = 0.05 * (1 - u * 0.6);
-        M.push([x, yc - th]);
-      }
-      // 左右各一撇（中間鼻子下面留一點點縫）
-      add(puffy(M, 0.37, 0.05, 0, 0.005), fur, 0, 0, 0);
-      add(puffy(M.map(([x, y]) => [-x, y]).reverse(), 0.37, 0.05, 0, 0.005), fur, 0, 0, 0);
+      // 作者 11/30：小鬍子拿掉
       break;
     }
     case 'vest':
