@@ -129,7 +129,9 @@ export class MobileControls {
       const [icon, label] = conf ?? [def.icon, def.label];
       btn.querySelector('span').textContent = icon;
       btn.querySelector('small').textContent = label;
-      btn.classList.toggle('glow', a === 'interact' && !!override);
+      // 亮哪一顆：平常是有事可做的 E；房間說 F 才是現在該按的（第三格 'glow'，例如打水漂瞄準時的「丟」）就改亮 F（作者 11/29）
+      const roastGlow = this.roastConf?.[2] === 'glow';
+      btn.classList.toggle('glow', roastGlow ? a === 'roast' : a === 'interact' && !!override);
     });
     // 「休息」選單：用不到的選項藏起來（例如帳篷裡不能看星星）
     for (const b of document.querySelectorAll('#rest-pop [data-rest]')) b.hidden = layout[b.dataset.rest] === null;

@@ -93,7 +93,9 @@ export const isMonthFish = (f) => !!f?.month;
 /** 🗓️ 限定魚（每月限定、⛵ 船釣限定）：不算進全收集、異色全收集、標本櫃 */
 export const isLimitedFish = (f) => !!(f?.month || f?.boat || f?.fire || f?.coop);
 /** 算進魚類圖鑑全收集的魚 */
-export const DEX_TOTAL = FISH.filter((f) => !isLimitedFish(f)).length;
+/** 作者 11/29：釣到的雜物（舊靴子、寶特瓶、漂流瓶、生鏽罐頭）不放魚類圖鑑（放進垃圾袋、垃圾圖鑑） */
+export const isDexFish = (f) => !!f && !isLimitedFish(f) && !f.junk;
+export const DEX_TOTAL = FISH.filter(isDexFish).length;
 /** 台北時間現在是幾月（1～12） */
 export const fishMonth = (now = new Date()) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', month: 'numeric' }).format(now));
 
@@ -139,9 +141,9 @@ export function rollFish(ctx = {}) {
 }
 
 /** 隨機尺寸：大的比較少見 */
-export function rollSize(index) {
+export function rollSize(index, pow = 1.6) {
   const f = FISH[index];
-  return Math.round(f.min + (f.max - f.min) * Math.pow(Math.random(), 1.6));
+  return Math.round(f.min + (f.max - f.min) * Math.pow(Math.random(), pow)); // pow：⚓ 深水餌會傳比較小的數（大魚比較多）
 }
 
 export const stars = (rarity) => (rarity > 0 ? '★'.repeat(rarity) + '☆'.repeat(5 - rarity) : '');

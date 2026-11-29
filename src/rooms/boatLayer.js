@@ -4,10 +4,56 @@
  */
 import * as THREE from 'three';
 import { buildCanoe, buildRowboat, buildSwanBoat } from './boatModels.js';
-import { BOATS, keepOnLake, seatAt, centerFromSeat } from '../game/boats.js';
+import { BOATS, keepOnLake, seatAt, centerFromSeat, BOAT_COLORS, HULL_COLOR, MOOR_SLOTS } from '../game/boats.js';
 import { mergeStatic } from '../scene/mergeStatic.js';
 
 const BUILD = { canoe: buildCanoe, row: buildRowboat, swan: buildSwanBoat };
+
+/** 🛥️ 自己的船（作者 11/29）：船身換成選的顏色 */
+function tintHull(root, k, c) {
+  const col = BOAT_COLORS.find((x) => x.id === c)?.c;
+  const hull = HULL_COLOR[k];
+  if (col == null || hull == null) return;
+  const done = new Map();
+  root.traverse((o) => {
+    if (!o.isMesh || !o.material?.color || o.material.color.getHex() !== hull) return;
+    if (!done.has(o.material)) {
+      const m = o.material.clone();
+      m.color.setHex(col);
+      done.set(o.material, m);
+    }
+    o.material = done.get(o.material);
+  });
+}
+/** 🛥️ 船名的小牌子（浮在船上面，大家都看得到） */
+function nameTag(text, y) {
+  const cv = document.createElement('canvas');
+  cv.width = 256;
+  cv.height = 64;
+  const c = cv.getContext('2d');
+  c.font = 'bold 34px sans-serif';
+  const w = Math.min(248, c.measureText(text).width + 36);
+  c.fillStyle = 'rgba(20, 40, 60, 0.82)';
+  c.beginPath();
+  c.roundRect((256 - w) / 2, 6, w, 52, 26);
+  c.fill();
+  c.fillStyle = '#ffe2a0';
+  c.textAlign = 'center';
+  c.fillText(text, 128, 44);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, transparent: true }));
+  sp.scale.set(1.2, 0.3, 1);
+  sp.position.y = y;
+  sp.renderOrder = 5;
+  return sp;
+}
+/** 畫一艘船（自己的船：換色） */
+function buildBoatMesh(k, c) {
+  const raw = (BUILD[k] ?? buildRowboat)();
+  if (c) tintHull(raw, k, c);
+  return mergeStatic(raw, (o) => !!o.userData.canopyPart); // ⚡ 船的小零件合成幾塊（天鵝船原本 60 多塊）；頂棚另外一塊（會變透明）
+}
 
 export function createBoatLayer(group, waterY) {
   /** id → { d 伺服器資料, mesh, x, z, ry（畫面上平滑後的） } */
@@ -16,8 +62,9 @@ export function createBoatLayer(group, waterY) {
 
   const add = (d) => {
     const k = BOATS[d.k] ?? BOATS.row;
-    const mesh = mergeStatic((BUILD[d.k] ?? buildRowboat)(), (o) => !!o.userData.canopyPart); // ⚡ 船的小零件合成幾塊（天鵝船原本 60 多塊）；頂棚另外一塊（會變透明）
+    const mesh = buildBoatMesh(d.k, d.mine ? d.c : 0);
     mesh.scale.setScalar(k.scale);
+    if (d.mine && d.nm && d.o !== selfId) mesh.add(nameTag(`🛥️ ${d.nm}`, (d.k === 'swan' ? 2.05 : 1.05) / k.scale)); // 自己在划的時候不擋視線
     mesh.traverse((o) => {
       if (o.isMesh) o.castShadow = true;
     });
@@ -80,7 +127,42 @@ export function createBoatLayer(group, waterY) {
   const pairTouch = new Set();
 
   let showFn = null;
+  // 🛥️ 停在岸邊的私人船（只是擺著看）
+  const moorGroup = new THREE.Group();
+  group.add(moorGroup);
+  let moorSig = '';
   return {
+    setMoor(all = []) {
+      // 作者 11/29：最多 6 艘 → 自己的船一定有、再來是人在湖畔的、再來是其他在線上的；人太多就每分鐘輪流換
+      const N = MOOR_SLOTS.length;
+      const me = all.filter((m) => m.sid === selfId);
+      const here = all.filter((m) => m.sid !== selfId && m.here);
+      const away = all.filter((m) => m.sid !== selfId && !m.here);
+      const turn = Math.floor(Date.now() / 60000);
+      const rot = (arr, n) => (arr.length <= n ? arr : Array.from({ length: n }, (_, i) => arr[(turn * n + i) % arr.length]));
+      const room = N - me.length;
+      const h = rot(here, room);
+      const list = [...me, ...h, ...rot(away, room - h.length)].map(({ sid, ...m }) => m);
+      const sig = JSON.stringify(list);
+      if (sig === moorSig) return;
+      moorSig = sig;
+      for (const ch of [...moorGroup.children]) {
+        moorGroup.remove(ch);
+        ch.traverse((o) => o.geometry?.dispose?.());
+      }
+      list.slice(0, MOOR_SLOTS.length).forEach((m, i) => {
+        const k = BOATS[m.k];
+        if (!k) return;
+        const st = MOOR_SLOTS[i];
+        const mesh = buildBoatMesh(m.k, m.c);
+        mesh.scale.setScalar(k.scale);
+        mesh.position.set(st.x, waterY - 0.12, st.z);
+        mesh.rotation.y = st.ry;
+        mesh.userData.bob = Math.random() * 6;
+        mesh.add(nameTag(`🛥️ ${m.nm || m.on}`, (m.k === 'swan' ? 2.05 : 1.05) / k.scale));
+        moorGroup.add(mesh);
+      });
+    },
     /** fn(riders)：這艘船上有沒有人正在舉魚 */
     setShowFn(fn) {
       showFn = fn;
@@ -97,6 +179,8 @@ export function createBoatLayer(group, waterY) {
       const keep = new Set(list.map((d) => d.id));
       for (const id of [...boats.keys()]) if (!keep.has(id)) remove(id);
       for (const d of list) {
+        const old = boats.get(d.id);
+        if (old && old.d.mine && (old.d.c !== d.c || old.d.nm !== d.nm)) remove(d.id); // 🛥️ 改了顏色、名字：重畫
         const b = boats.get(d.id) ?? add(d);
         b.d = d;
         if (d.o !== selfId) [b.tx, b.tz, b.tr] = [d.x, d.z, d.ry];
@@ -176,6 +260,7 @@ export function createBoatLayer(group, waterY) {
       return b ? { x: b.x, z: b.z, ry: b.ry } : null;
     },
     update(dt, t) {
+      for (const m of moorGroup.children) m.position.y = waterY - 0.12 + Math.sin(t * 1.4 + m.userData.bob) * 0.025;
       const k = 1 - Math.exp(-8 * dt);
       for (const b of boats.values()) {
         if (b.d.o !== selfId && b.tx != null) {

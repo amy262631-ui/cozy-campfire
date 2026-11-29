@@ -1,6 +1,6 @@
 import { t } from '../i18n/i18n.js';
 import { isXmas } from '../game/season.js';
-import { isOpen, LAUNCH_1120 } from '../game/dailySpecial.js';
+import { isOpen, LAUNCH_1120, open1204 } from '../game/dailySpecial.js';
 
 /**
  * 📰 重大更新公告：圖文小卡片，每次更新只出現一次（看過就記在這台裝置上）。
@@ -75,6 +75,21 @@ export const NEWS_PRESS = {
     },
     { pic: '🤝', title: t('文章裡寫到的'), text: t('大家一起添柴、烤棉花糖、湖邊釣魚、布置帳篷、森林傳說，還有陌生人一起把河神大鯉魚拉上來的那一刻') },
     { pic: '🔥', title: t('謝謝每一位旅人'), text: t('營地 11 月初開門，到現在已經有好幾千次的拜訪。疲憊的時候，就來營火旁坐一下吧') },
+  ],
+};
+
+/** 🎣 12/4（五）凌晨 0 點：釣魚玩家更新（作者 11/29：推上去先藏著，到時間自動打開＋跳公告） */
+export const news1204On = open1204;
+export const NEWS_1204 = {
+  id: '2026-12-04',
+  title: () => t('🎣 釣魚玩家大更新！'),
+  items: (payOn) => [
+    { pic: '🪱', title: t('特殊魚餌'), text: t('小舖「🎣 釣具」：🌙 夜光餌（40 🌰）稀有魚多一點、晚上更多；⚓ 深水餌（60 🌰）釣到的魚比較大。一次只能用一種，每包 10 分鐘；釣魚大賽時不能用') },
+    { pic: '🎣', title: t('4 支新釣竿'), text: t('竹釣竿、銀灰碳纖維、閃亮黃金、漸層星河：魚上鉤更快、完美收竿的範圍更大，星河還更容易釣到異色魚（釣魚大賽時加成不算）') },
+    ...(payOn ? [{ pic: '🌈', title: t('月票調色釣竿'), text: t('有月票就能買月票版黃金、星河釣竿：自己選兩個顏色做漸層，隨時可以改') }] : []),
+    { pic: '🦺', title: t('釣客造型'), text: t('漁夫帽、釣魚背心、救生衣、雨鞋、魚簍，還有可愛款和紳士款背心；買了在背包「造型」換穿') },
+    { pic: '🐟', title: t('魚拓標本牆'), text: t('小舖「🪑 家具 → 🐟」：掛在帳篷裡，把自己釣過最大的魚做成標本，寫上尺寸和日期') },
+    { pic: '🛥️', title: t('自己的船'), text: t('買一艘永久的船（🌰 2,000 起），取名字、選顏色；到湖畔租船看板「開我的船」免費出發，碼頭上還有你的專屬停船位') },
   ],
 };
 
@@ -235,6 +250,7 @@ export class UpdateNews {
   /** 現在要顯示的公告 */
   get news() {
     if (xevNewsOn()) return NEWS_XEV; // 🎄 12/20 起：聖誕 4 天活動
+    if (news1204On()) return NEWS_1204; // 🎣 12/4 起
     if (pressNewsOn()) return NEWS_PRESS; // 📰 11/28 起：營地被報導了（看過一次就換回聖誕那則的順序）
     if (xmasNewsOn()) return NEWS_XMAS; // 🎄 12/1 起先給聖誕這則
     if (news1122On()) return NEWS_1122; // 🏞️ 11/22 起
@@ -312,7 +328,7 @@ export class UpdateNews {
 
   /** 全部的公告（新的在前面）：月票開了才有月票那份 */
   get pages() {
-    return [...(xevNewsOn() ? [NEWS_XEV] : []), ...(pressNewsOn() ? [NEWS_PRESS] : []), ...(xmasNewsOn() ? [NEWS_XMAS] : []), ...(news1122On() ? [NEWS_1122] : []), ...(news1120On() ? [NEWS_1120] : []), NEWS_TENTS, ...(this.payOn() ? [NEWS_PASS] : []), NEWS, ...NEWS_OLD];
+    return [...(xevNewsOn() ? [NEWS_XEV] : []), ...(news1204On() ? [NEWS_1204] : []), ...(pressNewsOn() ? [NEWS_PRESS] : []), ...(xmasNewsOn() ? [NEWS_XMAS] : []), ...(news1122On() ? [NEWS_1122] : []), ...(news1120On() ? [NEWS_1120] : []), NEWS_TENTS, ...(this.payOn() ? [NEWS_PASS] : []), NEWS, ...NEWS_OLD];
   }
 
   /** page：0＝最新；往前翻看以前的更新 */

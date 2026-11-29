@@ -1,3 +1,6 @@
+import { ROD_SHOP, rodPerkLines, PAINT_RODS } from '../game/rods.js';
+import { LURES } from '../game/lures.js';
+import { FISH_OUTFITS } from '../game/outfits.js';
 import { t } from '../i18n/i18n.js';
 import { FURNITURE, FURNITURE_BY_ID, TENT_PRICE, CATS } from '../game/furniture.js';
 import { gridOf, expandPrice, EXPAND_PRICES, GRID_MAX, hasColors, inCat } from '../game/furnitureCatalog.js';
@@ -11,7 +14,7 @@ import { YARD_ITEMS, normYard, isBigYard, isDoorYard, YARD_SMALL_MAX } from '../
 import { SIGNS } from '../game/signCatalog.js';
 import { addCloseX } from './CloseX.js';
 import { isXmasShop as isXmas } from '../game/season.js'; // 🛒 聖誕商品 12/1～1/15
-import { isOpen } from '../game/dailySpecial.js';
+import { isOpen, open1204 } from '../game/dailySpecial.js';
 import { PASS_LOOK_EARLY } from '../game/pass.js';
 /** 月票當月商品開賣那天（作者 11/22：12 月的 11/27 就開） */
 const openDay = (ym) => { const d = PASS_LOOK_EARLY[ym] ?? `${ym}-01`; return `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`; };
@@ -67,6 +70,30 @@ export class ShopPanel {
         this.tab = tab.dataset.tab;
         if (this.tab === 'pass') this.onPassTab?.(); // 🎫 拿這個月的限定造型、家具（拿到後 main.js 會 refresh）
         if (this.tab === 'fish') this.onFishTab?.();
+        return this.render();
+      }
+      if (e.target.closest('[data-myboat]') && !this.busy) return this.onMyBoat?.();
+      const ob = e.target.closest('[data-fwear]');
+      if (ob && !ob.disabled && !this.busy) {
+        this.busy = true;
+        await this.onBuyOutfit?.(ob.dataset.fwear);
+        this.busy = false;
+        return this.render();
+      }
+      const lb = e.target.closest('[data-buylure]');
+      if (lb && !lb.disabled && !this.busy) {
+        this.busy = true;
+        await this.onBuyLure?.(lb.dataset.buylure);
+        this.busy = false;
+        return this.render();
+      }
+      const pr = e.target.closest('[data-paintrod]');
+      if (pr && !this.busy) return this.onPaintRod?.(pr.dataset.paintrod); // 🎨 月票調色釣竿
+      const rb = e.target.closest('[data-rod]');
+      if (rb && !rb.disabled && !this.busy) {
+        this.busy = true;
+        await this.onBuyRod?.(rb.dataset.rod);
+        this.busy = false;
         return this.render();
       }
       if (e.target.closest('[data-bait]') && !this.busy) {
@@ -281,6 +308,60 @@ export class ShopPanel {
       ${later.length ? `<div class="shop-sub">${t('🎄 聖誕配件（11/27 開賣）')}</div><div class="shop-grid">${later.map((x) => `<button type="button" class="shop-item" disabled><span class="si-icon">${x.icon}</span><span class="si-name">${t(x.zh)}</span><span class="si-price">🌰 ${x.price}・${t('11/27 開賣')}</span></button>`).join('')}</div>` : ''}`;
   }
 
+  /** 🧢 釣客造型（作者 11/29）：買了永久是你的、直接穿上 */
+  #wearCards(coins) {
+    const { owned = [], wear = {} } = this.fishWear?.() ?? {};
+    const cards = FISH_OUTFITS.map((o) => {
+      const has = owned.includes(o.id);
+      const on = wear[o.slot] === o.id;
+      const poor = !has && (coins == null || coins < o.price);
+      return `<button type="button" class="shop-item rod-item${on ? ' on' : ''}${has ? ' owned' : ''}" data-fwear="${o.id}" ${on || poor ? 'disabled' : ''}><i class="dex-emoji">${o.icon}</i><b>${t(o.zh)}</b><em>${on ? t('穿著中') : has ? t('點一下穿上') : `🌰 ${o.price}`}</em></button>`;
+    }).join('');
+    return `<div class="shop-sec-title">${t('🧢 釣客造型')}</div>
+      <div class="shop-hint">${t('買了永久是你的，直接穿上；背心、救生衣是「衣服」，膠鞋是「鞋子」，可以跟圍巾、背包一起穿')}</div>
+      <div class="shop-grid rod-grid">${cards}</div>`;
+  }
+
+  /** 🪱 特殊魚餌（作者 11/29）：買了放背包，釣魚時按「🪱」掛上 */
+  #lureCards(coins) {
+    const bag = this.lureBag ?? {};
+    const cards = Object.values(LURES)
+      .map((L) => `<div class="lure-card"><div class="lc-icon">${L.icon}</div><b>${t(L.zh)}</b><small>${t('10 分鐘・{hint}', { hint: t(L.hint) })}</small><div class="lc-have">${bag[L.id] ? t('🎒 背包裡有 {n} 包', { n: bag[L.id] }) : '&nbsp;'}</div><button type="button" data-buylure="${L.id}" ${coins == null || coins < L.price ? 'disabled' : ''}>${t('買一包 🌰 {n}', { n: L.price })}</button></div>`)
+      .join('');
+    return `<div class="shop-sec-title">${t('🪱 特殊魚餌')}</div>
+      <div class="shop-hint">${t('釣魚時按右邊的「🪱 魚餌」選一種用；一次只有一種餌有效')}</div>
+      <div class="lure-row">${cards}</div>`;
+  }
+
+  /** 🎣 釣竿收藏（作者 11/29）：買了永久是你的；有了就變成「換上」 */
+  #rodCards(coins) {
+    const owned = new Set(this.ownedRods?.() ?? []);
+    const cur = this.curRod?.() ?? '';
+    const cards = ROD_SHOP.map((r) => {
+      const has = owned.has(r.id);
+      const on = cur === r.id;
+      const poor = !has && (coins == null || coins < r.price);
+      const pic = this.rodPic ? `<img class="rod-pic" src="${this.rodPic(r.id)}" alt="">` : `<i class="dex-emoji">${r.icon}</i>`;
+      const tag = on ? t('使用中') : has ? t('點一下換上') : `🌰 ${r.price.toLocaleString()}`;
+      const perks = rodPerkLines(r).map(([k, v]) => `<small class="rod-perk">${t(k, v)}</small>`).join('');
+      return `<button type="button" class="shop-item rod-item${on ? ' on' : ''}${has ? ' owned' : ''}" data-rod="${r.id}" ${on || poor ? 'disabled' : ''}>${pic}<b>${r.icon} ${t(r.zh)}</b>${perks}<em>${tag}</em></button>`;
+    }).join('');
+    // 🎨 月票調色釣竿（作者 11/29）：月票開通了才出現；所有人都看得到，沒有月票按了會說明＋去看月票
+    let paint = '';
+    if (this.passOn?.()) {
+      paint = PAINT_RODS.map((P) => {
+        const has = owned.has(P.id);
+        const on = cur === P.id;
+        const pic = this.rodPic ? `<img class="rod-pic" src="${this.rodPic(this.paintSkin?.(P.id) ?? P.id)}" alt="">` : `<i class="dex-emoji">${P.icon}</i>`;
+        const perks = [...rodPerkLines(P).map(([k, v]) => t(k, v)), t('🎨 自己調漸層顏色'), t('🧵 釣線跟竿子同色'), t('💫 甩竿有光尾巴'), t('🎉 釣到魚亮片爆開')].map((x) => `<small class="rod-perk">${x}</small>`).join('');
+        return `<button type="button" class="shop-item rod-item pass-item paint-rod${on ? ' on' : ''}${has ? ' owned' : ''}" data-paintrod="${P.id}">${pic}<b>${P.icon} ${t(P.zh)}</b>${perks}<em>${has ? t('🎨 調顏色') : `🌰 ${P.price.toLocaleString()}`}</em><small class="pass-tag">${t('🔥✨ 月票才可買')}</small></button>`;
+      }).join('');
+    }
+    return `<div class="shop-sec-title">${t('🎣 釣竿收藏')}</div>
+      <div class="shop-hint">${t('買了永久是你的，釣魚時大家都看得到；越貴的釣竿加成越多（拿在手上才有效，🎣 釣魚大賽期間沒有加成）；隨時可以在「造型 → 🎣 釣竿」換')}</div>
+      <div class="shop-grid rod-grid">${cards}${paint}</div>`;
+  }
+
   /** 🎣 釣具（作者 11/20：魚飼料在小舖買，不另外放攤子）：🐟 特殊魚飼料 */
   #renderFish(coins) {
     this.preview.stop();
@@ -297,7 +378,13 @@ export class ShopPanel {
         ${this.baitBag ? `<div class="shop-hint"><b>${t('🎒 背包裡有 {n} 包', { n: this.baitBag })}</b>${left > 0 ? `・${t('現在還有 {left}', { left: fmt(left) })}` : ''}</div>` : left > 0 ? `<div class="shop-hint">${t('現在還有 {left}', { left: fmt(left) })}</div>` : ''}
         <div class="shop-hint">${t('想釣到稀有魚：讓營火燒旺、坐船釣，或吃「釣魚好運」料理')}</div>
         <button type="button" class="shop-buy-tent" data-bait ${coins == null || coins < (this.baitPrice ?? 15) ? 'disabled' : ''}>${t('🐟 買一包魚飼料 🌰 {n}', { n: this.baitPrice ?? 15 })}</button>
-      </div>`;
+      </div>
+      ${open1204() ? `${this.#lureCards(coins)}
+      ${this.#rodCards(coins)}
+      ${this.#wearCards(coins)}
+      <div class="shop-sec-title">${t('🛥️ 自己的船')}</div>
+      <div class="shop-hint">${t('買一艘永久的船（🌰 2,000 起），取名字、選顏色；到湖畔租船看板「開我的船」免費出發')}</div>
+      <button type="button" class="shop-buy-tent" data-myboat>${this.myBoatName?.() ? t('🛥️ 我的船「{nm}」・改名字、顏色', { nm: this.myBoatName() }) : t('🛥️ 看看自己的船')}</button>` : ''}`;
   }
 
   /** 🛒 還沒買帳篷也能逛整間小舖（作者 11/15：不要像強迫買帳篷；看完自己決定要買還是存錢），只是家具、外觀要先有帳篷才能買 */
@@ -553,7 +640,7 @@ export class ShopPanel {
     const houses = isPass
       ? `${passCard}${monthly}<div class="shop-sub">${t('🏠 月票小屋')}</div><div class="shop-houses">${[...PASS_SHAPES, ...TENT_SHAPES.filter((x) => x.pass && shapeOnSale(x))].map((x) => `<button type="button" class="shop-house pass-item" data-housego="${x.id}"><span class="si-icon">${x.icon}</span><b>${x.name}</b><small>${(home.shapes ?? []).includes(x.id) ? t('✓ 已經有了') : `🌰 ${x.price}・${x.pass >= 2 ? t('✨ 星空月票') : t('🔥✨ 月票')}`}</small><small class="sh-go">${t('👀 看樣子')}</small></button>`).join('')}</div><div class="shop-sub">${t('🪑 月票家具')}</div>`
       : '';
-    const freeNote = isPass && fr?.star ? `<div class="shop-free${freeNow ? ' on' : ''}">${freeNow ? t('🎁 星空月票：這個月可以免費挑 1 件月票家具！按家具下面的「🎁 免費拿」') : t('🎁 這個月的免費家具已經拿了，{date} 可以再挑一件', { date: fr.next })}</div>` : '';
+    const freeNote = isPass && fr?.quota ? `<div class="shop-free${freeNow ? ' on' : ''}">${freeNow ? t('🎁 月票：還可以免費挑 {n} 件月票家具！按家具下面的「🎁 免費拿」', { n: fr.left }) : t('🎁 這次的免費家具已經拿完了，{date} 可以再挑一件', { date: fr.next })}</div>` : '';
     this.body.innerHTML = `${tabs}
       <div class="shop-sub">${isPass ? t('🎫 月票限定：有月票的人用松果買，買了永久是你的（月票到期也不會收回）') : t('買了會放進背包，回帳篷按「🛠️ 布置」擺出來；有「🎨 可換色」的，點了可以先選顏色')}</div>
       ${houses}${freeNote}

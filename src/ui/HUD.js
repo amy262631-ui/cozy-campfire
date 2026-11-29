@@ -353,7 +353,9 @@ export class HUD {
             : '';
       el.textContent = (RULE[m.kind] ?? '') + lead;
     } else if (m.startsIn > 2 * 3600) {
-      el.textContent = isOpen({ from: '2026-11-19' }) ? t('🎣 中午 12:30 釣魚大賽（週末白天還有 🚣 划船競速等 3 場）；🌙 每晚 7 點～11 點，每半小時一場小活動（早晚 9:30 營火時間有魚王）') : t('🌙 每晚 7 點～11 點，每半小時一場小活動（早晚 9:30 營火時間有魚王）');
+      // 作者 11/29「下午還在講中午」：先說下一場是什麼、幾點，再補晚上的時間表
+      const next = m.kind ? t('⏭️ 下一場 {name}：{time}', { name: NAME[m.kind] ?? '', time: `${m.hour}:${String(m.minute ?? 0).padStart(2, '0')}` }) : '';
+      el.textContent = [next, t('🌙 每晚 7 點～11 點，每半小時一場小活動（早晚 9:30 營火時間有魚王）')].filter(Boolean).join('；');
     } else {
       const mins = Math.max(1, Math.ceil(m.startsIn / 60));
       el.textContent = t('下一場 {name}：{time}（{m} 分鐘後）', { name: NAME[m.kind] ?? '', time: `${m.hour}:${String(m.minute ?? 0).padStart(2, '0')}`, m: mins });

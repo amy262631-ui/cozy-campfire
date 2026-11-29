@@ -616,6 +616,296 @@ export function buildOutfit(id, opts = {}) {
       }
       break;
     }
+    // ---------------- 🎣 釣客造型（作者 11/29） ----------------
+    case 'bucket': {
+      // 漁夫帽：圓筒帽身＋往下斜的軟帽沿＋一圈深色帽帶，帽帶上插一支小小的毛鉤
+      cyl(0.27, 0.34, 0.2, m1, 0, 0.27).scale.set(1.08, 1, 1.02);
+      dome(0.27, m1, 0.37, 0.25, 1.08);
+      cyl(0.36, 0.56, 0.07, m1, 0, 0.15).scale.set(1.08, 1, 1.02);
+      cyl(0.342, 0.342, 0.05, m2, 0, 0.21).scale.set(1.08, 1, 1.02);
+      const fly = add(new THREE.ConeGeometry(0.025, 0.08, 6), mat(0xe8503a), 0.3, 0.24, 0.12);
+      fly.rotation.z = -0.9;
+      sphere(0.018, mat(0xffd24a), 0.33, 0.27, 0.12);
+      g.userData.hatTop = 0.42;
+      break;
+    }
+    case 'vest':
+    case 'lifejacket': {
+      // 套在身體外面的一層殼（身體：半徑 0.34、中心 y 0.36、縮放 1.02／0.88／0.95）；前面開口露出肚子
+      const life = o.kind === 'lifejacket';
+      const R = life ? 0.364 : 0.35;
+      const open = life ? 0.3 : 0.32;
+      // 作者 11/29：要背心的感覺、手要露出來、袖口要圓的 → 一整片殼，用一張「挖洞圖」把 V 領和兩個橢圓袖口挖掉
+      const F0 = Math.PI / 2 + open; // 前面開口的右邊
+      const FL = Math.PI * 2 - open * 2;
+      const T0 = 0.62;
+      const T1 = 1.05; // 袖口上緣
+      const T2 = 1.9; // 袖口下緣
+      const T3 = life ? 2.2 : 2.27; // 下擺
+      const AW = 0.34; // 袖口寬（左右）
+      const armR = Math.PI - 0.33;
+      const armL = 0.33;
+      const cv = document.createElement('canvas');
+      cv.width = 512;
+      cv.height = 256;
+      const c2 = cv.getContext('2d');
+      const px = (ph) => (ph / (Math.PI * 2)) * cv.width;
+      const py = (th) => ((th - T0) / (T3 - T0)) * cv.height;
+      c2.fillStyle = '#fff';
+      c2.fillRect(0, 0, cv.width, cv.height);
+      c2.fillStyle = '#000';
+      for (const a of [armR, armL, armL + Math.PI * 2]) {
+        c2.beginPath();
+        c2.ellipse(px(a), py((T1 + T2) / 2), px(AW), (py(T2) - py(T1)) / 2, 0, 0, Math.PI * 2);
+        c2.fill();
+      }
+      // V 領：上面開比較大，往下慢慢收窄（🎩 紳士背心：前面扣起來，只挖一個 V 領）
+      c2.beginPath();
+      if (o.gent) {
+        c2.moveTo(px(Math.PI / 2 - open - 0.25), 0);
+        c2.lineTo(px(Math.PI / 2 + open + 0.25), 0);
+        c2.lineTo(px(Math.PI / 2), py(1.55));
+        c2.closePath();
+        c2.fill();
+        c2.beginPath(); // 下擺前面兩個尖角中間的小缺口
+        c2.moveTo(px(Math.PI / 2 - 0.12), cv.height);
+        c2.lineTo(px(Math.PI / 2), py(T3 - 0.12));
+        c2.lineTo(px(Math.PI / 2 + 0.12), cv.height);
+      } else {
+      c2.moveTo(px(Math.PI / 2 - open - 0.3), 0);
+      c2.lineTo(px(Math.PI / 2 + open + 0.3), 0);
+      c2.lineTo(px(Math.PI / 2 + open), py(1.45));
+      c2.lineTo(px(Math.PI / 2 + open), cv.height);
+      c2.lineTo(px(Math.PI / 2 - open), cv.height);
+      c2.lineTo(px(Math.PI / 2 - open), py(1.45));
+      }
+      c2.closePath();
+      c2.fill();
+      const cut = new THREE.CanvasTexture(cv);
+      // 🎀 作者 11/29「背心多 3 種比較可愛的」：花樣畫在一張貼圖上（跟挖洞圖同一個座標）
+      let pattern = null;
+      if (o.deco) {
+        const pv = document.createElement('canvas');
+        pv.width = 512;
+        pv.height = 256;
+        const g2 = pv.getContext('2d');
+        const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
+        g2.fillStyle = hex(o.c1);
+        g2.fillRect(0, 0, 512, 256);
+        if (o.deco === 'berry') {
+          // 🍓 白色小圓點（交錯排）
+          g2.fillStyle = hex(o.c2);
+          for (let y = 14, r = 0; y < 256; y += 28, r++) for (let x = (r % 2) * 14 + 7; x < 512; x += 28) {
+            g2.beginPath();
+            g2.arc(x, y, 5, 0, Math.PI * 2);
+            g2.fill();
+          }
+        } else if (o.deco === 'flower') {
+          // 🌼 針織的直條紋（一深一淺）＋下擺一圈羅紋
+          g2.fillStyle = hex(o.c2);
+          for (let x = 0; x < 512; x += 16) g2.fillRect(x, 0, 5, 256);
+          g2.fillRect(0, 226, 512, 30);
+        } else if (o.deco === 'plaid') {
+          // 🎩 格紋：粗細兩種線交錯
+          g2.globalAlpha = 0.35;
+          g2.fillStyle = hex(o.c2);
+          for (let x = 0; x < 512; x += 32) g2.fillRect(x, 0, 8, 256);
+          for (let y = 0; y < 256; y += 32) g2.fillRect(0, y, 512, 8);
+          g2.globalAlpha = 0.5;
+          g2.fillStyle = '#d8b46a';
+          for (let x = 18; x < 512; x += 32) g2.fillRect(x, 0, 2, 256);
+          for (let y = 18; y < 256; y += 32) g2.fillRect(0, y, 512, 2);
+          g2.globalAlpha = 1;
+        } else if (o.deco === 'pin') {
+          // 🖤 細細的直條紋（西裝那種）
+          g2.fillStyle = hex(o.c2);
+          for (let x = 0; x < 512; x += 12) g2.fillRect(x, 0, 1.5, 256);
+        } else if (o.deco === 'velvet') {
+          // 🍷 絨面：一點點亮面的反光斑
+          for (let i = 0; i < 500; i++) {
+            g2.fillStyle = `rgba(255,255,255,${0.03 + Math.random() * 0.05})`;
+            g2.fillRect(Math.random() * 512, Math.random() * 256, 6, 2);
+          }
+        } else if (o.deco === 'bear') {
+          // 🧸 毛絨絨：一點一點深淺斑點
+          for (let i = 0; i < 900; i++) {
+            g2.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '120,80,40'},${0.08 + Math.random() * 0.1})`;
+            g2.beginPath();
+            g2.arc(Math.random() * 512, Math.random() * 256, 2 + Math.random() * 3, 0, Math.PI * 2);
+            g2.fill();
+          }
+        }
+        pattern = new THREE.CanvasTexture(pv);
+        pattern.colorSpace = THREE.SRGBColorSpace;
+      }
+      const shellMat = new THREE.MeshStandardMaterial({ color: pattern ? 0xffffff : o.c1, map: pattern, roughness: life ? 0.55 : 0.9, side: THREE.DoubleSide, alphaMap: cut, alphaTest: 0.5 });
+      const SZ = o.gent ? 1.06 : 0.95; // 🎩 紳士背心前面扣起來：往前鼓一點，才包得住肚子的白毛
+      const shell = add(new THREE.SphereGeometry(R, 64, 28, 0, Math.PI * 2, T0, T3 - T0), shellMat, 0, 0.36, 0, 1.02, 0.88, SZ);
+      shell.renderOrder = 1;
+      if (life) {
+        // 救生衣一格一格鼓鼓的：前後加幾條直的縫線（深一點的橘色）
+        for (const ph of [F0 + 0.25, F0 + FL - 0.25, Math.PI * 1.5 - 0.35, Math.PI * 1.5 + 0.35]) {
+          const sx = -Math.cos(ph) * (R + 0.004) * 1.02;
+          const sz = Math.sin(ph) * (R + 0.004) * 0.95;
+          const seam = add(new THREE.BoxGeometry(0.014, 0.36, 0.01), mat(0xc85a18), sx, 0.37, sz);
+          seam.lookAt(sx * 3, 0.37, sz * 3);
+        }
+      }
+      if (life) {
+        // 前面左右兩片各一條白色反光條＋三條黑色扣帶＋脖子後面軟軟的枕頭
+        for (const sgn of [-1, 1]) {
+          const ph = Math.PI / 2 - sgn * (open + 0.32);
+          const sx = -Math.cos(ph) * (R + 0.006) * 1.02;
+          const sz = Math.sin(ph) * (R + 0.006) * 0.95;
+          const strip = add(new THREE.BoxGeometry(0.12, 0.035, 0.012), m2, sx, 0.4, sz);
+          strip.lookAt(sx * 3, 0.4, sz * 3);
+        }
+        for (const y of [0.46, 0.34, 0.22]) {
+          add(new THREE.BoxGeometry(0.26, 0.03, 0.02), mat(0x2a2a2a), 0, y, 0.345 - Math.abs(y - 0.36) * 0.35);
+          add(new THREE.BoxGeometry(0.05, 0.045, 0.03), mat(0x1a1a1a), 0, y, 0.355 - Math.abs(y - 0.36) * 0.35);
+        }
+        const collar = add(new THREE.TorusGeometry(0.2, 0.06, 10, 24, Math.PI * 1.3), m1, 0, 0.6, -0.02);
+        collar.rotation.x = Math.PI / 2 - 0.15;
+        collar.rotation.z = Math.PI * 0.35 + Math.PI;
+      } else if (o.deco) {
+        // 🎀 可愛背心的小裝飾：都在前面兩片上
+        const front = (sgn, y, out = 0.006) => {
+          const ph = Math.PI / 2 - sgn * (open + 0.22);
+          const k = (y - 0.36) / (0.34 * 0.88);
+          const rr = (R + out) * Math.sqrt(Math.max(0, 1 - k * k));
+          return [-Math.cos(ph) * rr * 1.02, y, Math.sin(ph) * rr * 0.95];
+        };
+        // 作者 11/29：跟圍巾一起穿時，圍巾垂下來那段在右邊（x＋）、脖子那圈蓋到胸口上面 → 裝飾都放左邊、往下一點
+        const nk = !!opts?.neck;
+        const freeSide = nk ? 1 : -1;
+        if (o.gent) {
+          // 🎩 紳士背心：前面一排扣子、兩個斜口袋、懷錶金鏈（掛在口袋之間）；🖤 黑背心多一條口袋方巾
+          const btn = mat(o.btn ?? 0xd8b24a);
+          const cz = (y) => { const k = (y - 0.36) / (0.34 * 0.88); return (R + 0.008) * Math.sqrt(Math.max(0, 1 - k * k)) * SZ; };
+          for (const yy of [0.42, 0.34, 0.26, 0.18]) sphere(0.014, btn, 0, yy, cz(yy), 1, 1, 0.5);
+          for (const sg of [-1, 1]) {
+            const ph = Math.PI / 2 - sg * 0.55;
+            const yy = 0.24;
+            const k = (yy - 0.36) / (0.34 * 0.88);
+            const rr = (R + 0.006) * Math.sqrt(1 - k * k);
+            const pk = add(new THREE.BoxGeometry(0.09, 0.012, 0.012), mat(o.c2), -Math.cos(ph) * rr * 1.02, yy, Math.sin(ph) * rr * SZ);
+            pk.rotation.y = sg * 0.5;
+            pk.rotation.z = sg * -0.15;
+          }
+          const gold = mat(0xe8c25a);
+          for (let i = 0; i <= 8; i++) {
+            const u = i / 8;
+            const x = -0.02 - u * 0.14;
+            const yy = 0.27 - Math.sin(u * Math.PI) * 0.035;
+            sphere(0.006, gold, x, yy, cz(yy) + 0.004);
+          }
+          if (o.deco === 'pin') {
+            const ph = Math.PI / 2 - 0.5;
+            const yy = 0.45;
+            const k = (yy - 0.36) / (0.34 * 0.88);
+            const rr = (R + 0.01) * Math.sqrt(1 - k * k);
+            const sq = add(new THREE.ConeGeometry(0.025, 0.04, 3), mat(0xffffff), -Math.cos(ph) * rr * 1.02, yy, Math.sin(ph) * rr * SZ);
+            sq.rotation.z = Math.PI;
+          }
+        } else if (o.deco === 'berry') {
+          // 🍓 左胸一顆小草莓（紅色身體＋綠葉）、兩顆白色圓扣
+          const [x, y, z] = front(1, nk ? 0.35 : 0.42, 0.02);
+          sphere(0.04, mat(0xe8384a), x, y, z, 1, 1.15, 0.7);
+          add(new THREE.ConeGeometry(0.03, 0.025, 6), mat(0x4caf50), x, y + 0.045, z);
+          for (const yy of nk ? [0.25] : [0.4, 0.28]) {
+            const [bx, by, bz] = front(freeSide, yy, 0.012);
+            sphere(0.018, mat(0xffffff), bx, by, bz, 1, 1, 0.5);
+          }
+        } else if (o.deco === 'bear') {
+          // 🧸 左胸口袋是小熊臉（圓臉、兩個耳朵、黑眼睛鼻子）＋下擺一圈毛球
+          const [x, y, z] = front(1, nk ? 0.27 : 0.3, 0.02);
+          const face = mat(0xb07a48);
+          sphere(0.07, face, x, y, z, 1, 0.9, 0.5);
+          for (const sx of [-1, 1]) sphere(0.027, face, x + sx * 0.05, y + 0.056, z - 0.005, 1, 1, 0.5);
+          for (const sx of [-1, 1]) sphere(0.01, mat(0x2a1a14), x + sx * 0.024, y + 0.014, z + 0.032);
+          sphere(0.015, mat(0x2a1a14), x, y - 0.014, z + 0.034);
+          for (let i = 0; i < 22; i++) {
+            const ph = F0 + (FL * (i + 0.5)) / 22;
+            const yy = 0.36 + Math.cos(T3 - 0.03) * R * 0.88;
+            const rr = Math.sin(T3 - 0.03) * R + 0.01;
+            sphere(0.022, mat(o.c2), -Math.cos(ph) * rr * 1.02, yy, Math.sin(ph) * rr * 0.95);
+          }
+        } else if (o.deco === 'flower') {
+          // 🌼 前面一排三朵小雛菊扣子（白花瓣＋黃花心）
+          for (const yy of nk ? [0.4, 0.31, 0.22] : [0.46, 0.36, 0.26]) {
+            const [x, y, z] = front(freeSide, yy, 0.012);
+            for (let k = 0; k < 5; k++) {
+              const a2 = (k / 5) * Math.PI * 2;
+              sphere(0.016, mat(0xffffff), x + Math.cos(a2) * 0.024, y + Math.sin(a2) * 0.024, z, 1, 1, 0.5);
+            }
+            sphere(0.015, mat(0xffd24a), x, y, z + 0.006);
+          }
+        }
+      } else {
+        // 釣魚背心：前面左右各兩個口袋（深一點的顏色）＋一個小毛鉤別在胸口
+        for (const s of [-1, 1]) {
+          for (const [y, dz] of [[0.4, 0.3], [0.24, 0.29]]) {
+            const p = add(new THREE.BoxGeometry(0.1, 0.08, 0.03), m2, s * 0.2, y, dz);
+            p.rotation.y = s * 0.55;
+            const flap = add(new THREE.BoxGeometry(0.105, 0.025, 0.035), mat(0x3e4a2c), s * 0.2, y + 0.04, dz + 0.004);
+            flap.rotation.y = s * 0.55;
+          }
+        }
+        sphere(0.02, mat(0xffd24a), 0.15, 0.5, 0.31);
+        add(new THREE.ConeGeometry(0.018, 0.06, 6), mat(0xe8503a), 0.17, 0.48, 0.31).rotation.z = -0.8;
+      }
+      break;
+    }
+    case 'boots': {
+      // 一隻膠鞋（腳的座標；ProceduralFox 會幫兩隻腳各套一隻）：亮亮的鞋身＋深色鞋底＋鞋口一圈
+      const shiny = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 0.35 });
+      add(new THREE.SphereGeometry(0.112, 18, 12), shiny, 0, 0.004, 0.012, 1.02, 0.78, 1.28);
+      add(new THREE.CylinderGeometry(0.115, 0.118, 0.03, 18), m2, 0, -0.058, 0.014, 1, 1, 1.28);
+      const cuff = add(new THREE.TorusGeometry(0.085, 0.018, 6, 18), shiny, 0, 0.07, -0.01);
+      cuff.rotation.x = Math.PI / 2;
+      break;
+    }
+    case 'creel': {
+      // 竹編魚簍（作者 11/29：要圓錐形）：下面胖、往上收成細脖子、口再微微張開；一圈一圈的竹編紋＋背帶，魚尾巴從口探出來
+      const S = 1.3;
+      const Y0 = 0.2;
+      const Z0 = -0.47;
+      const tilt = -0.15;
+      const prof = [[0, 0], [0.11, 0], [0.155, 0.06], [0.165, 0.13], [0.14, 0.22], [0.095, 0.3], [0.075, 0.34], [0.09, 0.38], [0.075, 0.38], [0.06, 0.34], [0, 0.34]];
+      const basket = add(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r * S, y * S)), 20), m1, 0, Y0, Z0);
+      basket.rotation.x = tilt;
+      // 竹編紋（作者 11/29：要貼合表面）：掛在魚簍底下當子物件，跟著一起歪；半徑照外形算
+      const outer = prof.slice(1, 8);
+      const rAt = (y) => {
+        for (let i = 0; i < outer.length - 1; i++) {
+          const [r0, y0] = outer[i];
+          const [r1, y1] = outer[i + 1];
+          if (y >= y0 && y <= y1) return r0 + ((r1 - r0) * (y - y0)) / Math.max(1e-6, y1 - y0);
+        }
+        return outer[outer.length - 1][0];
+      };
+      for (let k = 1; k <= 11; k++) {
+        const y = k * 0.031;
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(rAt(y) * S + 0.002, 0.006, 4, 24), m2);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = y * S;
+        basket.add(ring);
+      }
+      const lip = new THREE.Mesh(new THREE.TorusGeometry(0.09 * S, 0.012, 6, 24), m2);
+      lip.rotation.x = Math.PI / 2;
+      lip.position.y = 0.38 * S;
+      basket.add(lip);
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.12, 4), mat(0x5a9ad8)); // 魚尾巴從口探出來
+      tail.position.set(0.02, 0.44 * S, 0);
+      tail.rotation.z = -0.4;
+      tail.scale.set(1, 1, 0.3);
+      basket.add(tail);
+      for (const s2 of [-1, 1]) {
+        const strap = add(new THREE.BoxGeometry(0.035, 0.44, 0.025), mat(0x6a4a2a), s2 * 0.11, 0.46, -0.28);
+        strap.rotation.x = 0.1;
+      }
+      break;
+    }
     default:
       return null;
   }

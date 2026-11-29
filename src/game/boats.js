@@ -18,6 +18,39 @@ export const BOATS = {
   swan: { id: 'swan', icon: '🦢', zh: '天鵝船', people: 4, price: 40, scale: 1.75, r: 1.9, y: 0.68, seats: [[-0.34, -0.72], [0.34, -0.72], [-0.34, 0.12], [0.34, 0.12]] },
 };
 export const BOAT_LIST = [BOATS.canoe, BOATS.row, BOATS.swan];
+/**
+ * 🛥️ 自己的船（作者 11/29）：用松果買一艘（永久），取名字、選顏色；在租船看板「開我的船」免費、一次 30 分鐘（快到時可以免費再續）
+ *   人在湖畔、沒在划的時候，船停在岸邊的私人船位（MOOR_SLOTS），大家都看得到名字
+ */
+export const OWN_BOAT_PRICE = { canoe: 2000, row: 2500, swan: 3000 };
+export const OWN_BOAT_MS = 30 * 60 * 1000;
+export const OWN_NAME_MAX = 8;
+/** 船身顏色（0＝原色） */
+export const BOAT_COLORS = [
+  { id: 0, zh: '原色', c: null },
+  { id: 1, zh: '天空藍', c: 0x6ab8e8 },
+  { id: 2, zh: '薄荷綠', c: 0x7ed0b0 },
+  { id: 3, zh: '櫻花粉', c: 0xf2a8c0 },
+  { id: 4, zh: '深海藍', c: 0x34558a },
+  { id: 5, zh: '番茄紅', c: 0xd8483a },
+  { id: 6, zh: '檸檬黃', c: 0xf2d24a },
+];
+/** 每種船的船身原本的顏色（換色時把這個顏色的零件換掉） */
+export const HULL_COLOR = { canoe: 0xe8a23a, row: 0xb8794a, swan: 0xfbfaf6 };
+/**
+ * 私人船位（作者 11/29「怕跟租船、碼頭載人卡到」）：放在湖的左右兩側邊邊（離碼頭、停船位、岸邊釣魚的浮標、划船比賽的浮標都遠），
+ *   船頭朝湖中間；只是擺著看，不擋路。開自己的船時也從這裡出發（不佔碼頭的 8 個租船位）
+ */
+export const MOOR_SLOTS = [
+  { x: -15.2, z: -4.6 },
+  { x: 15.2, z: -4.6 },
+  { x: -15.2, z: -8.6 },
+  { x: 15.2, z: -8.6 },
+  { x: -15.2, z: -12.6 },
+  { x: 15.2, z: -12.6 },
+].map((s) => ({ ...s, ry: s.x < 0 ? Math.PI / 2 : -Math.PI / 2 }));
+/** 同一個分流的湖上，同時最多幾艘「自己的船」在划（跟私人船位一樣多；跟租船分開算） */
+export const OWN_SAIL_MAX = MOOR_SLOTS.length;
 /** 🐟 特殊魚飼料（作者 11/20 改）：10 分鐘內等魚上鉤的時間減半（不改稀有魚機率）；在哪裡釣都有效 */
 export const FEED_PRICE = 15;
 export const FEED_MS = 10 * 60 * 1000;

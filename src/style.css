@@ -1540,10 +1540,17 @@ body.touch .emote-menu {
   transform: translateX(-50%);
 }
 
+/* 💬 作者 11/29（iPad mini）：平板打字框也跟一般聊天一樣放在下面（「表情／聊天／背包」那排上面），不要在畫面最上面
+   手機直放另外在下面 @media 調；鍵盤跳出來時照舊貼在鍵盤上面（.kb） */
 body.touch .chat-input {
-  top: 56px;
-  bottom: auto;
+  top: auto;
+  bottom: 236px;
   z-index: 6;
+}
+body.touch.chatting:not(.kb) .chat-log { margin-bottom: 64px; } /* 聊天紀錄往上讓出打字框的位置 */
+/* 手機橫放（畫面矮）：按鈕那排在最下面中間 → 打字框貼在它上面 */
+@media (orientation: landscape) and (max-height: 500px) {
+  body.touch .chat-input { bottom: 58px; }
 }
 
 /* 手機打字時：左上那一欄（人數、任務、湖畔動態）和小地圖類的提示先藏起來 */
@@ -7926,6 +7933,12 @@ body.touch .sound-unlock { display: none !important; }
   body.touch:not(.m-more) #online { flex-wrap: nowrap; gap: 4px; }
   body.touch:not(.m-more) #online > button, body.touch:not(.m-more) #online > span { font-size: 12.5px; padding-left: 7px; padding-right: 7px; flex: none; }
   body.touch .pc-chip { margin-left: -2px; }
+  /* 📱 作者 11/29 玩家反應「⋯ 不見了」：窄手機＋名字長、松果多，最右邊的「⋯」被擠出畫面 → 名字、去哪裡、任務可以縮（文字變…），「⋯」永遠留著 */
+  body.touch:not(.m-more) #online > .me-chip { flex: 0 1 auto; min-width: 44px; }
+  body.touch:not(.m-more) #online > .go-chip,
+  body.touch:not(.m-more) #online > .quest-chip { flex: 0 1 auto; min-width: 30px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.touch:not(.m-more) #online > .more-chip { flex: none; }
+  body.touch:not(.m-more) #online { max-width: 100%; min-width: 0; }
 }
 /* 💬 電腦、平板、手機橫放：釣魚時聊天紀錄也收成「💬」小條（作者 11/24：釣魚時聊天擋畫面） */
 body.fishing:not(.chat-open):not(.chatting) .chat-log { display: none; }
@@ -8231,5 +8244,89 @@ body.touch :is(.home-tools.ls-grid, .home-tools.ls-row) > .guest-tools.stacked:n
 .brace-count.pop { animation: brace-pop 0.5s ease-out; }
 @keyframes brace-pop { from { transform: translate(-50%, -50%) scale(1.8); opacity: 0.2; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 @media (max-width: 600px) { .brace-btn { top: calc(214px + env(safe-area-inset-top, 0px)); font-size: 14px; padding: 8px 14px; } .brace-btn.done { font-size: 13px; } .brace-count { font-size: 72px; } }
+.brace-board { position: fixed; top: calc(226px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 29; width: min(92vw, 380px); padding: 10px 14px; border: 2px solid #ffd27a; border-radius: 14px; background: rgba(20, 40, 60, 0.94); color: #fff; font-size: 13.5px; line-height: 1.55; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); pointer-events: none; }
+.brace-board b { display: block; margin-bottom: 4px; color: #ffd27a; font-size: 15px; }
+.brace-board ul { margin: 0; padding: 0; list-style: none; }
+@media (max-width: 600px) { .brace-board { top: calc(262px + env(safe-area-inset-top, 0px)); font-size: 12.5px; padding: 8px 12px; } .brace-board b { font-size: 14px; } }
 .brace-rules ol { margin: 0 0 12px; padding-left: 1.4em; text-align: left; line-height: 1.6; }
 .brace-rules li { margin-bottom: 6px; }
+/* 觸控（手機、平板）跟鍵盤顯示不同的字（11/29：打水漂「按 F 丟」→ 平板寫「按「丟」」） */
+.touch-only { display: none; }
+body.touch .touch-only { display: inline; }
+body.touch .key-only { display: none; }
+
+/* 🎣 小舖釣竿收藏（作者 11/29） */
+.shop-sec-title { margin: 14px 0 4px; font-weight: 800; font-size: 15px; color: #ffd27a; text-align: center; }
+.rod-item .rod-pic { display: block; width: 64px; height: 64px; margin: 0 auto 4px; border-radius: 10px; }
+.rod-item b { font-size: 12px; }
+.rod-item em { font-style: normal; font-size: 12px; color: #ffd27a; }
+.rod-item.on { border-color: #ffd27a; opacity: 1 !important; cursor: default; }
+.rod-item.owned em { color: #9ee6a0; }
+
+/* 🪱 特殊魚餌圓鈕（作者 11/29）：跟「🐟 撒」「🍾 寫信」疊成一排，--lv＝下面還有幾顆 */
+.bait-btn.lure-btn { border-color: rgba(170, 140, 255, 0.9); }
+.bait-btn.lure-btn, .bait-btn.bottle-btn.stk { bottom: calc(200px + var(--lv, 0) * 72px); }
+body.touch .bait-btn.lure-btn, body.touch .bait-btn.bottle-btn.stk { bottom: calc(262px + var(--lv, 0) * 72px); }
+@media (max-height: 500px) { body.touch .bait-btn.lure-btn, body.touch .bait-btn.bottle-btn.stk { bottom: auto; top: calc(30% - var(--lv, 0) * 72px); } }
+@media (max-width: 599px) and (orientation: portrait) { body.touch .bait-btn.lure-btn, body.touch .bait-btn.bottle-btn.stk { bottom: auto; top: calc(40% - var(--lv, 0) * 58px); } }
+.lure-pick { display: grid; gap: 8px; }
+.lure-pick button { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.15); background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lure-pick button i { font-style: normal; font-size: 26px; }
+.lure-pick button small { display: block; opacity: 0.8; }
+.lure-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.lure-card { padding: 10px 8px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; background: rgba(255, 255, 255, 0.06); text-align: center; }
+.lure-card .lc-icon { font-size: 30px; }
+.lure-card b { display: block; margin: 2px 0; }
+.lure-card small { display: block; opacity: 0.85; font-size: 12px; min-height: 2.4em; }
+.lure-card .lc-have { color: #9ee6a0; font-size: 12px; margin: 2px 0 6px; }
+.lure-card button { width: 100%; padding: 7px 4px; border: 0; border-radius: 999px; background: linear-gradient(135deg, #ffb35c, #f08a3c); color: #3a1d0c; font: inherit; font-weight: 800; font-size: 13px; cursor: pointer; }
+.lure-card button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* 🐟 魚拓標本牆（作者 11/29） */
+.mount-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+.mount-slot { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 6px; border: 1px solid rgba(255, 210, 122, 0.4); border-radius: 12px; background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; cursor: pointer; }
+.mount-slot.empty { border-style: dashed; opacity: 0.85; }
+.mount-slot b { color: #ffd27a; font-size: 13px; }
+.mount-slot span { font-size: 13px; }
+.mount-slot small { opacity: 0.75; font-size: 11px; }
+.mount-slot em { font-style: normal; color: #9ee6a0; font-size: 11px; }
+.mount-fish { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; max-height: 50vh; overflow: auto; }
+.mount-fish button { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; cursor: pointer; }
+.mount-fish button b { color: #ffd27a; }
+.mount-fish button:disabled { opacity: 0.4; cursor: default; }
+@media (max-width: 599px) { .mount-slots { grid-template-columns: 1fr; } }
+
+/* 🛥️ 自己的船（作者 11/29） */
+.myb-row { display: flex; gap: 8px; align-items: stretch; margin: 8px 0; }
+.myb-row .myb-go { flex: 1; border-color: #ffd27a; }
+.myb-row .mini-btn { white-space: nowrap; }
+.myb-buy { display: block; width: 100%; margin: 8px 0; border: 1px dashed #ffd27a !important; }
+.myb-colors { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 10px; }
+.myb-colors button { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.25); cursor: pointer; }
+.myb-colors button.on { border-color: #ffd27a; box-shadow: 0 0 0 2px rgba(255, 210, 122, 0.4); }
+.myb-name { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(0, 0, 0, 0.25); color: inherit; font: inherit; margin-bottom: 10px; }
+.boat-card.on { border-color: #ffd27a; box-shadow: 0 0 0 2px rgba(255, 210, 122, 0.35); }
+.lure-pick button em { margin-left: auto; font-style: normal; font-weight: 800; font-size: 13px; color: #3a1d0c; background: linear-gradient(135deg, #ffb35c, #f08a3c); padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+.lure-pick .lp-on { color: #9ee6a0; }
+.lure-pick button:disabled { opacity: 0.6; cursor: default; }
+.lure-pick button:disabled em { background: rgba(255, 255, 255, 0.18); color: #eee; }
+.rod-item .rod-perk { display: block; font-size: 11px; line-height: 1.35; color: #bfe6ff; }
+.rod-card .rod-perk { display: block; font-size: 11px; line-height: 1.35; color: #bfe6ff; }
+
+/* 🎨 月票調色釣竿（作者 11/29） */
+.paint-rod .pass-tag { display: block; font-size: 10px; color: #ffd27a; margin-top: 2px; }
+.pr-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.pr-pic { width: 150px; height: 150px; border-radius: 16px; background: #f6ecd6; }
+.pr-bar { width: 100%; height: 14px; border-radius: 999px; }
+.pr-ends { display: flex; gap: 8px; width: 100%; }
+.pr-ends button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.15); background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; cursor: pointer; }
+.pr-ends button.on { border-color: #ffd27a; }
+.pr-ends i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.5); }
+.pr-palette { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; width: 100%; }
+.pr-palette button { aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25); cursor: pointer; }
+.pr-freel { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.pr-freel input { width: 44px; height: 30px; border: 0; background: none; padding: 0; cursor: pointer; }
+@media (max-width: 599px) { .pr-palette { grid-template-columns: repeat(6, 1fr); } }
+/* 👒 作者 11/29：造型多了「衣服」「鞋子」分頁，一排放不下 → 換行、每顆不擠成兩行字 */
+.outfit-slot-tabs { flex-wrap: wrap; }
+.outfit-slot-tabs button { flex: 1 0 auto; min-width: 64px; padding: 5px 10px; white-space: nowrap; }
