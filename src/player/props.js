@@ -201,7 +201,7 @@ export const ROD_LOOKS = {
   bamboo: { shaft: [0xc9c46a, 0xb8b25a], node: 0x8a8a3a, grip: 0xb89a6a, reel: 0x9a6a3a, reelMetal: 0 },
   carbon: { shaft: [0xc4cad4, 0xaeb4be], alt: true, shine: 0.22, metal: 0.3, glowTint: 0x23272e, rings: 0xe8443a, grip: 0x2e3440, gripRough: 0.6, reel: 0xe8ecf2, reelMetal: 0.5 }, // 作者 11/29：太暗 → 銀灰色
   gold: { shaft: [0xffd84a, 0xffe680], alt: true, shine: 0.18, metal: 0.35, glowTint: 0x7a5200, node: 0xfff2b0, rings: 0xffffff, grip: 0x8a1f2a, gripRough: 0.7, reel: 0xffe070, reelMetal: 0.35, gem: 0xff3a5a, stars: 1, starCols: [0xffffff, 0xfff6c0, 0xffffff, 0xffe066], tipGlow: 0xfff2a0 }, // 作者 11/29：不夠閃 → 更亮＋閃閃亮片
-  star: { shaft: [0x1a2a7a], grad: [0x1a2a7a, 0x4a3ab8, 0x9a5ad8, 0xe07ac8, 0x8ad8ff], shine: 0.3, metal: 0.15, glowTint: 0x141a50, stars: 1, dense: 1, starCols: [0xffffff, 0xbfe8ff, 0xffffff, 0xd8c8ff], tipBig: 1, grip: 0x14183a, gripRough: 0.7, reel: 0x9ab8ff, reelMetal: 0.6, gem: 0x9af0ff, tipGlow: 0xbfe8ff }, // 作者 11/29：要漸變色（深藍→紫→粉→淡藍）
+  star: { shaft: [0x2440a8], shine: 0.3, metal: 0.15, glowTint: 0x141a50, stars: 1, dense: 1, starCols: [0xffffff, 0xbfe8ff, 0xffffff, 0xd8c8ff], tipBig: 1, grip: 0x14183a, gripRough: 0.7, reel: 0x9ab8ff, reelMetal: 0.6, gem: 0x9af0ff, tipGlow: 0xbfe8ff }, // 作者 11/29 晚：原本款不要漸層，改銀河藍（漸層留給月票調色款）
 };
 /** 🎨 月票調色釣竿：'paint~RRGGBB~RRGGBB' → 跟其他釣竿一樣的外觀資料（頭→尾漸層、白色亮片、竿尖發光、銀色捲線器） */
 function paintLook(skin) {
