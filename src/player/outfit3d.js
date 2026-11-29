@@ -631,17 +631,93 @@ export function buildOutfit(id, opts = {}) {
       break;
     }
     case 'beard': {
-      // 🧔 聖誕老人白鬍子（頭的座標；鼻子在 0, -0.078, 0.37）：蓬蓬的一大團包住下巴＋兩撇翹翹的小鬍子
-      const fur = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 1 });
-      // 下巴一大團（扁扁的大球）＋旁邊幾顆小蓬蓬，讓邊緣不規則
-      sphere(0.17, fur, 0, -0.25, 0.22, 1.15, 1, 0.75);
-      sphere(0.1, fur, 0, -0.38, 0.24, 1, 1.05, 0.8); // 往下垂的鬍子尖
-      for (const [x, y, z, r] of [[-0.15, -0.17, 0.24, 0.08], [0.15, -0.17, 0.24, 0.08], [-0.12, -0.3, 0.24, 0.085], [0.12, -0.3, 0.24, 0.085], [-0.06, -0.38, 0.28, 0.07], [0.06, -0.38, 0.28, 0.07], [0, -0.46, 0.25, 0.06], [-0.18, -0.24, 0.18, 0.07], [0.18, -0.24, 0.18, 0.07]]) sphere(r, fur, x, y, z);
-      for (const sg of [-1, 1]) {
-        const m = sphere(0.06, fur, sg * 0.075, -0.12, 0.35, 1.45, 0.62, 0.75); // 兩撇小鬍子
-        m.rotation.z = sg * 0.3;
-        sphere(0.035, fur, sg * 0.15, -0.095, 0.32, 1.1, 0.8, 0.8); // 小鬍子翹起來的尾巴
+      // 🧔 聖誕老人白鬍子（作者 11/30 給參考圖：上面兩撇捲捲的小鬍子、下面一大片往下收成尖尖、邊緣一撮一撮的）
+      //   頭的座標；鼻子在 (0, -0.078, 0.37)。用細格子剪出形狀、中間鼓起來（毛茸茸），再貼著臉彎成圓弧
+      const fur = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 0.95, side: THREE.DoubleSide });
+      const inside = (P, x, y) => {
+        let c = false;
+        for (let a = 0, b = P.length - 1; a < P.length; b = a++) if (P[a][1] > y !== P[b][1] > y && x < ((P[b][0] - P[a][0]) * (y - P[a][1])) / (P[b][1] - P[a][1]) + P[a][0]) c = !c;
+        return c;
+      };
+      const edgeDist = (P, x, y) => {
+        let m = 9;
+        for (let a = 0, b = P.length - 1; a < P.length; b = a++) {
+          const [x1, y1] = P[b];
+          const [x2, y2] = P[a];
+          const dx = x2 - x1;
+          const dy = y2 - y1;
+          const u = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy || 1)));
+          m = Math.min(m, Math.hypot(x - x1 - u * dx, y - y1 - u * dy));
+        }
+        return m;
+      };
+      const puffy = (P, R, puff, lean, res = 0.012) => {
+        const xs = P.map((q) => q[0]);
+        const ys = P.map((q) => q[1]);
+        const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+        const nx = Math.ceil((x1 - x0) / res);
+        const ny = Math.ceil((y1 - y0) / res);
+        const pos = [];
+        const ok = [];
+        for (let jy = 0; jy <= ny; jy++)
+          for (let ix = 0; ix <= nx; ix++) {
+            const x = x0 + ix * res;
+            const y = y0 + jy * res;
+            const inn = inside(P, x, y);
+            ok.push(inn);
+            const z = inn ? puff * Math.min(1, edgeDist(P, x, y) / 0.045) ** 0.6 : 0;
+            const r = R + z + Math.max(0, -0.28 - y) * lean;
+            pos.push(Math.sin(x / R) * r, y, Math.cos(x / R) * r);
+          }
+        const idx = [];
+        const id = (ix, jy) => jy * (nx + 1) + ix;
+        for (let jy = 0; jy < ny; jy++)
+          for (let ix = 0; ix < nx; ix++) {
+            const [a, b, c, d] = [id(ix, jy), id(ix + 1, jy), id(ix + 1, jy + 1), id(ix, jy + 1)];
+            if (ok[a] && ok[b] && ok[c]) idx.push(a, b, c);
+            if (ok[a] && ok[c] && ok[d]) idx.push(a, c, d);
+          }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        return geo;
+      };
+      // 大鬍子：兩邊臉頰往下，外緣一撮一撮（波浪），最下面收成尖
+      const half = [];
+      const N = 40;
+      for (let k = 0; k <= N; k++) {
+        const u = k / N;
+        const w = 0.23 * Math.cos(u * Math.PI * 0.5) ** 0.75 + 0.022 * Math.abs(Math.sin(u * Math.PI * 7)); // 一撮一撮
+        half.push([w, -0.06 - u * 0.47]);
       }
+      const P = [...half.map(([x, y]) => [-x, y]), ...half.reverse().map(([x, y]) => [x, y])];
+      // 上緣：嘴巴那裡往下凹（小鬍子會蓋住）
+      for (let k = 1; k < 12; k++) {
+        const u = k / 12;
+        P.push([0.23 - u * 0.46, -0.06 - Math.sin(u * Math.PI) * 0.1]);
+      }
+      add(puffy(P, 0.3, 0.06, 0.3, 0.009), fur, 0, 0, 0);
+      // 兩撇小鬍子：中間厚、往兩邊變細，尾巴往上翹
+      const M = [];
+      const NM = 30;
+      for (let k = 0; k <= NM; k++) {
+        const u = k / NM;
+        const x = 0.015 + u * 0.23;
+        const yc = -0.13 + u * u * u * 0.12 - Math.sin(u * Math.PI) * 0.02;
+        const th = 0.055 * (1 - u * 0.7);
+        M.push([x, yc + th]);
+      }
+      for (let k = NM; k >= 0; k--) {
+        const u = k / NM;
+        const x = 0.015 + u * 0.23;
+        const yc = -0.13 + u * u * u * 0.12 - Math.sin(u * Math.PI) * 0.02;
+        const th = 0.055 * (1 - u * 0.7);
+        M.push([x, yc - th]);
+      }
+      // 左右各一撇（中間鼻子下面留一點點縫）
+      add(puffy(M, 0.37, 0.05, 0, 0.005), fur, 0, 0, 0);
+      add(puffy(M.map(([x, y]) => [-x, y]).reverse(), 0.37, 0.05, 0, 0.005), fur, 0, 0, 0);
       break;
     }
     case 'vest':
