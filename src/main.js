@@ -1086,10 +1086,13 @@ async function init() {
   let lookSlot = 'head';
   /** 🎨 月票調色釣竿：皮膚 id 帶顏色（'paint~RRGGBB~RRGGBB'） */
   const rodSkinOf = (id) => (isPaintRod(id) ? paintSkin(look.rodPaints?.[id] ?? PAINT_DEFAULT, id) : id || '');
+  /** 🎄 作者 11/29：聖誕釣竿改成外觀，開著就看起來是拐杖糖（加成照舊是手上那支） */
+  const xmasOn = () => !!look.rodX && !!look.rods?.includes('xmas');
+  const rodLookNow = () => (xmasOn() ? 'xmas' : rodSkinOf(look.rod));
   const applyWear = () => {
     player.character.setOutfit?.(look.wear ?? {});
-    player.character.setRodSkin?.(rodSkinOf(look.rod)); // 🎄 釣竿皮膚
-    fishing.setSkin?.(rodSkinOf(look.rod)); // 🎨 調色釣竿：釣線顏色、亮片也跟著
+    player.character.setRodSkin?.(rodLookNow()); // 🎄 釣竿皮膚
+    fishing.setSkin?.(rodLookNow()); // 🎨 調色釣竿：釣線顏色、亮片也跟著
   };
   const outfitName = (id) => (OUTFIT_BY_ID[id] ? `${OUTFIT_BY_ID[id].icon} ${t(OUTFIT_BY_ID[id].zh)}` : '');
   /** 怎麼拿到：長的說明（滑鼠移上去）、短的（卡片上） */
@@ -1150,6 +1153,7 @@ async function init() {
       for (const c of body.querySelectorAll('.dex-card.outfit')) c.addEventListener('click', () => wearOutfit(c.dataset.id));
       for (const c of body.querySelectorAll('[data-look]')) c.addEventListener('click', () => pickLook(c.dataset.look, c.dataset.v));
       for (const c of body.querySelectorAll('[data-rod]')) c.addEventListener('click', () => pickRod(c.dataset.rod));
+      body.querySelector('[data-rodx]')?.addEventListener('click', () => toggleXmasRod());
       body.querySelector('#outfit-share')?.addEventListener('click', () => {
         fishingUI.el.modal.classList.remove('show');
         giftPanel.open();
@@ -1163,7 +1167,6 @@ async function init() {
   // ---------- 🎣 釣竿皮膚（作者 11/24：像皮膚，可以切原本也能切聖誕；聖誕竿＝12/24～27 四天都拿到聖誕樹下的禮物才送，不賣） ----------
   const ROD_SKINS = [
     { id: '', icon: '🎣', zh: '原本的木頭釣竿' },
-    { id: 'xmas', icon: '🎄', zh: '拐杖糖聖誕釣竿', how: '12/17～27 到營火廣場的大聖誕樹下，拆開你的聖誕禮物就送（不賣）' },
     ...ROD_SHOP.map((r) => ({ ...r, how: '小舖「🎣 釣具」用松果買' })), // 🎣 作者 11/29：釣竿收藏
     { ...PAINT_ROD, how: '🎫 月票限定：小舖「🎣 釣具」用松果買', pass: 1 }, // 🎨 月票調色釣竿
     { ...PAINT_STAR, how: '🎫 月票限定：小舖「🎣 釣具」用松果買', pass: 1 }, // 🌌 月票調色星河釣竿
@@ -1185,19 +1188,34 @@ async function init() {
       const on = (look.rod || '') === r.id;
       return `<div class="dex-card outfit rod-card${on ? ' worn' : ''}${has ? '' : ' locked'}" ${has ? `data-rod="${r.id}"` : ''} title="${has ? '' : t(r.how)}"><img class="rod-pic" src="${rodPic(rodSkinOf(r.id))}" alt=""><b>${r.icon} ${t(r.zh)}</b>${rodPerkLines(r).map(([k, v]) => `<small class="rod-perk">${t(k, v)}</small>`).join('')}<em>${on ? t('使用中') : has ? t('點一下換上') : t('還沒拿到')}</em></div>`;
     }).join('');
+    const hasX = look.rods?.includes('xmas');
+    const xCard = hasX || isXmas()
+      ? `<div class="rod-xmas${xmasOn() ? ' on' : ''}"><img class="rod-pic" src="${rodPic('xmas')}" alt=""><div><b>${t('🎄 聖誕外觀')}</b><small>${hasX ? t('套上後釣竿變成紅白拐杖糖（小燈泡會閃、浮標變聖誕色），加成照舊是你手上那支') : t('12/17～27 到營火廣場的大聖誕樹下，連續拆聖誕禮物就送（不賣）；任何釣竿都能套，加成照舊')}</small></div>${hasX ? `<button type="button" class="mini-btn${xmasOn() ? '' : ' ghost'}" data-rodx>${xmasOn() ? t('🎄 套用中（點一下關掉）') : t('套用聖誕外觀')}</button>` : `<em>${t('還沒拿到')}</em>`}</div>`
+      : '';
     return `
       <div class="outfit-today">${t('🎣 釣魚時拿的竿子和浮標，換了別人也看得到')}</div>
       ${slotTabs()}
+      ${xCard}
       <div class="dex-grid">${cards}</div>
-      <div class="creel-total">${t('🎣 竹、碳纖維、黃金、星河釣竿：到小舖「🎣 釣具」用松果買')}</div>
-      <div class="creel-total">${t('🎄 拐杖糖聖誕釣竿：12/17～27 到營火廣場的大聖誕樹下，拆開你的聖誕禮物就送（不賣）')}</div>`;
+      <div class="creel-total">${t('🎣 竹、碳纖維、黃金、星河釣竿：到小舖「🎣 釣具」用松果買')}</div>`;
   };
+  async function toggleXmasRod(on = !xmasOn()) {
+    if (!net.online) return hud.toast(t('連上伺服器才能換'));
+    const res = await net.request('rodXmas', { on });
+    if (!res?.ok) return hud.toast(t('沒換成，再試一次吧'));
+    look.rodX = res.rodX;
+    applyWear();
+    audio.sfx('tap');
+    if (fishingUI.el.modal.classList.contains('show')) fishingUI.openCreel('outfit');
+  }
   async function pickRod(id) {
+    if (id === 'xmas') return toggleXmasRod(true);
     if ((look.rod || '') === id) return;
     if (!net.online) return hud.toast(t('連上伺服器才能換'));
     const res = await net.request('rodSkin', { id });
     if (!res?.ok) return hud.toast(t('沒換成，再試一次吧'));
     look.rod = res.rod;
+    if (res.rodX != null) look.rodX = res.rodX;
     applyWear();
     audio.sfx('tap');
     if (fishingUI.el.modal.classList.contains('show')) fishingUI.openCreel('outfit');
@@ -1371,7 +1389,7 @@ async function init() {
     audio.sfx('bell');
     if (kind === 'rod') {
       look.rods = [...new Set([...(look.rods ?? []), id])];
-      return hud.toast(t('🎁 營地作者送你「🎄 拐杖糖聖誕釣竿」！到「🎒 背包 → 👒 造型 → 🎣 釣竿」換上'), 6000);
+      return hud.toast(t('🎁 營地作者送你「🎄 聖誕外觀」！到「🎒 背包 → 👒 造型 → 🎣 釣竿」按「套用聖誕外觀」（加成照舊）'), 6000);
     }
     if (kind === 'furn' && why === 'quest') return hud.toast(t('📒 任務獎勵：{icon} {name}！回帳篷按「🛠️ 布置」擺出來', { icon: FURNITURE_BY_ID[id]?.icon ?? '', name: FURNITURE_BY_ID[id]?.name ?? '' }), 6000);
     if (kind === 'furn') hud.toast(t('🎁 營地作者送你一件家具：{icon} {name}！回帳篷按「🛠️ 布置」擺出來', { icon: FURNITURE_BY_ID[id]?.icon ?? '', name: FURNITURE_BY_ID[id]?.name ?? '' }), 6000);
@@ -3038,7 +3056,11 @@ async function init() {
       basket[id] = c;
       gdex.add(id);
     }
-    if (res.rod) look.rods = [...new Set([...(look.rods ?? []), 'xmas'])];
+    if (res.rod) {
+      look.rods = [...new Set([...(look.rods ?? []), 'xmas'])];
+      look.rodX = true; // 🎄 伺服器已經幫他套上聖誕外觀
+      applyWear();
+    }
     audio.sfx('bell');
     const n = Math.min(res.streak, res.need);
     setTimeout(() => {
@@ -3051,8 +3073,7 @@ async function init() {
           ${res.need > 1 && !res.hasRod ? xevDaysHtml({ ...res, streak: n }) : ''}
           ${
             res.rod
-              ? `<div class="xev-rod">${t('🎣 送你「🎄 拐杖糖聖誕釣竿」！紅白條紋、竿子上一圈小燈泡會閃，浮標也變成聖誕色。到「🎒 背包 → 👒 造型 → 🎣 釣竿」換上，大家都看得到')}</div>
-                 <button type="button" class="help-manual-btn" id="xev-wear">${t('🎣 現在換上')}</button>`
+              ? `<div class="xev-rod">${t('🎣 送你「🎄 聖誕外觀」！已經幫你套上：釣竿變成紅白拐杖糖，小燈泡會閃、浮標也變聖誕色，大家都看得到。你原本釣竿的加成照舊；想換回原本的樣子，到「🎒 背包 → 👒 造型 → 🎣 釣竿」關掉就好')}</div>`
               : res.hasRod
                 ? `<div class="dex-note">${t('🎄 每天的禮物都不一樣（點格子看），明天再來拆')}</div>`
                 : res.streak + res.left < res.need
@@ -3063,10 +3084,6 @@ async function init() {
       );
       // 點日曆格：看那天送什麼（手機沒有滑鼠移上去的提示）
       document.querySelectorAll('.xev-cell').forEach((c) => c.addEventListener('click', () => hud.toast(c.title, 3000)));
-      document.getElementById('xev-wear')?.addEventListener('click', () => {
-        modal.close?.();
-        pickRod('xmas');
-      });
     }, 900);
   };
   let snowBusy = false;

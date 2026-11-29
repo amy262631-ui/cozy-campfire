@@ -8338,3 +8338,12 @@ body.touch .bait-btn.lure-btn, body.touch .bait-btn.bottle-btn.stk { bottom: cal
 #sup-btns[hidden] { display: none !important; }
 .sup-confirm { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: rgba(255, 215, 130, 0.14); border: 1px solid #ffd27a; color: #fff3d6; font-size: 13.5px; line-height: 1.5; display: grid; gap: 6px; }
 .sup-confirm[hidden] { display: none; }
+
+/* 🎄 作者 11/29：聖誕外觀（套在任何釣竿上） */
+.rod-xmas { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 10px; margin: 8px 0; padding: 8px 10px; border-radius: 14px; border: 1px solid rgba(255, 120, 120, 0.45); background: linear-gradient(90deg, rgba(200, 50, 50, 0.18), rgba(60, 140, 80, 0.18)); }
+.rod-xmas.on { border-color: #ffd27a; box-shadow: 0 0 0 1px #ffd27a inset; }
+.rod-xmas .rod-pic { width: 64px; height: 64px; object-fit: contain; }
+.rod-xmas b { display: block; }
+.rod-xmas small { display: block; opacity: 0.85; font-size: 12px; line-height: 1.45; }
+.rod-xmas em { font-style: normal; opacity: 0.7; font-size: 12px; }
+@media (max-width: 480px) { .rod-xmas { grid-template-columns: 52px 1fr; } .rod-xmas .rod-pic { width: 52px; height: 52px; } .rod-xmas .mini-btn, .rod-xmas em { grid-column: 1 / -1; } }

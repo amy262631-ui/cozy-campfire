@@ -1478,7 +1478,7 @@ const outfitView = (w) => {
   const daily = dailyOutfit(d).id;
   const weekly = weeklyOutfit(d).id;
   const owned = w?.outfits ?? [];
-  return { rods: w?.rods ?? [], rod: w?.rod ?? '', rodPaints: { paint: paintColsOf(w, 'paint'), pstar: paintColsOf(w, 'pstar') }, outfits: owned, wear: w?.wear ?? {}, daily, dailyGot: owned.includes(daily), weekly, weeklyGot: owned.includes(weekly), dateNext: nextDateOutfit(owned, isOpen)?.id ?? null };
+  return { rods: w?.rods ?? [], rod: w?.rod === XEV_ROD ? '' : w?.rod ?? '', rodX: rodXOn(w) || w?.rod === XEV_ROD, rodPaints: { paint: paintColsOf(w, 'paint'), pstar: paintColsOf(w, 'pstar') }, outfits: owned, wear: w?.wear ?? {}, daily, dailyGot: owned.includes(daily), weekly, weeklyGot: owned.includes(weekly), dateNext: nextDateOutfit(owned, isOpen)?.id ?? null };
 };
 
 function wallet(vid) {
@@ -1693,7 +1693,9 @@ const orders = asObject(savedOrders);
 const passActive = (w, now = Date.now()) => (w?.pass?.until ?? 0) > now;
 /** 🎨 月票調色釣竿的顏色（玩家傳來的檢查一下）；別人畫釣竿用的皮膚 id */
 const paintOf = (cols) => (Array.isArray(cols) && cols.length === 2 && cols.every((n) => okColor(Number(n))) ? cols.map(Number) : [...PAINT_DEFAULT]);
-const rdOf = (w) => (isPaintRod(w?.rod) ? paintSkin(paintColsOf(w, w.rod), w.rod) : w?.rod ?? '');
+// 🎄 作者 11/29：聖誕釣竿改成「外觀」：rodX 開著就看起來是拐杖糖，加成照舊是 wal.rod 那支
+const rodXOn = (w) => !!w?.rodX && !!w?.rods?.includes(XEV_ROD);
+const rdOf = (w) => (rodXOn(w) ? XEV_ROD : isPaintRod(w?.rod) ? paintSkin(paintColsOf(w, w.rod), w.rod) : w?.rod ?? '');
 /** 現在的月票等級（PASS_TIERS 的一項）；沒有月票＝null。以前買的月票沒有 tier，當作小營火 */
 const passTier = (w) => (passActive(w) ? PASS_TIERS[w.pass.tier] ?? PASS_TIERS.ember : null);
 /** 小營火升級星空的差價：(150−60)×剩下天數÷30，四捨五入，最少 NT$10 */
@@ -2724,6 +2726,7 @@ app.post('/api/take', express.json(), (req, res) => {
     if (!w.rods?.includes(XEV_ROD)) return res.json({ ok: false, reason: '他沒有聖誕釣竿' });
     w.rods = w.rods.filter((x) => x !== XEV_ROD);
     if (w.rod === XEV_ROD) w.rod = '';
+    w.rodX = false;
     saveJson('players.json', players);
     what = '🎣 聖誕釣竿';
   } else if (type === 'outfit') {
@@ -3671,7 +3674,8 @@ io.on('connection', (socket) => {
     if (session && firstVisit) session.newbie = true; // 統計：新旅人留不留得住
     wal = wallet(myVid);
     if (wal) player.ot = wearCodes(wal);
-    if (wal?.rod && wal.rods?.includes(wal.rod)) player.rd = rdOf(wal); // 🎄 釣竿皮膚（🎨 調色釣竿帶顏色）
+    if (wal?.rod === XEV_ROD) [wal.rod, wal.rodX] = ['', true]; // 🎄 以前把聖誕竿當釣竿拿的 → 改成「外觀開著」
+    if ((wal?.rod && wal.rods?.includes(wal.rod)) || rodXOn(wal)) player.rd = rdOf(wal); // 🎄 釣竿皮膚（🎨 調色釣竿帶顏色）
     if (wal) {
       // ✨ 小精靈：好幾天沒來，它會衝過來（前端看 away）
       const sp = spiritOf();
@@ -4800,11 +4804,22 @@ io.on('connection', (socket) => {
     if (!wal || !player) return ack?.({ ok: false });
     const id = String(data.id ?? '');
     if (id && !wal.rods?.includes(id)) return ack?.({ ok: false, reason: 'notOwned' });
-    wal.rod = id;
+    if (id === XEV_ROD) wal.rodX = true; // 🎄 聖誕竿是外觀，不換掉手上的釣竿
+    else wal.rod = id;
     player.rd = rdOf(wal);
     saveJson('players.json', players);
     socket.to(rkey).emit('rodSkin', { id: socket.id, rd: player.rd });
-    ack?.({ ok: true, rod: id });
+    ack?.({ ok: true, rod: wal.rod ?? '', rodX: rodXOn(wal) });
+  });
+  // 🎄 作者 11/29：「套用聖誕外觀」開關（任何釣竿都能套，加成照舊）
+  socket.on('rodXmas', (data = {}, ack) => {
+    if (!wal || !player) return ack?.({ ok: false });
+    if (!wal.rods?.includes(XEV_ROD)) return ack?.({ ok: false, reason: 'notOwned' });
+    wal.rodX = !!data.on;
+    player.rd = rdOf(wal);
+    saveJson('players.json', players);
+    socket.to(rkey).emit('rodSkin', { id: socket.id, rd: player.rd });
+    ack?.({ ok: true, rodX: wal.rodX });
   });
 
   // 🎄 聖誕 4 天活動
@@ -4842,6 +4857,9 @@ io.on('connection', (socket) => {
     let rod = false;
     if (boxStreak(wal.xev.d, d) >= XEV_STREAK && !wal.rods?.includes(XEV_ROD)) {
       wal.rods = [...(wal.rods ?? []), XEV_ROD];
+      wal.rodX = true; // 🎄 拿到就先套上聖誕外觀（加成照舊；不想要可以在背包關掉）
+      player.rd = rdOf(wal);
+      socket.to(rkey).emit('rodSkin', { id: socket.id, rd: player.rd });
       rod = true;
       bump('xevRod');
     }
