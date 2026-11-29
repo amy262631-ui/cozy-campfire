@@ -8330,3 +8330,11 @@ body.touch .bait-btn.lure-btn, body.touch .bait-btn.bottle-btn.stk { bottom: cal
 /* 👒 作者 11/29：造型多了「衣服」「鞋子」分頁，一排放不下 → 換行、每顆不擠成兩行字 */
 .outfit-slot-tabs { flex-wrap: wrap; }
 .outfit-slot-tabs button { flex: 1 0 auto; min-width: 64px; padding: 5px 10px; white-space: nowrap; }
+
+/* ✉️ 作者 11/29：聯絡作者的提醒、寄出前確認 */
+.sup-rule { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: rgba(255, 170, 90, 0.14); border: 1px solid rgba(255, 190, 120, 0.4); color: #ffdcb0; font-size: 13px; line-height: 1.5; }
+.sup-cats { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sup-cats .mini-btn { margin: 0; width: 100%; }
+#sup-btns[hidden] { display: none !important; }
+.sup-confirm { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: rgba(255, 215, 130, 0.14); border: 1px solid #ffd27a; color: #fff3d6; font-size: 13.5px; line-height: 1.5; display: grid; gap: 6px; }
+.sup-confirm[hidden] { display: none; }

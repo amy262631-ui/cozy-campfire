@@ -2751,6 +2751,20 @@ app.post('/api/take', express.json(), (req, res) => {
   console.log(`[收回] ${homeId(vid)}（${nameOfVid(vid)}）${what} ${note}`);
   res.json({ ok: true, what, card: playerCard(vid) });
 });
+/** 🗑️ 作者 11/29「聯絡作者有人亂留言」：刪掉這則；ban=1 再讓他 7 天不能寄信 */
+app.post('/api/supportDel', express.json(), (req, res) => {
+  if (!keyOk(req)) return res.status(403).json({ ok: false, reason: '密碼不對' });
+  const i = support.findIndex((m) => m.id === String(req.body?.id ?? ''));
+  if (i < 0) return res.json({ ok: false, reason: '找不到這則（可能已經刪掉了）' });
+  const [x] = support.splice(i, 1);
+  saveJson('support.json', support);
+  if (req.body?.ban && players[x.vid]) {
+    players[x.vid].supBan = Date.now() + 7 * 86400000;
+    saveJson('players.json', players);
+  }
+  console.log(`[聯絡作者] 🗑️ 刪除 ${x.name}（${x.hid}）${req.body?.ban ? '＋7 天不能寄' : ''}：${x.t}`);
+  res.json({ ok: true });
+});
 app.post('/api/supportReply', express.json(), (req, res) => {
   if (!keyOk(req)) return res.status(403).json({ ok: false, reason: '密碼不對' });
   const x = support.find((m) => m.id === String(req.body?.id ?? ''));
@@ -2770,7 +2784,7 @@ app.get('/admin', (req, res) => {
   const outfitOpts = OUTFITS.filter((o) => o?.id).map((o) => `<option value="${o.id}">${o.icon} ${escH(o.zh)}（${o.src ?? ''}）</option>`).join('');
   const furnOpts = Object.values(CATALOG_BY_ID).filter((f) => f.id !== 'tent').map((f) => `<option value="${f.id}">${f.icon ?? ''} ${escH(f.zh)}</option>`).join('');
   const invRows = invites.slice(-200).reverse().map((x) => `<tr><td>${t(x.at)}</td><td>${KIND_ZH[x.kind] ?? x.kind}</td><td><a href="#" data-q="${escH(x.ref)}">${escH(x.rn)}</a><br><small>${escH(x.ref)}</small></td><td><a href="#" data-q="${escH(x.friend)}">${escH(x.fn)}</a><br><small>${escH(x.friend)}</small></td><td>${x.net ? '🏢 同網路' : ''}</td><td style="text-align:left">${escH(x.r)}</td></tr>`).join('');
-  const supRows = support.slice(-100).reverse().map((x) => `<tr><td>${t(x.at)}</td><td><a href="#" data-q="${escH(x.hid)}">${escH(x.name)}</a><br><small>${escH(x.hid)}</small></td><td style="white-space:pre-wrap;max-width:360px">${escH(x.t)}</td><td>${x.re ? `<div class="re">${escH(x.re)}</div><small>${t(x.reAt)}${x.seen ? '・玩家看過了' : '・玩家還沒看'}</small>` : `<textarea data-re="${x.id}" rows="2" cols="34" placeholder="回覆（玩家下次上線會看到）"></textarea><br><button data-send="${x.id}">回覆</button>`}</td></tr>`).join('');
+  const supRows = support.slice(-100).reverse().map((x) => `<tr><td>${t(x.at)}</td><td><a href="#" data-q="${escH(x.hid)}">${escH(x.name)}</a><br><small>${escH(x.hid)}</small></td><td style="white-space:pre-wrap;max-width:360px">${{ bug: '🐛 bug', idea: '💡 建議', pay: '💳 付款', other: '❓ 其他' }[x.c] ? `<b>${{ bug: '🐛 bug', idea: '💡 建議', pay: '💳 付款', other: '❓ 其他' }[x.c]}</b><br>` : ''}${escH(x.t)}${(players[x.vid]?.supBan ?? 0) > Date.now() ? '<br><small style="color:#ff9f8a">🚫 暫停寄信中</small>' : ''}<br><button data-supdel="${x.id}">🗑️ 刪除</button> <button data-supdel="${x.id}" data-ban="1">🚫 刪除＋7 天不能寄</button></td><td>${x.re ? `<div class="re">${escH(x.re)}</div><small>${t(x.reAt)}${x.seen ? '・玩家看過了' : '・玩家還沒看'}</small>` : `<textarea data-re="${x.id}" rows="2" cols="34" placeholder="回覆（玩家下次上線會看到）"></textarea><br><button data-send="${x.id}">回覆</button>`}</td></tr>`).join('');
   const onRows = onlineList((hid, name) => `<a href="#" data-q="${escH(hid)}">${escH(name)}</a>`);
   const chatRows = chatLog.slice(-600).reverse().map((c) => `<tr><td>${t(c.at)}</td><td>${escH(c.where)}${c.ch ? ` <small>分流 ${c.ch}</small>` : ''}</td><td>${c.hid ? `<a href="#" data-q="${escH(c.hid)}">${escH(c.name)}</a>` : escH(c.name)}</td><td style="text-align:left">${escH(c.text)}</td></tr>`).join('');
   // 🌐 11/23 作者：別國語言的漂流瓶可以翻成中文看（有日文假名、韓文、俄文，或幾乎沒有中文字）
@@ -2922,6 +2936,16 @@ app.get('/admin', (req, res) => {
       if (!confirm('確定刪掉這一張？大家都看不到了')) return;
       fetch('/api/delNote' + K, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: p[0], at: Number(p[1]) }) }).then(function (r) { return r.json(); }).then(function (r) { if (r.ok) d.closest('tr').remove(); else alert(r.reason); });
     }
+  });
+  document.querySelectorAll('[data-supdel]').forEach(function (b) {
+    b.onclick = function () {
+      var ban = !!b.dataset.ban;
+      if (!confirm(ban ? '刪掉這則，而且這個玩家 7 天不能再寄信？' : '刪掉這則來信？')) return;
+      b.disabled = true;
+      fetch('/api/supportDel' + K, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: b.dataset.supdel, ban: ban ? 1 : 0 }) }).then(function (r) { return r.json(); }).then(function (r) {
+        if (r.ok) b.closest('tr').remove(); else { b.disabled = false; alert(r.reason); }
+      });
+    };
   });
   document.querySelectorAll('[data-send]').forEach(function (b) {
     b.onclick = function () {
@@ -7170,12 +7194,16 @@ io.on('connection', (socket) => {
     const me = meVid();
     if (!me) return ack?.({ ok: false });
     const text = String(data.text ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 300);
-    if (text.length < 2) return ack?.({ ok: false, reason: 'short' });
+    if (text.length < 5) return ack?.({ ok: false, reason: 'short' }); // 作者 11/29：太短的多半是亂打
     const now = Date.now();
+    const SUP_CATS = ['bug', 'idea', 'pay', 'other'];
+    const cat = SUP_CATS.includes(data.cat) ? data.cat : '';
+    if (!cat) return ack?.({ ok: false, reason: 'cat' }); // 作者 11/29：寄之前要選是哪一類
+    if ((players[me]?.supBan ?? 0) > now) return ack?.({ ok: false, reason: 'supBan', until: players[me].supBan }); // 🚫 作者 11/29：亂寄被作者暫停
     if (now - lastSup < 60000) return ack?.({ ok: false, reason: 'tooFast' });
     if (support.filter((x) => x.vid === me && now - x.at < 86400000).length >= 5) return ack?.({ ok: false, reason: 'tooMany' });
     lastSup = now;
-    support.push({ id: `${now.toString(36)}${Math.random().toString(36).slice(2, 5)}`, vid: me, hid: homeId(me), name: nameOfVid(me), t: text, at: now });
+    support.push({ id: `${now.toString(36)}${Math.random().toString(36).slice(2, 5)}`, vid: me, hid: homeId(me), name: nameOfVid(me), t: text, at: now, c: cat });
     if (support.length > 500) support.splice(0, support.length - 500);
     saveJson('support.json', support);
     console.log(`[聯絡作者] ${nameOfVid(me)}（${homeId(me)}）：${text}`);

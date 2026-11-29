@@ -7481,17 +7481,71 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     const past = r.list.map((x) => `<div class="sup-item"><div>🙋 ${escapeHtml(x.t)}<small>${fmtTime(x.at)}</small></div>${x.re ? `<div class="sup-re">🛠️ ${t('作者回覆：')}${escapeHtml(x.re)}<small>${fmtTime(x.reAt)}</small></div>` : `<div class="sup-wait">${t('⏳ 作者還沒回覆，回覆後你會收到通知')}</div>`}</div>`).join('');
     modal.open(
       t('✉️ 聯絡作者'),
-      `<div class="dex-note">${t('想對作者說的話、遊戲建議、遇到的 bug 寫在這裡，會自動附上你的玩家編號（{id}）。', { id: r.code })}</div>
+      `<div class="dex-note">${t('遊戲建議、遇到的 bug、付款問題寫在這裡，會自動附上你的玩家編號（{id}）。', { id: r.code })}</div>
+      <div class="sup-rule">${t('⚠️ 這裡是寄給作者的信箱，不是聊天室。跟遊戲無關的留言（聊天、交朋友、亂打字、廣告）作者會直接刪除；一直亂寄會暫停寄信。')}</div>
+      <div class="sup-rule">${t('💡 每一封建議作者都會看，但會視情況參考，不是每個建議都會採用，也不一定會一一回覆，謝謝你的理解！')}</div>
+      <div class="dex-note">${t('① 先選要寄哪一種：')}</div>
+      <div class="yard-opts sup-cats">${[
+        ['bug', t('🐛 遇到 bug')],
+        ['idea', t('💡 遊戲建議')],
+        ['pay', t('💳 付款、月票')],
+        ['other', t('❓ 其他遊戲問題')],
+      ]
+        .map(([k, v]) => `<button type="button" class="mini-btn ghost" data-supcat="${k}">${v}</button>`)
+        .join('')}</div>
+      <div class="dex-note">${t('② 寫下內容：')}</div>
       <textarea class="join-input sup-text" id="sup-text" maxlength="300" rows="4" placeholder="${t('例：在湖邊釣魚時畫面卡住了')}"></textarea>
-      <div class="yard-opts"><button type="button" class="mini-btn" id="sup-send">${t('寄出')}</button><button type="button" class="mini-btn ghost" id="sup-back">‹ ${t('好友')}</button></div>
+      <div class="sup-confirm" id="sup-confirm" hidden>
+        <b>${t('📮 寄出前確認一下')}</b>
+        <div>${t('這封信是遊戲的建議或問題嗎？作者只會回覆跟遊戲有關的信，其他的會被刪掉。')}</div>
+        <div>${t('建議作者會視情況參考，不是全部都會採用喔。')}</div>
+        <div class="yard-opts"><button type="button" class="mini-btn" id="sup-yes">${t('是，寄出')}</button><button type="button" class="mini-btn ghost" id="sup-no">${t('回去修改')}</button></div>
+      </div>
+      <div class="yard-opts" id="sup-btns"><button type="button" class="mini-btn" id="sup-send">${t('寄出')}</button><button type="button" class="mini-btn ghost" id="sup-back">‹ ${t('好友')}</button></div>
       ${past ? `<div class="dex-note">${t('我寄過的')}</div>${past}` : ''}`,
       (body) => {
         const ta = body.querySelector('#sup-text');
         ta.addEventListener('keydown', (e) => e.stopPropagation());
         body.querySelector('#sup-back').addEventListener('click', openFriends);
-        body.querySelector('#sup-send').addEventListener('click', async () => {
-          const res = await net.request('supportSend', { text: ta.value });
-          if (!res?.ok) return hud.toast(res?.reason === 'tooFast' ? t('一分鐘只能寄一封，等一下再寄') : friendErr(res));
+        // ✉️ 作者 11/29「聯絡作者有人亂留言」：先選類別、寄出前跳一個確認視窗
+        let cat = '';
+        body.querySelectorAll('[data-supcat]').forEach((btn) =>
+          btn.addEventListener('click', () => {
+            cat = btn.dataset.supcat;
+            body.querySelectorAll('[data-supcat]').forEach((x) => x.classList.toggle('ghost', x !== btn));
+          }),
+        );
+        const conf = body.querySelector('#sup-confirm');
+        const btns = body.querySelector('#sup-btns');
+        body.querySelector('#sup-send').addEventListener('click', () => {
+          if (!cat) return hud.toast(t('先選要寄哪一種（bug、建議、付款、其他遊戲問題）'));
+          if (ta.value.trim().length < 5) return hud.toast(t('多寫一點，作者才看得懂（至少 5 個字）'));
+          conf.hidden = false;
+          btns.hidden = true;
+        });
+        body.querySelector('#sup-no').addEventListener('click', () => {
+          conf.hidden = true;
+          btns.hidden = false;
+          ta.focus();
+        });
+        body.querySelector('#sup-yes').addEventListener('click', async () => {
+          conf.hidden = true;
+          btns.hidden = false;
+          const res = await net.request('supportSend', { text: ta.value, cat });
+          if (!res?.ok)
+            return hud.toast(
+              res?.reason === 'tooFast'
+                ? t('一分鐘只能寄一封，等一下再寄')
+                : res?.reason === 'supBan'
+                  ? t('你暫時不能寄信給作者（{d} 之後可以再寄）', { d: new Date(res.until).toLocaleDateString() })
+                  : res?.reason === 'tooMany'
+                    ? t('今天已經寄了 5 封，明天再寄')
+                    : res?.reason === 'short'
+                      ? t('多寫一點，作者才看得懂（至少 5 個字）')
+                      : res?.reason === 'cat'
+                        ? t('先選要寄哪一種（bug、建議、付款、其他遊戲問題）')
+                        : friendErr(res),
+            );
           audio.sfx('bell');
           hud.toast(t('✉️ 寄出了！作者回覆後你會收到通知'));
           openSupport();
