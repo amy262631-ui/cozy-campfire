@@ -1115,7 +1115,7 @@ async function init() {
     cook: [t('自由料理鍋煮失敗（黑暗料理）10 次就拿到'), t('煮失敗 10 次')],
     quest: [t('💄 任務本集章：一個月集滿 20 個章送 1 款（照順序）'), t('任務本集滿 20 章')],
     fish: [t('🎣 釣客造型：到小舖「🎣 釣具」用松果買'), t('小舖釣具用松果買')],
-    sleigh: [t('🎅 聖誕期間晚上 7～12 點，偶爾會有聖誕老人雪橇飛過：第一次遇到送白鬍子、第二次送外套'), t('遇到聖誕老人雪橇')],
+    sleigh: [t('🎅 聖誕期間整天都可能有聖誕老人雪橇飛過（每個地方大約每小時一次，不定時）：第一次遇到送白鬍子、第二次送外套'), t('遇到聖誕老人雪橇')],
     fishSoon: [t('🗓️ 12/4（五）凌晨開賣：到小舖「🎣 釣具」用松果買'), t('🗓️ 12/4（五）開賣')], // 作者 11/30：還沒開賣先寫清楚，不然不知道為什麼買不到
   };
   const howOf = (o) => (o.src === 'sponsor' && o.month >= '2026-12' ? 'pass' : o.src === 'fish' && !open1204() ? 'fishSoon' : o.src); // 12 月起的假髮：月票用松果買
@@ -1344,6 +1344,9 @@ async function init() {
   };
   net.on('outfit', ({ id, ot }) => id !== net.id && remotes.setOutfit(id, ot));
   net.on('rodSkin', ({ id, rd }) => id !== net.id && remotes.setRodSkin(id, rd));
+  // ⏱️ 最後一次點畫面、按鍵的時間（判斷是不是在掛機）
+  let lastActAt = performance.now();
+  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => (lastActAt = performance.now()), { passive: true });
   net.on('outfitGift', ({ id, why, outfits }) => {
     look.outfits = outfits ?? [...look.outfits, id];
     if (why === 'all') {
@@ -1384,6 +1387,28 @@ async function init() {
             ? t('🎁 營地作者送你一款造型：{name}', { name: outfitName(id) })
             : t('👒 拿到今天的每日造型：{name}', { name: outfitName(id) });
     hud.toast(`${msg}${t('（到「🎒 背包 → 👒 造型」穿上）')}`, 6500);
+    // 🎅 作者 11/30「掛機的人回來能知道收到禮物嗎」：記進聊天紀錄；人不在（別的分頁、超過 1 分鐘沒動）→ 回來第一次點畫面時跳一張卡
+    if (why === 'sleigh' || why === 'xmas' || why === 'staff') {
+      social.addLog('', msg, { system: true, big: true });
+      const o2 = OUTFIT_BY_ID[id];
+      const card = () =>
+        modal.open(
+          t('🎁 你不在的時候收到禮物了'),
+          `<div class="away-gift"><div class="away-ic">${o2?.icon ?? '🎁'}</div><div>${msg}</div></div>
+           <div class="yard-opts"><button type="button" class="mini-btn" id="away-wear">${t('👒 去看看')}</button></div>`,
+          (body) => body.querySelector('#away-wear')?.addEventListener('click', () => (modal.close(), fishingUI.openCreel('outfit'))),
+        );
+      if (document.hidden || performance.now() - lastActAt > 60000) {
+        const back = () => {
+          if (document.hidden) return;
+          removeEventListener('pointerdown', back, true);
+          removeEventListener('keydown', back, true);
+          setTimeout(() => (modal.isOpen ? null : card()), 300);
+        };
+        addEventListener('pointerdown', back, true);
+        addEventListener('keydown', back, true);
+      }
+    }
     // 還沒穿這個部位：直接幫他穿上，馬上看得到
     const o = OUTFIT_BY_ID[id];
     if (o && !look.wear?.[o.slot]) wearOutfit(id);
