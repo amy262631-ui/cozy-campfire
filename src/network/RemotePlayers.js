@@ -8,6 +8,7 @@ import { lerpAngle } from '../player/Player.js';
 import { unpackFish } from '../fishing/fishData.js';
 import { outfitOfCode } from '../game/outfits.js';
 import { SpiritFollower } from '../player/spiritFollower.js';
+import { buildMerchantCart } from '../rooms/merchantCart.js';
 
 /** 線上同步的造型代號 [頭, 背, 脖子] → { head, back, neck } */
 export const wearOfCodes = (ot) => {
@@ -79,9 +80,10 @@ const npcName = (name) => {
 };
 
 class RemotePlayer {
-  constructor({ id, name, fur, sp = 0, tl = '', er = '', rw = 0, ot = null, pb = 0, rd = '', s, npc = false }) {
+  constructor({ id, name, fur, sp = 0, tl = '', er = '', rw = 0, ot = null, pb = 0, rd = '', s, npc = false, mc = 0 }) {
     this.id = id;
     this.npc = npc; // 營地居民（電腦角色）
+    this.mc = !!mc; // 🛒 熊老闆（收購商）
     this.name = name;
     this.character = new ProceduralFox({ fur, species: sp, tail: tl, ears: er });
     this.character.setOutfit(wearOfCodes(ot)); // 造型（帽子、背包、圍巾）
@@ -89,9 +91,10 @@ class RemotePlayer {
     if (rd) this.character.setRodSkin(rd); // 🎄 釣竿皮膚
     this.group = new THREE.Group();
     this.group.add(this.character.root);
+    if (this.mc) this.group.add(buildMerchantCart()); // 🛒 小攤車
 
     // 🔥 營火月票的支持者：名字前面一個小營火
-    this.tag = makeNameTag(npc ? npcName(name) : pb === 9 ? `${AUTHOR_MARK} ${name}` : pb === 2 ? `✨ ${name}` : pb ? `🔥 ${name}` : name, npc); // 月票徽章：🔥 小營火、✨ 星空
+    this.tag = makeNameTag(mc ? `🛒 ${t('熊老闆')}・${t('收購中')}` : npc ? npcName(name) : pb === 9 ? `${AUTHOR_MARK} ${name}` : pb === 2 ? `✨ ${name}` : pb ? `🔥 ${name}` : name, npc); // 月票徽章：🔥 小營火、✨ 星空
     this.tagBase = this.#headTop();
     this.tag.position.y = this.tagBase;
     this.group.add(this.tag);
@@ -206,7 +209,9 @@ class RemotePlayer {
     // 🏡 小木屋的樓梯、二樓：用目前房間的高度規則算（伺服器只傳平面位置）
     if (heightFn) {
       this._y = heightFn(this.pos.x, this.pos.z, this._y ?? 0);
-      this.group.position.y = this._y + (this.target?.a === 'sleep' ? 0.26 : this.target?.a === 'sofa' ? 0.2 : 0);
+      const a = this.target?.a;
+      const sy = heightFn.seat && ['sofa', 'eat', 'sleep', 'bounce', 'piano'].includes(a) ? heightFn.seat(this.pos.x, this.pos.z, this._y) : null; // 🪑 跟對方自己畫面一樣的家具高度
+      this.group.position.y = sy ?? this._y + (a === 'sleep' ? 0.26 : a === 'sofa' ? 0.2 : 0);
     } else {
       this._y = 0;
       // 🪵 營火旁的圓木：別人坐著也要抬到木頭上面（作者 11/14：別人坐下會陷進木頭裡）
@@ -231,7 +236,7 @@ class RemotePlayer {
     this.tag.material.map.dispose();
     this.tag.material.dispose();
     this.group.traverse((o) => {
-      if (o.isMesh) o.geometry.dispose();
+      if (o.isMesh && !o.userData.shared) o.geometry.dispose(); // 🛒 熊老闆的小攤車是共用的形狀，不丟
     });
   }
 }

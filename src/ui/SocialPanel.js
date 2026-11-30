@@ -119,6 +119,13 @@ export class SocialPanel {
     this.el.form.addEventListener('submit', (e) => {
       e.preventDefault();
       const text = this.el.input.value.trim();
+      // ⌨️ 作者 11/30：打字到一半要幫忙拉魚，連按 F 變成「ㄑㄑㄑㄑ」送出去 → 只有同一個按鍵連打（f、e、ㄑ、ㄍ、空白）就不送
+      if (/^[fFeEㄑㄍ\s]{3,}$/.test(text) && new Set(text.replace(/\s/g, '').toLowerCase()).size === 1) {
+        this.el.input.value = '';
+        this.closeChat();
+        this.onMashed?.();
+        return;
+      }
       if (text) this.onChat?.(text);
       this.el.input.value = '';
       this.closeChat();

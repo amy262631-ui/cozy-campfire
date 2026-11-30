@@ -164,6 +164,14 @@ export class ActionStateMachine {
   handleAction(name) {
     const s = this.state;
     if (s === 'addWood') return; // 丟木柴中不接受其他指令
+    // 🎣 玩家回報（11/30）：釣河神時誤按空白鍵，人跑去看星星、魚就跑了。釣魚中空白鍵、Z 都不理（收竿請按 E）
+    if (s === 'fish' && (name === 'stargaze' || name === 'blanket')) {
+      if (!this.room?.fishing?.busy && performance.now() - (this._fishKeyTip ?? 0) > 8000) {
+        this._fishKeyTip = performance.now();
+        this.hud.toast(t('🎣 釣魚中，空白鍵先不會有反應（要收竿按 E）'));
+      }
+      return;
+    }
     if (this.room?.onAction?.(name, this)) return; // 子房間自己的規則
 
     switch (name) {
@@ -275,6 +283,7 @@ export class ActionStateMachine {
   eatDish(color) {
     if (!['free', 'sofa'].includes(this.state)) return;
     const seat = this.state === 'sofa' ? this.seat : null;
+    this._eatSofa = this.state === 'sofa'; // 🍵 作者 11/30「喝茶互動後人物會掉落」：帳篷裡的椅子、沙發沒有 seat → 喝完要回到坐著，不能變成站起來（位置會掉到地上）
     this.eatDone = 0.5;
     this.eatingDish = true;
     this.character.setEatDish?.(color);
@@ -368,10 +377,12 @@ export class ActionStateMachine {
       case 'eat':
         r.locked = true;
         r.pose = 'eat';
-        r.faceAngle = this.seat ? this.seat.face : this.dineSeat ? this.restFace : this.eatingDish ? null : faceFire; // 吃料理：面向原本的方向
+        r.faceAngle = this.seat ? this.seat.face : this.dineSeat || (this.eatingDish && this._eatSofa) ? this.restFace : this.eatingDish ? null : faceFire; // 吃料理：面向原本的方向
         if (this.t > EAT_SECONDS) {
+          const backSofa = this.eatingDish && this._eatSofa;
           this.eatingDish = false;
-          this.state = this.seat || this.dineSeat ? 'sofa' : 'free'; // 🍽️ 在餐桌椅子上吃完：繼續坐著
+          this._eatSofa = false;
+          this.state = this.seat || this.dineSeat || backSofa ? 'sofa' : 'free'; // 🍽️ 在餐桌椅子上吃完：繼續坐著
           if (this.seat) this.restFace = this.seat.face;
           this.t = 0;
         }

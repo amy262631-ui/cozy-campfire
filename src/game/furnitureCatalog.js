@@ -278,7 +278,7 @@ export const FURNITURE_CATALOG = [
   { id: 'pass_bunny', icon: '🐰', zh: '巨大兔兔抱枕', price: 70, cat: 'sit', cat2: 'toy', seat: 0.3, seatZ: 0.12, pass: 1, from: '2026-11-27' }, // 坐在兔兔懷裡
   { id: 'pass_moonhammock', icon: '🌙', zh: '月亮吊床', price: 90, cat: 'sit', seat: 0.72, sleep: true, wide: 0.8, seatX: 0.4, seatRot: Math.PI / 2, seat2: false, pass: 1, from: '2026-11-27' }, // 躺上去會搖，大家都看得到
   { id: 'pass_jelly', icon: '🪼', zh: '水母燈', price: 50, cat: 'light', pass: 1, from: '2026-11-27' },
-  { id: 'pass_photowall', icon: '📷', zh: '照片網牆', price: 40, cat: 'deco', wide: 0.8, pass: 1, from: '2026-11-27' },
+  { id: 'pass_photowall', icon: '📷', zh: '照片網牆', price: 40, cat: 'deco', wide: 0.8, pass: 1, from: '2026-11-27', backWall: true }, // backWall：只擋格子後面那條（作者 11/30 空氣牆）
   { id: 'pass_bouncebed', icon: '🛏️', zh: '彈簧床', price: 80, cat: 'toy', seat: 0.3, bounce: true, pass: 1, from: '2026-11-27' }, // 站上去一直彈，大家都看得到
   // ---- 📒 任務獎勵（作者 11/22：小舖買不到，quest: 1；獎盃櫃在小舖賣） ----
   { id: 'q_plant', icon: '🪴', zh: '每週小盆栽', cat: 'plant', kind: 'small', quest: 1, trophy: true },

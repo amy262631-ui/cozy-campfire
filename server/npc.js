@@ -462,5 +462,7 @@ export const publicNpc = (n) => ({
   sp: n.sp,
   rw: 0,
   npc: true,
+  ot: n.ot, // 🛒 熊老闆的帽子、背心
+  mc: n.mc, // 🛒 熊老闆（前端加上小攤車）
   s: [Math.round(n.x * 100) / 100, Math.round(n.z * 100) / 100, Math.round(n.ry * 1000) / 1000, n.a, Math.round(n.d * 100) / 100, n.e | 0],
 });

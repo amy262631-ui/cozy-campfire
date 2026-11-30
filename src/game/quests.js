@@ -53,6 +53,13 @@ export const DAILY = [
   { id: 'd_bug', ev: 'bug', icon: '🐞', zh: '抓到蟲', n: 2, cat: 'forest' },
   { id: 'd_boatfish', ev: 'boatFish', icon: '⛵', zh: '在船上釣到魚', n: 3, cat: 'fish', from: '2026-11-27' },
   { id: 'd_boatride', ev: 'boatRide', icon: '🚣', zh: '坐上朋友的船', n: 1, cat: 'social', from: '2026-11-27' },
+  // ---- 🗓️ 作者 11/30：每日題目多一些（12/1 起才會抽到）----
+  { id: 'd_recycle', ev: 'recycle', icon: '♻️', zh: '把撿到的垃圾丟進回收桶', n: 1, cat: 'camp', from: '2026-12-01' },
+  { id: 'd_cook1', ev: 'cookKind', icon: '🍳', zh: '煮一道料理', n: 1, cat: 'cook', from: '2026-12-01' },
+  { id: 'd_harvest5', ev: 'harvestCell', icon: '🥬', zh: '收成 5 格菜園', n: 5, cat: 'garden', need: 'home', from: '2026-12-01' },
+  { id: 'd_fishrare', ev: 'fishRare', icon: '⭐', zh: '釣到一條 ★3 以上的魚', n: 1, cat: 'fish', from: '2026-12-01' },
+  { id: 'd_fish10', ev: 'fish', icon: '🐟', zh: '釣到魚', n: 10, cat: 'fish', from: '2026-12-01' },
+  { id: 'd_eggcook', ev: 'eggCook', icon: '🍳', zh: '用雞蛋煮一道料理', n: 1, cat: 'hen', need: 'hens', from: '2026-12-01' },
 ];
 
 /** 🗓️ 每週題庫（星期一換新；只能往後加） */
@@ -122,8 +129,10 @@ export const canHave = (q, ctx = {}) => (!q.need || !!ctx[q.need]) && (!q.from |
  * 📅 今天的 3 題：同一天大家順序一樣，跳過做不到的題目；一定有 1 題互動、菜園類最多 1 題。
  * swap：{ from, to } 今天換掉的那一題
  */
+/** 那天已經開的題目（還沒開的不參加洗牌：加新題目時，今天已經出好的題目不會變） */
+const openOn = (dayKey) => DAILY.filter((q) => !q.from || q.from <= dayKey || q.from <= '2026-11-27');
 export function dailyOf(dayKey, ctx = {}, swap = null) {
-  const list = shuffled(DAILY, dayNum(dayKey));
+  const list = shuffled(openOn(dayKey), dayNum(dayKey));
   const ok = list.filter((q) => canHave(q, ctx) && !q.rare);
   const social = ok.find((q) => q.cat === 'social');
   const out = social ? [social] : [];
@@ -140,7 +149,7 @@ export function dailyOf(dayKey, ctx = {}, swap = null) {
 /** 🔄 換一題：照順序找下一題還沒出現、同一類（互動換互動） */
 export function dailySwapTo(dayKey, ctx, ids, from) {
   const q0 = DAILY_BY_ID[from];
-  const list = shuffled(DAILY, dayNum(dayKey) + 7).filter((q) => canHave(q, ctx) && !q.rare && !ids.includes(q.id));
+  const list = shuffled(openOn(dayKey), dayNum(dayKey) + 7).filter((q) => canHave(q, ctx) && !q.rare && !ids.includes(q.id));
   return (list.find((q) => (q0?.cat === 'social') === (q.cat === 'social')) ?? list[0])?.id ?? null;
 }
 

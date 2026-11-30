@@ -126,10 +126,11 @@ const timers = {};
 const pending = new Map();
 
 async function write(file) {
-  const data = pending.get(file);
+  let data = pending.get(file);
   pending.delete(file);
   clearTimeout(timers[file]);
   delete timers[file];
+  if (typeof data === 'function') data = data(); // 💰 11/30：要寫的時候才算內容（玩家資料瘦身：只寫最近有來的人）
   if (data === undefined) return;
   writeLocal(file, data);
   if (!remote) return;
@@ -161,6 +162,13 @@ export function save(file, data, delay = 2000, maxWait = MAX_WAIT) {
 }
 const firstAt = {};
 const MAX_WAIT = 120000;
+
+/** 馬上寫一份並等它寫完；回傳有沒有成功寫進 Upstash（沒接 Upstash 時寫本機檔就算成功） */
+export async function saveNow(file, data) {
+  pending.set(file, data);
+  await write(file);
+  return !remote || status.ok;
+}
 
 /** 立刻把所有還沒寫出去的資料寫完（重新部署、關機前呼叫） */
 export async function flush() {
