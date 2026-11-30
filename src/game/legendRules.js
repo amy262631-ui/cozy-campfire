@@ -8,7 +8,7 @@
 export const LEGENDS = [
   { id: 'tortoise', icon: '🐢', zh: '星空大龜爺爺', rooms: ['mist_forest'], hours: [19, 24], chance: 0.015, dur: 55000 },
   { id: 'whale', icon: '🐋', zh: '霧中雲鯨', rooms: ['lake_dock'], hours: [19, 24], chance: 0.015, dur: 50000 },
-  { id: 'sleigh', icon: '🛷', zh: '聖誕老人雪橇', rooms: ['forest_main', 'campground', 'lake_dock'], hours: [19, 24], chance: 0.04, dur: 30000, xmas: true },
+  { id: 'sleigh', icon: '🛷', zh: '聖誕老人雪橇', rooms: ['forest_main', 'campground', 'lake_dock'], hours: [0, 24], chance: 0.017, dur: 30000, xmas: true }, // 作者 11/30：改成整天、每個地方大約每小時 1 次（不定時）
 ];
 export const LEGEND_BY_ID = Object.fromEntries(LEGENDS.map((x) => [x.id, x]));
 /** 第一次看到送幾顆松果 */

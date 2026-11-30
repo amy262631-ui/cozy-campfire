@@ -8357,3 +8357,7 @@ body.touch .bait-btn.lure-btn, body.touch .bait-btn.bottle-btn.stk { bottom: cal
 /* 🏷️ 作者 11/30：料理依效果分類 */
 .fx-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
 .fx-filter .mini-btn { margin: 0; padding: 5px 10px; font-size: 13px; }
+
+/* 🎁 作者 11/30：掛機回來看到的禮物卡 */
+.away-gift { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; margin: 6px 0 10px; line-height: 1.55; }
+.away-ic { font-size: 44px; text-align: center; }
