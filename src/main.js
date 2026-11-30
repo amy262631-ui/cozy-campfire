@@ -60,7 +60,7 @@ import { GiftPanel } from './ui/GiftPanel.js';
 import { GIFT_FURNITURE } from './game/furniture.js';
 import { TENT_STYLE_BY_ID, styleOf, tentTexture } from './game/tentStyles.js';
 import { createCampgroundRoom } from './rooms/campgroundRoom.js';
-import { BOAT_RACE, RACE_CPS, RACE_BUOYS, raceTouch } from './game/boatRace.js';
+import { BOAT_RACE, RACE_CPS, RACE_BUOYS, raceTouch, raceCpsOf, ROUTE_KINDS } from './game/boatRace.js';
 import { RACE_LANTERNS, makeRaceRoute, HUNT_SPOTS, HUNT_COUNT, HUNT_MIST, HUNT_GAIN, spotFree } from './game/miniSpots.js';
 import { TENT_SHAPE_BY_ID, buildTentShell } from './game/tentShapes.js';
 import { lowpoly, updateNearFade } from './rooms/shared.js';
@@ -969,6 +969,12 @@ async function init() {
     setMyHome(home);
     const g = giftName(id);
     audio.sfx('bell');
+    if (id === 'xm_sleigh') {
+      // 🛷 作者 11/30：自己遇到聖誕老人湊齊整套的紀念品
+      const m = t('🛷 你自己遇到聖誕老人兩次、湊齊了整套！送你紀念品「🛷 聖誕老人雪橇擺飾」，只有自己遇到的人才有喔（回帳篷按「🛠️ 布置」擺出來）');
+      social.addLog('', m, { system: true, big: true });
+      return hud.toast(m, 8000);
+    }
     hud.toast(
       t('🎁 收到禮物：{icon} {name}！', g) +
         (g.furniture
@@ -1373,6 +1379,8 @@ async function init() {
             ? id === 'santa_beard'
               ? t('🎅 聖誕老人揮揮手，送你一把「🧔 聖誕老人白鬍子」！到「🎒 背包 → 👒 造型 → 💄 臉妝」戴上。再遇到他一次還有禮物喔')
               : t('🎅 又遇到聖誕老人了！送你「🧥 聖誕老人外套」，到「🎒 背包 → 👒 造型 → 🦺 衣服」換上，整套聖誕老人就完成了')
+          : why === 'santaFill'
+            ? t('🎅 聖誕樹下的禮物裡還有一份：{name}！聖誕老人怕你錯過，特地留給你的', { name: outfitName(id) })
           : why === 'cook'
             ? t('😵 煮失敗 10 次了⋯⋯拿到「灰頭土臉」造型！到「👒 造型 → 頭髮」可以戴', { name: outfitName(id) })
           : why === 'daily'
@@ -3815,7 +3823,7 @@ async function init() {
     hud.toast(why === 'time' ? t('⏰ 10 分鐘到了，船划回碼頭囉') : why === 'owner' ? t('⛵ 船主下船了，大家回到碼頭上') : t('⛵ 回到碼頭上了'), 4000);
   });
   // ---------- 🚣 划船競速（作者 11/28）：報名按鈕、倒數、依序繞浮標、衝終點 ----------
-  const brace = { mid: null, signed: false, signEnd: 0, goAt: 0, started: false, next: 0, done: null, off: 0, busy: false, n: 0, goShown: 0, warned: false, warped: false };
+  const brace = { cps: RACE_CPS, route: null, mid: null, signed: false, signEnd: 0, goAt: 0, started: false, next: 0, done: null, off: 0, busy: false, n: 0, goShown: 0, warned: false, warped: false };
   braceSignEnd = () => brace.signEnd;
   const braceBtn = document.createElement('button');
   braceBtn.type = 'button';
@@ -3838,6 +3846,7 @@ async function init() {
     if (!show) return;
     const head = left > 0 ? t('📜 划船競速規則・{t} 後出發', { t: mmss(left) }) : t('📜 划船競速規則・準備出發！');
     const html = `<b>${head}</b><ul>
+      ${routeLine()}
       <li>${t('🔴 依序繞 1→4 號紅白浮標，一共兩圈')}</li>
       <li>${t('🏁 最後衝過出發的那條格子線＝終點')}</li>
       <li>${t('👉 下一個要繞的浮標會亮、上面有箭頭')}</li>
@@ -3846,6 +3855,11 @@ async function init() {
       <li>${t('⚠️ 比賽中按 E 下船＝放棄')}</li>
     </ul>`;
     if (braceBoard._h !== html) braceBoard.innerHTML = braceBoard._h = html;
+  };
+  /** 🧭 這場的路線（湖上也會畫一排小點點，照順序連起來） */
+  const routeLine = () => {
+    const k = ROUTE_KINDS[brace.route?.kind];
+    return k ? `<li>${t('🧭 這場路線：{icon} {name}（湖面上的小白點會帶你照順序繞）', { icon: k.icon, name: t(k.zh) })}</li>` : '';
   };
   const mmss = (ms) => {
     const s = Math.max(0, Math.ceil(ms / 1000));
@@ -3857,6 +3871,12 @@ async function init() {
     if (!r?.ok) return;
     brace.off = Date.now() - r.now; // 自己的時鐘跟伺服器差多少
     Object.assign(brace, { signEnd: r.signEnd + brace.off, goAt: r.goAt + brace.off, started: r.started, signed: r.signed, next: r.next, done: r.done, n: r.n });
+    // 🧭 作者 11/30：這一場的路線（逆時針、順時針、蛇行、8 字）
+    if (r.route?.buoys?.length) {
+      brace.route = r.route;
+      brace.cps = raceCpsOf(r.route.buoys);
+      lake.boatRace.setRoute(r.route.buoys);
+    }
     hud.setMini(currentMini());
   };
   braceMini = (m) => {
@@ -3883,6 +3903,7 @@ async function init() {
           <li>${t('📝 報名免費。報名後可以先去逛逛、採集、聊天；出發前 30 秒會提醒你，請先停下手邊的動作（釣魚、布置帳篷），10 秒前就會自動把你傳送到湖畔碼頭')}</li>
           <li>${t('🛶 時間到每個人坐上一艘免費的比賽小船，排在起跑線，倒數 3、2、1 一起出發')}</li>
           <li>${t('🔴 依序繞 1→4 號紅白浮標，一共兩圈，最後衝過出發的那條格子線就是終點。下一個要繞的浮標會亮、上面有箭頭')}</li>
+          ${routeLine()}
           <li>${t('👻 大家一樣快（跑步、加速料理都不算），船跟船會互相穿過，不會撞')}</li>
           <li>${t('🏆 划到終點 +{g} 🌰；比賽結束時最快的前三名 15／10／6 🌰', { g: BOAT_RACE.finishGain })}</li>
           <li>${t('⚠️ 出發時坐在自己租的船上就不能參加；比賽中不能釣魚，按 E 下船＝放棄')}</li>
@@ -3922,7 +3943,7 @@ async function init() {
     if (actions.boat?.race) actions.boat.race.goAt = lake.boat.race.goAt = brace.goAt;
   });
   /** 下一個要碰的點換成第幾個浮標（0～3）；4＝終點線 */
-  const braceShowNext = () => lake.boatRace.setNext(brace.done != null || !brace.started ? -1 : brace.next >= RACE_CPS.length - 1 ? RACE_BUOYS.length : brace.next % RACE_BUOYS.length);
+  const braceShowNext = () => lake.boatRace.setNext(brace.done != null || !brace.started ? -1 : brace.next >= brace.cps.length - 1 ? RACE_BUOYS.length : brace.next % RACE_BUOYS.length);
   const braceTick = () => {
     braceBoardShow(Date.now());
     if (!braceIsOn()) {
@@ -3993,15 +4014,15 @@ async function init() {
     braceBtn.hidden = false;
     braceBtn.classList.add('done');
     if (brace.done != null) braceBtn.textContent = t('🏁 {s} 秒抵達終點！', { s: brace.done });
-    else if (brace.next >= RACE_CPS.length - 1) braceBtn.textContent = t('🏁 最後衝刺：衝過出發的那條終點線！');
+    else if (brace.next >= brace.cps.length - 1) braceBtn.textContent = t('🏁 最後衝刺：衝過出發的那條終點線！');
     else {
-      const c = RACE_CPS[brace.next];
+      const c = brace.cps[brace.next];
       braceBtn.textContent = t('🚣 第 {lap}／{laps} 圈・下一個：{n} 號浮標・{s} 秒', { lap: c.lap, laps: BOAT_RACE.laps, n: c.n, s: Math.max(0, Math.floor(-goIn / 1000)) });
     }
     // 碰到下一個浮標／終點線：跟伺服器確認
     if (goIn > 0 || brace.busy || brace.done != null) return;
     const c = lake.boats.center(actions.boat.id);
-    if (!c || !raceTouch(brace.next, c.x, c.z)) return;
+    if (!c || !raceTouch(brace.next, c.x, c.z, 0, brace.cps)) return;
     brace.busy = true;
     const i = brace.next;
     net.request('brace', { op: 'cp', i }).then((r) => {
@@ -4014,7 +4035,7 @@ async function init() {
       }
       if (r.finish) {
         brace.done = r.time;
-        brace.next = RACE_CPS.length;
+        brace.next = brace.cps.length;
         lake.boatRace.setNext(-1);
         audio.sfx('bell');
         hud.toast(t('🏁 抵達終點！{s} 秒，目前第 {r} 名（+{g} 🌰）', { s: r.time, r: r.rank, g: r.gain }), 7000);
@@ -4022,9 +4043,9 @@ async function init() {
       }
       brace.next = r.next;
       audio.sfx('ding');
-      const nx = RACE_CPS[r.next];
+      const nx = brace.cps[r.next];
       if (nx?.finish) hud.toast(t('🏁 兩圈繞完了！衝過終點線！'), 2500);
-      else if (RACE_CPS[i].n === RACE_BUOYS.length) hud.toast(t('🚣 第 {lap} 圈開始！', { lap: nx.lap }), 2200);
+      else if (brace.cps[i].n === RACE_BUOYS.length) hud.toast(t('🚣 第 {lap} 圈開始！', { lap: nx.lap }), 2200);
     });
   };
   setInterval(() => {
@@ -4333,7 +4354,7 @@ async function init() {
       if (lureBtn._t !== lt) (lureBtn._t = lt), (lureBtn.innerHTML = lt);
     }
     bottleBtn.classList.toggle('stk', true);
-    bottleBtn.style.setProperty('--lv', lureOn ? 1 : 0);
+    bottleBtn.style.setProperty('--lv', lureOn || !baitBtn.hidden ? 1 : 0); // 作者 11/30：12/4 前「🐟 撒」還在時，寫信要排到它上面（之前疊在一起）
     if (btnOn) {
       const txt = buyOnBoat ? `🐟<small>${t('買')} ${FEED_PRICE}🌰</small>` : `🐟<small>${t('撒')} ×${baitBag}</small>`;
       if (baitBtn._t !== txt) (baitBtn._t = txt), (baitBtn.innerHTML = txt);

@@ -185,6 +185,8 @@ export const FURNITURE_CATALOG = [
   { id: 'postcard', icon: '📮', zh: '營火明信片牆', cat: 'deco', gift: 'share' },
   { id: 'foxlamp', icon: '🏮', zh: '狐狸提燈', cat: 'light', kind: 'small', gift: 'ref1' },
   { id: 'telescope', icon: '🔭', zh: '星空望遠鏡', cat: 'deco', gift: 'ref5' },
+  // 🛷 作者 11/30：自己遇到聖誕老人雪橇、湊齊整套（白鬍子＋外套）才有的紀念擺飾（樹下補發的拿不到）
+  { id: 'xm_sleigh', icon: '🛷', zh: '聖誕老人雪橇擺飾', cat: 'xmas', cat2: 'deco', gift: 'santa', season: 'xmas', color: false },
   // 🌅 早安卡：來營地滿 7 天的大禮（11/09，每輪送一件，依序；只有這裡拿得到）
   { id: 'login_lantern', icon: '🏮', zh: '星星紙燈籠', cat: 'light', kind: 'small', gift: 'login' },
   { id: 'login_terrarium', icon: '🪴', zh: '玻璃小花園', cat: 'plant', kind: 'small', gift: 'login' },
