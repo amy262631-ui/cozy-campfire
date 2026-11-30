@@ -23,7 +23,7 @@ import * as storage from './storage.js';
 import { createResidents, publicNpc } from './npc.js';
 import geoip from 'geoip-country';
 import { FISH, DEX_BONUS, dexGain, catchGain, FISH_MAX_CM, rollFish, rollSize, DEX_TOTAL, SHINY_CHANCE, SHINY_DEX_GAIN, SHINY_BONUS, SHINY_TOTAL, canShiny, isLimitedFish, isDexFish } from '../src/fishing/fishData.js';
-import { BOAT_RACE, RACE_CPS, raceGrid, raceTouch } from '../src/game/boatRace.js';
+import { BOAT_RACE, raceGrid, raceTouch, makeBoatRoute, raceCpsOf } from '../src/game/boatRace.js';
 import { RACE_LANTERNS, makeRaceRoute, HUNT_SPOTS, HUNT_COUNT, HUNT_GAIN, TOUCH_R, spotFree, HUNT_MIST, MIST_HUNT_SPOTS, huntShowTimes } from '../src/game/miniSpots.js';
 import { OUTFITS, OUTFIT_BY_ID, outfitCode, dailyOutfit, weeklyOutfit, nextDateOutfit, sponsorOutfits, XMAS_OUTFITS, XMAS_STREAK } from '../src/game/outfits.js';
 import { todaySpecial, SHINY_DAY_MULT, isOpen, open1204 } from '../src/game/dailySpecial.js';
@@ -818,7 +818,9 @@ const miniNow = () => {
       const endAt = Date.now() + m.endsIn * 1000;
       const testSec = Number(process.env.BRACE_SIGN_SEC); // 本機測試用：從現在起算幾秒（Render 不要設）
       const signEnd = testSec ? Date.now() + testSec * 1000 : Math.min(endAt - 60e3, endAt - MINI_LEN * 1000 + BOAT_RACE.signSec * 1000);
-      miniRun.brace = { signEnd, goAt: signEnd + BOAT_RACE.countMs, sign: new Map(), started: false, endAt };
+      const route = makeBoatRoute(); // 🧭 作者 11/30：每場路線不一樣（逆時針、順時針、蛇行、8 字）
+      miniRun.brace = { signEnd, goAt: signEnd + BOAT_RACE.countMs, sign: new Map(), started: false, endAt, route, cps: raceCpsOf(route.buoys) };
+      console.log(`[划船競速] 這場路線：${route.kind}`);
     }
     if (m.kind === 'hunt') {
       // 從候選地點隨機挑幾個藏金松果
@@ -1454,6 +1456,9 @@ function grantOutfit(vid, id, why) {
   w.outfits ??= [];
   if (w.outfits.includes(id)) return null;
   w.outfits.push(id);
+  if (why === 'santaFill') w.santaFill = 1; // 🎁 樹下補發的：之後就拿不到雪橇紀念擺飾
+  // 🛷 自己遇到雪橇湊齊整套（白鬍子＋外套）→ 送紀念擺飾
+  if (why === 'sleigh' && !w.santaFill && w.outfits.includes('santa_beard') && w.outfits.includes('santa_coat')) setTimeout(() => grantGift(vid, 'xm_sleigh'), 2500);
   syncRack(vid);
   saveJson('players.json', players);
   for (const s of io.sockets.sockets.values()) if (s.data.vid === vid) s.emit('outfitGift', { id, why, outfits: w.outfits });
@@ -3674,7 +3679,9 @@ io.on('connection', (socket) => {
     if (session && firstVisit) session.newbie = true; // 統計：新旅人留不留得住
     wal = wallet(myVid);
     if (wal) player.ot = wearCodes(wal);
-    if (wal?.rod === XEV_ROD) [wal.rod, wal.rodX] = ['', true]; // 🎄 以前把聖誕竿當釣竿拿的 → 改成「外觀開著」
+    if (wal?.rod === XEV_ROD) [wal.rod, wal.rodX] = ['', true];
+    // 🛷 這次更新前就湊齊整套的人：補送雪橇紀念擺飾
+    if (wal && !wal.santaFill && wal.outfits?.includes('santa_beard') && wal.outfits?.includes('santa_coat')) setTimeout(() => grantGift(myVid, 'xm_sleigh'), 4000); // 🎄 以前把聖誕竿當釣竿拿的 → 改成「外觀開著」
     if ((wal?.rod && wal.rods?.includes(wal.rod)) || rodXOn(wal)) player.rd = rdOf(wal); // 🎄 釣竿皮膚（🎨 調色釣竿帶顏色）
     if (wal) {
       // ✨ 小精靈：好幾天沒來，它會衝過來（前端看 away）
@@ -4854,6 +4861,12 @@ io.on('connection', (socket) => {
       furn = g.furn;
       socket.emit('staffGift', { kind: 'furn', id: furn, home: publicHome(h), why: 'xev' });
     }
+    // 🎅 作者 11/30：聖誕節前要拿得到 → 12/23 起拆禮物時，還沒遇到聖誕老人的人缺什麼一次補齊（白鬍子＋外套）
+    let santa = null;
+    if (d >= '2026-12-23') {
+      const own = wal.outfits ?? [];
+      for (const miss of ['santa_beard', 'santa_coat'].filter((x) => !own.includes(x))) santa = grantOutfit(player.vid, miss, 'santaFill') ?? santa;
+    }
     let rod = false;
     if (boxStreak(wal.xev.d, d) >= XEV_STREAK && !wal.rods?.includes(XEV_ROD)) {
       wal.rods = [...(wal.rods ?? []), XEV_ROD];
@@ -4865,7 +4878,7 @@ io.on('connection', (socket) => {
     }
     saveJson('players.json', players);
     bump('xevBox');
-    ack?.({ ok: true, gain, bk, furn, ...xevView(wal), rod });
+    ack?.({ ok: true, gain, bk, furn, ...xevView(wal), rod, santa });
   });
   /** ⛄ 堆一下大雪人（12/25 開始，堆完為止） */
   socket.on('snowPush', (data, ack) => {
@@ -6524,7 +6537,7 @@ io.on('connection', (socket) => {
     if (!br || !player || !vid) return ack?.({ ok: false, reason: 'off' });
     const me = br.sign.get(vid);
     const now = Date.now();
-    const view = () => ({ ok: true, signEnd: br.signEnd, goAt: br.goAt, started: br.started, signed: !!me || br.sign.has(vid), n: br.sign.size, next: br.sign.get(vid)?.next ?? 0, done: br.sign.get(vid)?.done ?? null, now });
+    const view = () => ({ ok: true, signEnd: br.signEnd, goAt: br.goAt, started: br.started, signed: !!me || br.sign.has(vid), n: br.sign.size, next: br.sign.get(vid)?.next ?? 0, done: br.sign.get(vid)?.done ?? null, now, route: br.route });
     if (data.op === 'info') return ack?.(view());
     if (data.op === 'sign') {
       if (me) return ack?.(view());
@@ -6562,17 +6575,18 @@ io.on('connection', (socket) => {
       if (!me || !br.started || me.done || now < br.goAt) return ack?.({ ok: false, reason: 'off' });
       const b = boatNow();
       if (!b?.race) return ack?.({ ok: false, reason: 'noBoat' });
-      const i = Math.floor(num(data.i, -1, RACE_CPS.length - 1, -1));
+      const CPS = br.cps;
+      const i = Math.floor(num(data.i, -1, CPS.length - 1, -1));
       if (i !== me.next) return ack?.({ ok: false, reason: 'order', next: me.next });
-      if (!raceTouch(i, b.x, b.z, 1.6)) return ack?.({ ok: false, reason: 'far', next: me.next });
-      if (i < RACE_CPS.length - 1) {
+      if (!raceTouch(i, b.x, b.z, 1.6, CPS)) return ack?.({ ok: false, reason: 'far', next: me.next });
+      if (i < CPS.length - 1) {
         me.next = i + 1;
         return ack?.({ ok: true, next: me.next });
       }
       const time = Math.round((now - br.goAt) / 100) / 10;
       if (time < BOAT_RACE.minSec) return ack?.({ ok: false, reason: 'tooFast', next: me.next });
       me.done = time;
-      me.next = RACE_CPS.length;
+      me.next = CPS.length;
       miniRun.best.set(vid, { name: player.name, time });
       io.emit('miniBoard', { top: miniTop() });
       giveTo(vid, BOAT_RACE.finishGain, 'contest');

@@ -93,6 +93,36 @@ export function createBoatRaceLayer(group, waterY) {
   line.add(banner);
   root.add(line);
 
+  // 🧭 作者 11/30：每場路線不一樣 → 湖面上一排小白點，從起跑線照順序連到 1→2→3→4 號，再回終點（看得懂蛇行、8 字怎麼繞）
+  const DOT_MAX = 160;
+  const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }), DOT_MAX);
+  dots.count = 0;
+  dots.frustumCulled = false;
+  root.add(dots);
+  const m4 = new THREE.Matrix4();
+  const drawPath = (pts) => {
+    const path = [{ x: 0, z: RACE_LINE.z - 0.5 }, ...pts, { x: 0, z: RACE_LINE.z - 0.5 }];
+    let n = 0;
+    for (let k = 0; k < path.length - 1 && n < DOT_MAX; k++) {
+      const a = path[k];
+      const b = path[k + 1];
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      const steps = Math.max(1, Math.floor(len / 1.2));
+      for (let s = 1; s < steps && n < DOT_MAX; s++) {
+        const u = s / steps;
+        // 浮標旁邊 2 公尺內不畫（不擋到浮標）
+        const x = a.x + (b.x - a.x) * u;
+        const z = a.z + (b.z - a.z) * u;
+        if (pts.some((p) => Math.hypot(p.x - x, p.z - z) < 2)) continue;
+        m4.makeTranslation(x, waterY + 0.08, z);
+        dots.setMatrixAt(n++, m4);
+      }
+    }
+    dots.count = n;
+    dots.instanceMatrix.needsUpdate = true;
+  };
+  drawPath(RACE_BUOYS);
+
   let next = -1; // 自己下一個要繞的浮標（0～3），-1＝不亮
   return {
     root,
@@ -100,6 +130,12 @@ export function createBoatRaceLayer(group, waterY) {
     setOn(on) {
       root.visible = !!on;
       if (!on) this.setNext(-1);
+    },
+    /** 🧭 這一場的路線：把 4 個浮標搬到新位置、重畫小白點 */
+    setRoute(pts) {
+      if (!pts?.length) return;
+      buoys.forEach((b, k) => pts[k] && b.g.position.set(pts[k].x, waterY, pts[k].z));
+      drawPath(pts);
     },
     /** 亮哪一個浮標（-1＝都不亮；4＝要衝終點線） */
     setNext(i) {

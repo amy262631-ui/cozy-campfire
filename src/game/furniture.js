@@ -2409,6 +2409,27 @@ export function buildFurniture(id, opts = {}) {
       for (const x of [0, 0.8]) for (const s of [1, -1]) chair(x, s * 0.5, s);
       break;
     }
+    case 'xm_sleigh': {
+      // 🛷 聖誕老人雪橇擺飾：紅色小雪橇、金色彎彎的滑板、後面一袋禮物、前面一顆鈴鐺
+      const red = mat(0xc8302a);
+      const gold = mat(0xe8c25a);
+      const wht = mat(0xfaf7f0);
+      box(0.56, 0.16, 0.3, red, 0, 0.2, 0); // 車身
+      box(0.12, 0.22, 0.3, red, -0.24, 0.33, 0); // 後面高起來的椅背
+      box(0.58, 0.03, 0.32, wht, 0, 0.29, 0); // 白色邊
+      for (const s of [-1, 1]) {
+        box(0.6, 0.025, 0.03, gold, 0, 0.04, s * 0.13); // 滑板
+        torus(0.06, 0.014, gold, 0.3, 0.1, s * 0.13, Math.PI, 10).rotation.z = -Math.PI / 2; // 前面捲起來
+        for (const x of [-0.18, 0.12]) cyl(0.012, 0.012, 0.1, gold, x, 0.09, s * 0.13, 6);
+      }
+      ball(0.13, mat(0x8a5a34), -0.05, 0.38, 0, 1, 0.9, 1); // 一袋禮物
+      cyl(0.03, 0.04, 0.05, mat(0x5a3a22), -0.05, 0.5, 0, 8);
+      box(0.08, 0.08, 0.08, mat(0x3a9a58), 0.12, 0.34, 0.06); // 綠色小禮物
+      box(0.07, 0.07, 0.07, mat(0x3a7ae0), 0.1, 0.33, -0.08); // 藍色小禮物
+      box(0.082, 0.015, 0.082, gold, 0.12, 0.38, 0.06);
+      ball(0.035, gold, 0.3, 0.27, 0); // 鈴鐺
+      break;
+    }
     case 'xm_cane': {
       // 🍭 拐杖糖小燈：紅白條紋的拐杖糖立在小雪堆上，彎鉤下吊一顆暖黃小燈
       const red = mat(0xd8433a);

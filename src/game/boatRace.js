@@ -27,7 +27,37 @@ export const RACE_BUOYS = [
 /** 出發／終點線：碼頭前面一條橫線（z 一樣，x 從 -halfW 到 +halfW） */
 export const RACE_LINE = { z: -14, halfW: 7 };
 /** 依序要碰到的點：浮標×2 圈，最後一個是終點線（{ finish: true }） */
-export const RACE_CPS = [...Array.from({ length: BOAT_RACE.laps }, () => RACE_BUOYS).flat().map((p, i) => ({ ...p, i, lap: Math.floor(i / RACE_BUOYS.length) + 1, n: (i % RACE_BUOYS.length) + 1 })), { finish: true, i: BOAT_RACE.laps * RACE_BUOYS.length, x: 0, z: RACE_LINE.z }];
+export const raceCpsOf = (buoys = RACE_BUOYS) => [...Array.from({ length: BOAT_RACE.laps }, () => buoys).flat().map((p, i) => ({ ...p, i, lap: Math.floor(i / buoys.length) + 1, n: (i % buoys.length) + 1 })), { finish: true, i: BOAT_RACE.laps * buoys.length, x: 0, z: RACE_LINE.z }];
+export const RACE_CPS = raceCpsOf(RACE_BUOYS);
+
+/**
+ * 🧭 作者 11/30：每一場的路線不一樣——逆時針、順時針、蛇行、8 字（浮標位置也會小小地變）
+ *   伺服器每場抽一次，送給大家；{ kind, buoys: [{x,z}×4] }
+ */
+export const ROUTE_KINDS = {
+  ccw: { icon: '⭕', zh: '逆時針繞圈' },
+  cw: { icon: '🔄', zh: '順時針繞圈' },
+  snake: { icon: '🐍', zh: '蛇行（左右左右往外划）' },
+  eight: { icon: '♾️', zh: '8 字繞法（中間會交叉）' },
+};
+export function makeBoatRoute(rnd = Math.random) {
+  const kinds = Object.keys(ROUTE_KINDS);
+  const kind = kinds[Math.floor(rnd() * kinds.length)];
+  const j = (a) => (rnd() * 2 - 1) * a;
+  const mir = rnd() < 0.5 ? -1 : 1; // 左右翻過來
+  let pts;
+  if (kind === 'ccw' || kind === 'cw') {
+    pts = RACE_BUOYS.map((p) => [p.x + j(1.5), p.z + j(1.2)]);
+    if (kind === 'cw') pts.reverse();
+  } else if (kind === 'snake') {
+    const w = 4.5 + rnd() * 2;
+    pts = [[-w, -17.5], [w, -20.5], [-w, -23.5], [w, -26.5]].map(([x, z]) => [x * mir + j(0.8), z + j(0.4)]);
+  } else {
+    pts = [[-10, -18], [9, -26], [10, -18], [-9, -26]].map(([x, z]) => [x * mir + j(1.2), z + j(0.8)]);
+  }
+  const buoys = pts.map(([x, z]) => ({ x: Math.round(Math.max(-14.5, Math.min(14.5, x)) * 100) / 100, z: Math.round(Math.max(-26.8, Math.min(-16.5, z)) * 100) / 100 }));
+  return { kind, buoys };
+}
 /** 出發位置：終點線後面排成兩排（人多就往後排），船頭朝湖心 */
 export function raceGrid(i) {
   const per = 11; // 一排 11 艘、兩排 22 艘（再多就疊在一起，反正比賽船互相穿過）
@@ -37,8 +67,8 @@ export function raceGrid(i) {
   return { x: (col - (per - 1) / 2) * 1.3, z: RACE_LINE.z + 1.2 + row * 1.5, ry: Math.PI };
 }
 /** 碰到第 i 個點了嗎（x, z＝船的中心；pad＝伺服器多放寬一點） */
-export function raceTouch(i, x, z, pad = 0) {
-  const c = RACE_CPS[i];
+export function raceTouch(i, x, z, pad = 0, cps = RACE_CPS) {
+  const c = cps[i];
   if (!c) return false;
   if (c.finish) return Math.abs(x) <= RACE_LINE.halfW + pad && z >= RACE_LINE.z - pad && z <= RACE_LINE.z + 3 + pad;
   return Math.hypot(x - c.x, z - c.z) <= BOAT_RACE.cpR + pad;
