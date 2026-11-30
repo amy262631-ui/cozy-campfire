@@ -61,13 +61,10 @@ export class NoticePanel {
           <div class="notice-title">${t('📌 營火告示牌')}</div>
           <div class="notice-tabs">
             <button type="button" data-tab="notes" class="on">${t('💬 留言板')}</button>
-            <button type="button" data-tab="idea">${t('💡 給建議')}</button>
+            ${PINNED().length ? `<button type="button" data-tab="press">${t('📰 營地報導')}</button>` : ''}
           </div>
 
           <div class="notice-page" data-page="notes">
-            <div class="notice-pins">${PINNED()
-              .map((p) => `<div class="notice-pin"><div class="np-head"><span class="np-tag">${t('📌 置頂')}</span>${p.icon} <b>${p.title}</b></div><div class="np-body">${p.html}</div></div>`)
-              .join('')}</div>
             <form class="notice-form" id="notice-form" autocomplete="off">
               <textarea id="notice-text" maxlength="${NOTE_MAX}" rows="2" placeholder="${t('留一句話給之後來烤火的人⋯')}"></textarea>
               <div class="notice-form-row">
@@ -81,12 +78,11 @@ export class NoticePanel {
             <div class="notice-list" id="notice-list"></div>
           </div>
 
-          <div class="notice-page" data-page="idea" hidden>
-            <div class="notice-idea">
-              <p>${t('想要什麼新功能？哪裡不好玩、哪裡怪怪的？直接告訴作者 💌')}</p>
-              <div class="notice-hint">${t('想問問題、給建議，請到「👫 好友 → ✉️ 聯絡作者」')}</div>
-              <button type="button" class="notice-post" id="idea-go">${t('✉️ 聯絡作者')}</button>
-            </div>
+          <!-- 📰 作者 11/30：置頂的報導搬到自己的分頁（留言板直接看到大家的留言）；「給建議／聯絡作者」分頁拿掉（還是可以從 👫 好友 → ✉️ 聯絡作者） -->
+          <div class="notice-page" data-page="press" hidden>
+            <div class="notice-pins">${PINNED()
+              .map((p) => `<div class="notice-pin"><div class="np-head">${p.icon} <b>${p.title}</b></div><div class="np-body">${p.html}</div></div>`)
+              .join('')}</div>
           </div>
 
           <div class="notice-foot">
@@ -130,11 +126,6 @@ export class NoticePanel {
       this.#post();
     });
 
-    // 💡 作者 11/17：告示牌不再收建議，帶去「👫 好友 → ✉️ 聯絡作者」
-    $('#idea-go').addEventListener('click', () => {
-      this.close();
-      this.onContact?.();
-    });
 
     window.addEventListener('keydown', (e) => {
       if (this.isOpen && e.code === 'Escape') this.close();

@@ -420,6 +420,7 @@ export class FishingGame {
     this.rollId++;
     this.window = FISH[index].window * 1.35; // 不再跳「！」，只能看浮標沉下去，所以時間放寬一點
     this.#go('bite');
+    this.onBite?.(); // ⌨️ 正在聊天框打字：讓按鍵回到遊戲（作者 11/30）
     this.#ring(this.target.x, this.target.z, true);
     haptic(35); // 輕輕一下就好，主要靠眼睛看浮標
     this.audio?.sfx?.('plop');

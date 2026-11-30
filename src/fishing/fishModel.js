@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeStatic } from '../scene/mergeStatic.js';
 import { FISH } from './fishData.js';
 
 /**
@@ -345,6 +346,264 @@ export function createFishMesh(index, shiny = false) {
     fin.scale.set(4.5, 0.8, 0.2);
     fin.position.set(-0.05, 0.25, 0);
   }
+  // 🎣 釣竿限定魚（作者 11/30：用特殊釣竿才釣得到，尺寸要夠大）
+  const moveEyes = (dx) =>
+    g.children.forEach((c) => {
+      if (c.geometry?.type === 'SphereGeometry' && c !== body && c !== belly && Math.abs(c.position.x - 0.34) < 0.05) c.position.x += dx;
+    });
+  if (f.shape === 'bamboo') {
+    // 🎋 竹葉魚（作者 11/30「能好看點嗎」）：身體像一片細長的竹葉（兩頭尖、中間一條葉脈），
+    //   背鰭、尾巴、胸鰭都是一片片竹葉，頭上插著兩片小竹葉；大眼睛＋反光
+    const leafShape = (L, W) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(0, 0);
+      sh.bezierCurveTo(L * 0.3, W, L * 0.75, W * 0.8, L, 0);
+      sh.bezierCurveTo(L * 0.75, -W * 0.8, L * 0.3, -W, 0, 0);
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1, curveSegments: 14 });
+      geo.translate(0, 0, -0.006);
+      return geo;
+    };
+    const light = new THREE.Color(f.color).lerp(new THREE.Color(0xffffff), 0.35).getHex();
+    const dark = new THREE.Color(f.color).multiplyScalar(0.62).getHex();
+    const leafM = mat(f.fin ?? dark, { side: THREE.DoubleSide });
+    body.scale.set(1.3, 0.36, 0.22); // 細長
+    belly.scale.set(1.15, 0.2, 0.2);
+    belly.material.color.setHex(light);
+    // 中間的葉脈＋斜斜的小葉脈（作者 11/30「葉脈中間怎麼消失」→ 貼著身體表面彎，整條都看得到）
+    const vein = mat(light);
+    const RX = 0.65, RY = 0.18, RZ = 0.11; // 身體的半長、半高、半厚
+    const surfZ = (x, y) => RZ * Math.sqrt(Math.max(0, 1 - (x / RX) ** 2 - (y / RY) ** 2)) + 0.004;
+    for (const sd of [-1, 1]) {
+      const pts = [];
+      for (let k = 0; k <= 16; k++) {
+        const x = -0.56 + k * 0.065;
+        pts.push(new THREE.Vector3(x, 0.02, surfZ(x, 0.02) * sd));
+      }
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, 0.008, 5), vein));
+      for (let k = 0; k < 5; k++) {
+        for (const up of [-1, 1]) {
+          const x0 = -0.4 + k * 0.17;
+          const seg = [0, 1, 2].map((j) => {
+            const x = x0 - j * 0.03;
+            const y = 0.02 + up * j * 0.035;
+            return new THREE.Vector3(x, y, surfZ(x, y) * sd);
+          });
+          g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seg), 6, 0.005, 4), vein));
+        }
+      }
+    }
+    // 背鰭：一片豎起來、往後倒的竹葉
+    fin.visible = false;
+    const dorsal = new THREE.Mesh(leafShape(0.5, 0.09), leafM);
+    dorsal.rotation.z = Math.PI - 0.35;
+    dorsal.position.set(0.2, 0.15, 0);
+    g.add(dorsal);
+    // 尾巴：兩片竹葉分叉
+    tail.visible = false;
+    for (const up of [-1, 1]) {
+      const t2 = new THREE.Mesh(leafShape(0.42, 0.09), leafM);
+      t2.rotation.z = Math.PI + up * 0.45;
+      t2.position.set(-0.6, 0, 0);
+      g.add(t2);
+    }
+    // 胸鰭：兩側各一片小竹葉
+    for (const sd of [-1, 1]) {
+      const pec = new THREE.Mesh(leafShape(0.22, 0.05), leafM);
+      pec.rotation.set(sd * 0.9, 0, Math.PI + 0.5);
+      pec.position.set(0.25, -0.08, 0.1 * sd);
+      g.add(pec);
+    }
+    // 頭上插兩片小竹葉
+    for (const [a, l] of [[1.2, 0.2], [0.75, 0.16]]) {
+      const lf = new THREE.Mesh(leafShape(l, 0.04), mat(light, { side: THREE.DoubleSide }));
+      lf.rotation.z = a;
+      lf.position.set(0.42, 0.13, 0);
+      g.add(lf);
+    }
+    // 大一點的眼睛＋反光
+    g.children.forEach((c) => {
+      if (c.geometry?.type === 'SphereGeometry' && c !== body && c !== belly && Math.abs(c.position.x - 0.34) < 0.05) {
+        c.position.x += 0.18;
+        c.scale.multiplyScalar(c.geometry.parameters.radius > 0.03 ? 1.25 : 1.4);
+      }
+    });
+    // 粉紅腮紅＋小嘴巴
+    for (const sd of [-1, 1]) {
+      const bl = new THREE.Mesh(new THREE.CircleGeometry(0.03, 12), new THREE.MeshBasicMaterial({ color: 0xff9ab8, transparent: true, opacity: 0.75 }));
+      bl.position.set(0.47, -0.04, 0.085 * sd);
+      bl.rotation.y = sd > 0 ? 0.5 : Math.PI - 0.5;
+      g.add(bl);
+    }
+    const mouthGeo = new THREE.TorusGeometry(0.025, 0.006, 5, 12, Math.PI);
+    mouthGeo.rotateX(Math.PI / 2);
+    mouthGeo.rotateZ(Math.PI / 2);
+    const mouth = new THREE.Mesh(mouthGeo, mat(0x23401f));
+    mouth.position.set(0.63, -0.03, 0);
+    g.add(mouth);
+  } else if (f.shape === 'blade') {
+    // ⚪ 銀光刀魚：細長、銀亮、尖嘴、尾巴分叉
+    body.scale.set(1.9, 0.3, 0.15);
+    body.material.metalness = 0.7;
+    body.material.roughness = 0.25;
+    belly.scale.set(1.7, 0.16, 0.13);
+    const snout = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.45, 8), mat(f.color, { metalness: 0.7, roughness: 0.25 }));
+    snout.rotation.z = -Math.PI / 2;
+    snout.position.x = 1.12;
+    g.add(snout);
+    fin.scale.set(6, 0.9, 0.15);
+    fin.position.set(-0.1, 0.17, 0);
+    tail.scale.set(1.2, 2.2, 0.15);
+    tail.position.x = -1.0;
+    moveEyes(0.5);
+  } else if (f.shape === 'koi') {
+    // 🌟 黃金錦鯉：大大的飄逸尾巴、胸鰭、短鬍鬚
+    tail.scale.set(1.8, 2.2, 0.16);
+    tail.position.x = -0.72;
+    fin.scale.set(3.2, 1.4, 0.18);
+    for (const sd of [-1, 1]) {
+      const pec = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.24, 3), mat(finColor, glow));
+      pec.scale.set(1, 1, 0.2);
+      pec.rotation.set(0.6 * sd, 0, Math.PI / 2 + 0.6);
+      pec.position.set(0.1, -0.12, 0.15 * sd);
+      g.add(pec);
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.005, 0.16, 5), mat(finColor, glow));
+      bar.rotation.z = Math.PI / 2 + 0.6;
+      bar.position.set(0.52, -0.1, 0.05 * sd);
+      g.add(bar);
+    }
+  } else if (f.shape === 'angler') {
+    // 🏮 黃金燈籠鮟鱇：圓滾滾的大頭、大嘴巴＋小尖牙、頭上吊著一顆會發光的小燈籠
+    body.scale.set(0.95, 0.72, 0.6);
+    belly.scale.set(0.85, 0.5, 0.55);
+    belly.position.y = -0.14;
+    const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x3a1a10));
+    mouth.rotation.z = -Math.PI / 2;
+    mouth.scale.set(1, 0.5, 1.25);
+    mouth.position.set(0.44, -0.08, 0);
+    g.add(mouth);
+    const tooth = mat(0xfff8e8);
+    for (let k = 0; k < 7; k++) {
+      const z = -0.18 + k * 0.06;
+      const tt = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.06, 4), tooth);
+      tt.rotation.z = Math.PI;
+      tt.position.set(0.5 - Math.abs(z) * 0.3, 0.0, z);
+      g.add(tt);
+    }
+    const stalk = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.15, 0.34, 0), new THREE.Vector3(0.32, 0.62, 0), new THREE.Vector3(0.58, 0.55, 0)]), 10, 0.015, 5), mat(finColor));
+    g.add(stalk);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), mat(0xfff0a0, { emissive: 0xffd040, emissiveIntensity: 2 }));
+    bulb.position.set(0.6, 0.48, 0);
+    g.add(bulb);
+    fin.scale.set(2, 1.2, 0.18);
+    fin.position.set(-0.15, 0.36, 0);
+    tail.position.x = -0.62;
+    g.children.forEach((c) => {
+      if (c.geometry?.type === 'SphereGeometry' && c !== body && c !== belly && c !== bulb && Math.abs(c.position.x - 0.34) < 0.05) c.position.set(c.position.x - 0.02, c.position.y + 0.15, c.position.z * 1.6);
+    });
+  } else if (f.shape === 'ray') {
+    // 🌌 星河魟魚（作者 11/30：要像參考圖那種「圓圓的、會笑」的可愛魟魚，星空配色）
+    //   圓頭＋兩片往後彎的大翅膀、淺色肚子、頭前一對小角、大眼睛＋微笑＋腮紅、背上白點和小星星、細長尾巴
+    body.visible = false;
+    belly.visible = false;
+    fin.visible = false;
+    tail.visible = false;
+    g.children.forEach((c) => {
+      if (c.geometry?.type === 'SphereGeometry' && c !== body && c !== belly && Math.abs(c.position.x - 0.34) < 0.05) c.visible = false; // 原本的眼睛
+    });
+    const out = new THREE.Shape(); // 從上面看：x 往前、y 是左右
+    out.moveTo(0.5, 0);
+    out.bezierCurveTo(0.5, 0.2, 0.35, 0.3, 0.2, 0.36);
+    out.bezierCurveTo(0.05, 0.5, -0.1, 0.8, -0.3, 0.95); // 翅膀往後彎
+    out.bezierCurveTo(-0.32, 0.8, -0.3, 0.55, -0.35, 0.35);
+    out.bezierCurveTo(-0.42, 0.22, -0.5, 0.12, -0.55, 0);
+    out.bezierCurveTo(-0.5, -0.12, -0.42, -0.22, -0.35, -0.35);
+    out.bezierCurveTo(-0.3, -0.55, -0.32, -0.8, -0.3, -0.95);
+    out.bezierCurveTo(-0.1, -0.8, 0.05, -0.5, 0.2, -0.36);
+    out.bezierCurveTo(0.35, -0.3, 0.5, -0.2, 0.5, 0);
+    const ext = (h, bev) => {
+      const geo = new THREE.ExtrudeGeometry(out, { depth: h, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 24 });
+      geo.rotateX(-Math.PI / 2); // 平躺：厚度變成上下
+      return geo;
+    };
+    const top = new THREE.Mesh(ext(0.06, 0.05), mat(f.color, glow));
+    top.position.y = 0.0;
+    g.add(top);
+    const under = new THREE.Mesh(ext(0.02, 0.03), mat(f.under ?? 0xf2e6cf)); // 淺色肚子（不用 patch：patch 會長出錦鯉花紋）
+    under.scale.set(0.97, 1, 0.97);
+    under.position.y = -0.05;
+    g.add(under);
+    // 中間的身體稍微鼓起來
+    const hump = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 12), mat(f.color, glow));
+    hump.scale.set(1.25, 0.2, 0.95);
+    hump.position.set(0.05, 0.065, 0);
+    g.add(hump);
+    // 頭前面一對小角（圓圓的）
+    for (const sd of [-1, 1]) {
+      const horn = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.1, 4, 8), mat(f.color, glow));
+      horn.rotation.z = -Math.PI / 2;
+      horn.rotation.y = sd * 0.5;
+      horn.position.set(0.52, 0.07, 0.17 * sd);
+      g.add(horn);
+    }
+    // 大眼睛＋反光、微笑、腮紅
+    for (const sd of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), mat(0x14121e, { roughness: 0.2 }));
+      eye.scale.set(0.8, 1, 1);
+      eye.position.set(0.36, 0.15, 0.13 * sd);
+      g.add(eye);
+      const hl = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      hl.position.set(0.4, 0.2, 0.13 * sd + 0.02);
+      g.add(hl);
+      const blush = new THREE.Mesh(new THREE.CircleGeometry(0.035, 14), new THREE.MeshBasicMaterial({ color: 0xff9ab8, transparent: true, opacity: 0.7 }));
+      blush.rotation.x = -Math.PI / 2;
+      blush.position.set(0.32, 0.14, 0.22 * sd);
+      g.add(blush);
+    }
+    const smileGeo = new THREE.TorusGeometry(0.05, 0.009, 6, 16, Math.PI);
+    smileGeo.rotateZ(-Math.PI / 2); // 弧往前（頭的方向）鼓
+    smileGeo.rotateX(-Math.PI / 2); // 平貼在背上
+    const smile = new THREE.Mesh(smileGeo, mat(0x14121e));
+    smile.position.set(0.4, 0.14, 0);
+    g.add(smile);
+    // 背上的白點和小星星（星空）
+    const dotM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const starM = new THREE.MeshBasicMaterial({ color: 0xfff2a8 });
+    const spots = [[-0.05, 0.45, 0.03], [-0.15, 0.6, 0.025], [-0.22, 0.78, 0.02], [0.05, 0.3, 0.025], [-0.25, 0.4, 0.03], [-0.1, 0.18, 0.02], [-0.32, 0.2, 0.025]];
+    for (const [x, z, r] of spots)
+      for (const sd of [-1, 1]) {
+        const dt = new THREE.Mesh(new THREE.CircleGeometry(r, 12), dotM);
+        dt.rotation.x = -Math.PI / 2;
+        dt.position.set(x, 0.13, z * sd);
+        g.add(dt);
+      }
+    for (const [x, z] of [[-0.02, 0.55], [-0.28, 0.6], [0.1, 0.42], [-0.18, -0.3], [-0.35, -0.5], [0.0, -0.62]]) {
+      const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.03), starM);
+      st.scale.set(1, 0.5, 1);
+      st.position.set(x, 0.135, z);
+      g.add(st);
+    }
+    // 細長、微微彎的尾巴
+    const tl = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-0.5, 0.04, 0), new THREE.Vector3(-0.85, 0.08, 0.06), new THREE.Vector3(-1.2, 0.18, 0.02)]), 12, 0.022, 6), mat(f.color, glow));
+    g.add(tl);
+  } else if (f.shape === 'antler') {
+    // 🦌 馴鹿角魚：頭上一對鹿角、紅鼻子
+    const brown = mat(0x8a5a32);
+    for (const sd of [-1, 1]) {
+      const main = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.025, 0.3, 6), brown);
+      main.position.set(0.28, 0.36, 0.07 * sd);
+      main.rotation.set(0.35 * sd, 0, -0.3);
+      g.add(main);
+      for (const [y, l] of [[0.42, 0.13], [0.5, 0.1]]) {
+        const br = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, l, 5), brown);
+        br.position.set(0.33, y, 0.09 * sd);
+        br.rotation.set(0.3 * sd, 0, -1.1);
+        g.add(br);
+      }
+    }
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), mat(0xff3030, { emissive: 0xff2020, emissiveIntensity: 0.8 }));
+    nose.position.set(0.5, 0.0, 0);
+    g.add(nose);
+  }
   // 🐉 傳說之魚：長鬍鬚＋頭上一對小角，發光更強
   if (f.legend) {
     const gold = mat(f.glow ?? 0xffd060, { emissive: f.glow ?? 0xffd060, emissiveIntensity: 0.9 });
@@ -372,9 +631,15 @@ export function createFishMesh(index, shiny = false) {
     }
     g.userData.shiny = true;
   }
+  // ⚡ 作者 11/30「不能增加卡頓」：零件多的新魚（葉脈、白點、牙齒⋯）合成幾塊再畫，只有會擺動的尾巴分開
+  if (MERGE_SHAPES.has(f.shape)) {
+    for (const c of [...g.children]) if (!c.visible && c !== tail) g.remove(c);
+    mergeStatic(g, (o) => o === tail, { keepShadow: true });
+  }
   g.userData.tail = tail;
   return g;
 }
+const MERGE_SHAPES = new Set(['bamboo', 'blade', 'koi', 'angler', 'ray', 'antler']);
 
 /** ✨ 異色魚的顏色：有寫 shiny 的照寫的，沒寫的把色相轉半圈、亮一點 */
 export function shinyLook(f) {

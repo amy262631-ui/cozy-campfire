@@ -1093,12 +1093,15 @@ export class ProceduralFox {
       headRZ = -0.15;
       tailWag = Math.sin(t * 4) * 0.4;
     } else if (P === 'pray') {
-      // 拜拜：雙手合十在胸前、低頭鞠躬、閉眼
-      armsT[0].set(-0.045, 0.6, 0.3);
-      armsT[1].set(0.045, 0.6, 0.3);
-      const bow = Math.min(1, this.poseTime / 0.6);
-      torsoRX = 0.18 * bow;
-      headRX = 0.3 * bow;
+      // 🙏 拜拜（作者 11/30「鞠躬跟拜拜根本一樣」→ 做出差別）：
+      //   身體站直、雙手合十舉到臉前面，上下拜三下（每拜一下頭跟著點），閉眼
+      const pt = this.poseTime;
+      const up = Math.min(1, pt / 0.35);
+      const beat = pt > 0.35 && pt < 2.15 ? Math.max(0, Math.sin(((pt - 0.35) / 0.6) * Math.PI)) : 0; // 三拜：0.35～2.15 秒，每 0.6 秒一下
+      armsT[0].set(-0.035, 0.52 + 0.22 * up - beat * 0.16, 0.34 + beat * 0.04);
+      armsT[1].set(0.035, 0.52 + 0.22 * up - beat * 0.16, 0.34 + beat * 0.04);
+      torsoRX = 0.04 + beat * 0.12;
+      headRX = 0.08 + beat * 0.22;
       eyesOpen = 0.12;
       tailWag = Math.sin(t * 1.2) * 0.1;
     } else if (P === 'piano') {
@@ -1148,14 +1151,13 @@ export class ProceduralFox {
       eyesOpen = 0.12;
       tailWag = Math.sin(t * 6) * 0.5;
     } else if (P === 'bow') {
-      // 🙇 鞠躬：手放在身體前面、慢慢彎下去再起來
+      // 🙇 鞠躬：雙手貼在身體兩側、整個上半身深深彎下去（比拜拜彎很多），停一下再慢慢起來，眼睛張著
       const pt = this.poseTime;
-      const d = pt < 0.6 ? pt / 0.6 : pt < 1.6 ? 1 : Math.max(0, 1 - (pt - 1.6) / 0.6);
-      armsT[0].set(-0.12, 0.34, 0.28);
-      armsT[1].set(0.12, 0.34, 0.28);
-      torsoRX = 0.45 * d;
-      headRX = 0.25 * d;
-      eyesOpen = d > 0.5 ? 0.12 : 1;
+      const d = pt < 0.5 ? pt / 0.5 : pt < 1.5 ? 1 : Math.max(0, 1 - (pt - 1.5) / 0.6);
+      armsT[0].set(-0.3, 0.3, 0.04);
+      armsT[1].set(0.3, 0.3, 0.04);
+      torsoRX = 0.6 * d;
+      headRX = 0.12 * d;
       tailWag = 0;
     } else if (P === 'think') {
       // 🤔 想一想：右手托下巴、左手抱胸、頭歪一邊

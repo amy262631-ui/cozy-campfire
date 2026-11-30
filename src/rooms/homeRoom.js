@@ -497,6 +497,22 @@ export function createHomeRoom() {
     if (uz <= C.loftFront && prevY > C.loftY * scaleY * 0.5) return C.loftY * scaleY;
     return 0;
   }
+  /**
+   * 🪑 別人坐在／躺在／站在家具上時的高度（作者 11/30「喝茶後人物掉落」「彈簧床人物高低不同」）：
+   *   伺服器只傳平面位置 → 找最近的座位，用跟自己這邊一樣的家具高度
+   */
+  heightAt.seat = (x, z, baseY = 0) => {
+    let best = null;
+    let bd = 0.45;
+    for (const q of seats) {
+      const d = Math.hypot(q.x - x, q.z - z) + Math.abs(q.y - baseY) * 0.2; // 二樓、一樓疊在一起時：挑高度接近的
+      if (d < bd) {
+        bd = d;
+        best = q;
+      }
+    }
+    return best ? best.y : null;
+  };
   buildShape('bell');
 
   let home = { items: [] };
@@ -677,13 +693,24 @@ export function createHomeRoom() {
           list.push({ x: c.x + lx * Math.cos(a) + lz * Math.sin(a), z: c.z - lx * Math.sin(a) + lz * Math.cos(a), r: 0.13 });
         }
       }
-      if (stack.some((it) => !CATALOG_BY_ID[it.i]?.walk && CATALOG_BY_ID[it.i]?.kind !== 'wall')) list.push({ x: c.x, z: c.z, r: 0.34 });
+      // 📷 作者 11/30「照片網牆前面有空氣牆」：貼在格子後面的薄牆（照片網牆）→ 只擋後面那一條，前面可以走到牆邊
+      for (const it of stack) {
+        const f = CATALOG_BY_ID[it.i];
+        if (!f?.backWall) continue;
+        const a = (it.r ?? 0) * (Math.PI / 2);
+        const w = f.wide ?? 0;
+        for (let lx = -0.12; lx <= w + 0.12 + 1e-6; lx += 0.17) { // 牆的寬度：模型往右挪 0.4，左右各到 -0.13～0.93
+          const lz = -0.4;
+          list.push({ x: c.x + lx * Math.cos(a) + lz * Math.sin(a), z: c.z - lx * Math.sin(a) + lz * Math.cos(a), r: 0.1 });
+        }
+      }
+      if (stack.some((it) => !CATALOG_BY_ID[it.i]?.walk && !CATALOG_BY_ID[it.i]?.backWall && CATALOG_BY_ID[it.i]?.kind !== 'wall')) list.push({ x: c.x, z: c.z, r: 0.34 });
       // 比較長的家具（床）：後面再擋半格；比較寬的（雙人小沙發）：右邊再擋一格
       for (const it of stack) {
         const a = (it.r ?? 0) * (Math.PI / 2);
         const L = CATALOG_BY_ID[it.i]?.long;
         if (L) list.push({ x: c.x - L * Math.sin(a), z: c.z - L * Math.cos(a), r: 0.3 });
-        const Wd = CATALOG_BY_ID[it.i]?.wide;
+        const Wd = CATALOG_BY_ID[it.i]?.backWall ? 0 : CATALOG_BY_ID[it.i]?.wide; // 📷 照片網牆：上面已經擋過後面那條
         if (Wd) list.push({ x: c.x + Wd * Math.cos(a), z: c.z - Wd * Math.sin(a), r: 0.34 });
         if (Wd && L) list.push({ x: c.x + Wd * Math.cos(a) - L * Math.sin(a), z: c.z - Wd * Math.sin(a) - L * Math.cos(a), r: 0.34 }); // 2×2（錦鯉池）
       }
@@ -824,6 +851,7 @@ export function createHomeRoom() {
     noStargaze: true,
     audio: { fire: 0.1, wind: 0.35, ambient: 0.4, water: 0, music: 0.6, song: 1 },
     resolveCollision,
+    cellPos: (x, z) => cellPos(x, z), // 測試用：格子的位置
     heightAt,
     /** 站在二樓或樓梯上（布置模式、鏡頭用） */
     get upstairs() {

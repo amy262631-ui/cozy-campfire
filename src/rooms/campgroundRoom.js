@@ -383,8 +383,9 @@ export function createCampgroundRoom() {
     const rs = 0.25 + rand() * 0.4;
     return { ...p, y: rs * 0.15, s: rs, sy: rs * 0.6, ry: rand() * 6, rx: rand() * 0.4 };
   });
-  group.add(instanced(new THREE.DodecahedronGeometry(1, 0), rockMat, rocks, (_, i) => [0xa09a8e, 0xb0a99c, 0x938e84][i % 3]));
-  rocks.filter((r) => r.s > 0.45).forEach((r) => colliders.push({ x: r.x, z: r.z, r: r.s * 0.9 }));
+  const rockMesh = instanced(new THREE.DodecahedronGeometry(1, 0), rockMat, rocks, (_, i) => [0xa09a8e, 0xb0a99c, 0x938e84][i % 3]);
+  group.add(rockMesh);
+  rocks.filter((r) => r.s > 0.45).forEach((r) => colliders.push((r.col = { x: r.x, z: r.z, r: r.s * 0.9 })));
 
   // ---- 光：月光＋天光，暖光交給營火小爐 ----
   group.add(new THREE.HemisphereLight(0xb8c6e8, 0x2a3a22, 1.2));
@@ -778,7 +779,7 @@ export function createCampgroundRoom() {
       es.position.set(0, 0, 0.8);
       g.add(es);
       const sp = doorAt(0.7);
-      return { g, door: sp.door, out: sp.out, collider: null, yards: [] };
+      return { g, door: sp.door, out: sp.out, collider: null, yards: [], coop: null, coopCol: null };
     }
     const shell = tentShell(tent.shape, tent.style, tent.frame);
     shell.scale.setScalar(SCALE);
@@ -1145,10 +1146,45 @@ export function createCampgroundRoom() {
     });
     if (changed) fixBraziers();
     if (!changed) return;
+    hideRocks();
     colliders.length = 0;
-    colliders.push(...staticColliders, ...plots.flatMap((p) => [p.collider, p.coopCol, ...(p.yards ?? []).map((y) => y.col)]).filter(Boolean)); // 🐔 雞舍也擋人
+    colliders.push(...staticColliders.filter((c) => !c.hidden), ...plots.flatMap((p) => [p.collider, p.coopCol, ...(p.yards ?? []).map((y) => y.col)]).filter(Boolean)); // 🐔 雞舍也擋人
   }
   setTents([]);
+
+  // 🪨 作者 11/30「鄰居家門口石頭很擋動線」：大石頭如果擋在雞舍、門口擺設旁邊，或擋在雞舍到小路之間，就先收起來（帳篷搬走會再出現）
+  function hideRocks() {
+    const segD = (x, z, ax, az, bx, bz) => {
+      const vx = bx - ax;
+      const vz = bz - az;
+      const u = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz || 1)));
+      return Math.hypot(x - ax - vx * u, z - az - vz * u);
+    };
+    const keep = [];
+    for (const p of plots) {
+      if (p.coop) {
+        const np = nearestPath(p.coop.x, p.coop.z);
+        keep.push((x, z, r) => Math.hypot(x - p.coop.x, z - p.coop.z) < 1.9 + r || segD(x, z, p.coop.x, p.coop.z, np.x, np.z) < 1.1 + r);
+      }
+      for (const y of p.yards ?? []) if (y.col) keep.push((x, z, r) => Math.hypot(x - y.col.x, z - y.col.z) < y.col.r + 1.0 + r);
+    }
+    const o = new THREE.Object3D();
+    let dirty = false;
+    rocks.forEach((r, i) => {
+      const hide = keep.some((f) => f(r.x, r.z, r.s));
+      if (hide === !!r.hidden) return;
+      r.hidden = hide;
+      if (r.col) r.col.hidden = hide;
+      o.position.set(r.x, r.y, r.z);
+      o.rotation.set(r.rx, r.ry, 0);
+      o.scale.set(hide ? 0 : r.s, hide ? 0 : r.sy, hide ? 0 : r.s);
+      o.updateMatrix();
+      rockMesh.setMatrixAt(i, o.matrix);
+      dirty = true;
+    });
+    if (dirty) rockMesh.instanceMatrix.needsUpdate = true;
+  }
+  hideRocks();
 
   const baseResolve = makeResolver(colliders, { type: 'rect', ...BOUNDS });
   // ---------- 🚙 門口擺設：可以坐、躺的位置（世界座標） ----------

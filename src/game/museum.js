@@ -14,7 +14,7 @@ import { CROPS } from './garden.js';
 import { TRASH } from './trash.js';
 import { isOpen } from './dailySpecial.js';
 import { DISHES } from './cooking.js';
-import { POT_RECIPES } from './potCooking.js';
+import { POT_RECIPES, DARK } from './potCooking.js';
 import { LEGENDS } from './legendRules.js';
 
 /** 每個人每天能捐幾件 */
@@ -45,6 +45,9 @@ const MUSEUM_DISH = [
   ...DISHES.filter((d) => !d.month).map((d) => ({ id: `dish_${d.id}`, dish: d.id, type: 'dish', icon: d.icon, zh: d.zh, rarity: d.need?.length >= 3 ? 2 : 1, ...MORE2 })),
   ...POT_RECIPES.filter((r) => !r.basic && r.kind !== 'survival').map((r) => ({ id: `pdish_${r.id}`, pot: r.id, type: 'dish', icon: r.icon, zh: r.zh, fishT: r.need.includes('F'), rarity: r.kind ? 3 : 2, from: later(MUSEUM_DISH_FROM, r.from) })),
 ];
+/** 💀 黑暗料理展（作者 11/30）：捐 1 份那道黑暗料理，跟標本牆一起 12/4 開 */
+export const MUSEUM_DARK_FROM = '2026-12-04';
+const MUSEUM_DARK = DARK.map((d) => ({ id: `dark_${d.id}`, dark: d.id, type: 'dark', icon: d.icon, zh: d.zh, rarity: 1, from: MUSEUM_DARK_FROM }));
 /** 🌟 傳說目擊牆：不能捐，傳說經過時第一個遇見的人自動寫上 */
 const MUSEUM_LEGEND = LEGENDS.map((L) => ({ id: `legend_${L.id}`, legend: L.id, type: 'legend', icon: L.icon, zh: L.zh, rarity: 3, ...MORE2 }));
 /** 料理 id（背包裡的）是不是這一格的料理 */
@@ -57,9 +60,10 @@ const ALL_CATS = [
   { id: 'shiny', icon: '✨', zh: '異色魚拓', ...MORE },
   { id: 'trash', icon: '♻️', zh: '怪東西展', ...MORE },
   { id: 'dish', icon: '🍳', zh: '料理展示', ...MORE2 },
+  { id: 'dark', icon: '💀', zh: '黑暗料理展', from: MUSEUM_DARK_FROM },
   { id: 'legend', icon: '🌟', zh: '傳說目擊牆', ...MORE2 },
 ];
-const ALL_ITEMS = [...GATHER_ITEMS.map((x) => ({ ...x })), ...MUSEUM_FISH, ...MUSEUM_VEG, ...MUSEUM_SHINY, ...MUSEUM_TRASH, ...MUSEUM_DISH, ...MUSEUM_LEGEND];
+const ALL_ITEMS = [...GATHER_ITEMS.map((x) => ({ ...x })), ...MUSEUM_FISH, ...MUSEUM_VEG, ...MUSEUM_SHINY, ...MUSEUM_TRASH, ...MUSEUM_DISH, ...MUSEUM_DARK, ...MUSEUM_LEGEND];
 /** 現在打開的分類、格子（11/22 前不含新的三類） */
 export const museumCats = () => ALL_CATS.filter((x) => isOpen(x));
 export const museumItems = () => ALL_ITEMS.filter((x) => isOpen(x));

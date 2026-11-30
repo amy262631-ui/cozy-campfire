@@ -23,7 +23,7 @@ export const BOAT_LIST = [BOATS.canoe, BOATS.row, BOATS.swan];
  *   人在湖畔、沒在划的時候，船停在岸邊的私人船位（MOOR_SLOTS），大家都看得到名字
  */
 export const OWN_BOAT_PRICE = { canoe: 2000, row: 2500, swan: 3000 };
-export const OWN_BOAT_MS = 30 * 60 * 1000;
+export const OWN_BOAT_MS = 24 * 60 * 60 * 1000; // 🛥️ 作者 11/30「自己的船根本不用管時間」：等於不限時間（上船、下船自己決定；離開湖畔或斷線船就回去）
 export const OWN_NAME_MAX = 8;
 /** 船身顏色（0＝原色） */
 export const BOAT_COLORS = [
