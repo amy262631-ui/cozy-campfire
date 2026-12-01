@@ -1,0 +1,12 @@
+<!doctype html><html><body style="margin:0;background:#1d2a44"><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { FISH } from '/src/fishing/fishData.js';
+import { createFishMesh } from '/src/fishing/fishModel.js';
+const W=1000,H=640; const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true}); r.setSize(W,H); r.setPixelRatio(2); r.setScissorTest(true);
+FISH.push({ name:'星河魟魚', rarity:5, min:200, max:320, color:0x2c3a7a, glow:0x3a2a90, fin:0x2c3a7a, shape:'ray', under:0xf3e6cc });
+const mk=(rot)=>{ const S=new THREE.Scene(); S.background=new THREE.Color(0x1d2a44); S.add(new THREE.HemisphereLight(0xffffff,0x445566,1.8)); const d=new THREE.DirectionalLight(0xffffff,1.8); d.position.set(2,6,4); S.add(d);
+  const m=createFishMesh(FISH.length-1); m.rotation.set(...rot); S.add(m); const cam=new THREE.PerspectiveCamera(32,(W/2)/H,0.1,50); cam.position.set(1.2,2.4,3.2); cam.lookAt(0,0,0); return [S,cam]; };
+const v=[mk([0,-2.2,0]), mk([0.5,-0.6,0.2])];
+v.forEach(([S,c],i)=>{ r.setViewport(i*W/2,0,W/2,H); r.setScissor(i*W/2,0,W/2,H); r.render(S,c); });
+</script></body></html>

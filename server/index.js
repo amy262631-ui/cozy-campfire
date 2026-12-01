@@ -2372,7 +2372,23 @@ app.get(['/stats', '/api/stats'], (req, res) => {
 <p><small>第一次來的新朋友，每一步做完算一次（括號是從「看到第 1 步」走到這裡的比例）。哪一步掉最多，就是新朋友卡住的地方。11/12 之後才開始記。</small><br>👤 帳號總數 <b>${Object.keys(accounts).length}</b> 個（最右邊一欄是那天新辦的帳號）</p>
 <div class="wrap"><table><tr><th>日期</th>${KID_COLS.map(([, n]) => `<th>${n}</th>`).join('')}<th>👤 新帳號</th></tr>${kidRows}</table></div>`;
   // 🎫 營火月票的收入：這個月（台北時間）付款成功的訂單
-  const month = dayKey().slice(0, 7);
+  // 📅 作者 12/1「12 月份看不到 11 月份，要留」：可以切換看以前的月份（?m=2026-11），下面列每個月的總數
+  const curMonth = dayKey().slice(0, 7);
+  const month = /^\d{4}-\d{2}$/.test(String(req.query.m ?? '')) ? String(req.query.m) : curMonth;
+  const mLink = (m) => `/stats?${req.query.key ? `key=${encodeURIComponent(req.query.key)}&` : ''}m=${m}#pass`;
+  const byMonth = {};
+  for (const o of Object.values(orders)) {
+    if (o.status !== 'paid' || o.sim || o.self) continue;
+    const m = dayKey(new Date(o.paidAt)).slice(0, 7);
+    (byMonth[m] ??= { n: 0, amt: 0 }).n++;
+    byMonth[m].amt += o.amt;
+  }
+  byMonth[curMonth] ??= { n: 0, amt: 0 };
+  const monthNav = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">${Object.keys(byMonth)
+    .sort()
+    .reverse()
+    .map((m) => `<a href="${mLink(m)}" style="padding:6px 10px;border-radius:999px;text-decoration:none;color:#f5e6d3;background:${m === month ? '#a0522d' : '#2a211c'}">${m.replace('-', '/')}${m === curMonth ? '（這個月）' : ''}・${byMonth[m].n} 筆・NT$ ${byMonth[m].amt.toLocaleString()}</a>`)
+    .join('')}</div>`;
   const paidAll = Object.entries(orders).filter(([, o]) => o.status === 'paid' && !o.sim && dayKey(new Date(o.paidAt)).startsWith(month));
   // 🏷️ 自己人（作者 11/15：作者測試、家人買的）不算收入；作者裝置買的自動標，其他的在 /admin 標
   const paid = paidAll.filter(([, o]) => !o.self);
@@ -2384,7 +2400,7 @@ app.get(['/stats', '/api/stats'], (req, res) => {
   // 🌏 國外玩家想買：這個月按了幾次購買（按了「我有台灣的卡，繼續」幾次）
   const fx = Object.entries(stats).filter(([k]) => k.startsWith(month)).reduce((a, [, d]) => [a[0] + (d.foreign ?? 0), a[1] + (d.foreignGo ?? 0)], [0, 0]);
   const split = `🔥 小營火 1 個月 ${nt((o) => o.kind !== 'sponsor' && o.tier !== 'star' && !o.upgrade && planOf(o) === 1)}・3 個月 ${nt((o) => o.kind !== 'sponsor' && o.tier !== 'star' && !o.upgrade && planOf(o) === 3)}・✨ 星空 1 個月 ${nt((o) => o.kind !== 'sponsor' && o.tier === 'star' && !o.upgrade && planOf(o) === 1)}・3 個月 ${nt((o) => o.kind !== 'sponsor' && o.tier === 'star' && !o.upgrade && planOf(o) === 3)}・⬆️ 升級 ${nt((o) => o.upgrade)}・🎁 支持營地 ${nt((o) => o.kind === 'sponsor')}・🌏 國外玩家想買 ${fx[0]} 次（繼續付款 ${fx[1]} 次）`;
-  const passTable = `<h3>🎫 月票＋☕ 贊助（${month}）</h3><p class="me">${ECPAY.prod ? '綠界正式模式' : '⚠️ 綠界測試模式（不會真的收錢）'}・這個月玩家買了 ${paid.length} 筆、收入 <b>NT$ ${revenue.toLocaleString()}</b>（${split}）${selfPaid.length ? `・🏷️ 自己人 ${selfPaid.length} 筆 NT$ ${selfPaid.reduce((a, [, o]) => a + o.amt, 0).toLocaleString()}（不算）` : ''}（個人網路銷售服務類大約每月 4 萬元以下，可以先不用辦稅籍，以國稅局最新規定為準）</p>${
+  const passTable = `<h3 id="pass">🎫 月票＋☕ 贊助（${month}）</h3>${monthNav}<p class="me">${ECPAY.prod ? '綠界正式模式' : '⚠️ 綠界測試模式（不會真的收錢）'}・${month === curMonth ? '這個月' : `${month.replace('-', '/')} 整個月`}玩家買了 ${paid.length} 筆、收入 <b>NT$ ${revenue.toLocaleString()}</b>（${split}）${selfPaid.length ? `・🏷️ 自己人 ${selfPaid.length} 筆 NT$ ${selfPaid.reduce((a, [, o]) => a + o.amt, 0).toLocaleString()}（不算）` : ''}（個人網路銷售服務類大約每月 4 萬元以下，可以先不用辦稅籍，以國稅局最新規定為準）</p>${
     paidAll.length
       ? `<div class="wrap"><table><tr><th>付款時間</th><th>名字</th><th>項目</th><th>金額</th><th>付款方式</th><th>訂單編號</th></tr>${paidAll
           .sort((a, b) => b[1].paidAt - a[1].paidAt)
@@ -3155,33 +3171,66 @@ app.get('/trend', (req, res) => {
     }
     pts.push(c);
   }
+  // 📅 作者 12/1「起始日期要有數據以來、每週變化，跟一週比太短」：從第一天開始，每週（週一～週日）一個點
+  const wkOf = (k) => {
+    const d = new Date(`${k}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+    return d.toISOString().slice(0, 10);
+  };
+  const firstDay = new Map();
+  const weeks = new Map();
+  for (const k of days) {
+    const wk = wkOf(k);
+    if (!weeks.has(wk)) weeks.set(wk, { m: new Map(), nu: 0, n: 0 });
+    const w = weeks.get(wk);
+    w.n++;
+    for (const v of vidsOf(k)) {
+      w.m.set(v, (w.m.get(v) ?? 0) + 1);
+      if (!firstDay.has(v)) firstDay.set(v, k), w.nu++;
+    }
+  }
+  const wpts = [...weeks].map(([wk, w]) => {
+    const c = { d: wk, days: w.n, all: w.m.size, nu: w.nu, back: w.m.size - w.nu, reg: 0, fan: 0 };
+    for (const n of w.m.values()) {
+      if (n >= 3) c.reg++;
+      if (n >= 5) c.fan++;
+    }
+    return c;
+  });
   res.send(`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>玩家走勢</title>
 <style>body{font-family:system-ui,sans-serif;background:#1d1714;color:#f5e6d3;padding:16px;max-width:1100px;margin:auto}h2{margin:6px 0}h3{color:#ffb46b;margin:22px 0 6px}p{opacity:.75;font-size:13px;margin:4px 0}.card{background:#2a211c;border-radius:12px;padding:12px 14px;margin:10px 0;position:relative}.lg{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin:4px 0 6px}.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{width:14px;height:4px;border-radius:2px;display:inline-block}svg{width:100%;height:auto;display:block}.tip{position:absolute;pointer-events:none;background:#120e0c;border:1px solid #4a3a30;border-radius:8px;padding:6px 9px;font-size:12px;white-space:nowrap;display:none}.nums{display:flex;flex-wrap:wrap;gap:10px}.nums div{background:#1d1714;border-radius:10px;padding:8px 12px;min-width:110px}.nums b{font-size:22px;display:block}.nums small{opacity:.7}</style></head>
 <body>${staffNav(req, 'trend')}<h2>📈 玩家走勢</h2>
+<h3>📅 每週變化（從有資料的第一週開始）</h3>
+<p>每一個點＝一週（週一～週日）。「新朋友」＝那週第一次來；「回來的人」＝以前來過、那週又來。還沒過完的這週先不畫，避免看起來像掉下去。</p>
+<div class="nums" id="wnums"></div>
+<div class="card" id="w1"></div>
+<h3>📆 每天的走勢（往回 7 天的算法）</h3>
 <p>每一個點＝那天往回算 7 天（跟統計頁「固定玩家」同一種算法），所以每天都有一個點，看起來像股票線。不算作者和自己人。虛線是每週一。</p>
-<div class="nums" id="nums"></div>
 <h3>👥 固定玩家・常客・來 2 天</h3><div class="card" id="c1"></div>
 <h3>🚶 只來 1 天・7 天內來過的人・當天來的人</h3><p>「只來 1 天」很多是路過看看的新朋友；這條往上、固定玩家也跟著往上，代表新朋友有留下來。</p><div class="card" id="c2"></div>
 <script>
-var P=${JSON.stringify(pts)};
+var P=${JSON.stringify(pts)};var WK=${JSON.stringify(wpts)};
 var S1=[['reg','來 3 天以上（固定玩家）','#ffb46b'],['fan','其中 5 天以上（常客）','#ff6b6b'],['two','來 2 天','#7ec8e3']];
 var S2=[['one','只來 1 天','#b39ddb'],['all','7 天內來過的人','#9fe39f'],['day','當天來的人','#f5e6d3']];
-function nums(){var n=document.getElementById('nums');if(!P.length){n.innerHTML='<div>資料滿 7 天後才會有圖</div>';return;}var a=P[P.length-1],b=P[Math.max(0,P.length-8)];
- n.innerHTML=[['reg','固定玩家'],['fan','常客'],['two','來 2 天'],['one','只來 1 天']].map(function(x){var d=a[x[0]]-b[x[0]];return '<div><small>'+x[1]+'</small><b>'+a[x[0]]+'</b><small style="color:'+(d>0?'#9fe39f':d<0?'#ff9f8a':'#aaa')+'">'+(d>0?'↑':d<0?'↓':'')+Math.abs(d)+'　比 7 天前</small></div>';}).join('');}
-function chart(id,S){var el=document.getElementById(id);if(P.length<2){el.innerHTML='<p>資料還不夠畫圖（要 8 天以上）</p>';return;}
+function nums(){var n=document.getElementById('wnums');if(!WK.length){n.innerHTML='<div>還沒有資料</div>';return;}
+ var full=WK.filter(function(w){return w.days>=7;});var a=full[full.length-1]||WK[WK.length-1],b=full[full.length-2],f=WK[0];
+ var df=function(v,o,lab){if(o==null)return '';var d=v-o;return '<small style="display:block;color:'+(d>0?'#9fe39f':d<0?'#ff9f8a':'#aaa')+'">'+(d>0?'↑':d<0?'↓':'＝')+(d?Math.abs(d):'')+'　'+lab+'</small>';};
+ n.innerHTML='<div style="min-width:100%;background:none;padding:0 2px"><small>最近一整週：'+a.d.slice(5).replace('-','/')+' 起</small></div>'+[['all','那週來過的人'],['nu','新朋友'],['back','回來的人'],['reg','來 3 天以上']].map(function(x){return '<div><small>'+x[1]+'</small><b>'+a[x[0]]+'</b>'+df(a[x[0]],b&&b[x[0]],'比上週')+df(a[x[0]],f!==a?f[x[0]]:null,'比第一週')+'</div>';}).join('');}
+function chart(id,S,P,wk){P=P||window.P;var el=document.getElementById(id);if(P.length<2){el.innerHTML='<p>資料還不夠畫圖（要兩個點以上）</p>';return;}
  var W=1000,H=300,L=40,R=12,T=10,B=34,max=1;P.forEach(function(p){S.forEach(function(s){max=Math.max(max,p[s[0]]);});});
  var step=Math.pow(10,Math.floor(Math.log10(max)));var nice=Math.ceil(max/step)*step;if(nice/step<=2)step/=2;max=nice;
  var x=function(i){return L+(W-L-R)*i/(P.length-1);},y=function(v){return T+(H-T-B)*(1-v/max);};
  var g='';for(var v=0;v<=max;v+=step){g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#3a2e27"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" fill="#b9a898" font-size="11" text-anchor="end">'+v+'</text>';}
- P.forEach(function(p,i){var wd=new Date(p.d+'T00:00:00+08:00').getUTCDay();var dt=new Date(p.d+'T12:00:00+08:00');if(dt.getDay()===1){g+='<line x1="'+x(i)+'" x2="'+x(i)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="#4a3a30" stroke-dasharray="3 4"/><text x="'+x(i)+'" y="'+(H-B+16)+'" fill="#b9a898" font-size="11" text-anchor="middle">'+p.d.slice(5).replace('-','/')+'</text>';}});
+ P.forEach(function(p,i){var wd=new Date(p.d+'T00:00:00+08:00').getUTCDay();var dt=new Date(p.d+'T12:00:00+08:00');if(wk?(P.length<=16||i%Math.ceil(P.length/12)===0):dt.getDay()===1){g+='<line x1="'+x(i)+'" x2="'+x(i)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="#4a3a30" stroke-dasharray="3 4"/><text x="'+x(i)+'" y="'+(H-B+16)+'" fill="#b9a898" font-size="11" text-anchor="middle">'+p.d.slice(5).replace('-','/')+'</text>';}});
  var lines=S.map(function(s){var d=P.map(function(p,i){return (i?'L':'M')+x(i).toFixed(1)+' '+y(p[s[0]]).toFixed(1);}).join('');var last=P[P.length-1];return '<path d="'+d+'" fill="none" stroke="'+s[2]+'" stroke-width="2.5" stroke-linejoin="round"/><circle cx="'+x(P.length-1)+'" cy="'+y(last[s[0]])+'" r="4" fill="'+s[2]+'"/>';}).join('');
  el.innerHTML='<div class="lg">'+S.map(function(s){return '<span><i style="background:'+s[2]+'"></i>'+s[1]+'</span>';}).join('')+'</div><svg viewBox="0 0 '+W+' '+H+'">'+g+lines+'<line id="'+id+'h" y1="'+T+'" y2="'+(H-B)+'" stroke="#f5e6d3" stroke-opacity=".35" style="display:none"/><rect x="'+L+'" y="'+T+'" width="'+(W-L-R)+'" height="'+(H-T-B)+'" fill="transparent"/></svg><div class="tip"></div>';
  var svg=el.querySelector('svg'),tip=el.querySelector('.tip'),hl=el.querySelector('#'+id+'h');
- svg.addEventListener('mousemove',function(e){var r=svg.getBoundingClientRect();var px=(e.clientX-r.left)*W/r.width;var i=Math.round((px-L)/(W-L-R)*(P.length-1));i=Math.max(0,Math.min(P.length-1,i));var p=P[i];
-  hl.setAttribute('x1',x(i));hl.setAttribute('x2',x(i));hl.style.display='';tip.style.display='block';tip.innerHTML='<b>'+p.d+'</b>（往回 7 天）<br>'+S.map(function(s){return '<span style="color:'+s[2]+'">●</span> '+s[1]+'：<b>'+p[s[0]]+'</b>';}).join('<br>');
+ svg.addEventListener('pointermove',function(e){var r=svg.getBoundingClientRect();var px=(e.clientX-r.left)*W/r.width;var i=Math.round((px-L)/(W-L-R)*(P.length-1));i=Math.max(0,Math.min(P.length-1,i));var p=P[i];
+  hl.setAttribute('x1',x(i));hl.setAttribute('x2',x(i));hl.style.display='';tip.style.display='block';tip.innerHTML='<b>'+p.d+'</b>'+(wk?' 這週'+(p.days<7?'（還沒過完）':''):'（往回 7 天）')+'<br>'+S.map(function(s){return '<span style="color:'+s[2]+'">●</span> '+s[1]+'：<b>'+p[s[0]]+'</b>';}).join('<br>');
   var tx=(x(i)/W)*r.width;tip.style.left=Math.min(r.width-tip.offsetWidth,Math.max(0,tx+12))+'px';tip.style.top='40px';});
  svg.addEventListener('mouseleave',function(){tip.style.display='none';hl.style.display='none';});}
-nums();chart('c1',S1);chart('c2',S2);
+var SW=[['all','那週來過的人','#9fe39f'],['back','回來的人','#ffb46b'],['nu','新朋友','#7ec8e3'],['reg','來 3 天以上','#ff6b6b']];
+nums();chart('w1',SW,WK.filter(function(w,i){return i<WK.length-1||w.days>=7;}),1);chart('c1',S1);chart('c2',S2);
 </script></body></html>`);
 });
 app.get('/ideas', (req, res) => {

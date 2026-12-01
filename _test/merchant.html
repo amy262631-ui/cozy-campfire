@@ -1,0 +1,52 @@
+<!doctype html><html><body style="margin:0;background:#2a3c50;font-family:sans-serif"><canvas id="c"></canvas>
+<div id="lb" style="position:absolute;left:0;bottom:14px;width:1400px;display:flex;color:#fff;text-align:center"></div>
+<script type="module">
+import * as THREE from 'three';
+import { ProceduralFox } from '/src/player/characters/ProceduralFox.js';
+const W=1400,H=720; const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true}); r.setSize(W,H); r.setPixelRatio(2);
+const sc=new THREE.Scene(); sc.background=new THREE.Color(0x2a3c50);
+const cam=new THREE.PerspectiveCamera(24,W/H,0.1,50); cam.position.set(0,1.7,9.5); cam.lookAt(0,0.8,0);
+sc.add(new THREE.HemisphereLight(0xffffff,0x556677,1.7)); const d=new THREE.DirectionalLight(0xffffff,2.2); d.position.set(2,4,5); sc.add(d);
+const g=new THREE.Mesh(new THREE.CircleGeometry(14,40),new THREE.MeshStandardMaterial({color:0x3d5a3a})); g.rotation.x=-Math.PI/2; sc.add(g);
+const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:0.8,...o});
+const box=(w,h,dd,c)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,dd),M(c));
+const ball=(rr,c)=>new THREE.Mesh(new THREE.SphereGeometry(rr,14,10),M(c));
+function basket(){ // 背後的大竹簍，裝滿蔬菜
+  const b=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.2,0.46,14,1,true),M(0xc9974f,{side:2})); body.position.y=0.23; b.add(body);
+  for(let i=0;i<4;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(0.2+i*0.02,0.012,6,20),M(0x8f6532)); ring.rotation.x=Math.PI/2; ring.position.y=0.04+i*0.13; b.add(ring);}
+  const veg=[[0.08,0.5,0,0xe8862a,0.1],[-0.09,0.48,0.05,0xd94b4b,0.08],[0,0.5,-0.1,0x8bc34a,0.09],[-0.05,0.53,-0.04,0xf3d36b,0.07]];
+  for(const [x,y,z,c,s] of veg){const v=ball(s,c); v.position.set(x,y,z); b.add(v);}
+  const leaf=new THREE.Mesh(new THREE.ConeGeometry(0.04,0.16,6),M(0x4f9a3a)); leaf.position.set(0.08,0.63,0); b.add(leaf);
+  return b;
+}
+function cart(){ // 小木推車
+  const c=new THREE.Group();
+  const bed=box(0.7,0.22,0.46,0xa8743f); bed.position.y=0.34; c.add(bed);
+  for(const s of [-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.05,16),M(0x6b4423)); w.rotation.x=Math.PI/2; w.position.set(0,0.17,s*0.26); c.add(w);}
+  const h1=box(0.5,0.03,0.03,0x7a4f2a); h1.position.set(-0.55,0.5,0.15); c.add(h1); const h2=h1.clone(); h2.position.z=-0.15; c.add(h2);
+  const awn=box(0.78,0.04,0.56,0xd9534f); awn.position.y=0.95; c.add(awn);
+  for(let i=0;i<4;i++){const s=box(0.12,0.045,0.57,0xffffff); s.position.set(-0.29+i*0.19,0.955,0); c.add(s);}
+  for(const [x,z] of [[0.33,0.22],[0.33,-0.22],[-0.33,0.22],[-0.33,-0.22]]){const p=box(0.03,0.5,0.03,0x7a4f2a); p.position.set(x,0.7,z); c.add(p);}
+  const items=[[0.15,0.52,0.1,0xe8862a,0.11],[-0.12,0.52,-0.08,0xd94b4b,0.09],[0.05,0.5,-0.12,0x8bc34a,0.1],[-0.18,0.5,0.12,0xf3d36b,0.08]];
+  for(const [x,y,z,cc,s] of items){const v=ball(s,cc); v.position.set(x,y,z); c.add(v);}
+  return c;
+}
+function lantern(){const l=new THREE.Group(); const s=box(0.012,0.3,0.012,0x6b4423); s.position.y=0.15; l.add(s); const b=new THREE.Mesh(new THREE.SphereGeometry(0.08,12,10),M(0xffcf6a,{emissive:0xffa53a,emissiveIntensity:1.2})); b.position.y=-0.04; l.add(b); return l;}
+function sign(txt,col){const cv=document.createElement('canvas'); cv.width=256; cv.height=72; const x=cv.getContext('2d'); x.fillStyle=col; x.beginPath(); x.roundRect(4,4,248,64,30); x.fill(); x.fillStyle='#fff'; x.font='bold 34px sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,128,38); const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv)})); s.scale.set(0.8,0.225,1); return s;}
+const sets=[
+  [{species:5,fur:0},{head:'straw_hat',coat:'vest_plaid'},'basket','🐕 A. 揹竹簍的阿柴','收購中 🧺','#c0702a'],
+  [{species:2,fur:4},{head:'beret_navy',coat:'vest_berry'},'cart','🐻 B. 推小攤車的熊老闆','收購中 🛒','#b8453f'],
+  [{species:0,fur:1},{head:'acorn_cap',coat:'vest_flower'},'lantern','🦊 C. 提燈籠的狐狐行商','收購中 🏮','#8a5a2b'],
+];
+sets.forEach(([opt,wear,kind,_,tx,col],i)=>{
+  const grp=new THREE.Group(); const c=new ProceduralFox(opt); c.setOutfit(wear); grp.add(c.root);
+  if(kind==='basket'){const b=basket(); b.scale.setScalar(1.5); b.position.set(0,0.35,-0.5); b.rotation.x=0.15; grp.add(b);}
+  if(kind==='cart'){const ct=cart(); ct.scale.setScalar(1.4); ct.position.set(1.0,0,-0.1); ct.rotation.y=0; grp.add(ct);}
+  if(kind==='lantern'){const b=basket(); b.scale.setScalar(1.2); b.position.set(0,0.4,-0.48); grp.add(b); const l=lantern(); l.scale.setScalar(1.6); l.position.set(0.15,0.75,0.6); grp.add(l);}
+  const s=sign(tx,col); s.position.set(kind==='cart'?0.3:0,1.55,0); grp.add(s);
+  grp.position.set(-2.9+i*2.9+(i===1?-0.4:0),0,0); grp.rotation.y=kind==="cart"?0.4:1.25; sc.add(grp);
+});
+document.getElementById('lb').innerHTML=sets.map(s=>`<div style="flex:1;font-size:22px;font-weight:800">${s[3]}</div>`).join('');
+r.render(sc,cam); setInterval(()=>r.render(sc,cam),200);
+</script></body></html>

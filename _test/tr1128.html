@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/src/style.css"></head>
+<body style="background:#2a3a2a"><div id="ui"></div>
+<script type="module">
+import { setTranslateServer } from '/src/network/chatTranslate.js';
+import { GuestPanel } from '/src/ui/GuestPanel.js';
+import { UpdateNews } from '/src/ui/UpdateNews.js';
+setTranslateServer(async (text) => ({ out: '（翻譯）' + (text.includes('招待') ? '謝謝你的招待！很棒的家、很棒的時光！' : text.includes('楽しい') ? '很開心的家！謝謝！' : text) }));
+const q = new URLSearchParams(location.search);
+if (q.get('m') === 'guest') {
+  const g = new GuestPanel({});
+  g.home = { name: 'T', likes: 3, notes: [
+    { n: 'ぽてぽていんこ', v: 'QORHqxsIbu9e', t: 'お家にご招待ありがとうございました！感謝', at: 1 },
+    { n: 'まんまるしょーこ', v: 'oiN3d4850lCQ', t: '楽しいおうちでした！ありがとうございました！', at: 2 },
+    { n: '小雞', v: 'abc', t: '好可愛的帳篷', at: 3 },
+    { n: 'とことこひよこ', v: 'b3QNJF5ZT0h2', t: 'ご招待ありがとうございます！素敵なおうち、素敵な時間！感謝🍀', at: 4 } ] };
+  g.mine = true;
+  g.panel.classList.add('show');
+  g.render();
+  window.g = g;
+} else {
+  // 公告：模擬 11/22 看完最後一則就沒來的老玩家
+  localStorage.clear();
+  localStorage.setItem('cozy-news', q.get('last') || '2026-11-22b');
+  const n = new UpdateNews();
+  window.n = n;
+  window.list = n.unseenList.map((x) => x.id);
+  n.showUnseen();
+}
+</script></body></html>

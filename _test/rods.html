@@ -1,0 +1,14 @@
+<!doctype html><html><body style="margin:0;background:#24344a;font-family:sans-serif"><canvas id="c"></canvas>
+<div id="lb" style="position:absolute;left:0;top:560px;width:1400px;display:flex;color:#fff;text-align:center"></div>
+<script type="module">
+import * as THREE from 'three';
+import { createFishingRod, twinkleRod } from '/src/player/props.js';
+const W=1400,H=700; const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true}); r.setSize(W,H); r.setPixelRatio(2);
+const sc=new THREE.Scene(); sc.background=new THREE.Color(0x24344a);
+const cam=new THREE.OrthographicCamera(-3.5,3.5,1.75,-1.75,0.1,50); cam.position.set(0,0.75,5); cam.lookAt(0,0.75,0);
+sc.add(new THREE.HemisphereLight(0xffffff,0x445566,1.8)); const d=new THREE.DirectionalLight(0xffffff,2.4); d.position.set(2,3,5); sc.add(d);
+const skins=[['','原本的木竿','免費'],['bamboo','🎋 竹釣竿','500 🌰'],['carbon','⚪ 銀灰碳纖維釣竿','1,500 🌰'],['gold','🌟 黃金釣竿','4,000 🌰'],['star','🌌 星河釣竿','8,000 🌰']]; const rods=[];
+skins.forEach(([s],i)=>{const rd=createFishingRod(s); rd.group.rotation.x=-Math.PI/2+0.12; rd.group.rotation.z=-0.28; rd.group.position.set(-2.8+i*1.4,0.15,0); rd.group.scale.setScalar(1.25); sc.add(rd.group); rods.push(rd);});
+document.getElementById('lb').innerHTML=skins.map(([,n,p])=>`<div style="flex:1"><div style="font-size:24px;font-weight:800">${n}</div><div style="font-size:20px;color:#ffd27a;margin-top:6px">${p}</div></div>`).join('');
+let t=0; function f(){t+=0.016; rods.forEach(rd=>twinkleRod(rd,t)); r.render(sc,cam); requestAnimationFrame(f);} f();
+</script></body></html>

@@ -1,0 +1,11 @@
+<!doctype html><html><body style="margin:0;background:#22344a"><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { FISH } from '/src/fishing/fishData.js';
+import { createFishMesh } from '/src/fishing/fishModel.js';
+const W=1000,H=560; const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true}); r.setSize(W,H); r.setPixelRatio(2); r.setScissorTest(true);
+FISH.push({ name:'竹節魚', rarity:3, min:70, max:120, color:0x8fd07a, fin:0x3f9a4a, shape:'bamboo' });
+const mk=(ry)=>{ const S=new THREE.Scene(); S.background=new THREE.Color(0x22344a); S.add(new THREE.HemisphereLight(0xffffff,0x445566,1.8)); const d=new THREE.DirectionalLight(0xffffff,1.8); d.position.set(2,5,6); S.add(d);
+  const m=createFishMesh(FISH.length-1); m.rotation.y=ry; S.add(m); const cam=new THREE.PerspectiveCamera(30,(W/2)/H,0.1,50); cam.position.set(0,0.4,3.4); cam.lookAt(0,0,0); return [S,cam]; };
+[mk(0), mk(-0.7)].forEach(([S,c],i)=>{ r.setViewport(i*W/2,0,W/2,H); r.setScissor(i*W/2,0,W/2,H); r.render(S,c); });
+</script></body></html>

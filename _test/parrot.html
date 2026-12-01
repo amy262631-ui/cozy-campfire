@@ -1,0 +1,22 @@
+<!doctype html><html><body style="margin:0;background:#2a3c50;font-family:sans-serif"><canvas id="c"></canvas>
+<div id="lb" style="position:absolute;left:0;bottom:16px;width:1500px;display:flex;color:#fff;text-align:center"></div>
+<script type="module">
+import * as THREE from 'three';
+import { ProceduralFox } from '/src/player/characters/ProceduralFox.js';
+import { createParrot, PARROTS } from '/src/pets/parrot3d.js';
+const close = location.hash==='#close';
+const W=1500,H=close?560:720; const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true}); r.setSize(W,H); r.setPixelRatio(2);
+const sc=new THREE.Scene(); sc.background=new THREE.Color(0x2a3c50);
+const cam=new THREE.PerspectiveCamera(close?20:22,W/H,0.1,50);
+if (close) { cam.position.set(0,0.6,3.2); cam.lookAt(0,0.12,0); } else { cam.position.set(0,1.2,7.6); cam.lookAt(0,0.62,0); }
+sc.add(new THREE.HemisphereLight(0xffffff,0x556677,1.7)); const d=new THREE.DirectionalLight(0xffffff,2.2); d.position.set(2,4,5); sc.add(d);
+if (close) {
+  PARROTS.forEach((p,i)=>{ const b=createParrot(p.id); b.scale.setScalar(2.1); b.position.set(-1.16+i*0.58,0,0); b.rotation.y=0.35; sc.add(b); });
+} else {
+  const g=new THREE.Mesh(new THREE.CircleGeometry(12,40),new THREE.MeshStandardMaterial({color:0x3d5a3a})); g.rotation.x=-Math.PI/2; sc.add(g);
+  PARROTS.forEach((p,i)=>{ const c=new ProceduralFox({species:i%6,fur:(i*2)%5}); c.setOutfit({}); c.root.position.set(-2.5+i*1.25,0,0); c.root.rotation.y=0.35; sc.add(c.root);
+    const b=createParrot(p.id); const top = location.hash==='#top' && i%2; if (top) { b.position.set(0,1.14,0.02); b.scale.setScalar(1.2); } else { b.position.set(0.45,0.45,0.04); b.scale.setScalar(1.35); b.rotation.y=-0.2; } c.root.add(b); });
+}
+document.getElementById('lb').innerHTML=PARROTS.map(p=>`<div style="flex:1;font-size:21px;font-weight:800">${p.zh}</div>`).join('');
+r.render(sc,cam); setInterval(()=>r.render(sc,cam),200);
+</script></body></html>

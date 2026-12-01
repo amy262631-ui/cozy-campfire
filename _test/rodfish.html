@@ -1,0 +1,29 @@
+<!doctype html><html><body style="margin:0;background:#22344a;font-family:sans-serif"><canvas id="c"></canvas>
+<div id="lb" style="position:absolute;left:0;top:8px;width:1400px;display:flex;color:#fff;text-align:center"></div>
+<script type="module">
+import * as THREE from 'three';
+import { FISH } from '/src/fishing/fishData.js';
+import { createFishMesh, fishScale } from '/src/fishing/fishModel.js';
+import { ProceduralFox } from '/src/player/characters/ProceduralFox.js';
+const W=1400,H=760; const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true}); r.setSize(W,H); r.setPixelRatio(2);
+const sc=new THREE.Scene(); sc.background=new THREE.Color(0x22344a);
+const cam=new THREE.PerspectiveCamera(30,W/H,0.1,80); cam.position.set(0,2.2,15); cam.lookAt(0,1.4,0);
+sc.add(new THREE.HemisphereLight(0xffffff,0x556677,1.6)); const d=new THREE.DirectionalLight(0xffffff,2.0); d.position.set(3,6,8); sc.add(d);
+const g=new THREE.Mesh(new THREE.CircleGeometry(30,40),new THREE.MeshStandardMaterial({color:0x3d5a3a})); g.rotation.x=-Math.PI/2; sc.add(g);
+const NEW=[
+ { name:'竹節魚', rarity:3, min:70, max:120, color:0x8fd07a, fin:0x3f9a4a, shape:'bamboo', cm:110, label:'🎋 竹節魚 ★3（竹釣竿）' },
+ { name:'銀光刀魚', rarity:4, min:120, max:200, color:0xd8e2ec, fin:0xa8b8c8, glow:0x6f8fb0, shape:'blade', cm:180, label:'⚪ 銀光刀魚 ★4（碳纖維）' },
+ { name:'黃金燈籠鮟鱇', rarity:4, min:90, max:150, color:0xd9a034, fin:0xa8701c, glow:0x8a5a10, shape:'angler', cm:140, label:'🏮 燈籠鮟鱇 ★4（黃金）' },
+ { name:'星河魟魚', rarity:5, min:200, max:320, color:0x2c3a7a, glow:0x3a2a90, under:0xf3e6cc, fin:0x2c3a7a, shape:'ray', cm:280, label:'🌌 星河魟魚 ★5（星河）' },
+ { name:'馴鹿角魚', rarity:4, min:80, max:140, color:0xb5835a, patch:0xf2e3c8, fin:0x8a5a32, shape:'antler', cm:120, label:'🦌 馴鹿角魚 ★4（聖誕）' },
+];
+const base=FISH.length; FISH.push(...NEW);
+r.setScissorTest(true);
+const views=NEW.map((f,i)=>{ const S=new THREE.Scene(); S.background=new THREE.Color(0x22344a); S.add(new THREE.HemisphereLight(0xffffff,0x556677,1.6)); const dl=new THREE.DirectionalLight(0xffffff,2.0); dl.position.set(3,6,8); S.add(dl);
+  const gg=new THREE.Mesh(new THREE.CircleGeometry(30,40),new THREE.MeshStandardMaterial({color:0x3d5a3a})); gg.rotation.x=-Math.PI/2; S.add(gg);
+  const m=createFishMesh(base+i); const sc=fishScale(f.cm); m.scale.setScalar(sc); m.position.set(0, 1.9 + (f.shape==='ray'?0.3:0), 0); m.rotation.y=-0.35; if(f.shape==='ray'){ m.rotation.set(0.75,-0.5,0.15);} S.add(m);
+  const c=new ProceduralFox({species:2,fur:1}); c.root.position.set(0.0,0,1.2); S.add(c.root);
+  const cam=new THREE.PerspectiveCamera(32,(W/5)/H,0.1,80); const dist=6+sc*(f.shape==='blade'?8.5:5.2); cam.position.set(0,1.8,dist); cam.lookAt(0,1.5,0); return [S,cam]; });
+views.forEach(([S,cam],i)=>{ const x=i*W/5; r.setViewport(x,0,W/5,H); r.setScissor(x,0,W/5,H); r.render(S,cam); });
+document.getElementById('lb').innerHTML=NEW.map(f=>`<div style="flex:1;font-size:19px;font-weight:800">${f.label}<br><small style="font-weight:400">${f.cm} 公分</small></div>`).join('');
+</script></body></html>
