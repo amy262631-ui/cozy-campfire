@@ -7,6 +7,7 @@ import { ProceduralFox } from '../player/characters/ProceduralFox.js';
 import { lerpAngle } from '../player/Player.js';
 import { unpackFish } from '../fishing/fishData.js';
 import { outfitOfCode } from '../game/outfits.js';
+import { RP_OUTFIT } from '../game/redpack.js';
 import { SpiritFollower } from '../player/spiritFollower.js';
 import { buildMerchantCart } from '../rooms/merchantCart.js';
 
@@ -80,7 +81,7 @@ const npcName = (name) => {
 };
 
 class RemotePlayer {
-  constructor({ id, name, fur, sp = 0, tl = '', er = '', rw = 0, ot = null, pb = 0, rd = '', s, npc = false, mc = 0 }) {
+  constructor({ id, name, fur, sp = 0, tl = '', er = '', rw = 0, ot = null, pb = 0, rd = '', s, npc = false, mc = 0, rp = 0, rpd = 0 }) {
     this.id = id;
     this.npc = npc; // 營地居民（電腦角色）
     this.mc = !!mc; // 🛒 熊老闆（收購商）
@@ -94,7 +95,11 @@ class RemotePlayer {
     if (this.mc) this.group.add(buildMerchantCart()); // 🛒 小攤車
 
     // 🔥 營火月票的支持者：名字前面一個小營火
-    this.tag = makeNameTag(mc ? `🛒 ${t('熊老闆')}・${t('收購中')}` : npc ? npcName(name) : pb === 9 ? `${AUTHOR_MARK} ${name}` : pb === 2 ? `✨ ${name}` : pb ? `🔥 ${name}` : name, npc); // 月票徽章：🔥 小營火、✨ 星空
+    this._tagText = mc ? `🛒 ${t('熊老闆')}・${t('收購中')}` : npc ? npcName(name) : pb === 9 ? `${AUTHOR_MARK} ${name}` : pb === 2 ? `✨ ${name}` : pb ? `🔥 ${name}` : name; // 月票徽章：🔥 小營火、✨ 星空
+    this.tag = makeNameTag(rpd ? `🧧 ${this._tagText}` : this._tagText, npc);
+    this._rpd = !!rpd;
+    this.rpUntil = rp || 0; // 🧧 撒松果：金冠戴到幾點
+    if (this.rpUntil > Date.now()) this.character.setTempHead(RP_OUTFIT);
     this.tagBase = this.#headTop();
     this.tag.position.y = this.tagBase;
     this.group.add(this.tag);
@@ -107,6 +112,23 @@ class RemotePlayer {
     this.stateTime = 0;
     this._zzzTimer = 0.6;
     this.setState(s, true);
+  }
+
+  /** 🧧 撒了松果：今天名字前 🧧、頭上戴金冠到 until */
+  setRedPack(until, day) {
+    this.rpUntil = until || 0;
+    this.character.setTempHead(this.rpUntil > Date.now() ? RP_OUTFIT : null);
+    if (day && !this._rpd) {
+      this._rpd = true;
+      const old = this.tag;
+      this.tag = makeNameTag(`🧧 ${this._tagText}`, this.npc);
+      this.group.remove(old);
+      old.material?.map?.dispose();
+      old.material?.dispose();
+      this.group.add(this.tag);
+    }
+    this.refreshTag();
+    this.tag.position.y = this.tagBase;
   }
 
   /** 名字放多高：頭頂（含帽子、假髮）再高一點，最低 1.55（戴高帽子時名字跟著往上，不會被擋住） */
@@ -148,6 +170,7 @@ class RemotePlayer {
   }
 
   update(dt, elapsed, zzz) {
+    if (this.rpUntil && this.rpUntil < Date.now()) this.setRedPack(0, false); // 🧧 1 小時到了，冠拿掉
     const t = this.target;
     const prevX = this.pos.x;
     const prevZ = this.pos.z;
@@ -337,6 +360,11 @@ export class RemotePlayers {
   /** 🎄 別人換了釣竿皮膚 */
   setRodSkin(id, rd) {
     this.players.get(id)?.character.setRodSkin(rd || '');
+  }
+
+  /** 🧧 別人撒了松果 */
+  setRedPack(id, until, day) {
+    this.players.get(id)?.setRedPack(until, day);
   }
 
   /** 別人換了造型 */

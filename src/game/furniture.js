@@ -3,7 +3,7 @@ import { buildOutfit } from '../player/outfit3d.js';
 import { OUTFIT_BY_ID } from './outfits.js';
 import { t } from '../i18n/i18n.js';
 import { FURNITURE_CATALOG, FURNITURE_CATS, FURNITURE_COLORS, PASS_COLORS } from './furnitureCatalog.js';
-import { FISH } from '../fishing/fishData.js';
+import { FISH, isCrown } from '../fishing/fishData.js';
 import { createFishMesh } from '../fishing/fishModel.js';
 
 /**
@@ -3396,6 +3396,23 @@ export function buildFurniture(id, opts = {}) {
           cx2.fillText(txt, 128, 44);
           cx2.font = '26px sans-serif';
           cx2.fillText(String(m.d ?? '').replaceAll('-', '/'), 128, 80);
+          // 👑 皇冠尺寸（作者 12/1）：金框亮起來＋木牌頂上一頂小皇冠
+          if (isCrown(m.f, m.s)) {
+            rim.material = mat(0xffd76a, { emissive: 0xffb020, emissiveIntensity: 0.6, metalness: 0.6, roughness: 0.3 });
+            rim.scale.set(1.06, 0.79, 1.6);
+            const cg = mat(0xffd76a, { emissive: 0xffb020, emissiveIntensity: 0.5, metalness: 0.6, roughness: 0.3 });
+            const band = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.025, 12, 1, true), cg);
+            band.material.side = THREE.DoubleSide;
+            band.position.set(cx, 1.305, -0.05);
+            g.add(band);
+            for (let k = 0; k < 5; k++) {
+              const a = (k / 5) * Math.PI * 2;
+              const sp = new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.03, 4), cg);
+              sp.position.set(cx + Math.sin(a) * 0.04, 1.33, -0.05 + Math.cos(a) * 0.04);
+              g.add(sp);
+            }
+            ball(0.01, mat(0xe84a5a, { emissive: 0xa01020, emissiveIntensity: 0.4 }), cx, 1.305, -0.006);
+          }
           if ((FISH[m.f].rarity ?? 0) >= 4) {
             // ★4 以上的稀有魚：名牌旁邊一顆小星星
             const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.025), mat(0xffe27a, { emissive: 0xffc83a, emissiveIntensity: 0.8 }));

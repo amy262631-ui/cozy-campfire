@@ -1,7 +1,7 @@
 import { FURNITURE_BY_ID, TENT_PRICE } from './furniture.js';
 import { TENT_STYLE_BY_ID } from './tentStyles.js';
 import { TENT_SHAPE_BY_ID } from './tentShapes.js';
-import { canStackOn, stackAt, gridOf, expandPrice, maxItems, MAX_STACK, moveStack } from './furnitureCatalog.js';
+import { canStackOn, stackAt, gridOf, expandPrice, maxItems, ownMax, CATALOG_BY_ID, MAX_STACK, moveStack } from './furnitureCatalog.js';
 
 /**
  * 試玩版（沒有伺服器，例如放在 Claude 的預覽頁）：
@@ -67,7 +67,7 @@ export function createDemoHome() {
       if (!price) return { ok: false, reason: 'unknown' };
       if (id === 'tent' && home.tent) return { ok: false, reason: 'owned' };
       if (id !== 'tent' && !home.tent) return { ok: false, reason: 'noTent' };
-      if (id !== 'tent' && (home.inv[id] ?? 0) >= 20) return { ok: false, reason: 'tooMany' };
+      if (id !== 'tent' && (home.inv[id] ?? 0) >= ownMax(home, CATALOG_BY_ID[id])) return { ok: false, reason: 'tooMany' };
       if (st.pc < price) return { ok: false, reason: 'poor' };
       st.pc -= price;
       if (id === 'tent') home.tent = true;

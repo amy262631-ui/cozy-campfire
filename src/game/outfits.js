@@ -134,6 +134,8 @@ export const OUTFITS = [
   // 🎅 作者 11/30：聖誕期間遇到聖誕老人雪橇——第一次送鬍子（臉妝格）、第二次送聖誕老人外套（衣服格）
   { id: 'santa_beard', slot: 'face', kind: 'beard', c1: 0xfaf7f0, icon: '🧔', zh: '聖誕老人白鬍子', src: 'sleigh' },
   { id: 'santa_coat', slot: 'coat', kind: 'vest', gent: true, deco: 'santa', c1: 0xc8302a, c2: 0xfaf7f0, icon: '🧥', zh: '聖誕老人外套', src: 'sleigh' },
+  // 🧧 作者 12/1：撒松果累積滿 1000 顆送永久（撒完 1 小時也會暫時戴著）；作者給參考圖改成一般的卡通金皇冠（id 不改）
+  { id: 'gold_pine_crown', slot: 'head', kind: 'pinecrown', c1: 0xffc83a, c2: 0xc08a24, glow: true, icon: '👑', zh: '金冠', src: 'redpack' },
 ];
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish');
 

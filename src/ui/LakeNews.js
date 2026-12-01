@@ -51,6 +51,8 @@ export class LakeNews {
         hang: t('🎄 {name} 在心願大樹掛了裝飾'),
       };
       if (it.kind === 'cook') return esc(it.text ?? ''); // 🍲 別人煮了什麼（main.js 已翻好整句）
+      if (it.kind === 'rp') return `🧧 ${t('{name} 撒了 {n} 顆松果，{who} 個人搶到', { name: esc(it.name), n: it.n, who: it.who })}`; // 作者 12/1 撒松果
+      if (it.kind === 'fishRec') return `👑 ${t('{name} 打破了{fish}的全營地紀錄：<b>{size} 公分</b>', { name: esc(it.name), fish: FISH[it.fish]?.name ?? '', size: it.size })}`; // 作者 12/1
       return (TEXT[it.kind] ?? '').replace('{name}', esc(it.name));
     }
     const f = FISH[it.fish] ?? FISH[0];

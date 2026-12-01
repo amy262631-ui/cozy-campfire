@@ -157,6 +157,7 @@ export class GltfCharacter {
 
   /** 自訂模型不支援造型（只有內建動物有） */
   setOutfit() {}
+  setTempHead() {}
 
   setAccessory(code) {
     if (this.accessory) this.headAnchor.remove(this.accessory);

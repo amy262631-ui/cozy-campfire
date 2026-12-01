@@ -1,6 +1,7 @@
 import { t } from '../i18n/i18n.js';
 import { ORNAMENTS, ORNAMENT_BY_ID } from '../game/ornaments.js';
 import { addCloseX } from './CloseX.js';
+import { open1204 } from '../game/dailySpecial.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -20,8 +21,8 @@ function ago(at) {
  *   onHang(id)   → Promise<boolean>
  */
 export class TreePanel {
-  constructor({ getItems, getCoins, onHang, getEvent, root = document.getElementById('ui') }) {
-    Object.assign(this, { getItems, getCoins, onHang, getEvent });
+  constructor({ getItems, getCoins, onHang, getEvent, onRedPack, root = document.getElementById('ui') }) {
+    Object.assign(this, { getItems, getCoins, onHang, getEvent, onRedPack });
     this.busy = false;
     root.insertAdjacentHTML(
       'beforeend',
@@ -30,6 +31,7 @@ export class TreePanel {
         <div class="tree-card">
           <div class="tree-title">${t('🌳 心願大樹')}</div>
           <div class="tree-sub">${t('用松果換一個裝飾，掛在大家一起的樹上')}</div>
+          <button type="button" class="tree-rp" id="tree-rp">${t('🧧 在大樹下撒松果')}<small>${t('撒給營火旁的大家搶')}</small></button>
           <div class="tree-coins" id="tree-coins"></div>
           <div class="tree-grid" id="tree-grid"></div>
           <div class="tree-stats" id="tree-stats"></div>
@@ -57,6 +59,11 @@ export class TreePanel {
     this.el.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.el.addEventListener('click', (e) => e.target === this.el && this.close());
     $('#tree-close').addEventListener('click', () => this.close());
+    // 🧧 撒松果（作者 12/1：放在心願大樹，大家圍在樹下搶）
+    $('#tree-rp').addEventListener('click', () => {
+      this.close();
+      this.onRedPack?.();
+    });
     addCloseX($('#tree-close'), '.tree-card'); // 右上角 ✕
     this.grid.addEventListener('click', async (e) => {
       const btn = e.target.closest('[data-o]');
@@ -79,6 +86,7 @@ export class TreePanel {
   }
 
   open() {
+    this.el.querySelector('#tree-rp').hidden = !open1204(); // 🧧 撒松果 12/4 才開（作者 12/1）
     this.el.classList.add('show');
     this.render();
   }

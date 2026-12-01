@@ -1173,7 +1173,8 @@ export function createHomeRoom() {
       if (u?.gadget) return t('<kbd>E</kbd> {icon} {name}', { icon: GADGET_HINT[u.gadget.id][0], name: t(GADGET_HINT[u.gadget.id][2]) });
       const s = u?.seat;
       if (s) return s.piano ? t('<kbd>E</kbd> 🎹 坐下來彈鋼琴') : s.bounce ? t('<kbd>E</kbd> 🤸 跳上彈簧床') : s.bath ? t('<kbd>E</kbd> 🛁 泡個澡') : s.vanity ? t('<kbd>E</kbd> 🪞 坐下來換造型') : s.sleep ? t('<kbd>E</kbd> 躺下睡一下') : t('<kbd>E</kbd> 坐下');
-      return mine ? t('<kbd>E</kbd> 布置帳篷') : null;
+      // 📱 手機右下角已經有「🛠️ 布置」圓按鈕（作者 12/1：布置出現三次太多）→ 手機不再顯示這行
+      return mine && !document.body.classList.contains('touch') ? t('<kbd>E</kbd> 布置帳篷') : null;
     },
     /** ✨ 主人身邊的小精靈要去玩：離 (x,z) 最近、沒有小精靈住的精靈家具（同一層樓）；回傳 { kind, pos(), done() } */
     spiritSpot(x, z, loft = false) {

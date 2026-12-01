@@ -41,6 +41,11 @@ export const paintCols = (skin) => {
 };
 /** 檢查玩家傳來的顏色（0～0xffffff 的整數） */
 export const okColor = (n) => Number.isInteger(n) && n >= 0 && n <= 0xffffff;
+/** 🎣 釣竿等級（作者 12/1：釣竿限定魚要哪一級以上；調色款跟同價位的一般款同一級） */
+export const ROD_TIER = { bamboo: 1, carbon: 2, gold: 3, paint: 3, star: 4, pstar: 4 };
+export const rodTier = (id) => ROD_TIER[id] ?? 0;
+/** 每一級的名字（圖鑑「要哪支竿」） */
+export const ROD_TIER_NAME = ['', '🎋 竹釣竿', '⚪ 碳纖維釣竿', '🌟 黃金釣竿', '🌌 星河釣竿'];
 export const ROD_SHOP_BY_ID = Object.fromEntries([...ROD_SHOP, ...PAINT_RODS].map((r) => [r.id, r]));
 /** 這支調色釣竿的顏色（wal.rodPaints[id]；舊的 wal.rodPaint 是 paint 的） */
 export const paintColsOf = (w, id) => w?.rodPaints?.[id] ?? (id === 'paint' ? w?.rodPaint : null) ?? PAINT_DEFAULTS[id] ?? PAINT_DEFAULT;

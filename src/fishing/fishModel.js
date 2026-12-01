@@ -352,7 +352,7 @@ export function createFishMesh(index, shiny = false) {
       if (c.geometry?.type === 'SphereGeometry' && c !== body && c !== belly && Math.abs(c.position.x - 0.34) < 0.05) c.position.x += dx;
     });
   if (f.shape === 'bamboo') {
-    // 🎋 竹葉魚（作者 11/30「能好看點嗎」）：身體像一片細長的竹葉（兩頭尖、中間一條葉脈），
+    // 🎋 竹節魚（釣竿限定；作者 12/1 改名，避免跟 ★2 竹葉魚撞名）：身體像一片細長的竹葉（兩頭尖、中間一條葉脈），
     //   背鰭、尾巴、胸鰭都是一片片竹葉，頭上插著兩片小竹葉；大眼睛＋反光
     const leafShape = (L, W) => {
       const sh = new THREE.Shape();

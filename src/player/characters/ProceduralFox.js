@@ -741,7 +741,17 @@ export class ProceduralFox {
     this.faceMat.needsUpdate = true;
   }
 
+  /** 🧧 暫時戴在頭上的（撒松果後 1 小時的金冠）：蓋過原本的帽子，拿掉就換回來 */
+  setTempHead(id = null) {
+    if ((this._tempHead ?? null) === id) return;
+    this._tempHead = id;
+    this._outfitKey = null;
+    this.setOutfit(this._wear ?? {});
+  }
+
   setOutfit(wear = {}) {
+    this._wear = wear;
+    if (this._tempHead) wear = { ...wear, head: this._tempHead };
     const key = `${wear.head ?? ''}|${wear.back ?? ''}|${wear.neck ?? ''}|${wear.hair ?? ''}|${wear.clip ?? ''}|${wear.face ?? ''}|${wear.coat ?? ''}|${wear.feet ?? ''}`;
     if (this._outfitKey === key) return;
     this._outfitKey = key;

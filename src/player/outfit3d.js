@@ -195,6 +195,10 @@ function sootTexture() {
   return sootTex;
 }
 
+/** 🧧 金冠的金色：圓滑、亮亮的（不要一格一格的面） */
+let crownGoldMat = null;
+const crownGold = () => (crownGoldMat ??= new THREE.MeshStandardMaterial({ color: 0xffd23c, emissive: 0xa86a00, emissiveIntensity: 0.45, metalness: 0.15, roughness: 0.22, side: THREE.DoubleSide }));
+
 export function buildOutfit(id, opts = {}) {
   const o = OUTFIT_BY_ID[id];
   if (!o) return null;
@@ -343,6 +347,43 @@ export function buildOutfit(id, opts = {}) {
         sphere(0.06, mat(colors[i % colors.length]), Math.sin(a) * 0.3, 0.3, Math.cos(a) * 0.3, 1, 0.7, 1);
       }
       g.userData.hatTop = 0.36;
+      break;
+    }
+    case 'pinecrown': {
+      // 🧧 金冠（作者 12/1 參考圖：圓潤亮亮的卡通金皇冠，不放松果）：冠身是一整圈、上緣是 5 個圓滑的山峰（正前面最高），
+      //   下緣一圈厚厚的圓邊，山峰頂端各一顆金色小圓球
+      const gold = crownGold();
+      const R = 0.29;
+      const N = 80;
+      const wall = new THREE.CylinderGeometry(R, R * 0.96, 1, N, 1, true);
+      const pos = wall.attributes.position;
+      const peaks = [0, 1, 2, 3, 4].map((k) => ({ a: (k / 5) * Math.PI * 2, h: k === 0 ? 0.2 : 0.15 }));
+      const topAt = (th) => {
+        let y = 0.07;
+        for (const p of peaks) {
+          let d = Math.abs(th - p.a);
+          d = Math.min(d, Math.PI * 2 - d);
+          y += p.h * Math.pow(Math.max(0, Math.cos(Math.min(Math.PI / 2, d * 2.6))), 1.6);
+        }
+        return y;
+      };
+      for (let v = 0; v < pos.count; v++) {
+        const x = pos.getX(v);
+        const z = pos.getZ(v);
+        const th = (Math.atan2(x, z) + Math.PI * 2) % (Math.PI * 2);
+        pos.setY(v, pos.getY(v) > 0 ? topAt(th) : -0.06);
+      }
+      wall.computeVertexNormals();
+      const w = add(wall, gold, 0, 0.27, 0);
+      w.material = gold;
+      torus(R * 0.98, 0.045, gold, 0.215); // 下緣圓圓的厚邊
+      // 山峰頂端一顆亮亮的金色小圓球（作者 12/1：一般的金冠就好，不放松果）
+      for (const p of peaks) {
+        const big = p.h > 0.18;
+        const r = big ? 0.05 : 0.04;
+        add(new THREE.SphereGeometry(r, 14, 10), gold, Math.sin(p.a) * R, 0.27 + 0.07 + p.h + r * 0.6, Math.cos(p.a) * R);
+      }
+      g.userData.hatTop = 0.66;
       break;
     }
     case 'witch': {
