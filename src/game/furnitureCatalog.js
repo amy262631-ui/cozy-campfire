@@ -430,5 +430,7 @@ export const expandPrice = (home) => EXPAND_PRICES[gridOf(home) + 1] ?? null;
 export const maxItems = (grid, loft = false) => Math.min(ITEMS_CAP, grid * grid + 24 + (loft ? grid * loftRows(grid) : 0));
 /** 不管帳篷多大，最多擺幾件（太多手機會卡） */
 export const ITEMS_CAP = 260;
+/** 🪑 作者 12/1：同一種家具最多能有幾個＝帳篷能擺的總數（至少 20；隔間牆至少 80）。總數上限沒變，不會更卡 */
+export const ownCap = (home, f) => Math.max(f?.kind === 'wall' ? 80 : 20, maxItems(gridOf(home), hasLoft(home)));
 /** 每一格最多疊幾層（地墊＋家具＋小東西） */
 export const MAX_STACK = 3;

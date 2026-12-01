@@ -51,6 +51,7 @@ import { LAYOUT as CAMP_LAYOUT } from '../src/rooms/campLayout.js';
 import { PASS, PASS_TIERS, PASS_PLANS, FREE, SPONSOR, SPONSOR_BOX, sponsorAmounts, sponsorMin, sponsorTier, SPONSOR_END, SPONSOR_END_DAY, PASS_MONTH_FURN, passMonthLooks, passLookMonth } from '../src/game/pass.js';
 import { BOARD_ON, BOARD_GAMES, BOARD_MIN, BOARD_MAX as BG_MAX, BOARD_WIN, BOARD_DAY_CAP, FROG_HOLES } from '../src/game/boardGames.js';
 import crypto from 'node:crypto';
+import { ownCap as ownCapOf } from '../src/game/furnitureCatalog.js';
 import { SHOP, hashPassword, checkPassword, validateCredentials, newHome, available, validCell, TENT_STYLES, TENT_SHAPES, homeId, GIFTS, GIFT_FURNITURE, CATALOG_BY_ID, gridOf, expandPrice, expandHome, maxItems, stackAt, stackCheck, moveStack, hasLoft } from './homes.js';
 import { cleanNameText, AUTHOR_MARK } from '../src/game/nameRules.js';
 import { hasColors, ALL_COLORS, fishFits, LOGIN_GIFTS, isLoftCell, ITEMS_CAP, MOUNT_PRICE, MOUNT_WALLS_MAX } from '../src/game/furnitureCatalog.js';
@@ -1774,6 +1775,9 @@ const publicCairnLog = () => ({ done: cairnLog.done, showMs: CAIRN_SHOW_MS, arch
 
 // ---------- 🔥 營火月票＋綠界自動開通 ----------
 /** 訂單：{ 訂單編號: { vid, name, amt, at, status: 'new' | 'paid', paidAt, pay } } */
+// 🪑 作者 12/1「家具放置上限 20 個太少，地上幾格能放就放」：同一種家具最多能有幾個＝帳篷能擺的總數（格子數＋24，最多 260），至少 20；隔間牆至少 80
+// 總共能擺幾件（maxItems）沒有變，所以不會比現在更卡
+const ownCap = (h, id) => ownCapOf(h, CATALOG_BY_ID[id]);
 const orders = asObject(savedOrders);
 const passActive = (w, now = Date.now()) => (w?.pass?.until ?? 0) > now;
 /** 🎨 月票調色釣竿的顏色（玩家傳來的檢查一下）；別人畫釣竿用的皮膚 id */
@@ -4559,7 +4563,7 @@ io.on('connection', (socket) => {
     }
     if (id === 'tent' && h.tent) return ack?.({ ok: false, reason: 'owned' });
     if (id !== 'tent' && !h.tent) return ack?.({ ok: false, reason: 'noTent' });
-    if (id !== 'tent' && (h.inv[id] ?? 0) >= (CATALOG_BY_ID[id]?.kind === 'wall' ? 80 : 20)) return ack?.({ ok: false, reason: 'tooMany' });
+    if (id !== 'tent' && (h.inv[id] ?? 0) >= ownCap(h, id)) return ack?.({ ok: false, reason: 'tooMany', cap: ownCap(h, id) });
     if (CATALOG_BY_ID[id]?.season === 'xmas' && !isXmasShopDay(dayKey())) return ack?.({ ok: false, reason: 'season' }); // 🎄 聖誕家具 12/1～1/15 才賣
     if (!isOpen(CATALOG_BY_ID[id])) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 精靈家具 11/20 才開
     // 🎨 買的時候選的配色（0＝原色）
@@ -5278,7 +5282,7 @@ io.on('connection', (socket) => {
     const h = homes[player.vid];
     if (look && wal.outfits?.includes(id)) return ack?.({ ok: false, reason: 'owned' });
     if (!look && !h?.tent) return ack?.({ ok: false, reason: 'noTent' });
-    if (!look && (h.inv[id] ?? 0) >= 20) return ack?.({ ok: false, reason: 'tooMany' });
+    if (!look && (h.inv[id] ?? 0) >= ownCap(h, id)) return ack?.({ ok: false, reason: 'tooMany', cap: ownCap(h, id) });
     if (wal.pc < price) return ack?.({ ok: false, reason: 'poor', pc: wal.pc });
     const now = Date.now();
     if (now - lastPm < 800) return ack?.({ ok: false, reason: 'tooFast' });
@@ -5340,7 +5344,7 @@ io.on('connection', (socket) => {
     if (!isOpen(f)) return ack?.({ ok: false, reason: 'later' }); // 🎫 11/22 新月票家具 11/27 才開
     const h = homes[player.vid];
     if (!h?.tent) return ack?.({ ok: false, reason: 'noTent' });
-    if ((h.inv[id] ?? 0) >= 20) return ack?.({ ok: false, reason: 'tooMany' });
+    if ((h.inv[id] ?? 0) >= ownCap(h, id)) return ack?.({ ok: false, reason: 'tooMany', cap: ownCap(h, id) });
     const color = hasColors(f) ? Math.floor(num(data.c, 0, ALL_COLORS.length - 1, 0)) : 0;
     wal.pass.freeLog = [...freeUsed(wal), Date.now()];
     delete wal.pass.freeAt;
