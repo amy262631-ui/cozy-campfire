@@ -8727,3 +8727,4 @@ body.touch .rp-grab { bottom: 22%; }
 
 /* 🧧 搶的 8 秒：下面那排聊天、背包、好友、聊天紀錄先收起來（作者 12/1：不要跟大按鈕疊在一起） */
 body.rp-on .social-buttons, body.rp-on .chat-peek, body.rp-on #chat-log { visibility: hidden; }
+.tree-rp[hidden] { display: none; } /* 12/4 前藏起來（上面 display:flex 會蓋掉 hidden） */
