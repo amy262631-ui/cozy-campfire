@@ -16,7 +16,7 @@ export const BOAT_RACE = {
   minSec: 18, // 不可能比這更快（防作弊）
   kind: 'canoe', // 比賽船：小獨木舟
 };
-/** 4 個浮標（逆時針繞：左邊 → 左後 → 右後 → 右邊） */
+/** 4 個浮標（照這個順序是「左邊 → 左後 → 右後 → 右邊」＝從碼頭看是**順時針**；作者 12/1 抓到以前標成逆時針） */
 // 作者 11/28 20:04：起跑線離碼頭的停船位遠一點（不要跟剛租的船疊在一起）→ 起跑線往湖心挪 2.5 公尺，浮標也一起往外挪
 export const RACE_BUOYS = [
   { x: -11, z: -18 },
@@ -48,7 +48,9 @@ export function makeBoatRoute(rnd = Math.random) {
   let pts;
   if (kind === 'ccw' || kind === 'cw') {
     pts = RACE_BUOYS.map((p) => [p.x + j(1.5), p.z + j(1.2)]);
-    if (kind === 'cw') pts.reverse();
+    // 🧭 作者 12/1「規則寫順時針，實際是逆時針」：從碼頭往湖看，RACE_BUOYS 的順序（左→左後→右後→右）是順時針，
+    //   所以「逆時針」要倒過來走（以前寫反了）
+    if (kind === 'ccw') pts.reverse();
   } else if (kind === 'snake') {
     const w = 4.5 + rnd() * 2;
     pts = [[-w, -17.5], [w, -20.5], [-w, -23.5], [w, -26.5]].map(([x, z]) => [x * mir + j(0.8), z + j(0.4)]);

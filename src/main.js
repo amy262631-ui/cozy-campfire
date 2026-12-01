@@ -74,6 +74,9 @@ import { ChannelPanel } from './ui/ChannelPanel.js';
 import { CairnPanel } from './ui/CairnPanel.js';
 import { zoneName, LAYOUT as CAMP_LAYOUT } from './rooms/campLayout.js';
 import { RitualGuide } from './ui/RitualGuide.js';
+import { RedPackUI } from './ui/RedPackUI.js';
+import { createRedPackFx } from './scene/redpackFx.js';
+import { RP_OUTFIT } from './game/redpack.js';
 import { HelpPanel, spiritRuleLines } from './ui/HelpPanel.js';
 import { isXmas, monthOn } from './game/season.js';
 import { setupFrameFocus } from './ui/FrameFocus.js';
@@ -224,8 +227,12 @@ async function init() {
   const character = await characterReady;
   const player = new Player(character);
   // 出生在營火周圍隨機一點，避免大家疊在一起
-  const spawnAngle = Math.random() * Math.PI * 2;
-  forest.spawn = { x: Math.sin(spawnAngle) * 5.5, z: Math.cos(spawnAngle) * 5.5, ry: spawnAngle + Math.PI };
+  // 🌱 作者 12/1 看新手數字：第 1 步「走到營火」掉 3 成 → 第一次來的人直接出生在營火旁（外圈木頭的空隙，3.1 公尺），第 1 步一進來就完成
+  const firstVisit = RitualGuide.isNewbie();
+  const NEWBIE_GAPS = [-1.62, -2.4, 0.9]; // 外圈木頭之間的空隙；避開告示牌、小舖、回收桶（12/1 一個一個拍過）
+  const spawnAngle = firstVisit ? NEWBIE_GAPS[Math.floor(Math.random() * NEWBIE_GAPS.length)] : Math.random() * Math.PI * 2;
+  const spawnR = firstVisit ? 3.1 : 5.5;
+  forest.spawn = { x: Math.sin(spawnAngle) * spawnR, z: Math.cos(spawnAngle) * spawnR, ry: spawnAngle + Math.PI };
   scene.add(player.mesh);
 
   const cameraRig = new ThirdPersonCamera(camera, renderer.domElement, player, input, {
@@ -233,6 +240,7 @@ async function init() {
     occluders: forest.occluders,
     onIdleChange: (idle) => document.body.classList.toggle('is-idle', idle),
   });
+  cameraRig.noIdle = firstVisit; // （小任務建好後改成看小任務）🌱 新手小任務還沒做完：不進掛機巡航（鏡頭飄走，新朋友會以為壞掉）
 
   // ---------- UI、聲音、動作 ----------
   const hud = new HUD();
@@ -349,10 +357,21 @@ async function init() {
 
   // 釣魚小遊戲（湖畔）
   const fishingUI = new FishingUI({ onPress: () => input.emitAction('roast') });
+  // 🧭 釣客之路：擁有的釣竿、這週的懸賞魚
+  fishingUI.getRods = () => look.rods ?? [];
+  fishingUI.onPathOpen = async () => {
+    if (!net.online) return;
+    const res = await net.request('bountyInfo').catch(() => null);
+    if (res?.ok) fishingUI.setBounty(res);
+  };
+  net.on('bounty', (b) => {
+    audio.sfx('bell');
+    hud.toast(b.all ? t('🎯 這週的懸賞魚全部達成！集章 +1（下週一換新的）') : t('🎯 達成本週懸賞：{fish} {cm} 公分以上！集章 +1', { fish: FISH[b.fish]?.name ?? '', cm: b.cm }), 6000);
+  });
   fishingUI.onBoardOpen = async () => {
     if (!net.online) return;
     const res = await net.request('boardInfo').catch(() => null);
-    if (res?.ok) fishingUI.setBoard(res.board, true);
+    if (res?.ok) fishingUI.setBoard(res.board, true, res.rec);
   };
   let lastCatch = null;
   const fishing = new FishingGame({
@@ -547,7 +566,7 @@ async function init() {
     let selfTag = null;
     try {
       const head = player.character?.head;
-      if (head && myName) {
+      if (head && myName && !selfTag?.visible) {
         head.updateWorldMatrix(true, true);
         const box = new THREE.Box3();
         const tmp = new THREE.Box3();
@@ -902,7 +921,16 @@ async function init() {
   // ---------- 邀朋友一起烤火、🎁 分享送禮 ----------
   /** 我的公開邀請代號（連上伺服器後才有；不是 vid） */
   let myCode = null;
-  const inviteUrl = () => `${location.origin}${location.pathname}${myCode ? `?with=${myCode}` : ''}`;
+  // 👫 作者 12/1 看數字：朋友連結進來的人 20% 還沒載入完就走、42% 30 秒內走
+  //   → 連結帶自己的名字（載入畫面寫「◯◯ 在營火旁等你」）＋ openExternalBrowser=1（在 LINE 裡點，直接用手機瀏覽器打開，比較快也存得住進度）
+  const inviteUrl = () => {
+    if (!myCode) return `${location.origin}${location.pathname}`;
+    const q = new URLSearchParams({ with: myCode });
+    const nm = (myName ?? '').trim().slice(0, 12);
+    if (nm && !isAutoName(myName)) q.set('n', nm);
+    q.set('openExternalBrowser', '1');
+    return `${location.origin}${location.pathname}?${q}`;
+  };
   /** 邀請文字（連結放最後面，貼到哪裡都點得到） */
   const inviteText = () => (currentEvent()?.active ? t('營火時間開始了，快來營火旁找我 🔥') : t('今晚 9:30 一起來營火旁坐坐吧 🔥')) + '\n' + t('點連結會直接出現在我旁邊，免安裝打開就能玩：');
   /** 📋 複製邀請連結（文字＋連結） */
@@ -1062,6 +1090,7 @@ async function init() {
   }
   const treePanel = new TreePanel({
     getEvent: () => currentEvent(),
+    onRedPack: () => openRedPack?.(),
     getItems: () => forest.wishTree.items,
     getCoins: () => (net.online ? pinecones : null),
     onHang: async (id) => {
@@ -1128,23 +1157,49 @@ async function init() {
     cook: [t('自由料理鍋煮失敗（黑暗料理）10 次就拿到'), t('煮失敗 10 次')],
     quest: [t('💄 任務本集章：一個月集滿 20 個章送 1 款（照順序）'), t('任務本集滿 20 章')],
     fish: [t('🎣 釣客造型：到小舖「🎣 釣具」用松果買'), t('小舖釣具用松果買')],
-    sleigh: [t('🎅 聖誕期間整天都可能有聖誕老人雪橇飛過（每個地方大約每小時一次，不定時）：第一次遇到送白鬍子、第二次送外套'), t('遇到聖誕老人雪橇')],
+    sleigh: [t('🎅 聖誕期間整天都可能有聖誕老人雪橇飛過（每個地方大約每 2 小時一次，不定時）：第一次遇到送白鬍子、第二次送外套'), t('遇到聖誕老人雪橇')],
     fishSoon: [t('🗓️ 12/4（五）凌晨開賣：到小舖「🎣 釣具」用松果買'), t('🗓️ 12/4（五）開賣')], // 作者 11/30：還沒開賣先寫清楚，不然不知道為什麼買不到
   };
   const howOf = (o) => (o.src === 'sponsor' && o.month >= '2026-12' ? 'pass' : o.src === 'fish' && !open1204() ? 'fishSoon' : o.src); // 12 月起的假髮：月票用松果買
   // 🎄 聖誕造型：聖誕期間、或已經拿到的才顯示（11 月先不出現，也不算在總數裡）
   const showOutfit = (o) => (payOn || (o.src !== 'sponsor' && o.src !== 'pass')) && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || look.outfits.includes(o.id)) && (o.src !== 'fish' || open1204() || look.outfits.includes(o.id)) && (isOpen(o) || look.outfits.includes(o.id));
+  // ---------- 👕 衣櫃（作者 12/1：背包的「造型」不要跳到圖鑑；下半部選、上半部看得到整個人，鏡頭轉到正面） ----------
+  let wardrobe = false;
+  const wardrobeOffset = () => {
+    if (!wardrobe) return camera.clearViewOffset();
+    const w = innerWidth;
+    const h = innerHeight;
+    camera.setViewOffset(w, h, 0, h * (w >= 900 ? 0.22 : 0.26), w, h); // 人往上移，下半部留給衣櫃（電腦的衣櫃矮一點）
+  };
+  function openWardrobe() {
+    wardrobe = true;
+    document.body.classList.add('wardrobe');
+    if (lookSlot === 'body' || lookSlot === 'rod') lookSlot = 'head';
+    fishingUI.openCreel('outfit');
+    cameraRig.enterPortrait(player.rotationY ?? 0);
+    wardrobeOffset();
+  }
+  function exitWardrobe() {
+    if (!wardrobe) return;
+    wardrobe = false;
+    document.body.classList.remove('wardrobe');
+    cameraRig.exitPortrait();
+    wardrobeOffset();
+  }
+  // 衣櫃關掉（✕、關閉、Esc、點外面）就把鏡頭轉回去
+  new MutationObserver(() => wardrobe && !fishingUI.el.modal.classList.contains('show') && exitWardrobe()).observe(fishingUI.el.modal, { attributes: true, attributeFilter: ['class'] });
+  addEventListener('resize', () => wardrobe && wardrobeOffset());
   fishingUI.extraTabs.push({
     id: 'outfit',
     label: t('👒 造型'),
-    title: () => t('👒 造型 {n}／{total}', { n: look.outfits.length, total: OUTFITS.filter(showOutfit).length }),
+    title: () => (wardrobe ? t('👕 衣櫃') : t('👒 造型 {n}／{total}', { n: look.outfits.length, total: OUTFITS.filter(showOutfit).length })),
     render: () => {
       if (lookSlot === 'body') return renderBody();
       if (lookSlot === 'rod') return renderRods();
       const owned = new Set(look.outfits);
       const today = look.daily ? OUTFIT_BY_ID[look.daily] : null;
       const week = look.weekly ? OUTFIT_BY_ID[look.weekly] : null;
-      const cards = OUTFITS.filter((o) => o.slot === lookSlot && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || owned.has(o.id)) && (o.src !== 'fish' || open1204() || owned.has(o.id)) && (isOpen(o) || owned.has(o.id)))
+      const cards = OUTFITS.filter((o) => o.slot === lookSlot && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || owned.has(o.id)) && (o.src !== 'fish' || open1204() || owned.has(o.id)) && (isOpen(o) || owned.has(o.id)) && (!wardrobe || owned.has(o.id)))
         .map((o) => {
           const has = owned.has(o.id);
           const worn = look.wear?.[o.slot] === o.id;
@@ -1162,8 +1217,8 @@ async function init() {
           ${!look.dailyGot && net.online ? `<br><button type="button" id="outfit-share">${t('🔥 約朋友今晚 9:30，順便領今天的造型')}</button>` : ''}
         </div>
         ${slotTabs()}
-        <div class="dex-grid">${cards}</div>
-        <div class="creel-total">${net.online ? t('造型可以同時戴帽子、背背包、圍圍巾，其他人都看得到 ✨') : t('單人模式：連上伺服器才能領造型')}</div>`;
+        ${wardrobe && !cards ? `<div class="dex-note wd-empty">${t('這一類還沒有造型，看看其他分類，或去圖鑑看怎麼拿')}</div>` : `<div class="dex-grid">${cards}</div>`}
+        ${wardrobe ? `<button type="button" class="help-manual-btn wd-all" id="wd-all">${t('📖 看還沒拿到的造型')}</button>` : `<div class="creel-total">${net.online ? t('造型可以同時戴帽子、背背包、圍圍巾，其他人都看得到 ✨') : t('單人模式：連上伺服器才能領造型')}</div>`}`;
     },
     bind: (body) => {
       for (const b of body.querySelectorAll('[data-slot]')) {
@@ -1177,6 +1232,10 @@ async function init() {
       for (const c of body.querySelectorAll('[data-look]')) c.addEventListener('click', () => pickLook(c.dataset.look, c.dataset.v));
       for (const c of body.querySelectorAll('[data-rod]')) c.addEventListener('click', () => pickRod(c.dataset.rod));
       body.querySelector('[data-rodx]')?.addEventListener('click', () => toggleXmasRod());
+      body.querySelector('#wd-all')?.addEventListener('click', () => {
+        exitWardrobe();
+        fishingUI.openCreel('outfit');
+      });
       body.querySelector('#outfit-share')?.addEventListener('click', () => {
         fishingUI.el.modal.classList.remove('show');
         giftPanel.open();
@@ -1374,7 +1433,9 @@ async function init() {
     if (why === 'date') look.dateNext = null;
     audio.sfx('bell');
     const msg =
-      why === 'sponsor'
+      why === 'redpack'
+        ? t('🌰 累積撒滿 1000 顆松果！送你永久的「金冠」，到「🎒 背包 → 👕 衣櫃」戴上')
+        : why === 'sponsor'
         ? t('💇 拿到贊助限定假髮：{name}', { name: outfitName(id) })
         : why === 'weekly'
         ? t('🌟 朋友透過你的連結來玩了！拿到每週限定造型：{name}', { name: outfitName(id) })
@@ -1443,7 +1504,7 @@ async function init() {
     audio.sfx('bell');
     if (kind === 'rod') {
       look.rods = [...new Set([...(look.rods ?? []), id])];
-      return hud.toast(t('🎁 營地作者送你「🎄 聖誕外觀」！到「🎒 背包 → 👒 造型 → 🎣 釣竿」按「套用聖誕外觀」（加成照舊）'), 6000);
+      return hud.toast(t('🎁 營地作者送你「🎄 聖誕外觀」！到「🎒 背包 → 👕 衣櫃 → 🎣 釣竿」按「套用聖誕外觀」（加成照舊）'), 6000);
     }
     if (kind === 'furn' && why === 'quest') return hud.toast(t('📒 任務獎勵：{icon} {name}！回帳篷按「🛠️ 布置」擺出來', { icon: FURNITURE_BY_ID[id]?.icon ?? '', name: FURNITURE_BY_ID[id]?.name ?? '' }), 6000);
     if (kind === 'furn') hud.toast(t('🎁 營地作者送你一件家具：{icon} {name}！回帳篷按「🛠️ 布置」擺出來', { icon: FURNITURE_BY_ID[id]?.icon ?? '', name: FURNITURE_BY_ID[id]?.name ?? '' }), 6000);
@@ -2300,7 +2361,7 @@ async function init() {
       ['dish', t('🍱 料理')],
       ['basket', t('🧺 採集籃')],
       ['furn', t('🪑 家具')],
-      ['look', t('👒 造型')],
+      ['look', t('👕 衣櫃')],
     ];
     // 11/09 作者：背包改成一般遊戲那種「格子＋縮圖」：大圖示、右下角數量、下面小字名稱；點一格看說明（料理可以吃）
     const cell = (icon, name, n, key) => `<button type="button" class="inv-cell" data-inv="${key}"><i>${icon}</i><em>${n}</em><small>${name}</small></button>`;
@@ -2340,18 +2401,23 @@ async function init() {
       const own = Object.entries(myHome?.inv ?? {})
         .filter(([id, n]) => n > 0 && FURNITURE_BY_ID[id])
         .map(([id, n]) => ({ id, n, f: FURNITURE_BY_ID[id], placed: items.filter((x) => x.i === id).length }));
+      // 🪑 作者 12/1：背包只顯示「還沒擺出來的」（擺在家裡的不列，最下面寫一行家裡擺了幾件）
+      const placedAll = own.reduce((a, o) => a + Math.min(o.placed, o.n), 0);
+      const spareOwn = own.filter((o) => o.n - o.placed > 0);
       const atHome = inHome() && homeRoom.mine;
       for (const o of own) {
         // 🎨 每個顏色各一顆「送朋友」（收在背包的才能送）
         const gifts = giftInfo('furn', o.id) ? furVariants(o.id).filter((v) => v.spare > 0 && !ALL_COLORS[v.c]?.pass) : []; // 🎫 月票配色不能送
         const giftBtns = gifts.map((v) => `<button type="button" class="mini-btn" data-giftfr="furn|${o.id}|${v.c}">${t('🎁 送朋友')}${gifts.length > 1 || v.c ? ` ${v.c ? ALL_COLORS[v.c]?.icon ?? '' : '⚪'}` : ''}</button>`).join('');
-        info[o.id] = `<b>${o.f.icon} ${o.f.name} ×${o.n}</b><small class="fx-tag">${t('🏠 家裡擺了 {n} 個', { n: o.placed })}・${t('背包裡 {n} 個', { n: Math.max(0, o.n - o.placed) })}</small><button type="button" class="mini-btn" data-build="1">${atHome ? t('🛠️ 布置') : t('🏠 回家布置')}</button>${giftBtns}`;
+        info[o.id] = `<b>${o.f.icon} ${o.f.name} ×${Math.max(0, o.n - o.placed)}</b><small class="fx-tag">${t('還有 {n} 個可以擺', { n: Math.max(0, o.n - o.placed) })}${o.placed ? `・${t('🏠 家裡擺了 {n} 個', { n: o.placed })}` : ''}</small><button type="button" class="mini-btn" data-build="1">${atHome ? t('🛠️ 布置') : t('🏠 回家布置')}</button>${giftBtns}`;
       }
       html = !myHome?.tent
         ? `<div class="dex-note">${t('還沒有帳篷。到營火旁的「🏪 營地小舖」買一頂，就能放家具了')}</div>`
-        : own.length
-          ? `<div class="inv-grid">${own.map((o) => cell(o.f.icon, o.f.name, o.n, o.id)).join('')}</div>`
-          : `<div class="dex-note">${t('還沒有家具。到「🏪 營地小舖」逛逛吧')}</div>`;
+        : spareOwn.length
+          ? `<div class="inv-grid">${spareOwn.map((o) => cell(o.f.icon, o.f.name, o.n - o.placed, o.id)).join('')}</div>${placedAll ? `<div class="dex-note">${t('🏠 家裡已經擺了 {n} 件（收回背包才會出現在這裡）', { n: placedAll })}</div>` : ''}`
+          : own.length
+            ? `<div class="dex-note">${t('家具都擺出來了 ✨ 家裡擺了 {n} 件', { n: placedAll })}</div>`
+            : `<div class="dex-note">${t('還沒有家具。到「🏪 營地小舖」逛逛吧')}</div>`;
     }
     if (Object.keys(info).length) html += `<div class="inv-info" hidden></div><div class="bin-ask" data-binfor="item" hidden></div>`;
     // 🗑️ 丟掉：選數量（－／＋、可以直接打數字、全部），丟之前寫清楚丟幾個（作者 11/20）
@@ -2395,7 +2461,7 @@ async function init() {
       t('🎒 背包'),
       `<div class="shop-cats bag-tabs bag-big">${tabs.map(([id, label]) => `<button type="button" data-bag="${id}" class="${id === tab ? 'on' : ''}">${label}</button>`).join('')}</div>${html}`,
       (body) => {
-        for (const b of body.querySelectorAll('[data-bag]')) b.addEventListener('click', () => (b.dataset.bag === 'look' ? (modal.close(), hud.onLook()) : openBag(b.dataset.bag)));
+        for (const b of body.querySelectorAll('[data-bag]')) b.addEventListener('click', () => (b.dataset.bag === 'look' ? (modal.close(), openWardrobe()) : openBag(b.dataset.bag)));
         for (const b of body.querySelectorAll('[data-fxf]')) b.addEventListener('click', () => ((dishFx = b.dataset.fxf), openBag('dish'))); // 🏷️ 料理依效果分類
         const box = body.querySelector('.inv-info');
         for (const c of body.querySelectorAll('[data-inv]')) {
@@ -2558,6 +2624,91 @@ async function init() {
       });
     tryTr(false);
   });
+  // ---------- 🧧 撒松果（搶紅包，作者 12/1） ----------
+  const rpFx = createRedPackFx(scene);
+  let myRpUntil = 0;
+  const setMyCrown = (until) => {
+    myRpUntil = until || 0;
+    player.character.setTempHead?.(myRpUntil > Date.now() ? RP_OUTFIT : null);
+  };
+  // 👤 作者 12/1「玩家能看到自己的名字（包含月票符號）」：自己頭上也掛名字，跟別人看到的一樣（🔥／✨ 月票、🧧 今天撒過松果）
+  let selfTag = null;
+  let selfTagText = '';
+  let selfTagY = 1.55;
+  let selfTagT = 0;
+  let myRpDay = false;
+  const selfTagTick = (dt) => {
+    selfTagT -= dt;
+    if (selfTagT <= 0) {
+      selfTagT = 0.5;
+      const text = myName ? `${myRpDay ? '🧧 ' : ''}${hud.passBadge ? `${hud.passBadge} ` : ''}${myName}` : '';
+      if (text !== selfTagText) {
+        selfTagText = text;
+        if (selfTag) {
+          scene.remove(selfTag);
+          selfTag.material?.map?.dispose();
+          selfTag.material?.dispose();
+        }
+        selfTag = text ? makeNameTag(text) : null;
+        if (selfTag) scene.add(selfTag);
+      }
+      // 名字放在頭頂（含帽子）再高一點
+      const head = player.character?.head;
+      if (head) {
+        head.updateWorldMatrix(true, true);
+        const box = new THREE.Box3();
+        const tmp = new THREE.Box3();
+        head.traverseVisible((o) => {
+          if (!o.isMesh || !o.geometry) return;
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+          box.union(tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+        });
+        if (Number.isFinite(box.max.y)) selfTagY = box.max.y - player.mesh.position.y + 0.16 * (player.mesh.scale.y || 1);
+      }
+    }
+    if (!selfTag) return;
+    selfTag.visible = !cameraRig.portrait && !document.body.classList.contains('wardrobe');
+    selfTag.scale.set(selfTag.userData.sx ?? (selfTag.userData.sx = selfTag.scale.x), selfTag.userData.sy ?? (selfTag.userData.sy = selfTag.scale.y), 1);
+    selfTag.scale.x = selfTag.userData.sx * (player.mesh.scale.y || 1);
+    selfTag.scale.y = selfTag.userData.sy * (player.mesh.scale.y || 1);
+    selfTag.position.set(player.mesh.position.x, player.mesh.position.y + selfTagY, player.mesh.position.z);
+  };
+  const redpack = new RedPackUI({
+    modal,
+    inPlace: () => roomMgr?.current.id === 'forest_main',
+    onGo: () => (roomMgr?.current.id === 'forest_main' ? null : hud.onGo('forest_main')),
+    myId: () => net.id,
+    onTap: (id, k) => net.socket?.emit('rpTap', { id, k }),
+    onSend: async (n) => {
+      const r = await net.request('rpStart', { n });
+      if (r?.ok) {
+        modal.close();
+        setMyCrown(r.until);
+        return;
+      }
+      const why = { later: t('🗓️ 12/4 才開放喔'), poor: t('松果不夠喔 🌰'), used: t('今天已經撒過了，明天再來'), busy: t('這裡正在搶別人的松果，等一下再撒'), few: t('這裡現在沒有別人，等有人來再撒'), age: t('來營地滿 {n} 天就能撒囉', { n: 3 }), account: t('要先建立存檔帳號（「👤 存檔」）才能撒'), room: t('要在營火廣場的心願大樹下才能撒') };
+      hud.toast(why[r?.reason] ?? t('現在撒不了，等一下再試'));
+    },
+  });
+  const openRedPack = async () => {
+    if (!net.online) return hud.toast(t('連上伺服器才能撒松果'));
+    const info = await net.request('rpInfo', {});
+    if (info?.ok) redpack.openDialog(info);
+  };
+  net.on('rp', (m) => {
+    if (m.phase === 'call') {
+      redpack.onCall(m);
+      if (m.by !== net.id) audio.sfx('bell');
+      return;
+    }
+    if (m.phase === 'gone') return redpack.endCall(m.id);
+    if (m.phase === 'start') {
+      redpack.onStart(m);
+      const getChar = () => (m.by === net.id ? player.character : remotes.get(m.by)?.character);
+      rpFx.start(getChar, (m.showMs ?? 0) + m.inMs + m.grabMs); // 一開始就噴（先給大家看金主撒松果）
+    } else if (m.phase === 'end') redpack.onEnd(m);
+  });
+  net.on('rpLook', ({ id, until, day }) => (id === net.id ? (setMyCrown(until), day && (myRpDay = true)) : remotes.setRedPack(id, until, day)));
   social.onShout = async (text, done) => {
     if (!net.online) return hud.toast(t('連上伺服器才能用大聲公'));
     if (!text) return hud.toast(t('📣 先在輸入框打想說的話，再按 📣'));
@@ -3153,7 +3304,7 @@ async function init() {
           ${res.need > 1 && !res.hasRod ? xevDaysHtml({ ...res, streak: n }) : ''}
           ${
             res.rod
-              ? `<div class="xev-rod">${t('🎣 送你「🎄 聖誕外觀」！已經幫你套上：釣竿變成紅白拐杖糖，小燈泡會閃、浮標也變聖誕色，大家都看得到。你原本釣竿的加成照舊；想換回原本的樣子，到「🎒 背包 → 👒 造型 → 🎣 釣竿」關掉就好')}</div>`
+              ? `<div class="xev-rod">${t('🎣 送你「🎄 聖誕外觀」！已經幫你套上：釣竿變成紅白拐杖糖，小燈泡會閃、浮標也變聖誕色，大家都看得到。你原本釣竿的加成照舊；想換回原本的樣子，到「🎒 背包 → 👕 衣櫃 → 🎣 釣竿」關掉就好')}</div>`
               : res.hasRod
                 ? `<div class="dex-note">${t('🎄 每天的禮物都不一樣（點格子看），明天再來拆')}</div>`
                 : res.streak + res.left < res.need
@@ -4677,6 +4828,14 @@ async function init() {
     if (roomMgr.current?.id !== 'lake_dock') return leaveBoatLocal();
     boatTimeAsk();
 
+    // 🚣 作者 12/1「划船比賽有人特別快」：比賽船一定是比賽速度（萬一上船時還沒收到比賽資料，這裡補上，不會變成一般船＋料理加速）
+    if (!actions.boat.race) {
+      const rb = lake.boats.mine();
+      if (rb?.d?.race) {
+        const goAt = brace.goAt || Date.now() + Math.max(0, (rb.d.go ?? 0) - Date.now() + brace.off);
+        actions.boat.race = lake.boat.race = { goAt, speed: BOAT_RACE.speed };
+      }
+    }
     if (!actions.boat.owner) return;
     boatSendT -= dt;
     if (boatSendT > 0) return;
@@ -5641,6 +5800,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     onDone: async (id) => (net.online ? ((await net.quest(id))?.n ?? null) : null),
     // 🌱 新手小任務 6 步做完：送 20 松果，再跳歡迎卡
     onIntroDone: async () => {
+      setTimeout(() => hud.toast(STAGE_MSG[1](), 6500), 3000); // 📖 圖鑑打開了（小任務時先不跳，這時才說）
       if (net.online) await net.request('kidDone', {});
       setTimeout(() => shopPanel.refresh(), 400); // 第 6 步按「打開小舖」時，小舖已經開著 → 送的 20 松果要馬上顯示
       setTimeout(() => inviteNudge('intro', t('🎉 你學會了！邀朋友一起來烤火，新朋友來了你和他都 +10 🌰')), 45000); // 👫 11/14
@@ -5659,7 +5819,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       }, 20000);
     },
     onComplete: (task, firstTime, id) => {
-      if (firstTime) setStage(1);
+      if (firstTime) setStage(1, !!task?.kid); // 🌱 作者 12/1：新手一進來第 1 步就完成，「圖鑑打開了」先不跳（太擠），小任務做完再說
       if (task?.kid) kidStep(id); // 📊 新手小任務每一步（/stats 看卡在哪）
     },
     onKidStep: (id) => kidStep(id),
@@ -5674,8 +5834,12 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       input.markActive();
     },
   });
+  Object.defineProperty(cameraRig, 'noIdle', { get: () => !!(ritual?.newbie && ritual.active && ritual.task?.kid), configurable: true }); // 🌱 新手小任務進行中不進掛機巡航
   const garden = forest.cairnGarden;
   const ritualState = {
+    get idle() {
+      return input.idleSeconds;
+    },
     get inForest() {
       return roomMgr?.current.id === 'forest_main';
     },
@@ -5889,7 +6053,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     else if (!ritual?.newbie) setTimeout(() => welcome.maybeShow(), 1200);
     else {
       updNews.markSeen();
-      setTimeout(() => !welcome.visible && welcome.maybeShow(), 90000);
+      setTimeout(() => !welcome.visible && !(ritual?.active && ritual.task?.kid) && welcome.maybeShow(), 90000); // 🌱 小任務還在做：不蓋住它（做完 9 秒後會自己出現）
     }
     // 伺服器判斷是不是贊助者：是的話頭上開一朵小花
     if (res.reward && res.reward !== myReward) {
@@ -5897,6 +6061,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     }
     myReward = res.reward || 0;
     // 松果：每天第一次來會送松果（連續越多天越多）
+    net.request('rpInfo', {}).then((r) => {
+      if (!r?.ok) return;
+      if (r.until > Date.now()) setMyCrown(r.until);
+      myRpDay = !!r.used;
+    }); // 🧧 重新整理後金冠還在
     if (res.wallet) {
       const w = res.wallet;
       // 👤 自己取過的名字和外型：伺服器記得，換裝置登入也會跟著回來
@@ -6785,6 +6954,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       install: () => openInstall(),
       pine: () => openPineHelp(),
       bag: () => openBag('dish'),
+      wardrobe: () => openWardrobe(), // 👕 衣櫃
       look: () => hud.onLook?.(),
       friends: () => document.getElementById('friend-btn')?.click(),
       camp: () => hud.onGo(`camp:${myHome?.plot?.z ?? 0}`),
@@ -8956,6 +9126,9 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     boardUI.update(dt, elapsed);
     if (!actions.seat && !actions.boat) remotes.pushOut(player.position, player.radius); // 坐在圓木上不要被旁邊的人推走
     remotes.update(dt, elapsed, updateSpirits(dt));
+    rpFx.update(dt);
+    selfTagTick(dt);
+    if (myRpUntil && myRpUntil < Date.now()) setMyCrown(0); // 🧧 1 小時到了
     net.update(dt, netState());
     cameraRig.showOff = fishing.showingOff;
     // 坐著釣魚：手機版左上的即時動態、活動時間先收起來，拉竿框、釣到的卡片才不會被擋
@@ -9166,7 +9339,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
 
   // 方便在瀏覽器 console 除錯（開發模式或網址加 ?debug）
   if (import.meta.env.DEV || params.has('debug')) {
-    window.__cozy = { teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
+    window.__cozy = { guestPanel, redpack, rpFx, teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
   }
 }
 

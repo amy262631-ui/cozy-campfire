@@ -24,7 +24,7 @@ import { createResidents, publicNpc } from './npc.js';
 import { createMerchant } from './merchant.js';
 import { merchantWants, merBag, MER_CAP, MER_NEAR, MER_ON } from '../src/game/merchant.js';
 import geoip from 'geoip-country';
-import { FISH, DEX_BONUS, dexGain, catchGain, FISH_MAX_CM, rollFish, rollSize, DEX_TOTAL, SHINY_CHANCE, SHINY_DEX_GAIN, SHINY_BONUS, SHINY_TOTAL, canShiny, isLimitedFish, isDexFish } from '../src/fishing/fishData.js';
+import { FISH, DEX_BONUS, dexGain, catchGain, FISH_MAX_CM, rollFish, rollSize, DEX_TOTAL, SHINY_CHANCE, SHINY_DEX_GAIN, SHINY_BONUS, SHINY_TOTAL, canShiny, isLimitedFish, isDexFish, isRodFish, crownCount } from '../src/fishing/fishData.js';
 import { BOAT_RACE, raceGrid, raceTouch, makeBoatRoute, raceCpsOf } from '../src/game/boatRace.js';
 import { RACE_LANTERNS, makeRaceRoute, HUNT_SPOTS, HUNT_COUNT, HUNT_GAIN, TOUCH_R, spotFree, HUNT_MIST, MIST_HUNT_SPOTS, huntShowTimes } from '../src/game/miniSpots.js';
 import { OUTFITS, OUTFIT_BY_ID, outfitCode, dailyOutfit, weeklyOutfit, nextDateOutfit, sponsorOutfits, XMAS_OUTFITS, XMAS_STREAK } from '../src/game/outfits.js';
@@ -44,19 +44,21 @@ import { RIVER_FROM, COOP_GAIN, COOP_MIN_TAPS, COOP_SEC, SKIP_PER_DAY, SKIP_GOOD
 import { BOATS, BOAT_FROM, BOAT_MS, BOAT_MAX, BOAT_SLOTS, FEED_PRICE, FEED_MS, BOAT_LUCK, DOCK_END, keepOnLake, seatAt, OWN_BOAT_PRICE, OWN_BOAT_MS, OWN_NAME_MAX, BOAT_COLORS, MOOR_SLOTS, OWN_SAIL_MAX } from '../src/game/boats.js';
 import { SOOTY_AT, potResult, parseToken, SEASON_BY_ID, SEASON_PRICE, SEASON_USES, SEASON_CAP, SEASON_MAX, POT_MAX, FISH_KEEP_CAP, POT_BY_ID } from '../src/game/potCooking.js';
 import { MUSEUM_BY_ID, DONATE_PER_DAY, dishFits } from '../src/game/museum.js';
-import { ROD_SHOP_BY_ID, rodPerk, paintSkin, okColor, PAINT_DEFAULT, isPaintRod, paintColsOf } from '../src/game/rods.js';
+import { ROD_SHOP_BY_ID, rodPerk, rodTier, paintSkin, okColor, PAINT_DEFAULT, isPaintRod, paintColsOf } from '../src/game/rods.js';
 import { LURES, LURE_IDS, LURE_MS, LURE_BAG_MAX, glowMul, DEEP_SIZE_POW } from '../src/game/lures.js';
 import { TRASH, TRASH_BY_ID, TRASH_MAX, TRASH_ROOM, RECYCLE_GAIN, RECYCLE_DAILY_CAP, TRASH_FIRST_GAIN, TRASH_DEX_OUTFIT, pickTrash } from '../src/game/trash.js';
 import { LAYOUT as CAMP_LAYOUT } from '../src/rooms/campLayout.js';
 import { PASS, PASS_TIERS, PASS_PLANS, FREE, SPONSOR, SPONSOR_BOX, sponsorAmounts, sponsorMin, sponsorTier, SPONSOR_END, SPONSOR_END_DAY, PASS_MONTH_FURN, passMonthLooks, passLookMonth } from '../src/game/pass.js';
 import { BOARD_ON, BOARD_GAMES, BOARD_MIN, BOARD_MAX as BG_MAX, BOARD_WIN, BOARD_DAY_CAP, FROG_HOLES } from '../src/game/boardGames.js';
 import crypto from 'node:crypto';
-import { SHOP, hashPassword, checkPassword, validateCredentials, newHome, available, validCell, TENT_STYLES, TENT_SHAPES, homeId, GIFTS, GIFT_FURNITURE, CATALOG_BY_ID, gridOf, expandPrice, expandHome, maxItems, stackAt, stackCheck, moveStack, hasLoft } from './homes.js';
+import { SHOP, hashPassword, checkPassword, validateCredentials, newHome, available, validCell, TENT_STYLES, TENT_SHAPES, homeId, GIFTS, GIFT_FURNITURE, CATALOG_BY_ID, gridOf, expandPrice, expandHome, maxItems, ownMax, stackAt, stackCheck, moveStack, hasLoft } from './homes.js';
 import { cleanNameText, AUTHOR_MARK } from '../src/game/nameRules.js';
 import { hasColors, ALL_COLORS, fishFits, LOGIN_GIFTS, isLoftCell, ITEMS_CAP, MOUNT_PRICE, MOUNT_WALLS_MAX } from '../src/game/furnitureCatalog.js';
 import { YARD_BY_ID, hasYard, isBigYard, isDoorYard, normYard, YARD_SMALL_MAX } from '../src/game/yardCatalog.js';
 import { SIGN_BY_ID } from '../src/game/signCatalog.js';
 import { HOLIDAYS, HOL_TASK_GAIN, HOL_STEP_GAIN, HOL_GOLD_GAIN, holidayNow, nextHoliday, holGoal, taipeiHM } from '../src/game/holiday.js';
+import { bountyOf, BOUNTY_FROM, BOUNTY_STAMP } from '../src/game/bounty.js';
+import { RP, RP_OUTFIT, splitPack } from '../src/game/redpack.js';
 import { XEV_BOX_GAIN, XEV_GIFTS, XEV_ROD, XEV_STREAK, boxDays, SLEIGH_DROP, SNOWMAN, SNOWMAN_POS, xevIndex, boxOn, boxStreak, boxDaysLeft, snowmanOn, snowStage } from '../src/game/xmasEvent.js';
 import { DAILY_BY_ID, WEEKLY_BY_ID, CAT_TROPHY, MAKEUP_ORDER, DAILY_GAIN, STAMP_MONTH, STAMP_DAILY, STAMP_WEEKLY, WEEKLY_PLANT_AT, WEEKLY_BAIT_AT, CAT_TROPHY_AT, dailyOf, dailySwapTo, weeklyOf, weekKey } from '../src/game/quests.js';
 import { SPIRIT_STAGE_AT, SPIRIT_XP, SPIRIT_DAY_CAP, SPIRIT_FEED_DAY, SPIRIT_FEED_XP, SPIRIT_FAV_XP, SPIRIT_CHANGE_PRICE, SPIRIT_KINDS, SPIRIT_FAV, SPIRIT_EGG_PRICE, SPIRIT_FIRST_PRICE, SPIRIT_EGG_MS, SPIRIT_MAX, SPIRIT_ACT_KIND, SPIRIT_NIGHT_STAR, SPIRIT_PLAY_DAY, SPIRIT_ACCS, SPIRIT_ACC_BY_ID, spiritStage, autoKind, spiritCode } from '../src/game/spiritRules.js';
@@ -1430,6 +1432,28 @@ function emitSnow(force = false) {
   if (snowEmitTimer) return;
   snowEmitTimer = setTimeout(send, Math.max(0, 2000 - (Date.now() - snowEmitAt)));
 }
+// ---------- 🎯 每週懸賞魚（作者 12/1；規則在 src/game/bounty.js） ----------
+function bountyView(vid) {
+  if (!isOpen({ from: BOUNTY_FROM })) return null;
+  const wk = weekKey(dayKey());
+  const w = players[vid];
+  const got = w?.bounty?.w === wk ? w.bounty.got : {};
+  return { wk, list: bountyOf(wk).map((b) => ({ ...b, done: !!got[b.fish] })) };
+}
+/** 釣到魚：是這週懸賞、而且夠大 → 蓋章；回傳達成的那條（沒有＝null） */
+function bountyCatch(vid, fish, size) {
+  if (!isOpen({ from: BOUNTY_FROM })) return null;
+  const wk = weekKey(dayKey());
+  const b = bountyOf(wk).find((x) => x.fish === fish);
+  if (!b || size < b.cm) return null;
+  const w = players[vid];
+  if (w.bounty?.w !== wk) w.bounty = { w: wk, got: {} };
+  if (w.bounty.got[fish]) return null;
+  w.bounty.got[fish] = 1;
+  addStamp(vid, BOUNTY_STAMP);
+  bump('bounty');
+  return { ...b, all: bountyOf(wk).every((x) => w.bounty.got[x.fish]) };
+}
 /** 蓋章（每月集滿 20 個：臉妝＋金獎盃） */
 function addStamp(vid, n) {
   const w = players[vid];
@@ -1623,7 +1647,20 @@ const skipTop = () => {
 let boatSeq = 0;
 /** ⛵ 租船看板的位置（跟 lakeRoom.js 一樣） */
 const BOAT_SIGN = { x: 1.9, z: 2.3 };
-const boatPublic = (b) => ({ id: b.id, k: b.k, o: b.o, on: b.on, r: b.r, x: +b.x.toFixed(2), z: +b.z.toFixed(2), ry: +b.ry.toFixed(3), until: b.until, slot: b.slot, ...(b.race ? { race: 1, go: b.goAt } : {}), ...(b.mine ? { mine: 1, c: b.c ?? 0, nm: b.nm ?? '' } : {}) });
+/**
+ * 🚩 船上的旗子（作者 12/1，12/4 開）：5 條釣竿限定魚都釣到 → 船頭插「🎣 大師旗」（m）；每一頂 👑 皇冠多一面小三角旗（p，最多 8 面）
+ *   自己的船才有（租的船沒有）；用圖鑑的最大紀錄算
+ */
+function boatFlags(vid) {
+  const w = players[vid];
+  if (!w || !isOpen({ from: '2026-12-04' })) return undefined;
+  const dx = dexView(w);
+  const rodIdx = FISH.map((f, i) => (isRodFish(f) ? i : -1)).filter((i) => i >= 0);
+  const m = rodIdx.length && rodIdx.every((i) => dx[i]) ? 1 : 0;
+  const p = Math.min(8, crownCount(dx));
+  return m || p ? { m, p } : undefined;
+}
+const boatPublic = (b) => ({ id: b.id, k: b.k, o: b.o, on: b.on, r: b.r, x: +b.x.toFixed(2), z: +b.z.toFixed(2), ry: +b.ry.toFixed(3), until: b.until, slot: b.slot, ...(b.race ? { race: 1, go: b.goAt } : {}), ...(b.mine ? { mine: 1, c: b.c ?? 0, nm: b.nm ?? '', fl: b.ov ? boatFlags(b.ov) : undefined } : {}) });
 /**
  * 🛥️ 停在湖邊的私人船（作者 11/29）：同一個分流在線上、有自己的船、現在沒在划的人
  *   here＝人就在湖畔（優先顯示）；前端最多擺 6 艘：自己的船一定有 → 在湖畔的人 → 其他在線上的人；超過就每分鐘輪流
@@ -1636,7 +1673,7 @@ const moorList = (c) => {
     for (const [sid, p] of room.players) {
       const mb = p.vid ? players[p.vid]?.myBoat : null;
       if (!mb || (rid === 'lake_dock' && boatOf(k, sid))) continue;
-      (rid === 'lake_dock' ? here : away).push({ sid, k: mb.k, c: mb.c ?? 0, nm: mb.nm ?? '', on: p.name, ...(rid === 'lake_dock' ? { here: 1 } : {}) });
+      (rid === 'lake_dock' ? here : away).push({ sid, k: mb.k, c: mb.c ?? 0, nm: mb.nm ?? '', on: p.name, fl: boatFlags(p.vid), ...(rid === 'lake_dock' ? { here: 1 } : {}) });
     }
   }
   return [...here, ...away].slice(0, 40);
@@ -2372,7 +2409,23 @@ app.get(['/stats', '/api/stats'], (req, res) => {
 <p><small>第一次來的新朋友，每一步做完算一次（括號是從「看到第 1 步」走到這裡的比例）。哪一步掉最多，就是新朋友卡住的地方。11/12 之後才開始記。</small><br>👤 帳號總數 <b>${Object.keys(accounts).length}</b> 個（最右邊一欄是那天新辦的帳號）</p>
 <div class="wrap"><table><tr><th>日期</th>${KID_COLS.map(([, n]) => `<th>${n}</th>`).join('')}<th>👤 新帳號</th></tr>${kidRows}</table></div>`;
   // 🎫 營火月票的收入：這個月（台北時間）付款成功的訂單
-  const month = dayKey().slice(0, 7);
+  // 📅 作者 12/1「12 月份看不到 11 月份，要留」：可以切換看以前的月份（?m=2026-11），下面列每個月的總數
+  const curMonth = dayKey().slice(0, 7);
+  const month = /^\d{4}-\d{2}$/.test(String(req.query.m ?? '')) ? String(req.query.m) : curMonth;
+  const mLink = (m) => `/stats?${req.query.key ? `key=${encodeURIComponent(req.query.key)}&` : ''}m=${m}#pass`;
+  const byMonth = {};
+  for (const o of Object.values(orders)) {
+    if (o.status !== 'paid' || o.sim || o.self) continue;
+    const m = dayKey(new Date(o.paidAt)).slice(0, 7);
+    (byMonth[m] ??= { n: 0, amt: 0 }).n++;
+    byMonth[m].amt += o.amt;
+  }
+  byMonth[curMonth] ??= { n: 0, amt: 0 };
+  const monthNav = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">${Object.keys(byMonth)
+    .sort()
+    .reverse()
+    .map((m) => `<a href="${mLink(m)}" style="padding:6px 10px;border-radius:999px;text-decoration:none;color:#f5e6d3;background:${m === month ? '#a0522d' : '#2a211c'}">${m.replace('-', '/')}${m === curMonth ? '（這個月）' : ''}・${byMonth[m].n} 筆・NT$ ${byMonth[m].amt.toLocaleString()}</a>`)
+    .join('')}</div>`;
   const paidAll = Object.entries(orders).filter(([, o]) => o.status === 'paid' && !o.sim && dayKey(new Date(o.paidAt)).startsWith(month));
   // 🏷️ 自己人（作者 11/15：作者測試、家人買的）不算收入；作者裝置買的自動標，其他的在 /admin 標
   const paid = paidAll.filter(([, o]) => !o.self);
@@ -2384,7 +2437,7 @@ app.get(['/stats', '/api/stats'], (req, res) => {
   // 🌏 國外玩家想買：這個月按了幾次購買（按了「我有台灣的卡，繼續」幾次）
   const fx = Object.entries(stats).filter(([k]) => k.startsWith(month)).reduce((a, [, d]) => [a[0] + (d.foreign ?? 0), a[1] + (d.foreignGo ?? 0)], [0, 0]);
   const split = `🔥 小營火 1 個月 ${nt((o) => o.kind !== 'sponsor' && o.tier !== 'star' && !o.upgrade && planOf(o) === 1)}・3 個月 ${nt((o) => o.kind !== 'sponsor' && o.tier !== 'star' && !o.upgrade && planOf(o) === 3)}・✨ 星空 1 個月 ${nt((o) => o.kind !== 'sponsor' && o.tier === 'star' && !o.upgrade && planOf(o) === 1)}・3 個月 ${nt((o) => o.kind !== 'sponsor' && o.tier === 'star' && !o.upgrade && planOf(o) === 3)}・⬆️ 升級 ${nt((o) => o.upgrade)}・🎁 支持營地 ${nt((o) => o.kind === 'sponsor')}・🌏 國外玩家想買 ${fx[0]} 次（繼續付款 ${fx[1]} 次）`;
-  const passTable = `<h3>🎫 月票＋☕ 贊助（${month}）</h3><p class="me">${ECPAY.prod ? '綠界正式模式' : '⚠️ 綠界測試模式（不會真的收錢）'}・這個月玩家買了 ${paid.length} 筆、收入 <b>NT$ ${revenue.toLocaleString()}</b>（${split}）${selfPaid.length ? `・🏷️ 自己人 ${selfPaid.length} 筆 NT$ ${selfPaid.reduce((a, [, o]) => a + o.amt, 0).toLocaleString()}（不算）` : ''}（個人網路銷售服務類大約每月 4 萬元以下，可以先不用辦稅籍，以國稅局最新規定為準）</p>${
+  const passTable = `<h3 id="pass">🎫 月票＋☕ 贊助（${month}）</h3>${monthNav}<p class="me">${ECPAY.prod ? '綠界正式模式' : '⚠️ 綠界測試模式（不會真的收錢）'}・${month === curMonth ? '這個月' : `${month.replace('-', '/')} 整個月`}玩家買了 ${paid.length} 筆、收入 <b>NT$ ${revenue.toLocaleString()}</b>（${split}）${selfPaid.length ? `・🏷️ 自己人 ${selfPaid.length} 筆 NT$ ${selfPaid.reduce((a, [, o]) => a + o.amt, 0).toLocaleString()}（不算）` : ''}（個人網路銷售服務類大約每月 4 萬元以下，可以先不用辦稅籍，以國稅局最新規定為準）</p>${
     paidAll.length
       ? `<div class="wrap"><table><tr><th>付款時間</th><th>名字</th><th>項目</th><th>金額</th><th>付款方式</th><th>訂單編號</th></tr>${paidAll
           .sort((a, b) => b[1].paidAt - a[1].paidAt)
@@ -3155,33 +3208,66 @@ app.get('/trend', (req, res) => {
     }
     pts.push(c);
   }
+  // 📅 作者 12/1「起始日期要有數據以來、每週變化，跟一週比太短」：從第一天開始，每週（週一～週日）一個點
+  const wkOf = (k) => {
+    const d = new Date(`${k}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+    return d.toISOString().slice(0, 10);
+  };
+  const firstDay = new Map();
+  const weeks = new Map();
+  for (const k of days) {
+    const wk = wkOf(k);
+    if (!weeks.has(wk)) weeks.set(wk, { m: new Map(), nu: 0, n: 0 });
+    const w = weeks.get(wk);
+    w.n++;
+    for (const v of vidsOf(k)) {
+      w.m.set(v, (w.m.get(v) ?? 0) + 1);
+      if (!firstDay.has(v)) firstDay.set(v, k), w.nu++;
+    }
+  }
+  const wpts = [...weeks].map(([wk, w]) => {
+    const c = { d: wk, days: w.n, all: w.m.size, nu: w.nu, back: w.m.size - w.nu, reg: 0, fan: 0 };
+    for (const n of w.m.values()) {
+      if (n >= 3) c.reg++;
+      if (n >= 5) c.fan++;
+    }
+    return c;
+  });
   res.send(`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>玩家走勢</title>
 <style>body{font-family:system-ui,sans-serif;background:#1d1714;color:#f5e6d3;padding:16px;max-width:1100px;margin:auto}h2{margin:6px 0}h3{color:#ffb46b;margin:22px 0 6px}p{opacity:.75;font-size:13px;margin:4px 0}.card{background:#2a211c;border-radius:12px;padding:12px 14px;margin:10px 0;position:relative}.lg{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin:4px 0 6px}.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{width:14px;height:4px;border-radius:2px;display:inline-block}svg{width:100%;height:auto;display:block}.tip{position:absolute;pointer-events:none;background:#120e0c;border:1px solid #4a3a30;border-radius:8px;padding:6px 9px;font-size:12px;white-space:nowrap;display:none}.nums{display:flex;flex-wrap:wrap;gap:10px}.nums div{background:#1d1714;border-radius:10px;padding:8px 12px;min-width:110px}.nums b{font-size:22px;display:block}.nums small{opacity:.7}</style></head>
 <body>${staffNav(req, 'trend')}<h2>📈 玩家走勢</h2>
+<h3>📅 每週變化（從有資料的第一週開始）</h3>
+<p>每一個點＝一週（週一～週日）。「新朋友」＝那週第一次來；「回來的人」＝以前來過、那週又來。還沒過完的這週先不畫，避免看起來像掉下去。</p>
+<div class="nums" id="wnums"></div>
+<div class="card" id="w1"></div>
+<h3>📆 每天的走勢（往回 7 天的算法）</h3>
 <p>每一個點＝那天往回算 7 天（跟統計頁「固定玩家」同一種算法），所以每天都有一個點，看起來像股票線。不算作者和自己人。虛線是每週一。</p>
-<div class="nums" id="nums"></div>
 <h3>👥 固定玩家・常客・來 2 天</h3><div class="card" id="c1"></div>
 <h3>🚶 只來 1 天・7 天內來過的人・當天來的人</h3><p>「只來 1 天」很多是路過看看的新朋友；這條往上、固定玩家也跟著往上，代表新朋友有留下來。</p><div class="card" id="c2"></div>
 <script>
-var P=${JSON.stringify(pts)};
+var P=${JSON.stringify(pts)};var WK=${JSON.stringify(wpts)};
 var S1=[['reg','來 3 天以上（固定玩家）','#ffb46b'],['fan','其中 5 天以上（常客）','#ff6b6b'],['two','來 2 天','#7ec8e3']];
 var S2=[['one','只來 1 天','#b39ddb'],['all','7 天內來過的人','#9fe39f'],['day','當天來的人','#f5e6d3']];
-function nums(){var n=document.getElementById('nums');if(!P.length){n.innerHTML='<div>資料滿 7 天後才會有圖</div>';return;}var a=P[P.length-1],b=P[Math.max(0,P.length-8)];
- n.innerHTML=[['reg','固定玩家'],['fan','常客'],['two','來 2 天'],['one','只來 1 天']].map(function(x){var d=a[x[0]]-b[x[0]];return '<div><small>'+x[1]+'</small><b>'+a[x[0]]+'</b><small style="color:'+(d>0?'#9fe39f':d<0?'#ff9f8a':'#aaa')+'">'+(d>0?'↑':d<0?'↓':'')+Math.abs(d)+'　比 7 天前</small></div>';}).join('');}
-function chart(id,S){var el=document.getElementById(id);if(P.length<2){el.innerHTML='<p>資料還不夠畫圖（要 8 天以上）</p>';return;}
+function nums(){var n=document.getElementById('wnums');if(!WK.length){n.innerHTML='<div>還沒有資料</div>';return;}
+ var full=WK.filter(function(w){return w.days>=7;});var a=full[full.length-1]||WK[WK.length-1],b=full[full.length-2],f=WK[0];
+ var df=function(v,o,lab){if(o==null)return '';var d=v-o;return '<small style="display:block;color:'+(d>0?'#9fe39f':d<0?'#ff9f8a':'#aaa')+'">'+(d>0?'↑':d<0?'↓':'＝')+(d?Math.abs(d):'')+'　'+lab+'</small>';};
+ n.innerHTML='<div style="min-width:100%;background:none;padding:0 2px"><small>最近一整週：'+a.d.slice(5).replace('-','/')+' 起</small></div>'+[['all','那週來過的人'],['nu','新朋友'],['back','回來的人'],['reg','來 3 天以上']].map(function(x){return '<div><small>'+x[1]+'</small><b>'+a[x[0]]+'</b>'+df(a[x[0]],b&&b[x[0]],'比上週')+df(a[x[0]],f!==a?f[x[0]]:null,'比第一週')+'</div>';}).join('');}
+function chart(id,S,P,wk){P=P||window.P;var el=document.getElementById(id);if(P.length<2){el.innerHTML='<p>資料還不夠畫圖（要兩個點以上）</p>';return;}
  var W=1000,H=300,L=40,R=12,T=10,B=34,max=1;P.forEach(function(p){S.forEach(function(s){max=Math.max(max,p[s[0]]);});});
  var step=Math.pow(10,Math.floor(Math.log10(max)));var nice=Math.ceil(max/step)*step;if(nice/step<=2)step/=2;max=nice;
  var x=function(i){return L+(W-L-R)*i/(P.length-1);},y=function(v){return T+(H-T-B)*(1-v/max);};
  var g='';for(var v=0;v<=max;v+=step){g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#3a2e27"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" fill="#b9a898" font-size="11" text-anchor="end">'+v+'</text>';}
- P.forEach(function(p,i){var wd=new Date(p.d+'T00:00:00+08:00').getUTCDay();var dt=new Date(p.d+'T12:00:00+08:00');if(dt.getDay()===1){g+='<line x1="'+x(i)+'" x2="'+x(i)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="#4a3a30" stroke-dasharray="3 4"/><text x="'+x(i)+'" y="'+(H-B+16)+'" fill="#b9a898" font-size="11" text-anchor="middle">'+p.d.slice(5).replace('-','/')+'</text>';}});
+ P.forEach(function(p,i){var wd=new Date(p.d+'T00:00:00+08:00').getUTCDay();var dt=new Date(p.d+'T12:00:00+08:00');if(wk?(P.length<=16||i%Math.ceil(P.length/12)===0):dt.getDay()===1){g+='<line x1="'+x(i)+'" x2="'+x(i)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="#4a3a30" stroke-dasharray="3 4"/><text x="'+x(i)+'" y="'+(H-B+16)+'" fill="#b9a898" font-size="11" text-anchor="middle">'+p.d.slice(5).replace('-','/')+'</text>';}});
  var lines=S.map(function(s){var d=P.map(function(p,i){return (i?'L':'M')+x(i).toFixed(1)+' '+y(p[s[0]]).toFixed(1);}).join('');var last=P[P.length-1];return '<path d="'+d+'" fill="none" stroke="'+s[2]+'" stroke-width="2.5" stroke-linejoin="round"/><circle cx="'+x(P.length-1)+'" cy="'+y(last[s[0]])+'" r="4" fill="'+s[2]+'"/>';}).join('');
  el.innerHTML='<div class="lg">'+S.map(function(s){return '<span><i style="background:'+s[2]+'"></i>'+s[1]+'</span>';}).join('')+'</div><svg viewBox="0 0 '+W+' '+H+'">'+g+lines+'<line id="'+id+'h" y1="'+T+'" y2="'+(H-B)+'" stroke="#f5e6d3" stroke-opacity=".35" style="display:none"/><rect x="'+L+'" y="'+T+'" width="'+(W-L-R)+'" height="'+(H-T-B)+'" fill="transparent"/></svg><div class="tip"></div>';
  var svg=el.querySelector('svg'),tip=el.querySelector('.tip'),hl=el.querySelector('#'+id+'h');
- svg.addEventListener('mousemove',function(e){var r=svg.getBoundingClientRect();var px=(e.clientX-r.left)*W/r.width;var i=Math.round((px-L)/(W-L-R)*(P.length-1));i=Math.max(0,Math.min(P.length-1,i));var p=P[i];
-  hl.setAttribute('x1',x(i));hl.setAttribute('x2',x(i));hl.style.display='';tip.style.display='block';tip.innerHTML='<b>'+p.d+'</b>（往回 7 天）<br>'+S.map(function(s){return '<span style="color:'+s[2]+'">●</span> '+s[1]+'：<b>'+p[s[0]]+'</b>';}).join('<br>');
+ svg.addEventListener('pointermove',function(e){var r=svg.getBoundingClientRect();var px=(e.clientX-r.left)*W/r.width;var i=Math.round((px-L)/(W-L-R)*(P.length-1));i=Math.max(0,Math.min(P.length-1,i));var p=P[i];
+  hl.setAttribute('x1',x(i));hl.setAttribute('x2',x(i));hl.style.display='';tip.style.display='block';tip.innerHTML='<b>'+p.d+'</b>'+(wk?' 這週'+(p.days<7?'（還沒過完）':''):'（往回 7 天）')+'<br>'+S.map(function(s){return '<span style="color:'+s[2]+'">●</span> '+s[1]+'：<b>'+p[s[0]]+'</b>';}).join('<br>');
   var tx=(x(i)/W)*r.width;tip.style.left=Math.min(r.width-tip.offsetWidth,Math.max(0,tx+12))+'px';tip.style.top='40px';});
  svg.addEventListener('mouseleave',function(){tip.style.display='none';hl.style.display='none';});}
-nums();chart('c1',S1);chart('c2',S2);
+var SW=[['all','那週來過的人','#9fe39f'],['back','回來的人','#ffb46b'],['nu','新朋友','#7ec8e3'],['reg','來 3 天以上','#ff6b6b']];
+nums();chart('w1',SW,WK.filter(function(w,i){return i<WK.length-1||w.days>=7;}),1);chart('c1',S1);chart('c2',S2);
 </script></body></html>`);
 });
 app.get('/ideas', (req, res) => {
@@ -3309,7 +3395,39 @@ const packState = (p) => [
   p.zz | 0, // 😴 打瞌睡（舊版前端只讀前 6 格，不受影響）
 ];
 
-const publicInfo = (p) => ({ id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, s: packState(p) }); // dk：🦆 小鴨跟到幾點
+/** 🧧 撒松果的人：金松果冠戴到幾點、今天名字前有沒有 🧧 */
+const rpPublic = (p) => {
+  const r = p?.vid ? players[p.vid]?.rp : null;
+  if (!r) return {};
+  return { rp: r.until > Date.now() ? r.until : undefined, rpd: r.d === dayKey() ? 1 : undefined };
+};
+/** 🧧 每個房間（分流:地方）同時只能有一包在搶 */
+const rpPacks = new Map();
+/** 🧧 同一個分流的所有人（不管在哪個地方） */
+const rpChanSockets = (ch) => [...io.sockets.sockets.values()].filter((s) => [...s.rooms].some((r) => r.startsWith(`${ch}:`)));
+const rpCan = (s2, pack) => {
+  const w2 = s2.data.vid ? players[s2.data.vid] : null;
+  if (s2.id === pack.by) return 'self';
+  if (!w2 || walletAge(w2) < RP.grabAge) return 'new';
+  return (w2.rpGot?.d === dayKey() ? w2.rpGot.n : 0) >= RP.dayCap ? 'full' : 'ok';
+};
+/** 開搶前那段（特效＋倒數）的訊息：時間照現在剩多少算 */
+const rpStartMsg = (pack, s2) => {
+  const now = Date.now();
+  return { phase: 'start', id: pack.id, by: pack.by, name: pack.name, n: pack.n, showMs: Math.max(0, pack.showAt + RP.showMs - now), inMs: Math.max(0, Math.min(RP.countdownMs, pack.start - Math.max(now, pack.showAt + RP.showMs))), grabMs: Math.max(0, pack.end - Math.max(now, pack.start)), can: rpCan(s2, pack) };
+};
+const rpCallMsg = (pack) => ({ phase: 'call', id: pack.id, by: pack.by, name: pack.name, n: pack.n, ch: pack.ch, endsIn: Math.max(0, pack.showAt - Date.now()) });
+/** 剛換地方、剛進分流：補發撒松果的消息 */
+function rpCatchUp(sock, ch, rk) {
+  const now = Date.now();
+  for (const pack of rpPacks.values()) {
+    if (pack.ch !== ch) continue;
+    if (now < pack.showAt) sock.emit('rp', rpCallMsg(pack));
+    else if (rk === pack.room && now < pack.end) sock.emit('rp', rpStartMsg(pack, sock));
+  }
+}
+
+const publicInfo = (p) => ({ id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, ...rpPublic(p), s: packState(p) }); // dk：🦆 小鴨跟到幾點
 
 /** 某個分流的某個房間，給新進玩家的完整資料 */
 function roomSnapshot(c, rid, selfId) {
@@ -3696,6 +3814,8 @@ io.on('connection', (socket) => {
     homeOwner = null;
     // ⛵ 湖上的船：剛進來的人也看得到
     if (id === 'lake_dock' && boatRooms.has(rkey)) setTimeout(() => rkey && socket.emit('boats', { list: boatList(rkey) }), 800);
+    // 🧧 撒松果：集合中、或已經開始的，剛進來的人也收得到
+    rpCatchUp(socket, c.ch, rkey);
     // 🌟 森林傳說正在經過：剛進來的人也看得到
     const lg = legendNow.get(rkey);
     if (lg) setTimeout(() => legendNow.get(rkey) === lg && socket.emit('legend', legendMsg(lg)), 1500);
@@ -4510,7 +4630,7 @@ io.on('connection', (socket) => {
     }
     if (id === 'tent' && h.tent) return ack?.({ ok: false, reason: 'owned' });
     if (id !== 'tent' && !h.tent) return ack?.({ ok: false, reason: 'noTent' });
-    if (id !== 'tent' && (h.inv[id] ?? 0) >= (CATALOG_BY_ID[id]?.kind === 'wall' ? 80 : 20)) return ack?.({ ok: false, reason: 'tooMany' });
+    if (id !== 'tent' && (h.inv[id] ?? 0) >= ownMax(h, CATALOG_BY_ID[id])) return ack?.({ ok: false, reason: 'tooMany' });
     if (CATALOG_BY_ID[id]?.season === 'xmas' && !isXmasShopDay(dayKey())) return ack?.({ ok: false, reason: 'season' }); // 🎄 聖誕家具 12/1～1/15 才賣
     if (!isOpen(CATALOG_BY_ID[id])) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 精靈家具 11/20 才開
     // 🎨 買的時候選的配色（0＝原色）
@@ -5229,7 +5349,7 @@ io.on('connection', (socket) => {
     const h = homes[player.vid];
     if (look && wal.outfits?.includes(id)) return ack?.({ ok: false, reason: 'owned' });
     if (!look && !h?.tent) return ack?.({ ok: false, reason: 'noTent' });
-    if (!look && (h.inv[id] ?? 0) >= 20) return ack?.({ ok: false, reason: 'tooMany' });
+    if (!look && (h.inv[id] ?? 0) >= ownMax(h, CATALOG_BY_ID[id])) return ack?.({ ok: false, reason: 'tooMany' });
     if (wal.pc < price) return ack?.({ ok: false, reason: 'poor', pc: wal.pc });
     const now = Date.now();
     if (now - lastPm < 800) return ack?.({ ok: false, reason: 'tooFast' });
@@ -5291,7 +5411,7 @@ io.on('connection', (socket) => {
     if (!isOpen(f)) return ack?.({ ok: false, reason: 'later' }); // 🎫 11/22 新月票家具 11/27 才開
     const h = homes[player.vid];
     if (!h?.tent) return ack?.({ ok: false, reason: 'noTent' });
-    if ((h.inv[id] ?? 0) >= 20) return ack?.({ ok: false, reason: 'tooMany' });
+    if ((h.inv[id] ?? 0) >= ownMax(h, f)) return ack?.({ ok: false, reason: 'tooMany' });
     const color = hasColors(f) ? Math.floor(num(data.c, 0, ALL_COLORS.length - 1, 0)) : 0;
     wal.pass.freeLog = [...freeUsed(wal), Date.now()];
     delete wal.pass.freeAt;
@@ -6556,8 +6676,94 @@ io.on('connection', (socket) => {
     io.emit('lakeNews', item);
   };
 
+  // ---------- 🧧 撒松果（搶紅包，作者 12/1） ----------
+  const rpRoomOk = () => !!rkey && rkey.endsWith(':forest_main'); // 作者 12/1：在營火廣場的心願大樹下撒
+  const rpOthers = () => Math.max(0, (io.sockets.adapter.rooms.get(rkey)?.size ?? 1) - 1);
+  const rpGotToday = (w) => (w?.rpGot?.d === dayKey() ? w.rpGot.n : 0);
+  socket.on('rpInfo', (_d, ack) => {
+    if (!wal) return ack?.({ ok: false });
+    ack?.({ ok: true, open: open1204(), room: rpRoomOk(), others: rpRoomOk() ? rpOthers() : 0, chan: chan ? rpChanSockets(chan.ch).length - 1 : 0, used: wal.rp?.d === dayKey(), tot: wal.rp?.tot ?? 0, age: walletAge(wal), acc: hasAccount(), pc: wal.pc, busy: rpPacks.has(rkey), got: rpGotToday(wal), until: wal.rp?.until ?? 0 });
+  });
+  socket.on('rpStart', (data = {}, ack) => {
+    if (!open1204()) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 作者 12/1：跟 12/4 新功能一起開
+    if (!player || !wal || !player.vid) return ack?.({ ok: false, reason: 'noWallet' });
+    if (!rpRoomOk()) return ack?.({ ok: false, reason: 'room' });
+    if (!hasAccount()) return ack?.({ ok: false, reason: 'account' });
+    if (walletAge(wal) < RP.ageMin) return ack?.({ ok: false, reason: 'age' });
+    if (wal.rp?.d === dayKey()) return ack?.({ ok: false, reason: 'used' });
+    if (rpPacks.has(rkey)) return ack?.({ ok: false, reason: 'busy' });
+    if (rpOthers() < RP.needOthers) return ack?.({ ok: false, reason: 'few' });
+    const n = Math.floor(Number(data.n));
+    if (!Number.isFinite(n) || n < RP.min || n > RP.max) return ack?.({ ok: false, reason: 'num' });
+    if (wal.pc < n) return ack?.({ ok: false, reason: 'poor', pc: wal.pc });
+    const now = Date.now();
+    wal.pc -= n;
+    const showAt = now + RP.gatherMs; // 1 分鐘集合
+    const start = showAt + RP.showMs + RP.countdownMs;
+    const end = start + RP.grabMs;
+    wal.rp = { d: dayKey(), tot: (wal.rp?.tot ?? 0) + n, until: end + RP.crownMs };
+    socket.emit('wallet', { pc: wal.pc, delta: -n, reason: 'redpack' });
+    const room = rkey;
+    const pack = { id: `${now.toString(36)}${socket.id.slice(0, 4)}`, by: socket.id, vid: player.vid, name: player.name, n, ch: chan.ch, room, showAt, start, end, taps: new Map() };
+    rpPacks.set(room, pack);
+    // 📢 全分流公告：「○○ 要在營火區撒 N 顆松果，請 1 分鐘內抵達」＋倒數
+    for (const s2 of rpChanSockets(chan.ch)) s2.emit('rp', rpCallMsg(pack));
+    // 1 分鐘到：在營火廣場的人開始看特效 → 倒數 → 搶
+    setTimeout(() => {
+      for (const sid of io.sockets.adapter.rooms.get(room) ?? []) {
+        const s2 = io.sockets.sockets.get(sid);
+        if (s2) s2.emit('rp', rpStartMsg(pack, s2));
+      }
+      // 其他地方的人：公告收起來
+      for (const s2 of rpChanSockets(pack.ch)) if (!s2.rooms.has(room)) s2.emit('rp', { phase: 'gone', id: pack.id });
+    }, RP.gatherMs);
+    io.to(room).emit('rpLook', { id: socket.id, until: wal.rp.until, day: 1 });
+    if (wal.rp.tot >= RP.permAt) grantOutfit(player.vid, RP_OUTFIT, 'redpack');
+    bump('rp');
+    saveJson('players.json', players);
+    console.log(`[撒松果] ${player.name} ${n} 顆`);
+    const byName = player.name;
+    setTimeout(() => {
+      rpPacks.delete(room);
+      const today = dayKey();
+      const list = [...pack.taps.entries()].map(([sid, r]) => ({ k: sid, taps: r.n, vid: r.vid, name: r.name, room: Math.max(0, RP.dayCap - rpGotToday(players[r.vid])) }));
+      const got = splitPack(n, list);
+      const res = [];
+      for (const x of list) {
+        const g = got.get(x.k) ?? 0;
+        const w2 = players[x.vid];
+        if (g && w2) {
+          w2.pc += g;
+          w2.rpGot = { d: today, n: rpGotToday(w2) + g };
+          for (const s2 of socketsOf(x.vid)) s2.emit('wallet', { pc: w2.pc, delta: g, reason: 'redpackGot' });
+        }
+        res.push({ name: x.name, got: g, taps: x.taps, me: x.k });
+      }
+      res.sort((a, b) => b.got - a.got || b.taps - a.taps);
+      const given = res.reduce((a, x) => a + x.got, 0);
+      const who = res.filter((x) => x.got > 0).length;
+      io.to(room).emit('rp', { phase: 'end', id: pack.id, by: pack.by, name: byName, n, given, who, list: res.slice(0, 8).map(({ name, got: g, me }) => ({ name, got: g, me })), mine: Object.fromEntries(res.map((x) => [x.me, x.got])) });
+      totals.rpLog = [...(totals.rpLog ?? []), { at: Date.now(), by: pack.vid, name: byName, n, given, got: res.filter((x) => x.got).map((x) => [x.name, x.got]) }].slice(-200);
+      saveJson('totals.json', totals);
+      saveJson('players.json', players);
+      if (who) pushNews('rp', { n, who });
+    }, RP.gatherMs + RP.showMs + RP.countdownMs + RP.grabMs + 400);
+    ack?.({ ok: true, pc: wal.pc, until: wal.rp.until, tot: wal.rp.tot });
+  });
+  socket.on('rpTap', (data = {}) => {
+    const pack = rpPacks.get(rkey);
+    const now = Date.now();
+    if (!pack || pack.id !== data.id || now < pack.start - 300 || now > pack.end + 600 || socket.id === pack.by || !wal || !player?.vid) return;
+    if (walletAge(wal) < RP.grabAge || rpGotToday(wal) >= RP.dayCap) return;
+    const r = pack.taps.get(socket.id) ?? { n: 0, vid: player.vid, name: player.name };
+    const allow = Math.ceil(((Math.min(now, pack.end) - pack.start) / 1000) * RP.tapsPerSec) + RP.tapsPerSec; // 每秒最多 12 下（連點程式沒用）
+    r.n = Math.max(r.n, Math.min(allow, r.n + Math.max(0, Math.min(60, Math.floor(Number(data.k) || 0)))));
+    pack.taps.set(socket.id, r);
+  });
+
   // 🏆 湖畔排行：在哪裡打開都拿得到今天的大家排行
-  socket.on('boardInfo', (_d, ack) => ack?.({ ok: true, board: boardAll() }));
+  socket.on('boardInfo', (_d, ack) => ack?.({ ok: true, board: boardAll(), rec: totals.frec ?? {} }));
+  socket.on('bountyInfo', (_d, ack) => ack?.({ ok: true, ...(bountyView(player?.vid) ?? { off: true }) })); // 🎯 每週懸賞魚 // 👑 rec：每條魚的全營地紀錄
 
   // ⛵ 租船（作者 11/19，11/27 開）
   const boatNow = () => (roomId === 'lake_dock' && rkey ? boatOf(rkey, socket.id) : null);
@@ -6724,7 +6930,9 @@ io.on('connection', (socket) => {
     lastBoatMove = now;
     const p = { x: num(d[0], -POS_MAX, POS_MAX, b.x), z: num(d[1], -POS_MAX, POS_MAX, b.z) };
     const dist = Math.hypot(p.x - b.x, p.z - b.z);
-    const maxStep = MAX_SPEED * dt + 1;
+    // 🚣 作者 12/1「划船比賽有人特別快」：比賽船最快只能照比賽速度（4 m/s，多給一點點網路誤差），
+    //   吃料理加速、跑步、改過的畫面都不會更快；平常的船照舊
+    const maxStep = b.race ? BOAT_RACE.speed * 1.12 * dt + 0.15 : MAX_SPEED * dt + 1;
     if (dist > maxStep) [p.x, p.z] = [b.x + ((p.x - b.x) / dist) * maxStep, b.z + ((p.z - b.z) / dist) * maxStep];
     keepOnLake(p, BOATS[b.k].r * 0.6);
     [b.x, b.z, b.ry] = [p.x, p.z, num(d[2], -1000, 1000, b.ry)];
@@ -6795,7 +7003,7 @@ io.on('connection', (socket) => {
       chal('braceDone');
       bump('braceDone');
       const rank = miniRanked().findIndex(([v]) => v === vid) + 1;
-      console.log(`[划船競速] ${player.name} 抵達 ${time} 秒（第 ${rank} 名）`);
+      console.log(`[划船競速] ${player.name} 抵達 ${time} 秒（第 ${rank} 名，路線 ${br.route?.kind ?? ''}）`);
       const key = rkey;
       setTimeout(() => boatEnd(key, b, 'race'), 2500); // 過終點線 2.5 秒後回碼頭
       return ack?.({ ok: true, finish: true, time, rank, gain: BOAT_RACE.finishGain });
@@ -6964,8 +7172,9 @@ io.on('connection', (socket) => {
     if (m?.kind === 'fish') lure = ''; // 作者 11/29：釣魚大賽期間特殊魚餌都沒效果（只能用原本加快上鉤的魚飼料）
     const night = hr >= 18 || hr < 6;
     const luck = Math.max(fb?.k === 'fish' ? fb.v : 1, fireMul) * (onBoat ? BOAT_LUCK : 1) * (lure === 'glow' ? glowMul(night) : 1);
-    let fish = rollFish({ place, event: !!eventInfo().active, contest: m?.kind === 'fish', luck, boost: today.fish, boat: onBoat, night: hr >= 18 || hr < 6, open: isOpen, fire: fireOn && fr >= 0.75 }); // 🎣 吃了「釣魚好運」：稀有魚機率變高
-    if (process.env.COOP_TEST === '1' && place === 'pond') fish = FISH.findIndex((f) => f.coop); // 本機測試：營火河畔每竿都是河神大鯉魚（Render 不要設）
+    let fish = rollFish({ place, event: !!eventInfo().active, contest: m?.kind === 'fish', luck, boost: today.fish, boat: onBoat, night: hr >= 18 || hr < 6, open: isOpen, fire: fireOn && fr >= 0.75, rod: rodTier(wal?.rod) }); // 🎣 吃了「釣魚好運」：稀有魚機率變高
+    if (process.env.COOP_TEST === '1' && place === 'pond') fish = FISH.findIndex((f) => f.coop);
+    if (process.env.FISH_TEST) fish = FISH.findIndex((f) => f.shape === process.env.FISH_TEST); // 本機測試：FISH_TEST=ray 每竿都是那條（用 shape 指定；Render 不要設） // 本機測試：營火河畔每竿都是河神大鯉魚（Render 不要設）
     const perk = rodPerk(wal?.rod, m?.kind === 'fish'); // 🎣 好釣竿的小加成（釣魚大賽中沒有）
     const shiny = canShiny(FISH[fish]) && Math.random() < (Number(process.env.SHINY_TEST) || SHINY_CHANCE * (today.shiny ? SHINY_DAY_MULT : 1) * (perk?.shiny ?? 1)); // ✨ 異色魚（本機測試：SHINY_TEST=1 每條都是異色；Render 不要設）
     hooked = { fish, size: rollSize(fish, lure === 'deep' ? DEEP_SIZE_POW : 1.6), at: now, shiny, fast: feed, boat: onBoat, quick: perk?.wait ?? 0 }; // fast：🐟 撒了魚飼料，上鉤比較快；boat：📒 船上釣的
@@ -6996,6 +7205,15 @@ io.on('connection', (socket) => {
       bump('coop');
     }
     hooked = null; // 同一竿只能領一次
+    // 👑 每條魚的全營地最大紀錄（作者 12/1：湖畔排行看板「👑 每條魚」；只算伺服器發的魚，不算 dexSync 補的）
+    let fishRec = false;
+    if (!JUNK.has(fish) && size > (totals.frec?.[fish]?.s ?? 0)) {
+      totals.frec ??= {};
+      fishRec = !!totals.frec[fish]; // 打破別人的紀錄才公告（第一次有人釣到不算）
+      totals.frec[fish] = { s: size, n: player.name, at: now };
+      saveJson('totals.json', totals);
+      if (fishRec && FISH[fish].rarity >= 3 && isOpen({ from: '2026-12-04' })) pushNews('fishRec', { name: player.name, fish, size });
+    }
     let rank = null;
     if (!JUNK.has(fish)) {
       shared.board.push({ name: player.name, fish, size, at: now });
@@ -7011,6 +7229,9 @@ io.on('connection', (socket) => {
     }
     bump('fish');
     if (!JUNK.has(fish)) chal('fish'), spiritGain('fish');
+    // 🎯 每週懸賞魚
+    const bty = !JUNK.has(fish) ? bountyCatch(player.vid, fish, size) : null;
+    if (bty) socket.emit('bounty', bty);
     // 📒 任務本：★3 以上、船上釣、船釣限定
     if (!JUNK.has(fish) && FISH[fish].rarity >= 3) chal('fishRare');
     if (!JUNK.has(fish) && onBoatCatch) chal('boatFish');
@@ -7446,8 +7667,9 @@ io.on('connection', (socket) => {
     const left = Math.max(0, sameNetAs(to) ? Math.min(GIFT_DAILY_CAP - got, SAMENET_GIFT_CAP - gotN) : GIFT_DAILY_CAP - got); // 🔗 同網路：上限 20
     ack?.({ ok: true, left, cap: sameNetAs(to) ? SAMENET_GIFT_CAP : GIFT_DAILY_CAP, account: hasAccount(), age: walletAge(wal), tent: !!homes[to]?.tent, sent: wal.gsc?.d === dk ? wal.gsc.n : 0 });
   });
-  /** 🔗 作者 11/29：送的人跟收的人是不是同一個網路（分身之間互送，每天收禮上限從 50 降到 20） */
-  const SAMENET_GIFT_CAP = 20;
+  /** 🔗 作者 11/29：送的人跟收的人是不是同一個網路（分身之間互送，每天收禮上限從 50 降到 20）
+   *  作者 12/1：同網路送禮改跟一般一樣（家人、同學一起玩不要被少算）→ 上限跟 GIFT_DAILY_CAP 一樣；同網路的互送紀錄（grcN）還是照記，/stats 看得到 */
+  const SAMENET_GIFT_CAP = GIFT_DAILY_CAP;
   const sameNetAs = (to) => {
     const mine = socket.data.netKey || wal?.nk;
     if (!mine) return false;

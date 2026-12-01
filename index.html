@@ -51,6 +51,7 @@
       #boot .log.a { transform: rotate(-18deg); }
       #boot .glow { position: absolute; left: 50%; bottom: 0; width: 160px; height: 60px; margin-left: -80px; border-radius: 50%; background: radial-gradient(#ff9a3c55, transparent 70%); animation: boot-glow 1.8s ease-in-out infinite alternate; }
       #boot .msg { font-size: 15px; letter-spacing: 2px; }
+      #boot .inv { font-size: 20px; font-weight: 700; color: #ffd27a; padding: 0 24px; text-align: center; }
       #boot .sub { min-height: 1.4em; font-size: 12px; opacity: 0.7; text-align: center; padding: 0 24px; }
       @keyframes boot-flick { from { transform: rotate(-45deg) scale(1); } to { transform: rotate(-41deg) scale(1.12) translate(-2px, -3px); } }
       @keyframes boot-glow { from { opacity: 0.6; } to { opacity: 1; } }
@@ -81,6 +82,28 @@
         }
         var t = T[l];
         document.getElementById('boot-msg').textContent = t[0];
+        // 👫 朋友邀請連結（?with=代碼&n=名字）：載入畫面就先說是誰邀的，讓人願意等（作者 12/1）
+        try {
+          var qq = new URLSearchParams(location.search);
+          if (qq.get('with')) {
+            var W = {
+              'zh-Hant': ['{n} 在營火旁等你 🔥', '朋友在營火旁等你 🔥', '第一次打開大約 10 秒，馬上就到'],
+              en: ['{n} is waiting by the campfire 🔥', 'A friend is waiting by the campfire 🔥', 'First visit takes about 10 seconds'],
+              ja: ['{n} がたき火のそばで待ってるよ 🔥', '友だちがたき火のそばで待ってるよ 🔥', 'はじめては 10 秒くらいかかります'],
+              ko: ['{n} 님이 모닥불 옆에서 기다려요 🔥', '친구가 모닥불 옆에서 기다려요 🔥', '처음엔 10초 정도 걸려요'],
+              'zh-Hans': ['{n} 在营火旁等你 🔥', '朋友在营火旁等你 🔥', '第一次打开大约 10 秒，马上就到'],
+              ru: ['{n} ждёт тебя у костра 🔥', 'Друг ждёт тебя у костра 🔥', 'Первый запуск — около 10 секунд'],
+            }[l];
+            var nn = (qq.get('n') || '').slice(0, 12);
+            var inv = document.createElement('div');
+            inv.className = 'inv';
+            inv.textContent = nn ? W[0].replace('{n}', nn) : W[1];
+            document.getElementById('boot').insertBefore(inv, document.querySelector('#boot .fire'));
+            document.getElementById('boot-sub').textContent = W[2];
+            clearTimeout(slow);
+            slow = setTimeout(function () { document.getElementById('boot-sub').textContent = t[1]; }, 12000); // 朋友連結：先說「大約 10 秒」，真的超過才說網路慢
+          }
+        } catch (e) {}
         var slow = setTimeout(function () { document.getElementById('boot-sub').textContent = t[1]; }, 5000);
         // 📍 來源統計：網頁一打開就記一次（還沒下載遊戲），遊戲畫面出來再記一次，算「載入完成前就離開」
         var hit = function (extra) {

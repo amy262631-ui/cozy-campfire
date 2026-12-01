@@ -26,7 +26,11 @@ function tintHull(root, k, c) {
   });
 }
 /** 🛥️ 船名的小牌子（浮在船上面，大家都看得到） */
-function nameTag(text, y) {
+/** 船名牌的位置（船自己的大小裡）：作者 12/1「船名不要跟棚子干涉，放船頭附近，釣魚也不會擋到」
+ *  天鵝船＝天鵝頭上面；小木船、獨木舟＝船頭上面 */
+const TAG_AT = { swan: [1.95, 1.35], row: [1.0, 0.95], canoe: [0.95, 0.95] };
+function nameTag(text, k) {
+  const [y, z] = TAG_AT[k] ?? TAG_AT.row;
   const cv = document.createElement('canvas');
   cv.width = 256;
   cv.height = 64;
@@ -44,7 +48,7 @@ function nameTag(text, y) {
   tex.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, transparent: true }));
   sp.scale.set(1.2, 0.3, 1);
-  sp.position.y = y;
+  sp.position.set(0, y, z);
   sp.renderOrder = 5;
   return sp;
 }
@@ -53,6 +57,132 @@ function buildBoatMesh(k, c) {
   const raw = (BUILD[k] ?? buildRowboat)();
   if (c) tintHull(raw, k, c);
   return mergeStatic(raw, (o) => !!o.userData.canopyPart); // ⚡ 船的小零件合成幾塊（天鵝船原本 60 多塊）；頂棚另外一塊（會變透明）
+}
+
+/**
+ * 🚩 自己的船上的旗子（作者 12/1）：fl＝{ m: 釣竿大師, p: 皇冠幾頂 }
+ *   m：船尾一根高旗桿＋金色「🎣」大師旗；p：從旗桿頂拉一條線到船頭，掛 p 面彩色小三角旗（最多 8）
+ *   零件很少（一條線＋幾面三角旗合成一塊），不加光源
+ */
+let flagTex = null;
+let glowTex = null;
+/** 大師旗隨風飄（每幀呼叫）：旗子尾巴上下波動 */
+function waveFlags(root, t) {
+  root.traverse((o) => {
+    if (!o.userData.base) return;
+    const pos = o.geometry.attributes.position;
+    const b = o.userData.base;
+    for (let i = 0; i < pos.count; i++) {
+      const x = b[i * 3];
+      pos.array[i * 3 + 2] = Math.sin(t * 4 + x * 9) * 0.06 * (-x / 0.72);
+    }
+    pos.needsUpdate = true;
+  });
+}
+// 作者 12/1「旗幟高低要有差異、顏色不要太像」：小旗不用金／黃（那是大師旗的顏色），一高一低交錯、一大一小
+const PENNANT_COLORS = [0xe63946, 0x3a86ff, 0x2a9d8f, 0x9b5de5, 0xffffff, 0xff70a6, 0x1d3557, 0x06d6a0];
+function addFlags(mesh, fl, kId) {
+  if (!fl || (!fl.m && !fl.p)) return;
+  const g = new THREE.Group();
+  const sw = kId === 'swan';
+  // 🦢 作者 12/1「天鵝不要跟棚子干涉、旗子要在明顯處」：旗桿插在棚子後面的尾巴上、比棚頂高；小旗的線從棚頂上方拉到天鵝頭
+  const sternZ = sw ? -1.4 : -0.85;
+  const bowZ = sw ? 1.28 : 0.95;
+  const top = sw ? 2.3 : 1.25;
+  const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a2a, roughness: 0.9 });
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, top, 6), wood);
+  pole.position.set(0, top / 2, sternZ);
+  g.add(pole);
+  if (fl.m) {
+    // 🏆 作者 12/1「大師旗跟皇冠小旗要有差異，最強的要更凸顯」：
+    //   大師旗＝又大又高、金色會發光、會隨風飄、旗桿頂一顆金皇冠＋一圈光暈；皇冠小旗只是線上的小三角
+    if (!flagTex) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 160;
+      const x = c.getContext('2d');
+      const gr = x.createLinearGradient(0, 0, 256, 160);
+      gr.addColorStop(0, '#fff1b0');
+      gr.addColorStop(0.5, '#ffd25a');
+      gr.addColorStop(1, '#e89a2a');
+      x.fillStyle = gr;
+      x.fillRect(0, 0, 256, 160);
+      x.strokeStyle = '#b06a10';
+      x.lineWidth = 10;
+      x.strokeRect(5, 5, 246, 150);
+      x.fillStyle = '#8a4a08';
+      x.font = 'bold 30px sans-serif';
+      x.textAlign = 'center';
+      x.fillText('MASTER', 128, 146);
+      x.font = '84px sans-serif';
+      x.textBaseline = 'middle';
+      x.fillText('🎣', 128, 70);
+      flagTex = new THREE.CanvasTexture(c);
+      flagTex.colorSpace = THREE.SRGBColorSpace;
+    }
+    const W = 0.72;
+    const H = 0.46;
+    const geo = new THREE.PlaneGeometry(W, H, 8, 1).translate(-W / 2, 0, 0); // 靠旗桿那邊不動，尾巴飄
+    const flag = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: flagTex, side: THREE.DoubleSide })); // 晚上也看得清楚（不受燈光影響）
+    flag.position.set(0, top - 0.26, sternZ);
+    flag.rotation.y = Math.PI / 2;
+    flag.userData.flag = true;
+    flag.userData.base = geo.attributes.position.array.slice();
+    g.add(flag);
+    // 旗桿頂：金色小皇冠
+    const gold = new THREE.MeshBasicMaterial({ color: 0xffd25a });
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 10, 1, true), gold);
+    band.material.side = THREE.DoubleSide;
+    band.position.set(0, top + 0.04, sternZ);
+    g.add(band);
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.06, 4), gold);
+      sp.position.set(Math.sin(a) * 0.055, top + 0.09, sternZ + Math.cos(a) * 0.055);
+      g.add(sp);
+    }
+    // 一圈柔柔的光暈（一直面向鏡頭）
+    if (!glowTex) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 64;
+      const x = c.getContext('2d');
+      const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(255,230,150,0.9)');
+      gr.addColorStop(0.4, 'rgba(255,200,90,0.35)');
+      gr.addColorStop(1, 'rgba(255,180,60,0)');
+      x.fillStyle = gr;
+      x.fillRect(0, 0, 64, 64);
+      glowTex = new THREE.CanvasTexture(c);
+    }
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
+    halo.scale.set(1.3, 1.0, 1);
+    halo.position.set(0, top - 0.26, sternZ + 0.36); // 跟旗子同一個位置（旗子往船頭那邊飄）
+    halo.userData.flag = true; // 不合
+    g.add(halo);
+  }
+  const n = Math.min(8, fl.p ?? 0);
+  if (n) {
+    const a = new THREE.Vector3(0, fl.m ? top - 0.62 : top - 0.02, sternZ); // 有大師旗：小旗的線從旗子下面拉，不擋住大師旗
+    const b = new THREE.Vector3(0, sw ? 1.62 : 0.62, bowZ);
+    const line = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, a.distanceTo(b), 4), new THREE.MeshStandardMaterial({ color: 0xf2e6cf }));
+    line.position.copy(a).add(b).multiplyScalar(0.5);
+    line.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    g.add(line);
+    for (let i = 0; i < n; i++) {
+      const u = (i + 1) / (n + 1);
+      const p = a.clone().lerp(b, u);
+      p.y -= Math.sin(u * Math.PI) * 0.08; // 線微微垂下來
+      const big = i % 2 === 0;
+      const tri = new THREE.Mesh(new THREE.ConeGeometry(big ? 0.055 : 0.04, big ? 0.13 : 0.08, 3), new THREE.MeshBasicMaterial({ color: PENNANT_COLORS[i % PENNANT_COLORS.length], side: THREE.DoubleSide }));
+      tri.scale.z = 0.15;
+      tri.rotation.x = Math.PI;
+      tri.rotation.y = Math.PI / 2;
+      tri.position.set(p.x, p.y - (big ? 0.07 : 0.045), p.z);
+      g.add(tri);
+    }
+  }
+  mesh.add(mergeStatic(g, (o) => !!o.userData.flag));
+  if (fl.m) mesh.userData.hasFlag = true;
 }
 
 export function createBoatLayer(group, waterY) {
@@ -64,7 +194,8 @@ export function createBoatLayer(group, waterY) {
     const k = BOATS[d.k] ?? BOATS.row;
     const mesh = buildBoatMesh(d.k, d.mine ? d.c : 0);
     mesh.scale.setScalar(k.scale);
-    if (d.mine && d.nm && d.o !== selfId) mesh.add(nameTag(`🛥️ ${d.nm}`, (d.k === 'swan' ? 2.05 : 1.05) / k.scale)); // 自己在划的時候不擋視線
+    if (d.mine) addFlags(mesh, d.fl, d.k); // 🚩 釣竿大師旗、皇冠小三角旗
+    if (d.mine && d.nm && d.o !== selfId) mesh.add(nameTag(`🛥️ ${d.nm}`, d.k)); // 自己在划的時候不擋視線
     mesh.traverse((o) => {
       if (o.isMesh) o.castShadow = true;
     });
@@ -159,7 +290,8 @@ export function createBoatLayer(group, waterY) {
         mesh.position.set(st.x, waterY - 0.12, st.z);
         mesh.rotation.y = st.ry;
         mesh.userData.bob = Math.random() * 6;
-        mesh.add(nameTag(`🛥️ ${m.nm || m.on}`, (m.k === 'swan' ? 2.05 : 1.05) / k.scale));
+        mesh.add(nameTag(`🛥️ ${m.nm || m.on}`, m.k));
+        addFlags(mesh, m.fl, m.k); // 🚩
         moorGroup.add(mesh);
       });
     },
@@ -260,7 +392,11 @@ export function createBoatLayer(group, waterY) {
       return b ? { x: b.x, z: b.z, ry: b.ry } : null;
     },
     update(dt, t) {
-      for (const m of moorGroup.children) m.position.y = waterY - 0.12 + Math.sin(t * 1.4 + m.userData.bob) * 0.025;
+      for (const m of moorGroup.children) {
+        m.position.y = waterY - 0.12 + Math.sin(t * 1.4 + m.userData.bob) * 0.025;
+        if (m.userData.hasFlag) waveFlags(m, t);
+      }
+      for (const b of boats.values()) if (b.mesh.userData.hasFlag) waveFlags(b.mesh, t);
       const k = 1 - Math.exp(-8 * dt);
       for (const b of boats.values()) {
         if (b.d.o !== selfId && b.tx != null) {

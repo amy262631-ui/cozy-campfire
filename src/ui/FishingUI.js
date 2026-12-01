@@ -1,8 +1,11 @@
-import { FISH, stars, dexGain, DEX_BONUS, DEX_TOTAL, isDexFish, SHINY_TOTAL, SHINY_DEX_GAIN, SHINY_BONUS, fishMonth, isLimitedFish } from '../fishing/fishData.js';
+import { FISH, stars, dexGain, DEX_BONUS, DEX_TOTAL, isDexFish, SHINY_TOTAL, SHINY_DEX_GAIN, SHINY_BONUS, fishMonth, isLimitedFish, isRodFish, isCrown, crownCm, crownCount } from '../fishing/fishData.js';
 import { monthOn } from '../game/season.js';
 import { shinyLook } from '../fishing/fishModel.js';
 import { t } from '../i18n/i18n.js';
 import { isOpen } from '../game/dailySpecial.js';
+import { rodTier, ROD_TIER_NAME } from '../game/rods.js';
+/** 👑 皇冠 12/4 跟新釣竿一起開 */
+const crownsOpen = () => isOpen({ from: '2026-12-04' });
 import { addCloseX } from './CloseX.js';
 
 const CREEL_KEY = 'cozy-campfire-creel';
@@ -147,6 +150,8 @@ export class FishingUI {
     const entry = (this.creel[index] ??= { count: 0, best: 0 });
     const firstTime = entry.count === 0;
     const newRecord = size > entry.best;
+    const crown = isCrown(index, size); // 👑 皇冠尺寸
+    const newCrown = crown && !isCrown(index, entry.best);
     entry.count++;
     entry.best = Math.max(entry.best, size);
     try {
@@ -154,12 +159,13 @@ export class FishingUI {
     } catch {
       /* 存不了就算了 */
     }
-    return { newRecord, firstTime };
+    return { newRecord, firstTime, crown, newCrown };
   }
 
-  showCard(index, size, { newRecord, firstTime, rank, shiny } = {}) {
+  showCard(index, size, { newRecord, firstTime, rank, shiny, crown, newCrown } = {}) {
     const f = FISH[index];
     const badges = [];
+    if (crown && crownsOpen()) badges.push('<b class="badge crown">' + (newCrown ? t('👑 拿到皇冠！') : t('👑 皇冠尺寸')) + '</b>');
     if (shiny) badges.push('<b class="badge shiny">' + t('✨ 異色') + '</b>');
     if (firstTime && !f.junk) badges.push('<b class="badge new">' + t('第一次釣到') + '</b>');
     else if (newRecord && !f.junk) badges.push('<b class="badge record">' + t('個人新紀錄') + '</b>');
@@ -197,8 +203,15 @@ export class FishingUI {
     return true;
   }
 
-  setBoard(board, online) {
+  /** 🎯 這週的懸賞（伺服器給的） */
+  setBounty(b) {
+    this.bounty = b?.list ? b : null;
+    if (this.el.modal.classList.contains('show') && this._modal === 'creel' && this._tab === 'fish' && this._fsub === 'path') this.openCreel('fish', 'pathx');
+  }
+
+  setBoard(board, online, rec) {
     this.board = board ?? [];
+    if (rec) this.frec = rec; // 👑 每條魚的全營地紀錄
     this.boardOnline = online;
     if (this.el.modal.classList.contains('show') && this._modal === 'board') this.openBoard(this._btab, false);
   }
@@ -266,7 +279,7 @@ export class FishingUI {
     }
     this._tab = 'fish';
     this._modal = 'creel';
-    const sub = (this._fsub = sub0 ?? this._fsub ?? 'all'); // all＝一般、shiny＝✨ 異色、month＝🗓️ 每月限定
+    const sub = (this._fsub = (sub0 === 'pathx' ? 'path' : sub0) ?? this._fsub ?? 'all'); // all＝一般、shiny＝✨ 異色、month＝🗓️ 每月限定
     const total = Object.values(this.creel).reduce((s, e) => s + e.count, 0);
     const found = this.dexCount;
     const hex = (c) => `#${(c ?? 0x888888).toString(16).padStart(6, '0')}`;
@@ -276,11 +289,18 @@ export class FishingUI {
       const patch = f.patch ? `background:linear-gradient(135deg, ${hex(f.color)} 55%, ${hex(f.patch)} 55%);` : `background:${hex(f.color)};`;
       return patch + glow;
     };
+    // 👑 皇冠（作者 12/1）：圖鑑卡片右上角戴皇冠；還沒戴的寫要幾公分以上
+    const crownOn = crownsOpen();
+    const crownCls = (i, e) => (crownOn && isCrown(i, e?.best ?? 0) ? ' crown' : '');
+    const crownHint = (i, e) => (!crownOn || FISH[i].junk ? '' : isCrown(i, e?.best ?? 0) ? `<br>${t('👑 皇冠')}` : `<br><span class="crown-hint">${t('👑 {cm} 公分以上', { cm: crownCm(FISH[i]) })}</span>`);
+    const best = Object.fromEntries(Object.entries(this.creel).map(([k, e]) => [k, e.best]));
     const unknown = (f, em) => `<div class="dex-card unknown${f.legend ? ' legend' : ''}"><i class="dex-fish" style="background:#2a3140"></i><b>${t('？？？')}</b><small>${rank(f)}</small><em>${em}</em></div>`;
     const subs = `<div class="dex-sub">${[
       ['all', t('🐟 一般')],
       ['shiny', t('✨ 異色')],
       ['month', t('🗓️ 限定')],
+      ...(FISH.some((f) => isRodFish(f) && isOpen(f)) ? [['rod', t('🎣 釣竿限定')]] : []),
+      ...(crownOn ? [['path', t('🧭 釣客之路')]] : []),
     ]
       .map(([id, label]) => `<button type="button" data-fsub="${id}" class="${id === sub ? 'on' : ''}">${label}</button>`)
       .join('')}</div>`;
@@ -289,7 +309,7 @@ export class FishingUI {
       const sFound = Object.keys(this.shiny).filter((k) => FISH[k] && !isLimitedFish(FISH[k])).length;
       this.el.modalTitle.textContent = t('✨ 異色魚圖鑑 {found}／{total}', { found: sFound, total: SHINY_TOTAL });
       const cards = FISH.map((f, i) => [f, i])
-        .filter(([f, i]) => !f.junk && (!(f.boat || f.fire || f.coop) || isOpen(f) || this.shiny[i]))
+        .filter(([f, i]) => !f.junk && (!isRodFish(f) || this.shiny[i]) && (!(f.boat || f.fire || f.coop) || isOpen(f) || this.shiny[i]))
         .map(([f, i]) => {
           const best = this.shiny[i];
           if (!best) return unknown(f, f.month ? t('{m} 月限定', { m: f.month }) : f.boat ? t('⛵ 船釣限定') : f.fire || f.coop ? f.note : t('第一次釣到 +{n} 🌰', { n: SHINY_DEX_GAIN }));
@@ -301,27 +321,70 @@ export class FishingUI {
       this.el.modalTitle.textContent = t('🗓️ 每月限定的魚');
       const now = fishMonth();
       const cards = FISH.map((f, i) => [f, i])
-        .filter(([f, i]) => f.month || ((f.boat || f.fire || f.coop) && (isOpen(f) || this.creel[i]?.count)))
+        .filter(([f, i]) => !isRodFish(f) && (f.month || ((f.boat || f.fire || f.coop) && (isOpen(f) || this.creel[i]?.count))))
         .map(([f, i]) => {
           const e = this.creel[i];
           const tag = f.boat || f.fire || f.coop ? (f.note ?? t('⛵ 船釣限定')) : monthOn(f.month) ? t('🟢 這個月釣得到') : t('{m} 月限定', { m: f.month });
           if (!e?.count) return unknown(f, tag);
-          return `<div class="dex-card rarity-${f.rarity}"><i class="dex-fish" style="${look(f)}"></i><b>${f.name}</b><small>${rank(f)}</small><em>${t('最大 {size} 公分・×{n}', { size: e.best, n: e.count })}<br>${tag}</em></div>`;
+          return `<div class="dex-card rarity-${f.rarity}${crownCls(i, e)}"><i class="dex-fish" style="${look(f)}"></i><b>${f.name}</b><small>${rank(f)}</small><em>${t('最大 {size} 公分・×{n}', { size: e.best, n: e.count })}${crownHint(i, e)}<br>${tag}</em></div>`;
         })
         .join('');
       body = `<div class="dex-note">${t('那個月才釣得到，隔年同一個月會再出現。不算進全收集。')}${FISH.some((f) => f.boat && isOpen(f)) ? `<br>${t('⛵ 船釣限定：在湖畔碼頭租船，坐在船上才釣得到。')}<br>${t('🔥 營火河畔限定：營火越旺，河裡的稀有魚越多。')}` : ''}</div><div class="dex-grid">${cards}</div>`;
+    } else if (sub === 'path') {
+      // 🧭 釣客之路（作者 12/1）：竿子、船、限定魚、皇冠串成一條路；打開就知道下一步
+      this.el.modalTitle.textContent = t('🧭 釣客之路');
+      if (sub0 === 'path') this.onPathOpen?.(); // 跟伺服器拿這週的懸賞
+      const has = (name) => FISH.some((f, i) => f.name === name && this.creel[i]?.count);
+      const rods = this.getRods?.() ?? [];
+      const top = Math.max(0, ...rods.map(rodTier));
+      const boatFish = FISH.some((f, i) => f.boat && !isRodFish(f) && this.creel[i]?.count);
+      const rodFish = FISH.map((f, i) => [f, i]).filter(([f]) => isRodFish(f) && f.rod);
+      const master = rodFish.every(([, i]) => this.creel[i]?.count);
+      const crowns = crownCount(best);
+      const steps = [
+        { ok: found >= 20, t: t('📖 點亮魚類圖鑑 20 種'), d: t('現在 {n}／{total} 種', { n: found, total: DEX_TOTAL }) },
+        { ok: top >= 1 && has(t('竹節魚')), t: t('🎋 買竹釣竿，釣到竹節魚'), d: top >= 1 ? t('碼頭、營火河畔都釣得到') : t('小舖「🎣 釣具」🌰 500') },
+        { ok: boatFish, t: t('⛵ 出海：在船上釣到船釣限定魚'), d: t('租船或開自己的船都可以') },
+        { ok: top >= 2 && has(t('銀光刀魚')), t: t('⚪ 碳纖維釣竿：營火時間釣銀光刀魚'), d: t('早晚 9:30 營火時間，在湖畔') },
+        { ok: top >= 3 && has(t('黃金燈籠鮟鱇')), t: t('🌟 黃金釣竿：釣黃金燈籠鮟鱇'), d: t('晚上，營火超旺的營火河畔') },
+        { ok: top >= 4 && has(t('星河魟魚')), t: t('🌌 星河釣竿：晚上坐船釣星河魟魚'), d: t('最難的一條，要有耐心') },
+        { ok: master, t: t('🚩 釣竿大師：釣竿限定都釣到'), d: t('自己的船會插上金色的大師旗') },
+      ];
+      const next = steps.findIndex((x) => !x.ok);
+      const bty = this.bounty;
+      const btyHtml = bty?.list
+        ? `<div class="path-bty"><b>${t('🎯 本週懸賞魚')}</b><small>${t('釣到指定大小以上，每條送 1 個任務章（每週一換）')}</small>${bty.list
+            .map((b) => `<div class="path-row${b.done ? ' ok' : ''}"><i>${b.done ? '✅' : '🎯'}</i><span>${FISH[b.fish]?.name ?? ''} ${stars(FISH[b.fish]?.rarity ?? 0)}</span><em>${t('{cm} 公分以上', { cm: b.cm })}</em></div>`)
+            .join('')}</div>`
+        : '';
+      body = `${btyHtml}<div class="path-list">${steps
+        .map((x, i) => `<div class="path-row${x.ok ? ' ok' : i === next ? ' next' : ''}"><i>${x.ok ? '✅' : i === next ? '👉' : '⬜'}</i><span>${x.t}<small>${x.d}</small></span></div>`)
+        .join('')}</div><div class="path-crown">${t('👑 皇冠 {n} 頂', { n: crowns })}<small>${t('每一頂皇冠，自己的船上多一面小三角旗（最多 8 面）')}</small></div>`;
+    } else if (sub === 'rod') {
+      // 🎣 釣竿限定（作者 12/1）：要哪支竿、在哪裡、什麼時候都寫在卡片上（不寫機率）
+      const list = FISH.map((f, i) => [f, i]).filter(([f, i]) => isRodFish(f) && (isOpen(f) || this.creel[i]?.count));
+      const got = list.filter(([, i]) => this.creel[i]?.count).length;
+      this.el.modalTitle.textContent = t('🎣 釣竿限定 {found}／{total}', { found: got, total: list.length });
+      const cards = list
+        .map(([f, i]) => {
+          const e = this.creel[i];
+          if (!e?.count) return unknown(f, f.note);
+          return `<div class="dex-card rarity-${f.rarity}${crownCls(i, e)}"><i class="dex-fish" style="${look(f)}"></i><b>${f.name}</b><small>${rank(f)}</small><em>${t('最大 {size} 公分・×{n}', { size: e.best, n: e.count })}${crownHint(i, e)}<br>${f.note}</em></div>`;
+        })
+        .join('');
+      body = `<div class="dex-note">${t('拿著夠好的釣竿（小舖「🎣 釣具」）才會上鉤；好釣竿也釣得到比較便宜的竿子的魚。釣魚大賽時不會出現，不算進全收集。')}</div><div class="dex-grid">${cards}</div>`;
     } else {
-      this.el.modalTitle.textContent = t('📖 魚類圖鑑 {found}／{total}', { found, total: DEX_TOTAL });
+      this.el.modalTitle.textContent = t('📖 魚類圖鑑 {found}／{total}', { found, total: DEX_TOTAL }) + (crownOn ? `・👑 ${crownCount(best, isDexFish)}` : '');
       const cards = FISH.filter(isDexFish)
         .map((f) => {
           const i = FISH.indexOf(f);
           const e = this.creel[i];
           const gain = dexGain(f);
           if (!e?.count) return unknown(f, f.note && (f.where || f.when) ? f.note : t('第一次釣到 +{n} 🌰', { n: gain }));
-          return `<div class="dex-card rarity-${f.rarity}${f.legend ? ' legend' : ''}"><i class="dex-fish" style="${look(f)}"></i><b>${f.name}</b><small>${rank(f)}</small><em>${f.junk ? `×${e.count}` : t('最大 {size} 公分・×{n}', { size: e.best, n: e.count })}</em></div>`;
+          return `<div class="dex-card rarity-${f.rarity}${f.legend ? ' legend' : ''}${crownCls(i, e)}"><i class="dex-fish" style="${look(f)}"></i><b>${f.name}</b><small>${rank(f)}</small><em>${f.junk ? `×${e.count}` : t('最大 {size} 公分・×{n}', { size: e.best, n: e.count })}${crownHint(i, e)}</em></div>`;
         })
         .join('');
-      body = `<div class="dex-note">${t('第一次釣到新的魚會收進圖鑑，送松果（★ 越多送越多）；全部 {n} 種收集完再送 {b} 顆 🌰', { n: DEX_TOTAL, b: DEX_BONUS })}</div><div class="dex-grid">${cards}</div>`;
+      body = `<div class="dex-note">${t('第一次釣到新的魚會收進圖鑑，送松果（★ 越多送越多）；全部 {n} 種收集完再送 {b} 顆 🌰', { n: DEX_TOTAL, b: DEX_BONUS })}${crownOn ? `<br>${t('👑 皇冠：同一種魚釣到快要最大的尺寸（卡片上寫幾公分以上），那條魚就戴皇冠。家裡的魚拓標本也會變金框')}` : ''}</div><div class="dex-grid">${cards}</div>`;
     }
     this.el.modalBody.innerHTML = `
       ${this.#tabsHtml('fish')}
@@ -340,14 +403,32 @@ export class FishingUI {
   openBoard(tab = this._btab ?? 'all', fetch = true) {
     this._modal = 'board';
     this._btab = tab;
-    if (fetch && tab === 'all') this.onBoardOpen?.();
-    this.el.modalTitle.textContent = tab === 'all' ? t('🏆 釣魚排行（歷史最大的魚）') : t('🏆 我的最大紀錄');
+    if (fetch && (tab === 'all' || tab === 'rec')) this.onBoardOpen?.();
+    this.el.modalTitle.textContent = tab === 'all' ? t('🏆 釣魚排行（歷史最大的魚）') : tab === 'rec' ? t('👑 每條魚的全營地紀錄') : t('🏆 我的最大紀錄');
     const tabs = `<div class="dex-tabs">${[
       ['all', t('🌍 大家')],
+      ...(crownsOpen() ? [['rec', t('👑 每條魚')]] : []),
       ['me', t('🙋 自己')],
     ]
       .map(([id, label]) => `<button type="button" data-btab="${id}" class="${id === tab ? 'on' : ''}">${label}</button>`)
       .join('')}</div>`;
+    if (tab === 'rec') {
+      // 👑 作者 12/1：每條魚誰釣過最大（打破紀錄上方動態會公告）；自己的最大紀錄寫在旁邊比
+      const rec = this.frec ?? {};
+      const rows = FISH.map((f, i) => [f, i])
+        .filter(([f, i]) => !f.junk && rec[i])
+        .sort(([a], [b]) => b.rarity - a.rarity)
+        .map(([f, i]) => {
+          const r = rec[i];
+          const mine = this.creel[i]?.best;
+          return `<div class="board-row rec-row"><b>${isCrown(i, r.s) ? '👑' : stars(f.rarity).replace(/☆/g, '')}</b><span>${f.name}</span><small>${escapeHtml(r.n)}</small><em>${t('{size} 公分', { size: r.s })}${mine ? `<i class="rec-mine">${t('我 {size}', { size: mine })}</i>` : ''}</em></div>`;
+        })
+        .join('');
+      this.el.modalBody.innerHTML = tabs + (rows || `<div class="creel-total">${t('還沒有紀錄')}</div>`) + `<div class="creel-total">${t('打破紀錄時，上方會跑一則消息讓大家知道')}</div>`;
+      for (const b of this.el.modalBody.querySelectorAll('[data-btab]')) b.addEventListener('click', () => this.openBoard(b.dataset.btab));
+      this.el.modal.classList.add('show');
+      return;
+    }
     const rows = tab === 'all' ? this.board : this.#localBoard();
     const list = rows.length
       ? rows

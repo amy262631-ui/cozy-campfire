@@ -82,6 +82,15 @@ export const FISH = [
   //   fire：營火超旺（75% 以上）才游出來；coop：河神大鯉魚，一個人拉不動，要附近的人按「🤝 幫忙拉」
   { name: t('火光魚'), rarity: 4, min: 25, max: 50, color: 0xff7a2a, glow: 0xffb030, fin: 0xffd060, weight: 3, pull: 18, fight: 0.11, window: 1.15, where: 'pond', fire: true, from: '2026-11-22', note: t('🔥 營火超旺的時候才游出來') },
   { name: t('河神大鯉魚'), rarity: 5, legend: true, min: 150, max: 220, color: 0xd8a03a, glow: 0xffe08a, patch: 0xc8402a, weight: 1.4, pull: 60, fight: 0.06, window: 1.1, where: 'pond', coop: true, from: '2026-11-22', keep: false, note: t('🤝 一個人拉很吃力，大家一起拉就輕鬆') },
+  // ---- 🎣 釣竿限定（作者 12/1 定案，12/4 跟新釣竿一起開）：rod＝要第幾級以上的釣竿（rods.js 的 ROD_TIER：1 竹、2 碳纖、3 黃金、4 星河）----
+  //   高級竿也釣得到低級竿的魚；不算進圖鑑全收集；不出現在釣魚大賽（大賽時釣竿加成也都關掉，比較公平）
+  //   難度只用原本的 pull／fight／window 調（作者：不改整體機制）；機率照 12/1 估：竹節魚約 60 竿 1 條、銀光刀魚營火時間約 40 竿 1 條、
+  //   燈籠鮟鱇（晚上＋營火超旺）約 150 竿 1 條、星河魟魚（晚上坐船）約 1,200 竿 1 條、馴鹿角魚約 120 竿 1 條
+  { name: t('竹節魚'), rarity: 3, min: 70, max: 120, color: 0x8fd07a, fin: 0x3f9a4a, weight: 4, pull: 15, fight: 0.1, window: 1.2, rod: 1, shape: 'bamboo', from: '2026-12-04', note: t('🎋 竹釣竿以上才釣得到') },
+  { name: t('銀光刀魚'), rarity: 4, min: 120, max: 200, color: 0xd8e2ec, fin: 0xa8b8c8, glow: 0x6f8fb0, weight: 6, pull: 20, fight: 0.14, window: 1.0, rod: 2, where: 'lake', when: 'event', shape: 'blade', from: '2026-12-04', note: t('⚪ 碳纖維釣竿以上・湖畔・早晚 9:30 營火時間') },
+  { name: t('黃金燈籠鮟鱇'), rarity: 4, min: 90, max: 150, color: 0xd9a034, fin: 0xa8701c, glow: 0x8a5a10, weight: 1.7, pull: 24, fight: 0.12, window: 1.05, rod: 3, where: 'pond', time: 'night', fire: true, shape: 'angler', from: '2026-12-04', note: t('🌟 黃金釣竿以上・營火河畔・晚上而且營火超旺') },
+  { name: t('星河魟魚'), rarity: 5, min: 200, max: 320, color: 0x2c3a7a, glow: 0x3a2a90, under: 0xf3e6cc, fin: 0x2c3a7a, weight: 0.22, pull: 36, fight: 0.17, window: 0.92, rod: 4, where: 'boat', boat: true, time: 'night', shape: 'ray', from: '2026-12-04', keep: false, note: t('🌌 星河釣竿・晚上坐在船上') },
+  { name: t('馴鹿角魚'), rarity: 4, min: 80, max: 140, color: 0xb5835a, patch: 0xf2e3c8, fin: 0x8a5a32, weight: 2, pull: 20, fight: 0.12, window: 1.1, rodFish: true, shape: 'antler', from: '2026-12-04', to: '2026-12-26', note: t('🦌 12/4～12/25 限定・任何釣竿') },
 ];
 /** 第一次釣到某種魚（收進圖鑑）送的松果，依星等（伺服器 server/index.js 的 DEX_GAIN 相同） */
 export const DEX_GAIN = [1, 2, 3, 5, 10, 20];
@@ -91,7 +100,9 @@ export const LEGEND_DEX_GAIN = 50; // 第一次釣到傳說之魚
 /** 🗓️ 每月限定的魚（不算進全收集） */
 export const isMonthFish = (f) => !!f?.month;
 /** 🗓️ 限定魚（每月限定、⛵ 船釣限定）：不算進全收集、異色全收集、標本櫃 */
-export const isLimitedFish = (f) => !!(f?.month || f?.boat || f?.fire || f?.coop);
+export const isLimitedFish = (f) => !!(f?.month || f?.boat || f?.fire || f?.coop || f?.rod || f?.rodFish);
+/** 🎣 釣竿限定那一頁的魚（要釣竿的＋12 月的馴鹿角魚） */
+export const isRodFish = (f) => !!(f?.rod || f?.rodFish);
 /** 算進魚類圖鑑全收集的魚 */
 /** 作者 11/29：釣到的雜物（舊靴子、寶特瓶、漂流瓶、生鏽罐頭）不放魚類圖鑑（放進垃圾袋、垃圾圖鑑） */
 export const isDexFish = (f) => !!f && !isLimitedFish(f) && !f.junk;
@@ -121,6 +132,8 @@ export const fishAvailable = (f, ctx = {}) =>
   (!f.when || (f.when === 'event' && ctx.event) || (f.when === 'contest' && ctx.contest)) &&
   (!f.time || (f.time === 'night') === !!ctx.night) &&
   (!f.fire || !!ctx.fire) &&
+  (!f.rod || ((ctx.rod ?? 0) >= f.rod && !ctx.contest)) && // 🎣 釣竿限定：要那一級以上的釣竿；釣魚大賽不出現
+  (!f.to || !ctx.open?.({ from: f.to })) && // to：這天起就沒有了
   (!f.from || !!ctx.open?.(f));
 
 /**
@@ -145,6 +158,18 @@ export function rollSize(index, pow = 1.6) {
   const f = FISH[index];
   return Math.round(f.min + (f.max - f.min) * Math.pow(Math.random(), pow)); // pow：⚓ 深水餌會傳比較小的數（大魚比較多）
 }
+
+/**
+ * 👑 皇冠尺寸（作者 12/1）：釣到「最小到最大之間 95% 以上」的大小就戴皇冠（大概每 30 條同種魚才有 1 條）
+ *   用最大紀錄算（圖鑑本來就有記），不另外存；垃圾沒有皇冠
+ */
+export const crownCm = (f) => Math.ceil(f.min + 0.95 * (f.max - f.min));
+export const isCrown = (index, size) => {
+  const f = FISH[index];
+  return !!f && !f.junk && size >= crownCm(f);
+};
+/** 這些魚（{ 索引: 最大公分 }）裡有幾頂皇冠；only＝只算哪些魚 */
+export const crownCount = (dex = {}, only = () => true) => Object.entries(dex).filter(([k, v]) => FISH[k] && only(FISH[k]) && isCrown(Number(k), v)).length;
 
 export const stars = (rarity) => (rarity > 0 ? '★'.repeat(rarity) + '☆'.repeat(5 - rarity) : '');
 

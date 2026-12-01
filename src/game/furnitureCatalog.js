@@ -428,6 +428,8 @@ export const gridOf = (home) => Math.min(GRID_MAX, Math.max(GRID_BASE, Math.floo
 export const expandPrice = (home) => EXPAND_PRICES[gridOf(home) + 1] ?? null;
 /** 帳篷裡最多擺幾件（格子數＋疊放的額外空間） */
 export const maxItems = (grid, loft = false) => Math.min(ITEMS_CAP, grid * grid + 24 + (loft ? grid * loftRows(grid) : 0));
+/** 同一種家具最多買幾個（作者 12/1：原本 20 個太少 →「帳篷放得下幾件，就能買幾個」；牆面類至少 80） */
+export const ownMax = (home, f) => Math.max(f?.kind === 'wall' ? 80 : 20, maxItems(gridOf(home), hasLoft(home)));
 /** 不管帳篷多大，最多擺幾件（太多手機會卡） */
 export const ITEMS_CAP = 260;
 /** 每一格最多疊幾層（地墊＋家具＋小東西） */

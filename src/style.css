@@ -8389,3 +8389,341 @@ body.touch .bait-btn.lure-btn, body.touch .bait-btn.bottle-btn.stk { bottom: cal
 .leave-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
 .leave-btns .leave-stay { font-size: 18px; padding: 12px; }
 .leave-btns [data-leave] { align-self: center; padding: 8px 22px; }
+
+/* 📱 帳篷裡的小圓按鈕（作者 12/1：參考時下手遊，小圖示＋紅色數字，按了才展開）；電腦照舊用原本的按鈕 */
+.tent-rail {
+  display: none;
+}
+body.touch .tent-rail:not([hidden]) {
+  position: absolute;
+  left: 10px;
+  top: 31%;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  pointer-events: auto;
+  z-index: 6;
+}
+body.touch .home-tools,
+body.touch .guest-tools,
+body.touch.building .tent-rail,
+body.touch.chatting .tent-rail {
+  display: none !important;
+}
+.tent-rail > button {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 200, 150, 0.35);
+  background: rgba(40, 26, 18, 0.72);
+  color: #fff3df;
+  font-size: 19px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.tent-rail .tr-badge {
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: #e8503c;
+  color: #fff;
+  font: 700 11px/17px system-ui, sans-serif;
+  text-align: center;
+}
+.tent-rail .tr-badge[hidden] {
+  display: none;
+}
+.tent-rail > button i {
+  position: absolute;
+  bottom: -15px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 600;
+  color: #fff3df;
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+}
+.tent-pop {
+  position: absolute;
+  left: 52px;
+  top: 0;
+  min-width: 170px;
+  max-width: min(260px, 70vw);
+  padding: 6px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 200, 150, 0.45);
+  background: rgba(40, 26, 18, 0.95);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tent-pop[hidden] {
+  display: none;
+}
+.tent-pop[data-kind='book'] {
+  top: 60px;
+}
+.tent-pop[data-kind='more'] {
+  top: 120px;
+}
+.tent-pop button {
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff3df;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+.tent-pop button small {
+  display: block;
+  font-weight: 400;
+  font-size: 11px;
+  opacity: 0.7;
+}
+.tent-pop .tp-title {
+  padding: 5px 8px 2px;
+  font-weight: 700;
+  color: #ffd28a;
+  font-size: 14px;
+}
+.tent-pop .tp-note {
+  padding: 2px 8px 4px;
+  font-size: 12px;
+  color: #e8d8c4;
+  line-height: 1.5;
+  word-break: break-word;
+}
+@media (max-height: 700px) {
+  body.touch .tent-rail:not([hidden]) {
+    top: 19%;
+    gap: 15px;
+  }
+  .tent-rail > button {
+    width: 38px;
+    height: 38px;
+    font-size: 17px;
+  }
+}
+
+/* 👕 衣櫃（作者 12/1）：下半部選造型，上半部看得到整個人（鏡頭轉到正面）；其他按鈕先藏起來 */
+body.wardrobe .fish-modal {
+  background: transparent;
+  align-items: flex-end;
+}
+body.wardrobe .fish-modal-card {
+  width: min(560px, 100vw);
+  height: 50vh;
+  max-height: 50vh;
+  border-radius: 22px 22px 0 0;
+  padding: 14px 14px 10px;
+}
+body.wardrobe .fish-modal-body > .dex-tabs,
+body.wardrobe .fish-modal-body .outfit-today,
+body.wardrobe .fish-modal-close {
+  display: none;
+}
+body.wardrobe .outfit-slot-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 6px;
+  scrollbar-width: none;
+}
+body.wardrobe .outfit-slot-tabs button {
+  flex: 0 0 auto;
+  padding: 5px 11px;
+  font-size: 13px;
+}
+body.wardrobe .wd-all {
+  margin-top: 10px;
+}
+body.wardrobe :is(.tent-rail, .home-tools, .guest-tools, .social-buttons, .chat-peek, .joystick, .action-buttons, .action-rest, .fish-tools, .prompt) {
+  visibility: hidden !important;
+}
+@media (min-width: 900px) {
+  body.wardrobe .fish-modal-card {
+    height: 40vh;
+    max-height: 40vh;
+  }
+}
+
+/* 👑 皇冠（作者 12/1） */
+.dex-card.crown {
+  position: relative;
+  border-color: rgba(255, 210, 110, 0.85) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 210, 110, 0.5), 0 0 10px rgba(255, 200, 90, 0.25);
+}
+.dex-card.crown::after {
+  content: '👑';
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  font-size: 18px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5));
+}
+.crown-hint {
+  opacity: 0.6;
+}
+.badge.crown {
+  background: linear-gradient(135deg, #ffe08a, #e8a93a);
+  color: #4a2c00;
+}
+.rec-row em {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.rec-mine {
+  font-style: normal;
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+/* 🧭 釣客之路（作者 12/1） */
+.path-list,
+.path-bty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+.path-bty {
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(255, 210, 110, 0.1);
+  border: 1px solid rgba(255, 210, 110, 0.35);
+}
+.path-bty > small {
+  opacity: 0.75;
+  font-size: 12px;
+}
+.path-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.path-row i {
+  font-style: normal;
+  font-size: 18px;
+}
+.path-row span {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+.path-row span small {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  opacity: 0.7;
+}
+.path-row em {
+  font-style: normal;
+  font-size: 12px;
+  opacity: 0.85;
+}
+.path-row.ok {
+  opacity: 0.6;
+}
+.path-row.next {
+  background: rgba(240, 138, 60, 0.25);
+  outline: 1px solid rgba(255, 190, 120, 0.6);
+}
+.path-crown {
+  text-align: center;
+  font-weight: 700;
+  color: #ffd28a;
+  margin: 6px 0;
+}
+.path-crown small {
+  display: block;
+  font-weight: 400;
+  color: #e8d8c4;
+  font-size: 12px;
+}
+
+/* 🌱 新手 6 秒沒動：「帶我去」一閃一閃、旁邊一隻小手指（作者 12/1） */
+.ritual-walk.nudge { animation: walk-nudge 1.1s ease-in-out infinite; box-shadow: 0 0 0 0 rgba(255, 180, 80, 0.7); }
+.ritual-walk.nudge::after { content: '👆'; position: absolute; right: -6px; bottom: -26px; font-size: 26px; animation: walk-hand 1.1s ease-in-out infinite; pointer-events: none; }
+@keyframes walk-nudge { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 180, 80, 0.7); } 50% { transform: scale(1.08); box-shadow: 0 0 0 10px rgba(255, 180, 80, 0); } }
+@keyframes walk-hand { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-4px, -6px); } }
+body:not(.touch) .ritual-walk.nudge { position: relative; }
+
+/* ---------- 🧧 撒松果（作者 12/1） ---------- */
+.chat-rp { font-size: 17px; }
+.rp-dlg { display: flex; flex-direction: column; gap: 10px; }
+.rp-lead { font-size: 15px; font-weight: 700; }
+.rp-here { font-size: 13px; opacity: 0.85; }
+.rp-why { padding: 10px 12px; border-radius: 12px; background: rgba(255, 180, 90, 0.15); font-size: 14px; }
+.rp-num { display: flex; gap: 8px; align-items: center; justify-content: center; }
+.rp-num input { width: 110px; text-align: center; font-size: 26px; font-weight: 800; padding: 6px; border-radius: 12px; border: 2px solid #e0a43a; background: #2a1d12; color: #ffe2a0; }
+.rp-num button { width: 44px; height: 44px; border-radius: 50%; border: none; font-size: 22px; background: #5a3a22; color: #ffe2a0; }
+.rp-quick { display: flex; gap: 6px; }
+.rp-quick button { flex: 1; padding: 8px 0; border-radius: 10px; border: none; background: #4a3020; color: #ffe2a0; font-weight: 700; }
+.rp-quick button:disabled { opacity: 0.35; }
+.rp-go { padding: 14px 0; border-radius: 14px; border: none; font-size: 18px; font-weight: 800; color: #fff6e0; background: linear-gradient(180deg, #e8453c, #b5231e); box-shadow: 0 3px 0 #7a1510; }
+.rp-rules { margin: 0; padding-left: 18px; font-size: 12px; opacity: 0.85; line-height: 1.6; }
+.rp-bar { height: 8px; border-radius: 4px; background: #3a2b1e; overflow: hidden; }
+.rp-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb24a, #ffe07a); }
+.rp-banner { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 40; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 22px; border-radius: 18px; background: linear-gradient(180deg, rgba(200, 40, 34, 0.94), rgba(150, 24, 20, 0.94)); color: #ffe9b0; text-align: center; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); pointer-events: none; max-width: 86vw; }
+.rp-banner b { font-size: 17px; }
+.rp-cd { font-size: 40px; font-weight: 900; color: #ffe07a; animation: rp-cd 1s ease-out infinite; }
+.rp-cd.go { font-size: 26px; animation: none; }
+@keyframes rp-cd { 0% { transform: scale(1.5); opacity: 0.3; } 30% { transform: scale(1); opacity: 1; } }
+.rp-grab { position: fixed; left: 50%; bottom: 16%; transform: translateX(-50%); z-index: 41; width: min(320px, 80vw); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.rp-time { width: 100%; height: 8px; border-radius: 4px; background: rgba(0, 0, 0, 0.4); overflow: hidden; }
+.rp-time i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ffe07a, #ff9a3c); }
+.rp-btn { width: 150px; height: 150px; border-radius: 50%; border: 5px solid #ffe07a; background: radial-gradient(circle at 40% 35%, #ff6a5a, #c8231c 70%); color: #fff6d8; font-size: 26px; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 6px 0 #7a1510, 0 0 30px rgba(255, 200, 90, 0.6); touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.rp-btn small { font-size: 18px; color: #ffe07a; }
+.rp-btn.pop { animation: rp-pop 0.12s ease-out; }
+@keyframes rp-pop { 50% { transform: scale(0.9); } }
+.rp-grab.off .rp-btn { filter: grayscale(0.7); opacity: 0.6; }
+.rp-note { font-size: 13px; color: #ffe9c8; text-shadow: 0 1px 3px #000; text-align: center; }
+.rp-result { position: fixed; left: 50%; top: 20%; transform: translateX(-50%); z-index: 42; width: min(320px, 86vw); padding: 14px 16px; border-radius: 18px; background: rgba(40, 26, 18, 0.95); color: #ffe9c8; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); border: 2px solid #c8231c; pointer-events: none; }
+.rp-r-title { font-weight: 800; font-size: 15px; margin-bottom: 6px; }
+.rp-r-me { font-size: 20px; font-weight: 900; color: #ffe07a; margin-bottom: 6px; }
+.rp-result ul { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.rp-result li { display: flex; justify-content: space-between; padding: 3px 0; }
+.rp-result li.me { color: #ffe07a; font-weight: 800; }
+.rp-r-lost { margin-top: 6px; font-size: 12px; opacity: 0.75; }
+body.touch .rp-grab { bottom: 22%; }
+.rp-banner[hidden], .rp-grab[hidden], .rp-result[hidden] { display: none; }
+
+/* 🧧 先看特效：小橫幅靠上，不擋金主（作者 12/1） */
+.rp-banner { top: 13%; padding: 8px 18px; }
+.rp-banner.show { gap: 2px; }
+.rp-banner b { white-space: nowrap; }
+.rp-banner .rp-sub { font-size: 12px; opacity: 0.85; }
+.rp-cd { font-size: 32px; }
+
+/* 🧧 心願大樹裡的撒松果按鈕（作者 12/1） */
+.tree-rp { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; margin: 8px 0 4px; padding: 10px 0; border: none; border-radius: 14px; background: linear-gradient(180deg, #e8453c, #b5231e); color: #fff3d6; font: inherit; font-size: 16px; font-weight: 800; box-shadow: 0 3px 0 #7a1510; cursor: pointer; }
+.tree-rp small { font-size: 11px; font-weight: 600; opacity: 0.85; }
+
+/* 📢 撒松果集合公告（作者 12/1：全營地公告，1 分鐘內到營火） */
+.rp-call { position: fixed; left: 50%; top: 10%; transform: translateX(-50%); z-index: 39; display: flex; align-items: center; gap: 10px; width: min(420px, 92vw); padding: 10px 12px; border-radius: 16px; background: linear-gradient(180deg, rgba(200, 40, 34, 0.95), rgba(150, 24, 20, 0.95)); color: #ffe9b0; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); box-sizing: border-box; }
+.rp-call[hidden] { display: none; }
+.rp-c-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rp-c-txt b { font-size: 14px; }
+.rp-c-txt span { font-size: 12px; opacity: 0.85; }
+.rp-c-time { font-size: 22px; font-weight: 900; color: #ffe07a; font-variant-numeric: tabular-nums; }
+.rp-c-go { border: none; border-radius: 12px; padding: 8px 10px; background: #ffe07a; color: #6a1a10; font-weight: 800; font-size: 13px; white-space: nowrap; }
+.rp-c-x { position: absolute; right: -6px; top: -8px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 11px; }
+
+/* 🧧 搶的 8 秒：下面那排聊天、背包、好友、聊天紀錄先收起來（作者 12/1：不要跟大按鈕疊在一起） */
+body.rp-on .social-buttons, body.rp-on .chat-peek, body.rp-on #chat-log { visibility: hidden; }

@@ -515,6 +515,7 @@ export class RitualGuide {
     if (this.walkBtn.hidden === !!walk) this.walkBtn.hidden = !walk;
     const wl = g.walkLabel ?? t('👉 帶我去'); // 第 6 步：「👉 打開小舖」
     if (this.walkBtn.textContent !== wl) this.walkBtn.textContent = wl;
+    this.walkBtn.classList.toggle('nudge', !!walk && (s.idle ?? 0) > 6); // 🌱 6 秒沒動：「帶我去」一閃一閃＋小手指（作者 12/1 新手數字）
     const key = `${g.step}|${g.text}|${g.sub ?? ''}`;
     if (key !== this._key) {
       this._key = key;

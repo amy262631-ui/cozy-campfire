@@ -3,7 +3,7 @@ import { LURES } from '../game/lures.js';
 import { FISH_OUTFITS } from '../game/outfits.js';
 import { t } from '../i18n/i18n.js';
 import { FURNITURE, FURNITURE_BY_ID, TENT_PRICE, CATS } from '../game/furniture.js';
-import { gridOf, expandPrice, EXPAND_PRICES, GRID_MAX, hasColors, inCat } from '../game/furnitureCatalog.js';
+import { gridOf, expandPrice, EXPAND_PRICES, GRID_MAX, hasColors, inCat, ownMax } from '../game/furnitureCatalog.js';
 import { canTint } from '../game/furniture.js';
 /** 🎨 作者 11/19：選了顏色看得出變化的才算能換色（全身木頭色、灰白的家具是固定顏色） */
 export const tintable = (f) => hasColors(f) && canTint(f.id);
@@ -285,7 +285,7 @@ export class ShopPanel {
       <div class="shop-hint">${t('收起來的小精靈會住在家裡（一件家具住一隻）；你在家站著不動，身邊那隻也會跑去玩')}</div>
       <div class="shop-grid">${list.map((f) => {
         const owned = home.inv?.[f.id] ?? 0;
-        return `<button type="button" class="shop-item" data-buy="${f.id}" ${!hasTent || coins == null || coins < f.price || owned >= 20 ? 'disabled' : ''}>
+        return `<button type="button" class="shop-item" data-buy="${f.id}" ${!hasTent || coins == null || coins < f.price || owned >= ownMax(home, f) ? 'disabled' : ''}>
           <span class="si-icon">${f.icon}</span><span class="si-name">${f.name}</span><span class="si-price">🌰 ${f.price}</span>
           ${owned ? `<span class="si-owned">${t('有 {n} 個', { n: owned })}</span>` : ''}</button>`;
       }).join('')}</div>
