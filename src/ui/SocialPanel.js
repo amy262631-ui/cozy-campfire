@@ -1,6 +1,9 @@
 import { EMOTES, EMOJIS } from '../social/emotes.js';
 import { t } from '../i18n/i18n.js';
 
+// 💬 作者 12/2：快捷語（點一下就送出，手機打字慢、小朋友最需要）
+const QUICK = ['嗨～ 👋', '一起釣魚嗎？🎣', '謝謝！💕', '掰掰～']; // 作者 12/2：太多會擠 → 4 個、一排放得下
+
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /**
@@ -38,12 +41,15 @@ export class SocialPanel {
       </div>
 
       <form class="chat-input" id="chat-input" autocomplete="off">
-        <input id="chat-text" maxlength="40" placeholder="${t('說點什麼⋯（最多 40 字）')}" enterkeyhint="send" />
+        <div class="chat-quick" id="chat-quick">${QUICK.map((q) => `<button type="button" data-quick="${esc(t(q))}">${esc(t(q))}</button>`).join('')}</div>
+        <input id="chat-text" maxlength="40" placeholder="${t('說點什麼⋯')}" enterkeyhint="send" />
         <button type="button" class="chat-tr-toggle chat-emote" id="chat-emote" title="${t('表情')}">😊</button>
         <button type="button" class="chat-tr-toggle" id="chat-tr-toggle" title="${t('自動翻譯其他語言的聊天')}">🌐</button>
         <button type="button" class="chat-tr-toggle" id="chat-feed-toggle" title="${t('顯示大家釣魚、煮料理的消息')}">🎣</button>
         <button type="button" class="chat-shout" id="chat-shout" title="${t('📣 大聲公：全營地都看得到（30 🌰）')}"><span class="cs-ic">📣</span><span class="cs-tx">${t('大聲公')}</span></button>
+        <button type="button" class="chat-more" id="chat-more" title="${t('更多：翻譯、動態、大聲公')}">＋</button>
         <button type="submit">${t('送出')}</button>
+        <i class="chat-br"></i>
       </form>
       `,
     );
@@ -130,6 +136,20 @@ export class SocialPanel {
       this.el.input.value = '';
       this.closeChat();
     });
+    // 💬 快捷語：點一下直接送出
+    for (const b of root.querySelectorAll('[data-quick]')) {
+      b.addEventListener('pointerdown', (e) => e.preventDefault()); // 不要讓鍵盤收起來又跳出來
+      b.addEventListener('click', () => {
+        this.onChat?.(b.dataset.quick);
+        this.el.input.value = '';
+        this.closeChat();
+      });
+    }
+    // 打了字就把快捷語那排收起來，畫面不擠
+    this.el.input.addEventListener('input', () => this.el.form.classList.toggle('has-text', !!this.el.input.value));
+    // ＋：手機上把 🌐 🎣 📣 收起來，按了才出現
+    root.querySelector('#chat-more').addEventListener('pointerdown', (e) => e.preventDefault());
+    root.querySelector('#chat-more').addEventListener('click', () => this.el.form.classList.toggle('tools'));
     // 📣 大聲公：把輸入框的字用大聲公送出（全營地都看得到，30 松果）
     root.querySelector('#chat-shout').addEventListener('click', () => {
       const text = this.el.input.value.trim();
@@ -189,7 +209,7 @@ export class SocialPanel {
   }
 
   closeChat() {
-    this.el.form.classList.remove('show');
+    this.el.form.classList.remove('show', 'tools', 'has-text');
     document.body.classList.remove('chatting');
     this.el.input.blur();
     this.fitKeyboard();
@@ -257,13 +277,13 @@ export class SocialPanel {
   }
 
   /** 加一則聊天紀錄（會慢慢淡掉；畫面上大約 6 則的高度，往上滑看最近 80 則） */
-  addLog(name, text, { system = false, feed = false, big = false, seen = false } = {}) {
+  addLog(name, text, { system = false, feed = false, big = false, seen = false, mine = false } = {}) {
     const log = this.el.log;
     // 正在往上看舊的，就不要硬拉回最新。作者 11/25：打字時新訊息不會往上跑 → 改成看「玩家自己有沒有往上滑」
     //（鍵盤打開、輸入框移位時版面會變，原本用位置判斷常常誤判成「在看舊的」）
     const atBottom = !this._userUp || log.scrollHeight - log.scrollTop - log.clientHeight < 30;
     const line = document.createElement('div');
-    line.className = `chat-line${system ? ' system' : ''}${feed ? ' feed' : ''}${big ? ' big' : ''}`;
+    line.className = `chat-line${system ? ' system' : ''}${feed ? ' feed' : ''}${big ? ' big' : ''}${mine ? ' mine' : ''}`; // 💬 作者 12/2：自己說的靠右、橘色
     line.innerHTML = system ? esc(text) : `<b>${esc(name)}</b>${esc(text)}`;
     this.el.log.appendChild(line);
     while (this.el.log.children.length > 80) this.el.log.firstChild.remove();

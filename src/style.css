@@ -8728,3 +8728,38 @@ body.touch .rp-grab { bottom: 22%; }
 /* 🧧 搶的 8 秒：下面那排聊天、背包、好友、聊天紀錄先收起來（作者 12/1：不要跟大按鈕疊在一起） */
 body.rp-on .social-buttons, body.rp-on .chat-peek, body.rp-on #chat-log { visibility: hidden; }
 .tree-rp[hidden] { display: none; } /* 12/4 前藏起來（上面 display:flex 會蓋掉 hidden） */
+
+/* 🌊 背包「魚」分頁（作者 12/2）：放生進度 */
+.rel-line { margin: 4px 0 8px; padding: 8px 10px; border-radius: 10px; background: rgba(90, 170, 220, 0.14); color: #cfe9ff; font-size: 13px; }
+.rel-btn { background: rgba(90, 170, 220, 0.25) !important; }
+
+.rel-line { display: flex; flex-direction: column; gap: 6px; }
+.rel-all { align-self: flex-start; background: rgba(90, 170, 220, 0.3) !important; color: #e6f4ff !important; }
+.bin-yes.rel-yes { background: linear-gradient(180deg, #5ab0e0, #2f7fb0) !important; color: #fff !important; }
+
+/* ---------- 💬 作者 12/2：聊天像時下 app 遊戲 ---------- */
+/* 快捷語：一排可以左右滑的小膠囊，點一下就送出 */
+.chat-quick { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1 1 100%; order: 0; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+.chat-quick::-webkit-scrollbar { display: none; }
+.chat-input.has-text .chat-quick { display: none; }
+.chat-input .chat-quick button { flex: 1 1 auto; padding: 6px 8px; border-radius: 999px; background: #fff3e0; color: #5a3410; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.chat-input { flex-wrap: wrap; row-gap: 6px; }
+.chat-input .chat-more, .chat-input .chat-br { display: none; }
+/* 自己說的話：靠右、橘色 */
+.chat-line.mine { align-self: flex-end; background: rgba(240, 140, 60, 0.82); color: #fff; }
+.chat-line.mine b { color: #fff6e0; }
+/* 手機直放：😊｜打字框｜＋｜送出 一排；🌐 🎣 📣 按「＋」才出現 */
+@media (orientation: portrait) and (max-width: 600px) {
+  body.touch .chat-input .chat-emote { order: 1; min-height: 40px; width: 40px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; }
+  body.touch .chat-input.tools .chat-br { display: block; order: 5; flex: 1 1 100%; height: 0; }
+  body.touch .chat-input input { order: 2; flex: 1 1 0; border-radius: 999px; background: #fff; color: #3a2a1c; border: none; padding: 9px 14px; }
+  body.touch .chat-input .chat-more { display: block; order: 3; min-height: 40px; width: 40px; padding: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 20px; font-weight: 400; }
+  body.touch .chat-input.tools .chat-more { background: rgba(255, 180, 110, 0.4); }
+  body.touch .chat-input button[type='submit'] { order: 4; min-height: 40px; padding: 0 14px; border-radius: 999px; }
+  body.touch .chat-input .chat-tr-toggle:not(.chat-emote),
+  body.touch .chat-input .chat-shout { display: none; order: 6; }
+  body.touch .chat-input.tools .chat-shout { margin-left: auto; }
+  body.touch .chat-input.tools .chat-tr-toggle:not(.chat-emote),
+  body.touch .chat-input.tools .chat-shout { display: flex; align-items: center; justify-content: center; }
+  body.touch .chat-input.tools .chat-tr-toggle:not(.chat-emote) { min-width: 44px; }
+}

@@ -132,6 +132,20 @@ export class HUD {
     if (html === this._prompt) return;
     this._prompt = html;
     this.el.prompt.innerHTML = html ?? '';
+    clearTimeout(this._promptT);
+    // 📱 作者 12/2「坐下／烤棉花糖提示一直在很擋路」：手機右下已經有一樣的圓按鈕
+    //   → 手機上走路時的提示只出現 3 秒就淡掉；同一句 2 分鐘內不再跳出來（新手還是看得到一次）
+    //   坐著、釣魚等動作中的說明照舊一直顯示（那些是教怎麼玩的）
+    const touch = document.body.classList.contains('touch') && !document.body.classList.contains('in-action');
+    if (html && touch) {
+      const now = Date.now();
+      this._promptSeen ??= new Map();
+      if (now - (this._promptSeen.get(html) ?? 0) < 120000) return this.el.prompt.classList.remove('show');
+      this._promptSeen.set(html, now);
+      this.el.prompt.classList.add('show');
+      this._promptT = setTimeout(() => this.el.prompt.classList.remove('show'), 3000);
+      return;
+    }
     this.el.prompt.classList.toggle('show', !!html);
   }
 

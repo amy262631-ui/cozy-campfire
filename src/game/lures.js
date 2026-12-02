@@ -13,6 +13,9 @@ export const LURES = {
 export const LURE_IDS = Object.keys(LURES);
 export const LURE_MS = 10 * 60 * 1000;
 export const LURE_BAG_MAX = 20;
+/** 🌊 放生（作者 12/2）：累積每放生幾條送 1 包夜光餌；每天最多送幾包 */
+export const RELEASE_PER = 30;
+export const RELEASE_DAY_MAX = 3;
 /** 夜光餌的稀有魚倍數 */
 export const glowMul = (night) => (night ? 1.6 : 1.3);
 /** 深水餌：尺寸的偏斜（原本 1.6，越小越容易大） */

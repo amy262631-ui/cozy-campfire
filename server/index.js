@@ -45,7 +45,7 @@ import { BOATS, BOAT_FROM, BOAT_MS, BOAT_MAX, BOAT_SLOTS, FEED_PRICE, FEED_MS, B
 import { SOOTY_AT, potResult, parseToken, SEASON_BY_ID, SEASON_PRICE, SEASON_USES, SEASON_CAP, SEASON_MAX, POT_MAX, FISH_KEEP_CAP, POT_BY_ID } from '../src/game/potCooking.js';
 import { MUSEUM_BY_ID, DONATE_PER_DAY, dishFits } from '../src/game/museum.js';
 import { ROD_SHOP_BY_ID, rodPerk, rodTier, paintSkin, okColor, PAINT_DEFAULT, isPaintRod, paintColsOf } from '../src/game/rods.js';
-import { LURES, LURE_IDS, LURE_MS, LURE_BAG_MAX, glowMul, DEEP_SIZE_POW } from '../src/game/lures.js';
+import { LURES, LURE_IDS, LURE_MS, LURE_BAG_MAX, glowMul, DEEP_SIZE_POW, RELEASE_PER, RELEASE_DAY_MAX } from '../src/game/lures.js';
 import { TRASH, TRASH_BY_ID, TRASH_MAX, TRASH_ROOM, RECYCLE_GAIN, RECYCLE_DAILY_CAP, TRASH_FIRST_GAIN, TRASH_DEX_OUTFIT, pickTrash } from '../src/game/trash.js';
 import { LAYOUT as CAMP_LAYOUT } from '../src/rooms/campLayout.js';
 import { PASS, PASS_TIERS, PASS_PLANS, FREE, SPONSOR, SPONSOR_BOX, sponsorAmounts, sponsorMin, sponsorTier, SPONSOR_END, SPONSOR_END_DAY, PASS_MONTH_FURN, passMonthLooks, passLookMonth } from '../src/game/pass.js';
@@ -5702,7 +5702,7 @@ io.on('connection', (socket) => {
     if (!wal || !player) return ack?.({ ok: false });
     const kind = String(data.kind ?? '');
     let n = Math.floor(Number(data.n) || 0);
-    if (n <= 0) return ack?.({ ok: false });
+    if (n <= 0 && kind !== 'fkall') return ack?.({ ok: false });
     let gone = 0;
     if (kind === 'dark') {
       const list = Object.keys(wal.dish ?? {})
@@ -5716,8 +5716,18 @@ io.on('connection', (socket) => {
         n -= k;
         gone += k;
       }
+    } else if (kind === 'fkall') {
+      // 🌊 一次放生：每種魚只留 n 條（作者 12/2「身上魚太多」），其他全部放生
+      const keep = Math.max(0, Math.min(99, n));
+      for (const id of Object.keys(wal.fk ?? {})) {
+        const k = Math.max(0, wal.fk[id] - keep);
+        if (!k) continue;
+        wal.fk[id] -= k;
+        if (!wal.fk[id]) delete wal.fk[id];
+        gone += k;
+      }
     } else {
-      const bag = kind === 'dish' ? wal.dish : kind === 'bk' ? wal.bk : null;
+      const bag = kind === 'dish' ? wal.dish : kind === 'bk' ? wal.bk : kind === 'fk' ? wal.fk : null; // 🌊 fk＝把保冷箱的魚放生（作者 12/2）
       const id = String(data.id ?? '');
       if (!bag || !Object.hasOwn(bag, id) || !(bag[id] > 0)) return ack?.({ ok: false });
       gone = Math.min(n, bag[id]);
@@ -5725,9 +5735,25 @@ io.on('connection', (socket) => {
       if (!bag[id]) delete bag[id];
     }
     if (!gone) return ack?.({ ok: false });
+    // 🌊 放生（作者 12/2「身上魚太多沒地方消」）：累積每放生 30 條送 1 包 🌙 夜光餌（每天最多 3 包、背包上限照舊），不給松果
+    let lure = 0;
+    if (kind === 'fk' || kind === 'fkall') {
+      const today = dayKey();
+      const r = (wal.rel ??= { tot: 0, d: today, g: 0 });
+      if (r.d !== today) [r.d, r.g] = [today, 0];
+      const before = Math.floor(r.tot / RELEASE_PER);
+      r.tot += gone;
+      const earn = Math.floor(r.tot / RELEASE_PER) - before;
+      const have = wal.lures?.glow ?? 0;
+      lure = Math.max(0, Math.min(earn, RELEASE_DAY_MAX - r.g, LURE_BAG_MAX - have));
+      if (lure) {
+        r.g += lure;
+        wal.lures = { ...(wal.lures ?? {}), glow: have + lure };
+      }
+    }
     saveJson('players.json', players);
-    console.log(`[丟掉] ${player.name} 丟了 ${kind} ${data.id ?? ''} ×${gone}`);
-    ack?.({ ok: true, gone, basket: wal.bk ?? {}, ...dishView() });
+    console.log(`[${kind.startsWith('fk') ? '放生' : '丟掉'}] ${player.name} ${kind} ${data.id ?? ''} ×${gone}${lure ? `（送夜光餌 ${lure}）` : ''}`);
+    ack?.({ ok: true, gone, lure, rel: wal.rel ? { tot: wal.rel.tot, g: wal.rel.g } : null, fk: wal.fk ?? {}, lures: wal.lures ?? {}, basket: wal.bk ?? {}, ...dishView() });
   });
   socket.on('eat', (data = {}, ack) => {
     if (!wal || !player) return ack?.({ ok: false });
@@ -5746,7 +5772,7 @@ io.on('connection', (socket) => {
     ack?.({ ok: true, buff: wal.buff ?? null, ...dishView() });
   });
   // ---------- 🍳 自由料理鍋（11/19）----------
-  const potView = () => ({ fk: wal?.fk ?? {}, sea: wal?.sea ?? {}, basket: wal?.bk ?? {}, tbag: wal?.tbag ?? {}, fc: wal?.fc ?? {}, crops: wal?.crops ?? {}, cnt: wal?.cnt ?? {}, pc: wal?.pc ?? 0, ...dishView() });
+  const potView = () => ({ rel: wal?.rel ? { tot: wal.rel.tot, g: wal.rel.d === dayKey() ? wal.rel.g : 0 } : { tot: 0, g: 0 }, fk: wal?.fk ?? {}, sea: wal?.sea ?? {}, basket: wal?.bk ?? {}, tbag: wal?.tbag ?? {}, fc: wal?.fc ?? {}, crops: wal?.crops ?? {}, cnt: wal?.cnt ?? {}, pc: wal?.pc ?? 0, ...dishView() });
   socket.on('potInfo', (data, ack) => ack?.(wal ? { ok: true, ...potView() } : { ok: false }));
   // 🍡 烤棉花糖幾次、烤焦幾次（解鎖隱藏食譜用；前端吃掉一顆就回報，最快 5 秒一次）
   let lastRoastAt = 0;

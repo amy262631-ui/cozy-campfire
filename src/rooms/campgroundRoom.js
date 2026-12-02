@@ -1023,8 +1023,11 @@ export function createCampgroundRoom() {
       const inD = PEN_IN.d * PS;
       const hens = tent.hens.slice(0, 4).map(([c, fat], i) => {
         const o = buildChicken(fat, c);
-        o.scale.setScalar(0.85); // 作者 11/19：比例不要太大（大約到角色的膝蓋）
-        const a = { o, x: cx + [-0.5, 0.5, -0.15, 0.3][i] * inW, z: cz + [0.2, -0.3, 0.5, 0.4][i] * inD, tx: 0, tz: 0, wait: i * 0.7, peck: 0 };
+        // 作者 11/19：比例不要太大（大約到角色的膝蓋）；12/2「雞身體干涉」：養胖了 4 隻擠不下 → 越胖縮小一點，另外下面會互相推開
+        const sc = 0.85 * (fat >= 3 ? 0.82 : fat >= 2 ? 0.9 : 1);
+        o.scale.setScalar(sc);
+        const k = 1 + (fat - 1) * 0.22;
+        const a = { o, r: 0.22 * k * 1.05 * sc + 0.02, x: cx + [-0.5, 0.5, -0.15, 0.3][i] * inW, z: cz + [0.2, -0.3, 0.5, 0.4][i] * inD, tx: 0, tz: 0, wait: i * 0.7, peck: 0 };
         o.position.set(a.x, 0, a.z);
         g.add(o);
         return a;
@@ -1040,11 +1043,14 @@ export function createCampgroundRoom() {
                 h.peck = Math.max(0, h.peck - dt);
                 h.o.rotation.x = h.peck > 0 ? Math.sin(h.peck * 18) * 0.35 + 0.3 : 0; // 低頭啄啄
                 if (h.wait <= 0) {
-                  // 圍籬裡隨便找一個地方走過去（橢圓形裡面）
-                  const a = Math.random() * Math.PI * 2;
-                  const r = Math.sqrt(Math.random()) * 0.8; // 不要走到圍籬邊邊（作者 11/22：小雞跑出去）
-                  h.tx = cx + Math.cos(a) * r * inW;
-                  h.tz = cz + Math.sin(a) * r * inD;
+                  // 圍籬裡隨便找一個地方走過去（橢圓形裡面）；挑一個沒有別隻雞在的地方（12/2：不要擠在一起）
+                  for (let tries = 0; tries < 8; tries++) {
+                    const a = Math.random() * Math.PI * 2;
+                    const r = Math.sqrt(Math.random()) * 0.8; // 不要走到圍籬邊邊（作者 11/22：小雞跑出去）
+                    h.tx = cx + Math.cos(a) * r * inW;
+                    h.tz = cz + Math.sin(a) * r * inD;
+                    if (hens.every((o2) => o2 === h || Math.hypot(o2.x - h.tx, o2.z - h.tz) > h.r + o2.r + 0.05)) break;
+                  }
                 }
                 continue;
               }
@@ -1072,6 +1078,30 @@ export function createCampgroundRoom() {
               h.o.position.set(h.x, 0, h.z);
               h.o.rotation.y = Math.atan2(dx, dz);
             }
+            // 🐔 12/2 作者「雞身體干涉」：太近就互相推開（不穿過彼此），推完還是待在圍籬裡
+            for (let i = 0; i < hens.length; i++)
+              for (let j = i + 1; j < hens.length; j++) {
+                const a = hens[i];
+                const b = hens[j];
+                let dx = b.x - a.x;
+                let dz = b.z - a.z;
+                let d = Math.hypot(dx, dz);
+                const need = a.r + b.r;
+                if (d >= need) continue;
+                if (d < 1e-4) [dx, dz, d] = [1, 0, 1];
+                const push = (need - d) / 2;
+                a.x -= (dx / d) * push;
+                a.z -= (dz / d) * push;
+                b.x += (dx / d) * push;
+                b.z += (dz / d) * push;
+                for (const h of [a, b]) {
+                  const ex = (h.x - cx) / inW;
+                  const ez = (h.z - cz) / inD;
+                  const e = Math.hypot(ex, ez);
+                  if (e > 0.85) [h.x, h.z] = [cx + (ex / e) * 0.85 * inW, cz + (ez / e) * 0.85 * inD];
+                  h.o.position.set(h.x, 0, h.z);
+                }
+              }
           },
         },
       });
