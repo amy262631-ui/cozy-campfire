@@ -66,6 +66,29 @@ export function createRedPackFx(scene) {
   ring.rotation.x = -Math.PI / 2;
   root.add(ring);
 
+  // 🎉 作者 12/2：搶到的那一下，金松果從金主頭上飛到搶的人身上（一組 InstancedMesh，24 顆只畫一次），到了閃一下
+  const FLY_N = 24;
+  const flyMesh = new THREE.InstancedMesh(goldPineconeGeo(), goldPineconeMat(), FLY_N);
+  flyMesh.frustumCulled = false;
+  flyMesh.count = 0;
+  root.add(flyMesh);
+  const flyers = Array.from({ length: FLY_N }, () => ({ on: false, a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0, dur: 0.6, spin: 0 }));
+  const flyP = new THREE.Vector3();
+  const flyE = new THREE.Euler();
+  const FLY_S = new THREE.Vector3(0.2, 0.2, 0.2);
+  const pop = (at) => {
+    for (let i = 0; i < 5; i++) {
+      const u = glits.find((x) => !x.on);
+      if (!u) break;
+      u.on = true;
+      u.base.copy(at);
+      u.a = Math.random() * Math.PI * 2;
+      u.r = 0.1 + Math.random() * 0.25;
+      u.y = Math.random() * 0.2;
+      u.vy = 0.6 + Math.random() * 0.6;
+      u.life = u.max = 0.4 + Math.random() * 0.3;
+    }
+  };
   /** 正在噴的：{ get: () => 角色（有 getHeadWorldPosition、root）, until } */
   const emitters = [];
   let acc = 0;
@@ -83,6 +106,20 @@ export function createRedPackFx(scene) {
     },
     stop() {
       emitters.length = 0;
+    },
+    /** 🎉 金松果從 from 角色頭上飛到 to 角色頭上（拋物線） */
+    fly(from, to) {
+      const f = flyers.find((x) => !x.on);
+      if (!f || !from || !to) return;
+      from.getHeadWorldPosition(f.a);
+      to.getHeadWorldPosition(f.b);
+      f.a.y += 0.3;
+      f.b.y += 0.15;
+      f.on = true;
+      f.t = 0;
+      f.dur = 0.45 + Math.random() * 0.25;
+      f.spin = (Math.random() - 0.5) * 14;
+      root.visible = true;
     },
     update(dt) {
       if (!root.visible) return;
@@ -145,6 +182,24 @@ export function createRedPackFx(scene) {
       }
       pines.count = n;
       pines.instanceMatrix.needsUpdate = true;
+      let fn = 0;
+      for (const f of flyers) {
+        if (!f.on) continue;
+        alive = true;
+        f.t += dt;
+        const k = Math.min(1, f.t / f.dur);
+        flyP.lerpVectors(f.a, f.b, k);
+        flyP.y += Math.sin(k * Math.PI) * 1.2; // 拋物線
+        if (k >= 1) {
+          f.on = false;
+          pop(f.b);
+          continue;
+        }
+        tmpM.compose(flyP, tmpQ.setFromEuler(flyE.set(f.t * f.spin, 0, f.t * f.spin * 0.6)), FLY_S);
+        flyMesh.setMatrixAt(fn++, tmpM);
+      }
+      flyMesh.count = fn;
+      flyMesh.instanceMatrix.needsUpdate = true;
       glits.forEach((u, i) => {
         if (!u.on) {
           gCol[i * 3] = gCol[i * 3 + 1] = gCol[i * 3 + 2] = 0;

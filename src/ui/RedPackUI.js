@@ -85,7 +85,7 @@ export class RedPackUI {
         : info.age < RP.ageMin
           ? t('來營地滿 {n} 天就能撒囉', { n: RP.ageMin })
           : info.used
-            ? t('今天已經撒過了，明天再來')
+            ? t('今天已經撒了 3 次，明天再來')
             : info.busy
               ? t('這裡正在搶別人的松果，等一下再撒')
               : info.others < RP.needOthers
@@ -109,7 +109,7 @@ export class RedPackUI {
         }
         <ul class="rp-rules">
           <li>${t('按下去會先公告全營地：請大家 1 分鐘內到營火旁，時間到才開始撒')}</li>
-          <li>${t('一次 {a}～{b} 顆，每天 1 次；撒出去就不會退回，沒被搶完的會飛走', { a: RP.min, b: RP.max })}</li>
+          <li>${t('一次 {a}～{b} 顆，每天最多 {n} 次；撒出去就不會退回，沒被搶完的會飛走', { a: RP.min, b: RP.max, n: RP.perDay })}${info.left > 0 && info.left < RP.perDay ? `・${t('今天還能撒 {n} 次', { n: info.left })}` : ''}</li>
           <li>${t('撒完戴 1 小時「👑 金冠」，今天名字前面有 🧧')}</li>
           <li>${t('累積撒滿 {n} 顆，送永久的金冠（你已經撒了 {m} 顆）', { n: RP.permAt, m: tot })}</li>
         </ul>
@@ -221,6 +221,13 @@ export class RedPackUI {
       this.canTap = false;
       this.noteEl.textContent = t('時間到！算一下大家搶到幾顆⋯');
     }, m.grabMs);
+  }
+
+  /** 🎉 搶的時候：有幾個人在搶（金主看到「N 人正在搶你的松果！」） */
+  onGrabbers(n, mine) {
+    if (!this.pack) return;
+    if (mine) this.noteEl.textContent = t('🎉 {n} 人正在搶你的松果！', { n });
+    else if (this.canTap) this.noteEl.textContent = t('一直按！現在 {n} 人在搶', { n });
   }
 
   /** 搶完 */

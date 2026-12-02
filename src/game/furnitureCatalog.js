@@ -429,8 +429,28 @@ export const expandPrice = (home) => EXPAND_PRICES[gridOf(home) + 1] ?? null;
 /** 帳篷裡最多擺幾件（格子數＋疊放的額外空間） */
 export const maxItems = (grid, loft = false) => Math.min(ITEMS_CAP, grid * grid + 24 + (loft ? grid * loftRows(grid) : 0));
 /** 同一種家具最多買幾個（作者 12/1：原本 20 個太少 →「帳篷放得下幾件，就能買幾個」；牆面類至少 80） */
-export const ownMax = (home, f) => Math.max(f?.kind === 'wall' ? 80 : 20, maxItems(gridOf(home), hasLoft(home)));
+/**
+ * 🟫🧱 作者 12/2「地墊、隔間牆也吃掉家具的額度」→ 三種各算各的：
+ *   地墊（kind mat）：最多地板格數（有二樓再加二樓），剛好鋪滿
+ *   隔間牆（kind wall）：最多邊長 × 4（有二樓再加邊長 × 2）
+ *   其他家具、小東西：照原本 maxItems
+ */
+export const capKind = (f) => (f?.kind === 'mat' ? 'mat' : f?.kind === 'wall' ? 'wall' : 'main');
+export const capOf = (grid, loft, kind) =>
+  kind === 'mat' ? grid * grid + (loft ? grid * loftRows(grid) : 0) : kind === 'wall' ? grid * 4 + (loft ? grid * 2 : 0) : maxItems(grid, loft);
+export const countKind = (items, kind) => (items ?? []).filter((it) => capKind(CATALOG_BY_ID[it.i]) === kind).length;
+/** 這間帳篷還放不放得下這一種（照它是地墊、隔間牆還是一般家具分開算） */
+export const roomFor = (home, id) => {
+  const k = capKind(CATALOG_BY_ID[id]);
+  return countKind(home?.items, k) < capOf(gridOf(home), hasLoft(home), k);
+};
+export const ownMax = (home, f) => {
+  const k = capKind(f);
+  return Math.max(k === 'wall' ? 80 : 20, capOf(gridOf(home), hasLoft(home), k));
+};
 /** 不管帳篷多大，最多擺幾件（太多手機會卡） */
 export const ITEMS_CAP = 260;
+/** 地墊、隔間牆、家具加起來最多幾件（一次整層送上來時檢查用） */
+export const ALL_ITEMS_CAP = 1000;
 /** 每一格最多疊幾層（地墊＋家具＋小東西） */
 export const MAX_STACK = 3;

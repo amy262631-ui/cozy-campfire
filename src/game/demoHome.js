@@ -1,7 +1,7 @@
 import { FURNITURE_BY_ID, TENT_PRICE } from './furniture.js';
 import { TENT_STYLE_BY_ID } from './tentStyles.js';
 import { TENT_SHAPE_BY_ID } from './tentShapes.js';
-import { canStackOn, stackAt, gridOf, expandPrice, maxItems, ownMax, CATALOG_BY_ID, MAX_STACK, moveStack } from './furnitureCatalog.js';
+import { canStackOn, stackAt, gridOf, expandPrice, maxItems, ownMax, CATALOG_BY_ID, MAX_STACK, moveStack, roomFor } from './furnitureCatalog.js';
 
 /**
  * 試玩版（沒有伺服器，例如放在 Claude 的預覽頁）：
@@ -113,7 +113,7 @@ export function createDemoHome() {
         if (stack.length >= MAX_STACK) return { ok: false, reason: 'stackFull' };
         if (!canStackOn(below, i)) return { ok: false, reason: below ? 'noStack' : 'taken' };
         if (left <= 0) return { ok: false, reason: 'none' };
-        if (home.items.length >= maxItems(grid)) return { ok: false, reason: 'tooMany' };
+        if (!roomFor(home, i)) return { ok: false, reason: 'tooMany' }; // 地墊、隔間牆、家具分開算
         home.items.push({ i, x, z, r: 0, l: stack.length });
       } else if (data.op === 'rotate') {
         if (!target) return { ok: false, reason: 'empty' };

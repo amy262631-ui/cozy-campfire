@@ -8770,3 +8770,5 @@ body.rp-on .social-buttons, body.rp-on .chat-peek, body.rp-on #chat-log { visibi
   body.touch .chat-input.tools .chat-shout { display: flex; align-items: center; justify-content: center; }
   body.touch .chat-input.tools .chat-tr-toggle:not(.chat-emote) { min-width: 44px; }
 }
+.rel-line .rel-note { display: block; margin-top: 3px; color: #ffd58a; font-size: 12px; }
+.qb-dup { margin-left: 4px; font-size: 0.85em; color: #ffd58a; font-weight: 400; }

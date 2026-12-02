@@ -13,7 +13,7 @@
  * 獎勵（伺服器照這裡給）：
  *   每日：每題 +5 🌰；3 題都做完 → 今天的每日造型＋蓋 1 個章
  *   每週：做完 3 題 → 🪴 每週小盆栽；4 題 → 🐟 魚飼料 1 包（11/27 起）；5 題 → 本週限定造型＋蓋 3 個章＋🥈 銀獎盃
- *   每月集滿 20 個章 → 💄 臉妝 1 款（照順序）＋🏆 金獎盃
+ *   每月集滿 20 個章 → 😊 臉部造型 1 款（照順序）＋🏆 金獎盃
  *   同一類任務累積完成 10 題 → 那一類的達人獎盃（一類一次）
  */
 import { isOpen } from './dailySpecial.js';
@@ -93,7 +93,13 @@ export const CAT_TROPHY = { social: 'q_tro_heart', fish: 'q_tro_fish', garden: '
 export const CAT_NAME = { social: '熱心助人', fish: '釣魚達人', garden: '園藝達人', hen: '養雞達人', forest: '森林探險家', river: '河畔小高手', cook: '小廚神', camp: '營地小幫手' };
 
 /** 💄 集章送臉妝的順序（作者 11/22：6 款照順序，每月一款） */
-export const MAKEUP_ORDER = ['mk_pink', 'mk_peach', 'mk_freckle', 'mk_star', 'mk_heart', 'mk_shimmer'];
+// 作者 12/2：女孩風的臉妝中間穿插眼鏡、中性一點的（已經拿到的會跳過，照順序送下一個沒有的）
+/** 臉部造型全部都拿到的人：集滿改送幾顆松果（作者 12/2，這樣不用一直開發新的臉部造型） */
+export const STAMP_ALL_PC = 30;
+/** 每日／每週任務做完，那天（那週）的造型已經有了 → 改送松果（作者 12/2） */
+export const DAILY_DUP_PC = 5;
+export const WEEKLY_DUP_PC = 20;
+export const MAKEUP_ORDER = ['mk_pink', 'gl_round', 'mk_peach', 'mk_bandaid', 'mk_mole', 'mk_freckle', 'gl_sun', 'mk_star', 'mk_mustache', 'mk_heart', 'gl_star', 'mk_shimmer'];
 
 const dayNum = (dayKey) => Math.floor(Date.parse(`${dayKey}T00:00:00Z`) / 86400000);
 /** 這週的星期一（台北日期） */

@@ -17,7 +17,7 @@ export const OUTFIT_SLOTS = [
   { id: 'neck', icon: '🧣', zh: '脖子' },
   { id: 'hair', icon: '💇', zh: '頭髮' }, // 💇 贊助限定假髮（可以跟帽子一起戴）
   { id: 'clip', icon: '📎', zh: '髮夾' }, // 📎 月票本月髮夾（12 月起；每種頭髮、帽子都能一起戴）
-  { id: 'face', icon: '💄', zh: '臉妝' }, // 💄 任務本集章送的臉妝（作者 11/22；畫在臉上，什麼都能一起戴）
+  { id: 'face', icon: '😊', zh: '臉部造型' }, // 💄 任務本集章送的臉妝（作者 11/22；畫在臉上，什麼都能一起戴）
   { id: 'coat', icon: '🦺', zh: '衣服' }, // 🦺 釣客造型（作者 11/29）：背心、救生衣，穿在身上
   { id: 'feet', icon: '🥾', zh: '鞋子' }, // 🥾 釣客造型（作者 11/29）：膠鞋
 ];
@@ -106,7 +106,7 @@ export const OUTFITS = [
   { id: 'wig_curtain', slot: 'hair', kind: 'hair', hair: 'curtain', sex: 'm', c1: 0x23202a, c2: 0x23202a, icon: '🖤', zh: '韓系中分瀏海', src: 'sponsor', month: '2027-05' },
   // 🔥 營火翅膀（作者 11/21：營火之約第 7 款）
   { id: 'dt_ember_wings', slot: 'back', kind: 'wings', c1: 0xf08a3c, c2: 0xffb04a, glow: true, deco: 'ember', icon: '🔥', zh: '營火翅膀', src: 'date' },
-  // 💄 臉妝 6 款（作者 11/22：任務本每月集滿 20 個章送 1 款，照順序；quests.js MAKEUP_ORDER）
+  // 😊 臉部造型 6 款（作者 11/22：任務本每月集滿 20 個章送 1 款，照順序；quests.js MAKEUP_ORDER）
   { id: 'mk_pink', slot: 'face', kind: 'makeup', icon: '🌸', zh: '粉嫩腮紅', src: 'quest' },
   { id: 'mk_peach', slot: 'face', kind: 'makeup', icon: '🍑', zh: '蜜桃腮紅', src: 'quest' },
   { id: 'mk_freckle', slot: 'face', kind: 'makeup', icon: '🫘', zh: '小雀斑', src: 'quest' },
@@ -136,6 +136,13 @@ export const OUTFITS = [
   { id: 'santa_coat', slot: 'coat', kind: 'vest', gent: true, deco: 'santa', c1: 0xc8302a, c2: 0xfaf7f0, icon: '🧥', zh: '聖誕老人外套', src: 'sleigh' },
   // 🧧 作者 12/1：撒松果累積滿 1000 顆送永久（撒完 1 小時也會暫時戴著）；作者給參考圖改成一般的卡通金皇冠（id 不改）
   { id: 'gold_pine_crown', slot: 'head', kind: 'pinecrown', c1: 0xffc83a, c2: 0xc08a24, glow: true, icon: '👑', zh: '金冠', src: 'redpack' },
+  // 👓 作者 12/2「臉妝都是女孩的」：任務本集章穿插眼鏡、中性一點的（畫在臉上，跟臉妝同一格）
+  { id: 'gl_round', slot: 'face', kind: 'makeup', icon: '🤓', zh: '圓框眼鏡', src: 'quest' },
+  { id: 'mk_bandaid', slot: 'face', kind: 'makeup', icon: '🩹', zh: 'OK 繃', src: 'quest' },
+  { id: 'gl_sun', slot: 'face', kind: 'makeup', icon: '🕶️', zh: '酷酷墨鏡', src: 'quest' },
+  { id: 'mk_mustache', slot: 'face', kind: 'makeup', icon: '🥸', zh: '八字小鬍子', src: 'quest' },
+  { id: 'gl_star', slot: 'face', kind: 'makeup', icon: '⭐', zh: '星星眼鏡', src: 'quest' },
+  { id: 'mk_mole', slot: 'face', kind: 'makeup', icon: '🖤', zh: '淚痣', src: 'quest' },
 ];
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish');
 

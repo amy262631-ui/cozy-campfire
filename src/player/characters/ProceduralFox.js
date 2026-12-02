@@ -137,6 +137,45 @@ function drawMakeup(g, mk, eyesClosed) {
       g.restore();
       for (const [dx, dy] of [[-26, -14], [22, -20], [2, -30]]) star(x + dx, 200 + dy, 10, 'rgba(255,255,255,0.95)');
     }
+  } else if (mk === 'mk_bandaid') {
+    // 🩹 OK 繃：右臉頰斜斜一片，中間淺色小方塊＋小洞洞
+    g.save();
+    g.translate(392, 296);
+    g.rotate(-0.5);
+    g.fillStyle = '#e8a46c';
+    g.strokeStyle = '#b8743e';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.roundRect(-62, -20, 124, 40, 20);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#fbe3c6';
+    g.fillRect(-20, -16, 40, 32);
+    g.fillStyle = 'rgba(190, 140, 100, 0.6)';
+    for (const [dx, dy] of [[-44, -7], [-44, 7], [-34, 0], [44, -7], [44, 7], [34, 0]]) {
+      g.beginPath();
+      g.arc(dx, dy, 3, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.restore();
+  } else if (mk === 'mk_mole') {
+    // 🖤 淚痣（作者 12/2）：右眼斜下方一顆小小的痣
+    g.fillStyle = '#3a2420';
+    g.beginPath();
+    g.arc(386, 286, 9, 0, Math.PI * 2);
+    g.fill();
+  } else if (mk === 'mk_mustache') {
+    // 🥸 八字小鬍子：鼻子下面兩撇往上捲
+    g.fillStyle = '#4a3428';
+    for (const side of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(256, 318);
+      g.bezierCurveTo(256 + side * 30, 300, 256 + side * 70, 312, 256 + side * 84, 300);
+      g.bezierCurveTo(256 + side * 96, 290, 256 + side * 98, 304, 256 + side * 86, 316);
+      g.bezierCurveTo(256 + side * 66, 340, 256 + side * 28, 336, 256, 326);
+      g.closePath();
+      g.fill();
+    }
   } else if (mk === 'mk_shimmer') {
     for (const x of [158, 354]) {
       g.save();
@@ -145,6 +184,82 @@ function drawMakeup(g, mk, eyesClosed) {
       blob(0, 0, 40, 'rgba(180, 130, 230, 0.85)', 'rgba(190, 140, 240, 0)');
       g.restore();
     }
+  }
+}
+/** 👓 眼鏡（作者 12/2：臉妝穿插中性一點的造型）：畫在眼睛上面，所以在眼睛之後才畫 */
+function drawGlasses(g, mk) {
+  const L = [158, 232];
+  const R = [354, 232];
+  g.lineCap = g.lineJoin = 'round';
+  if (mk === 'gl_round') {
+    // 🤓 圓框眼鏡：咖啡色細框、鏡片淡淡反光
+    for (const [x, y] of [L, R]) {
+      g.fillStyle = 'rgba(220, 240, 255, 0.22)';
+      g.beginPath();
+      g.arc(x, y, 50, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = '#5a3a26';
+      g.lineWidth = 11;
+      g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.7)';
+      g.lineWidth = 6;
+      g.beginPath();
+      g.arc(x, y, 34, Math.PI * 1.1, Math.PI * 1.4);
+      g.stroke();
+    }
+    g.strokeStyle = '#5a3a26';
+    g.lineWidth = 10;
+    g.beginPath();
+    g.arc(256, 232, 46, Math.PI * 1.15, Math.PI * 1.85);
+    g.stroke();
+    for (const [x0, x1] of [[108, 40], [404, 472]]) {
+      g.beginPath();
+      g.moveTo(x0, 218);
+      g.lineTo(x1, 206);
+      g.stroke();
+    }
+  } else if (mk === 'gl_sun') {
+    // 🕶️ 墨鏡：黑色圓角鏡片、上緣一條橫桿、斜斜的反光
+    for (const [x, y] of [L, R]) {
+      g.fillStyle = '#1d1d26';
+      g.beginPath();
+      g.roundRect(x - 62, y - 40, 124, 84, 34);
+      g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.55)';
+      g.lineWidth = 7;
+      g.beginPath();
+      g.moveTo(x - 36, y - 14);
+      g.lineTo(x - 14, y - 30);
+      g.stroke();
+    }
+    g.strokeStyle = '#1d1d26';
+    g.lineWidth = 12;
+    g.beginPath();
+    g.moveTo(96, 196);
+    g.lineTo(416, 196);
+    g.stroke();
+  } else if (mk === 'gl_star') {
+    // ⭐ 星星眼鏡：黃色星星框、粉紅鏡片
+    for (const [x, y] of [L, R]) {
+      g.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+        const rr = i % 2 ? 34 : 70;
+        g.lineTo(x + Math.cos(a) * rr, y + 6 + Math.sin(a) * rr);
+      }
+      g.closePath();
+      g.fillStyle = 'rgba(255, 150, 200, 0.35)';
+      g.fill();
+      g.strokeStyle = '#ffc81f';
+      g.lineWidth = 12;
+      g.stroke();
+    }
+    g.strokeStyle = '#ffc81f';
+    g.lineWidth = 10;
+    g.beginPath();
+    g.moveTo(222, 226);
+    g.lineTo(290, 226);
+    g.stroke();
   }
 }
 function makeFaceTextures(kind = 'fox', makeup = '') {
@@ -225,6 +340,8 @@ function makeFaceTextures(kind = 'fox', makeup = '') {
         g.fillStyle = eyeColor;
       }
     }
+
+    if (makeup?.startsWith('gl_')) drawGlasses(g, makeup); // 👓 眼鏡蓋在眼睛上
 
     // 小鼻子（貓、兔子是粉紅色的小三角；熊、熊貓大一點）
     const pinkNose = kind === 'cat' || kind === 'rabbit';
@@ -954,6 +1071,11 @@ export class ProceduralFox {
     swapRodSkin(this, skin);
   }
 
+  /** 🧧 小跳一下（搶松果時） */
+  hop() {
+    if (!(this._hopT > 0.1)) this._hopT = 0.35;
+  }
+
   update(dt, t, speed) {
     this.poseTime += dt;
     twinkleRod(this.rod, t);
@@ -1322,7 +1444,15 @@ export class ProceduralFox {
     const lie = P === 'sleep';
     this.root.rotation.x += ((lie ? -Math.PI / 2 : 0) - this.root.rotation.x) * k;
     const riding = P === 'ride';
-    this.root.position.y += ((lie ? 0.2 : riding ? 0.4 : 0) - this.root.position.y) * k;
+    this._baseY = (this._baseY ?? this.root.position.y) + ((lie ? 0.2 : riding ? 0.4 : 0) - (this._baseY ?? this.root.position.y)) * k;
+    // 🧧 作者 12/2：搶松果時小跳一下（hop() 開始，0.35 秒）
+    let hopY = 0;
+    if (this._hopT > 0) {
+      this._hopT = Math.max(0, this._hopT - dt);
+      hopY = Math.sin((1 - this._hopT / 0.35) * Math.PI) * 0.22;
+      for (const a of this.arms) a.position.y += hopY * 0.8; // 手舉起來一點
+    }
+    this.root.position.y = this._baseY + hopY;
     if (riding) {
       // 踩腳踏車：腳一上一下（手握把手在上面的姿勢裡）
       const ph = t * 9 * Math.min(1, speed / 2);

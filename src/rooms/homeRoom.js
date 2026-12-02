@@ -4,6 +4,7 @@ import { disposeFurniture, buildFurniture, FURNITURE_BY_ID } from '../game/furni
 import { CATALOG_BY_ID, stackAt, stackY, stackOffset, gridOf, GRID_BASE, LOFT_Z, loftRows, isLoftCell, hasLoft, moveStack, DINE_SLOTS } from '../game/furnitureCatalog.js';
 import { DISH_BY_ID } from '../game/cooking.js';
 import { styleOf, tentTexture } from '../game/tentStyles.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { shapeOf, buildTentShell, buildTentFloor, tentBounds, tentDoorZ, CABIN } from '../game/tentShapes.js';
 import { t } from '../i18n/i18n.js';
 import { buildSpirit } from '../player/spirit.js';
@@ -484,6 +485,60 @@ export function createHomeRoom() {
       else if (!underLoft && m.userData.underHidden) (m.visible = true), (m.userData.underHidden = false);
     }
   }
+  /**
+   * ⚡ 作者 12/2「地墊、隔間牆另外算」之後可能鋪滿整片 → 一樓的地墊、隔間牆（不會動的）同一種材質合成一塊畫
+   *   （13×13 鋪滿 169 張地墊＋52 片牆，原本多畫 700 次，合起來只多十幾次）
+   *   布置模式時拆開（拖曳、選取要一件一件），布置完再合
+   */
+  let batch = null;
+  function unbatch() {
+    if (batch) {
+      furnitureGroup.remove(batch);
+      batch.traverse((o) => o.isMesh && o.geometry.dispose());
+      batch = null;
+    }
+    for (const m of furnitureGroup.children) if (m.userData.batched) (m.userData.batched = false), (m.visible = true);
+  }
+  function rebatch() {
+    unbatch();
+    if (building) return;
+    const list = furnitureGroup.children.filter((m) => {
+      const c = m.userData.cell;
+      const k = CATALOG_BY_ID[m.userData.item]?.kind;
+      return c && !isLoftCell(c.z) && (k === 'mat' || k === 'wall') && !m.userData.tick;
+    });
+    if (list.length < 8) return; // 少的時候不用合
+    furnitureGroup.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(furnitureGroup.matrixWorld).invert();
+    const buckets = new Map();
+    for (const m of list) {
+      let moving = false;
+      m.traverse((o) => (o.userData.swim || o.userData.sway) && (moving = true));
+      if (moving) continue;
+      m.traverse((o) => {
+        if (!o.isMesh || !o.visible || Array.isArray(o.material) || o.isInstancedMesh) return;
+        const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+        const key = o.material.uuid;
+        const b = buckets.get(key) ?? { mat: o.material, list: [] };
+        b.list.push(g);
+        buckets.set(key, b);
+      });
+      m.visible = false;
+      m.userData.batched = true;
+    }
+    batch = new THREE.Group();
+    for (const { mat, list: gl } of buckets.values()) {
+      const common = Object.keys(gl[0].attributes).filter((k) => gl.every((g) => g.attributes[k]));
+      for (const g of gl) for (const k of Object.keys(g.attributes)) if (!common.includes(k)) g.deleteAttribute(k);
+      const merged = gl.length === 1 ? gl[0] : mergeGeometries(gl, false);
+      for (const g of gl) if (g !== merged) g.dispose();
+      if (!merged) continue;
+      const mesh = new THREE.Mesh(merged, mat);
+      mesh.receiveShadow = true;
+      batch.add(mesh);
+    }
+    furnitureGroup.add(batch);
+  }
   /** 遠端玩家的高度（不知道他走哪一層，用上一次的高度猜） */
   function heightAt(x, z, prevY = 0) {
     if (!loftShape) return 0;
@@ -755,6 +810,7 @@ export function createHomeRoom() {
       }
     }
     placeHomeSpirits();
+    rebatch(); // ⚡ 地墊、隔間牆合成一起畫
     hideUpper(); // 布置一樓時，二樓家具重畫後也要藏
     // 作者 11/22：在二樓底下擺料理（家具重畫）會一瞬間看到二樓家具 → 重畫完馬上照剛剛的狀態藏起來，不等下一幀
     if (keep && lastUnder) setUnderLoft(true);
@@ -839,6 +895,26 @@ export function createHomeRoom() {
     get doorZ() {
       return entrance.z;
     },
+    /**
+     * 🚪 作者 12/2「進別人房子卡在蠟燭區不能走」：進門的位置要照「這間」的形狀（雙層小屋整間往右挪），
+     *   而且門口附近被家具擋住時，找最近的空位（從門口往裡、往兩邊找）
+     */
+    freeSpawn() {
+      const R = 0.36; // 角色的半徑再留一點
+      const b = bounds[0];
+      const inside = (x, z) => (b.type === 'rect' ? x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ : Math.hypot(x, z) < b.r);
+      const free = (x, z) => inside(x, z) && colliders.every((c) => Math.hypot(x - c.x, z - c.z) > c.r + R);
+      for (let r = 0; r <= 3.2; r += 0.4) {
+        const n = r ? Math.max(8, Math.round(r * 10)) : 1;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2 + Math.PI / 2; // 先試往裡面（-z）的方向
+          const x = spawn.x + Math.cos(a) * r;
+          const z = spawn.z - Math.abs(Math.sin(a)) * r; // 只往門的裡面找
+          if (free(x, z)) return { x, z, ry: spawn.ry };
+        }
+      }
+      return { x: spawn.x, z: spawn.z, ry: spawn.ry };
+    },
     /** 出了帳篷要回哪裡（從營地進來就回營地） */
     setExit(to) {
       entrance.to = to;
@@ -869,6 +945,8 @@ export function createHomeRoom() {
     /** 布置模式：顯示格線 */
     setBuild(on) {
       building = on;
+      if (on) unbatch(); // 布置時一件一件（拖曳、選取）
+      else rebatch();
       if (!on) buildFloor = 1;
       showGrid();
       if (!on) selector.visible = false;

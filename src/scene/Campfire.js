@@ -149,7 +149,7 @@ export class Campfire {
     geo.setAttribute('aAlpha', new THREE.BufferAttribute(this.fAlpha, 1));
 
     this.flameMat = new THREE.ShaderMaterial({
-      uniforms: { uScale: { value: 300 } },
+      uniforms: { uScale: { value: 300 }, uRainbow: { value: 0 }, uTime: { value: 0 } }, // 🌈 作者 12/2 彩蛋：3 人以上一起跳舞，營火變彩虹
       vertexShader: /* glsl */ `
         attribute vec3 aColor;
         attribute float aSize;
@@ -157,8 +157,10 @@ export class Campfire {
         uniform float uScale;
         varying vec3 vColor;
         varying float vAlpha;
+        varying float vY;
         void main() {
           vColor = aColor;
+          vY = position.y;
           vAlpha = aAlpha;
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           gl_PointSize = aSize * uScale / -mv.z;
@@ -167,11 +169,18 @@ export class Campfire {
       fragmentShader: /* glsl */ `
         varying vec3 vColor;
         varying float vAlpha;
+        varying float vY;
+        uniform float uRainbow;
+        uniform float uTime;
+        vec3 hue(float h) {
+          return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+        }
         void main() {
           float d = length(gl_PointCoord - 0.5);
           if (d > 0.5) discard;
           float a = smoothstep(0.5, 0.0, d) * vAlpha;
-          gl_FragColor = vec4(vColor * a, a);
+          vec3 c = mix(vColor, hue(fract(uTime * 0.35 + vY * 0.6)) * (0.6 + length(vColor) * 0.5), uRainbow);
+          gl_FragColor = vec4(c * a, a);
         }`,
       transparent: true,
       depthWrite: false,
@@ -303,6 +312,17 @@ export class Campfire {
     const f = this._flicker * breath;
 
     this.light.intensity = 40 * s * f;
+    // 🌈 彩虹營火（rainbowUntil 之前）：火焰、火光慢慢換顏色，結束時慢慢變回橘色
+    const rbOn = (this.rainbowUntil ?? 0) > Date.now() ? 1 : 0;
+    this._rb = (this._rb ?? 0) + (rbOn - (this._rb ?? 0)) * (1 - Math.exp(-2 * dt));
+    this.flameMat.uniforms.uRainbow.value = this._rb;
+    this.flameMat.uniforms.uTime.value = elapsed;
+    if (this._rb > 0.01) {
+      this._baseCol ??= this.light.color.clone();
+      this._rbCol ??= new THREE.Color();
+      this._rbCol.setHSL((elapsed * 0.35) % 1, 0.85, 0.6);
+      this.light.color.copy(this._baseCol).lerp(this._rbCol, this._rb);
+    } else if (this._baseCol) this.light.color.copy(this._baseCol);
     this.light.position.x = Math.sin(elapsed * 5.1) * 0.05;
     this.light.position.z = Math.cos(elapsed * 4.3) * 0.05;
 

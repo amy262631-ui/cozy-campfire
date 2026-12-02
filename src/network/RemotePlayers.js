@@ -81,7 +81,7 @@ const npcName = (name) => {
 };
 
 class RemotePlayer {
-  constructor({ id, name, fur, sp = 0, tl = '', er = '', rw = 0, ot = null, pb = 0, rd = '', s, npc = false, mc = 0, rp = 0, rpd = 0 }) {
+  constructor({ id, name, fur, sp = 0, tl = '', er = '', rw = 0, ot = null, pb = 0, rd = '', s, npc = false, mc = 0, rp = 0, rpd = 0, eg = 0 }) {
     this.id = id;
     this.npc = npc; // 營地居民（電腦角色）
     this.mc = !!mc; // 🛒 熊老闆（收購商）
@@ -98,6 +98,7 @@ class RemotePlayer {
     this._tagText = mc ? `🛒 ${t('熊老闆')}・${t('收購中')}` : npc ? npcName(name) : pb === 9 ? `${AUTHOR_MARK} ${name}` : pb === 2 ? `✨ ${name}` : pb ? `🔥 ${name}` : name; // 月票徽章：🔥 小營火、✨ 星空
     this.tag = makeNameTag(rpd ? `🧧 ${this._tagText}` : this._tagText, npc);
     this._rpd = !!rpd;
+    this.eg = eg || 0; // 🥚 解鎖的彩蛋特效（1 跳舞舞台燈、2 鞠躬花瓣）
     this.rpUntil = rp || 0; // 🧧 撒松果：金冠戴到幾點
     if (this.rpUntil > Date.now()) this.character.setTempHead(RP_OUTFIT);
     this.tagBase = this.#headTop();
@@ -186,6 +187,7 @@ class RemotePlayer {
     if (t.a !== this.state) {
       this.state = t.a;
       this.stateTime = 0;
+      if (this.eg) RemotePlayers.onEmote?.(this, t.a); // 🥚 有解鎖彩蛋的人跳舞、鞠躬：播特效
     }
     this.stateTime += dt;
 

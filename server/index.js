@@ -53,14 +53,14 @@ import { BOARD_ON, BOARD_GAMES, BOARD_MIN, BOARD_MAX as BG_MAX, BOARD_WIN, BOARD
 import crypto from 'node:crypto';
 import { SHOP, hashPassword, checkPassword, validateCredentials, newHome, available, validCell, TENT_STYLES, TENT_SHAPES, homeId, GIFTS, GIFT_FURNITURE, CATALOG_BY_ID, gridOf, expandPrice, expandHome, maxItems, ownMax, stackAt, stackCheck, moveStack, hasLoft } from './homes.js';
 import { cleanNameText, AUTHOR_MARK } from '../src/game/nameRules.js';
-import { hasColors, ALL_COLORS, fishFits, LOGIN_GIFTS, isLoftCell, ITEMS_CAP, MOUNT_PRICE, MOUNT_WALLS_MAX } from '../src/game/furnitureCatalog.js';
+import { hasColors, ALL_COLORS, fishFits, LOGIN_GIFTS, isLoftCell, ITEMS_CAP, ALL_ITEMS_CAP, roomFor, MOUNT_PRICE, MOUNT_WALLS_MAX } from '../src/game/furnitureCatalog.js';
 import { YARD_BY_ID, hasYard, isBigYard, isDoorYard, normYard, YARD_SMALL_MAX } from '../src/game/yardCatalog.js';
 import { SIGN_BY_ID } from '../src/game/signCatalog.js';
 import { HOLIDAYS, HOL_TASK_GAIN, HOL_STEP_GAIN, HOL_GOLD_GAIN, holidayNow, nextHoliday, holGoal, taipeiHM } from '../src/game/holiday.js';
 import { bountyOf, BOUNTY_FROM, BOUNTY_STAMP } from '../src/game/bounty.js';
 import { RP, RP_OUTFIT, splitPack } from '../src/game/redpack.js';
 import { XEV_BOX_GAIN, XEV_GIFTS, XEV_ROD, XEV_STREAK, boxDays, SLEIGH_DROP, SNOWMAN, SNOWMAN_POS, xevIndex, boxOn, boxStreak, boxDaysLeft, snowmanOn, snowStage } from '../src/game/xmasEvent.js';
-import { DAILY_BY_ID, WEEKLY_BY_ID, CAT_TROPHY, MAKEUP_ORDER, DAILY_GAIN, STAMP_MONTH, STAMP_DAILY, STAMP_WEEKLY, WEEKLY_PLANT_AT, WEEKLY_BAIT_AT, CAT_TROPHY_AT, dailyOf, dailySwapTo, weeklyOf, weekKey } from '../src/game/quests.js';
+import { DAILY_BY_ID, WEEKLY_BY_ID, CAT_TROPHY, MAKEUP_ORDER, STAMP_ALL_PC, DAILY_DUP_PC, WEEKLY_DUP_PC, DAILY_GAIN, STAMP_MONTH, STAMP_DAILY, STAMP_WEEKLY, WEEKLY_PLANT_AT, WEEKLY_BAIT_AT, CAT_TROPHY_AT, dailyOf, dailySwapTo, weeklyOf, weekKey } from '../src/game/quests.js';
 import { SPIRIT_STAGE_AT, SPIRIT_XP, SPIRIT_DAY_CAP, SPIRIT_FEED_DAY, SPIRIT_FEED_XP, SPIRIT_FAV_XP, SPIRIT_CHANGE_PRICE, SPIRIT_KINDS, SPIRIT_FAV, SPIRIT_EGG_PRICE, SPIRIT_FIRST_PRICE, SPIRIT_EGG_MS, SPIRIT_MAX, SPIRIT_ACT_KIND, SPIRIT_NIGHT_STAR, SPIRIT_PLAY_DAY, SPIRIT_ACCS, SPIRIT_ACC_BY_ID, spiritStage, autoKind, spiritCode } from '../src/game/spiritRules.js';
 import { isXmasDay as isXmasDay0, isXmasShopDay as isXmasShopDay0, monthOn } from '../src/game/season.js';
 const isXmasDay = (k) => process.env.XMAS_TEST === '1' || isXmasDay0(k);
@@ -1464,6 +1464,7 @@ function addStamp(vid, n) {
     w.stamp.got = true;
     const mk = MAKEUP_ORDER.find((m) => !(w.outfits ?? []).includes(m));
     if (mk) grantOutfit(vid, mk, 'stamp');
+    else giveTo(vid, STAMP_ALL_PC, 'stampAll'); // 作者 12/2：臉部造型全部都有了 → 改送松果
     giveQuestFurn(vid, 'q_trophy');
     bump('questMonth');
   }
@@ -1533,7 +1534,7 @@ function questEv(vid, ev, k = 1, opt = {}) {
   // 📅 每日 3 題都做完：今天的造型＋1 個章
   if (done.some(([t]) => t === 'd') && dv.every((id) => (w.ch.n[id] ?? 0) >= DAILY_BY_ID[id].n) && !w.ch.all) {
     w.ch.all = true;
-    grantOutfit(vid, dailyOutfit(d).id, 'chal');
+    if (!grantOutfit(vid, dailyOutfit(d).id, 'chal')) giveTo(vid, DAILY_DUP_PC, 'dailyDup'); // 作者 12/2：造型已經有了 → 改送松果
     addStamp(vid, STAMP_DAILY);
     bump('chals');
   }
@@ -1544,7 +1545,7 @@ function questEv(vid, ev, k = 1, opt = {}) {
   if (wdone >= WEEKLY_BAIT_AT && !wq.got.bait && isOpen({ from: BOAT_FROM })) (wq.got.bait = true), (w.bait = (w.bait ?? 0) + 1);
   if (wdone >= wq.ids.length && !wq.got.all) {
     wq.got.all = true;
-    grantOutfit(vid, weeklyOutfit(d).id, 'qweek');
+    if (!grantOutfit(vid, weeklyOutfit(d).id, 'qweek')) giveTo(vid, WEEKLY_DUP_PC, 'weeklyDup'); // 作者 12/2：造型已經有了 → 改送松果
     addStamp(vid, STAMP_WEEKLY);
     giveQuestFurn(vid, 'q_tro_silver');
     bump('questWeek');
@@ -1752,6 +1753,14 @@ function today() {
 }
 // 📣 大聲公
 const SHOUT_PRICE = 30;
+/** 🥚 隱藏彩蛋（作者 12/2，故意不寫在常見問題）：跳舞／鞠躬／開心跳累積 50 次，之後做那個動作會有特效；3 人以上一起在營火旁跳舞，營火變彩虹 30 秒 */
+const EGG_N = 50;
+const EGG_BITS = { dance: 1, bow: 2, jump: 4 }; // 作者 12/2：開心跳也可以
+const eggBits = (w) => Object.entries(EGG_BITS).reduce((a, [k, b]) => a | (w?.egg?.[k] ? b : 0), 0);
+const RAINBOW_MS = 30000;
+const RAINBOW_GAP = 120000; // 同一個營火 2 分鐘最多一次
+const rainbowDance = new Map(); // rkey → Map(socket.id → 開始跳的時間)
+const rainbowAt = new Map(); // rkey → 上次變彩虹的時間
 const SHOUT_MY_MS = 3 * 60 * 1000;
 const SHOUT_ALL_MS = 20 * 1000;
 let shoutAt = 0;
@@ -3427,7 +3436,7 @@ function rpCatchUp(sock, ch, rk) {
   }
 }
 
-const publicInfo = (p) => ({ id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, ...rpPublic(p), s: packState(p) }); // dk：🦆 小鴨跟到幾點
+const publicInfo = (p) => ({ id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, ...rpPublic(p), eg: p.eg || undefined, s: packState(p) }); // dk：🦆 小鴨跟到幾點
 
 /** 某個分流的某個房間，給新進玩家的完整資料 */
 function roomSnapshot(c, rid, selfId) {
@@ -3999,6 +4008,7 @@ io.on('connection', (socket) => {
       if (player.tl && player.tl !== SPECIES_TAIL[player.sp] && !(lk.tail ?? []).includes(player.tl)) player.tl = '';
       if (player.er && player.er !== SPECIES_EARS[player.sp] && !(lk.ear ?? []).includes(player.er)) player.er = '';
     }
+    if (wal) player.eg = eggBits(wal) || undefined; // 🥚 解鎖的彩蛋特效（別人也看得到）
     if (wal) player.pb = wal.author ? 9 : (passTier(wal)?.rank ?? 0); // 🪄 作者（/admin 標的，作者 11/22）蓋過月票徽章
     if (wal) noteName(wal, player.name); // 最近一次用的名字（好友、查核顯示用；沒存過外型的人也有名字） // 月票徽章：1＝🔥 小營火、2＝✨ 星空
     // 第一次來：記住是從哪裡來的（算隔天回來的比例用）
@@ -4145,7 +4155,7 @@ io.on('connection', (socket) => {
       id: socket.id,
       name: player.name, // 隨機名字撞名時，伺服器換過的名字
       reward: player.rw,
-      wallet: wal ? { pc: wal.pc, streak: wal.streak, daily, age: walletAge(wal), dex: dexView(wal), shiny: wal.shiny ?? {}, look: wal.look ?? null, outfit: outfitView(wal), basket: wal.bk ?? {}, gdex: gdexOf(wal), ...trashView(wal), dishes: wal.dish ?? {}, cooked: Object.keys(wal.cooked ?? {}), buff: activeBuff(wal.buff) ? wal.buff : null, net: !!wal.net, pass: passView(wal), xev: xevView(wal) } : null,
+      wallet: wal ? { pc: wal.pc, streak: wal.streak, daily, author: !!wal.author || undefined, eg: eggBits(wal) || undefined, age: walletAge(wal), dex: dexView(wal), shiny: wal.shiny ?? {}, look: wal.look ?? null, outfit: outfitView(wal), basket: wal.bk ?? {}, gdex: gdexOf(wal), ...trashView(wal), dishes: wal.dish ?? {}, cooked: Object.keys(wal.cooked ?? {}), buff: activeBuff(wal.buff) ? wal.buff : null, net: !!wal.net, pass: passView(wal), xev: xevView(wal) } : null,
       myHome: publicHome(homes[player.vid]),
       plotNote, // 🏕️ 「你的帳篷有了固定門牌／搬到 X 區 N 號了」
       code: player.vid ? homeId(player.vid) : null, // 邀請連結用的公開代號
@@ -4183,6 +4193,36 @@ io.on('connection', (socket) => {
   });
 
   // 客戶端 20Hz 送來的狀態
+  // 🥚 隱藏彩蛋：數跳舞、鞠躬（同一種 2 秒內只算一次，連按沒用）；營火旁 3 人以上一起跳舞 → 彩虹營火
+  const eggT = {};
+  const eggEmote = (a) => {
+    const now = Date.now();
+    if (now - (eggT[a] ?? 0) < 2000) return;
+    eggT[a] = now;
+    if (a === 'dance' && rkey && roomId === 'forest_main' && Math.hypot(player.x, player.z) < 7) {
+      const m = rainbowDance.get(rkey) ?? new Map();
+      rainbowDance.set(rkey, m);
+      m.set(socket.id, now);
+      for (const [k, at] of m) if (now - at > 6000) m.delete(k);
+      if (m.size >= 3 && now - (rainbowAt.get(rkey) ?? 0) > RAINBOW_GAP) {
+        rainbowAt.set(rkey, now);
+        m.clear();
+        io.to(rkey).emit('rainbowFire', { until: now + RAINBOW_MS });
+        bump('eggRainbow');
+      }
+    }
+    if (!wal) return;
+    wal.emo ??= {};
+    wal.emo[a] = (wal.emo[a] ?? 0) + 1;
+    if (wal.emo[a] >= EGG_N && !wal.egg?.[a]) {
+      wal.egg = { ...(wal.egg ?? {}), [a]: 1 };
+      player.eg = eggBits(wal);
+      saveJson('players.json', players);
+      bump(`egg_${a}`);
+      socket.emit('egg', { k: a });
+      if (rkey) io.to(rkey).emit('eggOn', { id: socket.id, eg: player.eg });
+    }
+  };
   socket.on('state', (s) => {
     if (!player || !Array.isArray(s)) return;
     // 🏃 位置檢查：一次最多只能移動「跑步速度 × 經過時間」那麼遠，用主控台瞬移會被拉回來慢慢走
@@ -4202,7 +4242,9 @@ io.on('connection', (socket) => {
       } else [player.x, player.z] = [tx, tz];
     }
     player.ry = num(s[2], -1000, 1000, player.ry);
+    const prevA = player.a;
     player.a = ACTION_STATES.has(s[3]) ? s[3] : 'idle';
+    if (player.a !== prevA && player.a in EGG_BITS) eggEmote(player.a);
     player.d = num(s[4], 0, 2, 0);
     player.e = Math.floor(num(s[5], 0, 199999, 0)); // 舉著的魚（✨ 異色 +100000）
     player.zz = s[6] ? 1 : 0; // 😴 打瞌睡
@@ -4725,11 +4767,10 @@ io.on('connection', (socket) => {
       //   floor：1＝一樓、2＝二樓、0＝整間（復原用）；items：[{ i, x, z, r, c, fish }]，同一格照疊的順序（下面先）
       //   檢查：家具有在背包（available）、格子在地板上（validCell）、疊得上去（stackCheck）、不超過件數上限、魚缸的魚釣過而且放得下
       const fl = Number(data.floor);
-      if (![0, 1, 2].includes(fl) || !Array.isArray(data.items) || data.items.length > ITEMS_CAP) return ack?.({ ok: false, reason: 'bad' });
+      if (![0, 1, 2].includes(fl) || !Array.isArray(data.items) || data.items.length > ALL_ITEMS_CAP) return ack?.({ ok: false, reason: 'bad' });
       const onFloor = (it) => fl === 0 || (fl === 2) === isLoftCell(it.z);
       const h2 = { ...h, items: (h.items ?? []).filter((it) => !onFloor(it)) };
       const g = gridOf(h);
-      const cap = maxItems(g, hasLoft(h));
       for (const [n, raw] of data.items.entries()) {
         const i = String(raw?.i ?? '');
         const x = Number(raw?.x);
@@ -4741,7 +4782,7 @@ io.on('connection', (socket) => {
         if (chk.reason) return ack?.({ ok: false, reason: chk.reason, n });
         const c = hasColors(f) ? Math.floor(num(raw.c, 0, ALL_COLORS.length - 1, 0)) : 0;
         if (available(h2, i, c) <= 0) return ack?.({ ok: false, reason: 'none', n });
-        if (h2.items.length >= cap) return ack?.({ ok: false, reason: 'tooMany', n });
+        if (!roomFor(h2, i)) return ack?.({ ok: false, reason: 'tooMany', n }); // 地墊、隔間牆、家具分開算
         const it = { i, x, z, r: Math.floor(num(raw.r, 0, 3, 0)), l: chk.l };
         if (c) it.c = c;
         const fi = raw.fish == null ? -1 : Math.floor(num(raw.fish, -1, FISH_COUNT - 1, -1));
@@ -4770,7 +4811,7 @@ io.on('connection', (socket) => {
       if (chk.reason) return ack?.({ ok: false, reason: chk.reason });
       const c = hasColors(CATALOG_BY_ID[i]) ? Math.floor(num(data.c, 0, ALL_COLORS.length - 1, 0)) : 0;
       if (available(h, i, c) <= 0) return ack?.({ ok: false, reason: 'none' });
-      if (h.items.length >= maxItems(gridOf(h), hasLoft(h))) return ack?.({ ok: false, reason: 'tooMany' });
+      if (!roomFor(h, i)) return ack?.({ ok: false, reason: 'tooMany' }); // 作者 12/2：地墊、隔間牆、家具分開算
       const it = { i, x, z, r: Math.floor(num(data.r, 0, 3, 0)), l: chk.l };
       if (c) it.c = c;
       h.items.push(it);
@@ -6706,9 +6747,10 @@ io.on('connection', (socket) => {
   const rpRoomOk = () => !!rkey && rkey.endsWith(':forest_main'); // 作者 12/1：在營火廣場的心願大樹下撒
   const rpOthers = () => Math.max(0, (io.sockets.adapter.rooms.get(rkey)?.size ?? 1) - 1);
   const rpGotToday = (w) => (w?.rpGot?.d === dayKey() ? w.rpGot.n : 0);
+  const rpDoneToday = (w) => (w?.rp?.d === dayKey() ? w.rp.dn ?? 1 : 0); // 今天撒了幾次（舊資料沒有 dn＝1 次）
   socket.on('rpInfo', (_d, ack) => {
     if (!wal) return ack?.({ ok: false });
-    ack?.({ ok: true, open: open1204(), room: rpRoomOk(), others: rpRoomOk() ? rpOthers() : 0, chan: chan ? rpChanSockets(chan.ch).length - 1 : 0, used: wal.rp?.d === dayKey(), tot: wal.rp?.tot ?? 0, age: walletAge(wal), acc: hasAccount(), pc: wal.pc, busy: rpPacks.has(rkey), got: rpGotToday(wal), until: wal.rp?.until ?? 0 });
+    ack?.({ ok: true, open: open1204(), room: rpRoomOk(), others: rpRoomOk() ? rpOthers() : 0, chan: chan ? rpChanSockets(chan.ch).length - 1 : 0, used: rpDoneToday(wal) >= RP.perDay, today: rpDoneToday(wal) > 0, left: RP.perDay - rpDoneToday(wal), tot: wal.rp?.tot ?? 0, age: walletAge(wal), acc: hasAccount(), pc: wal.pc, busy: rpPacks.has(rkey), got: rpGotToday(wal), until: wal.rp?.until ?? 0 });
   });
   socket.on('rpStart', (data = {}, ack) => {
     if (!open1204()) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 作者 12/1：跟 12/4 新功能一起開
@@ -6716,7 +6758,7 @@ io.on('connection', (socket) => {
     if (!rpRoomOk()) return ack?.({ ok: false, reason: 'room' });
     if (!hasAccount()) return ack?.({ ok: false, reason: 'account' });
     if (walletAge(wal) < RP.ageMin) return ack?.({ ok: false, reason: 'age' });
-    if (wal.rp?.d === dayKey()) return ack?.({ ok: false, reason: 'used' });
+    if (rpDoneToday(wal) >= RP.perDay) return ack?.({ ok: false, reason: 'used' }); // 作者 12/2：每天最多 3 次
     if (rpPacks.has(rkey)) return ack?.({ ok: false, reason: 'busy' });
     if (rpOthers() < RP.needOthers) return ack?.({ ok: false, reason: 'few' });
     const n = Math.floor(Number(data.n));
@@ -6727,11 +6769,20 @@ io.on('connection', (socket) => {
     const showAt = now + RP.gatherMs; // 1 分鐘集合
     const start = showAt + RP.showMs + RP.countdownMs;
     const end = start + RP.grabMs;
-    wal.rp = { d: dayKey(), tot: (wal.rp?.tot ?? 0) + n, until: end + RP.crownMs };
+    wal.rp = { d: dayKey(), dn: rpDoneToday(wal) + 1, tot: (wal.rp?.tot ?? 0) + n, until: end + RP.crownMs };
     socket.emit('wallet', { pc: wal.pc, delta: -n, reason: 'redpack' });
     const room = rkey;
     const pack = { id: `${now.toString(36)}${socket.id.slice(0, 4)}`, by: socket.id, vid: player.vid, name: player.name, n, ch: chan.ch, room, showAt, start, end, taps: new Map() };
     rpPacks.set(room, pack);
+    // 🎉 作者 12/2「大家搶要有動作、有特效，金主有優越感」：搶的時候每 0.35 秒告訴大家「誰按了幾下」，畫面上那些人會跳、金松果飛過去
+    pack.burst = new Map();
+    setTimeout(() => {
+      const iv = setInterval(() => {
+        if (pack.burst.size) io.to(room).emit('rpGrab', { id: pack.id, by: pack.by, b: [...pack.burst.entries()] });
+        pack.burst.clear();
+        if (Date.now() > pack.end + 300) clearInterval(iv);
+      }, 350);
+    }, Math.max(0, start - now));
     // 📢 全分流公告：「○○ 要在營火區撒 N 顆松果，請 1 分鐘內抵達」＋倒數
     for (const s2 of rpChanSockets(chan.ch)) s2.emit('rp', rpCallMsg(pack));
     // 1 分鐘到：在營火廣場的人開始看特效 → 倒數 → 搶
@@ -6783,8 +6834,10 @@ io.on('connection', (socket) => {
     if (walletAge(wal) < RP.grabAge || rpGotToday(wal) >= RP.dayCap) return;
     const r = pack.taps.get(socket.id) ?? { n: 0, vid: player.vid, name: player.name };
     const allow = Math.ceil(((Math.min(now, pack.end) - pack.start) / 1000) * RP.tapsPerSec) + RP.tapsPerSec; // 每秒最多 12 下（連點程式沒用）
+    const before = r.n;
     r.n = Math.max(r.n, Math.min(allow, r.n + Math.max(0, Math.min(60, Math.floor(Number(data.k) || 0)))));
     pack.taps.set(socket.id, r);
+    if (r.n > before) pack.burst?.set(socket.id, (pack.burst.get(socket.id) ?? 0) + (r.n - before));
   });
 
   // 🏆 湖畔排行：在哪裡打開都拿得到今天的大家排行
