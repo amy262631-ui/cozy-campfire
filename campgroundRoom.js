@@ -3,14 +3,18 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { makeResolver, makeSign, lowpoly } from './shared.js';
 import { FOG_COLOR } from '../scene/World.js';
 import { seededRandom, makeRadialTexture } from '../scene/textures.js';
-import { buildTentShell, shapeOf } from '../game/tentShapes.js';
+import { buildTentShell, shapeOf, TREEHOUSE_SPOTS } from '../game/tentShapes.js';
 import { styleOf, tentTexture } from '../game/tentStyles.js';
 import { t } from '../i18n/i18n.js';
-import { LAYOUT, CAMP_SIZE, ENTRY_Z, BOUNDS, LOOP_CENTER, plotSpots, frame } from './campLayout.js';
+import { LAYOUT, CAMP_SIZE, ENTRY_Z, BOUNDS, LOOP_CENTER, plotSpots, frame, zoneName } from './campLayout.js';
 import { buildSoil, buildCrop } from './gardenModels.js';
+import { buildChicken, buildPen, PEN_IN } from './chickens.js';
 import { slotLocal } from '../game/garden.js';
-import { createTrashLayer } from './trashLayer.js';
+import { pickHint, pickPrompt, createTrashLayer } from './trashLayer.js';
 import { buildYard, yardRadius } from './yardModels.js';
+import { buildSign } from './signModels.js';
+import { buildSnowfall, xmasTree } from './xmasDecor.js';
+import { isXmas } from '../game/season.js';
 import { YARD_USES, YARD_BY_ID } from '../game/yardCatalog.js';
 const YARD_ICON = Object.fromEntries(Object.entries(YARD_BY_ID).map(([k, v]) => [k, v.icon]));
 const YARD_NAME = Object.fromEntries(Object.entries(YARD_BY_ID).map(([k, v]) => [k, v.zh]));
@@ -25,7 +29,19 @@ const SCALE = 0.55; // 營地裡的帳篷縮小一點，才排得下
 const YARD_SCALE_OF = { camper: 0.6, airstream: 0.6, jeep: 0.7 };
 const yardScale = (id) => YARD_SCALE_OF[id] ?? 0.8;
 // 🪑 門口桌椅那一格的位置（帳篷自己的座標；x 跟著菜園的另一邊）
-const SEAT_SPOT = { x: -2.1, z: 4.4, ry: 0 };
+/**
+ * 🚙 門口擺設的位置（帳篷座標：+z＝朝小路，x 依菜園在哪一邊左右相反；11/07 作者確認的配置）
+ *   大型：帳篷旁邊（菜園的另一邊）、車頭朝小路
+ *   小型 ①②③：門口前院；門口到小路的走道保持空的
+ */
+const BIG_SPOT = { x: -3.6, z: -0.5 };
+/** 🪑 兩邊各坐一個人的小擺設（小圓桌、火盆木樁）：放在第 1 格時轉 90 度（人坐前後），旁邊第 2 格也有人坐時才不會背靠背撞在一起（作者 11/22） */
+const SIDE_SEATS = new Set(['bistro', 'firestool']);
+const SMALL_SPOTS = [
+  { x: -1.45, z: 4.45, ry: 0 },
+  { x: -3.3, z: 4.25, ry: 0.2 },
+  { x: -2.65, z: 2.6, ry: 0.5 },
+];
 export const CAMP_PLOTS = CAMP_SIZE;
 const PLOTS = LAYOUT.plots;
 
@@ -51,10 +67,10 @@ function tentMats(styleId) {
 
 /** 帳篷外殼：同材質的零件合併成一塊，32 頂帳篷也不會拖慢手機 */
 const shellCache = new Map();
-function tentShell(shape, style) {
-  const key = `${shape}|${style}`;
+function tentShell(shape, style, frame = 'gold') {
+  const key = `${shape}|${style}|${shape === 'stardome' ? frame : ''}`;
   if (!shellCache.has(key)) {
-    const shell = buildTentShell(shape, tentMats(style), { outside: true });
+    const shell = buildTentShell(shape, tentMats(style), { outside: true, frame, noSwing: true }); // 🌳 樹屋的鞦韆另外做（會盪）
     shell.updateMatrixWorld(true);
     const byMat = new Map();
     let ok = true;
@@ -135,6 +151,8 @@ function ribbon(pts, width, closed, rand) {
 
 export function createCampgroundRoom() {
   const group = new THREE.Group();
+  const snowfall = buildSnowfall(); // 🌨️ 聖誕期間飄雪（作者 11/16）
+  group.add(snowfall.obj);
   group.name = 'campground';
   const rand = seededRandom(77);
   const path = [...LAYOUT.loop, ...LAYOUT.entry];
@@ -365,8 +383,9 @@ export function createCampgroundRoom() {
     const rs = 0.25 + rand() * 0.4;
     return { ...p, y: rs * 0.15, s: rs, sy: rs * 0.6, ry: rand() * 6, rx: rand() * 0.4 };
   });
-  group.add(instanced(new THREE.DodecahedronGeometry(1, 0), rockMat, rocks, (_, i) => [0xa09a8e, 0xb0a99c, 0x938e84][i % 3]));
-  rocks.filter((r) => r.s > 0.45).forEach((r) => colliders.push({ x: r.x, z: r.z, r: r.s * 0.9 }));
+  const rockMesh = instanced(new THREE.DodecahedronGeometry(1, 0), rockMat, rocks, (_, i) => [0xa09a8e, 0xb0a99c, 0x938e84][i % 3]);
+  group.add(rockMesh);
+  rocks.filter((r) => r.s > 0.45).forEach((r) => colliders.push((r.col = { x: r.x, z: r.z, r: r.s * 0.9 })));
 
   // ---- 光：月光＋天光，暖光交給營火小爐 ----
   group.add(new THREE.HemisphereLight(0xb8c6e8, 0x2a3a22, 1.2));
@@ -423,9 +442,73 @@ export function createCampgroundRoom() {
   const wireGeo = new THREE.BufferGeometry();
   wireGeo.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3));
   group.add(new THREE.LineSegments(wireGeo, new THREE.LineBasicMaterial({ color: 0x2a2018 })));
-  group.add(instanced(new THREE.SphereGeometry(0.06, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }), bulbs, (_, i) => BULB[i % BULB.length]));
+  const bulbMesh = instanced(new THREE.SphereGeometry(0.06, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }), bulbs, (_, i) => BULB[i % BULB.length]);
+  group.add(bulbMesh);
   const bulbHalo = halo(0.75, 0.55);
   group.add(haloPoints(bulbs, bulbHalo));
+
+  // 🎄 作者 11/18：聖誕期間（12/1～1/6）帳篷營地也有聖誕風
+  //   小路串燈換成紅綠金白藍、一閃一閃；每根燈柱頂上一個小花圈；入口拱門掛大花圈、兩旁小聖誕樹
+  const XBULB = [0xff5a4e, 0x5fd27a, 0xffd35a, 0xf6f4ff, 0x7ab8ff];
+  const xmasG = new THREE.Group();
+  group.add(xmasG);
+  {
+    const wreathGeo = new THREE.TorusGeometry(0.16, 0.055, 6, 12);
+    const bowGeo = new THREE.SphereGeometry(0.05, 6, 4);
+    xmasG.add(instanced(wreathGeo, lowpoly(0x2f7a45), posts.map((p) => ({ ...p, y: POST_H - 0.32, ry: Math.atan2(p.x - LOOP_CENTER.x, p.z - LOOP_CENTER.z) }))));
+    xmasG.add(instanced(bowGeo, lowpoly(0xd8433a), posts.map((p) => {
+      const a = Math.atan2(p.x - LOOP_CENTER.x, p.z - LOOP_CENTER.z);
+      return { x: p.x + Math.sin(a) * 0.07, y: POST_H - 0.47, z: p.z + Math.cos(a) * 0.07, sx: 1.6, sy: 1, sz: 0.7, ry: a };
+    })));
+  }
+  const xmasBulbs = [];
+  {
+    const big = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.12, 8, 18), lowpoly(0x2f7a45));
+    big.position.set(0, 2.72, ENTRY_Z - 1.05);
+    const bow = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), lowpoly(0xd8433a));
+    bow.scale.set(1.8, 1, 0.7);
+    bow.position.set(0, 2.32, ENTRY_Z - 0.98);
+    xmasG.add(big, bow);
+    for (const [x, sc] of [[-5.4, 1.15], [-6.6, 0.85]]) {
+      const tr = xmasTree(sc, x);
+      tr.group.position.set(x, 0, ENTRY_Z - 0.7);
+      xmasG.add(tr.group);
+      xmasBulbs.push(...tr.bulbs);
+      colliders.push({ x, z: ENTRY_Z - 0.7, r: 0.45 * sc });
+    }
+  }
+  let xmasOn = null;
+  let xmasCheck = 0;
+  let xmasBlink = 0;
+  let xmasStep = 0;
+  const bulbCol = new THREE.Color();
+  const updateXmas = (dt, time) => {
+    xmasCheck -= dt;
+    if (xmasCheck < 0) {
+      xmasCheck = 60;
+      const on = isXmas();
+      if (on !== xmasOn) {
+        xmasOn = on;
+        xmasG.visible = on;
+        if (!on) {
+          bulbs.forEach((_, i) => bulbMesh.setColorAt(i, bulbCol.set(BULB[i % BULB.length])));
+          bulbMesh.instanceColor.needsUpdate = true;
+        }
+      }
+    }
+    if (!xmasOn) return;
+    for (const b of xmasBulbs) b.visible = Math.sin(time * 2 + b.userData.ph) > -0.5;
+    xmasBlink -= dt;
+    if (xmasBlink > 0) return;
+    xmasBlink = 0.5;
+    xmasStep++;
+    bulbs.forEach((_, i) => {
+      bulbCol.set(XBULB[i % XBULB.length]);
+      if ((i + xmasStep) % 3 === 0) bulbCol.multiplyScalar(0.3);
+      bulbMesh.setColorAt(i, bulbCol);
+    });
+    bulbMesh.instanceColor.needsUpdate = true;
+  };
 
   // ---- 每塊地旁邊一盞小燈籠 ----
   const lanternMat = new THREE.MeshBasicMaterial({ color: 0xffcf86 });
@@ -490,20 +573,39 @@ export function createCampgroundRoom() {
   }
   // 小路邊的小火爐：挑離帳篷遠一點的地方
   const braziers = [];
-  for (let i = 0; i < LAYOUT.loop.length && braziers.length < 3; i += 7) {
+  const brazierCand = []; // 其他可以放的位置（作者 11/23：雞舍擺到小火爐上 → 把小火爐搬開）
+  for (let i = 0; i < LAYOUT.loop.length; i += 3) {
     const p = LAYOUT.loop[(i + 40) % LAYOUT.loop.length];
     for (const side of [1, -1]) {
       const x = p.x - p.tz * side * 2.1;
       const z = p.z + p.tx * side * 2.1;
       const farTents = PLOTS.every((q, k) => Math.hypot(q.x - x, q.z - z) > 4.2 && Math.hypot(spots[k].garden.x - x, spots[k].garden.z - z) > 2.2);
-      const farOthers = braziers.every((b) => Math.hypot(b.x - x, b.z - z) > 22) && posts.every((q) => Math.hypot(q.x - x, q.z - z) > 1.2);
-      if (farTents && farOthers) {
-        braziers.push({ x, z });
-        break;
-      }
+      if (!farTents || !posts.every((q) => Math.hypot(q.x - x, q.z - z) > 1.2)) continue;
+      brazierCand.push({ x, z });
+      if (i % 7 === 0 && braziers.length < 3 && braziers.every((b) => Math.hypot(b.x - x, b.z - z) > 22)) braziers.push({ x, z });
     }
   }
-  braziers.forEach((b) => firePit(b.x, b.z, 0.6, 3.2));
+  for (const b of braziers) {
+    b.g = firePit(b.x, b.z, 0.6, 3.2);
+    b.col = colliders[colliders.length - 1];
+  }
+  /** 雞舍蓋在小火爐上的話，把小火爐搬到附近沒有雞舍的地方 */
+  function fixBraziers() {
+    const pens = [...penAt.values()];
+    const clear = (x, z) => pens.every((w) => Math.hypot(w.x - x, w.z - z) > 2.6);
+    for (const b of braziers) {
+      if (clear(b.x, b.z)) continue;
+      const c = brazierCand
+        .filter((q) => clear(q.x, q.z) && braziers.every((o) => o === b || Math.hypot(o.x - q.x, o.z - q.z) > 8))
+        .sort((a, c2) => Math.hypot(a.x - b.x, a.z - b.z) - Math.hypot(c2.x - b.x, c2.z - b.z))[0];
+      if (!c) continue;
+      b.x = c.x;
+      b.z = c.z;
+      b.g.position.set(c.x, 0, c.z);
+      b.col.x = c.x;
+      b.col.z = c.z;
+    }
+  }
 
   // ---- 螢火蟲 ----
   const FLY = 70;
@@ -535,6 +637,82 @@ export function createCampgroundRoom() {
   const gate = makeSign(t('🏕️ 帳篷營地'), { height: 0.42 });
   gate.position.set(0, 3.6, ENTRY_Z - 1.2);
   group.add(gate);
+  // 🚲 公用腳踏車（作者 11/11）：每區入口停一台，大家都能騎（同時騎、不用排隊），按 E 騎、再按 E 下車
+  const PUB_BIKE = { x: 3.3, z: ENTRY_Z - 2.4 };
+  {
+    const bk = buildYard('bike');
+    bk.position.set(PUB_BIKE.x, 0, PUB_BIKE.z);
+    bk.rotation.y = -0.5;
+    group.add(bk);
+    const tag = makeSign(t('🚲 公用腳踏車・大家都能騎'), { height: 0.26 });
+    tag.position.set(PUB_BIKE.x, 1.55, PUB_BIKE.z);
+    group.add(tag);
+  }
+  const nearPubBike = (pos) => Math.hypot(pos.x - PUB_BIKE.x, pos.z - PUB_BIKE.z) < 1.5;
+  // 🗺️ 營地地圖看板（作者 11/13）：入口、腳踏車的另一邊。按 E 打開這一區的地圖，點帳篷可以傳送到家門口
+  const MAP_BOARD = { x: -3.3, z: ENTRY_Z - 2.4 };
+  {
+    const mb = new THREE.Group();
+    const wood = lowpoly(0x7a5236);
+    for (const sx of [-0.62, 0.62]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.7, 0.1), wood);
+      post.position.set(sx, 0.85, 0);
+      mb.add(post);
+    }
+    const frameM = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.0, 0.08), wood);
+    frameM.position.y = 1.25;
+    mb.add(frameM);
+    // 看板上的小地圖：草地、彎彎的路、幾頂小帳篷（畫在 canvas 上）
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 176;
+    const g = c.getContext('2d');
+    g.fillStyle = '#bfe3a4';
+    g.fillRect(0, 0, 256, 176);
+    g.strokeStyle = '#d9b98a';
+    g.lineWidth = 14;
+    g.beginPath();
+    g.ellipse(128, 80, 82, 52, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(128, 132);
+    g.lineTo(128, 176);
+    g.stroke();
+    const tents = [[60, 40], [110, 22], [170, 28], [205, 70], [190, 120], [70, 118], [40, 80], [150, 130]];
+    tents.forEach(([x, y], i) => {
+      g.fillStyle = ['#f2a65a', '#8fc2a4', '#e58b6b', '#9fb3d8'][i % 4];
+      g.beginPath();
+      g.moveTo(x - 9, y + 7);
+      g.lineTo(x, y - 9);
+      g.lineTo(x + 9, y + 7);
+      g.closePath();
+      g.fill();
+    });
+    g.fillStyle = '#e8553e';
+    g.beginPath();
+    g.arc(128, 160, 8, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#fff';
+    g.font = 'bold 13px sans-serif';
+    g.textAlign = 'center';
+    g.fillText('YOU', 128, 165);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.88), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.25 }));
+    face.position.set(0, 1.25, 0.045);
+    mb.add(face);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 0.3), lowpoly(0x5a3c26));
+    roof.position.y = 1.8;
+    mb.add(roof);
+    mb.position.set(MAP_BOARD.x, 0, MAP_BOARD.z);
+    mb.rotation.y = 0.5;
+    group.add(mb);
+    colliders.push({ x: MAP_BOARD.x, z: MAP_BOARD.z, r: 0.45 });
+    const tag = makeSign(t('🗺️ 營地地圖・點帳篷就能過去'), { height: 0.26 });
+    tag.position.set(MAP_BOARD.x, 2.15, MAP_BOARD.z);
+    group.add(tag);
+  }
+  const nearMapBoard = (pos) => Math.hypot(pos.x - MAP_BOARD.x, pos.z - MAP_BOARD.z) < 1.6;
   const back = makeSign(t('回到營火'), { height: 0.3 });
   back.position.set(0, 2.1, ENTRY_Z + 0.3);
   group.add(back);
@@ -551,11 +729,21 @@ export function createCampgroundRoom() {
   tentGlowDim.opacity = 0.35;
   const patchMine = lowpoly(0x4a5c33);
   const patchOther = lowpoly(0x3a5230);
-  let plots = PLOTS.map((p, i) => ({ ...p, door: spots[i].door, out: spots[i].out, garden: spots[i].garden, tent: null, key: null, g: null, collider: null }));
+  let curTents = []; // 這次的帳篷清單（擺雞舍時看鄰居是什麼帳篷）
+  const penAt = new Map(); // 每一塊地的雞舍在哪裡（世界座標），後擺的要避開先擺的
+  let plots = PLOTS.map((p, i) => ({ ...p, i, door: spots[i].door, out: spots[i].out, garden: spots[i].garden, tent: null, key: null, g: null, collider: null }));
 
-  const tentKey = (tent) => (tent ? [tent.hid, tent.mine, tent.demo, tent.name, tent.shape, tent.style, tent.open, tent.likes, tent.n, tent.yard ?? '', tent.seat ?? '', JSON.stringify(tent.garden ?? null)].join('|') : 'empty');
+  let zoneNow = 0; // 🏕️ 現在顯示哪一區（門牌寫「A 區 7 號」用）
+  const plotTitle = (i) => t('{z} 區 {n} 號', { z: zoneName(zoneNow), n: i + 1 });
+  const tentKey = (tent) => (tent ? [zoneNow, tent.sign ?? '', tent.hid, tent.mine, tent.demo, tent.name, tent.shape, tent.style, tent.frame ?? '', tent.open, tent.likes, tent.n, tent.yard ?? '', (tent.sm ?? []).join(','), (tent.dc ?? []).join(','), JSON.stringify(tent.garden ?? null), JSON.stringify(tent.hens ?? null)].join('|') : `empty:${zoneNow}`);
   const trash = createTrashLayer(group);
   const ridePicked = new Set(); // 騎車自動撿過的垃圾（避免同一件一直送）
+  const _sw = new THREE.Vector3();
+  const _sw2 = new THREE.Vector3();
+  let clockNow = 0;
+  const rockers = new Set(); // 會搖的門口擺設（鞦韆）
+  const treeSwings = new Set(); // 🌳 樹屋的鞦韆：level 0 沒人、1～3 盪的力道
+  const _rp = new THREE.Vector3();
   /** 🥕 小菜園的作物（世界座標，跟帳篷分開放） */
   const gardensGroup = new THREE.Group();
   group.add(gardensGroup);
@@ -576,26 +764,24 @@ export function createCampgroundRoom() {
     const g = new THREE.Group();
     g.position.set(p.x, 0, p.z);
     g.rotation.y = p.ry;
-    const patch = new THREE.Mesh(new THREE.CircleGeometry(2.6, 20), tent?.mine ? patchMine : patchOther);
+    const patch = new THREE.Mesh(new THREE.CircleGeometry(3.0, 22), tent?.mine ? patchMine : patchOther);
     patch.rotation.x = -Math.PI / 2;
     patch.position.y = 0.006;
     patch.userData.ownGeo = true;
     g.add(patch);
     const doorAt = (front) => plotSpots(p, front);
     if (!tent) {
+      penAt.delete(p.i);
       // 空地：小木牌
-      const stake = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.8, 0.08), poleMat);
-      stake.position.set(0, 0.4, 0.8);
-      stake.userData.ownGeo = true;
-      g.add(stake);
-      const s = makeSign(t('空地'), { height: 0.22, bg: 'rgba(30,20,14,0.45)' });
-      s.position.set(0, 1.05, 0.8);
-      s.userData.own = true;
-      g.add(s);
+      // 空營位：小木樁門牌「A 區 5 號・空地」（有帳篷的人走過來按 E 可以搬來這裡）
+      const es = buildSign('empty', plotTitle(p.i), t('空地'));
+      es.traverse((o) => o.isMesh && (o.userData.ownGeo = true));
+      es.position.set(0, 0, 0.8);
+      g.add(es);
       const sp = doorAt(0.7);
-      return { g, door: sp.door, out: sp.out, collider: null, yards: [] };
+      return { g, door: sp.door, out: sp.out, collider: null, yards: [], coop: null, coopCol: null };
     }
-    const shell = tentShell(tent.shape, tent.style);
+    const shell = tentShell(tent.shape, tent.style, tent.frame);
     shell.scale.setScalar(SCALE);
     g.add(shell);
     const sh = shapeOf(tent.shape);
@@ -633,21 +819,175 @@ export function createCampgroundRoom() {
       if (!slot) return;
       const crop = buildCrop(slot[0], slot[1]);
       gg.userData.crops[i] = crop;
-      const sp = slotLocal(i);
+      const sp = slotLocal(i, tent.garden?.length ?? 3);
       crop.position.set(sp.x, 0, sp.z);
       crop.scale.setScalar(1.2); // 營地鏡頭比較遠，作物放大一點才看得到
       gg.add(crop);
       crop.traverse((o) => o.userData.spin && spinners.push(o));
     });
+    // 🪧 門牌：靠小路、菜園那一邊的前面，從路上一眼看得到（11/07）
+    const sgn = buildSign(tent.sign ?? 'wood', plotTitle(p.i), tent.mine ? t('⭐ 我家') : tent.name || t('旅人'));
+    sgn.traverse((o) => o.isMesh && (o.userData.ownGeo = true));
+    sgn.position.set(0.85 * (p.gardenSide || 1), 0, 5.0);
+    g.add(sgn);
     // 🚙 門口擺設：帳篷前面、菜園的另一邊
     //    🪑 門口桌椅另外一格：擺在大型擺設的前面一點（兩格可以同時有）
     const yards = [];
     const side = p.gardenSide || 1;
-    for (const [id, lx, lz, ry] of [[tent.yard, -2.4 * side, 2.3, -Math.PI / 2], [tent.seat, SEAT_SPOT.x * side, SEAT_SPOT.z, SEAT_SPOT.ry * side]]) {
+    const place = [];
+    let coop = null;
+    // 作者 11/19：要注意跟其他擺件干涉 → 幾個候選位置一個一個試，避開帳篷（含船屋的水池）、菜園、門牌、門口擺設、小路、鄰居
+    const fr = frame(p.ry);
+    const toW = (lx, lz) => ({ x: p.x + fr.fx * lz + fr.rx * lx, z: p.z + fr.fz * lz + fr.rz * lx });
+    // ⛵ 船屋外面那一片水（作者 11/22：小雞跑到水裡）：圍籬整圈都要在水外面（圍籬半寬約 1 公尺，再多留一點）
+    const inBoatWater = (x, lz) => sh.id === 'houseboat' && Math.hypot(x, lz - 0.6 * SCALE) < sh.W * 2.3 * SCALE + 1.35;
+    // 作者 11/22：雞舍卡到別人家的露營車 → 鄰居的大型、小型門口擺設位置也要避開（不管他有沒有擺，免得之後擺了又撞到）
+    // 鄰居的東西離這裡還有多少空間（負的＝會撞到）：雞舍、帳篷本身（船屋的水）、大型／小型門口擺設位置、菜園
+    const neighborGap = (w) => {
+      let gap = Infinity;
+      PLOTS.forEach((q, k) => {
+        if (q === PLOTS[p.i]) return;
+        const f2 = frame(q.ry);
+        const s2 = q.gardenSide || 1;
+        const at = (lx, lz) => [q.x + f2.fx * lz + f2.rx * lx * s2, q.z + f2.fz * lz + f2.rz * lx * s2];
+        const near = (x, z, r) => (gap = Math.min(gap, Math.hypot(x - w.x, z - w.z) - r));
+        const pen = penAt.get(k);
+        if (pen) near(pen.x, pen.z, 2.8); // 作者 11/22：兩家雞舍貼在一起分不出是誰的
+        const nt = curTents[k];
+        if (nt) {
+          const s3 = shapeOf(nt.shape);
+          const [cx, cz] = at(0, s3.id === 'houseboat' ? 0.6 * SCALE : 0);
+          near(cx, cz, s3.id === 'houseboat' ? s3.W * 2.3 * SCALE + 1.35 : ((s3.kind === 'rect' ? Math.hypot(s3.W, s3.D ?? s3.W) : s3.R) || 3) * SCALE + 1.3);
+        }
+        near(...at(BIG_SPOT.x, BIG_SPOT.z), 3.1);
+        for (const sp of SMALL_SPOTS) near(...at(sp.x, sp.z), 2.0);
+        near(spots[k].garden.x, spots[k].garden.z, 2.0);
+      });
+      return gap;
+    };
+    const neighborYard = (w) => neighborGap(w) < 0;
+    const coopSpot = () => {
+      const hw = (sh.kind === 'rect' ? sh.W : sh.R) * SCALE + 0.6;
+      const hd = front + 0.6;
+      const busy = [
+        [1.75 * side, 3.75, 1.45], // 菜園
+        [0.85 * side, 5.0, 0.9], // 門牌
+        ...SMALL_SPOTS.map((q) => [q.x * side, q.z, 0.9]), // 小型門口擺設
+        [BIG_SPOT.x * side, BIG_SPOT.z, 1.8], // 大型門口擺設
+      ];
+      let best = null;
+      let loose = null;
+      for (const [lx, lz] of [
+        [3.3, 3.5],
+        [3.45, 2.2],
+        [3.5, 4.8],
+        [2.7, 5.5],
+        [4.3, 3.2],
+        [4.6, 1.2],
+        [5.2, 3.6],
+        [4.4, 5.6],
+        [5.8, 1.8],
+        [6.0, 4.6],
+        [3.6, 6.4],
+        [6.2, 0.2],
+        // 大帳篷（船屋）：照帳篷大小往旁邊、後面找
+        [(hw + 1.6) / 1, 0],
+        [(hw + 1.6) / 1, hd],
+        [hw * 0.5, -(hd + 1.7)],
+        [0, -(hd + 1.9)],
+        [-(hw * 0.5), -(hd + 1.7)],
+        [hw + 2.6, 0],
+        [hw + 2.6, hd + 0.8],
+        [hw + 1.2, hd + 1.8],
+        // 都不行（例：船屋的水很大）→ 繞著帳篷一圈一圈往外找
+        ...[0, 1, 2].flatMap((k) => Array.from({ length: 16 }, (_, i) => {
+          const a = (i / 16) * Math.PI * 2;
+          const rad = (sh.id === 'houseboat' ? sh.W * 2.3 * SCALE + 1.5 : Math.max(hw, hd) + 1.4) + k * 0.8;
+          return [Math.sin(a) * rad * side, Math.cos(a) * rad + (sh.id === 'houseboat' ? 0.6 * SCALE : 0)];
+        })),
+      ]) {
+        const x = lx * side;
+        if (Math.abs(x) < hw + 1.0 && Math.abs(lz) < hd + 0.9) continue; // 帳篷本身
+        if (inBoatWater(x, lz)) continue; // ⛵ 船屋外面那一片水
+        if (sh.id === 'treehouse' && Math.hypot(x - TREEHOUSE_SPOTS.branch.x * SCALE, lz - TREEHOUSE_SPOTS.branch.z * SCALE) < 1.6) continue; // 🌳 樹屋的鞦韆
+        if (busy.some(([bx, bz, r]) => Math.hypot(x - bx, lz - bz) < r + 1.0)) continue; // 圍籬比雞舍寬
+        const w = toW(x, lz);
+        const pd = pathDist(w.x, w.z);
+        if (pd < 1.25) continue; // 小路
+        if (PLOTS.some((q, k) => q !== PLOTS[p.i] && (Math.hypot(q.x - w.x, q.z - w.z) < 3.6 || Math.hypot(spots[k].garden.x - w.x, spots[k].garden.z - w.z) < 1.8))) continue; // 鄰居
+        const gap = neighborGap(w);
+        if (gap < 0) {
+          if (!loose || gap > loose.gap) loose = { x, z: lz, w, pd, gap }; // 真的都找不到時：挑離鄰居最遠的那個
+          continue;
+        }
+        if (!best || pd > best.pd) best = { x, z: lz, w, pd }; // 離小路越遠越好
+        if (pd >= 1.6) break;
+      }
+      if (best) return best;
+      // 作者 11/19：盡量在門口，不然就把門口擺設少一個來放 → 先借第 3 個小型擺設的位置，再借大型擺設的位置
+      for (const [take, lx, lz] of [
+        ['sm2', SMALL_SPOTS[2].x - 0.2, SMALL_SPOTS[2].z + 0.1],
+        ['big', BIG_SPOT.x, BIG_SPOT.z + 0.4],
+      ]) {
+        const x = lx * side;
+        if (inBoatWater(x, lz)) continue;
+        const w = toW(x, lz);
+        if (pathDist(w.x, w.z) < 0.9) continue;
+        if (PLOTS.some((q, k) => q !== PLOTS[p.i] && Math.hypot(q.x - w.x, q.z - w.z) < 3.2)) continue;
+        if (neighborYard(w)) continue;
+        return { x, z: lz, w, take };
+      }
+      return loose;
+    };
+    const cs = tent.hens?.length ? coopSpot() : null;
+    if (cs) penAt.set(p.i, cs.w);
+    else penAt.delete(p.i);
+    // 11/07 作者：遮陽棚、門那一側不要朝自己的房子；坐著的人要面向小路（不要背對步道）
+    //   拖車屋：整台轉半圈（露台、躺椅朝小路，遮陽棚朝外）；露營車：門和遮陽棚翻到外側；天幕：椅子面向小路
+    if (tent.yard && cs?.take !== 'big') {
+      const y0 = tent.yard;
+      const ry = y0 === 'airstream' ? Math.PI / 2 : y0 === 'tarp' ? 0 : -Math.PI / 2;
+      const mirror = y0 === 'tarp' ? false : y0 === 'camper' ? side !== 1 : side === 1;
+      place.push([y0, BIG_SPOT.x * side, BIG_SPOT.z, ry, mirror]);
+    }
+    // 🎄 門口燈串拱門：立在門前的小路上（走得過去，不擋路）
+    const ticks = [];
+    if ((tent.dc ?? []).includes('xm_doorarch')) {
+      const a = buildYard('xm_doorarch');
+      a.traverse((o) => o.isMesh && (o.userData.ownGeo = true));
+      a.scale.setScalar(1.45);
+      a.position.set(0, 0, front + 0.55); // 靠近門，在小路的路燈後面
+      g.add(a);
+      if (a.userData.tick) ticks.push(a);
+    }
+    // 💚 門上聖誕花圈：每種帳篷的門不一樣，從前面打一條線找到門的表面再掛上去
+    if ((tent.dc ?? []).includes('xm_doorwreath')) {
+      g.updateMatrixWorld(true);
+      const rc = new THREE.Raycaster();
+      const y = sh.id === 'treehouse' ? 2.35 : 0.82;
+      const o = g.localToWorld(new THREE.Vector3(0, y, front + 4));
+      const dir = g.localToWorld(new THREE.Vector3(0, y, 0)).sub(o).normalize();
+      rc.set(o, dir);
+      const hit = rc.intersectObject(shell, true)[0];
+      const w = buildYard('xm_doorwreath');
+      w.traverse((m) => m.isMesh && (m.userData.ownGeo = true));
+      w.scale.setScalar(0.95);
+      const lz = hit ? g.worldToLocal(hit.point.clone()).z + 0.04 : front;
+      w.position.set(0, y, lz);
+      g.add(w);
+    }
+    g.userData.ticks = ticks;
+    // 小型擺設：郵筒的門要朝小路（11/08 作者），模型的門在 +x，所以多轉 -90 度
+    (tent.sm ?? []).slice(0, SMALL_SPOTS.length).forEach((id, i) => !(i === 2 && cs?.take === 'sm2') && place.push([id, SMALL_SPOTS[i].x * side, SMALL_SPOTS[i].z, SMALL_SPOTS[i].ry * side + (id === 'mailbox' ? -Math.PI / 2 : 0) + (i === 0 && SIDE_SEATS.has(id) ? Math.PI / 2 : 0), false]));
+    for (const [id, lx, lz, ry, mirror] of place) {
       if (!id) continue;
       const y = buildYard(id);
       y.traverse((o) => o.isMesh && (o.userData.ownGeo = true));
       y.scale.setScalar(yardScale(id)); // 門口擺設比帳篷大一點：可以坐、躺，跟角色的比例才對
+      // 大型擺設：車頭一律朝小路；門、遮陽棚那一側朝自己的帳篷（菜園在右邊時要鏡像，座位跟著一起翻）
+      if (mirror) y.scale.z *= -1;
+      if (y.userData.rocker) rockers.add(y); // 🪢 鞦韆：有人坐就會搖
+      if (y.userData.tick) ticks.push(y); // ⛲ 會動的擺設（噴水池、荷花池漣漪）
       y.position.set(lx, 0, lz);
       y.rotation.y = ry;
       g.add(y);
@@ -662,10 +1002,150 @@ export function createCampgroundRoom() {
       const f = frame(p.ry);
       yards.push({ id, obj: y, col: { x: p.x + f.fx * lz + f.rx * lx, z: p.z + f.fz * lz + f.rz * lx, r: yardRadius(id) * yardScale(id) } });
     }
-    return { g, gg, door: sp.door, out: sp.out, collider: { x: p.x, z: p.z, r: front * 0.92 }, yards };
+    // 🐔 小肥雞（11/27）：雞舍在菜園再往外一點，小雞在雞舍前面晃來晃去、低頭啄啄
+    if (cs) {
+      // 作者 11/19：雞舍改成一圈矮圍籬，小雞在裡面走
+      const cx = cs.x;
+      const cz = cs.z;
+      const PS = 0.85; // 圍籬在營地裡的大小
+      const pen = buildPen();
+      pen.scale.setScalar(PS);
+      pen.position.set(cx, 0, cz);
+      g.add(pen);
+      // 作者 11/22：雞舍上面像帳篷一樣掛名牌（離鄰居近時才分得出是誰家的）
+      const penName = tent.mine ? t('🐔 我的小肥雞') : t('🐔 {name} 的小肥雞', { name: tent.demo || tent.name ? tent.name : t('旅人') });
+      const penSign = makeSign(penName, { height: 0.2, bg: 'rgba(30,20,14,0.5)' });
+      penSign.position.set(cx, 1.15, cz);
+      penSign.userData.own = true;
+      g.add(penSign);
+      signs.push(penSign);
+      const inW = PEN_IN.w * PS;
+      const inD = PEN_IN.d * PS;
+      const hens = tent.hens.slice(0, 4).map(([c, fat], i) => {
+        const o = buildChicken(fat, c);
+        // 作者 11/19：比例不要太大（大約到角色的膝蓋）；12/2「雞身體干涉」：養胖了 4 隻擠不下 → 越胖縮小一點，另外下面會互相推開
+        const sc = 0.85 * (fat >= 3 ? 0.82 : fat >= 2 ? 0.9 : 1);
+        o.scale.setScalar(sc);
+        const k = 1 + (fat - 1) * 0.22;
+        const a = { o, r: 0.22 * k * 1.05 * sc + 0.02, x: cx + [-0.5, 0.5, -0.15, 0.3][i] * inW, z: cz + [0.2, -0.3, 0.5, 0.4][i] * inD, tx: 0, tz: 0, wait: i * 0.7, peck: 0 };
+        o.position.set(a.x, 0, a.z);
+        g.add(o);
+        return a;
+      });
+      for (const o of [pen, ...hens.map((h) => h.o)]) o.traverse((m) => m.isMesh && (m.userData.ownGeo = true));
+      ticks.push({
+        userData: {
+          tick: (dt, time) => {
+            for (const h of hens) {
+              h.o.userData.tick?.(time);
+              if (h.wait > 0) {
+                h.wait -= dt;
+                h.peck = Math.max(0, h.peck - dt);
+                h.o.rotation.x = h.peck > 0 ? Math.sin(h.peck * 18) * 0.35 + 0.3 : 0; // 低頭啄啄
+                if (h.wait <= 0) {
+                  // 圍籬裡隨便找一個地方走過去（橢圓形裡面）；挑一個沒有別隻雞在的地方（12/2：不要擠在一起）
+                  for (let tries = 0; tries < 8; tries++) {
+                    const a = Math.random() * Math.PI * 2;
+                    const r = Math.sqrt(Math.random()) * 0.8; // 不要走到圍籬邊邊（作者 11/22：小雞跑出去）
+                    h.tx = cx + Math.cos(a) * r * inW;
+                    h.tz = cz + Math.sin(a) * r * inD;
+                    if (hens.every((o2) => o2 === h || Math.hypot(o2.x - h.tx, o2.z - h.tz) > h.r + o2.r + 0.05)) break;
+                  }
+                }
+                continue;
+              }
+              const dx = h.tx - h.x;
+              const dz = h.tz - h.z;
+              const d = Math.hypot(dx, dz);
+              if (d < 0.05) {
+                h.wait = 1 + Math.random() * 3;
+                if (Math.random() < 0.6) h.peck = 1.2;
+                continue;
+              }
+              const v = Math.min(d, dt * 0.3);
+              h.x += (dx / d) * v;
+              h.z += (dz / d) * v;
+              // 保險：一定待在圍籬裡（橢圓 85% 以內）
+              const ex = (h.x - cx) / inW;
+              const ez = (h.z - cz) / inD;
+              const e = Math.hypot(ex, ez);
+              if (e > 0.85) {
+                h.x = cx + (ex / e) * 0.85 * inW;
+                h.z = cz + (ez / e) * 0.85 * inD;
+                h.tx = h.x;
+                h.tz = h.z;
+              }
+              h.o.position.set(h.x, 0, h.z);
+              h.o.rotation.y = Math.atan2(dx, dz);
+            }
+            // 🐔 12/2 作者「雞身體干涉」：太近就互相推開（不穿過彼此），推完還是待在圍籬裡
+            for (let i = 0; i < hens.length; i++)
+              for (let j = i + 1; j < hens.length; j++) {
+                const a = hens[i];
+                const b = hens[j];
+                let dx = b.x - a.x;
+                let dz = b.z - a.z;
+                let d = Math.hypot(dx, dz);
+                const need = a.r + b.r;
+                if (d >= need) continue;
+                if (d < 1e-4) [dx, dz, d] = [1, 0, 1];
+                const push = (need - d) / 2;
+                a.x -= (dx / d) * push;
+                a.z -= (dz / d) * push;
+                b.x += (dx / d) * push;
+                b.z += (dz / d) * push;
+                for (const h of [a, b]) {
+                  const ex = (h.x - cx) / inW;
+                  const ez = (h.z - cz) / inD;
+                  const e = Math.hypot(ex, ez);
+                  if (e > 0.85) [h.x, h.z] = [cx + (ex / e) * 0.85 * inW, cz + (ez / e) * 0.85 * inD];
+                  h.o.position.set(h.x, 0, h.z);
+                }
+              }
+          },
+        },
+      });
+      coop = cs.w;
+    }
+    // 🌳 私人樹屋：樹枝下的鞦韆（會盪、可以坐，3 段力道）、陽台的小桌椅（可以坐）
+    if (sh.id === 'treehouse') {
+      const f = frame(p.ry);
+      const toWorld = (lx, lz) => ({ x: p.x + f.fx * lz + f.rx * lx, z: p.z + f.fz * lz + f.rz * lx });
+      const B = TREEHOUSE_SPOTS.branch;
+      const pivot = new THREE.Group();
+      pivot.position.set(B.x * SCALE, B.y * SCALE, B.z * SCALE);
+      const L = B.y * SCALE - 0.42; // 繩子長度：座板離地 0.42
+      const rope = lowpoly(0xc9a46a);
+      for (const dx of [-0.3, 0.3]) {
+        const r = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, L, 4), rope);
+        r.position.set(dx, -L / 2, 0);
+        pivot.add(r);
+      }
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.05, 0.32), lowpoly(0x9a6a40));
+      seat.position.y = -L;
+      pivot.add(seat);
+      const anchor = new THREE.Object3D(); // 坐的位置（跟著鞦韆一起盪）
+      anchor.position.set(0, -L + 0.06, 0);
+      pivot.add(anchor);
+      pivot.traverse((o) => o.isMesh && (o.userData.ownGeo = true));
+      g.add(pivot);
+      pivot.userData.level = 0;
+      treeSwings.add(pivot);
+      const sw = toWorld(B.x * SCALE, B.z * SCALE);
+      pivot.userData.rest = sw; // 坐的位置（不盪的時候）：認出別人是不是坐在這個鞦韆上
+      yards.push({ id: 'th_swing', icon: '🪢', name: t('樹屋鞦韆'), obj: pivot, treeSwing: pivot, seats: [{ x: 0, y: -L + 0.06, z: 0, face: 0, swing: true, anchor }], col: { x: sw.x, z: sw.z, r: 0.35 } });
+      const T = TREEHOUSE_SPOTS.table;
+      const tw = toWorld(T.x * SCALE, T.z * SCALE);
+      const balc = new THREE.Object3D();
+      balc.scale.setScalar(SCALE);
+      g.add(balc);
+      yards.push({ id: 'th_table', icon: '☕', name: t('樹屋陽台的小桌椅'), obj: balc, seats: TREEHOUSE_SPOTS.chairs, col: { x: tw.x, z: tw.z, r: 0.45 } });
+    }
+    return { g, gg, door: sp.door, out: sp.out, collider: { x: p.x, z: p.z, r: front * 0.92 }, yards, coop, coopCol: coop ? { x: coop.x, z: coop.z, r: 0.95 } : null };
   }
 
   function setTents(list = []) {
+    curTents = list;
     let changed = false;
     plots = plots.map((p, i) => {
       const tent = list[i] ?? null;
@@ -694,24 +1174,60 @@ export function createCampgroundRoom() {
       if (built.gg) gardensGroup.add(built.gg);
       return { ...p, tent, key, ...built };
     });
+    if (changed) fixBraziers();
     if (!changed) return;
+    hideRocks();
     colliders.length = 0;
-    colliders.push(...staticColliders, ...plots.flatMap((p) => [p.collider, ...(p.yards ?? []).map((y) => y.col)]).filter(Boolean));
+    colliders.push(...staticColliders.filter((c) => !c.hidden), ...plots.flatMap((p) => [p.collider, p.coopCol, ...(p.yards ?? []).map((y) => y.col)]).filter(Boolean)); // 🐔 雞舍也擋人
   }
   setTents([]);
+
+  // 🪨 作者 11/30「鄰居家門口石頭很擋動線」：大石頭如果擋在雞舍、門口擺設旁邊，或擋在雞舍到小路之間，就先收起來（帳篷搬走會再出現）
+  function hideRocks() {
+    const segD = (x, z, ax, az, bx, bz) => {
+      const vx = bx - ax;
+      const vz = bz - az;
+      const u = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz || 1)));
+      return Math.hypot(x - ax - vx * u, z - az - vz * u);
+    };
+    const keep = [];
+    for (const p of plots) {
+      if (p.coop) {
+        const np = nearestPath(p.coop.x, p.coop.z);
+        keep.push((x, z, r) => Math.hypot(x - p.coop.x, z - p.coop.z) < 1.9 + r || segD(x, z, p.coop.x, p.coop.z, np.x, np.z) < 1.1 + r);
+      }
+      for (const y of p.yards ?? []) if (y.col) keep.push((x, z, r) => Math.hypot(x - y.col.x, z - y.col.z) < y.col.r + 1.0 + r);
+    }
+    const o = new THREE.Object3D();
+    let dirty = false;
+    rocks.forEach((r, i) => {
+      const hide = keep.some((f) => f(r.x, r.z, r.s));
+      if (hide === !!r.hidden) return;
+      r.hidden = hide;
+      if (r.col) r.col.hidden = hide;
+      o.position.set(r.x, r.y, r.z);
+      o.rotation.set(r.rx, r.ry, 0);
+      o.scale.set(hide ? 0 : r.s, hide ? 0 : r.sy, hide ? 0 : r.s);
+      o.updateMatrix();
+      rockMesh.setMatrixAt(i, o.matrix);
+      dirty = true;
+    });
+    if (dirty) rockMesh.instanceMatrix.needsUpdate = true;
+  }
+  hideRocks();
 
   const baseResolve = makeResolver(colliders, { type: 'rect', ...BOUNDS });
   // ---------- 🚙 門口擺設：可以坐、躺的位置（世界座標） ----------
   const UP = new THREE.Vector3();
   /** 某一格門口擺設的座位（世界座標＋面向） */
   function yardSeats(p, y) {
-    const u = y && YARD_USES[y.id];
-    if (!u?.seats || !y.obj) return [];
+    const list = y?.seats ?? (y && YARD_USES[y.id]?.seats);
+    if (!list || !y.obj) return [];
     y.obj.updateMatrixWorld(true);
-    return u.seats.map((st, i) => {
+    return list.map((st, i) => {
       const w = y.obj.localToWorld(new THREE.Vector3(st.x, st.y, st.z));
       const dir = UP.set(Math.sin(st.face), 0, Math.cos(st.face)).transformDirection(y.obj.matrixWorld);
-      return { i, x: w.x, y: w.y, z: w.z, face: Math.atan2(dir.x, dir.z), sleep: !!st.sleep, driver: !!st.driver, inside: !!st.inside, swing: !!st.swing, hid: p.tent.hid, item: y.id };
+      return { i, x: w.x, y: w.y, z: w.z, face: Math.atan2(dir.x, dir.z), sleep: !!st.sleep, driver: !!st.driver, inside: !!st.inside, swing: !!st.swing, hid: p.tent.hid, item: y.id, anchor: st.anchor ?? null, treeSwing: y.treeSwing ?? null };
     });
   }
   /** 站在哪一格的門口擺設旁邊 */
@@ -744,6 +1260,12 @@ export function createCampgroundRoom() {
   function resolveCollision(pos, r) {
     const st = seatedOn();
     if (st) {
+      if (st.anchor) {
+        // 🪢 樹屋鞦韆：人跟著鞦韆一起盪
+        st.anchor.getWorldPosition(_sw);
+        pos.copy(_sw);
+        return;
+      }
       pos.set(st.x, st.y, st.z);
       return;
     }
@@ -753,7 +1275,7 @@ export function createCampgroundRoom() {
   /** 其他玩家坐在門口擺設上的高度（遠端角色用；坐、躺本身會再加一點） */
   function heightAt(x, z) {
     for (const p of plots) for (const y of p.yards ?? []) {
-      if (!YARD_USES[y.id]?.seats) continue;
+      if (!(y.seats ?? YARD_USES[y.id]?.seats)) continue;
       if (Math.hypot(x - y.col.x, z - y.col.z) > y.col.r + 0.5) continue;
       for (const st of yardSeats(p, y)) if (Math.hypot(x - st.x, z - st.z) < 0.15) return Math.max(0, st.y - (st.sleep ? 0.26 : 0.2));
     }
@@ -788,8 +1310,24 @@ export function createCampgroundRoom() {
     }
     return best;
   }
+  /** 🐔 站在哪一個雞舍旁邊 */
+  function coopAt(pos) {
+    let best = null;
+    let bd = 1.8; // 圍籬比較大，站在圍籬外面就算
+    for (const p of plots) {
+      if (!p.coop || !p.tent || p.tent.demo) continue;
+      const d = Math.hypot(pos.x - p.coop.x, pos.z - p.coop.z);
+      if (d < bd) {
+        bd = d;
+        best = p;
+      }
+    }
+    return best;
+  }
   /** 門口和菜園都在旁邊：比較近的那個 */
   function targetAt(pos) {
+    const cp = coopAt(pos);
+    if (cp) return { coop: cp };
     const door = plotAt(pos);
     const gd = gardenAt(pos);
     if (door && gd) {
@@ -803,7 +1341,7 @@ export function createCampgroundRoom() {
   const dirtMat = new THREE.MeshStandardMaterial({ color: 0x6a4a32, roughness: 1 });
   const splashMat = new THREE.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false });
   const slotWorld = (p, i) => {
-    const sp = slotLocal(i);
+    const sp = slotLocal(i, p.tent?.garden?.length ?? 3);
     return p.gg.localToWorld(new THREE.Vector3(sp.x, 0.1, sp.z));
   };
   /**
@@ -898,6 +1436,55 @@ export function createCampgroundRoom() {
   const returnSpawn = {};
   // 站在門口、面朝外；鏡頭在前面看著自己和身後的帳篷（不然會卡進帳篷裡）
   const outSpot = (p) => (p ? { x: p.out.x, z: p.out.z, ry: p.out.ry, camYaw: Math.PI, camPitch: 0.42 } : undefined);
+  // 🏕️ 區與區之間的路口（11/07）：中央草原上兩座小木拱門「往 B 區 →」「← 往 A 區」，走進去就換區
+  //    每一區都有營地大門回中央營火（同一張地圖）
+  const MAIN_GATE = { to: 'forest_main', x: 0, z: ENTRY_Z + 0.4, r: 0.9, label: t('回到營火') };
+  const entrances = [MAIN_GATE];
+  const GATE_NEXT = { x: cx + 3.9, z: cz + 0.6 };
+  const GATE_PREV = { x: cx - 3.9, z: cz + 0.6 };
+  const gatesGroup = new THREE.Group();
+  group.add(gatesGroup);
+  function buildZoneGate(text) {
+    const g = new THREE.Group();
+    for (const sx of [-0.75, 0.75]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.2, 0.14), poleMat);
+      post.position.set(sx, 1.1, 0);
+      post.userData.ownGeo = true;
+      g.add(post);
+    }
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.16, 0.18), poleMat);
+    bar.position.y = 2.2;
+    bar.userData.ownGeo = true;
+    g.add(bar);
+    const sg = makeSign(text, { height: 0.34 });
+    sg.position.y = 2.65;
+    sg.userData.own = true;
+    g.add(sg);
+    const gl = new THREE.Sprite(tentGlow);
+    gl.position.y = 2.2;
+    gl.scale.setScalar(1.6);
+    g.add(gl);
+    return g;
+  }
+  function setGates(z) {
+    for (const c of [...gatesGroup.children]) {
+      disposeGroup(c);
+      gatesGroup.remove(c);
+    }
+    entrances.length = 0;
+    entrances.push(MAIN_GATE);
+    const L = (k) => zoneName(k);
+    const add = (pos, to, text) => {
+      const g = buildZoneGate(text);
+      g.position.set(pos.x, 0, pos.z);
+      g.rotation.y = Math.PI / 2; // 拱門面向左右，從草原中間走進去
+      gatesGroup.add(g);
+      entrances.push({ to, x: pos.x, z: pos.z, r: 0.75, label: text });
+    };
+    add(GATE_NEXT, `zone:${z + 1}`, t('往 {z} 區 →', { z: L(z + 1) }));
+    if (z > 0) add(GATE_PREV, `zone:${z - 1}`, t('← 往 {z} 區', { z: L(z - 1) }));
+  }
+  setGates(0);
   return {
     id: 'campground',
     label: t('🏕️ 帳篷營地'),
@@ -906,13 +1493,27 @@ export function createCampgroundRoom() {
     background: new THREE.Color(FOG_COLOR),
     outdoor: true,
     occluders: [],
-    entrances: [{ to: 'forest_main', x: 0, z: ENTRY_Z + 0.4, r: 0.9, label: t('回到營火') }],
+    entrances,
     spawn: { x: 0, z: ENTRY_Z - 2.6, ry: Math.PI },
     returnSpawn,
     cameraDistance: 8,
     audio: { fire: 0.15, wind: 0.9, ambient: 1, water: 0, music: 0.5, song: 0 },
     resolveCollision,
     heightAt,
+    /** 🪢 別人坐在樹屋鞦韆上：回傳他現在該在的位置（跟著鞦韆盪）；d＝他選的段數 ÷ 2 */
+    remoteSpot(x, z, d) {
+      for (const sw of treeSwings) {
+        const r = sw.userData.rest;
+        if (!r || Math.hypot(x - r.x, z - r.z) > 0.8) continue;
+        sw.userData.remoteLevel = Math.min(3, Math.max(1, Math.round((d || 0.5) * 2)));
+        sw.userData.remoteAt = clockNow;
+        const a = sw.children.find((o) => !o.isMesh);
+        if (!a) return null;
+        a.getWorldPosition(_sw2);
+        return _sw2;
+      }
+      return null;
+    },
     yardSeats,
     /** 目前的營位（除錯、測試用） */
     get plots() {
@@ -930,6 +1531,15 @@ export function createCampgroundRoom() {
       return slotWorld(p, i);
     },
     /** 從某頂帳篷出來時，站回那頂帳篷的門口 */
+    /** 🏕️ 現在顯示哪一區（換區時先呼叫，再 setTents） */
+    setZone(z) {
+      if ((z | 0) !== zoneNow || !gatesGroup.children.length) setGates(z | 0);
+      zoneNow = z | 0;
+    },
+    /** 換區後站在哪：從「往下一區」走進來→站在新區的「往上一區」拱門旁，反過來也一樣 */
+    zoneSpawn(from) {
+      return from === 'next' ? { x: GATE_PREV.x + 1.5, z: GATE_PREV.z, ry: Math.PI / 2 } : from === 'prev' ? { x: GATE_NEXT.x - 1.5, z: GATE_NEXT.z, ry: -Math.PI / 2 } : { x: 0, z: ENTRY_Z - 2.6, ry: Math.PI };
+    },
     setReturnFrom(plot) {
       returnSpawn.home = outSpot(plot);
     },
@@ -937,14 +1547,48 @@ export function createCampgroundRoom() {
      * 從自己的帳篷出來：站到營地裡自己帳篷的門口。
      * 伺服器一定把自己的帳篷排在第 0 格；還沒拿到清單時，就用自己帳篷的造型先算門口。
      */
-    setReturnToMine(shape) {
+    setReturnToMine(shape, plot) {
+      // 🏕️ 固定營位：自己帳篷在第 n 號（n−1 格）；還沒拿到清單時用造型先算門口
+      const idx = plot?.n ? plot.n - 1 : 0;
       const mine = plots.find((p) => p.tent?.mine);
       if (mine) return (returnSpawn.home = outSpot(mine));
       const sh = shapeOf(shape);
       const front = (sh.kind === 'rect' ? sh.D : sh.R) * SCALE;
-      returnSpawn.home = outSpot(plotSpots(PLOTS[0], front));
+      returnSpawn.home = outSpot(plotSpots(PLOTS[Math.min(idx, PLOTS.length - 1)], front));
     },
     update(dt, time, camera) {
+      snowfall.update(dt, time, camera?.position);
+      updateXmas(dt, time);
+      clockNow = time;
+      // 🌳 樹屋鞦韆：自己坐著照選的力道盪（1 輕輕、2 高一點、3 用力）；別人坐著輕輕盪；沒人慢慢停
+      const me = seatedOn();
+      for (const sw of treeSwings) {
+        if (!sw.parent) {
+          treeSwings.delete(sw);
+          continue;
+        }
+        let want = 0;
+        if (me?.treeSwing === sw) want = [0, 0.22, 0.4, 0.58][sw.userData.level || 1];
+        else {
+          // 別人坐著：照他選的段數盪（remoteSpot 收到的）；超過 1 秒沒收到就當沒人
+          if (time - (sw.userData.remoteAt ?? -9) < 1) want = [0, 0.22, 0.4, 0.58][sw.userData.remoteLevel || 1];
+          sw.userData.level = 0;
+        }
+        sw.userData.amp = (sw.userData.amp ?? 0) + (want - (sw.userData.amp ?? 0)) * Math.min(1, dt * 1.2);
+        sw.rotation.x = Math.sin(time * 2.1) * sw.userData.amp;
+      }
+      // 🪢 鞦韆：附近有人坐著就前後輕輕搖，沒人就慢慢停下來
+      for (const y of rockers) {
+        if (!y.parent) {
+          rockers.delete(y);
+          continue;
+        }
+        y.getWorldPosition(_rp);
+        const r = y.userData.rocker;
+        const want = this.occupied?.(_rp.x, _rp.z, 1.2) ? 0.16 : 0;
+        r.userData.amp = (r.userData.amp ?? 0) + (want - (r.userData.amp ?? 0)) * Math.min(1, dt * 1.5);
+        r.rotation.x = Math.sin(time * 1.9) * r.userData.amp;
+      }
       // 🚲 騎車經過垃圾：自動撿起來，不用停下來（同一件只送一次，等伺服器回覆）
       const ra = lastActions;
       if (ra?.state === 'ride') {
@@ -976,6 +1620,7 @@ export function createCampgroundRoom() {
       flyMat.opacity = 0.55 + Math.sin(time * 1.7) * 0.3;
       lanternHalo.opacity = 0.62 + Math.sin(time * 1.3) * 0.06;
       updateFx(dt);
+      for (const p of plots) for (const o of p.g?.userData.ticks ?? []) o.userData.tick(dt, time); // 🎄 門口拱門的燈
       for (const o of spinners) {
         o.rotation.y = time * 2;
         o.position.y = 0.62 + Math.sin(time * 3) * 0.03;
@@ -1001,6 +1646,14 @@ export function createCampgroundRoom() {
         actions.onTrash?.(tb);
         return true;
       }
+      if (nearPubBike(actions.player.position)) {
+        actions.ride();
+        return true;
+      }
+      if (nearMapBoard(actions.player.position)) {
+        actions.onCampMap?.();
+        return true;
+      }
       const tg = targetAt(actions.player.position);
       // 🚙 門口擺設比門口、菜園近的話：打開擺設的選單
       const yd = pickYard(actions.player.position);
@@ -1009,16 +1662,20 @@ export function createCampgroundRoom() {
         return true;
       }
       if (!tg) return false;
-      if (tg.garden) actions.onGarden?.(tg.garden);
+      if (tg.coop) actions.onCoop?.(tg.coop);
+      else if (tg.garden) actions.onGarden?.(tg.garden);
       else actions.onVisit?.(tg.door);
       return true;
     },
     prompt(actions) {
       lastActions = actions;
-      if (trash.near(actions.player.position)) return t('<kbd>E</kbd> ♻️ 撿起垃圾');
+      if (trash.near(actions.player.position)) return pickPrompt(trash.near(actions.player.position).item);
+      if (actions.state === 'free' && nearPubBike(actions.player.position)) return t('<kbd>E</kbd> 🚲 騎公用腳踏車（再按 E 下車）');
+      if (actions.state === 'free' && nearMapBoard(actions.player.position)) return t('<kbd>E</kbd> 🗺️ 看營地地圖（點帳篷就能過去）');
       const tg = targetAt(actions.player.position);
       const yd = pickYard(actions.player.position);
-      if (yd) return t('<kbd>E</kbd> {icon} {name}', { icon: YARD_ICON[yd.yard.id] ?? '🚙', name: t(YARD_NAME[yd.yard.id] ?? '') });
+      if (yd) return t('<kbd>E</kbd> {icon} {name}', { icon: yd.yard.icon ?? YARD_ICON[yd.yard.id] ?? '🚙', name: yd.yard.name ?? t(YARD_NAME[yd.yard.id] ?? '') });
+      if (tg?.coop) return tg.coop.tent.mine ? t('<kbd>E</kbd> 🐔 我的小肥雞') : t('<kbd>E</kbd> 🐔 看看「{name}」的小肥雞', { name: tg.coop.tent.name || t('旅人') });
       if (tg?.garden) return tg.garden.tent.mine ? t('<kbd>E</kbd> 🥕 我的小菜園') : t('<kbd>E</kbd> 💧 看看「{name}」的菜園', { name: tg.garden.tent.name || t('旅人') });
       const p = tg?.door;
       if (!p) return null;
@@ -1029,12 +1686,15 @@ export function createCampgroundRoom() {
     },
     interactHint(actions) {
       lastActions = actions;
-      if (actions.state === 'ride' && trash.near(actions.player.position)) return ['♻️', t('撿起來')];
+      if (actions.state === 'ride' && trash.near(actions.player.position)) return pickHint(trash.near(actions.player.position).item);
       if (seatedOn() || actions.state === 'ride') return ['🧍', t('起身')];
-      if (trash.near(actions.player.position)) return ['♻️', t('撿起來')];
+      if (trash.near(actions.player.position)) return pickHint(trash.near(actions.player.position).item);
+      if (nearPubBike(actions.player.position)) return ['🚲', t('騎車')];
+      if (nearMapBoard(actions.player.position)) return ['🗺️', t('地圖')];
       const yd0 = pickYard(actions.player.position);
-      if (yd0) return [YARD_ICON[yd0.yard.id] ?? '🚙', t('使用')];
+      if (yd0) return [yd0.yard.icon ?? YARD_ICON[yd0.yard.id] ?? '🚙', t('使用')];
       const tg = targetAt(actions.player.position);
+      if (tg?.coop) return ['🐔', t('小肥雞')];
       if (tg?.garden) return ['🥕', t('菜園')];
       return tg ? ['🚪', t('拜訪')] : null;
     },
