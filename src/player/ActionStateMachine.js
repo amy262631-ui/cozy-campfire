@@ -521,7 +521,7 @@ export class ActionStateMachine {
     const P = this.compact || document.body.classList.contains('touch') ? PROMPTS_SHORT : PROMPTS;
     if (this.state === 'fish' && this.room?.fishing?.phase === 'show') return this.compact ? t('<kbd>F</kbd> 繼續釣　·　走開就舉著魚炫耀') : t('<kbd>F</kbd> 繼續釣魚　·　直接走開，就舉著魚到處炫耀 🐟');
     if (this.state === 'fish' && this.room?.fishing?.busy) return null;
-    if (this.state === 'sofa' && this.seat && !this.seat.yard) return P.seat;
+    if (this.state === 'sofa' && this.seat?.fire) return P.seat; // 營火圓木才有烤棉花糖、添柴（坐墊、門口擺設沒有）
     if (this.state === 'sofa' && this.dineSeat) return this.room?.mine ? t('<kbd>E</kbd> 🍽️ 擺料理　·　移動就起身') : t('<kbd>E</kbd> 🍽️ 吃一份　·　移動就起身');
     if (this.state === 'blanket' && this.seat?.fire) return P.seatBlanket;
     if (this.state === 'free') {

@@ -8772,3 +8772,18 @@ body.rp-on .social-buttons, body.rp-on .chat-peek, body.rp-on #chat-log { visibi
 }
 .rel-line .rel-note { display: block; margin-top: 3px; color: #ffd58a; font-size: 12px; }
 .qb-dup { margin-left: 4px; font-size: 0.85em; color: #ffd58a; font-weight: 400; }
+/* 🎨 衣櫃裡月票釣竿的「調顏色」（作者 12/3） */
+.rod-card .rod-paint-btn { display: block; margin: 6px auto 2px; padding: 5px 10px; font-size: 13px; border-radius: 999px; background: linear-gradient(90deg, #ffcf6b, #ff8fb3); color: #3a2410; font-weight: 700; border: 0; }
+/* 🎨 月票調色釣竿：買之前就看得到「之後隨時可以改色」（作者 12/3） */
+.pr-free-note { margin: 8px 0 4px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 207, 107, 0.16); border: 1px solid rgba(255, 207, 107, 0.45); color: #ffe6b0; font-size: 13px; font-weight: 700; line-height: 1.45; text-align: center; }
+/* 🎣 作者 12/3「為何只在畫面一半，改釣竿不用看人物」：衣櫃的釣竿分頁、改色 → 幾乎整個畫面 */
+body.wardrobe.wd-full .fish-modal { background: rgba(10, 6, 4, 0.55); }
+body.wardrobe.wd-full .fish-modal-card { height: 90vh; max-height: 90vh; height: 90dvh; max-height: 90dvh; }
+@media (min-width: 900px) {
+  body.wardrobe.wd-full .fish-modal { justify-content: center; padding-right: 0; }
+  body.wardrobe.wd-full .fish-modal-card { width: min(720px, 92vw); height: min(86vh, 820px); max-height: min(86vh, 820px); margin-top: 0; }
+}
+/* 色盤：時下手遊的小色票，一排 8 個（原本手機一排 6 個大圓，擠掉其他東西） */
+@media (max-width: 599px) { .pr-palette { grid-template-columns: repeat(8, 1fr); gap: 7px; } .pr-pic { width: 120px; height: 120px; } }
+/* 🔕 月票快到期：不要再提醒（作者 12/3） */
+.pn-off { display: block; margin: 10px auto 0; opacity: 0.8; }

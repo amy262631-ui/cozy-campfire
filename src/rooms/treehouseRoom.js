@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeResolver, makeSign, lowpoly, shadowAll } from './shared.js';
+import { makeResolver, makeSign, lowpoly, shadowAll, makeCushionSeats } from './shared.js';
 import { seededRandom } from '../scene/textures.js';
 import { FOG_COLOR } from '../scene/World.js';
 import { t } from '../i18n/i18n.js';
@@ -139,8 +139,10 @@ export function createTreehouseRoom() {
     group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wireMat));
   }
 
-  // 靠墊、小桌
-  [[-1.8, 1.2, 0xe6a57e], [-2.3, -0.4, 0x8fb2a4], [1.2, 1.9, 0xe9d2a6]].forEach(([x, z, c]) => {
+  // 靠墊、小桌（🪑 作者 12/3：坐墊可以坐，面向樹屋中間）
+  const CUSH = [[-1.8, 1.2, 0xe6a57e], [-2.3, -0.4, 0x8fb2a4], [1.2, 1.9, 0xe9d2a6]];
+  const cushions = makeCushionSeats(CUSH.map(([x, z]) => ({ x, z, h: 0.2, face: Math.atan2(-x, -z) })));
+  CUSH.forEach(([x, z, c]) => {
     const cushion = new THREE.Mesh(new THREE.SphereGeometry(0.38, 20, 14), new THREE.MeshStandardMaterial({ color: c, roughness: 1 }));
     cushion.scale.set(1, 0.4, 1);
     cushion.position.set(x, 0.15, z);
@@ -214,7 +216,12 @@ export function createTreehouseRoom() {
     { x: 0, z: -3.4, r: 0.75 },
     { x: JUKEBOX.x, z: JUKEBOX.z, r: 0.55 },
   ];
-  const resolveCollision = makeResolver(colliders, { type: 'circle', r: DECK_R - 0.25 });
+  const resolveWalk = makeResolver(colliders, { type: 'circle', r: DECK_R - 0.25 });
+  const resolveCollision = (pos, r) => {
+    if (cushions.snap(pos)) return; // 坐在坐墊上：固定位置
+    resolveWalk(pos, r);
+    pos.y = 0;
+  };
 
   const nearJukebox = (actions) =>
     Math.hypot(actions.player.position.x - JUKEBOX.x, actions.player.position.z - JUKEBOX.z) < 1.7;
@@ -233,7 +240,9 @@ export function createTreehouseRoom() {
     audio: { fire: 0, wind: 0.5, ambient: 0.5, water: 0, music: 1, song: null }, // song 由點唱機決定
     resolveCollision,
 
+    seatTaken: null, // main.js 填：坐墊有沒有別人坐
     onAction(name, actions) {
+      if (name === 'interact' && !nearJukebox(actions) && cushions.interact(actions, this.seatTaken)) return true;
       if (actions.state !== 'free') return false;
       if (name === 'interact') {
         if (nearJukebox(actions)) actions.onJukebox?.();
@@ -248,7 +257,11 @@ export function createTreehouseRoom() {
     },
 
     prompt(actions) {
-      return nearJukebox(actions) ? t('<kbd>E</kbd> 點播音樂') : null;
+      return nearJukebox(actions) ? t('<kbd>E</kbd> 點播音樂') : cushions.prompt(actions);
+    },
+    interactHint(actions) {
+      if (cushions.seatedOn() || !nearJukebox(actions)) return cushions.hint(actions);
+      return null;
     },
 
     update(dt, t) {

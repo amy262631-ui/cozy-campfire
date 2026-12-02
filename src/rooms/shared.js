@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { t } from '../i18n/i18n.js';
 
 /** 浮在空中的文字招牌（不受霧影響，遠遠就看得到） */
 /**
@@ -155,4 +156,60 @@ export function shadowAll(obj, receive = true) {
     }
   });
   return obj;
+}
+
+/**
+ * 🪑 坐墊座位（作者 12/3：專注帳篷、樹屋的坐墊要能坐）
+ *   list：[{ x, z, h, face }]；走過去按 E 坐下，坐著按 E 或移動就起身
+ */
+export function makeCushionSeats(list, lift = 0.05) {
+  const seats = list.map((s, i) => ({ ...s, i, cushion: true }));
+  let last = null;
+  const seatedOn = () => (last?.seat?.cushion && ['sofa', 'eat'].includes(last.state) ? last.seat : null);
+  const near = (pos, d = 0.8) => {
+    let best = null;
+    let bd = d;
+    for (const s of seats) {
+      const k = Math.hypot(pos.x - s.x, pos.z - s.z);
+      if (k < bd) [best, bd] = [s, k];
+    }
+    return best;
+  };
+  return {
+    seats,
+    seatedOn,
+    track(a) {
+      last = a;
+    },
+    /** 坐著：位置固定在坐墊上；回傳 true 表示已經處理 */
+    snap(pos) {
+      const s = seatedOn();
+      if (!s) return false;
+      pos.set(s.x, s.h + lift, s.z);
+      return true;
+    },
+    /** E：坐下／起身；回傳 true 表示已經處理 */
+    interact(actions, taken) {
+      last = actions;
+      if (seatedOn()) {
+        actions.stop();
+        return true;
+      }
+      if (actions.state !== 'free') return false;
+      const s = near(actions.player.position);
+      if (!s) return false;
+      if (taken?.(s)) actions.hud.toast(t('這個位置有人了'));
+      else actions.sit(s);
+      return true;
+    },
+    hint(actions) {
+      last = actions;
+      if (seatedOn()) return ['🧍', t('起身')];
+      return actions.state === 'free' && near(actions.player.position) ? ['🪑', t('坐下')] : null;
+    },
+    prompt(actions) {
+      last = actions;
+      return near(actions.player.position) ? t('<kbd>E</kbd> 坐下') : null;
+    },
+  };
 }

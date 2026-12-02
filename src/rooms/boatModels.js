@@ -274,12 +274,7 @@ export function buildSwanBoat() {
   const knot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), bowM);
   knot.position.set(0, 1.56, 1.29);
   g.add(knot);
-  // 船尾蓬蓬的尾巴毛
-  for (let k = 0; k < 3; k++) {
-    const t2 = new THREE.Mesh(new THREE.SphereGeometry(0.16 - k * 0.03, 12, 10), white);
-    t2.position.set((k - 1) * 0.12, 0.5 + k * 0.06, -1.5 - k * 0.04);
-    g.add(t2);
-  }
+  // 船尾不放尾巴（作者 12/2：直接取消凸起物）
   // 小頂棚：四根細柱＋圓角平頂（粉藍色，邊上一圈白色荷葉邊）
   // 作者 11/27：高度不要改（比例會怪）→ 維持 1.3；頂棚改成半透明（boatLayer），有人舉魚時再更淡
   const RY = 1.3;

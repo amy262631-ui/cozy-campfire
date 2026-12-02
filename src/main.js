@@ -445,6 +445,7 @@ async function init() {
   forest.seatTaken = (seat) => remotes.anyNear(seat.x, seat.z, 0.45); // 🪵 圓木有沒有人坐
   // 🛋️ 帳篷裡的沙發、坐墊、床：有人坐了就不能再坐（11/07：以前兩個人會疊在同一個位置）
   if (rooms.home) rooms.home.seatTaken = (seat) => remotes.anyNear(seat.x, seat.z, 0.3);
+  rooms.tent_focus.seatTaken = rooms.treehouse_music.seatTaken = (seat) => remotes.anyNear(seat.x, seat.z, 0.35); // 🪑 坐墊（作者 12/3）
   // 🪢 鞦韆、🪑 小搖椅：有人坐著才搖（自己坐、或附近有別人坐著）
   const seatedNear = (x, z, r) => (['sofa', 'eat', 'sleep', 'bounce'].includes(actions.state) && Math.hypot(player.position.x - x, player.position.z - z) < r) || remotes.anySeatedNear?.(x, z, r);
   rooms.campground.occupied = seatedNear;
@@ -1189,7 +1190,7 @@ async function init() {
   function exitWardrobe() {
     if (!wardrobe) return;
     wardrobe = false;
-    document.body.classList.remove('wardrobe');
+    document.body.classList.remove('wardrobe', 'wd-full');
     cameraRig.exitPortrait();
     wardrobeOffset();
   }
@@ -1201,6 +1202,7 @@ async function init() {
     label: t('👒 造型'),
     title: () => (wardrobe ? t('👕 衣櫃') : t('👒 造型 {n}／{total}', { n: look.outfits.length, total: OUTFITS.filter(showOutfit).length })),
     render: () => {
+      document.body.classList.toggle('wd-full', lookSlot === 'rod'); // 🎣 作者 12/3「改釣竿不用看人物」：釣竿分頁整個畫面都給清單
       if (lookSlot === 'body') return renderBody();
       if (lookSlot === 'rod') return renderRods();
       const owned = new Set(look.outfits);
@@ -1249,6 +1251,15 @@ async function init() {
         });
       for (const c of body.querySelectorAll('[data-look]')) c.addEventListener('click', () => pickLook(c.dataset.look, c.dataset.v));
       for (const c of body.querySelectorAll('[data-rod]')) c.addEventListener('click', () => pickRod(c.dataset.rod));
+      // 🎨 作者 12/3「要在背包改色，怎麼可能再跑去小舖」：衣櫃的月票釣竿直接調顏色，存好回到衣櫃
+      for (const c of body.querySelectorAll('[data-rodpaint]'))
+        c.addEventListener('click', (e) => {
+          e.stopPropagation();
+          shopPanel.onPaintRod(c.dataset.rodpaint, () => {
+            lookSlot = 'rod';
+            fishingUI.openCreel('outfit');
+          });
+        });
       body.querySelector('[data-rodx]')?.addEventListener('click', () => toggleXmasRod());
       body.querySelector('#wd-all')?.addEventListener('click', () => {
         exitWardrobe();
@@ -1286,7 +1297,7 @@ async function init() {
     const cards = ROD_SKINS.filter((r) => (!r.pass || payOn || look.rods?.includes(r.id)) && (!r.id || open1204() || look.rods?.includes(r.id))).map((r) => { // 🗓️ 作者 11/30：12/4 的釣竿先藏起來
       const has = owned.has(r.id);
       const on = (look.rod || '') === r.id;
-      return `<div class="dex-card outfit rod-card${on ? ' worn' : ''}${has ? '' : ' locked'}" ${has ? `data-rod="${r.id}"` : ''} title="${has ? '' : t(r.how)}"><img class="rod-pic" src="${rodPic(rodSkinOf(r.id))}" alt=""><b>${r.icon} ${t(r.zh)}</b>${rodPerkLines(r).map(([k, v]) => `<small class="rod-perk">${t(k, v)}</small>`).join('')}<em>${on ? t('使用中') : has ? t('點一下換上') : r.id && !open1204() ? t('🗓️ 12/4（五）開賣') : t('還沒拿到')}</em></div>`;
+      return `<div class="dex-card outfit rod-card${on ? ' worn' : ''}${has ? '' : ' locked'}" ${has ? `data-rod="${r.id}"` : ''} title="${has ? '' : t(r.how)}"><img class="rod-pic" src="${rodPic(rodSkinOf(r.id))}" alt=""><b>${r.icon} ${t(r.zh)}</b>${rodPerkLines(r).map(([k, v]) => `<small class="rod-perk">${t(k, v)}</small>`).join('')}${has && isPaintRod(r.id) ? `<button type="button" class="mini-btn rod-paint-btn" data-rodpaint="${r.id}">${t('🎨 調顏色')}</button>` : ''}<em>${on ? t('使用中') : has ? t('點一下換上') : r.id && !open1204() ? t('🗓️ 12/4（五）開賣') : t('還沒拿到')}</em></div>`;
     }).join('');
     const hasX = look.rods?.includes('xmas');
     const xCard = hasX || isXmas()
@@ -5386,8 +5397,9 @@ async function init() {
     const left = Math.round((tpDay(passState.until) - tpDay(Date.now())) / 86400000);
     if (left > 3 || left < -3) return;
     const key = `cozy-pass-note-${new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(new Date())}`;
+    const offKey = `cozy-pass-note-off-${passState.until}`; // 🔕 作者 12/3：按了「不要再提醒」這次到期就不再跳；續約後到期日變了，下次快到期才會再提醒
     try {
-      if (localStorage.getItem(key)) return;
+      if (localStorage.getItem(key) || localStorage.getItem(offKey)) return;
     } catch {}
     if (modal.isOpen || document.querySelector('.upd-news:not([hidden])')) return setTimeout(passExpireNote, 5000); // 登入卡、更新公告還開著：等關掉再提醒
     try {
@@ -5399,9 +5411,17 @@ async function init() {
       head,
       `<div class="dex-note">${passState.active ? t('到 {date} 為止。續約的天數會接在後面，不會浪費。', { date: fmtDate(passState.until - 1) }) : t('買過的家具、造型、釣竿都會保留；續約後每天的松果、月票商品又能用了。')}</div>
        <div class="dex-note">${t('💡 續 3 個月比較划算（小營火 NT$160、星空 NT$400），一次先送 3 個月份的松果')}</div>
-       <button type="button" class="shop-buy-tent" id="pn-go">${t('🎫 去續約')}</button>`,
+       <button type="button" class="shop-buy-tent" id="pn-go">${t('🎫 去續約')}</button>
+       <button type="button" class="mini-btn pn-off" id="pn-off">${t('🔕 不要再提醒')}</button>`,
       (body) => {
         body.querySelector('#pn-go').addEventListener('click', () => (modal.close(), openPass('pass')));
+        body.querySelector('#pn-off').addEventListener('click', () => {
+          try {
+            localStorage.setItem(offKey, '1');
+          } catch {}
+          modal.close();
+          hud.toast(t('🔕 好，這次到期不會再提醒了'));
+        });
       },
     );
   }
@@ -7715,7 +7735,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   };
   // 🎨 月票調色釣竿（作者 11/29：月票專屬、自己調漸層、有色盤）
   shopPanel.paintSkin = (id = 'paint') => rodSkinOf(id);
-  shopPanel.onPaintRod = (id = 'paint') => {
+  shopPanel.onPaintRod = (id = 'paint', back = null) => {
     const P = PAINT_RODS.find((x) => x.id === id) ?? PAINT_ROD;
     const has = look.rods?.includes(P.id);
     if (!has && !passState.active) return shopPanel.onNeedPass?.();
@@ -7737,6 +7757,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       `<div class="pr-wrap">
         <img id="pr-pic" class="pr-pic" alt="">
         <div id="pr-bar" class="pr-bar"></div>
+        ${has ? '' : `<div class="pr-free-note">${t('🎨 買了之後，隨時都能免費改顏色（🎒 背包 → 👕 衣櫃 → 🎣 釣竿），月票到期也會保留')}</div>`}
         <div class="pr-ends"><button type="button" data-end="0"><i></i>${t('握把那頭')}</button><button type="button" data-end="1"><i></i>${t('竿尖那頭')}</button></div>
         <div class="pr-palette">${ROD_PALETTE.map((c) => `<button type="button" data-pc="${c}" style="background:${css(c)}"></button>`).join('')}</div>
         <label class="pr-freel">${t('🎨 其他顏色')}<input type="color" id="pr-free"></label>
@@ -7764,9 +7785,10 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
           }
           applyWear();
           audio.sfx('bell');
-          modal.close();
+          if (back) back(); // 從衣櫃來的：回到衣櫃的釣竿
+          else modal.close();
           shopPanel.refresh?.();
-          hud.toast(has ? t('🎨 顏色換好了！') : t('🎨 買到{name}了，已經換上！', { name: t(P.zh) }), 4000);
+          hud.toast(has ? t('🎨 顏色換好了！') : t('🎨 買到{name}了，已經換上！之後在「🎒 背包 → 👕 衣櫃 → 🎣 釣竿」隨時免費改顏色', { name: t(P.zh) }), 4000);
         });
       },
     );

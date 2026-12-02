@@ -1756,7 +1756,35 @@ const SHOUT_PRICE = 30;
 /** 🥚 隱藏彩蛋（作者 12/2，故意不寫在常見問題）：跳舞／鞠躬／開心跳累積 50 次，之後做那個動作會有特效；3 人以上一起在營火旁跳舞，營火變彩虹 30 秒 */
 const EGG_N = 50;
 const EGG_BITS = { dance: 1, bow: 2, jump: 4 }; // 作者 12/2：開心跳也可以
-const eggBits = (w) => Object.entries(EGG_BITS).reduce((a, [k, b]) => a | (w?.egg?.[k] ? b : 0), 0);
+const eggBits = (w) => Object.entries(EGG_BITS).reduce((a, [k, b]) => a | (w?.eggFx?.[k] ? b : 0), 0);
+// 🐛 作者 12/3「清單多好幾隻小精靈，沒有買」：彩蛋原本存在 wal.egg，跟小精靈孵蛋器同一格
+//   → 每次登入都被當成蛋孵好了，多一隻小精靈、彩蛋也被清掉又重新解鎖。改存 wal.eggFx，舊資料搬過去
+const fixEggField = (w) => {
+  const e = w?.egg;
+  if (!e || typeof e !== 'object') return;
+  const bits = Object.keys(EGG_BITS).filter((k) => e[k]);
+  if (bits.length) {
+    w.eggFx ??= {};
+    for (const k of bits) (w.eggFx[k] = 1), delete e[k];
+  }
+  if (typeof e.at !== 'number') w.egg = null; // 不是真的蛋
+};
+// 🧹 已經多出來的小精靈收回（每個人只做一次）：彩蛋 12/2 16:58 上線後，跳舞／鞠躬／開心跳滿 50 次的人，
+//   上線後孵出來、還沒取名、親密度 0 的收起來小精靈 → 拿掉；彩蛋被清掉的補回來
+const EGG_LAUNCH = Date.parse('2026-12-02T16:50:00+08:00');
+const cleanEggBug = (w) => {
+  if (!w || w.eggFix) return;
+  w.eggFix = 1;
+  fixEggField(w);
+  const hit = Object.keys(EGG_BITS).filter((k) => (w.emo?.[k] ?? 0) >= EGG_N);
+  if (!hit.length) return;
+  w.eggFx ??= {};
+  for (const k of hit) w.eggFx[k] = 1;
+  if (!w.spiritBox?.length) return;
+  const n0 = w.spiritBox.length;
+  w.spiritBox = w.spiritBox.filter((b) => !(b && b.born >= EGG_LAUNCH && !(b.xp > 0) && !b.nm));
+  if (w.spiritBox.length !== n0) console.log(`🧹 eggBug: 收回 ${n0 - w.spiritBox.length} 隻多的小精靈`);
+};
 const RAINBOW_MS = 30000;
 const RAINBOW_GAP = 120000; // 同一個營火 2 分鐘最多一次
 const rainbowDance = new Map(); // rkey → Map(socket.id → 開始跳的時間)
@@ -3761,6 +3789,7 @@ io.on('connection', (socket) => {
   const checkEgg = () => {
     clearTimeout(eggTimer);
     eggTimer = null;
+    fixEggField(wal);
     if (!wal?.egg) return;
     const left = wal.egg.at - Date.now();
     if (left > 0) return (eggTimer = setTimeout(checkEgg, left + 500));
@@ -4008,7 +4037,7 @@ io.on('connection', (socket) => {
       if (player.tl && player.tl !== SPECIES_TAIL[player.sp] && !(lk.tail ?? []).includes(player.tl)) player.tl = '';
       if (player.er && player.er !== SPECIES_EARS[player.sp] && !(lk.ear ?? []).includes(player.er)) player.er = '';
     }
-    if (wal) player.eg = eggBits(wal) || undefined; // 🥚 解鎖的彩蛋特效（別人也看得到）
+    if (wal) cleanEggBug(wal), fixEggField(wal), (player.eg = eggBits(wal) || undefined); // 🥚 解鎖的彩蛋特效（別人也看得到）
     if (wal) player.pb = wal.author ? 9 : (passTier(wal)?.rank ?? 0); // 🪄 作者（/admin 標的，作者 11/22）蓋過月票徽章
     if (wal) noteName(wal, player.name); // 最近一次用的名字（好友、查核顯示用；沒存過外型的人也有名字） // 月票徽章：1＝🔥 小營火、2＝✨ 星空
     // 第一次來：記住是從哪裡來的（算隔天回來的比例用）
@@ -4214,8 +4243,8 @@ io.on('connection', (socket) => {
     if (!wal) return;
     wal.emo ??= {};
     wal.emo[a] = (wal.emo[a] ?? 0) + 1;
-    if (wal.emo[a] >= EGG_N && !wal.egg?.[a]) {
-      wal.egg = { ...(wal.egg ?? {}), [a]: 1 };
+    if (wal.emo[a] >= EGG_N && !wal.eggFx?.[a]) {
+      wal.eggFx = { ...(wal.eggFx ?? {}), [a]: 1 };
       player.eg = eggBits(wal);
       saveJson('players.json', players);
       bump(`egg_${a}`);
