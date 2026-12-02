@@ -1170,14 +1170,16 @@ async function init() {
     if (!wardrobe) return camera.clearViewOffset();
     const w = innerWidth;
     const h = innerHeight;
-    camera.setViewOffset(w, h, 0, h * (w >= 900 ? 0.22 : 0.26), w, h); // 人往上移，下半部留給衣櫃（電腦的衣櫃矮一點）
+    // 💻 作者 12/2：電腦版衣櫃放右邊、人物在左邊空間的中間；📱 手機：人往上移，下半部留給衣櫃
+    if (w >= 900) camera.setViewOffset(w, h, Math.min(240, w * 0.14), h * 0.04, w, h);
+    else camera.setViewOffset(w, h, 0, h * 0.25, w, h);
   };
   function openWardrobe() {
     wardrobe = true;
     document.body.classList.add('wardrobe');
     if (lookSlot === 'body' || lookSlot === 'rod') lookSlot = 'head';
     fishingUI.openCreel('outfit');
-    cameraRig.enterPortrait(player.rotationY ?? 0);
+    cameraRig.enterPortrait(player.rotationY ?? 0, innerWidth >= 900 ? 4.6 : innerHeight > innerWidth ? 5.4 : 4.2); // 📱 作者 12/2：手機看不到腳 → 鏡頭拉遠一點，整個人都看得到
     wardrobeOffset();
   }
   function exitWardrobe() {

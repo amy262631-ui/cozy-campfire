@@ -8536,10 +8536,8 @@ body.wardrobe .fish-modal-close {
   display: none;
 }
 body.wardrobe .outfit-slot-tabs {
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  flex-wrap: wrap; /* 作者 12/2：電腦版「外型」被擋住又拉不過去 → 分類放不下就換行，全部看得到 */
   gap: 6px;
-  scrollbar-width: none;
 }
 body.wardrobe .outfit-slot-tabs button {
   flex: 0 0 auto;
@@ -8552,10 +8550,19 @@ body.wardrobe .wd-all {
 body.wardrobe :is(.tent-rail, .home-tools, .guest-tools, .social-buttons, .chat-peek, .joystick, .action-buttons, .action-rest, .fish-tools, .prompt) {
   visibility: hidden !important;
 }
+/* 💻 作者 12/2：電腦版衣櫃放右邊，人物在中間 */
 @media (min-width: 900px) {
+  body.wardrobe .fish-modal {
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 24px;
+  }
   body.wardrobe .fish-modal-card {
-    height: 40vh;
-    max-height: 40vh;
+    width: 440px;
+    height: min(78vh, 720px);
+    max-height: min(78vh, 720px);
+    border-radius: 22px;
+    margin-top: 40px;
   }
 }
 

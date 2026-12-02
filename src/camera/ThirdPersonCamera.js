@@ -98,10 +98,10 @@ export class ThirdPersonCamera {
 
   /** 畫面搖晃（釣魚咬鉤時當作「震動」） */
   /** 👕 衣櫃（作者 12/1）：鏡頭轉到角色正面、拉近一點，看得到整個人；exitPortrait 回到原本的角度 */
-  enterPortrait(yaw) {
+  enterPortrait(yaw, distance = 3.4) {
     if (!this.portrait) this._prePortrait = { ...this.target };
     this.portrait = true;
-    Object.assign(this.target, { yaw, pitch: 0.12, distance: 3.4 });
+    Object.assign(this.target, { yaw, pitch: 0.12, distance });
   }
 
   exitPortrait() {
