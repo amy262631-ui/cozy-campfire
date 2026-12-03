@@ -25,6 +25,8 @@ export class ConfirmBuy {
         const nm = this.card.querySelector('.cbuy-name');
         if (nm && v.name) nm.textContent = v.name;
         for (const x of this.card.querySelectorAll('[data-cbc]')) x.classList.toggle('on', x === cc);
+        const cn = this.card.querySelector('.cbuy-cname');
+        if (cn) cn.textContent = cc.title;
       }
     });
     window.addEventListener('keydown', (e) => {
@@ -45,7 +47,13 @@ export class ConfirmBuy {
     const poor = coins != null && coins < price;
     this.color = 0;
     this.look = colors?.length ? look : null;
-    const colorRow = colors?.length
+    // 🎨 作者 12/3「家具配色有點亂」：改成時下手遊的圓形色票（看得到真的顏色），選到的名字寫在下面；月票色右上角小 🎫，沒月票的蓋 🔒
+    const swRow = colors?.length && colors.every((c) => c.sw)
+      ? `<div class="cbuy-colors sw"><div class="cbuy-swrow">${colors.map((c) => `<button type="button" data-cbc="${c.id}" class="cbuy-sw${c.id === 0 ? ' on' : ''}${c.pass ? ' pass' : ''}" title="${c.nm}" aria-label="${c.nm}" style="background:${c.sw}" ${c.locked ? 'disabled' : ''}>${c.locked ? '<i class="sw-lock">🔒</i>' : ''}${c.pass ? '<i class="sw-pass">🎫</i>' : ''}</button>`).join('')}</div><div class="cbuy-cname">${colors[0].nm}</div></div>`
+      : '';
+    const colorRow = swRow
+      ? swRow
+      : colors?.length
       ? `<div class="cbuy-colors"><span>${t('🎨 選顏色')}</span>${colors.map((c) => `<button type="button" data-cbc="${c.id}" class="${c.id === 0 ? 'on' : ''}" ${c.locked ? 'disabled' : ''}>${c.label}</button>`).join('')}</div>`
       : fixed ? `<div class="cbuy-fixed">${t('固定顏色')}</div>` : '';
     this.card.innerHTML = `

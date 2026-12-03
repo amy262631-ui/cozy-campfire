@@ -10,7 +10,7 @@ import { ProceduralFox } from './player/characters/ProceduralFox.js';
 import { createFishingRod } from './player/props.js';
 import { ROD_SHOP, rodPerk, rodPerkLines, PAINT_ROD, PAINT_STAR, PAINT_RODS, ROD_PALETTE, PAINT_DEFAULT, paintSkin, isPaintRod } from './game/rods.js';
 import { AUTHOR_MARK } from './game/nameRules.js';
-import { LURES, LURE_IDS, RELEASE_PER, RELEASE_DAY_MAX } from './game/lures.js';
+import { LURES, LURE_IDS, RELEASE_PER, RELEASE_DAY_MAX, ALL_LURES, BUG_BAIT } from './game/lures.js';
 import { XEV_GIFTS, XEV_BOX_GAIN, boxDays } from './game/xmasEvent.js';
 import { ThirdPersonCamera } from './camera/ThirdPersonCamera.js';
 import { ZzzBubbles } from './fx/ZzzBubbles.js';
@@ -78,6 +78,7 @@ import { RitualGuide } from './ui/RitualGuide.js';
 import { RedPackUI } from './ui/RedPackUI.js';
 import { createRedPackFx } from './scene/redpackFx.js';
 import { createEggFx } from './scene/eggFx.js';
+import { createOwl } from './scene/owl.js';
 import { RP_OUTFIT } from './game/redpack.js';
 import { HelpPanel, spiritRuleLines } from './ui/HelpPanel.js';
 import { isXmas, monthOn } from './game/season.js';
@@ -93,7 +94,8 @@ import { ORNAMENT_BY_ID } from './game/ornaments.js';
 import { STONE_FLAG, CAIRN_MAX } from './rooms/cairns.js';
 import { FishingGame } from './fishing/FishingGame.js';
 import { FISH, packFish, stars } from './fishing/fishData.js';
-import { todaySpecial, isOpen, taipeiDay, open1204 } from './game/dailySpecial.js';
+import { todaySpecial, isOpen, taipeiDay, open1204, openNext } from './game/dailySpecial.js';
+import { NB_GIFTS, NB_DAYS } from './game/newbie.js';
 import { FishingUI } from './ui/FishingUI.js';
 import { createMistForestRoom } from './rooms/mistForestRoom.js';
 import { OUTFITS, OUTFIT_BY_ID, OUTFIT_SLOTS } from './game/outfits.js';
@@ -110,7 +112,7 @@ import { museumItems, museumCats, MUSEUM_BY_ID, dishFits } from './game/museum.j
 import { autoLayout } from './game/autoLayout.js';
 import { TRASH, TRASH_BY_ID, RECYCLE_DAILY_CAP } from './game/trash.js';
 import { PASS, PASS_TIERS, PASS_TIER_LIST, PASS_PLANS, FREE, sponsorTier } from './game/pass.js';
-import { MER_ROOMS, MER_NEAR } from './game/merchant.js';
+import { MER_ROOMS, MER_NEAR, MER_TRADES, MER_TRADE_BY_ID } from './game/merchant.js';
 import { detectSource, inAppKind, isStandalone, installKind } from './game/sources.js';
 
 // 網址參數（開發測試用）
@@ -366,6 +368,8 @@ async function init() {
     const res = await net.request('bountyInfo').catch(() => null);
     if (res?.ok) fishingUI.setBounty(res);
   };
+  // 🍀 保底（作者 12/2）：連續 30 條沒遇到稀有魚，這條是湖神送的
+  net.on('pity', ({ n }) => setTimeout(() => hud.toast(t('🍀 連續 {n} 條都沒遇到稀有魚，湖神送你一條 ★4 以上！', { n }), 5000), 2200));
   net.on('bounty', (b) => {
     audio.sfx('bell');
     hud.toast(b.all ? t('🎯 這週的懸賞魚全部達成！集章 +1（下週一換新的）') : t('🎯 達成本週懸賞：{fish} {cm} 公分以上！集章 +1', { fish: FISH[b.fish]?.name ?? '', cm: b.cm }), 6000);
@@ -373,7 +377,7 @@ async function init() {
   fishingUI.onBoardOpen = async () => {
     if (!net.online) return;
     const res = await net.request('boardInfo').catch(() => null);
-    if (res?.ok) fishingUI.setBoard(res.board, true, res.rec);
+    if (res?.ok) fishingUI.setBoard(res.board, true, res.rec, res.wk);
   };
   let lastCatch = null;
   const fishing = new FishingGame({
@@ -1163,12 +1167,14 @@ async function init() {
     quest: [t('😊 任務本集章：一個月集滿 20 個章送 1 款（照順序）'), t('任務本集滿 20 章')],
     fish: [t('🎣 釣客造型：到小舖「🎣 釣具」用松果買'), t('小舖釣具用松果買')],
     sleigh: [t('🎅 聖誕期間整天都可能有聖誕老人雪橇飛過（每個地方大約每 2 小時一次，不定時）：第一次遇到送白鬍子、第二次送外套'), t('遇到聖誕老人雪橇')],
+    newbie: [t('🌱 新手 7 天禮：剛來營地的新朋友，第 2 天、第 7 天送'), t('新手 7 天禮')],
+    week: [t('🏆 每週最大魚排行第 1 名：「🏆 釣魚排行 → 📅 本週」，每週一換'), t('每週最大魚第 1 名')],
     redpack: [t('🧧 在心願大樹撒松果：累積撒滿 3,000 顆，永久拿到 👑 金冠（沒滿之前，每次撒完戴 1 小時）'), t('撒松果累積 3,000 顆')], // 12/2 修：少這行會讓圖鑑的造型頁打不開
     fishSoon: [t('🗓️ 12/4（五）凌晨開賣：到小舖「🎣 釣具」用松果買'), t('🗓️ 12/4（五）開賣')], // 作者 11/30：還沒開賣先寫清楚，不然不知道為什麼買不到
   };
   const howOf = (o) => { const k = o.src === 'sponsor' && o.month >= '2026-12' ? 'pass' : o.src === 'fish' && !open1204() ? 'fishSoon' : o.src; return HOW[k] ? k : 'daily'; }; // 沒寫拿法的新造型也不會讓整頁壞掉 // 12 月起的假髮：月票用松果買
   // 🎄 聖誕造型：聖誕期間、或已經拿到的才顯示（11 月先不出現，也不算在總數裡）
-  const showOutfit = (o) => (payOn || (o.src !== 'sponsor' && o.src !== 'pass')) && (o.src !== 'redpack' || open1204() || look.outfits.includes(o.id)) && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || look.outfits.includes(o.id)) && (o.src !== 'fish' || open1204() || look.outfits.includes(o.id)) && (isOpen(o) || look.outfits.includes(o.id));
+  const showOutfit = (o) => (payOn || (o.src !== 'sponsor' && o.src !== 'pass')) && (o.src !== 'redpack' || open1204() || look.outfits.includes(o.id)) && (o.src !== 'week' || open1204() || look.outfits.includes(o.id)) && (o.src !== 'newbie' || look.outfits.includes(o.id)) && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || look.outfits.includes(o.id)) && (o.src !== 'fish' || open1204() || look.outfits.includes(o.id)) && (isOpen(o) || look.outfits.includes(o.id));
   // ---------- 👕 衣櫃（作者 12/1：背包的「造型」不要跳到圖鑑；下半部選、上半部看得到整個人，鏡頭轉到正面） ----------
   let wardrobe = false;
   const wardrobeOffset = () => {
@@ -1208,11 +1214,11 @@ async function init() {
       const owned = new Set(look.outfits);
       const today = look.daily ? OUTFIT_BY_ID[look.daily] : null;
       const week = look.weekly ? OUTFIT_BY_ID[look.weekly] : null;
-      const cards = OUTFITS.filter((o) => o.slot === lookSlot && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || owned.has(o.id)) && (o.src !== 'fish' || open1204() || owned.has(o.id)) && (o.src !== 'redpack' || open1204() || owned.has(o.id)) && (isOpen(o) || owned.has(o.id)) && (!wardrobe || owned.has(o.id)))
+      const cards = OUTFITS.filter((o) => o.slot === lookSlot && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || owned.has(o.id)) && (o.src !== 'fish' || open1204() || owned.has(o.id)) && (o.src !== 'redpack' || open1204() || owned.has(o.id)) && (o.src !== 'week' || open1204() || owned.has(o.id)) && (o.src !== 'newbie' || owned.has(o.id)) && (isOpen(o) || owned.has(o.id)) && (!wardrobe || owned.has(o.id)))
         .map((o) => {
           const has = owned.has(o.id);
           const worn = look.wear?.[o.slot] === o.id;
-          const tag = o.src === 'fish' ? t('🎣 釣客造型') : o.src === 'weekly' ? t('每週限定') : o.src === 'date' ? t('營火之約') : o.src === 'eco' ? t('淨灘小隊') : o.src === 'sponsor' && o.month < '2026-12' ? t('{m} 贊助限定', { m: o.month }) : o.src === 'sponsor' || o.src === 'pass' ? t('{m} 月票限定', { m: o.month }) : o.src === 'xmas' ? t('聖誕限定') : o.src === 'sleigh' ? t('🛷 聖誕老人送的') : o.src === 'cook' ? t('煮失敗紀念') : o.src === 'redpack' ? t('🧧 撒松果') : o.id === look.daily ? t('今天的') : t('每日');
+          const tag = o.src === 'fish' ? t('🎣 釣客造型') : o.src === 'weekly' ? t('每週限定') : o.src === 'date' ? t('營火之約') : o.src === 'eco' ? t('淨灘小隊') : o.src === 'sponsor' && o.month < '2026-12' ? t('{m} 贊助限定', { m: o.month }) : o.src === 'sponsor' || o.src === 'pass' ? t('{m} 月票限定', { m: o.month }) : o.src === 'xmas' ? t('聖誕限定') : o.src === 'sleigh' ? t('🛷 聖誕老人送的') : o.src === 'cook' ? t('煮失敗紀念') : o.src === 'redpack' ? t('🧧 撒松果') : o.src === 'week' ? t('🏆 週冠軍') : o.src === 'newbie' ? t('🌱 新手禮') : o.id === look.daily ? t('今天的') : t('每日');
           return has
             ? `<div class="dex-card outfit${worn ? ' worn' : ''}" data-id="${o.id}"><i class="dex-emoji">${o.icon}</i><b>${t(o.zh)}</b><small>${tag}</small><em>${!wardrobe ? t('👕 點一下去衣櫃試穿') : worn ? t('穿著中・點一下脫掉') : t('點一下穿上')}</em></div>`
             : `<div class="dex-card unknown" title="${HOW[howOf(o)][0]}"><i class="dex-emoji">${o.icon}</i><b>${t('？？？')}</b><small>${tag}</small><em>${HOW[howOf(o)][1]}</em></div>`;
@@ -1237,7 +1243,7 @@ async function init() {
           fishingUI.openCreel('outfit');
         });
       }
-      // 👕 作者 12/2「圖鑑內的造型沒功能」：在圖鑑點了直接打開衣櫃、穿上、看得到自己
+      // 👕 作者 12/2「圖鑑內的造型沒功能」：在圖鑑點了會穿上，但視窗擋住看不到 → 改成直接打開衣櫃、穿上、看得到自己
       for (const c of body.querySelectorAll('.dex-card.outfit'))
         c.addEventListener('click', () => {
           if (!wardrobe) {
@@ -1462,7 +1468,11 @@ async function init() {
     if (why === 'date') look.dateNext = null;
     audio.sfx('bell');
     const msg =
-      why === 'redpack'
+      why === 'newbie'
+        ? t('🌱 新手禮：{name}', { name: outfitName(id) })
+        : why === 'week'
+        ? t('🏆 上週最大的魚是你釣的！送你「🏅 週冠軍金牌」，到「🎒 背包 → 👕 衣櫃 → 📎 髮夾」戴上', {})
+        : why === 'redpack'
         ? t('🌰 累積撒滿 3000 顆松果！送你永久的「金冠」，到「🎒 背包 → 👕 衣櫃」戴上')
         : why === 'sponsor'
         ? t('💇 拿到贊助限定假髮：{name}', { name: outfitName(id) })
@@ -1491,7 +1501,7 @@ async function init() {
             : why === 'staff'
             ? t('🎁 營地作者送你一款造型：{name}', { name: outfitName(id) })
             : t('👒 拿到今天的每日造型：{name}', { name: outfitName(id) });
-    hud.toast(why === 'redpack' || why === 'stamp' ? msg : `${msg}${t('（到「🎒 背包 → 👒 造型」穿上）')}`, 6500);
+    hud.toast(why === 'week' || why === 'redpack' || why === 'stamp' ? msg : `${msg}${t('（到「🎒 背包 → 👒 造型」穿上）')}`, 6500); // 已經寫了在哪裡戴的就不要再加一次
     // 🎅 作者 11/30「掛機的人回來能知道收到禮物嗎」：記進聊天紀錄；人不在（別的分頁、超過 1 分鐘沒動）→ 回來第一次點畫面時跳一張卡
     if (why === 'sleigh' || why === 'xmas' || why === 'staff') {
       social.addLog('', msg, { system: true, big: true });
@@ -2718,6 +2728,36 @@ async function init() {
   const rpFx = createRedPackFx(scene);
   // ---------- 🥚 隱藏彩蛋（作者 12/2，故意不寫在常見問題）----------
   const eggFx = createEggFx(scene);
+  // 🦉 半夜的貓頭鷹（作者 12/3，隱藏彩蛋）：停在營火告示牌的屋簷上；伺服器說來了才飛來，有時滴鳥屎在某個人頭上
+  const owlFx = createOwl(forest.group);
+  // 💩 放在頭頂：跟「頂石頭」同一個高度（已經算好帽子、假髮、兔耳的高度），坐下、低頭也跟著頭走（作者 12/3「注意帽子」）
+  const owlHead = (ch, sc) => {
+    if (ch.head && ch.headStone) return ch.head.localToWorld(new THREE.Vector3(0, ch.headStone.position.y - 0.06, 0));
+    const v = ch.getHeadWorldPosition(new THREE.Vector3());
+    v.y += 0.4 * (sc || 1);
+    return v;
+  };
+  let myPoopUntil = 0;
+  net.on('owl', ({ on, until }) => owlFx.set(!!on, until));
+  net.on('owlPoop', ({ id, until }) => {
+    if (roomMgr?.current?.id !== 'forest_main') return;
+    const ms = Math.max(5000, Math.min(60000, (until ?? 0) - Date.now()));
+    const onRelease = () => audio.hoot?.(); // 🦉 先叫一聲
+    if (id === net.id) {
+      owlFx.poop(() => (roomMgr.current?.id === 'forest_main' ? owlHead(player.character, player.mesh.scale.y) : null), ms, {
+        onRelease,
+        onHit: () => {
+          player.character.hop?.(); // 嚇一跳
+          myPoopUntil = Date.now() + ms;
+          audio.sfx?.('tap');
+          hud.toast(t('💩 啪！貓頭鷹在你頭上⋯⋯好臭！'), 4500);
+        },
+      });
+    } else {
+      const r = remotes.get(id);
+      if (r) owlFx.poop(() => (r.group.parent && roomMgr.current?.id === 'forest_main' ? owlHead(r.character, r.group.scale.x) : null), ms, { onRelease, onHit: () => (r.character.hop?.(), (r.poopUntil = Date.now() + ms)) });
+    }
+  });
   let myEgg = 0;
   const eggPlay = (getChar, a, bits) => {
     if (a === 'dance' && bits & 1) eggFx.stage(getChar, 4000);
@@ -2750,13 +2790,14 @@ async function init() {
   let selfTagY = 1.55;
   let selfTagT = 0;
   let myRpDay = false;
+  let myWkRank = 0;
   let myAuthor = false;
   const selfTagTick = (dt) => {
     selfTagT -= dt;
     if (selfTagT <= 0) {
       selfTagT = 0.5;
       const badge = myAuthor ? AUTHOR_MARK : hud.passBadge; // 🪄 作者 12/2：自己頭上也是作者符號（跟別人看到的一樣），蓋過月票徽章
-      const text = myName ? `${myRpDay ? '🧧 ' : ''}${badge ? `${badge} ` : ''}${myName}` : '';
+      const text = myName ? `${myWkRank ? '🏆 ' : ''}${myRpDay ? '🧧 ' : ''}${badge ? `${badge} ` : ''}${myName}` : '';
       if (text !== selfTagText) {
         selfTagText = text;
         if (selfTag) {
@@ -2786,7 +2827,7 @@ async function init() {
     selfTag.scale.set(selfTag.userData.sx ?? (selfTag.userData.sx = selfTag.scale.x), selfTag.userData.sy ?? (selfTag.userData.sy = selfTag.scale.y), 1);
     selfTag.scale.x = selfTag.userData.sx * (player.mesh.scale.y || 1);
     selfTag.scale.y = selfTag.userData.sy * (player.mesh.scale.y || 1);
-    selfTag.position.set(player.mesh.position.x, player.mesh.position.y + selfTagY, player.mesh.position.z);
+    selfTag.position.set(player.mesh.position.x, player.mesh.position.y + selfTagY + (myPoopUntil > Date.now() ? 0.3 : 0), player.mesh.position.z); // 💩 頭上有便便：名牌往上讓開
   };
   const redpack = new RedPackUI({
     modal,
@@ -4473,12 +4514,13 @@ async function init() {
     return true;
   };
   const useLure = async (id, asked = false) => {
-    const L = LURES[id];
+    const L = ALL_LURES[id];
     if (!L) return;
-    if (!asked && lureNow && lureNow.k !== id && lureNow.until > Date.now() && !confirm(t('現在掛著{a}，換成{b}的話原本的會沒有喔，要換嗎？', { a: t(LURES[lureNow.k].zh), b: t(L.zh) }))) return;
+    if (!asked && lureNow && lureNow.k !== id && lureNow.until > Date.now() && !confirm(t('現在掛著{a}，換成{b}的話原本的會沒有喔，要換嗎？', { a: t(ALL_LURES[lureNow.k]?.zh ?? ''), b: t(L.zh) }))) return;
     const r = await net.request('useLure', { id });
-    if (!r?.ok) return hud.toast(r?.reason === 'tooMany' ? t('餌還很多，等一下再掛') : r?.reason === 'place' ? t('去水邊釣魚時再掛') : r?.reason === 'contest' ? t('🎣 釣魚大賽中只能用原本的魚飼料，特殊魚餌比賽後再用') : t('現在掛不了，等一下再試'));
+    if (!r?.ok) return hud.toast(r?.reason === 'tooMany' ? t('餌還很多，等一下再掛') : r?.reason === 'place' ? t('去水邊釣魚時再掛') : r?.reason === 'noBug' ? t('採集籃裡的蟲不夠 3 隻') : r?.reason === 'contest' ? t('🎣 釣魚大賽中只能用原本的魚飼料，特殊魚餌比賽後再用') : t('現在掛不了，等一下再試'));
     setLure(r);
+    if (r.basket) basket = r.basket; // 🐛 活餌用掉了蟲
     baitUntil = 0; // 一次只有一種餌有效：魚飼料結束
     bubbles.show('self', `${L.icon}✨`, { emoji: true });
     audio.sfx?.('splash');
@@ -4497,7 +4539,7 @@ async function init() {
   /** 作者 11/29：一次只有一種餌有效 → 現在有別種在作用時，先問要不要換（原本的會沒有） */
   const activeBaitName = (except) => {
     if (except !== 'feed' && baitUntil > Date.now()) return t('魚飼料');
-    if (lureNow && lureNow.until > Date.now() && lureNow.k !== except) return t(LURES[lureNow.k].zh);
+    if (lureNow && lureNow.until > Date.now() && lureNow.k !== except) return t(ALL_LURES[lureNow.k]?.zh ?? '');
     return '';
   };
   const okSwitch = (except, name) => {
@@ -4515,17 +4557,26 @@ async function init() {
       return `<button type="button" data-lure="${k}" ${off ? 'disabled' : ''}><i>${L.icon}</i><span><b>${t(L.zh)}${n ? ` ×${n}` : ''}</b><small>${off ? t('🎣 釣魚大賽中只能用原本的魚飼料') : t('10 分鐘・{hint}', { hint: t(L.hint) })}</small>${on ? `<small class="lp-on">${t('✅ 現在掛著')}</small>` : ''}</span><em>${off ? t('比賽後再用') : n ? t('掛上') : t('買一包並掛上 🌰 {n}', { n: L.price })}</em></button>`;
     };
     // 🐟 作者 11/29「魚餌合併一個按鈕，點一下再 3 選 1」：原本的魚飼料也放進來（第一個）
+    // 🐛 活餌（作者 12/2）：用採集籃的 3 隻蟲，不用松果
+    const bugN = haveOf(basket ?? {}, BUG_BAIT.need[0]);
+    const bugOn = lureNow && lureNow.k === 'bug' && lureNow.until > Date.now();
+    const bugRow = `<button type="button" data-bugbait ${contest || bugN < 3 ? 'disabled' : ''}><i>🐛</i><span><b>${t('活餌')}</b><small>${contest ? t('🎣 釣魚大賽中只能用原本的魚飼料') : bugN < 3 ? t('要 3 隻蟲（採集籃有 {n} 隻），去迷霧森林抓', { n: bugN }) : t('用 3 隻蟲・10 分鐘稀有魚多一點（採集籃有 {n} 隻）', { n: bugN })}</small>${bugOn ? `<small class="lp-on">${t('✅ 現在掛著')}</small>` : ''}</span><em>${contest ? t('比賽後再用') : bugN < 3 ? t('蟲不夠') : t('掛上')}</em></button>`;
     const feedOn = baitUntil > Date.now();
     const feedRow = `<button type="button" data-feedpick><i>🐟</i><span><b>${t('魚飼料')}${baitBag ? ` ×${baitBag}` : ''}</b><small>${t('10 分鐘・魚上鉤比較快')}</small>${feedOn ? `<small class="lp-on">${t('✅ 現在撒著')}</small>` : ''}</span><em>${baitBag ? t('撒下去') : t('買一包並撒下 🌰 {n}', { n: FEED_PRICE })}</em></button>`;
     modal.open(
       t('🪱 要用哪一種餌？'),
-      `${contest ? `<div class="dex-note">${t('🎣 釣魚大賽中只能用原本的魚飼料，特殊魚餌比賽後再用')}</div>` : ''}<div class="lure-pick">${feedRow}${LURE_IDS.map(row).join('')}</div><div class="shop-hint">${t('一次只有一種餌有效；同一種再用一包會加時間，換另一種原本的就沒有了')}</div>`,
+      `${contest ? `<div class="dex-note">${t('🎣 釣魚大賽中只能用原本的魚飼料，特殊魚餌比賽後再用')}</div>` : ''}<div class="lure-pick">${feedRow}${LURE_IDS.map(row).join('')}${open1204() ? bugRow : ''}</div><div class="shop-hint">${t('一次只有一種餌有效；同一種再用一包會加時間，換另一種原本的就沒有了')}</div>`,
       (body) => {
         body.querySelector('[data-feedpick]')?.addEventListener('click', async () => {
           if (!okSwitch('feed', t('魚飼料'))) return;
           if (!baitBag && !(await buyBait())) return;
           modal.close();
           useBait();
+        });
+        body.querySelector('[data-bugbait]')?.addEventListener('click', () => {
+          if (!okSwitch('bug', t('活餌'))) return;
+          modal.close();
+          useLure('bug', true);
         });
         body.querySelectorAll('[data-lure]').forEach((b) =>
           b.addEventListener('click', async () => {
@@ -4664,6 +4715,7 @@ async function init() {
   net.on('bottleHeart', ({ name, text }) => hud.toast(t('💗 {name} 撈到你的漂流瓶「{text}⋯」，送你一顆愛心！', { name, text }), 6000));
   // 🛒 熊老闆（作者 11/30）：推小攤車到處走的收購商；走到他旁邊會出現「🛒 賣東西」
   let merRoom = null;
+  let merOpen = false;
   const merPlace = (r) => t(MER_ROOMS[r]?.zh ?? '');
   net.on('merchantAt', ({ room }) => {
     if (merRoom === room) return;
@@ -4677,6 +4729,7 @@ async function init() {
   merBtn.innerHTML = `🛒<small>${t('賣東西')}</small>`;
   merBtn.addEventListener('click', (e) => {
     e.stopPropagation();
+    merBtn.hidden = true; // 作者 12/2：按下去進到攤車畫面，這顆就收起來
     openMerchant();
   });
   document.getElementById('ui').appendChild(merBtn);
@@ -4684,13 +4737,15 @@ async function init() {
     for (const r of remotes.players.values()) if (r.mc && Math.hypot(r.pos.x - player.position.x, r.pos.z - player.position.z) < MER_NEAR) return true;
     return false;
   };
+  let merTab = 'sell';
   async function openMerchant() {
     if (!net.online) return hud.toast(t('還沒連上伺服器，等一下再試'));
     const info = await net.request('merInfo', {});
     if (!info?.ok) return;
-    const draw = (body, v) => {
+    const tabs = (v) => `<div class="shop-cats mer-tabs">${[['sell', t('💰 賣東西')], ['trade', t('🔄 交換限定擺飾')]].map(([id, l]) => `<button type="button" data-mtab="${id}" class="${merTab === id ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    const sellHtml = (v) => {
       const left = v.cap - v.sold;
-      body.innerHTML = `<div class="dex-note">${t('🐻 「今天我在收這幾樣，拿來賣給我吧！」')}</div>
+      return `<div class="dex-note">${t('🐻 「今天我在收這幾樣，拿來賣給我吧！」')}</div>
         ${v.wants
           .map((w) => {
             const can = Math.min(w.have, Math.floor(left / w.price));
@@ -4701,6 +4756,57 @@ async function init() {
           .join('')}
         <div class="dex-note">${t('今天已經換了 {a} / {b} 🌰', { a: v.sold, b: v.cap })}${left <= 0 ? `・${t('今天收滿了，明天再來！')}` : ''}</div>
         <div class="dex-note">${t('熊老闆每 15～20 分鐘會推著小攤車換地方，收的東西每天不一樣')}</div>`;
+    };
+    // 🔄 以物易物（作者 11/30 規劃）：每天只擺 1 款出來換（5 款輪流），同一款每人 1 個，用東西換、不用松果
+    const needChips = (x, v) =>
+      [
+        ...x.need.map((sp) => {
+          const have = haveOf(v.basket ?? {}, sp);
+          return `<span class="need ${have >= sp.n ? 'ok' : ''}">${specLabel(sp, t)} ${Math.min(have, sp.n)}/${sp.n}</span>`;
+        }),
+        ...(x.dish ? [`<span class="need ${(v.dishN ?? 0) >= x.dish ? 'ok' : ''}">🍲 ${t('任意料理')} ${Math.min(v.dishN ?? 0, x.dish)}/${x.dish}</span>`] : []),
+        ...(x.fish ? [`<span class="need ${(v.fishN ?? 0) >= x.fish ? 'ok' : ''}">🐟 ${t('任意魚')} ${Math.min(v.fishN ?? 0, x.fish)}/${x.fish}</span>`] : []),
+      ].join('');
+    const card = (x, st, label, cls = '') => {
+      const f = FURNITURE_BY_ID[x.id];
+      return `<div class="mer-trade mer-today ${cls}"><span class="mer-ic">${f?.icon ?? '🎁'}</span><div class="mer-tinfo"><b>${label.replace('{name}', escapeHtml(f?.name ?? x.id))}</b><div class="mer-needs">${needChips(x, v0)}</div></div>
+        ${st?.got ? `<span class="mer-done">${t('✅ 已經換過了')}</span>` : `<button type="button" class="mini-btn mer-go" data-trade="${x.id}" ${st?.ok ? '' : 'disabled'}>${t('🔄 換')}</button>`}</div>`;
+    };
+    let v0 = info;
+    // 🔄 以物易物（作者 11/30 規劃、12/2 加每月限定＋集滿獎勵＋每日委託）
+    const tradeHtml = (v) => {
+      v0 = v;
+      const x = MER_TRADE_BY_ID[v.today] ?? MER_TRADES[0];
+      const st = v.trades?.find((y) => y.id === x.id);
+      const mon = v.monthly ? MER_TRADE_BY_ID[v.monthly.id] : null;
+      const others = (v.trades ?? [])
+        .filter((y) => y.id !== x.id)
+        .map((y) => {
+          const fy = FURNITURE_BY_ID[y.id];
+          return `<span class="mer-other ${y.got ? 'got' : ''}">${fy?.icon ?? ''} ${escapeHtml(fy?.name ?? y.id)}${y.got ? ' ✅' : ''}</span>`;
+        })
+        .join('');
+      const b = v.bonus;
+      const bonusHtml = b
+        ? `<div class="mer-bonus ${b.got ? 'got' : ''}">${b.got ? `🏅 ${escapeHtml(FURNITURE_BY_ID[b.id]?.name ?? '')} ✅` : `🎁 ${t('5 款都換到，熊老闆會再送你一個神秘的東西')}（${b.n}/${b.of}）`}</div>`
+        : '';
+      const j = v.job;
+      const lure = j ? LURES[j.lure] : null;
+      const jobHtml = j
+        ? `<div class="mer-trade mer-job"><span class="mer-ic">📋</span><div class="mer-tinfo"><b>${t('熊老闆的委託')}</b><small>${t('幫我收一下這些，送你 1 包 {icon} {name}', { icon: lure?.icon ?? '', name: t(lure?.zh ?? '') })}</small><div class="mer-needs">${needChips(j, v)}</div></div>
+          ${j.done ? `<span class="mer-done">${t('✅ 今天完成了')}</span>` : `<button type="button" class="mini-btn mer-go" data-job="1" ${j.ok ? '' : 'disabled'}>${t('交給他')}</button>`}</div>`
+        : '';
+      return `<div class="dex-note">${t('🐻 「這些是我的收藏，小舖買不到喔！每天只拿 1 款出來換」')}</div>
+        ${mon ? card(mon, v.monthly, t('🗓️ 本月限定：{name}'), 'mer-mon') : ''}
+        ${card(x, st, t('今天：{name}'))}
+        ${jobHtml}
+        ${bonusHtml}
+        <div class="dex-note">${t('其他款會輪流出來（每款每人只能換 1 個）：')}</div><div class="mer-others">${others}</div>
+        <div class="dex-note">${t('換到的擺飾會放進帳篷的背包；魚、料理會從最多的那種開始拿')}</div>`;
+    };
+    const draw = (body, v) => {
+      body.innerHTML = tabs(v) + (merTab === 'trade' ? tradeHtml(v) : sellHtml(v));
+      body.querySelectorAll('[data-mtab]').forEach((b) => b.addEventListener('click', () => ((merTab = b.dataset.mtab), draw(body, v))));
       body.querySelectorAll('[data-sell]').forEach((b) =>
         b.addEventListener('click', async (e) => {
           const btn = e.currentTarget;
@@ -4716,6 +4822,53 @@ async function init() {
           if (r.dishes) dishes = r.dishes;
           audio.sfx('ding');
           hud.toast(t('🐻 「謝謝惠顧！」拿到 {n} 顆松果 🌰', { n: r.gain }), 3000);
+          draw(body, r);
+        }),
+      );
+      body.querySelectorAll('[data-job]').forEach((b) =>
+        b.addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          const r = await net.request('merJob', {});
+          if (!r?.ok) {
+            hud.toast(r?.reason === 'far' ? t('熊老闆走遠了，靠近一點再換') : r?.reason === 'need' ? t('東西還不夠喔') : r?.reason === 'bagFull' ? t('魚餌背包滿了，先用掉一些') : t('沒換成，再試一次吧'));
+            if (r?.wants) draw(body, r);
+            else btn.disabled = false;
+            return;
+          }
+          if (r.basket) basket = r.basket;
+          if (r.dishes) dishes = r.dishes;
+          if (r.lures) {
+            lureBag = r.lures;
+            if (shopPanelRef) shopPanelRef.lureBag = lureBag;
+          }
+          audio.sfx('ding');
+          const L = LURES[r.jobDone];
+          hud.toast(t('🐻 「幫大忙了！」拿到 1 包 {icon} {name}', { icon: L?.icon ?? '', name: t(L?.zh ?? '') }), 3500);
+          draw(body, r);
+        }),
+      );
+      body.querySelectorAll('[data-trade]').forEach((b) =>
+        b.addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          const r = await net.request('merTrade', { id: btn.dataset.trade });
+          if (!r?.ok) {
+            hud.toast(r?.reason === 'far' ? t('熊老闆走遠了，靠近一點再換') : r?.reason === 'noTent' ? t('先買帳篷，才能放家具 ⛺') : r?.reason === 'need' ? t('東西還不夠喔') : r?.reason === 'got' ? t('這一款你已經換過了') : r?.reason === 'notToday' ? t('今天不是換這一款喔') : t('沒換成，再試一次吧'));
+            if (r?.wants) draw(body, r);
+            else btn.disabled = false;
+            return;
+          }
+          if (r.basket) basket = r.basket;
+          if (r.dishes) dishes = r.dishes;
+          if (r.home) setMyHome?.(r.home);
+          audio.sfx('bell');
+          const f = FURNITURE_BY_ID[r.traded];
+          hud.toast(t('🐻 「成交！」換到 {icon} {name}，放進帳篷的背包了', { icon: f?.icon ?? '', name: f?.name ?? '' }), 4500);
+          if (r.bonusGot) {
+            const fb = FURNITURE_BY_ID[r.bonusGot];
+            setTimeout(() => hud.toast(t('🐻 「5 款都被你收齊了！這個送你」🎁 {icon} {name}', { icon: fb?.icon ?? '', name: fb?.name ?? '' }), 6000), 4600);
+          }
           draw(body, r);
         }),
       );
@@ -4750,7 +4903,7 @@ async function init() {
     baitBtn.hidden = !btnOn;
     baitBtn._buy = buyOnBoat;
     bottleBtn.hidden = !fishingNow;
-    merBtn.hidden = !(actions.state === 'free' && merRoom === roomMgr.current?.id && merNearMe()); // 🛒 走到熊老闆旁邊
+    merBtn.hidden = modal.isOpen || !(actions.state === 'free' && merRoom === roomMgr.current?.id && merNearMe()); // 🛒 走到熊老闆旁邊
     // 🪱 作者 11/29：特殊魚餌圓鈕夾在「🐟 撒」跟「🍾 寫信」中間
     const lureN = LURE_IDS.reduce((a, k) => a + (lureBag[k] ?? 0), 0) + (baitBag ?? 0);
     const lure1204 = open1204(); // 🗓️ 12/4 凌晨才換成合併的「🪱 魚餌」按鈕；之前照舊「🐟 撒」
@@ -4787,7 +4940,7 @@ async function init() {
       const small = window.innerWidth < 600 || window.innerHeight < 500;
       if (left > 0) parts.push(small ? `🐟 ${t('飼料')} ${left2(left)}` : t('🐟 飼料 {t}・魚上鉤比較快', { t: left2(left) }));
       if (lureLeft > 0) {
-        const L = LURES[lureNow.k];
+        const L = ALL_LURES[lureNow.k] ?? LURES.glow;
         const paused = lureContest();
         parts.push(small ? `${L.icon} ${left2(lureLeft)}${paused ? ` ${t('暫停')}` : ''}` : `${L.icon} ${t(L.zh)} ${left2(lureLeft)}・${paused ? t('釣魚大賽中沒效果') : t(L.hint)}`);
       }
@@ -5058,7 +5211,7 @@ async function init() {
   const bindRankTab = (body) =>
     body.querySelector('[data-rank]')?.addEventListener('click', () => {
       modal.close?.();
-      fishingUI.openBoard('all');
+      fishingUI.openBoard(open1204() ? 'wk' : 'all'); // 🏆 12/11 起先看本週
     });
   actions.onRiverBoard = async () => {
     const info = net.online ? await net.request('skipInfo', {}) : null;
@@ -6119,6 +6272,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (res.event) applyEvent(res.event);
     if (res.mini) applyMini(res.mini);
     if ('mer' in res) merRoom = res.mer; // 🛒 熊老闆在哪
+    merOpen = !!res.mer; // 🐻 熊老闆開張了（伺服器 MER_ON）
     if (res.areas) {
       forest.setAreas(res.areas);
       hud.setAreas(res.areas);
@@ -6216,6 +6370,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (r.until > Date.now()) setMyCrown(r.until);
       myRpDay = !!(r.today ?? r.used); // 今天撒過就有 🧧（不一定 3 次用完）
     }); // 🧧 重新整理後金冠還在
+    if (open1204()) net.request('boardInfo').then((r) => (myWkRank = r?.wk?.me || 0)); // 🏆 上週最大魚前 3 名：這週自己名字前也有 🏆
     if (res.wallet) {
       const w = res.wallet;
       // 👤 自己取過的名字和外型：伺服器記得，換裝置登入也會跟著回來
@@ -6285,6 +6440,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       const local = Object.fromEntries(Object.entries(fishingUI.creel).filter(([, e]) => e?.count).map(([i, e]) => [i, e.best || 1]));
       if (Object.keys(local).length) net.request('dexSync', { dex: local }).then((r) => r?.dex && fishingUI.mergeDex(r.dex));
       setCoins(w.pc, (w.daily?.gain ?? 0) + (w.daily?.pass ?? 0));
+      setNewbie(w.nb); // 🌱 新手 7 天禮：主畫面那一行
       refreshLooks(); // 連上就先拿「買過的毛色、尾巴、耳朵」，打開外型頁才不會顯示成沒買過
       // 🌅 每日登入卡（11/09）：老玩家每天第一次進來跳一張卡；第一天的新人照舊只跳一句（不要打斷新手小任務）
       if (w.daily?.gain && (w.age ?? 0) >= 1 && w.daily.ld) setTimeout(() => showDailyCard(w.daily, w.outfit), 1800);
@@ -7064,29 +7220,44 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   // 🌰 點上面的松果數字：打開「怎麼拿松果」（11/07：小朋友最常問；大字、一行一件事、每行可以帶我去）
   hud.el.pcChip.classList.add('tappable');
   const openPineHelp = () => {
+    // 🌰 作者 12/3「松果的取得、上限、每日要寫清楚」：每一種拿法都寫「每次多少」「每天上限」（數字直接從規則檔拿，改了會跟著變）
+    const E = PASS_TIERS.ember ?? PASS;
+    const S = PASS_TIERS.star ?? PASS;
+    const passCap = (k) => (payOn ? t('（🔥小營火 {a}、✨星空 {b}）', { a: E[k], b: S[k] }) : '');
     const rows = [
-      ['✅', t('做每日任務'), t('每個 5 顆'), 'forest_main'],
-      ['🎣', t('去湖邊釣魚'), t('1～15 顆'), 'lake_dock'],
-      ['🔥', t('坐在營火旁邊'), t('每 5 分鐘 2 顆'), 'forest_main'],
-      ['♻️', t('撿垃圾拿去回收'), t('每件 1 顆'), 'campground'],
-      ['🌅', t('每天都來玩'), t('天天送'), null],
+      // [圖示, 怎麼拿, 每次, 每天上限, 帶我去]
+      ['🌅', t('每天第一次上線'), t('3～8 顆，第 7 天 30 顆＋小家具'), t('每天 1 次'), null],
+      ['✅', t('每日任務（📒 任務本）'), t('每題 5 顆'), t('3 題，最多 15 顆'), 'quest'],
+      ['🎣', t('釣魚'), t('★1～★5：1、2、3、6、15 顆，傳說魚 30 顆'), t('前 {n} 條照算{p}，之後每條 1 顆；★4 以上一直照算', { n: FREE.fish, p: passCap('fish') }), 'lake_dock'],
+      ['🔥', t('待在營地（坐營火旁、掛著也算）'), t('每 5 分鐘 2 顆'), t('{n} 顆{p}', { n: FREE.sit, p: passCap('sit') }), 'forest_main'],
+      ['♻️', t('撿垃圾拿去回收'), t('每件 1 顆（第一次撿到新的垃圾另外送 1～4 顆）'), t('{n} 顆', { n: 20 }), 'campground'],
+      ...(merOpen || open1204() ? [['🐻', t('賣東西給熊老闆'), t('魚 2～5、蔬菜 2～5、採集物 2～4、雞蛋 2、料理 6、營火寶藏 10 顆（每天收的不一樣）'), t('{n} 顆', { n: 30 }), null]] : []),
+      ...(open1204() ? [['🧧', t('搶別人撒的松果'), t('看手速'), t('{n} 顆', { n: 50 }), null]] : []),
+      ['🎲', t('營火旁玩桌遊'), t('贏了就有'), t('{n} 顆', { n: 20 }), 'forest_main'],
+      ['🪨', t('小活動：疊石接力、添柴時光'), t('每做一次 1 顆'), t('每場 {n} 顆', { n: 10 }), null],
     ];
     const more = [
-      ['📖', t('第一次釣到、採到新東西（圖鑑）')],
-      ['🍲', t('第一次煮出新料理、收成新蔬菜')],
-      ['🎉', t('晚上 7～11 點的小活動')],
-      ['👫', t('邀請新朋友來玩（每位 10 顆）')],
-      ...(payOn ? [['🎫', t('有月票：每天第一次進來多 20～40 顆')]] : []),
+      ['📖', t('第一次釣到新的魚（圖鑑）：★1～★5 2～20 顆，傳說魚 50 顆（每種一次）')],
+      ['🍲', t('第一次煮出新料理、收成新蔬菜、採到新東西')],
+      ['📒', t('每日造型已經有了：改送 5 顆；每週造型已經有了：改送 20 顆')],
+      ['👫', t('邀請新朋友來玩（每位 10 顆，兩邊都有）')],
+      ...(payOn ? [['🎫', t('有月票：每天第一次進來多 {a} 顆（🔥小營火）／{b} 顆（✨星空）', { a: E.daily, b: S.daily })]] : []),
     ];
     modal.open(
       t('🌰 怎麼拿松果？'),
       `<div class="pine-help">
-        ${rows.map(([ic, txt, n, go]) => `<div class="ph-row"><span class="ph-ic">${ic}</span><b>${txt}</b><em>${n}</em>${go ? `<button type="button" class="mini-btn" data-pgo="${go}">${t('👉 帶我去')}</button>` : ''}</div>`).join('')}
-        <div class="ph-star">${t('⭐ 早上、晚上 9 點半，松果變兩倍！')}</div>
-        <details class="ph-more"><summary>${t('看更多方法')}</summary>${more.map(([ic, txt]) => `<div class="ph-row small"><span class="ph-ic">${ic}</span>${txt}</div>`).join('')}</details>
+        ${rows.map(([ic, txt, n, cap, go]) => `<div class="ph-row ph-cap"><span class="ph-ic">${ic}</span><div class="ph-txt"><b>${txt}</b><small><i>${t('每次')}</i>${n}</small><small class="ph-lim"><i>${t('每天上限')}</i>${cap}</small></div>${go ? `<button type="button" class="mini-btn" data-pgo="${go}">👉</button>` : ''}</div>`).join('')}
+        <div class="ph-star">${t('⭐ 早上、晚上 9:30 營火時間（各 30 分鐘）：任務、釣魚、待在營地的松果變兩倍！')}</div>
+        <div class="ph-note">${t('每天的上限在台北時間凌晨 0 點重新算。')}</div>
+        <details class="ph-more" open><summary>${t('看更多方法')}</summary>${more.map(([ic, txt]) => `<div class="ph-row small"><span class="ph-ic">${ic}</span>${txt}</div>`).join('')}</details>
       </div>`,
       (body) => {
-        for (const b of body.querySelectorAll('[data-pgo]')) b.addEventListener('click', () => (modal.close(), b.dataset.pgo === roomMgr.current.id ? hud.toast(t('你已經在這裡了 👍')) : hud.onGo(b.dataset.pgo)));
+        for (const b of body.querySelectorAll('[data-pgo]'))
+          b.addEventListener('click', () => {
+            modal.close();
+            if (b.dataset.pgo === 'quest') return document.getElementById('quest-chip')?.click();
+            b.dataset.pgo === roomMgr.current.id ? hud.toast(t('你已經在這裡了 👍')) : hud.onGo(b.dataset.pgo);
+          });
       },
     );
   };
@@ -7099,6 +7270,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     home: () => myHome,
     plotName,
     payOn: () => payOn, // 🎫 月票開通後，手冊、常見問題才說明月票
+    merOn: () => merOpen, // 🐻 熊老闆開張後，常見問題才說明熊老闆
     go: {
       news: () => updNews.show(),
       quest: () => document.getElementById('quest-chip')?.click(),
@@ -7389,6 +7561,31 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     const x = todayText();
     return `<div class="lc-row lc-wide"><span class="ic">📅</span><div><b>${t('今日限定')}</b><small>${x.fish}・${x.gather}${x.shiny ? `<br>${x.shiny}` : ''}</small></div></div>`;
   }
+  // ---------- 🌱 新手 7 天禮（作者 12/2）：主畫面一行「明天回來拿 ○○」，點了看 7 天的禮物 ----------
+  let myNb = null;
+  const nbName = (g) => (g.type === 'outfit' ? t(OUTFIT_BY_ID[g.id]?.zh ?? g.zh) : t(g.zh));
+  function setNewbie(nb) {
+    myNb = nb;
+    const el = document.getElementById('nb-line');
+    if (!el) return;
+    const g = nb?.next ? NB_GIFTS[nb.next] : null;
+    el.hidden = !g;
+    if (!g) return;
+    const k = nb.next - nb.d;
+    el.innerHTML = k === 1 ? t('🎁 明天回來，送你 {icon} {name} ›', { icon: g.icon, name: nbName(g) }) : t('🎁 {n} 天後回來，送你 {icon} {name} ›', { n: k, icon: g.icon, name: nbName(g) });
+  }
+  document.getElementById('nb-line')?.addEventListener('click', () => openNewbie());
+  function openNewbie() {
+    const d = myNb?.d ?? 1;
+    const rows = Array.from({ length: NB_DAYS }, (_, i) => i + 1)
+      .map((k) => {
+        const g = NB_GIFTS[k];
+        const st = k < d || (k === d && g) ? 'ok' : k === d ? 'now' : '';
+        return `<div class="nb-day ${st}${g ? ' gift' : ''}"><b>${t('第{n}天', { n: k })}</b><span>${g ? `${g.icon} ${escapeHtml(nbName(g))}` : '・'}</span>${k < d || (k === d && g) ? '<i>✅</i>' : k === d ? `<i>${t('今天')}</i>` : ''}</div>`;
+      })
+      .join('');
+    modal.open(t('🌱 新手 7 天禮'), `<div class="dex-note">${t('來營地的第幾天就送什麼，不用連續來。')}</div><div class="nb-days">${rows}</div>`);
+  }
   function showDailyCard(daily, outfit) {
     if (document.getElementById('login-card')) return;
     const h = new Date().getHours();
@@ -7423,6 +7620,13 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (xev?.box && !xev.opened) {
       const gl = xevGiftList(xev.today);
       rows.push(`<div class="lc-row lc-gift"><span class="ic">🎁</span><div><b>${t('營火廣場的大聖誕樹下，有你今天的聖誕禮物')}</b><small>${gl.map((x) => `${x.icon} ${x.name}`).join('、')}${xev.hasRod ? '' : `・${t('第一次拆再送 🎄 聖誕釣竿')}`}</small></div></div>`);
+    }
+    // 🌱 新手 7 天禮：今天拿到的＋下一份
+    if (daily.nb) {
+      const gt = daily.nb.got ? NB_GIFTS[daily.nb.got] : null;
+      const nx = daily.nb.next ? NB_GIFTS[daily.nb.next] : null;
+      if (gt) rows.push(`<div class="lc-row lc-gift"><span class="ic">${gt.icon}</span><div><b>${t('🌱 新手禮第 {d} 天：{name}', { d: daily.nb.d, name: escapeHtml(nbName(gt)) })}</b><small>${gt.type === 'outfit' ? t('到「🎒 背包 → 👕 衣櫃」穿上') : gt.type === 'furn' ? t('放進帳篷的背包了') : t('釣魚時按「🪱 魚餌」掛上')}</small></div></div>`);
+      if (nx) rows.push(`<div class="lc-row"><span class="ic lc-sil">${nx.icon}</span><div><b>${daily.nb.inDays === 1 ? t('明天的禮物：{name}', { name: escapeHtml(nbName(nx)) }) : t('{n} 天後的禮物：{name}', { n: daily.nb.inDays, name: escapeHtml(nbName(nx)) })}</b><small>${t('新手 7 天禮，不用連續來')}</small></div></div>`);
     }
     if (!todaySpecial().off) rows.push(todayRow()); // 📅 11/20 起
     if (tmr) rows.push(`<div class="lc-row"><span class="ic lc-sil">${tmr.icon}</span><div><b>${t('明天的每日造型：？？？')}</b><small>${t('明天來揭曉 ✨')}</small></div></div>`);
@@ -7576,8 +7780,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     onGift: (id) => (id === PASS.style ? openPass() : giftPanel.open()),
     onEdit: async (op, data) => {
       const res = await homeReq('homeEdit', { op, ...data });
+      if (res?.basket) basket = res.basket; // 🧺 用採集的東西換地板、牆壁花色
       if (res?.ok) setMyHome({ ...res.home });
+      else if (res?.reason === 'need') hud.toast(t('東西還不夠喔'));
       else if (res?.reason === 'smallFull') hud.toast(t('小型擺設最多擺 3 個，先收起一個再擺'));
+      else if (res?.reason === 'coins') hud.toast(t('松果不夠喔'));
       else if (res) hud.toast(t('沒換成，再試一次吧'));
     },
     onBuy: (id, c) => buyItem(id, c),
@@ -7587,8 +7794,12 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     const f = FURNITURE_BY_ID[id];
     if (!f || !tintable(f)) return null;
     const rank = passState?.active ? (PASS_TIERS[passState.tier] ?? PASS).rank : 0;
-    return ALL_COLORS.filter((c) => !c.pass || payOn).map((c) => ({ id: c.id, label: `${c.pass && rank < c.pass ? '🔒 ' : ''}${c.icon} ${t(c.zh)}`, locked: !!(c.pass && rank < c.pass) }));
+    // 🎨 圓形色票：原色＝木頭色，其他照配色的色相畫；月票雙色＝左右兩半
+    const hsl = (h, sa, l) => `hsl(${Math.round(h * 360)} ${Math.round(sa * 100)}% ${Math.round(l * 100)}%)`;
+    const sw = (c) => (!c.hue ? 'linear-gradient(135deg, #e6c9a0, #a97b52)' : c.duo ? `linear-gradient(90deg, ${hsl(c.hue, c.sat, c.l)} 50%, ${hsl(c.duo.hue, c.duo.sat, c.duo.l)} 50%)` : hsl(c.hue, Math.min(0.75, c.sat + 0.1), 0.6 + (c.light ?? 0)));
+    return ALL_COLORS.filter((c) => !c.pass || payOn).map((c) => ({ id: c.id, label: `${c.pass && rank < c.pass ? '🔒 ' : ''}${c.icon} ${t(c.zh)}`, nm: `${c.icon} ${t(c.zh)}${c.pass && rank < c.pass ? `・${t('🔥✨ 月票才可買')}` : ''}`, sw: sw(c), pass: !!c.pass, locked: !!(c.pass && rank < c.pass) }));
   };
+  shopPanel.getBasket = () => basket; // 🧺 地板、牆壁花色可以用採集的東西換
   shopPanel.onConfirm = async (id) => {
     const colors = colorChoices(id);
     const ok = await confirmBuy.ask({ ...shopItemInfo(id, 0), coins: net.online || demo ? pinecones : null, colors, look: (c) => shopItemInfo(id, c), fixed: !!FURNITURE_BY_ID[id] && !colors });
@@ -8981,7 +9192,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     document.getElementById('ui').appendChild(stack);
     // 營火火力條放到標題旁邊，按鈕列（人數、分流、名字、松果⋯）就能排到最上面
     document.querySelector('.title')?.appendChild(document.getElementById('fire-meter'));
-    for (const id of ['online', 'lake-news', 'sound-unlock', 'today', 'event-line', 'mini-line', 'ritual', 'pomodoro']) {
+    for (const id of ['online', 'lake-news', 'sound-unlock', 'today', 'nb-line', 'event-line', 'mini-line', 'ritual', 'pomodoro']) {
       const el = document.getElementById(id);
       if (el) stack.appendChild(el);
     }
@@ -9002,7 +9213,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     const dstack = document.createElement('div');
     dstack.className = 'd-stack';
     document.getElementById('ui').appendChild(dstack);
-    for (const id of ['online', 'lake-news', 'today', 'event-line', 'mini-line']) {
+    for (const id of ['online', 'lake-news', 'today', 'nb-line', 'event-line', 'mini-line']) {
       const el = document.getElementById(id);
       if (el) dstack.appendChild(el);
     }
@@ -9292,6 +9503,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     remotes.update(dt, elapsed, updateSpirits(dt));
     rpFx.update(dt);
     eggFx.update(dt, elapsed);
+    if (roomMgr.current?.id === 'forest_main') owlFx.update(dt, elapsed, camera.position);
     if (actions.state !== lastMyState) {
       lastMyState = actions.state;
       if (myEgg) eggPlay(() => player.character, actions.state, myEgg);

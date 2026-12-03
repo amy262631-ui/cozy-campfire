@@ -15,6 +15,9 @@ export const LAUNCH_STYLE = '2026-11-27'; // 作者 11/19：原本 12/1 的全�
 /** 🎣 作者 11/29：釣魚玩家更新（魚餌、釣竿、釣客造型、魚拓、自己的船）先推上去藏著，12/4（五）凌晨 0 點（台北）自動打開 */
 export const LAUNCH_1204 = '2026-12-04';
 export const open1204 = () => isOpen({ from: LAUNCH_1204 });
+/** 🗓️ 作者 12/2：下一批（保底、每週排行、新手 7 天禮、地板牆壁換色、熊老闆）先推上去藏著，這天凌晨 0 點（台北）自動打開 */
+export const LAUNCH_NEXT = '2026-12-04'; // 作者 12/3：地板牆壁、熊老闆、釣魚新規則全部跟 12/4 一起開
+export const openNext = () => isOpen({ from: LAUNCH_NEXT });
 /** 東西有 from（'YYYY-MM-DD'）：台北時間到那天才打開；網址 ?open1120=1 可以先看（只影響自己的畫面） */
 export function isOpen(x, now = new Date()) {
   if (!x?.from) return true;

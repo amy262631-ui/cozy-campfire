@@ -209,8 +209,9 @@ export class FishingUI {
     if (this.el.modal.classList.contains('show') && this._modal === 'creel' && this._tab === 'fish' && this._fsub === 'path') this.openCreel('fish', 'pathx');
   }
 
-  setBoard(board, online, rec) {
+  setBoard(board, online, rec, wk) {
     this.board = board ?? [];
+    if (wk !== undefined) this.wk = wk; // 🏆 每週最大魚（作者 12/2）
     if (rec) this.frec = rec; // 👑 每條魚的全營地紀錄
     this.boardOnline = online;
     if (this.el.modal.classList.contains('show') && this._modal === 'board') this.openBoard(this._btab, false);
@@ -403,15 +404,29 @@ export class FishingUI {
   openBoard(tab = this._btab ?? 'all', fetch = true) {
     this._modal = 'board';
     this._btab = tab;
-    if (fetch && (tab === 'all' || tab === 'rec')) this.onBoardOpen?.();
-    this.el.modalTitle.textContent = tab === 'all' ? t('🏆 釣魚排行（歷史最大的魚）') : tab === 'rec' ? t('👑 每條魚的全營地紀錄') : t('🏆 我的最大紀錄');
+    if (fetch && (tab === 'all' || tab === 'rec' || tab === 'wk')) this.onBoardOpen?.();
+    this.el.modalTitle.textContent = tab === 'wk' ? t('📅 本週最大的魚') : tab === 'all' ? t('🏆 釣魚排行（歷史最大的魚）') : tab === 'rec' ? t('👑 每條魚的全營地紀錄') : t('🏆 我的最大紀錄');
     const tabs = `<div class="dex-tabs">${[
+      ...(this.wk || tab === 'wk' ? [['wk', t('📅 本週')]] : []),
       ['all', t('🌍 大家')],
       ...(crownsOpen() ? [['rec', t('👑 每條魚')]] : []),
       ['me', t('🙋 自己')],
     ]
       .map(([id, label]) => `<button type="button" data-btab="${id}" class="${id === tab ? 'on' : ''}">${label}</button>`)
       .join('')}</div>`;
+    if (tab === 'wk') {
+      // 🏆 作者 12/2：每週一 00:00 清空，比這週釣到最大的一條；前 3 名下週名字前有 🏆，第 1 名送 🏅 週冠軍金牌（不給松果）
+      const w = this.wk ?? { list: [], top: [] };
+      const rows = w.list
+        .map((r, i) => `<div class="board-row"><b>${['🥇', '🥈', '🥉'][i] ?? i + 1}</b><span>${escapeHtml(r.n)}</span><small>${FISH[r.f]?.name ?? ''}</small><em>${t('{size} 公分', { size: r.s })}</em></div>`)
+        .join('');
+      const top = w.top?.length ? `<div class="wk-top">${t('🏆 上週前三名：')}${w.top.map((r, i) => `${['🥇', '🥈', '🥉'][i]} ${escapeHtml(r.n)}（${FISH[r.f]?.name ?? ''} ${r.s}）`).join('　')}</div>` : '';
+      this.el.modalBody.innerHTML =
+        tabs + top + (rows || `<div class="creel-total">${t('這週還沒有人上榜，快去釣一條！')}</div>`) + `<div class="creel-total">${t('每週一凌晨重新開始・每人只算這週最大的一條')}<br>${t('前 3 名下週名字前有 🏆，第 1 名送 🏅 週冠軍金牌')}</div>`;
+      for (const b of this.el.modalBody.querySelectorAll('[data-btab]')) b.addEventListener('click', () => this.openBoard(b.dataset.btab));
+      this.el.modal.classList.add('show');
+      return;
+    }
     if (tab === 'rec') {
       // 👑 作者 12/1：每條魚誰釣過最大（打破紀錄上方動態會公告）；自己的最大紀錄寫在旁邊比
       const rec = this.frec ?? {};

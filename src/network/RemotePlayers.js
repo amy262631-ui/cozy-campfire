@@ -81,7 +81,7 @@ const npcName = (name) => {
 };
 
 class RemotePlayer {
-  constructor({ id, name, fur, sp = 0, tl = '', er = '', rw = 0, ot = null, pb = 0, rd = '', s, npc = false, mc = 0, rp = 0, rpd = 0, eg = 0 }) {
+  constructor({ id, name, fur, sp = 0, tl = '', er = '', rw = 0, ot = null, pb = 0, rd = '', s, npc = false, mc = 0, rp = 0, rpd = 0, wk = 0, eg = 0 }) {
     this.id = id;
     this.npc = npc; // 營地居民（電腦角色）
     this.mc = !!mc; // 🛒 熊老闆（收購商）
@@ -96,6 +96,7 @@ class RemotePlayer {
 
     // 🔥 營火月票的支持者：名字前面一個小營火
     this._tagText = mc ? `🛒 ${t('熊老闆')}・${t('收購中')}` : npc ? npcName(name) : pb === 9 ? `${AUTHOR_MARK} ${name}` : pb === 2 ? `✨ ${name}` : pb ? `🔥 ${name}` : name; // 月票徽章：🔥 小營火、✨ 星空
+    if (wk) this._tagText = `🏆 ${this._tagText}`; // 🏆 上週最大魚前 3 名（作者 12/2）
     this.tag = makeNameTag(rpd ? `🧧 ${this._tagText}` : this._tagText, npc);
     this._rpd = !!rpd;
     this.eg = eg || 0; // 🥚 解鎖的彩蛋特效（1 跳舞舞台燈、2 鞠躬花瓣）
@@ -228,7 +229,8 @@ class RemotePlayer {
     }
 
     // 裹毯時名牌稍微低一點
-    this.tag.position.y += ((t.a === 'blanket' ? this.tagBase - 0.1 : this.tagBase) - this.tag.position.y) * k;
+    const lift = this.poopUntil > Date.now() ? 0.3 : 0; // 💩 頭上有便便：名牌往上讓開
+    this.tag.position.y += ((t.a === 'blanket' ? this.tagBase - 0.1 : this.tagBase) + lift - this.tag.position.y) * k;
 
     this.group.position.copy(this.pos);
     // 🏡 小木屋的樓梯、二樓：用目前房間的高度規則算（伺服器只傳平面位置）

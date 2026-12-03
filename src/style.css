@@ -8744,6 +8744,30 @@ body.rp-on .social-buttons, body.rp-on .chat-peek, body.rp-on #chat-log { visibi
 .rel-all { align-self: flex-start; background: rgba(90, 170, 220, 0.3) !important; color: #e6f4ff !important; }
 .bin-yes.rel-yes { background: linear-gradient(180deg, #5ab0e0, #2f7fb0) !important; color: #fff !important; }
 
+/* 🔄 熊老闆以物易物（作者 12/2） */
+.mer-tabs { margin-bottom: 8px; }
+.mer-trade { display: flex; align-items: center; gap: 10px; padding: 10px; margin: 6px 0; border-radius: 12px; background: rgba(255, 220, 170, 0.07); }
+.mer-trade .mer-ic { font-size: 30px; }
+.mer-tinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.mer-tinfo small { font-size: 11px; opacity: 0.75; }
+.mer-needs { display: flex; flex-wrap: wrap; gap: 4px; }
+.mer-needs .need { font-size: 11px; padding: 2px 6px; border-radius: 8px; background: rgba(0, 0, 0, 0.25); opacity: 0.75; }
+.mer-needs .need.ok { background: rgba(120, 200, 120, 0.25); opacity: 1; }
+.mer-go { white-space: nowrap; }
+
+.mer-trade.mer-today { border: 2px solid rgba(255, 200, 120, 0.5); }
+.mer-done { font-size: 12px; color: #9fe09f; white-space: nowrap; }
+.mer-others { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.mer-other { font-size: 12px; padding: 4px 8px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); opacity: 0.8; }
+.mer-other.got { opacity: 1; background: rgba(120, 200, 120, 0.2); }
+body:has(#fish-modal.show) .mer-btn { display: none; } /* 打開攤車視窗時，右邊的「🛒 賣東西」先藏起來，不要蓋到按鈕 */
+/* 🐻 熊老闆：本月限定、委託、集滿獎勵（作者 12/2） */
+.mer-trade.mer-mon { border-color: #7fb6e8; background: linear-gradient(135deg, rgba(127, 182, 232, 0.22), rgba(127, 182, 232, 0.06)); box-shadow: 0 0 0 1px rgba(127, 182, 232, 0.35); }
+.mer-trade.mer-job { border-style: dashed; }
+.mer-trade.mer-job small { display: block; opacity: 0.75; font-size: 0.82em; margin: 2px 0 4px; }
+.mer-bonus { margin: 6px 0; padding: 8px 10px; border-radius: 12px; background: #fff6d8; color: #3a2606; font-size: 0.88em; text-align: center; }
+.mer-bonus.got { background: #ffe9a8; color: #3a2606; font-weight: 700; }
+
 /* ---------- 💬 作者 12/2：聊天像時下 app 遊戲 ---------- */
 /* 快捷語：一排可以左右滑的小膠囊，點一下就送出 */
 .chat-quick { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1 1 100%; order: 0; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
@@ -8771,6 +8795,43 @@ body.rp-on .social-buttons, body.rp-on .chat-peek, body.rp-on #chat-log { visibi
   body.touch .chat-input.tools .chat-tr-toggle:not(.chat-emote) { min-width: 44px; }
 }
 .rel-line .rel-note { display: block; margin-top: 3px; color: #ffd58a; font-size: 12px; }
+.wk-top { margin: 4px 0 8px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 200, 90, 0.16); color: #ffe2a0; font-size: 12.5px; line-height: 1.6; }
+/* 🌱 新手 7 天禮（作者 12/2） */
+.nb-line { display: block; width: fit-content; margin: 4px 0; padding: 5px 12px; border: 1px solid rgba(140, 220, 120, 0.55); border-radius: 999px; background: rgba(40, 70, 36, 0.78); color: #e6ffd8; font: inherit; font-size: 13px; font-weight: 600; pointer-events: auto; cursor: pointer; animation: nb-glow 2.4s ease-in-out infinite; }
+.nb-line[hidden] { display: none; }
+@keyframes nb-glow { 50% { box-shadow: 0 0 12px rgba(150, 230, 120, 0.55); } }
+.nb-days { display: grid; gap: 6px; margin-top: 8px; }
+.nb-day { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); font-size: 14px; }
+.nb-day b { width: 4.5em; color: #ffd8a0; }
+.nb-day span { flex: 1; }
+.nb-day.gift { background: rgba(140, 220, 120, 0.14); }
+.nb-day.now { outline: 2px solid #f0a050; }
+.nb-day.ok { opacity: 0.6; }
+.nb-day i { font-style: normal; font-size: 12px; color: #ffd8a0; }
+/* 🎨 屋裡的地板、牆壁（作者 12/2） */
+.build-style.deco-paid small { display: block; font-size: 11px; color: #ffd58a; }
+.build-style.pick { outline: 2px solid #f0a050; }
+.deco-buy { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 200, 120, 0.12); font-size: 13px; }
+.deco-buy b { width: 100%; }
+.deco-buy .mini-btn { font-size: 12.5px; }
+.deco-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 8px; font-size: 12.5px; }
+.deco-sw { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 14px; cursor: pointer; }
+.deco-sw.on { border-color: #ffd58a; box-shadow: 0 0 0 2px rgba(255, 200, 110, 0.6); }
+/* 🎨 帳篷外觀小分頁＋地板牆壁小樣本（作者 12/2「按鈕太多」） */
+.look-sub { display: flex; gap: 6px; margin: 6px 0 10px; }
+.look-sub button { flex: 1; padding: 7px 4px; border: 1px solid rgba(255, 220, 180, 0.25); border-radius: 999px; background: rgba(255, 255, 255, 0.06); color: #f3e2c8; font: inherit; font-size: 13px; cursor: pointer; }
+.look-sub button.on { background: #f0a050; border-color: #f0a050; color: #3a1c00; font-weight: 700; }
+.deco-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.deco-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: none; background: none; color: #f3e2c8; font: inherit; cursor: pointer; }
+.deco-tile i { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.18); box-sizing: border-box; }
+.deco-tile.on i { border: 3px solid #ffd58a; box-shadow: 0 0 0 2px rgba(255, 190, 90, 0.45); }
+.deco-tile.pick i { border: 3px dashed #f0a050; }
+.deco-tile em { position: absolute; right: 2px; bottom: 1px; font-style: normal; font-size: 13px; filter: drop-shadow(0 1px 1px #000); }
+.deco-tile small { font-size: 11px; line-height: 1.2; text-align: center; opacity: 0.9; }
+.deco-bar { margin: 10px 0 6px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 200, 120, 0.12); display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.deco-pay { display: flex; align-items: center; gap: 8px; }
+.deco-pay .mini-btn { flex: 1; min-height: 38px; font-size: 14px; }
+.deco-bar small { opacity: 0.8; font-size: 12px; }
 .qb-dup { margin-left: 4px; font-size: 0.85em; color: #ffd58a; font-weight: 400; }
 /* 🎨 衣櫃裡月票釣竿的「調顏色」（作者 12/3） */
 .rod-card .rod-paint-btn { display: block; margin: 6px auto 2px; padding: 5px 10px; font-size: 13px; border-radius: 999px; background: linear-gradient(90deg, #ffcf6b, #ff8fb3); color: #3a2410; font-weight: 700; border: 0; }
@@ -8787,3 +8848,56 @@ body.wardrobe.wd-full .fish-modal-card { height: 90vh; max-height: 90vh; height:
 @media (max-width: 599px) { .pr-palette { grid-template-columns: repeat(8, 1fr); gap: 7px; } .pr-pic { width: 120px; height: 120px; } }
 /* 🔕 月票快到期：不要再提醒（作者 12/3） */
 .pn-off { display: block; margin: 10px auto 0; opacity: 0.8; }
+/* 🎨 作者 12/3「家具配色有點亂」：圓形色票一排（時下手遊樣式），選到的名字在下面 */
+.cbuy-colors.sw { flex-direction: column; align-items: center; gap: 6px; }
+.cbuy-swrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.cbuy-sw { position: relative; width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.15); cursor: pointer; }
+.cbuy-sw.on { border-color: #fff; box-shadow: 0 0 0 3px #ffb46b; transform: scale(1.08); }
+.cbuy-sw:disabled { opacity: 0.55; cursor: default; }
+.cbuy-sw i { position: absolute; font-style: normal; line-height: 1; }
+.cbuy-sw .sw-pass { top: -6px; right: -7px; font-size: 13px; }
+.cbuy-sw .sw-lock { inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.cbuy-cname { font-size: 13.5px; font-weight: 700; color: #ffe2bd; min-height: 18px; }
+/* 🧭 小舖分類：一排左右滑（原本 4 排按鈕佔掉半個畫面） */
+.shop-cats { flex-wrap: nowrap !important; overflow-x: auto; justify-content: flex-start !important; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+.shop-cats::-webkit-scrollbar { display: none; }
+.shop-cats button { flex: 0 0 auto; white-space: nowrap; }
+.shop-tabs { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
+.shop-tabs::-webkit-scrollbar { display: none; }
+.shop-tabs button { flex: 0 0 auto !important; padding: 7px 12px !important; }
+/* 卡片上「🎨 可換色」改成右上角的小色盤圖示 */
+.shop-item { position: relative; }
+.shop-item .si-tint.dot { position: absolute; top: 5px; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: conic-gradient(#ff8fb3, #ffd27a, #8fd18f, #7fb8ff, #b79bff, #ff8fb3); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25); font-size: 0; opacity: 1; }
+/* 🏪 作者 12/3「小舖整體再看一下」：時下手遊商店樣式 */
+.shop-head { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 40px 10px; flex-wrap: wrap; }
+.shop-head .shop-title { font-size: 18px; }
+.shop-coins { margin: 0; padding: 3px 12px; border-radius: 999px; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 210, 122, 0.45); font-size: 14px; }
+.shop-coins b { font-size: 15px; }
+.shop-coins.solo { border: 0; background: none; font-size: 12px; opacity: 0.8; }
+/* 分類黏在上面，往下滑也找得到 */
+.shop-card .shop-cats { position: sticky; z-index: 3; top: -18px; margin: 0 -16px 8px; padding: 10px 48px 8px 16px; background: rgb(48, 32, 24); box-shadow: 0 6px 10px -6px rgba(0, 0, 0, 0.6); }
+/* 卡片：價格變成底部的小膠囊、標籤淡一點、已有幾個用 ×n 小泡泡 */
+.shop-grid .shop-item { padding: 10px 3px 8px; gap: 3px; border-radius: 14px; }
+.shop-grid .si-icon { font-size: 26px; line-height: 1.1; }
+.shop-grid .si-name { font-size: 11.5px; line-height: 1.25; }
+.shop-grid .si-price { margin-top: 2px; padding: 1px 8px; border-radius: 999px; background: rgba(255, 210, 122, 0.14); font-weight: 700; }
+.shop-grid .si-tag { background: none; padding: 0; opacity: 0.65; font-size: 9.5px; }
+.shop-grid .si-owned { top: 5px; right: 5px; min-width: 18px; padding: 0 5px; border-radius: 999px; background: #5fbf74; color: #10301a; font-size: 10px; font-weight: 800; line-height: 16px; }
+.shop-item .si-tint.dot { top: 6px; left: 6px; width: 12px; height: 12px; }
+@media (max-width: 599px) { .cbuy-swrow { gap: 7px; flex-wrap: nowrap; } .cbuy-sw { width: 30px; height: 30px; } }
+.shop-card .x-close { z-index: 5; }
+/* 🗂️ 常見問題分類（作者 12/3） */
+.help-faq .hf-cats { margin: 4px 0 10px; }
+/* 🌰 松果拿法：每次＋每天上限（作者 12/3） */
+.ph-head { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; padding: 0 10px; font-size: 12px; opacity: 0.7; }
+.ph-head em:first-of-type { display: none; }
+.ph-head em { font-style: normal; text-align: right; }
+.ph-row.ph-cap { font-size: 15px; align-items: center; }
+.ph-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ph-txt b { font-weight: 700; }
+.ph-txt small { font-size: 12.5px; opacity: 0.85; }
+.ph-row.ph-cap em { max-width: 40%; white-space: normal; text-align: right; font-size: 12.5px; line-height: 1.35; }
+.ph-note { text-align: center; font-size: 12.5px; opacity: 0.75; }
+.ph-txt small i { font-style: normal; display: inline-block; min-width: 4.6em; margin-right: 4px; padding: 0 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); font-size: 11.5px; text-align: center; }
+.ph-txt small.ph-lim { color: #ffd27a; }
+.ph-txt small.ph-lim i { background: rgba(255, 210, 122, 0.16); }

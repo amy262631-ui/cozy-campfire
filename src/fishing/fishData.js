@@ -143,7 +143,12 @@ export const fishAvailable = (f, ctx = {}) =>
 export function rollFish(ctx = {}) {
   // luck：吃了「釣魚好運」料理時，★★★ 以上的魚權重乘上這個倍數
   // boost：📅 今天特別好釣的那種魚（dailySpecial.js），權重 ×3
-  const ok = FISH.map((f, i) => (fishAvailable(f, ctx) ? f.weight * (f.rarity >= 3 ? ctx.luck ?? 1 : 1) * (i === ctx.boost ? 3 : 1) : 0));
+  let ok = FISH.map((f, i) => (fishAvailable(f, ctx) ? f.weight * (f.rarity >= 3 ? ctx.luck ?? 1 : 1) * (i === ctx.boost ? 3 : 1) : 0));
+  // 🍀 保底（作者 12/2）：minRarity＝這一竿只抽這個星等以上的魚（這裡沒有的話就照平常抽）
+  if (ctx.minRarity) {
+    const hi = ok.map((w, i) => (FISH[i].rarity >= ctx.minRarity && !FISH[i].junk ? w : 0));
+    if (hi.some((w) => w > 0)) ok = hi;
+  }
   const total = ok.reduce((s, w) => s + w, 0);
   let r = Math.random() * total;
   for (let i = 0; i < FISH.length; i++) {

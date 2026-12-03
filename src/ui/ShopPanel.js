@@ -8,13 +8,15 @@ import { canTint } from '../game/furniture.js';
 /** 🎨 作者 11/19：選了顏色看得出變化的才算能換色（全身木頭色、灰白的家具是固定顏色） */
 export const tintable = (f) => hasColors(f) && canTint(f.id);
 import { TENT_SHAPES, TENT_SHAPE_BY_ID, PASS_SHAPES, FRAME_COLORS, shapeOnSale } from '../game/tentShapes.js';
-import { TENT_STYLES } from '../game/tentStyles.js';
+import { TENT_STYLES, styleOf, tentTexture } from '../game/tentStyles.js';
 import { TentPreview } from './TentPreview.js';
 import { YARD_ITEMS, normYard, isBigYard, isDoorYard, YARD_SMALL_MAX } from '../game/yardCatalog.js';
 import { SIGNS } from '../game/signCatalog.js';
 import { addCloseX } from './CloseX.js';
 import { isXmasShop as isXmas } from '../game/season.js'; // 🛒 聖誕商品 12/1～1/15
-import { isOpen, open1204 } from '../game/dailySpecial.js';
+import { isOpen, open1204, openNext } from '../game/dailySpecial.js';
+import { FLOOR_OPTS, WALL_OPTS, DECO_COLORS, floorTexture, tinted } from '../game/homeDeco.js';
+import { haveOf, specLabel } from '../game/materials.js';
 import { PASS_LOOK_EARLY } from '../game/pass.js';
 /** 月票當月商品開賣那天（作者 11/22：12 月的 11/27 就開） */
 const openDay = (ym) => { const d = PASS_LOOK_EARLY[ym] ?? `${ym}-01`; return `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`; };
@@ -40,8 +42,7 @@ export class ShopPanel {
       `
       <div class="shop-panel" id="shop-panel">
         <div class="shop-card">
-          <div class="shop-title">${t('🏪 營地小舖')}</div>
-          <div class="shop-coins" id="shop-coins"></div>
+          <div class="shop-head"><div class="shop-title">${t('🏪 營地小舖')}</div><div class="shop-coins" id="shop-coins"></div></div>
           <div class="shop-body" id="shop-body"></div>
           <div class="shop-foot">
             <button type="button" class="shop-home" id="shop-home" hidden>${t('⛺ 回到我的帳篷')}</button>
@@ -130,6 +131,43 @@ export class ShopPanel {
       if (e.target.closest('[data-gift]')) {
         this.close();
         return this.onGift?.();
+      }
+      const lsub = e.target.closest('[data-lsub]');
+      if (lsub) {
+        this._lookSub = lsub.dataset.lsub;
+        this._decoPick = null;
+        return this.render();
+      }
+      const dco = e.target.closest('[data-deco]');
+      if (dco && !this.busy) {
+        const [op, id] = dco.dataset.deco.split(':');
+        const o = (op === 'fl' ? FLOOR_OPTS : WALL_OPTS).find((x) => x.id === id);
+        if (o?.price && !(this.getHome()?.decoOwn ?? []).includes(id)) {
+          this._decoPick = this._decoPick === dco.dataset.deco ? null : dco.dataset.deco; // 先選怎麼付
+          return this.render();
+        }
+        this._decoPick = null;
+        this.busy = true;
+        await this.onEdit?.(op, { s: id });
+        this.busy = false;
+        return this.render();
+      }
+      const dbuy = e.target.closest('[data-decobuy]');
+      if (dbuy && !this.busy) {
+        const [op, id, pay] = dbuy.dataset.decobuy.split(':');
+        this._decoPick = null;
+        this.busy = true;
+        await this.onEdit?.(op, { s: id, pay });
+        this.busy = false;
+        return this.render();
+      }
+      const dcol = e.target.closest('[data-decoc]');
+      if (dcol && !this.busy) {
+        const [op, id] = dcol.dataset.decoc.split(':');
+        this.busy = true;
+        await this.onEdit?.(op, { s: id });
+        this.busy = false;
+        return this.render();
       }
       const sty = e.target.closest('[data-style]');
       if (sty && !this.busy) {
@@ -238,6 +276,56 @@ export class ShopPanel {
   }
 
   /** 把預覽畫面放進目前畫面上的位置 */
+  /** 🎨 作者 12/2：屋裡的地板／牆壁一頁：上面一格一格的小樣本（看得到顏色、花樣），下面一條只顯示選到的那個（怎麼付／調顏色） */
+  #decoPage(home, coins, op) {
+    const own = home.decoOwn ?? [];
+    const bk = this.getBasket?.() ?? {};
+    const opts = op === 'fl' ? FLOOR_OPTS : WALL_OPTS;
+    const cur = home.deco?.[op === 'fl' ? 'f' : 'w'] ?? '';
+    const curC = home.deco?.[op === 'fl' ? 'fc' : 'wc'] ?? '';
+    const st = styleOf(home.style);
+    this._pv ??= new Map();
+    const pic = (o) => {
+      const c = o.id === cur ? curC : '';
+      const key = `${op}|${o.id}|${c}|${o.id ? '' : home.style}`;
+      if (this._pv.has(key)) return this._pv.get(key);
+      let css;
+      const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
+      if (op === 'fl') {
+        const ot = tinted(o, c);
+        const tex = floorTexture(ot);
+        css = tex ? `background-image:url(${tex.image.toDataURL()});background-size:200% 200%` : `background:${hex(o.color ?? st.floor)}`;
+      } else {
+        const ws = o.style ? { ...st, id: `pv_${o.id}~${c}`, pattern: null, ink: null, ...tinted(o, c).style } : st;
+        const tex = tentTexture(ws);
+        css = tex ? `background-image:url(${tex.image.toDataURL()});background-size:${ws.pattern === 'stripe' ? '25% 100%' : '50% 50%'}` : `background:${ws.canvas}`;
+      }
+      this._pv.set(key, css);
+      return css;
+    };
+    const tiles = opts
+      .map((o) => {
+        const lock = o.price && !own.includes(o.id);
+        return `<button type="button" class="deco-tile${o.id === cur ? ' on' : ''}${this._decoPick === `${op}:${o.id}` ? ' pick' : ''}" data-deco="${op}:${o.id}"><i style="${pic(o)}">${lock ? '<em>🔒</em>' : ''}</i><small>${t(o.zh)}</small></button>`;
+      })
+      .join('');
+    const [pop, pid] = (this._decoPick ?? '').split(':');
+    const po = pop === op ? opts.find((x) => x.id === pid) : null;
+    const co = opts.find((x) => x.id === cur);
+    let bar = '';
+    if (po) {
+      const canMat = po.need.every((sp) => haveOf(bk, sp) >= sp.n);
+      bar = `<div class="deco-bar"><b>${po.icon} ${t(po.zh)}</b><div class="deco-pay">
+          <button type="button" class="mini-btn" data-decobuy="${op}:${po.id}:pc" ${coins == null || coins < po.price ? 'disabled' : ''}>🌰 ${po.price}</button>
+          <span>${t('或')}</span>
+          <button type="button" class="mini-btn" data-decobuy="${op}:${po.id}:mat" ${canMat ? '' : 'disabled'}>🧺 ${t('用東西換')}</button></div>
+          <small>${po.need.map((sp) => `${specLabel(sp, t)} ${Math.min(haveOf(bk, sp), sp.n)}/${sp.n}`).join('・')}</small></div>`;
+    } else if (co?.tint) {
+      bar = `<div class="deco-bar"><b>🎨 ${t('換顏色（免費）')}</b><div class="deco-colors">${DECO_COLORS.map((c) => `<button type="button" class="deco-sw${c.id === curC ? ' on' : ''}" data-decoc="${op}c:${c.id}" title="${t(c.zh)}" style="${c.hex ? `background:${c.hex}` : ''}">${c.hex ? '' : '↺'}</button>`).join('')}</div></div>`;
+    }
+    return `<div class="deco-grid">${tiles}</div>${bar}<div class="shop-hint">${t('顏色免費換；🔒 花色用 🌰 或 🧺 換一次就永久是你的。只改屋裡，回帳篷就看得到')}</div>`;
+  }
+
   #mountPreview(shape, style, frame) {
     const slot = this.body.querySelector('.shop-pv');
     if (!slot) return this.preview.stop();
@@ -446,7 +534,9 @@ export class ShopPanel {
   #render(home0) {
     const coins = this.getCoins();
     const home = home0 ?? { tent: false, inv: {}, items: [] };
-    this.coinsEl.innerHTML = coins == null ? t('目前是單人模式，連上伺服器後才能買東西') : t('你有 <b>🌰 {n}</b> 顆松果', { n: coins });
+    // 🏪 作者 12/3「小舖整體再看一下」：松果改成標題旁邊的小膠囊（時下手遊的錢包樣式），不再占一整行
+    this.coinsEl.classList.toggle('solo', coins == null);
+    this.coinsEl.innerHTML = coins == null ? t('目前是單人模式，連上伺服器後才能買東西') : `🌰 <b>${coins.toLocaleString()}</b>`;
     this.homeBtn.hidden = !home.tent;
     // ✨ 小精靈分類：還沒買帳篷也能買孵蛋器
     if (this.tab === 'spirit') return this.#renderSpirit(coins, home.tent);
@@ -526,6 +616,13 @@ export class ShopPanel {
       return;
     }
     if (this.tab === 'look') {
+      // 🎨 作者 12/2「按鈕太多」：帳篷外觀分成 ⛺ 外觀／🪵 地板／🧱 牆壁 三個小分頁，一次只看一種
+      const sub = openNext() && home.tent ? `<div class="look-sub">${[['shape', t('⛺ 外觀')], ['floor', t('🪵 屋裡地板')], ['wall', t('🧱 屋裡牆壁')]].map(([id, l]) => `<button type="button" data-lsub="${id}" class="${(this._lookSub ?? 'shape') === id ? 'on' : ''}">${l}</button>`).join('')}</div>` : '';
+      if (sub && (this._lookSub === 'floor' || this._lookSub === 'wall')) {
+        this.preview.stop();
+        this.body.innerHTML = tabs + sub + this.#decoPage(home, coins, this._lookSub === 'floor' ? 'fl' : 'wl');
+        return;
+      }
       const owned = home.shapes ?? ['bell'];
       const cur = home.shape ?? 'bell';
       const pick = TENT_SHAPE_BY_ID[this.pick] ? this.pick : cur;
@@ -543,7 +640,7 @@ export class ShopPanel {
           ? `<button type="button" class="shop-buy-tent pass-lock" data-needpass="1">${sh.pass >= 2 ? t('🔒 星空月票才可買') : t('🔒 有月票才可買（🔥 小營火、✨ 星空都可以）')}</button>`
           : `<button type="button" class="shop-buy-tent" data-buy="shape_${pick}" ${coins == null || coins < sh.price ? 'disabled' : ''}>${t('解鎖「{name}」🌰 {n}', { name: sh.name, n: sh.price })}</button>
            ${coins != null && coins < sh.price ? `<div class="shop-hint">${t('還差 {n} 顆松果', { n: sh.price - coins })}</div>` : ''}`;
-      this.body.innerHTML = `${tabs}
+      this.body.innerHTML = `${tabs}${sub}
         <div class="shop-pv"></div>
         <div class="shop-pv-name">${sh.icon} ${sh.name}</div>
         <div class="shop-shapes">
@@ -562,7 +659,8 @@ export class ShopPanel {
           x.gift && !(home.gifts ?? []).includes(x.id)
             ? `<button type="button" class="build-style shop-style-locked" data-gift="${x.id}" title="${x.pass ? t('營火月票限定') : t('分享送禮才拿得到')}"><span>🔒</span>${x.name}</button>`
             : `<button type="button" class="build-style${x.id === style ? ' on' : ''}" data-style="${x.id}"><span>${x.icon}</span>${x.name}</button>`,
-        ).join('')}</div>` : ''}`;
+        ).join('')}</div>` : ''}
+`;
       return this.#mountPreview(pick, style, home.frame ?? 'gold');
     }
     this.preview.stop();
@@ -655,7 +753,7 @@ export class ShopPanel {
       : '';
     const freeNote = isPass && fr?.quota ? `<div class="shop-free${freeNow ? ' on' : ''}">${freeNow ? t('🎁 月票：還可以免費挑 {n} 件月票家具！按家具下面的「🎁 免費拿」', { n: fr.left }) : t('🎁 這次的免費家具已經拿完了，{date} 可以再挑一件', { date: fr.next })}</div>` : '';
     this.body.innerHTML = `${tabs}
-      <div class="shop-sub">${isPass ? t('🎫 月票限定：有月票的人用松果買，買了永久是你的（月票到期也不會收回）') : t('買了會放進背包，回帳篷按「🛠️ 布置」擺出來；有「🎨 可換色」的，點了可以先選顏色')}</div>
+      ${isPass ? `<div class="shop-sub">${t('🎫 月票限定：有月票的人用松果買，買了永久是你的（月票到期也不會收回）')}</div>` : ''}
       ${houses}${freeNote}
       ${isPass ? '' : cats}
       ${this.cat === 'fish' && !isPass ? `<div class="shop-hint">${t('🐟 每個魚缸放 1 條你釣過的魚；星星越多，放得下越稀有的魚')}</div>` : colors}
@@ -671,13 +769,14 @@ export class ShopPanel {
             <span class="si-name">${f.name}</span>
             <span class="si-price">🌰 ${f.price}</span>
             ${tg ? `<span class="si-tag${f.fish ? ' fish' : ''}">${tg}</span>` : ''}
-            ${canColor ? `<span class="si-tint">${t('🎨 可換色')}</span>` : ''}
-            ${owned ? `<span class="si-owned">${t('有 {n} 個', { n: owned })}</span>` : ''}
+            ${canColor ? `<span class="si-tint dot" title="${t('🎨 可換色')}"></span>` : ''}
+            ${owned ? `<span class="si-owned" title="${t('有 {n} 個', { n: owned })}">×${owned}</span>` : ''}
             ${f.pass ? `<span class="si-pass">${f.pass >= 2 ? t('✨ 星空月票才可買') : t('🔥✨ 月票才可買')}</span>` : ''}
             ${freeNow && f.pass ? `<span class="shop-free-btn" data-free="${f.id}" role="button">${t('🎁 免費拿')}</span>` : ''}
           </button>`;
         }).join('')}
       </div>
+      ${isPass ? '' : `<div class="shop-hint">${t('買了會放進背包，回帳篷按「🛠️ 布置」擺出來；左上角有彩色小圓點的，點了可以先選顏色')}</div>`}
       <div class="shop-hint">${t('💡 地墊上可以放家具；桌子、櫃子、床上可以再放「可放桌上」的小東西')}</div>`;
   }
 }

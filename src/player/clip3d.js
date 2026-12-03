@@ -91,6 +91,26 @@ export function buildClip(kind) {
       seg(sx * 0.014, 0.03, 0.02, sx * -0.9);
       seg(sx * -0.01, 0.045, 0.018, sx * 0.7);
     }
+  } else if (kind === 'medal') {
+    // 🏅 週冠軍金牌：藍色緞帶兩條＋圓圓金牌，中間一顆小星星
+    const rib = std(0x3a6fd8, { roughness: 0.6 });
+    for (const sx of [-1, 1]) {
+      const r = add(new THREE.BoxGeometry(0.022, 0.06, 0.008), rib, sx * 0.014, 0.045, -0.004);
+      r.rotation.z = sx * 0.3;
+    }
+    const gold = std(0xffc83a, { metalness: 0.6, roughness: 0.25, emissive: 0x6a4400, emissiveIntensity: 0.35 });
+    const disc = add(new THREE.CylinderGeometry(0.04, 0.04, 0.012, 20), gold, 0, 0, 0.004);
+    disc.rotation.x = Math.PI / 2;
+    const rim = add(new THREE.TorusGeometry(0.04, 0.006, 6, 20), std(0xe0a020, { metalness: 0.6, roughness: 0.3 }), 0, 0, 0.004);
+    rim.rotation.set(0, 0, 0);
+    const star = new THREE.Shape();
+    for (let i = 0; i < 10; i++) {
+      const a = Math.PI / 2 + (i / 10) * Math.PI * 2;
+      const r = i % 2 ? 0.01 : 0.024;
+      if (i) star.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      else star.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    add(new THREE.ExtrudeGeometry(star, { depth: 0.004, bevelEnabled: false }), std(0xfff2b0, { emissive: 0xffd060, emissiveIntensity: 0.4 }), 0, 0, 0.011);
   } else {
     // 🌸 花朵：5 片粉色花瓣＋黃色花心＋一片小葉子
     const pm = std(0xffb3cc);

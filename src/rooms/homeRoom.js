@@ -4,6 +4,7 @@ import { disposeFurniture, buildFurniture, FURNITURE_BY_ID } from '../game/furni
 import { CATALOG_BY_ID, stackAt, stackY, stackOffset, gridOf, GRID_BASE, LOFT_Z, loftRows, isLoftCell, hasLoft, moveStack, DINE_SLOTS } from '../game/furnitureCatalog.js';
 import { DISH_BY_ID } from '../game/cooking.js';
 import { styleOf, tentTexture } from '../game/tentStyles.js';
+import { FLOOR_BY_ID, WALL_BY_ID, floorTexture, tinted } from '../game/homeDeco.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { shapeOf, buildTentShell, buildTentFloor, tentBounds, tentDoorZ, CABIN } from '../game/tentShapes.js';
 import { t } from '../i18n/i18n.js';
@@ -202,6 +203,7 @@ export function createHomeRoom() {
       const plank = new THREE.Mesh(new THREE.PlaneGeometry(0.015, len), plankMat);
       plank.rotation.x = -Math.PI / 2;
       plank.position.set(x, 0.004, 0);
+      plank.userData.plank = true;
       shell.add(plank);
     }
     shadowAll(shell);
@@ -576,13 +578,27 @@ export function createHomeRoom() {
   /** 換帳篷風格：帆布顏色＋花樣、門簾、地板 */
   function applyStyle(id) {
     const st = styleOf(id);
-    const tex = tentTexture(st);
+    // 🎨 作者 12/2：屋裡的牆壁可以另外換（外面看到的還是花色那一套）
+    const wo = tinted(WALL_BY_ID[home?.deco?.w ?? ''], home?.deco?.wc); // 🎨 有調色的話換上那個顏色
+    const ws = wo?.style ? { ...st, id: `wall_${wo.id}`, pattern: null, ink: null, ...wo.style } : st;
+    const tex = tentTexture(ws);
     canvas.map = tex;
-    canvas.color.set(tex ? 0xffffff : st.canvas);
+    canvas.color.set(tex ? 0xffffff : ws.canvas);
     canvas.needsUpdate = true;
     accentMat.color.set(st.accent);
     mats.accentDouble.color.set(st.accent);
-    floorMat.color.setHex(st.floor);
+    applyFloor(st);
+  }
+  /** 🎨 地板：顏色或花色；有花色時木板縫線藏起來 */
+  function applyFloor(st = styleOf(home?.style)) {
+    const fo = tinted(FLOOR_BY_ID[home?.deco?.f ?? ''], home?.deco?.fc);
+    const tex = floorTexture(fo);
+    if (tex) tex.repeat.set(grid / 2, grid / 2);
+    floorMat.map = tex;
+    floorMat.color.setHex(tex ? 0xffffff : fo?.color ?? st.floor);
+    floorMat.needsUpdate = true;
+    const planks = !tex && (!fo?.color || fo.planks);
+    shell.traverse((o) => o.userData.plank && (o.visible = planks));
   }
 
   /**
@@ -630,6 +646,7 @@ export function createHomeRoom() {
     furnitureGroup.clear();
     underLoft = false; // 重畫後下一幀再判斷一次要不要藏二樓家具
     buildShape(home.shape, gridOf(home), home.frame);
+    applyFloor(); // 格子數可能變了：地板花色重新算大小、木板縫線照現在的地板
     colliders.length = hasPole ? 1 : 0;
     if (hasPole) colliders[0] = { x: 0, z: 0, r: 0.12 };
     // 🌳 私人樹屋：穿過屋子的樹幹（左後角），一樓、二樓都擋

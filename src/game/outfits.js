@@ -143,6 +143,11 @@ export const OUTFITS = [
   { id: 'mk_mustache', slot: 'face', kind: 'makeup', icon: '🥸', zh: '八字小鬍子', src: 'quest' },
   { id: 'gl_star', slot: 'face', kind: 'makeup', icon: '⭐', zh: '星星眼鏡', src: 'quest' },
   { id: 'mk_mole', slot: 'face', kind: 'makeup', icon: '🖤', zh: '淚痣', src: 'quest' },
+  // 🏆 每週最大魚第 1 名（作者 12/2）：金牌髮夾，拿到就永久是你的
+  { id: 'clip_wk', slot: 'clip', kind: 'clip', clip: 'medal', icon: '🏅', zh: '週冠軍金牌', src: 'week' },
+  // 🌱 新手 7 天禮（作者 12/2；newbie.js）
+  { id: 'nb_bandana', slot: 'neck', kind: 'bandana', c1: 0x6ab86a, c2: 0xf4ffe8, icon: '🌱', zh: '新芽領巾', src: 'newbie' },
+  { id: 'nb_beanie', slot: 'head', kind: 'beanie', c1: 0x7cc47a, c2: 0xe8ffd8, icon: '🌱', zh: '新芽毛線帽', src: 'newbie' },
 ];
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish');
 

@@ -181,6 +181,14 @@ export const FURNITURE_CATALOG = [
   { id: 'crystal_sun', icon: '💎', zh: '水晶窗飾', cat: 'deco', craft: true },
   { id: 'pearl_lamp', icon: '🦪', zh: '珍珠貝殼燈', cat: 'light', kind: 'small', craft: true },
   { id: 'meteor_lamp', icon: '☄️', zh: '流星吊燈', cat: 'light', craft: true },
+  // 🐻 熊老闆以物易物限定（作者 11/30 規劃的 5 款，12/2 做；只能用東西跟熊老闆換，小舖買不到）
+  { id: 'mer_cart', icon: '🛒', zh: '迷你小攤車', cat: 'deco', mer: true },
+  { id: 'mer_doll', icon: '🧸', zh: '熊老闆玩偶', cat: 'toy', kind: 'small', mer: true },
+  { id: 'mer_crate', icon: '🍎', zh: '蔬果木箱', cat: 'kitchen', mer: true },
+  { id: 'mer_scale', icon: '⚖️', zh: '古早秤', cat: 'deco', mer: true },
+  { id: 'mer_parasol', icon: '⛱️', zh: '條紋遮陽傘', cat: 'deco', mer: true },
+  { id: 'mer_sign', icon: '🏅', zh: '熊老闆的金招牌', cat: 'deco', mer: true }, // 🏅 5 款都換到送的隱藏獎勵（作者 12/2）
+  { id: 'mer_snowman', icon: '⛄', zh: '戴貝雷帽的小雪人', cat: 'deco', kind: 'small', mer: true }, // 🗓️ 12 月限定（每月一款，作者 12/2）
   // ---- 🎁 分享禮物（小舖買不到） ----
   { id: 'postcard', icon: '📮', zh: '營火明信片牆', cat: 'deco', gift: 'share' },
   { id: 'foxlamp', icon: '🏮', zh: '狐狸提燈', cat: 'light', kind: 'small', gift: 'ref1' },

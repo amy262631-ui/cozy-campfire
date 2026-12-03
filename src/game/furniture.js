@@ -5,6 +5,7 @@ import { t } from '../i18n/i18n.js';
 import { FURNITURE_CATALOG, FURNITURE_CATS, FURNITURE_COLORS, PASS_COLORS } from './furnitureCatalog.js';
 import { FISH, isCrown } from '../fishing/fishData.js';
 import { createFishMesh } from '../fishing/fishModel.js';
+import { buildMerchantCart } from '../rooms/merchantCart.js';
 
 /**
  * 家具：資料（價格、分類、疊放規則）在 furnitureCatalog.js，前端、伺服器共用。
@@ -13,7 +14,9 @@ import { createFishMesh } from '../fishing/fishModel.js';
 export const TENT_PRICE = 30;
 const withName = (f) => ({ ...f, name: t(f.zh) });
 /** 小舖賣的家具 */
-export const FURNITURE = FURNITURE_CATALOG.filter((f) => !f.gift && !f.craft && !f.quest).map(withName);
+export const FURNITURE = FURNITURE_CATALOG.filter((f) => !f.gift && !f.craft && !f.quest && !f.mer).map(withName);
+/** 🐻 熊老闆以物易物限定（小舖買不到） */
+export const MER_FURNITURE = FURNITURE_CATALOG.filter((f) => f.mer).map(withName);
 /** 📒 任務獎勵家具（作者 11/22：小舖買不到，做任務才拿得到） */
 export const QUEST_FURNITURE = FURNITURE_CATALOG.filter((f) => f.quest).map(withName);
 /** 🔨 手作家具 */
@@ -24,7 +27,7 @@ export const CRAFT_FURNITURE = FURNITURE_CATALOG.filter((f) => f.craft).map(with
  */
 export const GIFT_FURNITURE = FURNITURE_CATALOG.filter((f) => f.gift).map((f) => ({ ...withName(f), how: f.gift }));
 /** 布置時背包會列出的所有家具（買的＋送的） */
-export const ALL_FURNITURE = [...FURNITURE, ...GIFT_FURNITURE, ...CRAFT_FURNITURE, ...QUEST_FURNITURE];
+export const ALL_FURNITURE = [...FURNITURE, ...GIFT_FURNITURE, ...CRAFT_FURNITURE, ...QUEST_FURNITURE, ...MER_FURNITURE];
 export const FURNITURE_BY_ID = Object.fromEntries(ALL_FURNITURE.map((f) => [f.id, f]));
 export const CATS = FURNITURE_CATS.map(withName);
 
@@ -394,6 +397,197 @@ export function buildFurniture(id, opts = {}) {
         cyl(0.015 * sc, 0.02 * sc, 0.12 * sc, mat(0xe8f8f0), x, 0.06 + 0.06 * sc, z, 6);
         dome(0.06 * sc, glow(0x9ff0e0), x, 0.06 + 0.12 * sc, z, 0.6);
       }
+      break;
+    }
+    // ---------- 🐻 熊老闆以物易物限定（作者 11/30 規劃的 5 款）----------
+    case 'mer_cart': {
+      // 🛒 迷你小攤車：熊老闆推的那台縮小版
+      const cart = buildMerchantCart();
+      cart.scale.setScalar(0.42);
+      g.add(cart);
+      break;
+    }
+    case 'mer_doll': {
+      // 🧸 熊老闆玩偶：圓滾滾的小熊，戴深藍貝雷帽、穿草莓點點背心（跟熊老闆身上一樣的造型）
+      const doll = new THREE.Group();
+      const fur = mat(0xa8784a);
+      const cream = mat(0xf0d8b8);
+      const torso = new THREE.Group();
+      doll.add(torso);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), fur);
+      body.position.set(0, 0.36, 0);
+      body.scale.set(1.02, 0.88, 0.95);
+      torso.add(body);
+      const belly = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), cream);
+      belly.position.set(0, 0.31, 0.215);
+      belly.scale.set(0.95, 1, 0.5);
+      torso.add(belly);
+      const vest = buildOutfit('vest_berry');
+      if (vest) torso.add(vest);
+      for (const sx of [-1, 1]) {
+        const arm = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), fur);
+        arm.position.set(sx * 0.33, 0.36, 0.08);
+        arm.scale.set(0.85, 1.1, 0.85);
+        torso.add(arm);
+        const leg = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), fur);
+        leg.position.set(sx * 0.17, 0.08, 0.16);
+        leg.scale.set(1, 0.72, 1.25);
+        doll.add(leg);
+      }
+      const head = new THREE.Group();
+      head.position.set(0, 0.82, 0.02);
+      torso.add(head);
+      const hd = new THREE.Mesh(new THREE.SphereGeometry(0.37, 18, 14), fur);
+      hd.scale.set(1.1, 0.95, 1);
+      head.add(hd);
+      for (const sx of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), fur);
+        ear.position.set(sx * 0.3, 0.27, -0.02);
+        head.add(ear);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mat(DARK));
+        eye.position.set(sx * 0.13, 0.04, 0.34);
+        head.add(eye);
+      }
+      const snout = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), cream);
+      snout.position.set(0, -0.08, 0.31);
+      snout.scale.set(1.1, 0.8, 0.7);
+      head.add(snout);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), mat(DARK));
+      nose.position.set(0, -0.04, 0.39);
+      head.add(nose);
+      const beret = buildOutfit('beret_navy');
+      if (beret) head.add(beret);
+      doll.scale.setScalar(0.42);
+      g.add(doll);
+      break;
+    }
+    case 'mer_crate': {
+      // 🍎 蔬果木箱：作者要求水果逼真（蘋果有蒂頭葉子、葡萄、香蕉、柳丁、西洋梨）；標籤是小熊臉（不寫字）
+      const wood = mat(0xc89a62);
+      const woodD = mat(0x9a6e40);
+      // 木箱：四面板條＋底
+      box(0.62, 0.03, 0.42, woodD, 0, 0.015);
+      for (const [y, h] of [[0.06, 0.08], [0.17, 0.08]]) {
+        box(0.62, h, 0.025, wood, 0, y + h / 2, 0.2);
+        box(0.62, h, 0.025, wood, 0, y + h / 2, -0.2);
+        box(0.025, h, 0.42, wood, 0.3, y + h / 2, 0);
+        box(0.025, h, 0.42, wood, -0.3, y + h / 2, 0);
+      }
+      for (const x of [-0.3, 0.3]) for (const z of [-0.2, 0.2]) box(0.04, 0.26, 0.04, woodD, x, 0.13, z);
+      // 小熊臉標籤（正面）
+      const tag = cyl(0.06, 0.06, 0.012, mat(0xf3e2c0), 0, 0.14, 0.218, 16);
+      tag.rotation.x = Math.PI / 2;
+      for (const sx of [-1, 1]) {
+        const e = cyl(0.022, 0.022, 0.012, mat(0xf3e2c0), sx * 0.045, 0.19, 0.218, 10);
+        e.rotation.x = Math.PI / 2;
+        ball(0.008, mat(DARK), sx * 0.02, 0.15, 0.226, 1, 1, 0.4);
+      }
+      ball(0.012, mat(DARK), 0, 0.128, 0.226, 1.2, 0.8, 0.4);
+      // 🍎 蘋果：有蒂頭和一片葉子
+      const apple = (x, z, c) => {
+        ball(0.06, mat(c), x, 0.3, z, 1.05, 0.92, 1.05);
+        cyl(0.005, 0.006, 0.035, mat(0x5a3a1a), x, 0.36, z, 5);
+        const leaf = ball(0.022, mat(0x4f9a3a), x + 0.02, 0.365, z, 1.4, 0.25, 0.7);
+        leaf.rotation.z = -0.5;
+      };
+      apple(-0.2, 0.08, 0xd8342c);
+      apple(-0.08, 0.1, 0xe8442c);
+      apple(-0.2, -0.06, 0xc82c28);
+      // 🍇 葡萄：一串小圓粒＋梗
+      for (const [dx, dy, dz] of [[0, 0, 0], [0.03, 0, 0.02], [-0.03, 0, 0.02], [0.015, -0.03, 0.01], [-0.015, -0.03, 0.01], [0, -0.055, 0.005], [0.03, 0.025, -0.01], [-0.03, 0.025, -0.01], [0, 0.03, 0.02]])
+        ball(0.022, mat(0x6a3a8a), 0.04 + dx, 0.32 + dy, -0.08 + dz);
+      cyl(0.004, 0.004, 0.04, mat(0x5a7a3a), 0.04, 0.37, -0.08, 4);
+      // 🍌 香蕉：三根彎彎的，用小段圓柱接成弧
+      for (let b = 0; b < 3; b++) {
+        const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0.1, 0.27, 0.04 + b * 0.035), new THREE.Vector3(0.18, 0.33, 0.06 + b * 0.035), new THREE.Vector3(0.27, 0.3, 0.08 + b * 0.035));
+        add(new THREE.TubeGeometry(curve, 8, 0.02, 6, false), mat(0xf2d24a), 0, 0, 0);
+        ball(0.008, mat(0x4a3a1a), 0.27, 0.3, 0.08 + b * 0.035);
+      }
+      // 🍊 柳丁
+      for (const [x, z] of [[0.16, -0.1], [0.24, -0.04]]) {
+        ball(0.055, mat(0xf08a24), x, 0.3, z);
+        ball(0.008, mat(0x5a7a3a), x, 0.355, z);
+      }
+      // 🍐 西洋梨：下面胖上面細
+      for (const [x, z] of [[-0.06, -0.12], [0.06, 0.02]]) {
+        ball(0.05, mat(0xbfd25a), x, 0.29, z);
+        ball(0.033, mat(0xbfd25a), x, 0.34, z);
+        cyl(0.004, 0.005, 0.03, mat(0x5a3a1a), x, 0.385, z, 5);
+      }
+      break;
+    }
+    case 'mer_scale': {
+      // ⚖️ 古早秤：木頭架子上掛一支秤桿，一邊吊秤盤（上面放水果）、一邊掛秤錘
+      const wood = mat(0x8a5a34);
+      box(0.4, 0.04, 0.24, wood, 0, 0.02);
+      cyl(0.022, 0.026, 0.9, wood, -0.12, 0.47);
+      box(0.32, 0.03, 0.04, wood, 0.02, 0.9);
+      cyl(0.004, 0.004, 0.08, mat(0x3a3a3a), 0.06, 0.85, 0, 4);
+      const beam = cyl(0.01, 0.012, 0.5, mat(0x6a4426), 0.06, 0.8, 0, 6);
+      beam.rotation.z = Math.PI / 2 - 0.06;
+      // 秤盤：三條繩子吊一個淺盤
+      const panX = -0.12;
+      for (let k = 0; k < 3; k++) {
+        const a = (k / 3) * Math.PI * 2;
+        const r = cyl(0.003, 0.003, 0.3, mat(0xcfc0a0), panX + Math.cos(a) * 0.05, 0.66, Math.sin(a) * 0.05, 4);
+        r.rotation.z = Math.cos(a) * 0.15;
+        r.rotation.x = -Math.sin(a) * 0.15;
+      }
+      const pan = cyl(0.12, 0.09, 0.03, mat(0xb8a070), panX, 0.5, 0, 16);
+      pan.position.x = panX - 0.06;
+      ball(0.04, mat(0xd8342c), panX - 0.09, 0.545, 0.02);
+      cyl(0.004, 0.005, 0.025, mat(0x5a3a1a), panX - 0.09, 0.585, 0.02, 5);
+      ball(0.035, mat(0xf08a24), panX - 0.02, 0.54, -0.03);
+      ball(0.03, mat(0xbfd25a), panX - 0.05, 0.545, 0.05);
+      // 秤錘
+      cyl(0.003, 0.003, 0.12, mat(0x3a3a3a), 0.26, 0.74, 0, 4);
+      cyl(0.035, 0.045, 0.06, mat(0x4a4a4a), 0.26, 0.66, 0, 10);
+      break;
+    }
+    case 'mer_parasol': {
+      // ⛱️ 條紋遮陽傘：紅白相間 8 片傘面、木頭傘柄、圓底座
+      const pole = mat(0xb08a5a);
+      cyl(0.14, 0.17, 0.06, mat(0x6a6a66), 0, 0.03, 0, 16);
+      cyl(0.018, 0.022, 1.5, pole, 0, 0.78);
+      for (let k = 0; k < 8; k++) {
+        const seg = new THREE.ConeGeometry(0.62, 0.26, 3, 1, true, (k / 8) * Math.PI * 2, Math.PI / 4);
+        const m = add(seg, mat(k % 2 ? 0xffffff : 0xd8342c, { side: THREE.DoubleSide }), 0, 1.47, 0);
+        m.castShadow = true;
+      }
+      ball(0.03, mat(0xd8342c), 0, 1.62, 0);
+      for (let k = 0; k < 8; k++) {
+        const a = ((k + 0.5) / 8) * Math.PI * 2;
+        ball(0.018, mat(k % 2 ? 0xd8342c : 0xffffff), Math.sin(a) * 0.6, 1.33, Math.cos(a) * 0.6);
+      }
+      break;
+    }
+    case 'mer_sign': {
+      // 🏅 熊老闆的金招牌：木頭立牌，中間一塊金色板子，上面一顆小熊臉
+      const wood = mat(0x7a5232);
+      for (const sx of [-0.28, 0.28]) cyl(0.025, 0.03, 0.9, wood, sx, 0.45);
+      box(0.7, 0.42, 0.05, wood, 0, 0.78);
+      box(0.62, 0.34, 0.06, mat(0xffc83a, { metalness: 0.5, roughness: 0.3, emissive: 0x6a4400, emissiveIntensity: 0.4 }), 0, 0.78, 0.01);
+      const bear = mat(0xa8784a);
+      ball(0.1, bear, 0, 0.78, 0.06, 1.1, 0.95, 0.4);
+      for (const sx of [-1, 1]) ball(0.035, bear, sx * 0.08, 0.86, 0.05, 1, 1, 0.4);
+      ball(0.04, mat(0xf0d8b8), 0, 0.75, 0.09, 1.1, 0.8, 0.4);
+      ball(0.012, mat(DARK), 0, 0.765, 0.105);
+      for (const sx of [-1, 1]) ball(0.01, mat(DARK), sx * 0.035, 0.8, 0.1);
+      for (const [x, y] of [[-0.24, 0.9], [0.24, 0.9], [-0.24, 0.66], [0.24, 0.66]]) ball(0.018, mat(0xfff2b0, { emissive: 0xffd060, emissiveIntensity: 0.6 }), x, y, 0.05);
+      break;
+    }
+    case 'mer_snowman': {
+      // ⛄ 戴貝雷帽的小雪人：兩顆雪球、紅蘿蔔鼻子、深藍貝雷帽（跟熊老闆一樣）、紅圍巾
+      const snow = mat(0xf6f8fc);
+      ball(0.16, snow, 0, 0.15, 0);
+      ball(0.11, snow, 0, 0.37, 0);
+      cone(0.018, 0.08, mat(0xf08a24), 0, 0.37, 0.14).rotation.x = Math.PI / 2;
+      for (const sx of [-1, 1]) ball(0.012, mat(DARK), sx * 0.035, 0.4, 0.1);
+      const sc = torus(0.1, 0.025, mat(0xc8463c), 0, 0.28, 0);
+      sc.rotation.x = Math.PI / 2;
+      ball(0.11, mat(0x2a3a6a), 0.01, 0.47, 0, 1.15, 0.35, 1.15);
+      ball(0.015, mat(0x2a3a6a), 0.01, 0.51, 0);
+      for (const y of [0.12, 0.2]) ball(0.012, mat(DARK), 0, y, 0.155);
       break;
     }
     case 'bug_frame': {

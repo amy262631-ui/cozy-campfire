@@ -11,6 +11,13 @@ export const LURES = {
   deep: { id: 'deep', icon: '⚓', zh: '深水餌', price: 60, hint: '釣到的魚比較大' },
 };
 export const LURE_IDS = Object.keys(LURES);
+/**
+ * 🐛 活餌（作者 12/2「蟲沒地方去」）：不用買、不放魚餌背包，掛的時候直接從採集籃拿 3 隻蟲；
+ *   10 分鐘稀有魚 ×1.2（比夜光餌弱、不用松果）。跟其他餌一樣一次只有一種有效、釣魚大賽中不能用
+ */
+export const BUG_BAIT = { id: 'bug', icon: '🐛', zh: '活餌', need: [{ type: 'bug', n: 3 }], mul: 1.2, hint: '稀有魚多一點（用 3 隻蟲）' };
+/** 所有掛得上去的餌（顯示用）：買的＋活餌 */
+export const ALL_LURES = { ...LURES, bug: BUG_BAIT };
 export const LURE_MS = 10 * 60 * 1000;
 export const LURE_BAG_MAX = 20;
 /** 🌊 放生（作者 12/2）：累積每放生幾條送 1 包夜光餌；每天最多送幾包 */

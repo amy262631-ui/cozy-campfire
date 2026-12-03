@@ -582,6 +582,12 @@ export class AudioEngine {
    * 遊戲音效
    * @param {'cast'|'plop'|'bite'|'hook'|'tap'|'splash'|'escape'|'catch'|'legend'|'junk'} name
    */
+  /** 🦉 貓頭鷹叫一聲（半夜貓頭鷹滴鳥屎前，作者 12/3） */
+  hoot() {
+    if (!this.running) return;
+    this.#owl(this.ctx.currentTime + 0.02);
+  }
+
   sfx(name) {
     if (!this.running) return;
     const ctx = this.ctx;
