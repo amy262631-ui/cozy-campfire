@@ -55,7 +55,7 @@ import { YARD_BY_ID, YARD_USES } from './game/yardCatalog.js';
 import { FUR_PALETTES } from './player/characters/furPalettes.js';
 import { BASE_FUR, PREMIUM_FUR, TAILS, EARS, TAIL_BY_ID, EAR_BY_ID, SPECIES_TAIL, SPECIES_EARS } from './game/looks.js';
 import { GuestPanel } from './ui/GuestPanel.js';
-import { translateChat, translateChatEx, translateEnabled, setTranslateEnabled, setTranslateServer } from './network/chatTranslate.js';
+import { translateChat, translateChatEx, translateEnabled, setTranslateEnabled, setTranslateServer, detectLang, myTrLang } from './network/chatTranslate.js';
 import { ANNOUNCE_TPL, ANNOUNCE_SHOW_MS } from './game/announce.js';
 import { GiftPanel } from './ui/GiftPanel.js';
 import { GIFT_FURNITURE } from './game/furniture.js';
@@ -2787,12 +2787,23 @@ async function init() {
     }
   });
   let myEgg = 0;
-  const eggPlay = (getChar, a, bits) => {
-    if (a === 'dance' && bits & 1) eggFx.stage(getChar, 4000);
-    if (a === 'bow' && bits & 2) eggFx.petals(getChar, 2400);
-    if (a === 'jump' && bits & 4) [0, 700, 1400].forEach((ms) => setTimeout(() => eggFx.confetti(getChar), ms)); // 跳三下噴三次
+  // still()：還在做這個動作 → 特效一直跟著（作者 12/3「太多次會沒特效」）
+  const eggPlay = (getChar, a, bits, still = null) => {
+    if (a === 'dance' && bits & 1) eggFx.stage(getChar, 4000, still);
+    if (a === 'bow' && bits & 2) eggFx.petals(getChar, 2400, still);
+    if (a === 'jump' && bits & 4) {
+      // 跳三下噴三次；還在跳就繼續噴（每 0.7 秒一次，最多 12 次）
+      let n = 0;
+      const tick = () => {
+        if (!getChar() || (n >= 3 && !still?.()) || n >= 12) return;
+        eggFx.confetti(getChar);
+        n++;
+        setTimeout(tick, 700);
+      };
+      tick();
+    }
   };
-  RemotePlayers.onEmote = (r, a) => eggPlay(() => (r.group.parent ? r.character : null), a, r.eg);
+  RemotePlayers.onEmote = (r, a) => eggPlay(() => (r.group.parent ? r.character : null), a, r.eg, () => r.state === a);
   net.on('egg', ({ k }) => {
     myEgg |= k === 'dance' ? 1 : k === 'bow' ? 2 : 4;
     audio.sfx('bell');
@@ -4715,12 +4726,21 @@ async function init() {
        <div class="dex-note">${t('想寫信給別人？釣魚時按旁邊的「🍾 寫信」')}</div>`,
       (body) => {
         // 🌐 11/23 作者：別國語言寫的信自動翻成自己的語言（信很少，不管聊天的 🌐 開關都翻）
-        translateChat(text, true).then((tr) => {
-          const el = body.querySelector('#btl-tr');
-          if (!tr || !el?.isConnected) return;
-          el.textContent = `🌐 ${tr}`;
+        // 作者 12/3：日本玩家說沒翻譯 → 翻譯中先顯示「翻譯中⋯」；翻不了（額度用完、網路不好）就給「再試一次」，不要什麼都沒有
+        const el = body.querySelector('#btl-tr');
+        const run = () => {
+          if (!el?.isConnected) return;
+          el.textContent = t('🌐 翻譯中⋯');
           el.hidden = false;
-        });
+          translateChatEx(text, true).then((r) => {
+            if (!el.isConnected) return;
+            if (!r) return void (el.hidden = true); // 同一種語言、不用翻
+            if (r.out) return void (el.textContent = `🌐 ${r.out}`);
+            el.innerHTML = `${t('🌐 翻譯失敗')} <button type="button" class="mini-btn">${t('再試一次')}</button>`;
+            el.querySelector('button').addEventListener('click', () => run());
+          });
+        };
+        if (detectLang(text) && detectLang(text) !== myTrLang()) run();
         body.querySelector('#btl-heart')?.addEventListener('click', async (e) => {
           // 作者 11/23 回報錯誤：await 之後 e.currentTarget 會變成 null，要先把按鈕存起來
           const btn = e.currentTarget;
@@ -9534,7 +9554,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (roomMgr.current?.id === 'forest_main') owlFx.update(dt, elapsed, camera.position);
     if (actions.state !== lastMyState) {
       lastMyState = actions.state;
-      if (myEgg) eggPlay(() => player.character, actions.state, myEgg);
+      if (myEgg) eggPlay(() => player.character, actions.state, myEgg, ((st) => () => actions.state === st)(actions.state));
     }
     selfTagTick(dt);
     if (myRpUntil && myRpUntil < Date.now()) setMyCrown(0); // 🧧 1 小時到了
@@ -9748,7 +9768,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
 
   // 方便在瀏覽器 console 除錯（開發模式或網址加 ?debug）
   if (import.meta.env.DEV || params.has('debug')) {
-    window.__cozy = { guestPanel, redpack, rpFx, teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
+    window.__cozy = { eggFx, owlFx, _setEgg: (v) => (myEgg = v), guestPanel, redpack, rpFx, teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
   }
 }
 

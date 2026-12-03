@@ -101,13 +101,21 @@ export class ThirdPersonCamera {
   enterPortrait(yaw, distance = 3.4) {
     if (!this.portrait) this._prePortrait = { ...this.target };
     this.portrait = true;
+    // 🌀 作者 12/3「衣櫃迷之旋轉、頭很暈」：玩家自己轉過鏡頭後 yaw 會累積到好幾圈，直接設目標會繞一大圈才到
+    //   → 換成離現在最近的同一個角度（最多轉半圈）
+    const cur = this.target.yaw;
+    yaw = cur + Math.atan2(Math.sin(yaw - cur), Math.cos(yaw - cur));
     Object.assign(this.target, { yaw, pitch: 0.12, distance });
   }
 
   exitPortrait() {
     if (!this.portrait) return;
     this.portrait = false;
-    if (this._prePortrait) Object.assign(this.target, this._prePortrait);
+    if (this._prePortrait) {
+      const cur = this.target.yaw;
+      const y = this._prePortrait.yaw;
+      Object.assign(this.target, this._prePortrait, { yaw: cur + Math.atan2(Math.sin(y - cur), Math.cos(y - cur)) }); // 回去也走最近的路
+    }
     this._prePortrait = null;
   }
 

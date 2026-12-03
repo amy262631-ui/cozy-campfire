@@ -7,7 +7,7 @@ import * as THREE from 'three';
  *   confetti(getChar)    🦘 開心跳 50 次解鎖：腳下噴出一把彩色紙片
  * ⚡ 同時最多 4 個舞台、4 組花瓣（共用材質、用完放回去），不會因為人多越來越卡
  */
-const MAX = 4;
+const MAX = 6; // 作者 12/3：人多一起跳也夠用
 const PETAL_N = 18;
 
 function ringTex() {
@@ -64,11 +64,13 @@ const CONF_COLS = [0xff6b6b, 0xffb84a, 0xffe66b, 0x6bdc8a, 0x6bb8ff, 0xb88aff];
 export function createEggFx(scene) {
   const root = new THREE.Group();
   scene.add(root);
-  const ringMat = new THREE.MeshBasicMaterial({ map: ringTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  // 作者 12/3「地板光圈會被部分遮擋」：往鏡頭拉一點（polygonOffset），地面、落葉、地墊不會蓋掉它；最後才畫
+  const ringMat = new THREE.MeshBasicMaterial({ map: ringTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
   const ringGeo = new THREE.CircleGeometry(0.9, 36);
   const pMat = new THREE.PointsMaterial({ map: petalTex(), size: 0.18, transparent: true, depthWrite: false });
   const stages = Array.from({ length: MAX }, () => {
     const m = new THREE.Mesh(ringGeo, ringMat);
+    m.renderOrder = 10;
     m.rotation.x = -Math.PI / 2;
     m.visible = false;
     root.add(m);
@@ -105,16 +107,21 @@ export function createEggFx(scene) {
   const head = new THREE.Vector3();
   const pick = (list) => list.find((x) => x.until < performance.now()) ?? list[0];
   return {
-    stage(getChar, ms = 4000) {
-      const s = pick(stages);
+    // still()：還在跳舞／鞠躬就一直亮著（作者 12/3「太多次會沒特效」：連續做、動作比較長的時候特效先結束了）
+    stage(getChar, ms = 4000, still = null) {
+      const who = getChar?.();
+      const s = stages.find((x) => x.m.visible && who && x.get?.() === who) ?? pick(stages); // 同一個人：接著用原本那個，不會疊兩個
       s.get = getChar;
+      s.still = still;
       s.start = performance.now();
       s.until = s.start + ms;
       s.m.visible = true;
     },
-    petals(getChar, ms = 2400) {
-      const p = pick(petalSets);
+    petals(getChar, ms = 2400, still = null) {
+      const who = getChar?.();
+      const p = petalSets.find((x) => x.pts.visible && who && x.get?.() === who) ?? pick(petalSets);
       p.get = getChar;
+      p.still = still;
       p.until = performance.now() + ms;
       p.spawn = 0;
       for (const q of p.ps) q.y = -99;
@@ -139,13 +146,14 @@ export function createEggFx(scene) {
       for (const s of stages) {
         if (!s.m.visible) continue;
         const ch = s.get?.();
+        if (ch && s.still?.()) s.until = Math.max(s.until, now + 400);
         const left = s.until - now;
         if (!ch || left < -400) {
           s.m.visible = false;
           continue;
         }
         ch.root.getWorldPosition(feet);
-        s.m.position.set(feet.x, feet.y + 0.03, feet.z);
+        s.m.position.set(feet.x, feet.y + 0.06, feet.z); // 作者 12/3「地板光圈會被遮住」：離地高一點
         s.m.rotation.z = elapsed * 1.8;
         const k = Math.min(1, (now - s.start) / 300, Math.max(0, (left + 400) / 400)); // 出現、結束時縮放
         s.m.scale.setScalar(k * (1 + 0.08 * Math.sin(elapsed * 6)));
@@ -167,6 +175,7 @@ export function createEggFx(scene) {
       for (const p of petalSets) {
         if (!p.pts.visible) continue;
         const ch = p.get?.();
+        if (ch && p.still?.()) p.until = Math.max(p.until, now + 300);
         if (!ch || now > p.until + 1500) {
           p.pts.visible = false;
           continue;
