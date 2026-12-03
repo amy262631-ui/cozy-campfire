@@ -8858,13 +8858,17 @@ body.wardrobe.wd-full .fish-modal-card { height: 90vh; max-height: 90vh; height:
 .cbuy-sw .sw-pass { top: -6px; right: -7px; font-size: 13px; }
 .cbuy-sw .sw-lock { inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; }
 .cbuy-cname { font-size: 13.5px; font-weight: 700; color: #ffe2bd; min-height: 18px; }
-/* 🧭 小舖分類：一排左右滑（原本 4 排按鈕佔掉半個畫面） */
-.shop-cats { flex-wrap: nowrap !important; overflow-x: auto; justify-content: flex-start !important; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
-.shop-cats::-webkit-scrollbar { display: none; }
-.shop-cats button { flex: 0 0 auto; white-space: nowrap; }
-.shop-tabs { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
-.shop-tabs::-webkit-scrollbar { display: none; }
-.shop-tabs button { flex: 0 0 auto !important; padding: 7px 12px !important; }
+/* 🧭 小舖、常見問題的分類：手機一排左右滑（原本 4 排按鈕佔掉半個畫面）
+   作者 12/3「網頁背包看不到衣櫃」：只限小舖和常見問題（背包、送禮那些不要動）；電腦用滑鼠不好橫滑 → 大螢幕照舊換行全部顯示 */
+@media (max-width: 899px) {
+  #shop-panel .shop-cats, .hf-cats { flex-wrap: nowrap !important; overflow-x: auto; justify-content: flex-start !important; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+  #shop-panel .shop-cats::-webkit-scrollbar, .hf-cats::-webkit-scrollbar { display: none; }
+  #shop-panel .shop-cats button, .hf-cats button { flex: 0 0 auto; white-space: nowrap; }
+  #shop-panel .shop-tabs { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
+  #shop-panel .shop-tabs::-webkit-scrollbar { display: none; }
+  #shop-panel .shop-tabs button { flex: 0 0 auto !important; padding: 7px 12px !important; }
+}
+@media (min-width: 900px) { .hf-cats { flex-wrap: wrap; } }
 /* 卡片上「🎨 可換色」改成右上角的小色盤圖示 */
 .shop-item { position: relative; }
 .shop-item .si-tint.dot { position: absolute; top: 5px; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: conic-gradient(#ff8fb3, #ffd27a, #8fd18f, #7fb8ff, #b79bff, #ff8fb3); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25); font-size: 0; opacity: 1; }
@@ -8875,7 +8879,7 @@ body.wardrobe.wd-full .fish-modal-card { height: 90vh; max-height: 90vh; height:
 .shop-coins b { font-size: 15px; }
 .shop-coins.solo { border: 0; background: none; font-size: 12px; opacity: 0.8; }
 /* 分類黏在上面，往下滑也找得到 */
-.shop-card .shop-cats { position: sticky; z-index: 3; top: -18px; margin: 0 -16px 8px; padding: 10px 48px 8px 16px; background: rgb(48, 32, 24); box-shadow: 0 6px 10px -6px rgba(0, 0, 0, 0.6); }
+#shop-panel .shop-card .shop-cats { position: sticky; z-index: 3; top: -18px; margin: 0 -16px 8px; padding: 10px 48px 8px 16px; background: rgb(48, 32, 24); box-shadow: 0 6px 10px -6px rgba(0, 0, 0, 0.6); }
 /* 卡片：價格變成底部的小膠囊、標籤淡一點、已有幾個用 ×n 小泡泡 */
 .shop-grid .shop-item { padding: 10px 3px 8px; gap: 3px; border-radius: 14px; }
 .shop-grid .si-icon { font-size: 26px; line-height: 1.1; }
