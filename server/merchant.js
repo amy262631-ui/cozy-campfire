@@ -61,6 +61,13 @@ export function createMerchant(api) {
       n.until = Date.now() + stayMs();
       faceCenter();
       api.room(room).npcs.set(n.id, n);
+      // 12/4：熊老闆 0 點才開張時，大家早就在線上 → 要告訴已經在那裡的人「熊老闆來了」，不然要重新進來才看得到
+      try {
+        api.emit(room, 'playerJoined', publicNpc(n));
+        api.emitAll('merchantAt', { room });
+      } catch {
+        /* 伺服器剛開、還沒有連線 */
+      }
       return;
     }
     n.x = sp.gate.x;
