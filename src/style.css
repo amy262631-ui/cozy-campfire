@@ -8547,7 +8547,7 @@ body.wardrobe .outfit-slot-tabs button {
 body.wardrobe .wd-all {
   margin-top: 10px;
 }
-body.wardrobe :is(.tent-rail, .home-tools, .guest-tools, .social-buttons, .chat-peek, .joystick, .action-buttons, .action-rest, .fish-tools, .prompt) {
+body.wardrobe :is(.tent-rail, .home-tools, .guest-tools, .social-buttons, .chat-peek, .joystick, .action-buttons, .action-rest, .fish-tools, .prompt, .bg-panel, .bait-btn, .bait-chip) { /* 12/3：坐營火旁的「🎲 桌遊」會蓋到衣櫃的 ✕ */
   visibility: hidden !important;
 }
 /* 💻 作者 12/2：電腦版衣櫃放右邊，人物在中間 */

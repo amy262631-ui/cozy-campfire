@@ -402,8 +402,22 @@ export class RemotePlayers {
 
   /** env：{ cam 鏡頭位置, night, party(x, z) 營火時間在營火旁 } */
   update(dt, elapsed, env = {}) {
+    // 👕 作者 12/3：開衣櫃時，擋在鏡頭和自己中間的玩家（例如坐在營火對面一圈的人）、貼在旁邊的人先藏起來
+    const hn = this.hideNear;
+    const hc = this.hideCam;
+    const segD = (x, z) => {
+      if (!hc) return Infinity;
+      const vx = hc.x - hn.x;
+      const vz = hc.z - hn.z;
+      const L = vx * vx + vz * vz || 1;
+      const k = Math.max(0, Math.min(1.3, ((x - hn.x) * vx + (z - hn.z) * vz) / L)); // 鏡頭後面一點點也算
+      return Math.hypot(x - (hn.x + vx * k), z - (hn.z + vz * k));
+    };
     for (const p of this.players.values()) {
       p.update(dt, elapsed, this.zzz);
+      const hide = !!hn && (Math.hypot(p.pos.x - hn.x, p.pos.z - hn.z) < 2 || segD(p.pos.x, p.pos.z) < 1.4);
+      if (p.group.visible === hide) p.group.visible = !hide;
+      if (p.spirit?.obj && p.spirit.obj.visible === hide) p.spirit.obj.visible = !hide;
       if (!p.spirit?.obj) continue;
       const a = p.target.a;
       const g = p.group.position;

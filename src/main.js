@@ -1190,12 +1190,39 @@ async function init() {
     document.body.classList.add('wardrobe');
     if (lookSlot === 'body' || lookSlot === 'rod') lookSlot = 'head';
     fishingUI.openCreel('outfit');
-    cameraRig.enterPortrait(player.rotationY ?? 0, innerWidth >= 900 ? 4.6 : innerHeight > innerWidth ? 5.4 : 4.2); // 📱 作者 12/2：手機看不到腳 → 鏡頭拉遠一點，整個人都看得到
+    wardrobeCam();
+    remotes.hideNear = player.position; // 👕 作者 12/3：擋在鏡頭前面、貼在旁邊的其他玩家先藏起來，不會擋住自己
+    remotes.hideCam = camera.position;
     wardrobeOffset();
+  }
+  /** 鏡頭看正面；選到「🎒 背」時轉到背面，看得到背包、翅膀、披風（作者 12/3） */
+  let wardrobeBack = null;
+  function wardrobeCam() {
+    const back = lookSlot === 'back';
+    if (wardrobeBack === back && cameraRig.portrait) return;
+    wardrobeBack = back;
+    const dist = innerWidth >= 900 ? 4.6 : innerHeight > innerWidth ? 5.4 : 4.2; // 📱 作者 12/2：手機看不到腳 → 鏡頭拉遠一點，整個人都看得到
+    let yaw = (player.rotationY ?? 0) + (back ? Math.PI : 0);
+    // 🔥 作者 12/3：坐在營火旁換衣服，鏡頭會隔著營火（火擋住下半身）→ 往旁邊轉一點，找一個不隔著營火的角度
+    if (roomMgr?.current?.id === 'forest_main') {
+      const p = player.position;
+      const clearOf = (y) => {
+        // 從自己往鏡頭那邊走，路上離營火中心（0,0）最近多少
+        const vx = Math.sin(y) * dist;
+        const vz = Math.cos(y) * dist;
+        const k = Math.max(0, Math.min(1, -(p.x * vx + p.z * vz) / (vx * vx + vz * vz)));
+        return Math.hypot(p.x + vx * k, p.z + vz * k);
+      };
+      if (clearOf(yaw) < 1.6) yaw += [0.7, -0.7, 1.1, -1.1, 1.5, -1.5].find((d) => clearOf(yaw + d) >= 1.6) ?? 0;
+    }
+    cameraRig.enterPortrait(yaw, dist);
   }
   function exitWardrobe() {
     if (!wardrobe) return;
     wardrobe = false;
+    wardrobeBack = null;
+    remotes.hideNear = null;
+    remotes.hideCam = null;
     document.body.classList.remove('wardrobe', 'wd-full');
     cameraRig.exitPortrait();
     wardrobeOffset();
@@ -1209,6 +1236,7 @@ async function init() {
     title: () => (wardrobe ? t('👕 衣櫃') : t('👒 造型 {n}／{total}', { n: look.outfits.length, total: OUTFITS.filter(showOutfit).length })),
     render: () => {
       document.body.classList.toggle('wd-full', lookSlot === 'rod'); // 🎣 作者 12/3「改釣竿不用看人物」：釣竿分頁整個畫面都給清單
+      if (wardrobe) wardrobeCam(); // 🎒 選到「背」轉背面，其他轉回正面
       if (lookSlot === 'body') return renderBody();
       if (lookSlot === 'rod') return renderRods();
       const owned = new Set(look.outfits);
