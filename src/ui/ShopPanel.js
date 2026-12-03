@@ -348,7 +348,7 @@ export class ShopPanel {
     const max = sp?.max ?? 12;
     const block = sp?.egg ? t('🥚 蛋正在孵，大約再 {n} 分鐘', { n: Math.max(1, Math.ceil(sp.egg.left / 60000)) }) : total >= max ? t('已經養滿 {n} 隻了', { n: max }) : coins != null && coins < price ? t('還差 {n} 顆松果', { n: price - coins }) : '';
     const tabs = hasTent
-      ? `<div class="shop-tabs"><button type="button" data-tab="furn">${t('🪑 家具')}</button><button type="button" data-tab="yard">${t('🚙 門口擺設')}</button><button type="button" data-tab="look">${t('⛺ 帳篷外觀')}</button><button type="button" data-tab="expand">${t('📐 擴建')}</button>${this.passOn?.() ? `<button type="button" data-tab="pass">${t('🎫 月票')}</button>` : ''}<button type="button" data-tab="spirit" class="on">${t('✨ 小精靈')}</button>${this.fishOn?.() ? `<button type="button" data-tab="fish">${t('🎣 釣具')}</button>` : ''}</div>`
+      ? `<div class="shop-tabs"><button type="button" data-tab="furn">${t('🪑 家具')}</button><button type="button" data-tab="yard">${t('🚙 門口擺設')}</button><button type="button" data-tab="look">${t('⛺ 帳篷外觀')}</button><button type="button" data-tab="expand">${t('📐 擴建')}</button>${this.passOn?.() ? `<button type="button" data-tab="pass">${t('🎫 月票')}</button>` : ''}<button type="button" data-tab="spirit" class="on">${t('✨ 小精靈')}</button>${this.fishOn?.() ? `<button type="button" data-tab="fish">${t('🎣 釣具')}</button><button type="button" data-tab="wear">${t('👒 造型')}</button>` : ''}</div>`
       : this.#noTentTabs().outerHTML;
     this.body.innerHTML = `${tabs}
       <div class="shop-egg">
@@ -403,7 +403,8 @@ export class ShopPanel {
       const has = owned.includes(o.id);
       const on = wear[o.slot] === o.id;
       const poor = !has && (coins == null || coins < o.price);
-      return `<button type="button" class="shop-item rod-item${on ? ' on' : ''}${has ? ' owned' : ''}" data-fwear="${o.id}" ${on || poor ? 'disabled' : ''}><i class="dex-emoji">${o.icon}</i><b>${t(o.zh)}</b><em>${on ? t('穿著中') : has ? t('點一下穿上') : `🌰 ${o.price}`}</em></button>`;
+      const pic = this.outfitPic?.(o);
+      return `<button type="button" class="shop-item rod-item wear-item${on ? ' on' : ''}${has ? ' owned' : ''}" data-fwear="${o.id}" ${on || poor ? 'disabled' : ''}>${pic ? `<img class="rod-pic wear-pic" src="${pic}" alt="">` : `<i class="dex-emoji">${o.icon}</i>`}<b>${t(o.zh)}</b><em>${on ? t('穿著中') : has ? t('點一下穿上') : `🌰 ${o.price}`}</em></button>`;
     };
     // 👟 作者 11/29：鞋子多了好幾款 → 分類：衣服、鞋子、帽子＋魚簍
     const groups = [
@@ -417,7 +418,7 @@ export class ShopPanel {
         return list.length ? `<div class="shop-sub-title">${title}</div><div class="shop-grid rod-grid">${list.map(card).join('')}</div>` : '';
       })
       .join('');
-    return `<div class="shop-sec-title">${t('🧢 釣客造型')}</div>
+    return `<div class="shop-sec-title">${t('👒 造型')}</div>
       <div class="shop-hint">${t('買了永久是你的，直接穿上；背心、救生衣是「衣服」，可以跟圍巾、背包一起穿')}</div>
       ${sec}`;
   }
@@ -468,7 +469,7 @@ export class ShopPanel {
     const left = this.baitLeft ?? 0;
     const fmt = (ms) => t('{m} 分 {s} 秒', { m: Math.floor(ms / 60000), s: Math.floor((ms % 60000) / 1000) });
     const tabs = this.getHome()?.tent
-      ? `<div class="shop-tabs"><button type="button" data-tab="furn">${t('🪑 家具')}</button><button type="button" data-tab="yard">${t('🚙 門口擺設')}</button><button type="button" data-tab="look">${t('⛺ 帳篷外觀')}</button><button type="button" data-tab="expand">${t('📐 擴建')}</button>${this.passOn?.() ? `<button type="button" data-tab="pass">${t('🎫 月票')}</button>` : ''}<button type="button" data-tab="spirit">${t('✨ 小精靈')}</button><button type="button" data-tab="fish" class="on">${t('🎣 釣具')}</button></div>`
+      ? `<div class="shop-tabs"><button type="button" data-tab="furn">${t('🪑 家具')}</button><button type="button" data-tab="yard">${t('🚙 門口擺設')}</button><button type="button" data-tab="look">${t('⛺ 帳篷外觀')}</button><button type="button" data-tab="expand">${t('📐 擴建')}</button>${this.passOn?.() ? `<button type="button" data-tab="pass">${t('🎫 月票')}</button>` : ''}<button type="button" data-tab="spirit">${t('✨ 小精靈')}</button><button type="button" data-tab="fish" class="on">${t('🎣 釣具')}</button><button type="button" data-tab="wear">${t('👒 造型')}</button></div>`
       : this.#noTentTabs().outerHTML;
     this.body.innerHTML = `${tabs}
       <div class="shop-egg">
@@ -482,18 +483,26 @@ export class ShopPanel {
       ${open1204() ? '' : `<div class="shop-soon">${t('🗓️ 12/4（五）凌晨開賣：🪱 特殊魚餌、🎣 新釣竿（竹、碳纖維、黃金、銀河藍星河、月票調色款）、🦺 釣客造型和背心、👟 鞋子 5 款、🛥️ 自己的船、🐟 魚拓標本牆')}</div>`}
       ${open1204() ? `${this.#lureCards(coins)}
       ${this.#rodCards(coins)}
-      ${this.#wearCards(coins)}
       <div class="shop-sec-title">${t('🛥️ 自己的船')}</div>
       <div class="shop-hint">${t('買一艘永久的船（🌰 2,000 起），取名字、選顏色；到湖畔租船看板「開我的船」免費出發')}</div>
       <button type="button" class="shop-buy-tent" data-myboat>${this.myBoatName?.() ? t('🛥️ 我的船「{nm}」・改名字、顏色', { nm: this.myBoatName() }) : t('🛥️ 看看自己的船')}</button>` : ''}`;
   }
 
+  /** 👒 造型（作者 12/4「造型販售獨立一個分頁，不要在釣魚裡；要有預覽圖」） */
+  #renderWear(coins) {
+    this.preview.stop();
+    const tabs = this.getHome()?.tent
+      ? `<div class="shop-tabs"><button type="button" data-tab="furn">${t('🪑 家具')}</button><button type="button" data-tab="yard">${t('🚙 門口擺設')}</button><button type="button" data-tab="look">${t('⛺ 帳篷外觀')}</button><button type="button" data-tab="expand">${t('📐 擴建')}</button>${this.passOn?.() ? `<button type="button" data-tab="pass">${t('🎫 月票')}</button>` : ''}<button type="button" data-tab="spirit">${t('✨ 小精靈')}</button><button type="button" data-tab="fish">${t('🎣 釣具')}</button><button type="button" data-tab="wear" class="on">${t('👒 造型')}</button></div>`
+      : this.#noTentTabs().outerHTML;
+    this.body.innerHTML = `${tabs}${open1204() ? this.#wearCards(coins) : `<div class="shop-soon">${t('🗓️ 12/4（五）凌晨開賣')}</div>`}`;
+  }
+
   /** 🛒 還沒買帳篷也能逛整間小舖（作者 11/15：不要像強迫買帳篷；看完自己決定要買還是存錢），只是家具、外觀要先有帳篷才能買 */
   render() {
     const real = this.getHome();
-    this._browse = !real?.tent && this.tab !== 'tent' && this.tab !== 'spirit' && this.tab !== 'fish';
+    this._browse = !real?.tent && this.tab !== 'tent' && this.tab !== 'spirit' && this.tab !== 'fish' && this.tab !== 'wear';
     if (this._browse && !['look', 'furn', 'yard', 'pass'].includes(this.tab)) this.tab = 'tent';
-    if (this.tab === 'tent' || this.tab === 'spirit' || this.tab === 'fish' || !this._browse) this._browse = false;
+    if (this.tab === 'tent' || this.tab === 'spirit' || this.tab === 'fish' || this.tab === 'wear' || !this._browse) this._browse = false;
     this.#render(this._browse ? { tent: true, inv: {}, items: [], shapes: ['bell'], shape: 'bell', style: 'classic', yard: {}, grid: 6 } : real);
     if (this._browse) this.#lockBrowse();
   }
@@ -526,7 +535,7 @@ export class ShopPanel {
         <button type="button" data-tab="look" class="${on('look')}">${t('⛺ 帳篷外觀')}</button>
         ${this.passOn?.() ? `<button type="button" data-tab="pass" class="${on('pass')}">${t('🎫 月票')}</button>` : ''}
         <button type="button" data-tab="spirit" class="${on('spirit')}">${t('✨ 小精靈')}</button>
-        ${this.fishOn?.() ? `<button type="button" data-tab="fish" class="${on('fish')}">${t('🎣 釣具')}</button>` : ''}
+        ${this.fishOn?.() ? `<button type="button" data-tab="fish" class="${on('fish')}">${t('🎣 釣具')}</button><button type="button" data-tab="wear" class="${on('wear')}">${t('👒 造型')}</button>` : ''}
       </div>`;
     return box.firstElementChild;
   }
@@ -541,6 +550,7 @@ export class ShopPanel {
     // ✨ 小精靈分類：還沒買帳篷也能買孵蛋器
     if (this.tab === 'spirit') return this.#renderSpirit(coins, home.tent);
     if (this.tab === 'fish') return this.#renderFish(coins);
+    if (this.tab === 'wear') return this.#renderWear(coins);
     if (!home.tent) {
       this.tab = 'tent';
       this.body.innerHTML = `
@@ -564,7 +574,7 @@ export class ShopPanel {
         <button type="button" data-tab="expand" class="${this.tab === 'expand' ? 'on' : ''}">${t('📐 擴建')}</button>
         ${this.passOn?.() ? `<button type="button" data-tab="pass" class="${this.tab === 'pass' ? 'on' : ''}">${t('🎫 月票')}</button>` : ''}
         <button type="button" data-tab="spirit">${t('✨ 小精靈')}</button>
-        ${this.fishOn?.() ? `<button type="button" data-tab="fish">${t('🎣 釣具')}</button>` : ''}
+        ${this.fishOn?.() ? `<button type="button" data-tab="fish">${t('🎣 釣具')}</button><button type="button" data-tab="wear">${t('👒 造型')}</button>` : ''}
       </div>`;
     if (this.tab === 'pass' && !this.passOn?.()) this.tab = 'furn';
     if (this.tab === 'yard') {

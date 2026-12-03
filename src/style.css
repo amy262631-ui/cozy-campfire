@@ -8905,3 +8905,22 @@ body.wardrobe.wd-full .fish-modal-card { height: 90vh; max-height: 90vh; height:
 .ph-txt small i { font-style: normal; display: inline-block; min-width: 4.6em; margin-right: 4px; padding: 0 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); font-size: 11.5px; text-align: center; }
 .ph-txt small.ph-lim { color: #ffd27a; }
 .ph-txt small.ph-lim i { background: rgba(255, 210, 122, 0.16); }
+/* 🛥️ 自己的船：預覽圖（作者 12/4） */
+.myb-pic { display: block; width: 180px; height: 180px; margin: 6px auto 2px; border-radius: 16px; background: #f3e6d3; }
+@media (max-width: 599px) { .myb-pic { width: 150px; height: 150px; } }
+/* 👒 小舖造型分頁：穿在小動物身上的預覽圖（作者 12/4） */
+.wear-item .wear-pic { width: 84px; height: 84px; border-radius: 12px; background: rgba(255, 245, 230, 0.9); }
+/* 📊 松果：今天的進度（作者 12/4 建議） */
+.ph-today { padding: 10px 12px; border-radius: 14px; background: rgba(255, 210, 122, 0.08); border: 1px solid rgba(255, 210, 122, 0.3); display: flex; flex-direction: column; gap: 8px; }
+.pt-title { font-weight: 800; color: #ffd27a; font-size: 15px; }
+.pt-row { display: flex; gap: 8px; align-items: flex-start; }
+.pt-ic { font-size: 20px; width: 26px; text-align: center; }
+.pt-main { flex: 1; min-width: 0; }
+.pt-top { display: flex; justify-content: space-between; gap: 6px; font-size: 13.5px; }
+.pt-top em { font-style: normal; color: #ffd27a; white-space: nowrap; }
+.pt-bar { height: 8px; margin-top: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.pt-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffb46b, #ffd27a); }
+.pt-row.full .pt-bar i { background: linear-gradient(90deg, #6fcf8a, #a8e6a0); }
+.pt-row.full .pt-top em { color: #a8e6a0; }
+.pt-main small { display: block; margin-top: 2px; font-size: 12px; opacity: 0.8; }
+.pt-idle { text-align: center; font-size: 12.5px; opacity: 0.8; }

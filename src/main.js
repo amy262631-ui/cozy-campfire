@@ -79,6 +79,7 @@ import { RedPackUI } from './ui/RedPackUI.js';
 import { createRedPackFx } from './scene/redpackFx.js';
 import { createEggFx } from './scene/eggFx.js';
 import { createOwl } from './scene/owl.js';
+import { buildBoatPreview } from './rooms/boatLayer.js';
 import { RP_OUTFIT } from './game/redpack.js';
 import { HelpPanel, spiritRuleLines } from './ui/HelpPanel.js';
 import { isXmas, monthOn } from './game/season.js';
@@ -5023,17 +5024,25 @@ async function init() {
     modal.open(
       edit ? t('🛥️ 改我的船') : t('🛥️ 買一艘自己的船'),
       `${edit ? '' : `<div class="dex-note">${t('買了永久是你的：在租船看板按「開我的船」免費出發、不限時間，想下船時再下船；你在湖畔的時候，船會停在湖的左右兩邊，大家都看得到船名')}</div><div class="boat-pick" id="myb-types">${typeCards()}</div>`}
+       <img class="myb-pic" id="myb-pic" alt="">
        <div class="dex-note">${t('🎨 船的顏色')}</div>${colorDots(pickC)}
        <div class="dex-note">${t('✏️ 船的名字（最多 {n} 個字）', { n: OWN_NAME_MAX })}</div>
        <input class="myb-name" maxlength="${OWN_NAME_MAX}" value="${escapeHtml(edit ? info.myBoat.nm ?? '' : '')}" placeholder="${t('例如：小鯨號')}">
        <button type="button" class="shop-buy-tent" id="myb-go">${edit ? t('💾 存起來') : t('🛥️ 買下來')}</button>`,
       (body) => {
+        // 🎨 作者 12/4「船隻顏色也要能預覽」：選船、選顏色，上面的圖跟著換
+        const pic = () => {
+          const el = body.querySelector('#myb-pic');
+          if (el) el.src = snapshot(`myboat:${pickK}:${pickC}`, () => buildBoatPreview(pickK, pickC));
+        };
+        pic();
         const bindTypes = () =>
           body.querySelectorAll('[data-mk]').forEach((b) =>
             b.addEventListener('click', () => {
               pickK = b.dataset.mk;
               body.querySelector('#myb-types').innerHTML = typeCards();
               bindTypes();
+              pic();
             }),
           );
         bindTypes();
@@ -5041,6 +5050,7 @@ async function init() {
           b.addEventListener('click', () => {
             pickC = Number(b.dataset.bc);
             body.querySelectorAll('[data-bc]').forEach((x) => x.classList.toggle('on', x === b));
+            pic();
           }),
         );
         body.querySelector('#myb-go').addEventListener('click', async () => {
@@ -5630,8 +5640,8 @@ async function init() {
   const wigPics = new Map();
   let wigR = null; // 🧹 同一個畫布重複用（每張開一個新的會把遊戲畫面擠掉，見 snapshot）
   /** 假髮的樣子：用一隻小貓戴著拍一張照（只畫一次，存成圖片） */
-  const wigPicture = (id, yaw = 0.45) => {
-    const pk = `${id}|${yaw}`;
+  const wigPicture = (id, yaw = 0.45, slot = 'hair') => {
+    const pk = `${slot}|${id}|${yaw}`;
     if (wigPics.has(pk)) return wigPics.get(pk);
     let url = '';
     try {
@@ -5652,12 +5662,14 @@ async function init() {
       rim.position.set(-2, 2, -2);
       sc.add(rim);
       const c = new ProceduralFox({ fur: 2, species: 1 });
-      c.setOutfit({ hair: id });
+      c.setOutfit({ [slot]: id });
       c.update(0.016, 0, 0);
       sc.add(c.root);
       const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
-      cam.position.set(Math.sin(yaw) * 2.5, 1.3, Math.cos(yaw) * 2.5);
-      cam.lookAt(0, 0.85, 0);
+      // 👟 鞋子看腳、其他看上半身（作者 12/4：小舖造型要有預覽圖）
+      const lookY = slot === 'feet' ? 0.45 : slot === 'coat' ? 0.7 : 0.85;
+      cam.position.set(Math.sin(yaw) * 2.5, lookY + 0.45, Math.cos(yaw) * 2.5);
+      cam.lookAt(0, lookY, 0);
       r.render(sc, cam);
       url = r.domElement.toDataURL('image/png');
       r.renderLists.dispose();
@@ -7294,12 +7306,34 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     modal.open(
       t('🌰 怎麼拿松果？'),
       `<div class="pine-help">
+        <div class="ph-today" id="ph-today" hidden></div>
         ${rows.map(([ic, txt, n, cap, go]) => `<div class="ph-row ph-cap"><span class="ph-ic">${ic}</span><div class="ph-txt"><b>${txt}</b><small><i>${t('每次')}</i>${n}</small><small class="ph-lim"><i>${t('每天上限')}</i>${cap}</small></div>${go ? `<button type="button" class="mini-btn" data-pgo="${go}">👉</button>` : ''}</div>`).join('')}
         <div class="ph-star">${t('⭐ 早上、晚上 9:30 營火時間（各 30 分鐘）：任務、釣魚、待在營地的松果變兩倍！')}</div>
         <div class="ph-note">${t('每天的上限在台北時間凌晨 0 點重新算。')}</div>
         <details class="ph-more" open><summary>${t('看更多方法')}</summary>${more.map(([ic, txt]) => `<div class="ph-row small"><span class="ph-ic">${ic}</span>${txt}</div>`).join('')}</details>
       </div>`,
       (body) => {
+        // 📊 作者 12/4 建議：今天的進度條（每一種拿了多少／上限、釣魚照價還剩幾條、待著下一次幾分鐘、多久沒拿到）
+        if (net.online)
+          net.request('pineToday', {}).then((r) => {
+            const box = body.querySelector('#ph-today');
+            if (!r?.ok || !box?.isConnected) return;
+            const bar = (ic, name, n, cap, note = '') => {
+              const k = Math.max(0, Math.min(1, n / cap));
+              return `<div class="pt-row${k >= 1 ? ' full' : ''}"><span class="pt-ic">${ic}</span><div class="pt-main"><div class="pt-top"><b>${name}</b><em>${k >= 1 ? t('✅ 今天拿滿了') : `${n} / ${cap}`}</em></div><div class="pt-bar"><i style="width:${Math.round(k * 100)}%"></i></div>${note ? `<small>${note}</small>` : ''}</div></div>`;
+            };
+            const fishLeft = Math.max(0, r.fish.full - r.fish.n);
+            box.innerHTML = `<div class="pt-title">${t('📊 今天的進度')}</div>
+              ${bar('✅', t('每日任務'), r.quest.n, r.quest.of)}
+              ${bar('🎣', t('釣魚照價算'), Math.min(r.fish.n, r.fish.full), r.fish.full, fishLeft ? t('還有 {n} 條照價算，之後每條 1 顆（★4 以上一直照算）', { n: fishLeft }) : t('之後每條 1 顆（★4 以上照算）'))}
+              ${bar('🔥', t('待在營地'), r.sit.n, r.sit.cap, r.sit.n < r.sit.cap && r.sit.next != null ? t('再 {m} 分鐘 +2', { m: Math.max(1, r.sit.next) }) : '')}
+              ${bar('♻️', t('回收'), r.rc.n, r.rc.cap)}
+              ${r.mer ? bar('🐻', t('熊老闆'), r.mer.n, r.mer.cap) : ''}
+              ${r.rp ? bar('🧧', t('搶松果'), r.rp.n, r.rp.cap) : ''}
+              ${bar('🎲', t('桌遊'), r.bg.n, r.bg.cap)}
+              <div class="pt-idle">${r.idleMin >= 1 ? t('⏳ 已經 {m} 分鐘沒拿到松果', { m: r.idleMin }) : t('🌰 剛剛才拿到松果')}</div>`;
+            box.hidden = false;
+          });
         for (const b of body.querySelectorAll('[data-pgo]'))
           b.addEventListener('click', () => {
             modal.close();
@@ -7972,6 +8006,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   };
   // 🎣 釣竿收藏（作者 11/29）
   shopPanel.rodPic = (id) => rodPic(id);
+  shopPanel.outfitPic = (o) => wigPicture(o.id, o.slot === 'back' ? Math.PI + 0.6 : 0.45, o.slot); // 👒 小舖造型預覽：穿在小動物身上（背的看背面）
   shopPanel.ownedRods = () => look.rods ?? [];
   shopPanel.curRod = () => look.rod || '';
   // 🧢 釣客造型（作者 11/29）：小舖買，買了直接穿上

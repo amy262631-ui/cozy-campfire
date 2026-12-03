@@ -242,7 +242,16 @@ function buildRodLook(group, len, L) {
       const c = new THREE.Color(col);
       const n = geo.attributes.position.count;
       geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).map((_, j) => [c.r, c.g, c.b][j % 3]), 3));
-      shaftMat ??= new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: L.shine ?? 0.7, metalness: L.metal ?? 0, emissive: L.glowTint ?? 0x000000 });
+      if (!shaftMat) {
+        // 🎨 作者 12/3「調色後實際拿著跟選的顏色差很多、比較深」：原本有金屬感（metalness 0.3）、晚上又暗 → 顏色被吃掉
+        //   → 不要金屬感；再讓竿子自己帶一點「自己的顏色」的亮光（像螢光漆），白天晚上都看得出選的顏色
+        shaftMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: Math.max(0.45, L.shine ?? 0.7), metalness: 0, emissive: L.glowTint ?? 0x000000 });
+        const glow = L.selfGlow ?? 0.38;
+        shaftMat.onBeforeCompile = (sh) => {
+          sh.fragmentShader = sh.fragmentShader.replace('vec3 totalEmissiveRadiance = emissive;', `vec3 totalEmissiveRadiance = emissive + vColor.rgb * ${glow.toFixed(2)};`);
+        };
+        shaftMat.customProgramCacheKey = () => `rodSelfGlow${glow}`;
+      }
       segMat = shaftMat;
     } else {
       const key = col;

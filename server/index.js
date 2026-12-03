@@ -3752,8 +3752,10 @@ io.on('connection', (socket) => {
   let wal = null; // 這個瀏覽器的松果錢包
   let sitTimer = null;
   /** 給松果，並通知這位玩家 */
+  let lastGainAt = Date.now(); // 🌰 最後一次拿到松果（松果進度：多久沒收益）
   const award = (n, reason, flat = false) => {
     if (!wal || n <= 0) return;
+    lastGainAt = Date.now();
     if (!flat && eventInfo().active) n *= 2; // 營火時間：松果加倍
     wal.pc += n;
     wal.tot += n;
@@ -4246,6 +4248,7 @@ io.on('connection', (socket) => {
         if (!player || !wal) return;
         minutes++;
         const ib = activeBuff(wal.buff);
+        player.sitLeft = Math.max(0, (ib?.k === 'idle' ? ib.v : SIT_EVERY_MIN) - minutes); // 🌰 松果進度：下一次還要幾分鐘
         if (minutes < (ib?.k === 'idle' ? ib.v : SIT_EVERY_MIN)) return; // 🌰 吃了「掛機加速」：間隔變短
         minutes = 0;
         const d2 = dayKey();
@@ -4552,6 +4555,24 @@ io.on('connection', (socket) => {
   });
   // 🌐 聊天翻譯（作者 11/28）：伺服器幫大家翻，同一句只翻一次；額度用完回 quota，前端改用自己的瀏覽器翻
   let trTimes = [];
+  // 🌰 作者 12/4 建議「松果進度條」：今天每一種拿了多少、上限多少、待著下一次還要幾分鐘、多久沒拿到松果
+  socket.on('pineToday', (data, ack) => {
+    if (!wal) return ack?.({ ok: false });
+    const d = dayKey();
+    const tier = passTier(wal);
+    const qd = questView(player?.vid)?.daily ?? [];
+    ack?.({
+      ok: true,
+      fish: { n: wal.fday === d ? wal.fn ?? 0 : 0, full: tier?.fish ?? FREE.fish },
+      sit: { n: wal.sd === d ? wal.sit ?? 0 : 0, cap: tier?.sit ?? FREE.sit, next: player?.sitLeft ?? null },
+      quest: { n: qd.filter((x) => x.have >= x.need).length, of: qd.length || 3 },
+      rc: { n: wal.rcd === d ? wal.rcn ?? 0 : 0, cap: RECYCLE_DAILY_CAP },
+      mer: merOn() ? { n: wal.mer?.d === d ? wal.mer.pc : 0, cap: MER_CAP } : null,
+      rp: open1204() ? { n: wal.rpGot?.d === d ? wal.rpGot.n : 0, cap: RP.dayCap } : null,
+      bg: { n: wal.bgd?.d === d ? wal.bgd.n : 0, cap: BOARD_DAY_CAP },
+      idleMin: Math.floor((Date.now() - lastGainAt) / 60000),
+    });
+  });
   socket.on('tr', async (data = {}, ack) => {
     const now = Date.now();
     trTimes = trTimes.filter((x) => now - x < 60000);

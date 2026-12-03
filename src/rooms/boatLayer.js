@@ -10,20 +10,31 @@ import { mergeStatic } from '../scene/mergeStatic.js';
 const BUILD = { canoe: buildCanoe, row: buildRowboat, swan: buildSwanBoat };
 
 /** 🛥️ 自己的船（作者 11/29）：船身換成選的顏色 */
+// 作者 12/4「船的顏色看不太出來」：從上面看大多是船裡的木板 → 船裡的地板也換成同一色系（深一點），一眼看得出來
+const HULL_INNER = { row: 0x9a6238, canoe: 0x8a5a2a };
 function tintHull(root, k, c) {
   const col = BOAT_COLORS.find((x) => x.id === c)?.c;
   const hull = HULL_COLOR[k];
   if (col == null || hull == null) return;
+  const inner = new THREE.Color(col).multiplyScalar(0.72).getHex();
+  const map = { [hull]: col, ...(HULL_INNER[k] != null ? { [HULL_INNER[k]]: inner } : {}) };
   const done = new Map();
   root.traverse((o) => {
-    if (!o.isMesh || !o.material?.color || o.material.color.getHex() !== hull) return;
+    const to = o.isMesh && o.material?.color ? map[o.material.color.getHex()] : undefined;
+    if (to == null) return;
     if (!done.has(o.material)) {
       const m = o.material.clone();
-      m.color.setHex(col);
+      m.color.setHex(to);
       done.set(o.material, m);
     }
     o.material = done.get(o.material);
   });
+}
+/** 🛥️ 預覽用：某種船＋某個顏色（買船、改顏色的視窗上面那張圖，作者 12/4） */
+export function buildBoatPreview(k, c) {
+  const g = (BUILD[k] ?? BUILD.row)();
+  tintHull(g, k, c);
+  return g;
 }
 /** 🛥️ 船名的小牌子（浮在船上面，大家都看得到） */
 /** 船名牌的位置（船自己的大小裡）：作者 12/1「船名不要跟棚子干涉，放船頭附近，釣魚也不會擋到」
