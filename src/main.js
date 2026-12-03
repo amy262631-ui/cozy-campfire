@@ -1134,6 +1134,15 @@ async function init() {
       setTimeout(() => installHint?.('kid'), 40000); // 📲 作者 11/28：新手任務做完的人很投入 → 第一天就提醒加到桌面
     }
     else if (reason === 'staff') hud.toast(t('🎁 營地作者送你 {n} 顆松果！', { n: delta }), 5000);
+    else if (reason === 'priceRefund') {
+      // 💸 作者 12/4：造型降價，之前買貴的退差價 → 用視窗講清楚（不只是一閃而過的小提示）
+      const show = () => {
+        if (modal.isOpen || document.querySelector('.upd-news:not([hidden])')) return setTimeout(show, 3000); // 登入卡、公告開著：等關掉再跳
+        audio.sfx('bell');
+        modal.open(t('💸 造型降價了！'), `<div class="dex-note" style="font-size:15px;line-height:1.6">${t('「👒 造型」的價格調低了。你之前用原本的價錢買過，差價 {n} 顆松果已經退給你 🌰', { n: delta })}</div><div class="dex-note">${t('買過的造型都還是你的，不會收回。')}</div>`);
+      };
+      show();
+    }
     else if (reason === 'fishCap') hud.toast(t('🎣 今天前 {n} 條魚的松果拿滿了，之後每條 +1（稀有魚照算），明天再來！', { n: passState.active ? (PASS_TIERS[passState.tier] ?? PASS).fish : FREE.fish }), 5000);
     // dex（圖鑑收錄）的提示由 'dex' 事件負責
   });

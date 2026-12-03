@@ -27,7 +27,7 @@ import geoip from 'geoip-country';
 import { FISH, DEX_BONUS, dexGain, catchGain, FISH_MAX_CM, rollFish, rollSize, DEX_TOTAL, SHINY_CHANCE, SHINY_DEX_GAIN, SHINY_BONUS, SHINY_TOTAL, canShiny, isLimitedFish, isDexFish, isRodFish, crownCount } from '../src/fishing/fishData.js';
 import { BOAT_RACE, raceGrid, raceTouch, makeBoatRoute, raceCpsOf } from '../src/game/boatRace.js';
 import { RACE_LANTERNS, makeRaceRoute, HUNT_SPOTS, HUNT_COUNT, HUNT_GAIN, TOUCH_R, spotFree, HUNT_MIST, MIST_HUNT_SPOTS, huntShowTimes } from '../src/game/miniSpots.js';
-import { OUTFITS, OUTFIT_BY_ID, outfitCode, dailyOutfit, weeklyOutfit, nextDateOutfit, sponsorOutfits, XMAS_OUTFITS, XMAS_STREAK } from '../src/game/outfits.js';
+import { OUTFITS, OUTFIT_BY_ID, outfitCode, dailyOutfit, weeklyOutfit, nextDateOutfit, sponsorOutfits, XMAS_OUTFITS, XMAS_STREAK, FISH_OUTFIT_OLD_PRICE } from '../src/game/outfits.js';
 import { todaySpecial, SHINY_DAY_MULT, isOpen, open1204, openNext } from '../src/game/dailySpecial.js';
 import { FLOOR_BY_ID, WALL_BY_ID, DECO_COLOR_BY_ID } from '../src/game/homeDeco.js';
 import { NB_FD as NB_FD0, NB_DAYS, NB_GIFTS, nbNextDay } from '../src/game/newbie.js';
@@ -4115,7 +4115,19 @@ io.on('connection', (socket) => {
       if (player.tl && player.tl !== SPECIES_TAIL[player.sp] && !(lk.tail ?? []).includes(player.tl)) player.tl = '';
       if (player.er && player.er !== SPECIES_EARS[player.sp] && !(lk.ear ?? []).includes(player.er)) player.er = '';
     }
-    if (wal) cleanEggBug(wal), fixEggField(wal), (player.eg = eggBits(wal) || undefined); // 🥚 解鎖的彩蛋特效（別人也看得到）
+    if (wal) cleanEggBug(wal), fixEggField(wal), (player.eg = eggBits(wal) || undefined);
+    // 💸 作者 12/4：釣客造型降價 → 之前用舊價錢買的，上線時退差價（每個人只算一次），跳通知
+    if (wal && !wal.fwRef) {
+      wal.fwRef = 1;
+      const back = (wal.outfits ?? []).reduce((n, id) => n + Math.max(0, (FISH_OUTFIT_OLD_PRICE[id] ?? 0) - (OUTFIT_BY_ID[id]?.price ?? 0)), 0);
+      if (back > 0) {
+        wal.pc += back;
+        saveJson('players.json', players);
+        bump('fwRefund', back);
+        console.log(`💸 造型降價退差價：${player.name} +${back}`);
+        setTimeout(() => socket.connected && socket.emit('wallet', { pc: wal.pc, delta: back, reason: 'priceRefund' }), 5000);
+      }
+    } // 🥚 解鎖的彩蛋特效（別人也看得到）
     if (wal) player.pb = wal.author ? 9 : (passTier(wal)?.rank ?? 0); // 🪄 作者（/admin 標的，作者 11/22）蓋過月票徽章
     if (wal) noteName(wal, player.name); // 最近一次用的名字（好友、查核顯示用；沒存過外型的人也有名字） // 月票徽章：1＝🔥 小營火、2＝✨ 星空
     // 第一次來：記住是從哪裡來的（算隔天回來的比例用）
