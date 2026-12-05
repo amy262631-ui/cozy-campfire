@@ -1682,7 +1682,7 @@ async function init() {
     },
   };
   // 🏕️ 12/5「你不在的時候⋯」小卡＋✉️ 漂流瓶收到回信 → ui/AwayNews.js
-  initAwayNews({ net, modal, hud, audio, social, hasTent: () => !!myHome?.tent, goHome: () => goHome() });
+  initAwayNews({ net, hud, audio, social });
   fishingUI.extraTabs.push({
     id: 'gather',
     label: t('🍄 採集'),
@@ -6550,7 +6550,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     // 老玩家在這台裝置沒做過小任務（被當成新手）：伺服器說玩超過 1 天，就當老朋友，照樣看到更新公告
     if ((res.wallet?.age ?? 0) >= 1) ritual?.skipIntroIfVeteran();
     if (!ritual?.newbie && updNews.unseen) setTimeout(() => updNews.showUnseen(), 1500); // 11/28：依序看沒看過的（最多 3 則）
-    else if (!ritual?.newbie) setTimeout(() => welcome.maybeShow(), 1200);
+    // 12/5 作者：歡迎卡（能玩釣魚、採集⋯）只給第一次來的人看 → 老朋友不再每次打開網頁都跳
     else {
       updNews.markSeen();
       setTimeout(() => !welcome.visible && !(ritual?.active && ritual.task?.kid) && welcome.maybeShow(), 90000); // 🌱 小任務還在做：不蓋住它（做完 9 秒後會自己出現）

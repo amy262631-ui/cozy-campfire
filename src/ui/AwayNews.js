@@ -1,90 +1,62 @@
 /**
- * 🏕️ 12/5「你不在的時候⋯」上線小卡 ＋ ✉️ 漂流瓶回信（前端）。伺服器那邊在 server/handlers/away.js
+ * 🏕️ 12/5「你不在的時候⋯」＋ ✉️ 漂流瓶回信（前端）。伺服器那邊在 server/handlers/away.js
  * 規範第 14 條：新功能放獨立檔案，main.js 只留接線（initAwayNews、replyBoxHtml、bindReplyBox）
+ *
+ * 12/5 21:57 作者「老玩家進來一堆通知要看（包含漂流瓶）」→ 不跳視窗：
+ *   上線時一則提示（第一件事＋還有幾件），全部寫進「💬 聊天紀錄」；在線上收到回信也是提示＋聊天紀錄
  */
 import { t } from '../i18n/i18n.js';
 import { DISH_BY_ID, dishName } from '../game/cooking.js';
-import { translateChatEx, detectLang, myTrLang } from '../network/chatTranslate.js';
 
 const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const bold = (n) => `<b>${esc(n)}</b>`;
-
-/** 名字列表：最多列 3 個，再多就「⋯等 N 人」 */
+/** 名字列表：最多列 3 個，再多就「⋯等 N 人」（純文字：提示、聊天紀錄會自己處理特殊字元） */
 function who(list = []) {
-  const ns = list.map(bold);
-  return ns.length > 3 ? t('{list} 等 {n} 人', { list: ns.slice(0, 3).join(t('、')), n: ns.length }) : ns.join(t('、'));
+  return list.length > 3 ? t('{list} 等 {n} 人', { list: list.slice(0, 3).join(t('、')), n: list.length }) : list.join(t('、'));
 }
 
-/** 伺服器送來的 awayNews → 一行一行的 HTML */
+/** 伺服器送來的 awayNews → 一行一行的純文字 */
 export function awayRows(v = {}) {
   const rows = [];
   if (v.visit?.length) rows.push(t('👣 {names} 來過你的帳篷', { names: who(v.visit) }));
   if (v.like?.length) rows.push(t('👍 {names} 幫你的帳篷按讚', { names: who(v.like) }));
   const notes = (v.note ?? []).slice().reverse();
-  for (const e of notes.slice(0, 3)) rows.push(t('📖 {name} 留言：「{text}」', { name: bold(e.n), text: esc(e.x) }));
-  if (notes.length > 3) rows.push(`<small>${t('⋯還有 {n} 則留言（帳篷裡的留言本、門口郵筒看得到）', { n: notes.length - 3 })}</small>`);
+  for (const e of notes.slice(0, 3)) rows.push(t('📖 {name} 留言：「{text}」', { name: e.n, text: e.x }));
+  if (notes.length > 3) rows.push(t('⋯還有 {n} 則留言（帳篷裡的留言本、門口郵筒看得到）', { n: notes.length - 3 }));
   for (const e of (v.dine ?? []).slice(-3).reverse()) {
     const d = DISH_BY_ID[e.x];
-    rows.push(t('🍽️ {name} 吃了你的{icon} {dish}', { name: bold(e.n), icon: d?.icon ?? '', dish: d ? dishName(d, t) : '' }));
+    rows.push(t('🍽️ {name} 吃了你的{icon} {dish}', { name: e.n, icon: d?.icon ?? '', dish: d ? dishName(d, t) : '' }));
   }
   if (v.water?.length) rows.push(t('💧 {names} 幫你的菜園澆水', { names: who(v.water) }));
   const bt = new Map();
   for (const e of v.bottle ?? []) bt.set(e.x, [...(bt.get(e.x) ?? []), e.n]);
-  for (const [text, ns] of bt) rows.push(t('💌 你的漂流瓶「{text}⋯」收到 {n} 顆愛心：{names}', { text: esc(text), n: ns.length, names: who([...new Set(ns)]) }));
-  for (const e of (v.reply ?? []).slice(-5).reverse()) rows.push(t('✉️ {name} 回了你的漂流瓶「{text}⋯」：「{reply}」', { name: bold(e.n), text: esc(e.y), reply: esc(e.x) }));
+  for (const [text, ns] of bt) rows.push(t('💌 你的漂流瓶「{text}⋯」收到 {n} 顆愛心：{names}', { text, n: ns.length, names: who([...new Set(ns)]) }));
+  for (const e of (v.reply ?? []).slice(-5).reverse()) rows.push(t('✉️ {name} 回了你的漂流瓶「{text}⋯」：「{reply}」', { name: e.n, text: e.y, reply: e.x }));
   return rows;
 }
 
-/** 別國語言的字放進 el 翻譯（翻不了就藏起來） */
-function translateInto(el, text) {
-  if (!el || !detectLang(text) || detectLang(text) === myTrLang()) return;
-  el.textContent = t('🌐 翻譯中⋯');
-  el.hidden = false;
-  translateChatEx(text, true).then((r) => {
-    if (!el.isConnected) return;
-    if (r?.out) el.textContent = `🌐 ${r.out}`;
-    else el.hidden = true;
-  });
-}
-
 /**
- * 接上伺服器的 awayNews、bottleReply
- * @param {{ net: any, modal: any, hud: any, audio: any, social: any, hasTent: () => boolean, goHome: () => void }} o
+ * 接上伺服器的 awayNews、bottleReply（都不跳視窗：提示＋聊天紀錄）
+ * @param {{ net: any, hud: any, audio: any, social: any }} o
  */
-export function initAwayNews({ net, modal, hud, audio, social, hasTent, goHome }) {
+export function initAwayNews({ net, hud, audio, social }) {
   net.on('awayNews', (v = {}) => {
     const rows = awayRows(v);
     if (!rows.length) return;
-    const home = hasTent() && !!(v.visit || v.like || v.note || v.dine);
-    const show = () =>
-      modal.open(
-        t('🏕️ 你不在的時候⋯'),
-        `<div class="away-news">${rows.map((r) => `<div class="away-row">${r}</div>`).join('')}</div>
-         ${home ? `<div class="yard-opts"><button type="button" class="mini-btn" id="away-home">${t('⛺ 回我的帳篷看看')}</button></div>` : ''}`,
-        (body) => body.querySelector('#away-home')?.addEventListener('click', () => (modal.close(), goHome())),
-      );
-    // 剛進來可能還開著每日登入卡、公告⋯ → 等畫面上沒有其他視窗、分頁在前景再跳（最多等 2 分鐘）
-    const t0 = performance.now();
-    const tryShow = () => {
-      if (modal.isOpen || document.hidden) return performance.now() - t0 < 120000 && setTimeout(tryShow, 1500);
+    social.addLog('', t('🏕️ 你不在的時候⋯'), { system: true, big: true });
+    for (const r of rows) social.addLog('', r, { system: true });
+    // 剛進來先讓登入卡、更新公告跳完，晚一點再提示（不疊在一起）
+    setTimeout(() => {
       audio.sfx('bell');
-      show();
-    };
-    tryShow();
+      hud.toast(rows.length > 1 ? t('🏕️ 你不在的時候：{first}（還有 {n} 件，在「💬 聊天紀錄」）', { first: rows[0], n: rows.length - 1 }) : t('🏕️ 你不在的時候：{first}', { first: rows[0] }), 9000);
+    }, 8000);
   });
 
-  // 自己的漂流瓶收到回信（在線上）→ 一張信紙；畫面上已經有別的視窗就先跳提示；都記進聊天紀錄
+  // 自己的漂流瓶收到回信（在線上）→ 提示＋聊天紀錄
   net.on('bottleReply', ({ name, text, reply }) => {
     audio.sfx('bell');
     const msg = t('✉️ {name} 回了你的漂流瓶「{text}⋯」：「{reply}」', { name, text, reply });
     social.addLog('', msg, { system: true, big: true });
-    if (modal.isOpen) return hud.toast(msg, 8000);
-    modal.open(
-      t('✉️ 漂流瓶收到回信了！'),
-      `<div class="dex-note">${t('回你的「{text}⋯」', { text: esc(text) })}</div>
-       <div class="btl-paper">${esc(reply)}<small>—— ${esc(name)}</small><div class="btl-tr" id="btl-tr2" hidden></div></div>`,
-      (body) => translateInto(body.querySelector('#btl-tr2'), reply),
-    );
+    hud.toast(msg, 8000);
   });
 }
 

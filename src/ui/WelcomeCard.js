@@ -3,7 +3,7 @@ import { isOpen } from '../game/dailySpecial.js';
 
 /**
  * 進來時的歡迎卡：告訴大家這裡可以開著網頁陪自己讀書、工作、聽環境音，下面 6 格是能玩什麼（作者 11/20 改）。
- * 每次打開網頁只出現一次（同一個分頁重新整理不再跳）。
+ * 12/5 作者「只給第一次進來的玩家」：老朋友不跳（main.js）；新朋友在這台裝置只出現一次（localStorage 記住）。
  *   onSound()  開啟營火聲
  *   onFocus()  去專注帳篷
  */
@@ -50,10 +50,11 @@ export class WelcomeCard {
     return !this.el.hidden;
   }
 
-  /** 這次打開網頁還沒看過才顯示 */
+  /** 這台裝置還沒看過才顯示（12/5 起：看過一次就不再跳；原本是每次打開網頁都跳） */
   maybeShow() {
     try {
-      if (sessionStorage.getItem('cozy-welcomed')) return false;
+      if (localStorage.getItem('cozy-welcome-seen') || sessionStorage.getItem('cozy-welcomed')) return false;
+      localStorage.setItem('cozy-welcome-seen', '1');
       sessionStorage.setItem('cozy-welcomed', '1');
     } catch {
       /* 無痕模式 */
