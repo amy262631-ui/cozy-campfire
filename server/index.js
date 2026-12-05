@@ -23,6 +23,7 @@ import * as storage from './storage.js';
 import { createResidents, publicNpc } from './npc.js';
 import { createMerchant } from './merchant.js';
 import { createAway } from './handlers/away.js';
+import { createGroupEmote } from './handlers/groupEmote.js';
 import { merchantWants, merBag, MER_CAP, MER_NEAR, merOn, MER_TRADES, MER_TRADE_BY_ID, merTradeToday, merMonthly, merPool, MER_BONUS, merJobToday } from '../src/game/merchant.js';
 import geoip from 'geoip-country';
 import { FISH, DEX_BONUS, dexGain, catchGain, FISH_MAX_CM, rollFish, rollSize, DEX_TOTAL, SHINY_CHANCE, SHINY_DEX_GAIN, SHINY_BONUS, SHINY_TOTAL, canShiny, isLimitedFish, isDexFish, isRodFish, crownCount } from '../src/fishing/fishData.js';
@@ -1934,6 +1935,7 @@ setInterval(() => {
 const RAINBOW_GAP = 30000; // 同一個營火 30 秒最多一次（作者 12/5：原本 2 分鐘 → 30 秒，彩虹一結束就能再跳）
 const rainbowDance = new Map(); // rkey → Map(socket.id → 開始跳的時間)
 const rainbowAt = new Map(); // rkey → 上次變彩虹的時間
+let prayCircle = null; // ✨ 12/5 作者：3 人一起拜拜 → 魔法陣（handlers/groupEmote.js；io 建好後才建立）
 const SHOUT_MY_MS = 3 * 60 * 1000;
 const SHOUT_ALL_MS = 20 * 1000;
 let shoutAt = 0;
@@ -4574,6 +4576,7 @@ io.on('connection', (socket) => {
     player.a = ACTION_STATES.has(s[3]) ? s[3] : 'idle';
     if (player.a !== prevA && player.a in EGG_BITS) eggEmote(player.a);
     if (player.a === 'dance') rainbowDanceTick(); // 🌈 還在跳就一直算（不是只算開始那一下）
+    if (player.a === 'pray') (prayCircle ??= createGroupEmote({ io, bump, ev: 'magicCircle', stat: 'eggMagic' })).tick(socket, player, rkey, roomId); // ✨ 12/5 3 人拜拜 → 魔法陣
     player.d = num(s[4], 0, 2, 0);
     player.e = Math.floor(num(s[5], 0, 199999, 0)); // 舉著的魚（✨ 異色 +100000）
     player.zz = s[6] ? 1 : 0; // 😴 打瞌睡

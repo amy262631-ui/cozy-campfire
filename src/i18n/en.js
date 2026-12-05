@@ -4,6 +4,7 @@
  * 只有選這個語言的玩家才會下載這個檔（src/i18n/i18n.js loadDict）。
  */
 export const EN = {
+  "✨ 大家一起拜拜，地上浮出了魔法陣！": "✨ Everyone prayed together — a magic circle appeared on the ground!",
   "🚣 出發時你坐在別的船上，這場沒參加到（要比賽請留在碼頭上），下一場再來": "🚣 You were on another boat at the start, so you missed this race (stay on the dock to race). Catch the next one!",
   "🚣 出發時你不在湖畔碼頭，這場沒參加到，下一場再來": "🚣 You weren’t at the lake dock at the start, so you missed this race. Catch the next one!",
   "🚣 出發時你的連線斷掉了，這場沒參加到，下一場再來": "🚣 You were disconnected at the start, so you missed this race. Catch the next one!",

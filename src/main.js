@@ -79,6 +79,7 @@ import { RitualGuide } from './ui/RitualGuide.js';
 import { RedPackUI } from './ui/RedPackUI.js';
 import { createRedPackFx } from './scene/redpackFx.js';
 import { createEggFx } from './scene/eggFx.js';
+import { initMagicCircle } from './scene/magicCircle.js';
 import { createOwl } from './scene/owl.js';
 import { buildBoatPreview } from './rooms/boatLayer.js';
 import { RP_OUTFIT } from './game/redpack.js';
@@ -2871,6 +2872,8 @@ async function init() {
     forest.campfire.rainbowUntil = Date.now() + (left > 1000 && left <= 30000 ? left : 30000);
     if (roomMgr?.current?.id === 'forest_main') hud.toast(t('🌈 大家一起跳舞，營火變成彩虹了！'), 4500);
   });
+  // ✨ 12/5 作者：營火旁 3 人一起拜拜 → 地上浮出魔法陣（scene/magicCircle.js）
+  const magicCircle = initMagicCircle({ net, hud, parent: forest.group, inForest: () => roomMgr?.current?.id === 'forest_main', lowFx: lowPower, sfx: () => audio.sfx('bell') });
   let lastMyState = '';
   let myRpUntil = 0;
   const setMyCrown = (until) => {
@@ -9782,6 +9785,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     remotes.update(dt, elapsed, updateSpirits(dt));
     rpFx.update(dt);
     eggFx.update(dt, elapsed);
+    magicCircle.update(dt); // ✨ 魔法陣（播完自己丟掉）
     if (roomMgr.current?.id === 'forest_main') owlFx.update(dt, elapsed, camera.position);
     if (actions.state !== lastMyState) {
       lastMyState = actions.state;
