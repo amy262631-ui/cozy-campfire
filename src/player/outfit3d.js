@@ -329,6 +329,7 @@ export function buildOutfit(id, opts = {}) {
         const earFur = mat(0xc98b5a);
         const ear = sphere(0.1, earFur, s * 0.39, 0.24, -0.04, 1.55, 0.62, 0.42);
         ear.rotation.set(0, -s * 0.25, s * 0.38); // 往外、尖端微微往上翹，稍微朝前
+        ear.name = 'deerEar'; // 作者 12/5：耳朵跟玩家本身的毛色一樣（角色換上時把材質換成自己的毛色）
         const inner = sphere(0.07, mat(0xf2c6b0), s * 0.4, 0.245, -0.005, 1.45, 0.45, 0.18); // 粉粉的耳朵內側
         inner.rotation.set(0, -s * 0.25, s * 0.38);
       }

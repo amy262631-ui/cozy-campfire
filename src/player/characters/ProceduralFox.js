@@ -917,6 +917,10 @@ export class ProceduralFox {
     // 🦌 馴鹿角：耳朵收起來（耳朵變成鹿角）；紅鼻子不管帽子怎麼縮放、移動，都對準臉上的鼻子
     const hideEars = !!this.outfit.head?.userData.hideEars;
     for (const e of this.ears ?? []) e.visible = !hideEars;
+    // 🦌 作者 12/5：馴鹿角的麋鹿耳朵跟玩家本身的毛色一樣（用身體同一個材質，換毛色也會跟著變；熊貓這種耳朵是深色的就用深色）
+    this.outfit.head?.traverse((o) => {
+      if (o.name === 'deerEar') o.material = this.species.fixed ? this.furDarkMat : this.furMat;
+    });
     const nose = this.outfit.head?.getObjectByName('rednose');
     if (nose) {
       const h = this.outfit.head;
