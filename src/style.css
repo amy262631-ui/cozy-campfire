@@ -7852,6 +7852,11 @@ body.touch .bait-btn.bottle-btn.up { bottom: 334px; }
 .btl-tr[hidden] { display: none; }
 .btl-row { display: flex; gap: 8px; margin: 10px 0 4px; }
 .btl-row .mini-btn { flex: 1; }
+/* ✉️ 12/5 漂流瓶回信 */
+.btl-reply { display: flex; gap: 8px; margin: 8px 0 4px; align-items: stretch; }
+.btl-reply .dex-note { flex: 1; margin: 0; }
+.btl-reply-in { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255, 230, 190, 0.35); background: rgba(0, 0, 0, 0.25); color: inherit; font: inherit; font-size: 16px; }
+.btl-reply .mini-btn { min-height: 44px; min-width: 64px; flex: 0 0 auto; }
 .btl-mine { background: rgba(255, 255, 255, 0.06); border-radius: 10px; padding: 7px 10px; margin: 5px 0; font-size: 13px; }
 .btl-mine small { display: block; opacity: 0.75; font-size: 11.5px; }
 .btl-mine.off { opacity: 0.55; }
@@ -8375,6 +8380,11 @@ body.touch .bait-btn.lure-btn, body.touch .bait-btn.bottle-btn.stk { bottom: cal
 /* 🎁 作者 11/30：掛機回來看到的禮物卡 */
 .away-gift { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; margin: 6px 0 10px; line-height: 1.55; }
 .away-ic { font-size: 44px; text-align: center; }
+/* 🏕️ 12/5「你不在的時候⋯」小卡 */
+.away-news { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 12px; line-height: 1.55; overflow-wrap: anywhere; }
+.away-row { padding: 8px 10px; border-radius: 10px; background: rgba(255, 236, 200, 0.08); }
+.away-row small { opacity: 0.75; }
+.away-news + .yard-opts .mini-btn { min-height: 44px; min-width: 44px; }
 /* 🛒 熊老闆（作者 11/30） */
 .bait-btn.mer-btn { border-color: rgba(217, 83, 79, 0.9); }
 .mer-row { display: flex; align-items: center; gap: 8px; padding: 8px 4px; border-bottom: 1px dashed rgba(255, 255, 255, 0.12); }
