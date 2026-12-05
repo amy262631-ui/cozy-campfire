@@ -2830,6 +2830,8 @@ async function init() {
   const eggPlay = (getChar, a, bits, still = null) => {
     if (a === 'dance' && bits & 1) eggFx.stage(getChar, 4000, still);
     if (a === 'bow' && bits & 2) eggFx.petals(getChar, 2400, still);
+    if (a === 'cry' && bits & 8) eggFx.tears(getChar, 3000, still); // 😭 作者 12/5：哭哭 50 次 → 噴淚水
+    if (a === 'pray' && bits & 16) eggFx.halo(getChar, 3000, still); // 🙏 作者 12/5：拜拜 50 次 → 佛光
     if (a === 'jump' && bits & 4) {
       // 跳三下噴三次；還在跳就繼續噴（每 0.7 秒一次，最多 12 次）
       let n = 0;
@@ -2844,9 +2846,16 @@ async function init() {
   };
   RemotePlayers.onEmote = (r, a) => eggPlay(() => (r.group.parent ? r.character : null), a, r.eg, () => r.state === a);
   net.on('egg', ({ k }) => {
-    myEgg |= k === 'dance' ? 1 : k === 'bow' ? 2 : 4;
+    myEgg |= { dance: 1, bow: 2, jump: 4, cry: 8, pray: 16 }[k] ?? 0;
     audio.sfx('bell');
-    hud.toast(k === 'dance' ? t('🎉 你發現了隱藏彩蛋！跳了 50 次舞，以後跳舞腳下會亮起舞台燈 💃') : k === 'bow' ? t('🎉 你發現了隱藏彩蛋！鞠躬了 50 次，以後鞠躬會飄下小花瓣 🌸') : t('🎉 你發現了隱藏彩蛋！開心跳了 50 次，以後跳起來會噴出彩色紙片 🎊'), 6000);
+    const EGG_MSG = {
+      dance: t('🎉 你發現了隱藏彩蛋！跳了 50 次舞，以後跳舞腳下會亮起舞台燈 💃'),
+      bow: t('🎉 你發現了隱藏彩蛋！鞠躬了 50 次，以後鞠躬會飄下小花瓣 🌸'),
+      jump: t('🎉 你發現了隱藏彩蛋！開心跳了 50 次，以後跳起來會噴出彩色紙片 🎊'),
+      cry: t('🎉 你發現了隱藏彩蛋！哭了 50 次，以後哭哭會噴出兩道淚水 😭'),
+      pray: t('🎉 你發現了隱藏彩蛋！拜拜了 50 次，以後拜拜頭後面會亮起佛光 🙏'),
+    };
+    hud.toast(EGG_MSG[k] ?? EGG_MSG.jump, 6000);
   });
   net.on('eggOn', ({ id, eg }) => {
     const r = remotes.get(id);

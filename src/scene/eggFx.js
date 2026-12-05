@@ -5,6 +5,8 @@ import * as THREE from 'three';
  *   stage(getChar, ms)   💃 跳舞 50 次解鎖：腳下一圈彩色舞台燈慢慢轉，還有小亮點往上飄
  *   petals(getChar, ms)  🙇 鞠躬 50 次解鎖：頭上飄下粉紅小花瓣
  *   confetti(getChar)    🦘 開心跳 50 次解鎖：腳下噴出一把彩色紙片
+ *   tears(getChar, ms)   😭 哭哭 50 次解鎖（作者 12/5）：兩邊眼睛噴出兩道淚水，像小噴泉
+ *   halo(getChar, ms)    🙏 拜拜 50 次解鎖（作者 12/5）：頭後面亮起一圈金色佛光，慢慢轉、一閃一閃
  * ⚡ 同時最多 4 個舞台、4 組花瓣（共用材質、用完放回去），不會因為人多越來越卡
  */
 const MAX = 6; // 作者 12/3：人多一起跳也夠用
@@ -59,6 +61,55 @@ function confettiTex() {
   return new THREE.CanvasTexture(c);
 }
 const CONF_N = 24;
+const TEAR_N = 40;
+
+function tearTex() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const g = c.getContext('2d');
+  const rg = g.createRadialGradient(13, 12, 1, 16, 16, 15);
+  rg.addColorStop(0, '#ffffff');
+  rg.addColorStop(0.3, '#9fd8ff');
+  rg.addColorStop(0.7, 'rgba(60,150,255,0.85)');
+  rg.addColorStop(1, 'rgba(60,150,255,0)');
+  g.fillStyle = rg;
+  g.beginPath();
+  g.arc(16, 16, 14, 0, Math.PI * 2);
+  g.fill();
+  return new THREE.CanvasTexture(c);
+}
+
+/** 🙏 佛光：中間暖白、外圈金色，加一圈放射狀的光芒 */
+function haloTex() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.translate(128, 128);
+  for (let i = 0; i < 24; i++) {
+    g.rotate((Math.PI * 2) / 24);
+    const lg = g.createLinearGradient(0, 0, 0, -124);
+    lg.addColorStop(0, 'rgba(255,230,150,0)');
+    lg.addColorStop(0.45, 'rgba(255,214,110,0.55)');
+    lg.addColorStop(1, 'rgba(255,200,80,0)');
+    g.fillStyle = lg;
+    g.beginPath();
+    g.moveTo(-5, 0);
+    g.lineTo(0, -124);
+    g.lineTo(5, 0);
+    g.fill();
+  }
+  const rg = g.createRadialGradient(0, 0, 10, 0, 0, 92);
+  rg.addColorStop(0, 'rgba(255,250,225,0.95)');
+  rg.addColorStop(0.55, 'rgba(255,225,140,0.75)');
+  rg.addColorStop(0.75, 'rgba(255,196,70,0.9)');
+  rg.addColorStop(0.82, 'rgba(255,220,120,0.35)');
+  rg.addColorStop(1, 'rgba(255,200,80,0)');
+  g.fillStyle = rg;
+  g.beginPath();
+  g.arc(0, 0, 92, 0, Math.PI * 2);
+  g.fill();
+  return new THREE.CanvasTexture(c);
+}
 const CONF_COLS = [0xff6b6b, 0xffb84a, 0xffe66b, 0x6bdc8a, 0x6bb8ff, 0xb88aff];
 
 export function createEggFx(scene) {
@@ -103,8 +154,32 @@ export function createEggFx(scene) {
     root.add(pts);
     return { pts, pos, ps: Array.from({ length: CONF_N }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3() })), until: 0 };
   });
+  // 😭 淚水：每組一個 Points，兩道（左眼、右眼）往外噴、掉下來
+  const tMat = new THREE.PointsMaterial({ map: tearTex(), size: 0.16, transparent: true, depthWrite: false });
+  const tearSets = Array.from({ length: MAX }, () => {
+    const pos = new Float32Array(TEAR_N * 3);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pts = new THREE.Points(geo, tMat);
+    pts.frustumCulled = false;
+    pts.visible = false;
+    root.add(pts);
+    return { pts, pos, ps: Array.from({ length: TEAR_N }, (_, i) => ({ p: new THREE.Vector3(0, -99, 0), v: new THREE.Vector3(), side: i % 2 ? 1 : -1 })), get: null, until: 0, spawn: 0 };
+  });
+  // 🙏 佛光：一張永遠面向鏡頭的金色光圈，放在頭的後面（頭會擋住中間）
+  const hMat = new THREE.SpriteMaterial({ map: haloTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const halos = Array.from({ length: MAX }, () => {
+    const sp = new THREE.Sprite(hMat.clone()); // 每個人的透明度、轉的角度各自算（貼圖共用）
+    sp.material.map = hMat.map;
+    sp.visible = false;
+    root.add(sp);
+    return { sp, get: null, until: 0, start: 0 };
+  });
   const feet = new THREE.Vector3();
   const head = new THREE.Vector3();
+  const _right = new THREE.Vector3();
+  const _back = new THREE.Vector3();
+  const _q = new THREE.Quaternion();
   const pick = (list) => list.find((x) => x.until < performance.now()) ?? list[0];
   return {
     // still()：還在跳舞／鞠躬就一直亮著（作者 12/3「太多次會沒特效」：連續做、動作比較長的時候特效先結束了）
@@ -141,8 +216,76 @@ export function createEggFx(scene) {
       c.until = performance.now() + 1600;
       c.pts.visible = true;
     },
+    tears(getChar, ms = 3000, still = null) {
+      const who = getChar?.();
+      const tr = tearSets.find((x) => x.pts.visible && who && x.get?.() === who) ?? pick(tearSets);
+      tr.get = getChar;
+      tr.still = still;
+      tr.until = performance.now() + ms;
+      tr.spawn = 0;
+      if (!tr.pts.visible) for (const q of tr.ps) q.p.y = -99;
+      tr.pts.visible = true;
+    },
+    halo(getChar, ms = 3000, still = null) {
+      const who = getChar?.();
+      const h = halos.find((x) => x.sp.visible && who && x.get?.() === who) ?? pick(halos);
+      h.get = getChar;
+      h.still = still;
+      if (!h.sp.visible) h.start = performance.now();
+      h.until = performance.now() + ms;
+      h.sp.visible = true;
+    },
     update(dt, elapsed) {
       const now = performance.now();
+      for (const tr of tearSets) {
+        if (!tr.pts.visible) continue;
+        const ch = tr.get?.();
+        if (ch && tr.still?.()) tr.until = Math.max(tr.until, now + 300);
+        if (!ch || now > tr.until + 1200) {
+          tr.pts.visible = false;
+          continue;
+        }
+        ch.getHeadWorldPosition(head);
+        ch.root.getWorldQuaternion(_q);
+        _right.set(1, 0, 0).applyQuaternion(_q);
+        _back.set(0, 0, 1).applyQuaternion(_q); // 臉朝 +z
+        tr.spawn += dt * (now < tr.until ? 44 : 0);
+        for (const q of tr.ps) {
+          if (q.p.y < head.y - 1.6 && tr.spawn >= 1) {
+            tr.spawn -= 1;
+            // 從眼睛的位置（頭中心往前、往旁邊一點）往外上方噴
+            q.p.copy(head).addScaledVector(_right, 0.17 * q.side).addScaledVector(_back, 0.3);
+            q.p.y -= 0.02;
+            const out = 1.1 + Math.random() * 0.5;
+            q.v.copy(_right).multiplyScalar(out * q.side).addScaledVector(_back, 0.25 + Math.random() * 0.3);
+            q.v.y = 1.3 + Math.random() * 0.6;
+          }
+          q.v.y -= 5.5 * dt;
+          q.p.addScaledVector(q.v, dt);
+        }
+        tr.ps.forEach((q, i) => q.p.toArray(tr.pos, i * 3));
+        tr.pts.geometry.attributes.position.needsUpdate = true;
+      }
+      for (const h of halos) {
+        if (!h.sp.visible) continue;
+        const ch = h.get?.();
+        if (ch && h.still?.()) h.until = Math.max(h.until, now + 400);
+        const left = h.until - now;
+        if (!ch || left < -600) {
+          h.sp.visible = false;
+          continue;
+        }
+        ch.getHeadWorldPosition(head);
+        ch.root.getWorldQuaternion(_q);
+        _back.set(0, 0, -1).applyQuaternion(_q); // 頭的後面
+        h.sp.position.copy(head).addScaledVector(_back, 0.35);
+        h.sp.position.y += 0.12;
+        const k = Math.min(1, (now - h.start) / 400, Math.max(0, (left + 600) / 600)); // 慢慢亮起、慢慢淡掉
+        const sc = (ch.root.scale?.y || 1) * 2.0 * (0.94 + 0.06 * Math.sin(elapsed * 3)); // 比頭大一圈，正面看得到光圈和光芒
+        h.sp.scale.set(sc, sc, 1);
+        h.sp.material.rotation = elapsed * 0.4;
+        h.sp.material.opacity = k * (0.85 + 0.15 * Math.sin(elapsed * 5));
+      }
       for (const s of stages) {
         if (!s.m.visible) continue;
         const ch = s.get?.();

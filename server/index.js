@@ -1824,7 +1824,7 @@ function today() {
 const SHOUT_PRICE = 30;
 /** 🥚 隱藏彩蛋（作者 12/2，故意不寫在常見問題）：跳舞／鞠躬／開心跳累積 50 次，之後做那個動作會有特效；3 人以上一起在營火旁跳舞，營火變彩虹 30 秒 */
 const EGG_N = 50;
-const EGG_BITS = { dance: 1, bow: 2, jump: 4 }; // 作者 12/2：開心跳也可以
+const EGG_BITS = { dance: 1, bow: 2, jump: 4, cry: 8, pray: 16 }; // 作者 12/2：開心跳也可以；12/5：😭 哭哭（噴淚水）、🙏 拜拜（佛光）也是 50 次
 const eggBits = (w) => Object.entries(EGG_BITS).reduce((a, [k, b]) => a | (w?.eggFx?.[k] ? b : 0), 0);
 // 🐛 作者 12/3「清單多好幾隻小精靈，沒有買」：彩蛋原本存在 wal.egg，跟小精靈孵蛋器同一格
 //   → 每次登入都被當成蛋孵好了，多一隻小精靈、彩蛋也被清掉又重新解鎖。改存 wal.eggFx，舊資料搬過去
