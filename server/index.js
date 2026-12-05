@@ -4481,7 +4481,7 @@ io.on('connection', (socket) => {
       if (m.size >= 3 && now - (rainbowAt.get(rkey) ?? 0) > RAINBOW_GAP) {
         rainbowAt.set(rkey, now);
         m.clear();
-        io.to(rkey).emit('rainbowFire', { until: now + RAINBOW_MS });
+        io.to(rkey).emit('rainbowFire', { until: now + RAINBOW_MS, ms: RAINBOW_MS }); // 12/5：多送「還剩幾毫秒」，前端不用跟自己的時鐘比（平板時間不準就看不到彩虹）
         bump('eggRainbow');
       }
     }

@@ -2852,8 +2852,11 @@ async function init() {
     const r = remotes.get(id);
     if (r) r.eg = eg;
   });
-  net.on('rainbowFire', ({ until }) => {
-    forest.campfire.rainbowUntil = Date.now() + Math.max(0, Math.min(30000, until - Date.now() + 500)) || Date.now() + 30000;
+  net.on('rainbowFire', ({ until, ms }) => {
+    // 12/5（作者：平板看不到彩色營火）：原本用「伺服器的結束時間 − 自己的時鐘」，平板時間比伺服器快 30 秒以上就算成 0 → 彩虹馬上結束
+    //   → 伺服器直接給「還剩幾毫秒」（舊伺服器沒給的話照舊算，算出來不合理就當 30 秒）
+    const left = Number.isFinite(ms) ? ms : until - Date.now() + 500;
+    forest.campfire.rainbowUntil = Date.now() + (left > 1000 && left <= 30000 ? left : 30000);
     if (roomMgr?.current?.id === 'forest_main') hud.toast(t('🌈 大家一起跳舞，營火變成彩虹了！'), 4500);
   });
   let lastMyState = '';
