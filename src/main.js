@@ -4184,8 +4184,18 @@ async function init() {
     player.velocity?.set(0, 0, 0);
   };
   // 🌊 作者 11/28「玩家上線直接站在海上」：斷線重連後是新的連線，伺服器那邊已經不在船上了 → 自己這邊也下船、回到岸上
+  // ⛵ 12/5 施工區 6、7（作者：坐別人的船，過一段時間其中一個人被送回碼頭，自己也遇過）
+  //   原因：手機鎖螢幕、切 App、網路晃一下 → 自動重連，這裡一重連就把人拉下船 → 人掉在水上被推回碼頭
+  //   改成：重連後先跟伺服器要船的名單（伺服器幫斷線的人留座位 90 秒），還在船上就繼續坐；真的沒位子了才下船
   net.on('joined', () => {
-    if (actions.boat) leaveBoatLocal();
+    if (!actions.boat) return;
+    boatResyncAt = 0;
+    setTimeout(async () => {
+      if (!actions.boat) return;
+      if (roomMgr?.current?.id !== 'lake_dock') return leaveBoatLocal();
+      boatResyncAt = 0;
+      await resyncBoats(); // 名單裡沒有自己 → syncMyBoat 會讓他下船
+    }, 600);
   });
   net.on('boats', ({ list }) => {
     if (roomMgr?.current?.id !== 'lake_dock') return;
