@@ -1666,8 +1666,14 @@ async function init() {
       fishingUI._modal = 'custom';
       fishingUI._tab = null;
       fishingUI.el.modalTitle.textContent = title;
-      fishingUI.el.modalBody.innerHTML = html;
-      bind?.(fishingUI.el.modalBody);
+      // 🛡️ 12/5（開發檢查清單）：每次打開都換一個新的外框，bind 拿到的是這個外框
+      //   原本直接用共用的 modalBody → 在 body 上 addEventListener 會越開越多（魚餌選單「一直問確定要換嗎」）
+      //   外框用 display: contents，排版跟原本一模一樣；換下一個視窗時舊外框連同監聽一起丟掉
+      const box = document.createElement('div');
+      box.className = 'modal-box';
+      box.innerHTML = html;
+      fishingUI.el.modalBody.replaceChildren(box);
+      bind?.(box);
       fishingUI.el.modal.classList.add('show');
     },
     close: () => fishingUI.el.modal.classList.remove('show'),

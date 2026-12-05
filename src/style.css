@@ -9041,3 +9041,6 @@ button.mer-other.on { outline: 2px solid #ffd27a; }
 .pc-hint-bubble.out { opacity: 0; }
 .pc-hint-bubble[hidden] { display: none; }
 @keyframes pc-hint-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* 🛡️ 12/5：modal.open 每次換新的外框（排版不變） */
+.modal-box { display: contents; }
