@@ -4,6 +4,7 @@
  * 只有選這個語言的玩家才會下載這個檔（src/i18n/i18n.js loadDict）。
  */
 export const EN = {
+  "沒有上限": "No limit",
   "✉️ 已經回過信了": "✉️ You already replied",
   "✉️ 回一句話給 {name}": "✉️ Reply to {name}",
   "✉️ 回信只有寫信的人看得到": "✉️ Only the writer can see your reply",
