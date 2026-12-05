@@ -312,6 +312,19 @@ export function createHomeRoom() {
   /** 可以坐、躺的位置；rest＝現在坐在哪（{ x, y, z, kind, actions }） */
   const seats = [];
   let rest = null;
+  const _restP = new THREE.Vector3(); // 🪑 坐在會動的家具上：每幀算座位現在在哪（不 new）
+  /**
+   * 🐛 12/5 玩家回報（門口鞦韆坐上去不會跟著搖）→ 屋內同類一起修：小搖椅、麋鹿搖搖馬（整件前後搖）、
+   *   吊籃椅、月亮吊床（裡面標 sway 的那組在晃）→ 座位記住「會動的那一塊」，坐的人跟著它一起動
+   */
+  const moverOf = (x, z, lv) => {
+    const m = furnitureGroup.children.find((o) => o.userData.cell?.x === x && o.userData.cell?.z === z && o.userData.layer === lv);
+    if (!m) return null;
+    if (rockingChairs.includes(m)) return m;
+    let sw = null;
+    m.traverse((o) => !sw && o.userData.sway && (sw = o));
+    return sw;
+  };
   let lastPos = { x: 0, y: 0, z: 0 };
   const _tickPos = new THREE.Vector3();
   /** 離自己最近、按 E 可以坐的家具 */
@@ -414,7 +427,8 @@ export function createHomeRoom() {
     // 坐著／躺著：固定在家具上
     if (rest) {
       if (rest.actions.state === rest.kind || (rest.kind === 'sofa' && rest.actions.state === 'eat')) {
-        pos.set(rest.x, rest.y, rest.z);
+        if (rest.mover?.parent) pos.copy(rest.mover.localToWorld(_restP.copy(rest.local))); // 🪑 跟著搖椅、吊籃一起動
+        else pos.set(rest.x, rest.y, rest.z);
         return;
       }
       rest = null;
@@ -741,7 +755,9 @@ export function createHomeRoom() {
         // 🎫 月票新家具（11/22）：座位可以離格子中心一點（seatX 往右、seatZ 往前）、轉個方向（seatRot）
         const sx0 = f.seatX ?? 0;
         const sz0 = f.seatZ ?? 0;
+        const mover = moverOf(x, z, lv); // 🪑 會搖、會晃的家具
         seats.push({
+          mover,
           x: c.x + sx0 * Math.cos(a) + sz0 * Math.sin(a),
           z: c.z - sx0 * Math.sin(a) + sz0 * Math.cos(a),
           y: c.y + stackY(stack, lv) + f.seat,
@@ -754,7 +770,7 @@ export function createHomeRoom() {
           loft: isLoftCell(z),
         });
         // 🛋️ 兩格寬的家具（雙人小沙發）：右邊那一格再一個座位
-        if (f.wide && f.seat2 !== false) seats.push({ x: c.x + f.wide * Math.cos(a), z: c.z - f.wide * Math.sin(a), y: c.y + stackY(stack, lv) + f.seat, a, sleep: false, loft: isLoftCell(z) });
+        if (f.wide && f.seat2 !== false) seats.push({ mover, x: c.x + f.wide * Math.cos(a), z: c.z - f.wide * Math.sin(a), y: c.y + stackY(stack, lv) + f.seat, a, sleep: false, loft: isLoftCell(z) });
       });
       const list = isLoftCell(z) ? colliders2 : colliders;
       const doorLane = !isLoftCell(z) && z === grid - 1 && Math.abs(c.x) < 0.85;
@@ -1245,6 +1261,12 @@ export function createHomeRoom() {
           const kind = s.piano ? 'piano' : s.bounce ? 'bounce' : s.sleep ? 'sleep' : 'sofa';
           const off = s.sleep ? 0.3 : s.dine || s.bounce || s.bath || s.piano ? 0 : 0.06; // 餐桌椅子、彈簧床、浴缸：在正中間
           rest = { x: s.x + Math.sin(s.a) * off, y: s.y, z: s.z + Math.cos(s.a) * off, sx: s.x, sz: s.z, kind, actions };
+          if (s.mover?.parent) {
+            // 🪑 坐的點換成「會動的那一塊」自己的座標，之後每幀跟著它（坐下那一刻的晃動角度很小，誤差看不出來）
+            s.mover.updateMatrixWorld(true);
+            rest.mover = s.mover;
+            rest.local = s.mover.worldToLocal(new THREE.Vector3(rest.x, rest.y, rest.z));
+          }
           actions.rest(kind, s.a);
           actions.dineSeat = s.dine ?? null; // 🍽️ 坐在餐桌的椅子上：按 E 吃桌上的料理
           if (s.vanity) actions.onVanity?.(); // 🪞 坐到化妝台前：打開換造型
