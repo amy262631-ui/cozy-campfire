@@ -118,7 +118,16 @@ export class HUD {
       this.closeGo();
       this.onGo?.(b.dataset.go);
     });
-    window.addEventListener('pointerdown', () => this.closeGo());
+    // 12/5 作者：點了「約朋友」等別的按鈕，選單沒收起來、蓋在好友視窗上
+    //   → 很多按鈕會 stopPropagation，冒泡到 window 前就被攔掉；改在「捕獲階段」先看（點選單、按鈕本身以外的地方都收）
+    window.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (this.el.goMenu.hidden || this.el.goMenu.contains(e.target) || this.el.goChip.contains(e.target)) return;
+        this.closeGo();
+      },
+      true,
+    );
     window.addEventListener('keydown', (e) => e.code === 'Escape' && this.closeGo());
     this.el.acctChip.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.el.acctChip.addEventListener('click', () => this.onMeClick?.({ focusAccount: true }));
