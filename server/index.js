@@ -5483,6 +5483,9 @@ io.on('connection', (socket) => {
     if (!['lake_dock', 'forest_main'].includes(roomId)) return ack?.({ ok: false, reason: 'place' });
     if (miniNow()?.kind === 'fish') return ack?.({ ok: false, reason: 'contest' }); // 作者 11/29：釣魚大賽期間特殊魚餌都不能用（只能用原本的魚飼料）
     const now = Date.now();
+    // 🛡️ 12/5：同一條連線 2 秒內重複掛餌只算第一次（前端魚餌選單重複送出的 bug，保險不多扣）
+    if (now - (socket.data.lureAt ?? 0) < 2000) return ack?.({ ok: false, reason: 'tooFast' });
+    socket.data.lureAt = now;
     const cur = wal.lure && wal.lure.until > now ? wal.lure : null;
     if (cur && cur.k === k && cur.until - now > LURE_MS) return ack?.({ ok: false, reason: 'tooMany' });
     if (bug) takeMaterials(wal.bk, BUG_BAIT.need);
@@ -7506,6 +7509,9 @@ io.on('connection', (socket) => {
     if (!(wal.bait > 0)) return ack?.({ ok: false, reason: 'none' });
     if (!['lake_dock', 'forest_main'].includes(roomId)) return ack?.({ ok: false, reason: 'place' });
     const now = Date.now();
+    // 🛡️ 12/5：同一條連線 2 秒內重複撒只算第一次（前端魚餌選單重複送出的 bug，保險不多扣）
+    if (now - (socket.data.feedAt ?? 0) < 2000) return ack?.({ ok: false, reason: 'tooFast' });
+    socket.data.feedAt = now;
     if ((wal.feedUntil ?? 0) - now > FEED_MS * 2) return ack?.({ ok: false, reason: 'tooMany' });
     wal.bait--;
     wal.feedUntil = Math.max(now, wal.feedUntil ?? 0) + FEED_MS;
