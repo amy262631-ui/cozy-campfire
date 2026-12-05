@@ -121,7 +121,24 @@ const recent = (arr, n) => arr.slice(-n);
  *   紀錄裡有 vid（v）或家的代號（hid）就查現在的名字；查不到（舊紀錄、帳號不見了）才用當時存的名字
  */
 const liveName = (vid, old) => (vid && (players[vid]?.nm || players[vid]?.look?.name || homes[vid]?.name)) || old || '';
-const liveNotes = (arr) => arr.map((x) => (x.hid ? { ...x, name: liveName(vidOfHid(x.hid), x.name) } : x));
+/** 留言上的家代號 → 玩家（沒買帳篷的人不在 homes 裡，要連 players 一起找；只給顯示名字用，不影響拜訪帳篷） */
+const hidAnyCache = new Map();
+const vidOfHidAny = (hid) => {
+  const v = vidOfHid(hid);
+  if (v) return v;
+  if (hidAnyCache.has(hid)) return hidAnyCache.get(hid);
+  for (const vid of Object.keys(players)) {
+    const k = homeId(vid);
+    hidAnyCache.set(k, vid);
+    if (k === hid) return vid;
+  }
+  return null;
+};
+const liveNotes = (arr) => arr.map((x) => (x.hid ? { ...x, name: liveName(vidOfHidAny(x.hid), x.name) } : x));
+/** 12/5（作者：家裡留言板等等也要）：帳篷留言本／郵筒（v＝家代號）、誰來過、心願樹裝飾、石塔的石頭（v＝vid）→ 現在的名字 */
+const liveHomeNotes = (arr) => (arr ?? []).map((x) => (x?.v ? { ...x, n: liveName(vidOfHidAny(x.v), x.n) } : x));
+const liveVN = (arr) => (arr ?? []).map((x) => (x?.v ? { ...x, n: liveName(x.v, x.n) } : x));
+const liveCairns = () => shared.cairns.map(liveVN);
 const liveMuseum = () => Object.fromEntries(Object.entries(museum).map(([k, x]) => [k, x?.v ? { ...x, n: liveName(x.v, x.n) } : x]));
 const liveRec = () => Object.fromEntries(Object.entries(totals.frec ?? {}).map(([k, x]) => [k, x?.v ? { ...x, n: liveName(x.v, x.n) } : x]));
 /** 石塔祈願：幾座石塔、每座最多幾顆（與前端 cairns.js 相同） */
@@ -374,7 +391,7 @@ const publicHome = (h) =>
         frame: h.frame ?? 'gold', // 🔭 星空圓頂屋的骨架顏色
         name: h.name ?? '',
         likes: h.likes?.length ?? 0,
-        notes: h.notes ?? [],
+        notes: liveHomeNotes(h.notes), // 12/5：留言本跟著改名
         gifts: h.gifts ?? [],
         rack: h.rack ?? [],
         mounts: h.mounts ?? [], // 🐟 魚拓標本 [{ f, s, d }]
@@ -1026,8 +1043,26 @@ function noteName(wal, name) {
     (wal.nh ??= []).push({ at: Date.now(), from: wal.nm, to: name });
     if (wal.nh.length > 30) wal.nh.splice(0, wal.nh.length - 30);
     console.log(`[改名] ${wal.nm} → ${name}`);
+    wal.nm = name;
+    renameRefresh();
+    return;
   }
   wal.nm = name;
+}
+/**
+ * 12/5（作者：公佈欄留言名稱會跟著改名嗎）：留言、繪馬、排行榜本來就用最新的名字送（施工區 8），
+ *   但只有「走進營火區」或「有人貼新的」時才會重送 → 有人改名後 2 秒，重送一次給營火區、湖畔的所有人（很多人一起改也只送一次）
+ */
+let renameT = null;
+function renameRefresh() {
+  if (renameT) return;
+  renameT = setTimeout(() => {
+    renameT = null;
+    emitAllChannels('forest_main', 'notes', { notes: liveNotes(recent(shared.notes, MAX_NOTES)) });
+    emitAllChannels('forest_main', 'wishes', { wishes: liveNotes(recent(shared.wishes, MAX_WISHES)) });
+    emitAllChannels('lake_dock', 'board', { board: boardAll() });
+    emitAllChannels('forest_main', 'board', { board: boardAll() });
+  }, 2000);
 }
 const acctOfVid = (vid) => Object.values(accounts).find((a) => a.vid === vid)?.u ?? '';
 // ---------- 👫 好友、💌 密頻、✉️ 聯絡作者 ----------
@@ -1952,6 +1987,9 @@ setTimeout(() => {
   for (const r of shared.board) fill(r, 'name');
   for (const r of Object.values(totals.frec ?? {})) fill(r, 'n');
   for (const r of Object.values(museum)) fill(r, 'n');
+  for (const r of tree) fill(r, 'n'); // 心願樹裝飾
+  for (const c of shared.cairns) for (const r of c) fill(r, 'n'); // 石塔的石頭
+  for (const h of Object.values(homes)) for (const r of h?.visits ?? []) fill(r, 'n'); // 誰來過
   if (n) console.log(`[改名同步] 舊紀錄補上 ${n} 筆 vid`);
 }, 0);
 const boardAll = () => shared.board.map((r) => (r.v ? { ...r, name: liveName(r.v, r.name) } : r)); // 12/5 施工區 8：改名後排行榜跟著變
@@ -3617,9 +3655,9 @@ function roomSnapshot(c, rid, selfId) {
     board: id === 'lake_dock' || id === 'forest_main' ? boardAll() : undefined,
     wishes: id === 'forest_main' ? liveNotes(recent(shared.wishes, MAX_WISHES)) : undefined,
     notes: id === 'forest_main' ? liveNotes(recent(shared.notes, MAX_NOTES)) : undefined,
-    cairns: id === 'forest_main' ? shared.cairns : undefined,
+    cairns: id === 'forest_main' ? liveCairns() : undefined,
     cairnLog: id === 'forest_main' ? publicCairnLog() : undefined,
-    tree: id === 'forest_main' ? tree : undefined,
+    tree: id === 'forest_main' ? liveVN(tree) : undefined,
     museum: id === 'forest_main' ? liveMuseum() : undefined,
     treasures: id === 'forest_main' ? publicTreasures(c) : undefined,
     trash: PLACE_OF_ROOM[id] ? publicTrash(c, PLACE_OF_ROOM[id]) : undefined,
@@ -4570,7 +4608,7 @@ io.on('connection', (socket) => {
         h.visits ??= [];
         const last = h.visits[h.visits.length - 1];
         if (!(last && last.n === player.name && Date.now() - last.at < 600000)) {
-          h.visits.push({ n: player.name, at: Date.now() });
+          h.visits.push({ n: player.name, v: player.vid, at: Date.now() });
           h.visits = h.visits.slice(-20);
           saveJson('homes.json', homes);
         }
@@ -4796,7 +4834,7 @@ io.on('connection', (socket) => {
     const cairn = shared.cairns[i];
     if (cairn.length >= CAIRN_MAX) return ack?.({ ok: false, reason: 'full' });
     lastStack = now;
-    const stone = { n: player.name, s: Math.floor(Math.random() * 100000), at: now };
+    const stone = { n: player.name, v: player.vid, s: Math.floor(Math.random() * 100000), at: now };
     cairn.push(stone);
     saveJson('cairns.json', shared.cairns);
     bump('stones');
@@ -6869,7 +6907,7 @@ io.on('connection', (socket) => {
   socket.on('mailbox', (data, ack) => {
     const h = homes[player?.vid];
     if (!h?.tent) return ack?.({ ok: false });
-    ack?.({ ok: true, visits: (h.visits ?? []).slice().reverse(), notes: (h.notes ?? []).slice().reverse() });
+    ack?.({ ok: true, visits: liveVN(h.visits).reverse(), notes: liveHomeNotes(h.notes).reverse() }); // 12/5：跟著改名
   });
   socket.on('yardNote', (data = {}, ack) => {
     if (!player || roomId !== 'campground') return ack?.({ ok: false });
@@ -7037,7 +7075,7 @@ io.on('connection', (socket) => {
     for (let i = 0; i < TREE_SLOTS; i++) if (!used.has(i)) free.push(i);
     if (free.length) slot = free[Math.floor(Math.random() * free.length)];
     else slot = tree.shift().slot;
-    const item = { o, n: player.name, at: now, slot };
+    const item = { o, n: player.name, v: player.vid, at: now, slot };
     tree.push(item);
     saveJson('tree.json', tree);
     bump('hangs');
