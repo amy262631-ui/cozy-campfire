@@ -1892,7 +1892,7 @@ setInterval(() => {
     }
   }
 }, OWL_TEST ? 3000 : 20000);
-const RAINBOW_GAP = 120000; // 同一個營火 2 分鐘最多一次
+const RAINBOW_GAP = 30000; // 同一個營火 30 秒最多一次（作者 12/5：原本 2 分鐘 → 30 秒，彩虹一結束就能再跳）
 const rainbowDance = new Map(); // rkey → Map(socket.id → 開始跳的時間)
 const rainbowAt = new Map(); // rkey → 上次變彩虹的時間
 const SHOUT_MY_MS = 3 * 60 * 1000;
