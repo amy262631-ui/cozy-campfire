@@ -5731,16 +5731,28 @@ io.on('connection', (socket) => {
       wal.rcd = dk;
       wal.rcn = 0;
     }
-    const gain = Math.max(0, Math.min(n * RECYCLE_GAIN, RECYCLE_DAILY_CAP - wal.rcn));
+    // 🐛 12/5 玩家回報：今天只差 1 顆松果、袋子裡 20 件 → 原本 20 件全丟、只拿 1 顆
+    //   → 只丟「今天還換得到松果」的件數，剩下的留在垃圾袋；今天已經滿了就不丟（可以選「留著做手作」）
+    const left = Math.max(0, RECYCLE_DAILY_CAP - wal.rcn);
+    if (!left) return ack?.({ ok: false, reason: 'cap', ...trashView(wal) });
+    const take = Math.min(n, Math.ceil(left / RECYCLE_GAIN));
+    let rest = take;
+    for (const id of Object.keys(wal.tbag ?? {})) {
+      const use = Math.min(wal.tbag[id], rest);
+      wal.tbag[id] -= use;
+      if (!(wal.tbag[id] > 0)) delete wal.tbag[id];
+      rest -= use;
+      if (!rest) break;
+    }
+    const gain = Math.min(take * RECYCLE_GAIN, left);
     wal.rcn += gain;
-    wal.tbag = {};
     if (gain) award(gain, 'recycle');
     const d = today();
-    d.recycled = (d.recycled ?? 0) + n;
+    d.recycled = (d.recycled ?? 0) + take;
     saveJson('stats.json', stats);
     saveJson('players.json', players);
     chal('recycle'); // 🎉 假日大掃除
-    ack?.({ ok: true, n, gain, todayAll: d.recycled, allTime: totals.trash ?? 0, ...trashView(wal) });
+    ack?.({ ok: true, n: take, gain, left: n - take, todayAll: d.recycled, allTime: totals.trash ?? 0, ...trashView(wal) });
   });
 
   // 🔥 營火月票

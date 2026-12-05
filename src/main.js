@@ -5661,13 +5661,20 @@ async function init() {
       return hud.toast(t('垃圾袋是空的。湖邊、帳篷營地路邊、營火附近偶爾會有垃圾，撿起來再拿過來丟 ♻️（今天大家一起回收了 {n} 件）', { n: info?.todayAll ?? 0 }), 5000);
     }
     // 🔨 11/07：回收桶兩個選擇：換松果，或留著當手作材料（放進採集籃）
+    // 🐛 12/5：先問今天還能換幾顆 → 按鈕上寫清楚；只丟換得到松果的件數，剩下留在垃圾袋；滿了就不能換（可以留著做手作）
+    const info = await net.request('trashInfo');
+    const left = Math.max(0, (info?.cap ?? 20) - (info?.recycledToday ?? 0));
     const keep = await new Promise((resolve) => {
       const bag = Object.entries(tbag).filter(([, k]) => k > 0).map(([id, k]) => `${TRASH_BY_ID[id]?.icon ?? ''}×${k}`).join(' ');
       modal.open(
         t('♻️ 回收桶'),
         `<div class="recycle-pick">
           <div class="dex-note">${t('🗑️ 垃圾袋')}：${bag}</div>
-          <button type="button" class="help-manual-btn" data-keep="0">${t('🌰 換松果（每件 1 顆）')}</button>
+          ${
+            left
+              ? `<button type="button" class="help-manual-btn" data-keep="0">${t('🌰 換松果（每件 1 顆，今天還能換 {n} 顆）', { n: left })}</button>${n > left ? `<div class="dex-note">${t('只會丟 {n} 件換松果，剩下 {k} 件留在垃圾袋，明天再來換', { n: left, k: n - left })}</div>` : ''}`
+              : `<button type="button" class="help-manual-btn" disabled>${t('🌰 今天換松果已經滿了（明天再來換）')}</button>`
+          }
           <button type="button" class="help-manual-btn" data-keep="1">${t('🔨 留著做手作（放進採集籃）')}</button>
           <div class="dex-note">${t('寶特瓶、舊輪胎、浮標⋯⋯可以做成回收手作家具，在「📖 圖鑑 → 🔨 手作」看配方')}</div>
         </div>`,
@@ -5680,6 +5687,7 @@ async function init() {
     if (keep === null) return;
     if (!actions.perform('pick', 1.0)) return;
     const res = await net.request('recycle', keep ? { keep: true } : {});
+    if (res?.reason === 'cap') return setTrash(res), hud.toast(t('🌰 今天換松果已經滿了，垃圾先留在袋子裡，明天再來換（或選「留著做手作」）'), 5000);
     if (!res?.ok) return;
     setTrash(res);
     audio.sfx('bell');
@@ -5688,7 +5696,11 @@ async function init() {
       return hud.toast(t('🔨 {n} 件放進採集籃了，可以拿來做回收手作家具', { n: res.n }), 4500);
     }
     hud.toast(
-      (res.gain ? t('♻️ 丟進回收桶了！{n} 件垃圾 +{g} 🌰', { n: res.n, g: res.gain }) : t('♻️ 丟進回收桶了！今天換松果的次數已經滿了，謝謝你讓營地更乾淨')) +
+      (res.left
+        ? t('♻️ 丟了 {n} 件 +{g} 🌰！今天換松果滿了，剩下 {k} 件留在垃圾袋，明天再來換', { n: res.n, g: res.gain, k: res.left })
+        : res.gain
+          ? t('♻️ 丟進回收桶了！{n} 件垃圾 +{g} 🌰', { n: res.n, g: res.gain })
+          : t('♻️ 丟進回收桶了！今天換松果的次數已經滿了，謝謝你讓營地更乾淨')) +
         t('（今天大家一起回收了 {d} 件）', { d: res.todayAll }),
       5000,
     );

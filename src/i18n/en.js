@@ -4,6 +4,11 @@
  * 只有選這個語言的玩家才會下載這個檔（src/i18n/i18n.js loadDict）。
  */
 export const EN = {
+  "🌰 換松果（每件 1 顆，今天還能換 {n} 顆）": "🌰 Trade for pinecones (1 each, {n} left today)",
+  "只會丟 {n} 件換松果，剩下 {k} 件留在垃圾袋，明天再來換": "Only {n} items will be traded; the other {k} stay in your trash bag for tomorrow",
+  "🌰 今天換松果已經滿了（明天再來換）": "🌰 Today’s pinecone trades are full (come back tomorrow)",
+  "🌰 今天換松果已經滿了，垃圾先留在袋子裡，明天再來換（或選「留著做手作」）": "🌰 Today’s pinecone trades are full — your trash stays in the bag for tomorrow (or choose “Keep for crafting”)",
+  "♻️ 丟了 {n} 件 +{g} 🌰！今天換松果滿了，剩下 {k} 件留在垃圾袋，明天再來換": "♻️ Recycled {n} items +{g} 🌰! Today’s trades are full — {k} items stay in your bag for tomorrow",
   "🏕️ 你不在的時候：{first}（還有 {n} 件，在「💬 聊天紀錄」）": "🏕️ While you were away: {first} ({n} more in “💬 Chat log”)",
   "🏕️ 你不在的時候：{first}": "🏕️ While you were away: {first}",
   "✨ 大家一起拜拜，地上浮出了魔法陣！": "✨ Everyone prayed together — a magic circle appeared on the ground!",
