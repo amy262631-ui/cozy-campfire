@@ -4708,10 +4708,6 @@ async function init() {
     useBait();
   });
   document.getElementById('ui').appendChild(baitBtn);
-  const boatNameChip = document.createElement('div');
-  boatNameChip.className = 'boat-name-chip';
-  boatNameChip.hidden = true;
-  document.getElementById('ui').appendChild(boatNameChip);
   const baitChip = document.createElement('div');
   baitChip.className = 'bait-chip';
   baitChip.hidden = true;
@@ -5025,16 +5021,6 @@ async function init() {
       });
     }
     baitTick._was = fishingNow;
-    // 🛥️ 12/5 施工區 4：坐在有名字的私人船上（自己的、朋友的）→ 下方中間顯示船名
-    {
-      const mb = roomMgr?.current?.id === 'lake_dock' && actions.boat ? lake.boats.mine() : null;
-      const nm = mb?.d?.mine && mb.d.nm ? `🛥️ ${mb.d.nm}` : '';
-      if (boatNameChip._t !== nm) {
-        boatNameChip._t = nm;
-        boatNameChip.textContent = nm;
-        boatNameChip.hidden = !nm;
-      }
-    }
     if (actions.state === 'fish' || fishing.busy) lastFishAt = performance.now(); // ⛵ 剛釣完 2 秒內不能下船（防連按誤觸）
     // 🐟 作者 11/27：坐船的朋友走不到看板、小舖 → 釣魚時一直有「🐟 撒」按鈕；背包沒有魚飼料時按鈕變「買」（確認後買一包、直接撒）
     const buyOnBoat = fishingNow && !baitBag && baitUntil <= Date.now() && isOpen({ from: BOAT_FROM });

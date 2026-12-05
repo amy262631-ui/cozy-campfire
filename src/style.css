@@ -8991,10 +8991,7 @@ body.touch .build-deco-colors .deco-sw { width: 44px; height: 44px; }
 .lc2-btns button:disabled { opacity: 0.4; cursor: default; }
 body.touch .lc2-btns button { min-height: 44px; }
 
-/* 🛥️ 12/5 施工區 4：開私人船時畫面上方中間顯示船名（不擋搖桿、右下按鈕） */
-.boat-name-chip { position: fixed; left: 50%; bottom: 132px; transform: translateX(-50%); z-index: 20; padding: 5px 14px; border-radius: 999px; background: rgba(20, 40, 60, 0.82); color: #ffe2a0; font-weight: 800; font-size: 14px; white-space: nowrap; pointer-events: none; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3); }
-.boat-name-chip[hidden] { display: none; }
-@media (max-width: 767px) { .boat-name-chip { bottom: 168px; font-size: 13px; } } /* 手機：在聊天列、搖桿上面，不擋右下按鈕 */
+/* 🛥️ 12/5 施工區 4：船名改成跟別人看到的一樣，顯示在船頭（3D 名牌），畫面下方不再另外放標籤（會壓到「F 甩竿／E 下船」提示） */
 
 /* 🧸 12/5 施工區 10：熊老闆交換站 3D 預覽 */
 .mer-pv { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 6px 0 10px; }

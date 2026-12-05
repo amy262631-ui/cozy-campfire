@@ -211,7 +211,7 @@ export function createBoatLayer(group, waterY) {
     const mesh = buildBoatMesh(d.k, d.mine ? d.c : 0);
     mesh.scale.setScalar(k.scale);
     if (d.mine) addFlags(mesh, d.fl, d.k); // 🚩 釣竿大師旗、皇冠小三角旗
-    if (d.mine && d.nm && d.o !== selfId) mesh.add(nameTag(`🛥️ ${d.nm}`, d.k)); // 自己在划的時候不擋視線
+    if (d.mine && d.nm) mesh.add(nameTag(`🛥️ ${d.nm}`, d.k)); // 作者 12/5：自己開的時候也跟別人看到的一樣，船名在船頭
     mesh.traverse((o) => {
       if (o.isMesh) o.castShadow = true;
     });
