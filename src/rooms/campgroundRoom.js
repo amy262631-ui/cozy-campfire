@@ -1226,9 +1226,11 @@ export function createCampgroundRoom() {
     if (!list || !y.obj) return [];
     y.obj.updateMatrixWorld(true);
     return list.map((st, i) => {
-      const w = y.obj.localToWorld(new THREE.Vector3(st.x, st.y, st.z));
+      // 🪢 會搖的座位（樹屋鞦韆、12/5 起門口雙人鞦韆椅）：用跟著搖的點，坐的人跟著一起動、別人看到的高度也對
+      const anchor = st.anchor ?? (st.swing ? y.obj.userData.seatAnchors?.[i] : null) ?? null;
+      const w = anchor ? anchor.getWorldPosition(new THREE.Vector3()) : y.obj.localToWorld(new THREE.Vector3(st.x, st.y, st.z));
       const dir = UP.set(Math.sin(st.face), 0, Math.cos(st.face)).transformDirection(y.obj.matrixWorld);
-      return { i, x: w.x, y: w.y, z: w.z, face: Math.atan2(dir.x, dir.z), sleep: !!st.sleep, driver: !!st.driver, inside: !!st.inside, swing: !!st.swing, hid: p.tent.hid, item: y.id, anchor: st.anchor ?? null, treeSwing: y.treeSwing ?? null };
+      return { i, x: w.x, y: w.y, z: w.z, face: Math.atan2(dir.x, dir.z), sleep: !!st.sleep, driver: !!st.driver, inside: !!st.inside, swing: !!st.swing, hid: p.tent.hid, item: y.id, anchor, treeSwing: y.treeSwing ?? null };
     });
   }
   /** 站在哪一格的門口擺設旁邊 */
@@ -1278,7 +1280,7 @@ export function createCampgroundRoom() {
     for (const p of plots) for (const y of p.yards ?? []) {
       if (!(y.seats ?? YARD_USES[y.id]?.seats)) continue;
       if (Math.hypot(x - y.col.x, z - y.col.z) > y.col.r + 0.5) continue;
-      for (const st of yardSeats(p, y)) if (Math.hypot(x - st.x, z - st.z) < 0.15) return Math.max(0, st.y - (st.sleep ? 0.26 : 0.2));
+      for (const st of yardSeats(p, y)) if (Math.hypot(x - st.x, z - st.z) < (st.anchor ? 0.35 : 0.15)) return Math.max(0, st.y - (st.sleep ? 0.26 : 0.2));
     }
     return 0;
   }

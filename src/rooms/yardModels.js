@@ -362,6 +362,13 @@ export function buildYard(id) {
       }
       g.add(rocker);
       g.userData.rocker = rocker;
+      // 🐛 12/5 玩家回報「坐上去不會跟著鞦韆一起動」：兩個座位各放一個跟著搖的點（座位位置跟 yardCatalog 的 swing.seats 一樣）
+      g.userData.seatAnchors = [-0.6, 0.6].map((x) => {
+        const a = new THREE.Object3D();
+        a.position.set(x, 0.5 - 1.82, 0);
+        rocker.add(a);
+        return a;
+      });
       break;
     }
     // ---- 🏮 日系風門口（作者 11/19） ----
