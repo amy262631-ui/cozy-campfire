@@ -163,6 +163,8 @@ async function init() {
   // 🔋 省電模式（手機自動開）：解析度低一點、不畫影子、每秒最多 30 張；掛機時再降到 12 張
   // 🛟 當機保護：上次沒有正常關掉（平板記憶體不夠，瀏覽器把分頁關掉重開），這次自動用最省的畫質
   let crashCount = 0;
+  let backDone = false; // 🛟 當機重開後回原地：只做一次
+  let campZoneRef = null; // 帳篷營地現在在哪一區（後面才定義）
   try {
     crashCount = Number(localStorage.getItem('cozy-boot') || 0);
     localStorage.setItem('cozy-boot', String(crashCount + 1));
@@ -177,11 +179,21 @@ async function init() {
     }
   };
   addEventListener('pagehide', bootOk); // 正常關掉、換頁：不算當機
+  // 🛟 12/5：iPad 記憶體不夠時 Safari 會直接把分頁砍掉重開（不會有任何事件）→ 玩超過 5 分鐘後被砍，cozy-boot 已經歸零認不出來
+  //   另外用 sessionStorage 記「這一頁是不是正常關掉的」：沒記到＝被砍掉重開
+  let killed = false;
+  try {
+    killed = !!sessionStorage.getItem('cozy-last-room') && sessionStorage.getItem('cozy-clean') !== '1';
+    sessionStorage.removeItem('cozy-clean');
+    addEventListener('pagehide', () => sessionStorage.setItem('cozy-clean', '1'));
+  } catch {
+    /* 無痕模式 */
+  }
   setTimeout(bootOk, 5 * 60000); // 穩穩玩了 5 分鐘也不算
   const ua = navigator.userAgent;
   // 平板（iPad 接鍵盤觸控板時也算）：一律省電，避免記憶體不夠被關掉
   const tablet = (/iPad|Macintosh/.test(ua) && navigator.maxTouchPoints > 1) || (/Android/.test(ua) && !/Mobile/.test(ua));
-  const safeMode = (crashCount >= 1 || params.has('safe')) && !params.has('hq');
+  const safeMode = (crashCount >= 1 || killed || params.has('safe')) && !params.has('hq'); // 🛟 被砍掉重開也算
   const lowPower = (isTouchDevice() || tablet || safeMode || params.has('lowpower')) && !params.has('hq');
   const renderer = new THREE.WebGLRenderer({ antialias: !lowPower, powerPreference: lowPower ? 'low-power' : 'high-performance' });
   const pixelRatio = Math.min(window.devicePixelRatio, safeMode ? 1 : lowPower ? 1.25 : 2);
@@ -193,6 +205,7 @@ async function init() {
       localStorage.setItem('cozy-boot', '1');
       // 🛠️ 作者 11/27：在自己帳篷布置時被重新整理 → 重新進來後自動回到帳篷（不要丟在營火）
       if (roomMgr?.current?.id === 'home' && roomMgr.current.mine) sessionStorage.setItem('cozy-back-home', '1');
+      else if (roomMgr?.current) sessionStorage.setItem('cozy-last-room', JSON.stringify({ id: roomMgr.current.id, zone: roomMgr.current.id === 'campground' ? campZoneRef?.() ?? null : null, at: Date.now() }));
     } catch {
       /* 無痕模式 */
     }
@@ -6475,7 +6488,22 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     try {
       if (sessionStorage.getItem('cozy-back-home') === '1') {
         sessionStorage.removeItem('cozy-back-home');
+        sessionStorage.removeItem('cozy-last-room');
         if (res.myHome?.tent) setTimeout(() => goHome(), 1200); // 🛠️ 剛剛在帳篷裡畫面被重新整理：自動回家
+      } else if ((crashCount >= 1 || killed) && !backDone) {
+        // 🛟 12/5：上次不是正常關掉（平板記憶體不夠被收回、自動重新整理）→ 回到 3 分鐘內最後待的地方
+        backDone = true;
+        const last = JSON.parse(sessionStorage.getItem('cozy-last-room') || 'null');
+        sessionStorage.removeItem('cozy-last-room');
+        if (last && Date.now() - last.at < 180000 && last.id !== 'forest_main') {
+          const go = last.id === 'home' ? (last.mine && res.myHome?.tent ? 'home' : null) : last.id === 'campground' && last.zone != null ? `camp:${last.zone}` : last.id;
+          if (go) {
+            setTimeout(() => {
+              hud.onGo(go);
+              hud.toast(t('🛟 剛剛畫面被重新整理了，幫你回到原本的地方（這次先用省電畫質）'), 5000);
+            }, 1500);
+          }
+        }
       }
     } catch {
       /* 無痕模式 */
@@ -6856,6 +6884,12 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     },
   });
   roomMgr.onSwitched = (room, res) => {
+    // 🛟 12/5（作者：平板畫面會跑回營火）：記住現在在哪裡；畫面被瀏覽器收回、自動重新整理後回到原地（不只自己的帳篷）
+    try {
+      sessionStorage.setItem('cozy-last-room', JSON.stringify({ id: room.id, mine: room.id === 'home' ? !!room.mine : undefined, zone: room.id === 'campground' ? res?.zone ?? null : null, at: Date.now() }));
+    } catch {
+      /* 無痕模式 */
+    }
     // 🎄 回到營火廣場：跟伺服器拿最新的禮物盒、雪人（活動那幾天才問）
     if (room.id === 'forest_main' && xevLive()) net.request('xevInfo').then((r) => r?.ok && applyXev(r));
     // 📅 今日限定：第一次走到湖邊／迷霧森林時提醒一次（一天一次）
@@ -6970,6 +7004,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   }
   // ---------- 🏕️ 分區、搬家、🛒 小舖按鈕（11/07） ----------
   let campZone = 0; // 正在看帳篷營地的哪一區（0＝A 區）
+  campZoneRef = () => campZone;
   let prevRoomId = null;
   let forceZone = null; // 從「去哪裡」直接選某一區
   let campInfo = { zones: [], tents: [] };

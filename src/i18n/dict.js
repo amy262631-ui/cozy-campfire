@@ -4,6 +4,7 @@
  */
 export const DICT = {
   en: {
+    "🛟 剛剛畫面被重新整理了，幫你回到原本的地方（這次先用省電畫質）": "🛟 The page just reloaded — we brought you back where you were (using battery-saver graphics this time)",
     "再按一次 E 下船（會回到碼頭）；要釣魚按 F": "Press E again to get off (you’ll go back to the dock); press F to fish",
     "🌱 謝謝你一直來營地！新手 7 天禮補給你：{list}（造型在「🎒 背包 → 👕 衣櫃」，小盆景在帳篷背包）": "🌱 Thanks for always coming to camp! Here are your 7-day newcomer gifts: {list} (outfits are in “🎒 Bag → 👕 Wardrobe”, the bonsai is in your tent bag)",
     "🐟 魚飼料放進背包了（{n} 包）！釣魚時按「🪱 魚餌」→「掛上」": "🐟 Fish food added to your bag ({n})! While fishing, tap “🪱 Bait” → “Equip”",
@@ -5258,6 +5259,7 @@ export const DICT = {
     "確定購買": "Buy",
   },
   ja: {
+    "🛟 剛剛畫面被重新整理了，幫你回到原本的地方（這次先用省電畫質）": "🛟 画面が再読み込みされたので、元の場所に戻しました（今回は省電力画質）",
     "再按一次 E 下船（會回到碼頭）；要釣魚按 F": "もう一度 E で船を降ります（桟橋に戻ります）。釣りは F",
     "🌱 謝謝你一直來營地！新手 7 天禮補給你：{list}（造型在「🎒 背包 → 👕 衣櫃」，小盆景在帳篷背包）": "🌱 いつも来てくれてありがとう！新人 7 日間ギフトをお届け：{list}（衣装は「🎒 バッグ → 👕 クローゼット」、盆栽はテントのバッグに）",
     "🐟 魚飼料放進背包了（{n} 包）！釣魚時按「🪱 魚餌」→「掛上」": "🐟 魚のエサをバッグに入れました（{n} 個）！釣り中に「🪱 エサ」→「つける」",
@@ -10512,6 +10514,7 @@ export const DICT = {
     "確定購買": "購入する",
   },
   ko: {
+    "🛟 剛剛畫面被重新整理了，幫你回到原本的地方（這次先用省電畫質）": "🛟 화면이 새로고침돼서 원래 있던 곳으로 데려왔어요 (이번엔 절전 화질)",
     "再按一次 E 下船（會回到碼頭）；要釣魚按 F": "E를 한 번 더 누르면 내려요 (선착장으로 돌아가요). 낚시는 F",
     "🌱 謝謝你一直來營地！新手 7 天禮補給你：{list}（造型在「🎒 背包 → 👕 衣櫃」，小盆景在帳篷背包）": "🌱 늘 캠프에 와 줘서 고마워요! 신입 7일 선물을 보내요: {list} (의상은 「🎒 가방 → 👕 옷장」, 분재는 텐트 가방에)",
     "🐟 魚飼料放進背包了（{n} 包）！釣魚時按「🪱 魚餌」→「掛上」": "🐟 물고기 먹이를 가방에 넣었어요 ({n}개)! 낚시 중 「🪱 미끼」→「장착」",
