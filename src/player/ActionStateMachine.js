@@ -394,7 +394,7 @@ export class ActionStateMachine {
         this._zzzTimer -= dt;
         if (this._zzzTimer <= 0) {
           this._zzzTimer = 1.1 + Math.random() * 0.4;
-          this.zzz.spawn(this.character.getHeadWorldPosition(new THREE.Vector3()));
+          this.zzz.spawn(this.character.getHeadWorldPosition((this._zv ??= new THREE.Vector3())));
         }
         break;
 
@@ -426,7 +426,7 @@ export class ActionStateMachine {
           this._zzzTimer -= dt;
           if (this._zzzTimer <= 0) {
             this._zzzTimer = 1.4 + Math.random() * 0.5;
-            this.zzz.spawn(this.character.getHeadWorldPosition(new THREE.Vector3()));
+            this.zzz.spawn(this.character.getHeadWorldPosition((this._zv ??= new THREE.Vector3())));
           }
         }
         break;

@@ -269,25 +269,30 @@ export class SpiritGames {
   _cloud() {
     const mat = new THREE.MeshBasicMaterial({ color: 0x9fdcff });
     const shadowMat = new THREE.MeshBasicMaterial({ color: 0x6ab8ff, transparent: true, opacity: 0.35, depthWrite: false });
+    // ⚡ 施工區 19：雨滴、影子的形狀共用一份（原本每滴都新建、落地移除時沒釋放 → 玩越久顯存越多）
+    const dropGeo = new THREE.SphereGeometry(0.15, 10, 8);
+    const shGeo = new THREE.CircleGeometry(0.28, 16);
     let next = 0.3;
     return {
+      stop: () => [dropGeo, shGeo, mat, shadowMat].forEach((x) => x.dispose()), // 玩完釋放
       update: (dt) => {
         next -= dt;
         if (next <= 0) {
           next = rand(0.55, 0.9);
           const p = this.#ring(0.3, 2.0);
           const g = this.#ground(p.x, p.z);
-          const d = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), mat);
+          const d = new THREE.Mesh(dropGeo, mat);
           d.scale.y = 1.5;
           d.position.set(p.x, g + 4, p.z);
-          const sh = new THREE.Mesh(new THREE.CircleGeometry(0.28, 16), shadowMat);
+          const sh = new THREE.Mesh(shGeo, shadowMat);
           sh.rotation.x = -Math.PI / 2;
           sh.position.set(p.x, g + 0.03, p.z);
           d.userData = { g, sh, v: rand(1.6, 2.2) };
           this.group.add(d, sh);
           this.objs.push(d);
         }
-        for (const d of [...this.objs]) {
+        for (let i = this.objs.length - 1; i >= 0; i--) {
+          const d = this.objs[i]; // 倒著跑：中間移除不用每幀複製陣列
           d.position.y -= d.userData.v * dt;
           if (d.position.y < d.userData.g + 1.0) {
             const hit = Math.hypot(d.position.x - this.#me.x, d.position.z - this.#me.z) < 0.6;
@@ -297,7 +302,7 @@ export class SpiritGames {
             }
             if (hit || d.position.y < d.userData.g + 0.1) {
               this.group.remove(d, d.userData.sh);
-              this.objs.splice(this.objs.indexOf(d), 1);
+              this.objs.splice(i, 1);
             }
           }
         }

@@ -7,6 +7,7 @@ const SPARK_RATIO = 0.14;
 const COL_CORE = new THREE.Color(1.0, 0.88, 0.45);
 const COL_MID = new THREE.Color(1.0, 0.45, 0.1);
 const COL_TIP = new THREE.Color(0.55, 0.08, 0.03);
+const _col = new THREE.Color(); // ⚡ 施工區 19：每顆火焰粒子每幀共用這個（原本每顆每幀 clone 一次 → GC 卡頓）
 
 /**
  * 石圍營火：石頭圈 + 木柴 + 火焰粒子 + 閃爍點光源 + 地面暖光
@@ -133,6 +134,7 @@ export class Campfire {
     this.fSize = new Float32Array(FLAME_COUNT);
     this.fAlpha = new Float32Array(FLAME_COUNT);
 
+    this.flameN = FLAME_COUNT; // 實際在算的粒子數（setLowFx 會減半）
     this.particles = Array.from({ length: FLAME_COUNT }, (_, i) => ({
       spark: i < FLAME_COUNT * SPARK_RATIO,
       x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0,
@@ -211,7 +213,7 @@ export class Campfire {
       p.vz = -p.z * 0.9;
       p.vy = (0.7 + Math.random() * 0.8) * (0.7 + s * 0.3);
       p.maxLife = (0.45 + Math.random() * 0.55) * (0.8 + s * 0.2);
-      p.size = (0.42 + Math.random() * 0.3) * (0.75 + s * 0.25);
+      p.size = (0.42 + Math.random() * 0.3) * (0.75 + s * 0.25) * (p.big ?? 1);
     }
   }
 
@@ -253,6 +255,22 @@ export class Campfire {
     this.flameMat.uniforms.uScale.value = heightPx / (2 * Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2));
   }
 
+  /**
+   * ⚡ 施工區 19（規範 13）：手機、平板粒子減半 → 每幀少算一半火焰；火星比例照舊，火焰稍微大一點補回份量
+   */
+  setLowFx(on) {
+    const n = on ? Math.round(FLAME_COUNT / 2) : FLAME_COUNT;
+    if (n === this.flameN) return;
+    this.flameN = n;
+    this.particles.forEach((p, i) => {
+      p.spark = i < n * SPARK_RATIO;
+      p.big = on ? 1.25 : 1;
+      this.#respawn(p);
+      p.life = Math.random() * p.maxLife;
+    });
+    this.flames.geometry.setDrawRange(0, n);
+  }
+
   update(dt, elapsed) {
     this.fuel = Math.max(0, this.fuel - BURN_RATE * dt);
     this._boost *= Math.exp(-1.2 * dt);
@@ -260,8 +278,8 @@ export class Campfire {
     this.strength += (targetStrength - this.strength) * (1 - Math.exp(-3 * dt));
     const s = this.strength;
 
-    // 粒子
-    for (let i = 0; i < FLAME_COUNT; i++) {
+    // 粒子（觸控裝置只算一半，見 setLowFx）
+    for (let i = 0; i < this.flameN; i++) {
       const p = this.particles[i];
       p.life += dt;
       if (p.life >= p.maxLife) this.#respawn(p);
@@ -283,11 +301,11 @@ export class Campfire {
 
       let c;
       if (p.spark) {
-        c = COL_CORE.clone().lerp(COL_MID, t);
+        c = _col.copy(COL_CORE).lerp(COL_MID, t);
         this.fSize[i] = p.size;
         this.fAlpha[i] = (1 - t) * (0.6 + 0.4 * Math.sin(elapsed * 25 + i));
       } else {
-        c = t < 0.4 ? COL_CORE.clone().lerp(COL_MID, t / 0.4) : COL_MID.clone().lerp(COL_TIP, (t - 0.4) / 0.6);
+        c = t < 0.4 ? _col.copy(COL_CORE).lerp(COL_MID, t / 0.4) : _col.copy(COL_MID).lerp(COL_TIP, (t - 0.4) / 0.6);
         this.fSize[i] = p.size * (t < 0.15 ? t / 0.15 : 1 - (t - 0.15) * 0.85);
         this.fAlpha[i] = Math.sin(Math.min(t, 1) * Math.PI) * 0.75;
       }

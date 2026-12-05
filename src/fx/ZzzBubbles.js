@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+const ZZZ_OFF = new THREE.Vector3(0.18, 0.35, 0);
+
 function makeSnoreTexture(char) {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
@@ -30,7 +32,7 @@ export class ZzzBubbles {
     const sprite = new THREE.Sprite(
       new THREE.SpriteMaterial({ map: this.textures[this._next++ % 2], transparent: true, depthWrite: false, fog: false }),
     );
-    sprite.position.copy(headPos).add(new THREE.Vector3(0.18, 0.35, 0));
+    sprite.position.copy(headPos).add(ZZZ_OFF);
     sprite.scale.setScalar(0.01);
     sprite.material.rotation = 0.25;
     this.scene.add(sprite);

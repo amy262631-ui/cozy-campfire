@@ -11,7 +11,7 @@ import { OUTFIT_BY_ID } from '../../game/outfits.js';
 import { HAIR_VOLUME } from '../hair3d.js';
 import { buildClip, clipFit } from '../clip3d.js';
 import { mergeStatic } from '../../scene/mergeStatic.js';
-import { createFishMesh, fishScale } from '../../fishing/fishModel.js';
+import { createFishMesh, fishScale, applyHoldOffset, disposeFishMesh } from '../../fishing/fishModel.js';
 import { buildYard } from '../../rooms/yardModels.js';
 
 /**
@@ -953,9 +953,12 @@ export class ProceduralFox {
     const key = `${index}:${size}:${shiny ? 1 : 0}`;
     if (this._heldKey === key) return;
     this._heldKey = key;
+    for (const c of this.heldFish.children) disposeFishMesh(c); // 施工區 19：舊的魚釋放顯存
     this.heldFish.clear();
     const mesh = createFishMesh(index, shiny); // ✨ 異色魚
-    mesh.scale.setScalar(Math.max(0.42, fishScale(size) * 1.5)); // 炫耀用：放大一點比較看得清楚
+    const sc = Math.max(0.42, fishScale(size) * 1.5);
+    mesh.scale.setScalar(sc); // 炫耀用：放大一點比較看得清楚
+    applyHoldOffset(mesh, sc); // 翻車魚等大魚往上舉，不擋臉
     mesh.traverse((o) => o.isMesh && (o.castShadow = true));
     this.heldFish.add(mesh);
   }

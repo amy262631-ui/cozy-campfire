@@ -171,7 +171,8 @@ class RemotePlayer {
     }
   }
 
-  update(dt, elapsed, zzz) {
+  /** far：離鏡頭很遠（看不清楚）→ 骨架／姿勢動畫降到每秒約 10 次（施工區 19：遠處的人不用每幀算） */
+  update(dt, elapsed, zzz, far = false) {
     if (this.rpUntil && this.rpUntil < Date.now()) this.setRedPack(0, false); // 🧧 1 小時到了，冠拿掉
     const t = this.target;
     const prevX = this.pos.x;
@@ -215,14 +216,18 @@ class RemotePlayer {
       c.setEat?.(t.d); // 🍡 依熟度的吃東西反應
     }
     if (t.a !== 'eat') this._eatD = null;
-    c.update(dt, elapsed, this.speed);
+    this._animAcc = (this._animAcc ?? 0) + dt;
+    if (!far || this._animAcc >= 0.1) {
+      c.update(this._animAcc, elapsed, this.speed);
+      this._animAcc = 0;
+    }
 
     c.doze = !!t.zz && t.a !== 'blanket' && t.a !== 'sleep'; // 😴 坐著、釣魚時打瞌睡
     if (t.a === 'blanket' || t.zz) {
       this._zzzTimer -= dt;
       if (this._zzzTimer <= 0) {
         this._zzzTimer = 1.1 + Math.random() * 0.4;
-        zzz?.spawn(c.getHeadWorldPosition(new THREE.Vector3()));
+        zzz?.spawn(c.getHeadWorldPosition((this._zv ??= new THREE.Vector3())));
       }
     } else {
       this._zzzTimer = 0.6;
@@ -413,8 +418,11 @@ export class RemotePlayers {
       const k = Math.max(0, Math.min(1.3, ((x - hn.x) * vx + (z - hn.z) * vz) / L)); // 鏡頭後面一點點也算
       return Math.hypot(x - (hn.x + vx * k), z - (hn.z + vz * k));
     };
+    const cam = env.cam;
     for (const p of this.players.values()) {
-      p.update(dt, elapsed, this.zzz);
+      // ⚡ 施工區 19：離鏡頭 30 公尺以外、或被藏起來的人，動作降頻
+      const far = !p.group.visible || (!!cam && (p.pos.x - cam.x) ** 2 + (p.pos.z - cam.z) ** 2 > 900);
+      p.update(dt, elapsed, this.zzz, far);
       const hide = !!hn && (Math.hypot(p.pos.x - hn.x, p.pos.z - hn.z) < 2 || segD(p.pos.x, p.pos.z) < 1.4);
       if (p.group.visible === hide) p.group.visible = !hide;
       if (p.spirit?.obj && p.spirit.obj.visible === hide) p.spirit.obj.visible = !hide;

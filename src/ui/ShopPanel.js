@@ -17,6 +17,7 @@ import { isXmasShop as isXmas } from '../game/season.js'; // 🛒 聖誕商品 1
 import { isOpen, open1204, openNext } from '../game/dailySpecial.js';
 import { FLOOR_OPTS, WALL_OPTS, DECO_COLORS, floorTexture, tinted } from '../game/homeDeco.js';
 import { haveOf, specLabel } from '../game/materials.js';
+import { decoPreviewCss } from './decoTiles.js';
 import { PASS_LOOK_EARLY } from '../game/pass.js';
 /** 月票當月商品開賣那天（作者 11/22：12 月的 11/27 就開） */
 const openDay = (ym) => { const d = PASS_LOOK_EARLY[ym] ?? `${ym}-01`; return `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`; };
@@ -283,26 +284,8 @@ export class ShopPanel {
     const opts = op === 'fl' ? FLOOR_OPTS : WALL_OPTS;
     const cur = home.deco?.[op === 'fl' ? 'f' : 'w'] ?? '';
     const curC = home.deco?.[op === 'fl' ? 'fc' : 'wc'] ?? '';
-    const st = styleOf(home.style);
     this._pv ??= new Map();
-    const pic = (o) => {
-      const c = o.id === cur ? curC : '';
-      const key = `${op}|${o.id}|${c}|${o.id ? '' : home.style}`;
-      if (this._pv.has(key)) return this._pv.get(key);
-      let css;
-      const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
-      if (op === 'fl') {
-        const ot = tinted(o, c);
-        const tex = floorTexture(ot);
-        css = tex ? `background-image:url(${tex.image.toDataURL()});background-size:200% 200%` : `background:${hex(o.color ?? st.floor)}`;
-      } else {
-        const ws = o.style ? { ...st, id: `pv_${o.id}~${c}`, pattern: null, ink: null, ...tinted(o, c).style } : st;
-        const tex = tentTexture(ws);
-        css = tex ? `background-image:url(${tex.image.toDataURL()});background-size:${ws.pattern === 'stripe' ? '25% 100%' : '50% 50%'}` : `background:${ws.canvas}`;
-      }
-      this._pv.set(key, css);
-      return css;
-    };
+    const pic = (o) => decoPreviewCss(this._pv, op, o, o.id === cur ? curC : '', home.style); // 跟布置模式共用（decoTiles.js）
     const tiles = opts
       .map((o) => {
         const lock = o.price && !own.includes(o.id);

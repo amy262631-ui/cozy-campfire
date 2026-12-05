@@ -225,6 +225,7 @@ async function init() {
   };
   const { world, campfire } = forest;
   if (lowPower) campfire.light.castShadow = false; // 省電模式不算影子
+  if (lowPower) campfire.setLowFx(true); // ⚡ 施工區 19（規範 13）：手機、平板營火粒子減半
   world.setPixelRatio(pixelRatio);
 
   // ---------- Player ----------
@@ -576,8 +577,8 @@ async function init() {
       const head = player.character?.head;
       if (head && myName && !selfTag?.visible) {
         head.updateWorldMatrix(true, true);
-        const box = new THREE.Box3();
-        const tmp = new THREE.Box3();
+        const box = (selfTagTick._box ??= new THREE.Box3()).makeEmpty(); // ⚡ 施工區 19：共用
+        const tmp = (selfTagTick._tmp ??= new THREE.Box3());
         head.traverseVisible((o) => {
           if (!o.isMesh || !o.geometry) return;
           if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
@@ -8817,6 +8818,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   const buildPanel = new BuildPanel({
     getHome: () => homeRoom.home,
     onShop: () => shopPanel.open('furn'), // 🛒 布置時直接買家具，買完回背包就能擺
+    // 🎨 12/5 施工區 18：布置模式裡點 🔒 花色 → 打開小舖「⛺ 帳篷外觀」的屋裡地板／牆壁頁
+    onDecoShop: (op) => {
+      shopPanel._lookSub = op === 'wl' ? 'wall' : 'floor';
+      shopPanel.open('look');
+    },
     onEdit: async (op, data, { noUndo = false } = {}) => {
       const before = ITEM_OPS.has(op) && !noUndo ? snapItems() : null;
       const res = await homeReq('homeEdit', { op, ...data });
@@ -8836,6 +8842,10 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         else if (op === 'place') furnSel = { x: data.x, z: data.z, layer: stackAt(res.home.items, data.x, data.z).length - 1 };
         if (furnSel) homeRoom.select(furnSel, furnSel.layer);
         return true;
+      }
+      if (op === 'fl' || op === 'wl' || op === 'flc' || op === 'wlc') {
+        hud.toast(res?.reason === 'later' ? t('還沒開放，再等等喔') : res?.reason === 'locked' ? t('這個花色要先到小舖買') : t('沒換成，再試一次吧'));
+        return false;
       }
       if (op === 'setFloor') hud.toast(t('沒擺成，再試一次吧'));
       else if (res?.reason === 'taken') hud.toast(t('這格已經有東西了'));
@@ -9380,7 +9390,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     dozeZzz -= dt;
     if (dozeZzz > 0) return;
     dozeZzz = 1.3 + Math.random() * 0.5;
-    zzz.spawn(player.character.getHeadWorldPosition(new THREE.Vector3()));
+    zzz.spawn(player.character.getHeadWorldPosition((updateDozeZzz._v ??= new THREE.Vector3())));
   };
 
   // ---------- Loop ----------

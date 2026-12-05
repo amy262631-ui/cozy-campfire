@@ -90,7 +90,7 @@ export class SpeechBubbles {
 
   /** @param {(id: string, out: THREE.Vector3) => boolean} getHead 找不到這個人時回傳 false */
   update(dt, getHead) {
-    const v = new THREE.Vector3();
+    const v = (this._v ??= new THREE.Vector3()); // ⚡ 施工區 19：每幀共用
     for (const [id, it] of this.items) {
       it.life += dt;
       if (it.life > it.dur || !getHead(id, v)) {

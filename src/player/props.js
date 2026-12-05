@@ -1,5 +1,9 @@
 import * as THREE from 'three';
+
 import { mergeStatic } from '../scene/mergeStatic.js';
+
+/** 觸控裝置（手機、平板）：裝飾粒子減半 */
+const LOW_FX = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches && !/[?&]hq\b/.test(location.search);
 
 /**
  * 角色手上的道具：烤棉花糖樹枝、木柴、毛毯。
@@ -277,7 +281,8 @@ function buildRodLook(group, len, L) {
     }
   }
   if (L.stars) {
-    const NS = L.dense ? 24 : L.starCols ? 14 : 10;
+    // ⚡ 施工區 19（規範 13）：手機、平板亮片減半（每支別人手上的竿子也省一半）
+    const NS = Math.max(5, Math.round((L.dense ? 24 : L.starCols ? 14 : 10) * (LOW_FX ? 0.5 : 1)));
     const st = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.011), new THREE.MeshBasicMaterial({ color: 0xffffff }), NS);
     const m4 = new THREE.Matrix4();
     const C = (L.starCols ?? [0xfff2b0, 0xbfe8ff, 0xffffff]).map((c) => new THREE.Color(c));

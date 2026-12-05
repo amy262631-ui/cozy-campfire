@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makeResolver, lowpoly, shadowAll } from './shared.js';
-import { disposeFurniture, buildFurniture, FURNITURE_BY_ID } from '../game/furniture.js';
+import { disposeFurniture, buildFurniture, FURNITURE_BY_ID, markShared } from '../game/furniture.js';
 import { CATALOG_BY_ID, stackAt, stackY, stackOffset, gridOf, GRID_BASE, LOFT_Z, loftRows, isLoftCell, hasLoft, moveStack, DINE_SLOTS } from '../game/furnitureCatalog.js';
 import { DISH_BY_ID } from '../game/cooking.js';
 import { styleOf, tentTexture } from '../game/tentStyles.js';
@@ -84,6 +84,7 @@ export function gadgetKind(id) {
 // 🍽️ 餐桌上的盤子、料理小圖示（圖示做成貼圖，同一種共用一張）
 const PLATE_GEO = new THREE.CylinderGeometry(0.075, 0.06, 0.018, 16);
 const PLATE_MAT = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+markShared(PLATE_GEO, PLATE_MAT); // 🧹 施工區 19：共用的盤子，清家具時留著
 const dishSprites = new Map();
 function dishSpriteMat(icon) {
   if (dishSprites.has(icon)) return dishSprites.get(icon);
@@ -97,6 +98,7 @@ function dishSpriteMat(icon) {
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.SpriteMaterial({ map: tex, depthWrite: false });
+  markShared(m); // 料理小圖共用（快取），清家具時留著
   dishSprites.set(icon, m);
   return m;
 }
@@ -607,13 +609,14 @@ export function createHomeRoom() {
    */
   function setHome(h, isMine, keep = false) {
     if (selBox) {
-      group.remove(selBox);
-      selBox = null;
+      dropSelBox(); // 🧹 施工區 19：選取框的線也要釋放
       selTop = null;
     }
     if (drag) {
-      // 重畫家具：拖到一半的影子先收掉
+      // 重畫家具：拖到一半的影子先收掉（影子的材質是複製出來的，要釋放）
       group.remove(drag.ghost);
+      disposeGhost(drag.ghost);
+      for (const m of drag.hidden ?? []) m.visible = true;
       drag = null;
       selector.material.color.set(0xffd28a);
     }
@@ -632,6 +635,7 @@ export function createHomeRoom() {
       return (home.mounts ?? []).slice(k * 3, k * 3 + 3);
     };
     const reuse = new Map();
+    unbatch(); // 🧹 施工區 19：合成的地墊／隔間牆先拆掉（只丟合成的幾何，不要動到家具自己的材質）
     for (const c of furnitureGroup.children) {
       const k = c.userData.reuseKey;
       if (k) {
@@ -866,6 +870,20 @@ export function createHomeRoom() {
   let drag = null;
   /** 選到的家具外框、框的頂端 */
   let selBox = null;
+  /** 🧹 施工區 19：選取框（Box3Helper）幾何、材質一起釋放 */
+  function dropSelBox() {
+    group.remove(selBox);
+    selBox.geometry.dispose();
+    selBox.material.dispose();
+    selBox = null;
+  }
+  /** 拖曳時的半透明影子：材質是複製的，用完釋放（幾何跟家具共用，不能丟） */
+  function disposeGhost(ghost) {
+    ghost.traverse((o) => {
+      if (!o.material) return;
+      for (const mt of Array.isArray(o.material) ? o.material : [o.material]) mt.dispose();
+    });
+  }
   let selTop = null;
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
@@ -1048,10 +1066,7 @@ export function createHomeRoom() {
     dragEnd() {
       if (!drag) return;
       group.remove(drag.ghost);
-      drag.ghost.traverse((o) => {
-        if (!o.material) return;
-        for (const mt of Array.isArray(o.material) ? o.material : [o.material]) mt.dispose();
-      });
+      disposeGhost(drag.ghost);
       for (const m of drag.hidden) m.visible = true;
       drag = null;
       selector.material.color.set(0xffd28a);
@@ -1083,11 +1098,7 @@ export function createHomeRoom() {
      */
     select(cell, layer = 0) {
       selector.visible = !!cell;
-      if (selBox) {
-        group.remove(selBox);
-        selBox.geometry.dispose();
-        selBox = null;
-      }
+      if (selBox) dropSelBox();
       selTop = null;
       if (!cell) return;
       const c = cellPos(cell.x, cell.z);

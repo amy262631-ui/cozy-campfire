@@ -321,6 +321,8 @@ export function createFishMesh(index, shiny = false) {
     g.add(anal);
     tail.scale.set(0.5, 1.6, 0.2);
     tail.position.x = -0.42;
+    // 🐟 12/5 施工區 16：翻車魚又高又大，舉在頭上下面的鰭會蓋住臉 → 整條往上舉
+    g.userData.hold = { up: true }; // 作者 12/5：往上舉高，整條魚（含下面的鰭）都在頭頂上方
   } else if (f.shape === 'ribbon') {
     body.scale.set(2.4, 0.22, 0.12); // 長長的帶子，背上一整排紅鰭
     belly.scale.set(2.2, 0.12, 0.1);
@@ -656,3 +658,30 @@ export function shinyLook(f) {
 /** 依公分數算出模型縮放（比真實略大一點，比較看得清楚） */
 // 超過 130 公分的傳說之魚放大得慢一點，不然會把整個畫面擋住
 export const fishScale = (cm) => (cm <= 130 ? Math.max(0.18, (cm / 100) * 1.3) : 1.69 + ((cm - 130) / 100) * 0.55);
+
+/**
+ * 舉魚時的位置微調（魚身長度單位，會乘上縮放）。
+ * 大部分的魚放在頭頂正中間；像翻車魚這種又高又大的，userData.hold.up＝整條往上舉，下面的鰭不擋臉。
+ */
+export function applyHoldOffset(mesh, scale) {
+  const h = mesh.userData.hold;
+  mesh.position.set(0, 0, 0);
+  if (h?.up) {
+    // 量一次整條魚的大小（換魚時才算，不是每幀）：最下面貼齊舉的位置、左右置中
+    mesh.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(mesh);
+    mesh.position.set(-(box.min.x + box.max.x) / 2, -box.min.y + 0.05, 0);
+  } else if (h) mesh.position.set(h.x * scale, h.y * scale, h.z * scale);
+}
+
+/** 🧹 施工區 19：換掉舉著的魚時把舊模型的幾何、材質從顯示卡清掉（每條魚都是新建的，沒有共用） */
+export function disposeFishMesh(obj) {
+  obj.traverse((o) => {
+    o.geometry?.dispose?.();
+    const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    for (const m of ms) {
+      m.map?.dispose?.();
+      m.dispose();
+    }
+  });
+}

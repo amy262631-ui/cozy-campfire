@@ -325,6 +325,12 @@ export function buildOutfit(id, opts = {}) {
         branch(0.038, 0.08, s * 0.37, 0.43, -0.03, -s * 1.15);
         branch(0.036, 0.07, s * 0.38, 0.58, -0.03, -s * 0.85);
         branch(0.034, 0.06, s * 0.23, 0.58, -0.03, s * 0.55);
+        // 🦌 12/5 施工區 17：沒戴假髮時頭頂光禿禿 → 鹿角下面兩側長出立體麋鹿耳朵（參考羊毛氈小麋鹿夾的橫向小耳朵）
+        const earFur = mat(0xc98b5a);
+        const ear = sphere(0.1, earFur, s * 0.39, 0.24, -0.04, 1.55, 0.62, 0.42);
+        ear.rotation.set(0, -s * 0.25, s * 0.38); // 往外、尖端微微往上翹，稍微朝前
+        const inner = sphere(0.07, mat(0xf2c6b0), s * 0.4, 0.245, -0.005, 1.45, 0.45, 0.18); // 粉粉的耳朵內側
+        inner.rotation.set(0, -s * 0.25, s * 0.38);
       }
       const nose = sphere(0.05, new THREE.MeshStandardMaterial({ color: o.c2 ?? 0xd2392f, emissive: 0x801010, emissiveIntensity: 0.35, roughness: 0.5 }), 0, -0.078, 0.37, 1.1, 0.9, 0.75);
       nose.name = 'rednose';

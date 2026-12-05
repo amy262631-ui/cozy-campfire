@@ -5,6 +5,9 @@ import { TENT_SHAPES } from '../game/tentShapes.js';
 import { CATALOG_BY_ID, canAddTo, fishFits, stackAt, gridOf, expandPrice, MAX_STACK, ALL_COLORS, hasLoft, inCat } from '../game/furnitureCatalog.js';
 import { FISH } from '../fishing/fishData.js';
 import { fitLeftStack, watchLeftStack } from './fitLeftStack.js';
+import { FLOOR_OPTS, WALL_OPTS, DECO_COLORS } from '../game/homeDeco.js';
+import { openNext } from '../game/dailySpecial.js';
+import { decoPreviewCss } from './decoTiles.js';
 
 /**
  * 布置帳篷：畫面下方的一條面板。
@@ -16,10 +19,13 @@ import { fitLeftStack, watchLeftStack } from './fitLeftStack.js';
  *   onExpand()       📐 擴建帳篷（用松果買）
  *   onExit()         結束布置
  *   onToggleOpen()   開放／關閉參觀
+ *   🎨 12/5 施工區 18：「🎨 地板／牆壁」直接在布置模式裡換（homeEdit 的 fl／wl／flc／wlc），🔒 花色 onDecoShop(op) 帶去小舖買
  */
 export class BuildPanel {
-  constructor({ getHome, onEdit, onExit, onToggleOpen, onExpand, onShop, onUndo, canUndo, onAuto, root = document.getElementById('ui') }) {
-    Object.assign(this, { getHome, onEdit, onExit, onToggleOpen, onExpand, onShop, onUndo, canUndo, onAuto });
+  constructor({ getHome, onEdit, onExit, onToggleOpen, onExpand, onShop, onUndo, canUndo, onAuto, onDecoShop, root = document.getElementById('ui') }) {
+    Object.assign(this, { getHome, onEdit, onExit, onToggleOpen, onExpand, onShop, onUndo, canUndo, onAuto, onDecoShop });
+    this.deco = null; // 🎨 null＝家具；'fl' 地板；'wl' 牆壁
+    this._pv = new Map(); // 地板／牆壁小樣本（畫過的就不再畫）
     this.cell = null;
     this.bagCat = 'all';
     root.insertAdjacentHTML(
@@ -30,6 +36,7 @@ export class BuildPanel {
           <span id="build-title">${t('🛠️ 布置模式：點地板上的格子')}</span>
           <span class="build-floor" id="build-floor" hidden><button type="button" data-floor="1" class="on">${t('1 樓')}</button><button type="button" data-floor="2">${t('2 樓')}</button></span>
           <button type="button" class="build-undo" id="build-undo" disabled>${t('↩️ 復原')}</button>
+          <button type="button" class="build-deco" id="build-deco" hidden>${t('🎨 地板／牆壁')}</button>
           <button type="button" class="build-shop" id="build-shop">${t('🛒 買家具')}</button>
           <button type="button" class="build-done" id="build-done">${t('完成')}</button>
         </div>
@@ -52,6 +59,15 @@ export class BuildPanel {
     watchLeftStack(() => [this.tools, document.getElementById('guest-tools')]);
     $('#build-done').addEventListener('click', () => this.onExit?.());
     $('#build-shop').addEventListener('click', () => this.onShop?.()); // 🛒 在帳篷裡直接打開小舖的家具分頁
+    // 🎨 地板／牆壁：切換到換色畫面（再按一次回到家具）
+    this.decoBtn = $('#build-deco');
+    this.decoBtn.addEventListener('click', () => {
+      this.deco = this.deco ? null : 'fl';
+      this.cell = null;
+      this.moving = null;
+      this.pick = null;
+      this.render();
+    });
     // ↩️ 復原（作者 11/24）：回到上一步（最近 20 步，離開布置就清掉）
     this.undoBtn = $('#build-undo');
     this.undoBtn.addEventListener('click', async () => {
@@ -80,6 +96,37 @@ export class BuildPanel {
     $('#home-exit').addEventListener('click', () => this.onLeave?.());
     this.openBtn.addEventListener('click', () => this.onToggleOpen?.());
     this.body.addEventListener('click', async (e) => {
+      // 🎨 地板／牆壁
+      const dop = e.target.closest('[data-decoop]');
+      if (dop) {
+        this.deco = dop.dataset.decoop;
+        this.render();
+        return;
+      }
+      if (e.target.closest('[data-decoback]')) {
+        this.deco = null;
+        this.render();
+        return;
+      }
+      const dt = e.target.closest('[data-bdeco]');
+      if (dt && !this.busy) {
+        const [op, id, lock] = dt.dataset.bdeco.split(':');
+        if (lock) return this.onDecoShop?.(op); // 🔒 花色還沒買：帶去小舖（松果或採集的東西二選一）
+        this.busy = true;
+        await this.onEdit?.(op, { s: id });
+        this.busy = false;
+        this.render();
+        return;
+      }
+      const dc = e.target.closest('[data-bdecoc]');
+      if (dc && !this.busy) {
+        const [op, id] = dc.dataset.bdecoc.split(':');
+        this.busy = true;
+        await this.onEdit?.(op, { s: id });
+        this.busy = false;
+        this.render();
+        return;
+      }
       if (e.target.closest('[data-expand]') && !this.busy) {
         this.busy = true;
         await this.onExpand?.();
@@ -259,6 +306,7 @@ export class BuildPanel {
     this.el.hidden = false;
     this.tools.hidden = true;
     this.cell = null;
+    this.deco = null;
     this.floor = 1;
     for (const x of this.floorEl.children) x.classList.toggle('on', x.dataset.floor === '1');
     this.render();
@@ -275,6 +323,7 @@ export class BuildPanel {
 
   select(cell) {
     this.cell = cell;
+    if (cell) this.deco = null; // 點了地板的格子：回到家具
     this.fishPick = null;
     this.render();
   }
@@ -363,10 +412,46 @@ export class BuildPanel {
     } else this.render();
   }
 
+  /** 🎨 布置模式裡的地板／牆壁：上面切換、中間樣本（免費的、買過的點了就換），下面 8 色免費調色 */
+  #decoView(home, op) {
+    const own = home.decoOwn ?? [];
+    const opts = op === 'fl' ? FLOOR_OPTS : WALL_OPTS;
+    const cur = home.deco?.[op === 'fl' ? 'f' : 'w'] ?? '';
+    const curC = home.deco?.[op === 'fl' ? 'fc' : 'wc'] ?? '';
+    const seg = `<div class="build-deco-seg">${[['fl', t('🪵 地板')], ['wl', t('🧱 牆壁')]]
+      .map(([id, l]) => `<button type="button" data-decoop="${id}" class="${op === id ? 'on' : ''}">${l}</button>`)
+      .join('')}</div>`;
+    const tiles = opts
+      .map((o) => {
+        const lock = o.price && !own.includes(o.id);
+        const css = decoPreviewCss(this._pv, op, o, o.id === cur ? curC : '', home.style);
+        return `<button type="button" class="deco-tile${o.id === cur ? ' on' : ''}${lock ? ' locked' : ''}" data-bdeco="${op}:${o.id}${lock ? ':lock' : ''}" title="${t(o.zh)}"><i style="${css}">${lock ? '<em>🔒</em>' : ''}</i><small>${t(o.zh)}</small></button>`;
+      })
+      .join('');
+    const co = opts.find((x) => x.id === cur);
+    const colors = co?.tint
+      ? `<div class="build-tip build-sub">${t('🎨 換顏色（免費）')}</div><div class="deco-colors build-deco-colors">${DECO_COLORS.map(
+          (c) => `<button type="button" class="deco-sw${c.id === curC ? ' on' : ''}" data-bdecoc="${op}c:${c.id}" title="${t(c.zh)}" aria-label="${t(c.zh)}" style="${c.hex ? `background:${c.hex}` : ''}">${c.hex ? '' : '↺'}</button>`,
+        ).join('')}</div>`
+      : `<div class="build-tip build-sub">${t('選有 🎨 的花色（格子、磁磚、星空、條紋、小碎花）就能免費換 8 種顏色')}</div>`;
+    return `${seg}<div class="deco-grid build-deco-grid">${tiles}</div>${colors}
+      <div class="build-tip build-sub">${t('🔒 花色點一下會帶你去小舖，用 🌰 或 🧺 換一次就永久是你的')}</div>
+      <button type="button" class="build-act" data-decoback="1">${t('← 回到家具')}</button>`;
+  }
+
   render() {
     if (!this.active) return;
     this.undoBtn.disabled = !this.canUndo?.();
     const home = this.getHome() ?? { inv: {}, items: [] };
+    const decoOn = openNext() && !!home.tent;
+    this.decoBtn.hidden = !decoOn;
+    this.decoBtn.classList.toggle('on', !!this.deco);
+    if (!decoOn) this.deco = null;
+    if (this.deco && !this.moving && !this.cell) {
+      this.title.textContent = t('🎨 換屋裡的地板、牆壁');
+      this.body.innerHTML = this.#decoView(home, this.deco);
+      return;
+    }
     const loft = hasLoft(home);
     this.floorEl.hidden = !loft;
     if (!loft && this.floor !== 1) {

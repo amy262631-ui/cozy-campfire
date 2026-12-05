@@ -36,6 +36,8 @@ const matCache = new Map();
 /** 共用的材質（快取裡的）：清掉家具時不能丟 */
 const SHARED = new WeakSet();
 const share = (m) => (SHARED.add(m), m);
+/** 🧹 施工區 19：別的檔案共用的材質／幾何（例如餐桌上的盤子）也標成共用，清家具時不會被丟掉又重新上傳 */
+export const markShared = (...xs) => (xs.forEach((x) => x && SHARED.add(x)), xs[0]);
 /**
  * 🧹 作者 11/27「布置太久會跳到營火區」：每擺一次家具，帳篷裡的家具會整個重畫，
  *   舊的模型沒有從顯示卡記憶體清掉 → 平板、手機布置久了記憶體不夠，畫面被收回、自動重新整理（就回到營火）。
@@ -43,7 +45,7 @@ const share = (m) => (SHARED.add(m), m);
  */
 export function disposeFurniture(obj) {
   obj.traverse((o) => {
-    o.geometry?.dispose?.();
+    if (!SHARED.has(o.geometry)) o.geometry?.dispose?.();
     const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
     for (const m of ms) {
       if (SHARED.has(m)) continue;

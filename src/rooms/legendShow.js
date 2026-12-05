@@ -86,7 +86,7 @@ export class LegendShow {
     const u = c.t / c.dur;
     if (u >= 1) return this.stop();
     const m = c.model;
-    const pos = c.a.clone().lerp(c.b, u);
+    const pos = (this._pos ??= new THREE.Vector3()).copy(c.a).lerp(c.b, u); // ⚡ 施工區 19：每幀共用
     if (c.id === 'whale') {
       // 先從水裡浮上來、噴水，後半段慢慢游到天上
       pos.y = -4 + smooth(0, 0.2, u) * 5 + Math.pow(Math.max(0, u - 0.55) / 0.45, 2) * 16;
