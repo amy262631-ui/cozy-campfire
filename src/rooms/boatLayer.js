@@ -321,6 +321,11 @@ export function createBoatLayer(group, waterY) {
         moorGroup.add(mesh);
       });
     },
+    /** 🛥️ 自己的私人船出航：岸邊那艘先藏起來（on＝藏；開不成再放回來） */
+    hideOwnMoor(on) {
+      ownSailing = !!on;
+      for (const m of moorGroup.children) if (m.userData.me) m.visible = !ownSailing;
+    },
     /** fn(riders)：這艘船上有沒有人正在舉魚 */
     setShowFn(fn) {
       showFn = fn;

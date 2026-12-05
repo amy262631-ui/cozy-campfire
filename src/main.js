@@ -5193,11 +5193,12 @@ async function init() {
         body.querySelector('[data-mybuy]')?.addEventListener('click', () => openMyBoat(info, false));
         body.querySelector('[data-myedit]')?.addEventListener('click', () => openMyBoat(info, true));
         body.querySelector('[data-mine]')?.addEventListener('click', async () => {
+          lake.boats.hideOwnMoor(true); // 🛥️ 12/5 施工區 5：一按出發，岸邊那艘先藏起來（不用等伺服器，才不會同時看到兩艘）
           const r = await net.request('boatRent', { mine: true });
           if (r?.ok) {
             modal.close?.();
             audio.splash?.();
-          } else hud.toast(r?.reason === 'full' ? t('湖上自己的船太多了，等一下再來') : r?.reason === 'already' ? t('你已經在船上了') : r?.reason === 'far' ? t('走到租船看板旁邊再出發') : t('現在開不了，等一下再試'));
+          } else (lake.boats.hideOwnMoor(false), hud.toast(r?.reason === 'full' ? t('湖上自己的船太多了，等一下再來') : r?.reason === 'already' ? t('你已經在船上了') : r?.reason === 'far' ? t('走到租船看板旁邊再出發') : t('現在開不了，等一下再試')));
         });
         body.querySelector('[data-cred]')?.addEventListener('click', async (e) => {
           const r = await net.request('boatRent', { k: e.currentTarget.dataset.cred });
