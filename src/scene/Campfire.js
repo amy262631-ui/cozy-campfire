@@ -181,7 +181,7 @@ export class Campfire {
           float d = length(gl_PointCoord - 0.5);
           if (d > 0.5) discard;
           float a = smoothstep(0.5, 0.0, d) * vAlpha;
-          vec3 c = mix(vColor, hue(fract(uTime * 0.35 + vY * 0.6)) * (0.6 + length(vColor) * 0.5), uRainbow);
+          vec3 c = mix(vColor, hue(fract(uTime + vY * 0.6)) * (0.6 + length(vColor) * 0.5), uRainbow); // uTime 已經是 0～1 的色相（在 JS 算好）
           gl_FragColor = vec4(c * a, a);
         }`,
       transparent: true,
@@ -334,7 +334,8 @@ export class Campfire {
     const rbOn = (this.rainbowUntil ?? 0) > Date.now() ? 1 : 0;
     this._rb = (this._rb ?? 0) + (rbOn - (this._rb ?? 0)) * (1 - Math.exp(-2 * dt));
     this.flameMat.uniforms.uRainbow.value = this._rb;
-    this.flameMat.uniforms.uTime.value = elapsed;
+    // 12/5（作者：平板看不到彩色營火）：原本把「開了幾秒」直接丟給顯示卡乘 0.35，玩久了數字很大，精度低的平板顯示卡算不出變化 → 在這裡先換成 0～1
+    this.flameMat.uniforms.uTime.value = (elapsed * 0.35) % 1;
     if (this._rb > 0.01) {
       this._baseCol ??= this.light.color.clone();
       this._rbCol ??= new THREE.Color();
