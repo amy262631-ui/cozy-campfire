@@ -7,7 +7,8 @@ import { t } from '../i18n/i18n.js';
  *   圖案是自己畫的（同心圓環＋一圈符文＋八角星＋花形圓陣），用程式畫在 canvas 上，不用圖片檔
  *
  * 樣子：外圈符文環順時針慢慢轉、裡面的星星逆時針轉、亮度像呼吸一樣起伏，邊緣一圈小光點往上飄
- * ⚡ 規範 11～13：每幀不 new 東西；結束後幾何、材質、貼圖全部 dispose；手機平板貼圖小一點、光點減半
+ * ⚡ 規範 11～13：每幀不 new 東西；結束後幾何、材質、貼圖（顯示卡那份）全部 dispose；手機平板貼圖小一點、光點減半
+ *    圖案在遊戲有空時先畫好留著（只佔一般記憶體，手機 2 張 512×512），出現時不用畫
  */
 const R = 3.4; // 半徑（公尺）：蓋過營火旁兩圈圓木
 const FADE_IN = 1.5;
@@ -26,8 +27,20 @@ function canvasOf(size) {
   g.translate(size / 2, size / 2);
   g.strokeStyle = g.fillStyle = '#fff';
   g.lineCap = g.lineJoin = 'round';
-  g.shadowColor = 'rgba(255,255,255,0.9)';
   return { c, g, u: size / 2 };
+}
+
+/**
+ * 發光：先用粗、淡的線畫一次（光暈），再用細、亮的線畫一次
+ * （12/5 量過：canvas 的 shadowBlur 在慢手機要 80 毫秒以上、出現時會頓一下；這樣畫只要原本的 1/3 左右）
+ */
+function glowDraw(size, paint) {
+  const { c, g, u } = canvasOf(size);
+  g.globalAlpha = 0.22;
+  paint(g, u, 3.2);
+  g.globalAlpha = 1;
+  paint(g, u, 1);
+  return c;
 }
 
 const ring = (g, r, w) => {
@@ -37,16 +50,14 @@ const ring = (g, r, w) => {
   g.stroke();
 };
 
-/** 外圈：雙線圓環、刻度、一圈 24 個符文 */
-function outerTex(size) {
-  const { c, g, u } = canvasOf(size);
-  g.shadowBlur = u * 0.02;
-  ring(g, u * 0.97, u * 0.012);
-  ring(g, u * 0.93, u * 0.006);
-  ring(g, u * 0.79, u * 0.01);
-  ring(g, u * 0.76, u * 0.005);
+/** 外圈：雙線圓環、刻度、一圈 24 個符文（k＝線條粗細倍數） */
+function paintOuter(g, u, k) {
+  ring(g, u * 0.97, u * 0.012 * k);
+  ring(g, u * 0.93, u * 0.006 * k);
+  ring(g, u * 0.79, u * 0.01 * k);
+  ring(g, u * 0.76, u * 0.005 * k);
   // 刻度
-  g.lineWidth = u * 0.005;
+  g.lineWidth = u * 0.005 * k;
   for (let i = 0; i < 72; i++) {
     const a = (i / 72) * Math.PI * 2;
     const r0 = u * (i % 6 === 0 ? 0.93 : 0.945);
@@ -55,19 +66,19 @@ function outerTex(size) {
     g.lineTo(Math.cos(a) * u * 0.97, Math.sin(a) * u * 0.97);
     g.stroke();
   }
-  // 符文：每個 2～4 筆，畫在小格子裡，沿著圓環排
+  // 符文：每個 2～4 筆，畫在小格子裡，沿著圓環排（固定種子，每次都一樣）
   const rnd = rng(1205);
   const N = 24;
   const cell = u * 0.055;
-  g.lineWidth = u * 0.009;
   for (let i = 0; i < N; i++) {
     const a = (i / N) * Math.PI * 2;
     g.save();
     g.rotate(a);
     g.translate(0, -u * 0.86);
+    g.lineWidth = u * 0.009 * k;
     const strokes = 2 + Math.floor(rnd() * 3);
     g.beginPath();
-    for (let k = 0; k < strokes; k++) {
+    for (let n = 0; n < strokes; n++) {
       const p = () => [(Math.round(rnd() * 2) - 1) * cell, (Math.round(rnd() * 2) - 1) * cell];
       const [x0, y0] = p();
       const [x1, y1] = p();
@@ -79,20 +90,17 @@ function outerTex(size) {
     // 符文之間的小圓點
     g.rotate(Math.PI / N);
     g.beginPath();
-    g.arc(0, 0, u * 0.008, 0, Math.PI * 2);
+    g.arc(0, 0, u * 0.008 * Math.sqrt(k), 0, Math.PI * 2);
     g.fill();
     g.restore();
   }
-  return new THREE.CanvasTexture(c);
 }
 
 /** 裡面：八角星（兩個正方形）、星尖小圓、中間的花形圓陣 */
-function innerTex(size) {
-  const { c, g, u } = canvasOf(size);
-  g.shadowBlur = u * 0.025;
+function paintInner(g, u, k) {
   const r = u * 0.7;
-  ring(g, r, u * 0.01);
-  g.lineWidth = u * 0.011;
+  ring(g, r, u * 0.01 * k);
+  g.lineWidth = u * 0.011 * k;
   for (const off of [0, Math.PI / 4]) {
     g.beginPath();
     for (let i = 0; i <= 4; i++) {
@@ -101,26 +109,25 @@ function innerTex(size) {
     }
     g.stroke();
   }
+  g.lineWidth = u * 0.007 * k;
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    g.lineWidth = u * 0.007;
     g.beginPath();
     g.arc(Math.cos(a) * r, Math.sin(a) * r, u * 0.045, 0, Math.PI * 2);
     g.stroke();
   }
-  ring(g, u * 0.46, u * 0.008);
+  ring(g, u * 0.46, u * 0.008 * k);
   // 花形圓陣：中間一圈 + 6 個圍著它的圓
   const fr = u * 0.15;
-  g.lineWidth = u * 0.007;
-  ring(g, fr, u * 0.007);
+  ring(g, fr, u * 0.007 * k);
+  g.lineWidth = u * 0.007 * k;
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
     g.beginPath();
     g.arc(Math.cos(a) * fr, Math.sin(a) * fr, fr, 0, Math.PI * 2);
     g.stroke();
   }
-  ring(g, fr * 2, u * 0.008);
-  return new THREE.CanvasTexture(c);
+  ring(g, fr * 2, u * 0.008 * k);
 }
 
 /**
@@ -129,7 +136,12 @@ function innerTex(size) {
 export function initMagicCircle({ net, hud, parent, inForest, lowFx = false, sfx }) {
   const texSize = lowFx ? 512 : 1024;
   const sparkN = lowFx ? 30 : 60;
-  let fx = null; // 播的時候才建立，播完全部丟掉
+  let fx = null; // 播的時候才建立，播完全部丟掉（畫好的圖案留著重複用）
+  let art = null; // { outer, inner } 畫好的 canvas
+  const draw = () => (art ??= { outer: glowDraw(texSize, paintOuter), inner: glowDraw(texSize, paintInner) });
+  // 遊戲載入完、有空的時候先畫好 → 魔法陣出現那一刻不用再畫，不會頓一下
+  const idle = window.requestIdleCallback ?? ((f) => setTimeout(f, 8000));
+  idle(() => draw(), { timeout: 20000 });
   let left = 0; // 還剩幾秒
   let age = 0;
 
@@ -138,8 +150,9 @@ export function initMagicCircle({ net, hud, parent, inForest, lowFx = false, sfx
     g.position.y = 0.04;
     const geo = new THREE.PlaneGeometry(R * 2, R * 2);
     const mat = (map, color) => new THREE.MeshBasicMaterial({ map, color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-    const outer = new THREE.Mesh(geo, mat(outerTex(texSize), 0xffd27a));
-    const inner = new THREE.Mesh(geo, mat(innerTex(texSize), 0xffb8e8));
+    draw();
+    const outer = new THREE.Mesh(geo, mat(new THREE.CanvasTexture(art.outer), 0xffd27a));
+    const inner = new THREE.Mesh(geo, mat(new THREE.CanvasTexture(art.inner), 0xffb8e8));
     for (const m of [outer, inner]) {
       m.rotation.x = -Math.PI / 2;
       m.renderOrder = 3;
