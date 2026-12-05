@@ -4338,7 +4338,7 @@ async function init() {
       return;
     }
     if (brace.mid !== m.id) {
-      Object.assign(brace, { mid: m.id, signed: false, signEnd: 0, goAt: 0, started: false, next: 0, done: null, busy: false, goShown: 0, warned: false, warped: false, told: false });
+      Object.assign(brace, { mid: m.id, signed: false, signEnd: 0, goAt: 0, started: false, next: 0, done: null, busy: false, goShown: 0, warned: false, warped: false, told: false, warnBoat: false });
       braceInfo();
     }
   };
@@ -4387,7 +4387,16 @@ async function init() {
   };
   net.on('braceGo', (d = {}) => {
     if (d.missed && brace.told) return; // 剛剛已經說過沒傳送
-    if (d.missed) return hud.toast(t('🚣 出發時你不在湖畔碼頭（或坐在別的船上），這場沒參加到，下一場再來'), 6500);
+    // 12/5：講清楚為什麼沒出發
+    if (d.missed)
+      return hud.toast(
+        d.why === 'inBoat'
+          ? t('🚣 出發時你坐在別的船上，這場沒參加到（要比賽請留在碼頭上），下一場再來')
+          : d.why === 'place'
+            ? t('🚣 出發時你不在湖畔碼頭，這場沒參加到，下一場再來')
+            : t('🚣 出發時你的連線斷掉了，這場沒參加到，下一場再來'),
+        6500,
+      );
     brace.started = true;
     brace.goAt = Date.now() + Math.max(0, (d.goAt ?? 0) - (d.now ?? 0));
     if (actions.boat?.race) actions.boat.race.goAt = lake.boat.race.goAt = brace.goAt;
@@ -4417,6 +4426,12 @@ async function init() {
         // 🚀 作者 11/28：報名後不在湖畔 → 出發前 30 秒提醒、10 秒前自動傳送過去（正在釣魚、布置帳篷的不傳送）
         const left = brace.signEnd - now;
         const busyNow = actions.state === 'fish' || document.body.classList.contains('building');
+        // 12/5：報名後在湖畔坐上船（自己的、朋友的、租的）→ 出發時不能放比賽船 → 30 秒前提醒先下船
+        if (inLake && actions.boat && !actions.boat.race && left <= 30000 && !brace.warnBoat) {
+          brace.warnBoat = true;
+          hud.toast(t('🚣 30 秒後划船競速出發！請先下船、留在碼頭上，才會幫你放比賽船'), 6000);
+          audio.sfx('bell');
+        }
         if (!inLake && left <= 30000 && !brace.warned) {
           brace.warned = true;
           // 作者 11/29：提醒報名的人「先停下手邊的動作」才會被傳送

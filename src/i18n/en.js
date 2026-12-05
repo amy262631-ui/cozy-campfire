@@ -4,6 +4,10 @@
  * 只有選這個語言的玩家才會下載這個檔（src/i18n/i18n.js loadDict）。
  */
 export const EN = {
+  "🚣 出發時你坐在別的船上，這場沒參加到（要比賽請留在碼頭上），下一場再來": "🚣 You were on another boat at the start, so you missed this race (stay on the dock to race). Catch the next one!",
+  "🚣 出發時你不在湖畔碼頭，這場沒參加到，下一場再來": "🚣 You weren’t at the lake dock at the start, so you missed this race. Catch the next one!",
+  "🚣 出發時你的連線斷掉了，這場沒參加到，下一場再來": "🚣 You were disconnected at the start, so you missed this race. Catch the next one!",
+  "🚣 30 秒後划船競速出發！請先下船、留在碼頭上，才會幫你放比賽船": "🚣 The boat race starts in 30 seconds! Get off your boat and wait on the dock to get a race boat",
   "沒有上限": "No limit",
   "✉️ 已經回過信了": "✉️ You already replied",
   "✉️ 回一句話給 {name}": "✉️ Reply to {name}",

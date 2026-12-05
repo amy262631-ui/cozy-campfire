@@ -7419,6 +7419,23 @@ io.on('connection', (socket) => {
   });
   // 🚣 划船競速（作者 11/28）：op 'info' 看狀態、'sign' 報名、'cp' 碰到第 i 個浮標／終點線
   //   出發那一刻由下面的 setInterval 呼叫每個報名的人自己的 go()（要用這條連線的 roomId、rkey）
+  // 🚣 出發時放比賽船：掛在「這條連線」上，出發時用這位玩家「現在」的連線來放
+  //   12/5 玩家回報「有報名、沒被傳送」：原本綁在報名那條連線 → 報名後手機鎖螢幕、切 App、網路晃一下重新連線，就算人在碼頭也沒出發
+  socket.data.braceGo = (i, br, e) => {
+    if (!socket.connected || !player) return 'off';
+    if (roomId !== 'lake_dock' || !rkey) return 'place';
+    if (boatNow()) return 'inBoat';
+    const st = raceGrid(i);
+    const map = boatRooms.get(rkey) ?? new Map();
+    const k = BOATS[BOAT_RACE.kind];
+    const b = { id: ++boatSeq, k: k.id, o: socket.id, on: player.name, ov: socket.data.vid, r: [socket.id], p: new Map([[socket.id, player]]), slot: -1, x: st.x, z: st.z, ry: st.ry, until: br.endAt, race: true, goAt: br.goAt };
+    map.set(b.id, b);
+    boatRooms.set(rkey, map);
+    const seat = seatAt(b, 0);
+    [player.x, player.z, player.posAt, player.dirty] = [seat.x, seat.z, Date.now(), true];
+    [e.sid, e.bid, e.key] = [socket.id, b.id, rkey];
+    return 'ok';
+  };
   socket.on('brace', (data = {}, ack) => {
     const m = miniNow();
     const br = m?.kind === 'boat' ? miniRun.brace : null;
@@ -7433,29 +7450,7 @@ io.on('connection', (socket) => {
       if (br.started || now >= br.signEnd) return ack?.({ ok: false, reason: 'late' });
       if (roomId !== 'lake_dock') return ack?.({ ok: false, reason: 'place' });
       if (boatNow()) return ack?.({ ok: false, reason: 'inBoat' });
-      br.sign.set(vid, {
-        sid: socket.id,
-        name: player.name,
-        next: 0,
-        done: null,
-        // 出發：這條連線還在湖畔、沒坐在別的船上 → 放一艘免費比賽船在起跑線
-        go(i) {
-          if (!socket.connected || roomId !== 'lake_dock' || !rkey || !player) return false;
-          if (boatNow()) return false;
-          const st = raceGrid(i);
-          const map = boatRooms.get(rkey) ?? new Map();
-          const k = BOATS[BOAT_RACE.kind];
-          const b = { id: ++boatSeq, k: k.id, o: socket.id, on: player.name, ov: vid, r: [socket.id], p: new Map([[socket.id, player]]), slot: -1, x: st.x, z: st.z, ry: st.ry, until: br.endAt, race: true, goAt: br.goAt };
-          map.set(b.id, b);
-          boatRooms.set(rkey, map);
-          const seat = seatAt(b, 0);
-          [player.x, player.z, player.posAt, player.dirty] = [seat.x, seat.z, Date.now(), true];
-          this.sid = socket.id;
-          this.bid = b.id;
-          this.key = rkey;
-          return true;
-        },
-      });
+      br.sign.set(vid, { sid: socket.id, name: player.name, next: 0, done: null }); // 出發時怎麼放船：socket.data.braceGo
       bump('braceSign');
       console.log(`[划船競速] ${player.name} 報名（共 ${br.sign.size} 人）`);
       return ack?.(view());
@@ -8573,29 +8568,41 @@ setInterval(() => {
 }, 5000);
 
 // 🚣 划船競速：報名時間到 → 每個報名的人放一艘比賽船在起跑線，倒數後一起出發
+//   12/5 玩家回報「有報名、沒被傳送」→ ① 用玩家「現在」的連線（重新連線過也找得到）
+//   ② 報名後離開湖畔的人，前端出發前 10 秒才傳送回來，慢的手機、平板載入湖畔要好幾秒 → 等到出發後 3 秒，到了就補放船
+//   ③ 沒出發要講原因（off 斷線、place 不在湖畔、inBoat 坐在別的船上）
+const BRACE_WAIT_MS = 3000;
 setInterval(() => {
   const m = miniInfo();
   if (!m.active || m.kind !== 'boat' || !miniNow()) return;
   const br = miniRun.brace;
-  if (!br || br.started || Date.now() < br.signEnd) return;
-  br.started = true;
+  if (!br || br.waitDone || Date.now() < br.signEnd) return;
+  if (!br.started) [br.started, br.slot, br.went] = [true, 0, 0];
+  const last = Date.now() >= br.goAt + BRACE_WAIT_MS;
   const keys = new Set();
-  let i = 0;
-  let n = 0;
   for (const [vid, e] of br.sign) {
-    const ok = e.go(i);
-    if (ok) {
-      i++;
-      n++;
+    if (e.done != null || e.bid) continue;
+    let why = 'off';
+    for (const so of socketsOf(vid)) {
+      why = so.data.braceGo?.(br.slot, br, e) ?? 'off';
+      if (why === 'ok') break;
+    }
+    if (why === 'ok') {
+      br.slot++;
+      br.went++;
       keys.add(e.key);
       io.to(e.sid).emit('braceGo', { goAt: br.goAt, now: Date.now(), n: br.sign.size });
-    } else {
-      e.done = -1; // 不在湖畔、離線、或坐在別人的船上：這場沒出發
-      for (const s of io.sockets.sockets.values()) if (s.data.vid === vid) s.emit('braceGo', { missed: true });
+    } else if (last) {
+      e.done = -1; // 這場沒出發
+      for (const so of socketsOf(vid)) so.emit('braceGo', { missed: true, why });
+      console.log(`[划船競速] ${e.name} 沒出發（${why}）`);
     }
   }
   for (const k of keys) io.to(k).emit('boats', { list: boatList(k) });
-  console.log(`[划船競速] 出發！${n} 人（報名 ${br.sign.size}）`);
+  if (last) {
+    br.waitDone = true;
+    console.log(`[划船競速] 出發！${br.went} 人（報名 ${br.sign.size}）`);
+  }
 }, 1000);
 
 // ✨ 找金松果：時間到就讓下一顆冒出來，通知大家
