@@ -458,7 +458,7 @@ export class ShopPanel {
       <div class="shop-egg">
         <div class="egg-pic">🐟</div>
         <div class="shop-pv-name">${t('🐟 特殊魚飼料')}</div>
-        <div class="shop-hint">${t('{n} 🌰：買了放進背包，釣魚時按「🐟 撒」，10 分鐘內魚上鉤比較快（等待時間減半）', { n: this.baitPrice ?? 15 })}</div>
+        <div class="shop-hint">${t('{n} 🌰：買了放進背包，釣魚時按「🪱 魚餌」→「掛上」，10 分鐘內魚上鉤比較快（等待時間減半）', { n: this.baitPrice ?? 15 })}</div>
         ${this.baitBag ? `<div class="shop-hint"><b>${t('🎒 背包裡有 {n} 包', { n: this.baitBag })}</b>${left > 0 ? `・${t('現在還有 {left}', { left: fmt(left) })}` : ''}</div>` : left > 0 ? `<div class="shop-hint">${t('現在還有 {left}', { left: fmt(left) })}</div>` : ''}
         <div class="shop-hint">${t('想釣到稀有魚：讓營火燒旺、坐船釣，或吃「釣魚好運」料理')}</div>
         <button type="button" class="shop-buy-tent" data-bait ${coins == null || coins < (this.baitPrice ?? 15) ? 'disabled' : ''}>${t('🐟 買一包魚飼料 🌰 {n}', { n: this.baitPrice ?? 15 })}</button>

@@ -9,6 +9,20 @@ import { t } from '../i18n/i18n.js';
 // 作者 11/24：平板也要精簡（觸控、短邊 1024 以下）
 export const compactScreen = () => document.body.classList.contains('touch') && Math.min(innerWidth, innerHeight) <= 1024;
 
+/**
+ * 🕘 12/5 施工區 11：活動時間一律 24 小時制（台北時間），不是今天就加「明日」
+ *   sec：幾秒後開始
+ */
+const TPE_DAY = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' });
+const TPE_HM = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+export function whenText(sec) {
+  const at = new Date(Date.now() + Math.max(0, sec) * 1000);
+  // 差幾秒對不準整點：四捨五入到分鐘
+  at.setSeconds(at.getSeconds() + 30, 0);
+  const hm = TPE_HM.format(at);
+  return TPE_DAY.format(at) === TPE_DAY.format(new Date()) ? hm : t('明日 {hm}', { hm });
+}
+
 export class HUD {
   constructor(root = document.getElementById('ui')) {
     root.insertAdjacentHTML(
@@ -287,6 +301,7 @@ export class HUD {
   }
 
   setEvent(ev) {
+    this._evNext = ev && !ev.active ? { startsIn: ev.startsIn, at: Date.now() } : null; // 12/5 施工區 11：小活動那行要跟營火時間比誰先
     const el = this.el.eventLine;
     el.hidden = !ev;
     this._evT = ev ? (ev.active ? 0 : ev.startsIn) : Infinity;
@@ -311,23 +326,29 @@ export class HUD {
     } else if (ev.startsIn < 3 * 3600) {
       const h = Math.floor(ev.startsIn / 3600);
       const m = Math.ceil((ev.startsIn % 3600) / 60);
-      const when = ev.slot === 'am' ? t('早上 9:30') : t('晚上 9:30');
+      const when = whenText(ev.startsIn); // 12/5 施工區 11：24 小時制，跨日加「明日」
       el.textContent = h
         ? t('🌙 {when} 營火時間・還有 {h} 小時 {m} 分', { when, h, m })
         : t('🌙 {when} 營火時間・還有 {m} 分鐘', { when, m: Math.max(1, m) });
     } else {
-      el.textContent = t('🌙 每天早上、晚上 9:30 營火時間：流星雨、松果加倍');
+      el.textContent = t('🌙 每天 09:30、21:30 營火時間：流星雨、松果加倍');
     }
   }
 
   /** 晚上的小活動（19:00～23:00 每半小時）：進行中顯示倒數（釣魚大賽加上目前第一名），沒有的話顯示下一場 */
   setMini(m) {
     const el = this.el.miniLine;
+    // 12/5 施工區 11：沒有進行中的小活動時，下一場要跟早晚 09:30／21:30 營火時間一起比（例：22:30 釣魚大賽完 → 明日 09:30 營火時間，不是跳去 10:30 划船）
+    if (m && !m.active) {
+      const ev = this._evNext;
+      const evIn = ev ? ev.startsIn - (Date.now() - ev.at) / 1000 : Infinity;
+      if (evIn > 0 && evIn < m.startsIn) m = { ...m, kind: 'campfire', startsIn: evIn };
+    }
     el.hidden = !m;
     this._miT = m ? (m.active ? 0 : m.startsIn) : Infinity;
     if (!m) return (this._miWant = false), this.#mergeLines();
     el.classList.toggle('active', !!m.active);
-    const NAME = { fish: t('🎣 釣魚大賽'), stone: t('🪨 疊石接力'), wood: t('🔥 添柴時光'), race: t('🏃 燈籠賽跑'), hunt: t('✨ 找金松果'), boat: t('🚣 划船競速') };
+    const NAME = { fish: t('🎣 釣魚大賽'), stone: t('🪨 疊石接力'), wood: t('🔥 添柴時光'), race: t('🏃 燈籠賽跑'), hunt: t('✨ 找金松果'), boat: t('🚣 划船競速'), campfire: t('🌙 營火時間') };
     if (compactScreen()) {
       // 手機：短短一行
       if (m.active && m.kind === 'boat' && m.signIn > 0) {
@@ -339,7 +360,7 @@ export class HUD {
       } else if (m.startsIn > 2 * 3600) {
         el.hidden = true; // 白天：離晚上的活動還很久，手機不佔位置
       } else {
-        el.textContent = t('下一場 {time} {name}', { name: NAME[m.kind] ?? '', time: `${m.hour}:${String(m.minute ?? 0).padStart(2, '0')}` });
+        el.textContent = t('下一場 {time} {name}', { name: NAME[m.kind] ?? '', time: whenText(m.startsIn) });
       }
       this._miWant = !el.hidden;
       this.#mergeLines();
@@ -368,11 +389,11 @@ export class HUD {
       el.textContent = (RULE[m.kind] ?? '') + lead;
     } else if (m.startsIn > 2 * 3600) {
       // 作者 11/29「下午還在講中午」：先說下一場是什麼、幾點，再補晚上的時間表
-      const next = m.kind ? t('⏭️ 下一場 {name}：{time}', { name: NAME[m.kind] ?? '', time: `${m.hour}:${String(m.minute ?? 0).padStart(2, '0')}` }) : '';
-      el.textContent = [next, t('🌙 每晚 7 點～11 點，每半小時一場小活動（早晚 9:30 營火時間有魚王）')].filter(Boolean).join('；');
+      const next = m.kind ? t('⏭️ 下一場 {name}：{time}', { name: NAME[m.kind] ?? '', time: whenText(m.startsIn) }) : '';
+      el.textContent = [next, t('🌙 每晚 19:00～23:00，每半小時一場小活動（09:30、21:30 營火時間有魚王）')].filter(Boolean).join('；');
     } else {
       const mins = Math.max(1, Math.ceil(m.startsIn / 60));
-      el.textContent = t('下一場 {name}：{time}（{m} 分鐘後）', { name: NAME[m.kind] ?? '', time: `${m.hour}:${String(m.minute ?? 0).padStart(2, '0')}`, m: mins });
+      el.textContent = t('下一場 {name}：{time}（{m} 分鐘後）', { name: NAME[m.kind] ?? '', time: whenText(m.startsIn), m: mins });
     }
   }
 

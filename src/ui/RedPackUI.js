@@ -11,8 +11,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
  * 參考手遊搶紅包：倒數＋一顆大按鈕，按的時候按鈕會彈一下、數字跳動
  */
 export class RedPackUI {
-  constructor({ modal, onSend, onTap, myId, onGo, inPlace }) {
+  constructor({ modal, onSend, onTap, myId, onGo, inPlace, toast }) {
     this.modal = modal;
+    this.toast = toast;
     this.onGo = onGo;
     this.inPlace = inPlace;
     this.onSend = onSend;
@@ -47,13 +48,26 @@ export class RedPackUI {
     const tap = (e) => {
       e?.preventDefault?.();
       e?.stopPropagation?.();
-      if (!this.pack || !this.canTap) return;
+      if (!this.pack) return;
+      if (!this.canTap) {
+        // 12/5 施工區 2：按了沒反應時一定要說原因
+        const now = Date.now();
+        if (now - (this._tipAt ?? 0) > 1500) {
+          this._tipAt = now;
+          const why = this.whyNot === 'self' ? t('這包是你撒的，看大家搶吧 🎉') : this.whyNot === 'far' ? t('要在營火旁才能搶，快過去！') : this.whyNot === 'new' ? t('連線中，等一下就能搶') : this.whyNot === 'done' ? t('時間到了，正在算大家搶到幾顆') : t('還沒開始，等倒數結束再按');
+          this.toast?.(why);
+        }
+        return;
+      }
       this.taps += 1;
       this.pending += 1;
       this.countEl.textContent = String(this.taps);
       this.btn.animate?.([{ transform: 'scale(0.9)' }, { transform: 'scale(1)' }], { duration: 120 }); // ⚡ 按一下彈一下（不讓整頁重算版面）
     };
+    // 12/5 施工區 2：#ui 整層 pointer-events: none 會「繼承」到按鈕 → 手機、平板、滑鼠點了都沒反應（只有 F 有效）
+    //   CSS 已把 .rp-grab／.rp-btn 設成 pointer-events: auto；這裡用 pointerdown 立刻算、擋掉往下傳（不會動到搖桿、鏡頭）
     this.btn.addEventListener('pointerdown', tap);
+    for (const ev of ['pointerup', 'pointermove', 'touchstart', 'touchmove', 'click']) this.grab.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
     // 電腦：F 或空白鍵也能搶
     window.addEventListener('keydown', (e) => {
       if (!this.canTap || e.repeat) return;
@@ -109,7 +123,7 @@ export class RedPackUI {
         }
         <ul class="rp-rules">
           <li>${t('按下去會先公告全營地：請大家 1 分鐘內到營火旁，時間到才開始撒')}</li>
-          <li>${t('一次 {a}～{b} 顆，每天最多 {n} 次；撒出去就不會退回，沒被搶完的會飛走', { a: RP.min, b: RP.max, n: RP.perDay })}${info.left > 0 && info.left < RP.perDay ? `・${t('今天還能撒 {n} 次', { n: info.left })}` : ''}</li>
+          <li>${t('一次 {a}～{b} 顆，每天最多 {n} 次；照大家按的次數全部分完，沒有人搶才會退回給你', { a: RP.min, b: RP.max, n: RP.perDay })}${info.left > 0 && info.left < RP.perDay ? `・${t('今天還能撒 {n} 次', { n: info.left })}` : ''}</li>
           <li>${t('撒完戴 1 小時「👑 金冠」，今天名字前面有 🧧')}</li>
           <li>${t('累積撒滿 {n} 顆，送永久的金冠（你已經撒了 {m} 顆）', { n: RP.permAt, m: tot })}</li>
         </ul>
@@ -197,19 +211,21 @@ export class RedPackUI {
 
   #grabPhase(m, mine, head) {
     this.banner.innerHTML = `<b>${head}</b><span class="rp-cd go">${mine ? t('大家在搶！') : t('搶！')}</span>`;
-    const can = mine ? 'self' : m.can;
+    const far = !mine && this.inPlace && !this.inPlace();
+    const can = mine ? 'self' : far ? 'far' : m.can;
     this.canTap = can === 'ok';
+    this.whyNot = can;
     this.grab.hidden = false;
     document.body.classList.add('rp-on'); // 搶的 8 秒：下面的聊天、背包、好友先收起來，不會跟大按鈕疊在一起
     this.grab.classList.toggle('off', !this.canTap);
     this.noteEl.textContent =
       can === 'self'
         ? t('大家正在搶你撒的松果 🎉')
-        : can === 'new'
-          ? t('剛來的新朋友，明天就能一起搶')
-          : can === 'full'
-            ? t('今天已經搶滿 {n} 顆囉，明天再來', { n: RP.dayCap })
-            : t('一直按！按越多搶越多');
+        : can === 'far'
+          ? t('要在營火旁才能搶，快過去！')
+          : can === 'new'
+          ? t('連線中，等一下就能搶')
+          : t('一直按！按越多搶越多');
     const bar = this.grab.querySelector('.rp-time i');
     bar.style.transition = 'none';
     bar.style.width = '100%';
@@ -219,6 +235,7 @@ export class RedPackUI {
     clearTimeout(this._end);
     this._end = setTimeout(() => {
       this.canTap = false;
+      this.whyNot = 'done';
       this.noteEl.textContent = t('時間到！算一下大家搶到幾顆⋯');
     }, m.grabMs);
   }
@@ -248,11 +265,11 @@ export class RedPackUI {
       .filter((x) => x.got > 0)
       .map((x, i) => `<li class="${x.me === me ? 'me' : ''}"><span>${medal[i] ?? '・'} ${esc(x.name)}</span><b>${x.got} 🌰</b></li>`)
       .join('');
-    const lost = Math.max(0, m.n - (m.given ?? 0));
+    const lost = m.refund ? 0 : Math.max(0, m.n - (m.given ?? 0));
     this.result.innerHTML = `<div class="rp-r-title">${t('🧧 {name} 撒的 {n} 顆松果', { name: esc(m.name), n: m.n })}</div>
       ${m.by === me ? '' : `<div class="rp-r-me">${myGot ? t('你搶到 {n} 顆！', { n: myGot }) : t('這次沒搶到，下次手要快一點 💨')}</div>`}
       <ul>${rows || `<li>${t('沒有人搶到⋯')}</li>`}</ul>
-      ${lost ? `<div class="rp-r-lost">${t('還有 {n} 顆飛走了', { n: lost })}</div>` : ''}`;
+      ${lost ? `<div class="rp-r-lost">${t('還有 {n} 顆飛走了', { n: lost })}</div>` : ''}${m.refund && m.by === me ? `<div class="rp-r-lost">${t('沒有人搶，{n} 顆都退回給你了', { n: m.refund })}</div>` : ''}`;
     this.result.hidden = false;
     clearTimeout(this._rh);
     this._rh = setTimeout(() => (this.result.hidden = true), 7000);

@@ -8311,7 +8311,8 @@ body.touch .bait-btn.lure-btn, body.touch .bait-btn.bottle-btn.stk { bottom: cal
 
 /* 🛥️ 自己的船（作者 11/29） */
 .myb-row { display: flex; gap: 8px; align-items: stretch; margin: 8px 0; }
-.myb-row .myb-go { flex: 1; border-color: #ffd27a; }
+.myb-row .myb-go { flex: 1; min-width: 0; border-color: #ffd27a; }
+.myb-row .myb-go b { overflow-wrap: anywhere; white-space: normal; line-height: 1.3; } /* 12/5 施工區 4：船名不截斷 */
 .myb-row .mini-btn { white-space: nowrap; }
 .myb-buy { display: block; width: 100%; margin: 8px 0; border: 1px dashed #ffd27a !important; }
 .myb-colors { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 10px; }
@@ -8968,3 +8969,68 @@ body.touch .build-deco-colors .deco-sw { width: 44px; height: 44px; }
 @media (min-width: 768px) and (max-width: 1180px) {
   .board-row b { font-size: 12.5px; }
 }
+
+/* 🌰 12/5 施工區 2：搶松果按鈕點了沒反應 → #ui 的 pointer-events: none 會繼承下來，按鈕要自己打開；拉到搖桿、聊天列上面 */
+.rp-grab { z-index: 90; pointer-events: none; }
+.rp-grab .rp-btn { pointer-events: auto; position: relative; z-index: 1; }
+.rp-call, .rp-call button { pointer-events: auto; }
+
+/* 🪱 12/5 施工區 3：魚餌卡片統一「左邊資訊＋右邊［購買］［掛上］」 */
+.lure-pick2 { display: flex; flex-direction: column; gap: 8px; }
+.lure-card2 { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); }
+.lure-card2.on { border-color: #8fe08a; background: rgba(120, 220, 120, 0.12); }
+.lure-card2 > i { flex-shrink: 0; font-style: normal; font-size: 26px; }
+.lure-card2 > span:first-of-type { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lure-card2 b { font-size: 14px; }
+.lure-card2 small { font-size: 12px; opacity: 0.8; overflow-wrap: anywhere; }
+.lc2-n { font-style: normal; color: #ffd27a; font-weight: 700; }
+.lc2-btns { flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; }
+.lc2-btns button { min-width: 88px; min-height: 40px; padding: 6px 10px; border-radius: 999px; border: none; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.lc2-buy { background: rgba(255, 245, 230, 0.12); color: #ffe2a0; border: 1px solid rgba(255, 200, 140, 0.5) !important; }
+.lc2-use { background: linear-gradient(180deg, #ffb46b, #f08a3c); color: #3a2214; }
+.lc2-btns button:disabled { opacity: 0.4; cursor: default; }
+body.touch .lc2-btns button { min-height: 44px; }
+
+/* 🛥️ 12/5 施工區 4：開私人船時畫面上方中間顯示船名（不擋搖桿、右下按鈕） */
+.boat-name-chip { position: fixed; left: 50%; bottom: 132px; transform: translateX(-50%); z-index: 20; padding: 5px 14px; border-radius: 999px; background: rgba(20, 40, 60, 0.82); color: #ffe2a0; font-weight: 800; font-size: 14px; white-space: nowrap; pointer-events: none; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3); }
+.boat-name-chip[hidden] { display: none; }
+@media (max-width: 767px) { .boat-name-chip { bottom: 168px; font-size: 13px; } } /* 手機：在聊天列、搖桿上面，不擋右下按鈕 */
+
+/* 🧸 12/5 施工區 10：熊老闆交換站 3D 預覽 */
+.mer-pv { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 6px 0 10px; }
+.mer-pv-slot { width: 100%; max-width: 300px; aspect-ratio: 300 / 190; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #f6ead8, #d9c3a3); overflow: hidden; }
+.mer-pv-slot .furn-preview { width: 100%; height: 100%; display: block; cursor: grab; }
+.mer-pv small { font-size: 12px; opacity: 0.8; text-align: center; }
+.mer-pvbtn { border: 2px solid transparent; background: rgba(255, 255, 255, 0.08); border-radius: 12px; min-width: 44px; min-height: 44px; cursor: pointer; font: inherit; }
+.mer-pvbtn.on { border-color: #ffd27a; }
+button.mer-other { font-family: inherit; font-size: 12px; color: inherit; border: none; cursor: pointer; min-height: 36px; }
+button.mer-other.on { outline: 2px solid #ffd27a; }
+
+/* 📱 12/5 施工區 15：手機／平板／電腦顯示落差補回來
+ *   1. 手機橫放（高度 ≤500）：原本「營火時間／下一場活動」整行藏起來 → 留一行小字（HUD 只會顯示比較近的那一行）
+ *   2. 手機直放收合時：分流（「2 分流」）也藏進「⋯」→ 有多個分流時留著，字縮小
+ *   3. 平板（768–1180）：左上帳篷名、活動跑馬燈每行之間多一點空隙，3D 招牌的字不會跟介面疊在一起 */
+@media (orientation: landscape) and (max-height: 500px) {
+  body.touch #event-line:not([hidden]),
+  body.touch #mini-line:not([hidden]) { display: block !important; font-size: 10.5px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.touch.fishing #event-line, body.touch.fishing #mini-line { display: none !important; }
+}
+@media (max-width: 767px) {
+  body.touch:not(.m-more) .m-stack .ch-chip:not([hidden]) { display: inline-flex !important; font-size: 11.5px; padding: 2px 7px; flex: none; }
+}
+@media (min-width: 768px) and (max-width: 1180px) {
+  body.touch .m-stack { gap: 8px; }
+  body.touch .m-stack .event-line,
+  body.touch .m-stack .mini-line,
+  body.touch .m-stack .today { line-height: 1.4; padding-top: 3px; padding-bottom: 3px; }
+  body.touch .title { margin-bottom: 4px; }
+}
+
+/* 💡 12/5 施工區 13：松果膠囊暖金色呼吸光＋引導小氣泡（不擋操作：點不到、6 秒自動淡出） */
+.pc-chip.pc-glow { border-color: #ffd27a; animation: pc-breathe 1.6s ease-in-out infinite; }
+@keyframes pc-breathe { 0%, 100% { box-shadow: 0 0 0 rgba(255, 196, 90, 0); } 50% { box-shadow: 0 0 14px 3px rgba(255, 196, 90, 0.75); } }
+.pc-hint-bubble { position: fixed; z-index: 30; max-width: min(260px, calc(100vw - 16px)); padding: 7px 12px; border-radius: 12px; background: rgba(255, 236, 196, 0.96); color: #4a2c10; font-size: 13px; font-weight: 700; line-height: 1.35; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); pointer-events: none; transition: opacity 0.5s; animation: pc-hint-in 0.35s ease-out; }
+.pc-hint-bubble::before { content: ''; position: absolute; top: -6px; left: var(--ax, 24px); transform: translateX(-50%); border: 6px solid transparent; border-top: 0; border-bottom-color: rgba(255, 236, 196, 0.96); }
+.pc-hint-bubble.out { opacity: 0; }
+.pc-hint-bubble[hidden] { display: none; }
+@keyframes pc-hint-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }

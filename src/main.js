@@ -43,6 +43,7 @@ import { createSocialTentRoom } from './rooms/socialTentRoom.js';
 import { createHomeRoom } from './rooms/homeRoom.js';
 import { ShopPanel, tintable } from './ui/ShopPanel.js';
 import { BuildPanel } from './ui/BuildPanel.js';
+import { FurniturePreview } from './ui/FurniturePreview.js';
 import { createDemoHome } from './game/demoHome.js';
 import { WelcomeCard } from './ui/WelcomeCard.js';
 import { UpdateNews } from './ui/UpdateNews.js';
@@ -1493,8 +1494,22 @@ async function init() {
   // ⏱️ 最後一次點畫面、按鍵的時間（判斷是不是在掛機）
   let lastActAt = performance.now();
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => (lastActAt = performance.now()), { passive: true });
+  // 🌱 12/5 施工區 12：老玩家補領新手 7 天禮
+  net.on('nbBack', ({ got = [], lures }) => {
+    if (lures) {
+      lureBag = lures;
+      if (shopPanelRef) shopPanelRef.lureBag = lureBag;
+    }
+    const names = Object.values(NB_GIFTS)
+      .filter((g) => got.includes(g.id))
+      .map((g) => `${g.icon} ${t(g.zh)}`)
+      .join('、');
+    audio.sfx('bell');
+    hud.toast(t('🌱 謝謝你一直來營地！新手 7 天禮補給你：{list}（造型在「🎒 背包 → 👕 衣櫃」，小盆景在帳篷背包）', { list: names }), 9000);
+  });
   net.on('outfitGift', ({ id, why, outfits }) => {
     look.outfits = outfits ?? [...look.outfits, id];
+    if (why === 'nbBack') return; // 🌱 新手禮補發：一起跳一則（nbBack）就好
     if (why === 'all') {
       // 🎁 作者在 /stats 按了「拿到全部造型」
       look.dailyGot = look.weeklyGot = true;
@@ -2882,6 +2897,7 @@ async function init() {
   const redpack = new RedPackUI({
     modal,
     inPlace: () => roomMgr?.current.id === 'forest_main',
+    toast: (msg) => hud.toast(msg, 2500), // 12/5 施工區 2：搶不了時說原因
     onGo: () => (roomMgr?.current.id === 'forest_main' ? null : hud.onGo('forest_main')),
     myId: () => net.id,
     onTap: (id, k) => net.socket?.emit('rpTap', { id, k }),
@@ -4511,13 +4527,13 @@ async function init() {
     baitBag = r?.bait ?? 0;
   }, 3000));
   /** 買一包魚飼料 → 放進背包 */
-  const buyBait = async () => {
+  const buyBait = async (quiet = false) => {
     if (!(await confirmBuy.ask({ icon: '🐟', name: t('特殊魚飼料（10 分鐘）'), price: FEED_PRICE, coins: pinecones }))) return false;
     const r = await net.request('buyFeed', {});
     if (r?.ok) {
       baitBag = r.bait ?? baitBag + 1;
       shopPanel.baitBag = baitBag;
-      hud.toast(t('🐟 魚飼料放進背包了（{n} 包）！釣魚時按「🐟 撒」撒下去', { n: baitBag }), 4500);
+      if (!quiet) hud.toast(t('🐟 魚飼料放進背包了（{n} 包）！釣魚時按「🪱 魚餌」→「掛上」', { n: baitBag }), 4500);
       return true;
     }
     hud.toast(r?.reason === 'poor' ? t('松果不夠喔') : r?.reason === 'bagFull' ? t('背包裡的魚飼料已經很多了，先用掉一些') : r?.reason === 'later' ? t('🐟 魚飼料 11/27 開賣喔') : t('現在買不了，等一下再試'));
@@ -4596,49 +4612,64 @@ async function init() {
     const cur = activeBaitName(except);
     return !cur || confirm(t('一次只有一種餌有效：現在用著{a}，換成{b}的話{a}就沒有了，要換嗎？', { a: cur, b: name }));
   };
-  /** 🪱 作者 11/29「在畫面右手邊買的話要怎麼選」：按「🪱」一律跳出兩種餌；有的直接掛，沒有的可以當場買一包、馬上掛上 */
+  /**
+   * 🪱 魚餌選單（12/5 施工區 3：全部魚餌統一成「買進背包」跟「掛上」分開）
+   *   每張卡片：左邊名稱、效果、持有 ×N（使用中 ✅）；右邊［購買（X 🌰）］只放進背包、不會動到釣竿上的餌，［掛上］才用掉 1 包開始 10 分鐘
+   *   換別種餌前會先問（一次只有一種有效）；🐛 活餌不用買，掛上時用 3 隻蟲
+   */
   function openLurePick() {
     const contest = lureContest();
-    const row = (k) => {
-      const L = LURES[k];
-      const n = lureBag[k] ?? 0;
-      const on = lureNow && lureNow.k === k && lureNow.until > Date.now();
-      const off = contest; // 作者 11/29：釣魚大賽期間特殊魚餌都不能用（只能用原本加快上鉤的魚飼料）
-      return `<button type="button" data-lure="${k}" ${off ? 'disabled' : ''}><i>${L.icon}</i><span><b>${t(L.zh)}${n ? ` ×${n}` : ''}</b><small>${off ? t('🎣 釣魚大賽中只能用原本的魚飼料') : t('10 分鐘・{hint}', { hint: t(L.hint) })}</small>${on ? `<small class="lp-on">${t('✅ 現在掛著')}</small>` : ''}</span><em>${off ? t('比賽後再用') : n ? t('掛上') : t('買一包並掛上 🌰 {n}', { n: L.price })}</em></button>`;
+    const now = () => Date.now();
+    const card = ({ key, icon, name, hint, n, on, price, canUse, offMsg }) => `<div class="lure-card2${on ? ' on' : ''}">
+        <i>${icon}</i>
+        <span><b>${name} <em class="lc2-n">×${n}</em></b><small>${offMsg || hint}</small>${on ? `<small class="lp-on">${t('✅ 使用中')}</small>` : ''}</span>
+        <span class="lc2-btns">
+          ${price != null ? `<button type="button" class="lc2-buy" data-lbuy="${key}" ${coins() < price ? 'disabled' : ''}>${t('購買（{n} 🌰）', { n: price })}</button>` : ''}
+          <button type="button" class="lc2-use" data-luse="${key}" ${canUse ? '' : 'disabled'}>${on ? t('✅ 使用中') : t('掛上')}</button>
+        </span>
+      </div>`;
+    const coins = () => pinecones ?? 0;
+    const render = () => {
+      const feedOn = baitUntil > now();
+      const cards = [
+        card({ key: 'feed', icon: '🐟', name: t('魚飼料'), hint: t('10 分鐘・魚上鉤比較快'), n: baitBag ?? 0, on: feedOn, price: FEED_PRICE, canUse: (baitBag ?? 0) > 0 }),
+        ...LURE_IDS.map((k) => {
+          const L = LURES[k];
+          const n = lureBag[k] ?? 0;
+          return card({ key: k, icon: L.icon, name: t(L.zh), hint: t('10 分鐘・{hint}', { hint: t(L.hint) }), n, on: !!(lureNow && lureNow.k === k && lureNow.until > now()), price: contest ? null : L.price, canUse: !contest && n > 0, offMsg: contest ? t('🎣 釣魚大賽中只能用原本的魚飼料') : '' });
+        }),
+      ];
+      if (open1204()) {
+        const bugN = haveOf(basket ?? {}, BUG_BAIT.need[0]);
+        cards.push(card({ key: 'bug', icon: '🐛', name: t('活餌'), hint: t('用 3 隻蟲・10 分鐘稀有魚多一點'), n: Math.floor(bugN / 3), on: !!(lureNow && lureNow.k === 'bug' && lureNow.until > now()), price: null, canUse: !contest && bugN >= 3, offMsg: contest ? t('🎣 釣魚大賽中只能用原本的魚飼料') : bugN < 3 ? t('要 3 隻蟲（採集籃有 {n} 隻），去迷霧森林抓', { n: bugN }) : '' }));
+      }
+      return `${contest ? `<div class="dex-note">${t('🎣 釣魚大賽中只能用原本的魚飼料，特殊魚餌比賽後再用')}</div>` : ''}<div class="lure-pick2">${cards.join('')}</div><div class="shop-hint">${t('［購買］只放進背包，不會換掉現在的餌；［掛上］才開始 10 分鐘。一次只有一種餌有效，同一種再掛會加時間')}</div>`;
     };
-    // 🐟 作者 11/29「魚餌合併一個按鈕，點一下再 3 選 1」：原本的魚飼料也放進來（第一個）
-    // 🐛 活餌（作者 12/2）：用採集籃的 3 隻蟲，不用松果
-    const bugN = haveOf(basket ?? {}, BUG_BAIT.need[0]);
-    const bugOn = lureNow && lureNow.k === 'bug' && lureNow.until > Date.now();
-    const bugRow = `<button type="button" data-bugbait ${contest || bugN < 3 ? 'disabled' : ''}><i>🐛</i><span><b>${t('活餌')}</b><small>${contest ? t('🎣 釣魚大賽中只能用原本的魚飼料') : bugN < 3 ? t('要 3 隻蟲（採集籃有 {n} 隻），去迷霧森林抓', { n: bugN }) : t('用 3 隻蟲・10 分鐘稀有魚多一點（採集籃有 {n} 隻）', { n: bugN })}</small>${bugOn ? `<small class="lp-on">${t('✅ 現在掛著')}</small>` : ''}</span><em>${contest ? t('比賽後再用') : bugN < 3 ? t('蟲不夠') : t('掛上')}</em></button>`;
-    const feedOn = baitUntil > Date.now();
-    const feedRow = `<button type="button" data-feedpick><i>🐟</i><span><b>${t('魚飼料')}${baitBag ? ` ×${baitBag}` : ''}</b><small>${t('10 分鐘・魚上鉤比較快')}</small>${feedOn ? `<small class="lp-on">${t('✅ 現在撒著')}</small>` : ''}</span><em>${baitBag ? t('撒下去') : t('買一包並撒下 🌰 {n}', { n: FEED_PRICE })}</em></button>`;
-    modal.open(
-      t('🪱 要用哪一種餌？'),
-      `${contest ? `<div class="dex-note">${t('🎣 釣魚大賽中只能用原本的魚飼料，特殊魚餌比賽後再用')}</div>` : ''}<div class="lure-pick">${feedRow}${LURE_IDS.map(row).join('')}${open1204() ? bugRow : ''}</div><div class="shop-hint">${t('一次只有一種餌有效；同一種再用一包會加時間，換另一種原本的就沒有了')}</div>`,
-      (body) => {
-        body.querySelector('[data-feedpick]')?.addEventListener('click', async () => {
-          if (!okSwitch('feed', t('魚飼料'))) return;
-          if (!baitBag && !(await buyBait())) return;
-          modal.close();
-          useBait();
-        });
-        body.querySelector('[data-bugbait]')?.addEventListener('click', () => {
-          if (!okSwitch('bug', t('活餌'))) return;
-          modal.close();
-          useLure('bug', true);
-        });
-        body.querySelectorAll('[data-lure]').forEach((b) =>
-          b.addEventListener('click', async () => {
-            const k = b.dataset.lure;
-            if (!okSwitch(k, t(LURES[k].zh))) return;
-            if (!(lureBag[k] > 0) && !(await buyLure(k, true))) return;
-            modal.close();
-            useLure(k, true);
-          }),
-        );
-      },
-    );
+    let body0 = null;
+    const rerender = () => {
+      if (!body0?.isConnected) return;
+      body0.innerHTML = render();
+    };
+    modal.open(t('🪱 要用哪一種餌？'), render(), (body) => {
+      body0 = body;
+      body.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-lbuy]');
+        if (b && !b.disabled) {
+          const k = b.dataset.lbuy;
+          const ok = k === 'feed' ? await buyBait(true) : await buyLure(k, true);
+          if (ok) hud.toast(t('🎒 已存入背包（現在的餌不會被換掉）'), 2500);
+          return rerender();
+        }
+        const u = e.target.closest('[data-luse]');
+        if (!u || u.disabled) return;
+        const k = u.dataset.luse;
+        const name = k === 'feed' ? t('魚飼料') : t(ALL_LURES[k]?.zh ?? '');
+        if (!okSwitch(k, name)) return; // 原本有別種餌在計時：先確認
+        modal.close();
+        if (k === 'feed') useBait();
+        else useLure(k, true);
+      });
+    });
   }
   document.getElementById('ui').appendChild(lureBtn);
   const baitBtn = document.createElement('button');
@@ -4647,12 +4678,14 @@ async function init() {
   baitBtn.hidden = true;
   baitBtn.addEventListener('click', async (e) => {
     e.stopPropagation();
-    if (baitBtn._buy && !baitBag) {
-      if (!(await buyBait())) return;
-    }
+    if (!baitBag) return openLurePick(); // 12/5 施工區 3：不再「買一包直接撒」，沒有的話打開選單自己買
     useBait();
   });
   document.getElementById('ui').appendChild(baitBtn);
+  const boatNameChip = document.createElement('div');
+  boatNameChip.className = 'boat-name-chip';
+  boatNameChip.hidden = true;
+  document.getElementById('ui').appendChild(boatNameChip);
   const baitChip = document.createElement('div');
   baitChip.className = 'bait-chip';
   baitChip.hidden = true;
@@ -4797,6 +4830,8 @@ async function init() {
     return false;
   };
   let merTab = 'sell';
+  let merPick = null; // 🧸 3D 預覽在看哪一件
+  const merPv = new FurniturePreview(300, 190);
   async function openMerchant() {
     if (!net.online) return hud.toast(t('還沒連上伺服器，等一下再試'));
     const info = await net.request('merInfo', {});
@@ -4828,7 +4863,7 @@ async function init() {
       ].join('');
     const card = (x, st, label, cls = '') => {
       const f = FURNITURE_BY_ID[x.id];
-      return `<div class="mer-trade mer-today ${cls}"><span class="mer-ic">${f?.icon ?? '🎁'}</span><div class="mer-tinfo"><b>${label.replace('{name}', escapeHtml(f?.name ?? x.id))}</b><div class="mer-needs">${needChips(x, v0)}</div></div>
+      return `<div class="mer-trade mer-today ${cls}"><button type="button" class="mer-ic mer-pvbtn${merPick === x.id ? ' on' : ''}" data-mpv="${x.id}" title="${t('看 3D 模型')}">${f?.icon ?? '🎁'}</button><div class="mer-tinfo"><b>${label.replace('{name}', escapeHtml(f?.name ?? x.id))}</b><div class="mer-needs">${needChips(x, v0)}</div></div>
         ${st?.got ? `<span class="mer-done">${t('✅ 已經換過了')}</span>` : `<button type="button" class="mini-btn mer-go" data-trade="${x.id}" ${st?.ok ? '' : 'disabled'}>${t('🔄 換')}</button>`}</div>`;
     };
     let v0 = info;
@@ -4838,11 +4873,12 @@ async function init() {
       const x = MER_TRADE_BY_ID[v.today] ?? MER_TRADES[0];
       const st = v.trades?.find((y) => y.id === x.id);
       const mon = v.monthly ? MER_TRADE_BY_ID[v.monthly.id] : null;
+      if (!merPick || !FURNITURE_BY_ID[merPick]) merPick = mon?.id ?? x.id; // 🧸 3D 預覽先看本月限定／今天那款
       const others = (v.trades ?? [])
         .filter((y) => y.id !== x.id)
         .map((y) => {
           const fy = FURNITURE_BY_ID[y.id];
-          return `<span class="mer-other ${y.got ? 'got' : ''}">${fy?.icon ?? ''} ${escapeHtml(fy?.name ?? y.id)}${y.got ? ' ✅' : ''}</span>`;
+          return `<button type="button" class="mer-other ${y.got ? 'got' : ''}${merPick === y.id ? ' on' : ''}" data-mpv="${y.id}">${fy?.icon ?? ''} ${escapeHtml(fy?.name ?? y.id)}${y.got ? ' ✅' : ''}</button>`;
         })
         .join('');
       const b = v.bonus;
@@ -4855,7 +4891,9 @@ async function init() {
         ? `<div class="mer-trade mer-job"><span class="mer-ic">📋</span><div class="mer-tinfo"><b>${t('熊老闆的委託')}</b><small>${t('幫我收一下這些，送你 1 包 {icon} {name}', { icon: lure?.icon ?? '', name: t(lure?.zh ?? '') })}</small><div class="mer-needs">${needChips(j, v)}</div></div>
           ${j.done ? `<span class="mer-done">${t('✅ 今天完成了')}</span>` : `<button type="button" class="mini-btn mer-go" data-job="1" ${j.ok ? '' : 'disabled'}>${t('交給他')}</button>`}</div>`
         : '';
+      const pf = FURNITURE_BY_ID[merPick];
       return `<div class="dex-note">${t('🐻 「這些是我的收藏，小舖買不到喔！每天只拿 1 款出來換」')}</div>
+        <div class="mer-pv"><div class="mer-pv-slot" id="mer-pv"></div><small>${pf ? `${pf.icon} ${escapeHtml(pf.name)}・` : ''}${t('拖曳可以轉著看；點下面的圖示換一件')}</small></div>
         ${mon ? card(mon, v.monthly, t('🗓️ 本月限定：{name}'), 'mer-mon') : ''}
         ${card(x, st, t('今天：{name}'))}
         ${jobHtml}
@@ -4865,6 +4903,12 @@ async function init() {
     };
     const draw = (body, v) => {
       body.innerHTML = tabs(v) + (merTab === 'trade' ? tradeHtml(v) : sellHtml(v));
+      // 🧸 12/5 施工區 10：交換站的擺飾 3D 預覽（視窗關掉、切到「賣東西」會自己釋放）
+      if (merTab === 'trade') {
+        merPv.set(merPick);
+        merPv.mount(body.querySelector('#mer-pv'));
+      }
+      body.querySelectorAll('[data-mpv]').forEach((b) => b.addEventListener('click', () => ((merPick = b.dataset.mpv), draw(body, v0))));
       body.querySelectorAll('[data-mtab]').forEach((b) => b.addEventListener('click', () => ((merTab = b.dataset.mtab), draw(body, v))));
       body.querySelectorAll('[data-sell]').forEach((b) =>
         b.addEventListener('click', async (e) => {
@@ -4955,6 +4999,16 @@ async function init() {
       });
     }
     baitTick._was = fishingNow;
+    // 🛥️ 12/5 施工區 4：坐在有名字的私人船上（自己的、朋友的）→ 下方中間顯示船名
+    {
+      const mb = roomMgr?.current?.id === 'lake_dock' && actions.boat ? lake.boats.mine() : null;
+      const nm = mb?.d?.mine && mb.d.nm ? `🛥️ ${mb.d.nm}` : '';
+      if (boatNameChip._t !== nm) {
+        boatNameChip._t = nm;
+        boatNameChip.textContent = nm;
+        boatNameChip.hidden = !nm;
+      }
+    }
     if (actions.state === 'fish' || fishing.busy) lastFishAt = performance.now(); // ⛵ 剛釣完 2 秒內不能下船（防連按誤觸）
     // 🐟 作者 11/27：坐船的朋友走不到看板、小舖 → 釣魚時一直有「🐟 撒」按鈕；背包沒有魚飼料時按鈕變「買」（確認後買一包、直接撒）
     const buyOnBoat = fishingNow && !baitBag && baitUntil <= Date.now() && isOpen({ from: BOAT_FROM });
@@ -7354,6 +7408,60 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     );
   };
   hud.el.pcChip.addEventListener('click', openPineHelp);
+  // 💡 12/5 施工區 13：這次更新後第一次進來 → 「🌰 松果」膠囊亮暖金色呼吸光＋下面一個小氣泡；點了或 6 秒後淡出，之後不再出現
+  {
+    const KEY = 'cozy-pc-hint-1205';
+    let seen = false;
+    try {
+      seen = !!localStorage.getItem(KEY);
+    } catch {
+      seen = true; // 無痕模式：不打擾
+    }
+    if (!seen) {
+      const bubble = document.createElement('div');
+      bubble.className = 'pc-hint-bubble';
+      bubble.textContent = t('💡 點這裡可查看今日松果收集進度！');
+      bubble.hidden = true;
+      document.getElementById('ui').appendChild(bubble);
+      let timer = 0;
+      let posT = 0;
+      const done = () => {
+        if (!bubble.isConnected) return;
+        clearTimeout(timer);
+        clearInterval(posT);
+        hud.el.pcChip.classList.remove('pc-glow');
+        bubble.classList.add('out');
+        setTimeout(() => bubble.remove(), 600);
+        try {
+          localStorage.setItem(KEY, '1');
+        } catch {
+          /* 無痕模式 */
+        }
+      };
+      const place = () => {
+        const r = hud.el.pcChip.getBoundingClientRect();
+        if (!r.width) return;
+        bubble.style.left = `${Math.max(8, Math.min(window.innerWidth - bubble.offsetWidth - 8, r.left + r.width / 2 - bubble.offsetWidth / 2))}px`;
+        bubble.style.top = `${r.bottom + 10}px`;
+        bubble.style.setProperty('--ax', `${r.left + r.width / 2 - bubble.offsetLeft}px`);
+      };
+      const begin = () => {
+        if (hud.el.pcChip.hidden || bubble.isConnected === false) return false;
+        hud.el.pcChip.classList.add('pc-glow');
+        bubble.hidden = false;
+        place();
+        posT = setInterval(place, 400); // 上面那排按鈕會換行、換房間，跟著膠囊走
+        timer = setTimeout(done, 6000);
+        return true;
+      };
+      hud.el.pcChip.addEventListener('click', done, { once: true });
+      // 等松果數字出現（連上伺服器、歡迎卡收起來）再開始
+      const wait = setInterval(() => {
+        if (modal.isOpen || document.querySelector('.upd-news.show, .upd-news:not([hidden]), .welcome:not([hidden])')) return; // 更新公告、歡迎卡收起來再出現
+        if (begin()) clearInterval(wait);
+      }, 800);
+    }
+  }
   // ❓ 常見問題＋📖 營地手冊
   const help = new HelpPanel({
     modal,
@@ -7885,7 +7993,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   const colorChoices = (id) => {
     const f = FURNITURE_BY_ID[id];
     if (!f || !tintable(f)) return null;
-    const rank = passState?.active ? (PASS_TIERS[passState.tier] ?? PASS).rank : 0;
+    const rank = myAuthor ? 9 : passState?.active ? (PASS_TIERS[passState.tier] ?? PASS).rank : 0; // 🪄 作者不用月票
     // 🎨 圓形色票：原色＝木頭色，其他照配色的色相畫；月票雙色＝左右兩半
     const hsl = (h, sa, l) => `hsl(${Math.round(h * 360)} ${Math.round(sa * 100)}% ${Math.round(l * 100)}%)`;
     const sw = (c) => (!c.hue ? 'linear-gradient(135deg, #e6c9a0, #a97b52)' : c.duo ? `linear-gradient(90deg, ${hsl(c.hue, c.sat, c.l)} 50%, ${hsl(c.duo.hue, c.duo.sat, c.duo.l)} 50%)` : hsl(c.hue, Math.min(0.75, c.sat + 0.1), 0.6 + (c.light ?? 0)));
@@ -7905,7 +8013,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       ritual?.event('shop');
     };
   }
-  shopPanel.passStar = () => !!(passState?.active && passState?.tier === 'star'); // 🌌 星空門牌
+  shopPanel.passStar = () => myAuthor || !!(passState?.active && passState?.tier === 'star'); // 🌌 星空門牌（🪄 作者也可以）
   // ✨ 小精靈分類：🥚 孵蛋器
   shopPanel.spirit = () => spiritSt;
   shopPanel.onSpirit = () => openSpirit();
@@ -7928,7 +8036,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     hud.toast(t('🥚 放好蛋了！10 分鐘後就會孵出來'), 5000);
   };
   shopPanel.passOn = () => payOn; // 🎫 月票開通了才有「月票」分頁
-  shopPanel.passRank = () => (passState?.active ? (PASS_TIERS[passState.tier] ?? PASS).rank : 0);
+  // 🪄 12/5 施工區 14：作者帳號不用開月票，月票商品的鎖都打開（伺服器也照這個放行）
+  shopPanel.passRank = () => (myAuthor ? 9 : passState?.active ? (PASS_TIERS[passState.tier] ?? PASS).rank : 0);
   // 🎁 月票每 30 天免費挑月票家具（小營火 1 件、星空 2 件）
   shopPanel.passFree = () => (passState?.active ? { ok: !!passState.freeOk, left: passState.freeLeft ?? 0, quota: passState.freeQuota ?? 0, next: passState.freeNext ? fmtDate(passState.freeNext) : '' } : null); // 作者 11/29：小營火每 30 天 1 件、星空 2 件
   shopPanel.onFree = async (id) => {
@@ -8042,7 +8151,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   shopPanel.onPaintRod = (id = 'paint', back = null) => {
     const P = PAINT_RODS.find((x) => x.id === id) ?? PAINT_ROD;
     const has = look.rods?.includes(P.id);
-    if (!has && !passState.active) return shopPanel.onNeedPass?.();
+    if (!has && !passState.active && !myAuthor) return shopPanel.onNeedPass?.(); // 🪄 作者不用月票
     const cols = [...(look.rodPaints?.[P.id] ?? PAINT_DEFAULT)];
     let which = 0; // 0＝握把那頭、1＝竿尖那頭
     const css = (n) => `#${(n >>> 0).toString(16).padStart(6, '0')}`;

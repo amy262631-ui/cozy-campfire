@@ -42,23 +42,28 @@ export function buildBoatPreview(k, c) {
 const TAG_AT = { swan: [1.95, 1.35], row: [1.0, 0.95], canoe: [0.95, 0.95] };
 function nameTag(text, k) {
   const [y, z] = TAG_AT[k] ?? TAG_AT.row;
+  // 12/5 施工區 4：原本畫布固定 256 寬，船名 8 個字＋🛥️ 超過就被切掉（平板看到第 3 個字後面被遮）→ 照字的長度決定畫布寬度
+  const font = 'bold 34px sans-serif';
+  const meas = document.createElement('canvas').getContext('2d');
+  meas.font = font;
+  const w = Math.ceil(meas.measureText(text).width + 40);
+  const W = Math.max(256, Math.ceil(w / 64) * 64);
   const cv = document.createElement('canvas');
-  cv.width = 256;
+  cv.width = W;
   cv.height = 64;
   const c = cv.getContext('2d');
-  c.font = 'bold 34px sans-serif';
-  const w = Math.min(248, c.measureText(text).width + 36);
+  c.font = font;
   c.fillStyle = 'rgba(20, 40, 60, 0.82)';
   c.beginPath();
-  c.roundRect((256 - w) / 2, 6, w, 52, 26);
+  c.roundRect((W - w) / 2, 6, w, 52, 26);
   c.fill();
   c.fillStyle = '#ffe2a0';
   c.textAlign = 'center';
-  c.fillText(text, 128, 44);
+  c.fillText(text, W / 2, 44);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, transparent: true }));
-  sp.scale.set(1.2, 0.3, 1);
+  sp.scale.set(1.2 * (W / 256), 0.3, 1); // 畫布變寬，牌子跟著變寬（字的大小不變）
   sp.position.set(0, y, z);
   sp.renderOrder = 5;
   return sp;
@@ -239,7 +244,10 @@ export function createBoatLayer(group, waterY) {
     const b = boats.get(id);
     if (!b) return;
     group.remove(b.mesh);
-    b.mesh.traverse((o) => o.geometry?.dispose?.());
+    b.mesh.traverse((o) => {
+      o.geometry?.dispose?.();
+      if (o.isSprite) (o.material.map?.dispose(), o.material.dispose()); // 🧹 船名牌
+    });
     boats.delete(id);
   };
   // 💥 作者 11/27「碰船能有點物理震動但不影響位移」：撞到別的船、湖邊、碼頭 → 船身晃一晃、往下沉一點點再浮起來
@@ -269,6 +277,7 @@ export function createBoatLayer(group, waterY) {
   const pairTouch = new Set();
 
   let showFn = null;
+  let ownSailing = false;
   // 🛥️ 停在岸邊的私人船（只是擺著看）
   const moorGroup = new THREE.Group();
   group.add(moorGroup);
@@ -284,13 +293,17 @@ export function createBoatLayer(group, waterY) {
       const rot = (arr, n) => (arr.length <= n ? arr : Array.from({ length: n }, (_, i) => arr[(turn * n + i) % arr.length]));
       const room = N - me.length;
       const h = rot(here, room);
-      const list = [...me, ...h, ...rot(away, room - h.length)].map(({ sid, ...m }) => m);
+      const list = [...me.map((m) => ({ ...m, me: 1 })), ...h, ...rot(away, room - h.length)].map(({ sid, ...m }) => m);
       const sig = JSON.stringify(list);
       if (sig === moorSig) return;
       moorSig = sig;
       for (const ch of [...moorGroup.children]) {
         moorGroup.remove(ch);
-        ch.traverse((o) => o.geometry?.dispose?.());
+        // 🧹 名牌貼圖、材質也要釋放（原本只丟幾何）
+        ch.traverse((o) => {
+          o.geometry?.dispose?.();
+          if (o.isSprite) (o.material.map?.dispose(), o.material.dispose());
+        });
       }
       list.slice(0, MOOR_SLOTS.length).forEach((m, i) => {
         const k = BOATS[m.k];
@@ -303,6 +316,8 @@ export function createBoatLayer(group, waterY) {
         mesh.userData.bob = Math.random() * 6;
         mesh.add(nameTag(`🛥️ ${m.nm || m.on}`, m.k));
         addFlags(mesh, m.fl, m.k); // 🚩
+        mesh.userData.me = !!m.me;
+        mesh.visible = !(m.me && ownSailing);
         moorGroup.add(mesh);
       });
     },
@@ -319,6 +334,9 @@ export function createBoatLayer(group, waterY) {
     },
     /** 伺服器的完整名單 */
     set(list = []) {
+      // 12/5 施工區 5：自己的私人船出航中 → 岸邊那艘馬上藏起來（不用等伺服器下一次名單）
+      ownSailing = list.some((d) => d.mine && d.o === selfId);
+      for (const m of moorGroup.children) if (m.userData.me) m.visible = !ownSailing;
       const keep = new Set(list.map((d) => d.id));
       for (const id of [...boats.keys()]) if (!keep.has(id)) remove(id);
       for (const d of list) {

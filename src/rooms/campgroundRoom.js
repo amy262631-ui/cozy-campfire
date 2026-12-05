@@ -721,6 +721,7 @@ export function createCampgroundRoom() {
   const plotsGroup = new THREE.Group();
   group.add(plotsGroup);
   const signs = []; // 名牌：鏡頭太近時淡出
+  const SIGN_FADE = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? [1, 1.5] : [2.5, 3];
   const wp = new THREE.Vector3();
   const staticColliders = [...colliders];
   const poleMat = lowpoly(0x5a3c26);
@@ -1599,9 +1600,11 @@ export function createCampgroundRoom() {
           ra.onTrash?.(tb);
         }
       }
+      // 12/5 施工區 15：手機鏡頭比較近，原本 2.5～5.5 公尺內就淡掉 → 手機上幾乎看不到「XX 的帳篷」；觸控裝置 1～2.5 公尺才淡
+      const [n0, n1] = SIGN_FADE;
       for (const sg of signs) {
         sg.getWorldPosition(wp);
-        sg.material.opacity = Math.min(1, Math.max(0, (camera.position.distanceTo(wp) - 2.5) / 3));
+        sg.material.opacity = Math.min(1, Math.max(0, (camera.position.distanceTo(wp) - n0) / n1));
       }
       for (const f of flames) {
         const k = 1 + Math.sin(time * 9 + f.seed) * 0.08 + Math.sin(time * 15.3 + f.seed * 2) * 0.05;
