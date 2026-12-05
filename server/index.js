@@ -4469,15 +4469,21 @@ io.on('connection', (socket) => {
   // 客戶端 20Hz 送來的狀態
   // 🥚 隱藏彩蛋：數跳舞、鞠躬（同一種 2 秒內只算一次，連按沒用）；營火旁 3 人以上一起跳舞 → 彩虹營火
   const eggT = {};
-  const eggEmote = (a) => {
+  /**
+   * 🌈 彩虹營火：營火旁「現在正在跳舞」的人湊滿 3 個就觸發
+   *   12/5（作者：3 人跳舞要試到第三次才有）：原本只在「開始跳」那一刻記一次、6 秒後就不算 → 先開始跳的人等第 3 個人來時已經過期
+   *   → 只要還在跳，每秒都重新記一次（state 每次送來都會檢查）
+   */
+  let rbSeenAt = 0;
+  const rainbowDanceTick = () => {
     const now = Date.now();
-    if (now - (eggT[a] ?? 0) < 2000) return;
-    eggT[a] = now;
-    if (a === 'dance' && rkey && roomId === 'forest_main' && Math.hypot(player.x, player.z) < 7) {
+    if (now - rbSeenAt < 1000) return;
+    rbSeenAt = now;
+    if (rkey && roomId === 'forest_main' && Math.hypot(player.x, player.z) < 7) {
       const m = rainbowDance.get(rkey) ?? new Map();
       rainbowDance.set(rkey, m);
       m.set(socket.id, now);
-      for (const [k, at] of m) if (now - at > 6000) m.delete(k);
+      for (const [k, at] of m) if (now - at > 8000) m.delete(k); // 12/5：放寬到 8 秒（跳舞動作 4 秒）
       if (m.size >= 3 && now - (rainbowAt.get(rkey) ?? 0) > RAINBOW_GAP) {
         rainbowAt.set(rkey, now);
         m.clear();
@@ -4485,6 +4491,11 @@ io.on('connection', (socket) => {
         bump('eggRainbow');
       }
     }
+  };
+  const eggEmote = (a) => {
+    const now = Date.now();
+    if (now - (eggT[a] ?? 0) < 2000) return;
+    eggT[a] = now;
     if (!wal) return;
     wal.emo ??= {};
     wal.emo[a] = (wal.emo[a] ?? 0) + 1;
@@ -4519,6 +4530,7 @@ io.on('connection', (socket) => {
     const prevA = player.a;
     player.a = ACTION_STATES.has(s[3]) ? s[3] : 'idle';
     if (player.a !== prevA && player.a in EGG_BITS) eggEmote(player.a);
+    if (player.a === 'dance') rainbowDanceTick(); // 🌈 還在跳就一直算（不是只算開始那一下）
     player.d = num(s[4], 0, 2, 0);
     player.e = Math.floor(num(s[5], 0, 199999, 0)); // 舉著的魚（✨ 異色 +100000）
     player.zz = s[6] ? 1 : 0; // 😴 打瞌睡
