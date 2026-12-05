@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import * as storage from './storage.js';
 import { createResidents, publicNpc } from './npc.js';
 import { createMerchant } from './merchant.js';
+import { createAway } from './handlers/away.js';
 import { merchantWants, merBag, MER_CAP, MER_NEAR, merOn, MER_TRADES, MER_TRADE_BY_ID, merTradeToday, merMonthly, merPool, MER_BONUS, merJobToday } from '../src/game/merchant.js';
 import geoip from 'geoip-country';
 import { FISH, DEX_BONUS, dexGain, catchGain, FISH_MAX_CM, rollFish, rollSize, DEX_TOTAL, SHINY_CHANCE, SHINY_DEX_GAIN, SHINY_BONUS, SHINY_TOTAL, canShiny, isLimitedFish, isDexFish, isRodFish, crownCount } from '../src/fishing/fishData.js';
@@ -301,8 +302,6 @@ let bottleSeq = bottles.reduce((m, b) => Math.max(m, b.k ?? 0), 0);
 const BOTTLE_LEN = 60;
 const BOTTLE_PER_DAY = 3;
 const BOTTLE_PRICE = 2;
-const BOTTLE_REPLY_LEN = 40; // ✉️ 12/5 回信最多幾個字
-const BOTTLE_REPLY_DAY = 5; // ✉️ 每人每天最多回幾封
 const saveBottles = () => {
   if (bottles.length > 600) bottles.splice(0, bottles.length - 600);
   saveJson('bottles.json', bottles);
@@ -1071,38 +1070,9 @@ const acctOfVid = (vid) => Object.values(accounts).find((a) => a.vid === vid)?.u
 const FRIEND_MAX = 100;
 const pairKey = (a, b) => [a, b].sort().join('|');
 const socketsOf = (vid) => [...io.sockets.sockets.values()].filter((s) => s.data.vid === vid);
-/**
- * 🏕️ 12/5「你不在的時候⋯」：主人不在線時，別人對他做的事先記下來（players[vid].aw），下次進來跳一張小卡
- * k：visit 來過帳篷、like 按讚、note 留言本／郵筒、dine 吃了餐桌上的料理、water 幫菜園澆水、bottle 漂流瓶被按愛心、reply 漂流瓶收到回信（y＝原本的信）
- * 只記人不在的時候（在線上本來就有即時提示）；最多 40 筆、30 天前的不顯示；名字顯示時才用 vid 查（改名也會是新名字）
- */
-const AWAY_MAX = 40;
-const AWAY_DAYS = 30;
-function awayLog(owner, k, from, x, y) {
-  if (!owner || !from || owner === from || !players[owner] || socketsOf(owner).length) return;
-  const w = players[owner];
-  w.aw ??= [];
-  const e = { k, v: from, at: Date.now() };
-  if (x != null) e.x = String(x).slice(0, 40);
-  if (y != null) e.y = String(y).slice(0, 20);
-  w.aw.push(e);
-  if (w.aw.length > AWAY_MAX) w.aw = w.aw.slice(-AWAY_MAX);
-  saveJson('players.json', players);
-}
-function awayView(w) {
-  const cut = Date.now() - AWAY_DAYS * 86400e3;
-  const list = (w?.aw ?? []).filter((e) => e.at > cut);
-  if (!list.length) return null;
-  const out = {};
-  for (const e of list) {
-    const n = nameOfVid(e.v);
-    const g = (out[e.k] ??= []);
-    if (e.k === 'reply') g.push({ n, x: e.x ?? '', y: e.y ?? '' });
-    else if (e.k === 'note' || e.k === 'bottle' || e.k === 'dine') g.push({ n, x: e.x ?? '' });
-    else if (!g.includes(n)) g.push(n);
-  }
-  return out;
-}
+// 🏕️ 12/5「你不在的時候⋯」＋✉️ 漂流瓶回信 → server/handlers/away.js
+const away = createAway({ players, bottles, socketsOf, nameOfVid, saveJson, saveBottles, banOf, dayKey: () => dayKey() });
+const awayLog = away.log;
 const friendsOf = (w) => (w.fr ??= []);
 const isFriend = (a, b) => !!players[a] && !!players[b] && friendsOf(players[a]).includes(b) && friendsOf(players[b]).includes(a);
 /** 未讀：好友密頻幾則、好友邀請幾個、作者回覆幾則 */
@@ -4448,15 +4418,7 @@ io.on('connection', (socket) => {
           setTimeout(() => socket.connected && socket.emit('nbBack', { got, lures: wal.lures ?? {} }), 4000);
         }
       }
-      // 🏕️ 12/5「你不在的時候⋯」：進來 5 秒後送一張小卡（送出去才清掉；那時已經斷線就留到下次）
-      if (wal.aw?.length)
-        setTimeout(() => {
-          if (!socket.connected || !wal.aw?.length) return;
-          const v = awayView(wal);
-          delete wal.aw;
-          saveJson('players.json', players);
-          if (v) socket.emit('awayNews', v);
-        }, 5000);
+      away.deliver(socket, wal); // 🏕️ 12/5「你不在的時候⋯」
       // 🔥 營火月票：每天第一次進來多領松果
       // 作者 11/29「不常上線，買月票其實也沒什麼松果」→ 月票期間沒來的那幾天也補給你（下次進來一次領；到期後第一次進來也會補）
       if (socket.data.netKey) [wal.nk, wal.nkAt] = [socket.data.netKey, Date.now()]; // 🔗 作者 11/29：/stats「同網路的帳篷」用（網路的雜湊，不是 IP）
@@ -8047,36 +8009,7 @@ io.on('connection', (socket) => {
     awayLog(b.v, 'bottle', player.vid, b.text.slice(0, 16)); // 🏕️ 你不在的時候⋯
     ack?.({ ok: true });
   });
-  // ✉️ 12/5 作者「漂流瓶可以回應比較好」：撈到信的人可以回一句話給寫信的人（只有寫信的人看得到）
-  //   只有真的撈到這封信的人能回；同一封一人一次；每人每天最多 BOTTLE_REPLY_DAY 封；禁言中不能回
-  //   寫信的人在線上 → 馬上跳；不在 → 下次進來「你不在的時候⋯」小卡
-  let lastBottleReply = 0;
-  socket.on('bottleReply', (data = {}, ack) => {
-    const b = bottles.find((x) => x.k === Number(data.k));
-    if (!b || !player?.vid || !wal || b.v === player.vid) return ack?.({ ok: false });
-    if (!(b.rv ?? []).includes(player.vid)) return ack?.({ ok: false });
-    if (banOf(player.vid, 'mute')) return ack?.({ ok: false, reason: 'muted' });
-    const text = String(data.text ?? '').replace(/\s+/g, ' ').trim().slice(0, BOTTLE_REPLY_LEN);
-    if (!text) return ack?.({ ok: false, reason: 'empty' });
-    b.rp ??= [];
-    if (b.rp.includes(player.vid)) return ack?.({ ok: false, reason: 'done' });
-    const d0 = dayKey();
-    if (wal.brd?.d !== d0) wal.brd = { d: d0, n: 0 };
-    if (wal.brd.n >= BOTTLE_REPLY_DAY) return ack?.({ ok: false, reason: 'day' });
-    const now = Date.now();
-    if (now - lastBottleReply < 10000) return ack?.({ ok: false, reason: 'tooFast' });
-    lastBottleReply = now;
-    wal.brd.n++;
-    b.rp.push(player.vid);
-    (b.rps ??= []).push({ v: player.vid, t: text, at: now }); // 留著給作者查（最近 20 則）
-    if (b.rps.length > 20) b.rps.shift();
-    saveBottles();
-    saveJson('players.json', players);
-    const orig = b.text.slice(0, 16);
-    for (const s2 of socketsOf(b.v)) s2.emit('bottleReply', { name: player.name, text: orig, reply: text });
-    awayLog(b.v, 'reply', player.vid, text, orig); // 🏕️ 不在線就留到下次
-    ack?.({ ok: true });
-  });
+  socket.on('bottleReply', (data, ack) => away.bottleReply(socket, player, wal, data, ack)); // ✉️ 12/5 漂流瓶回信 → handlers/away.js
   // 🚩 檢舉：2 個人檢舉就先收起來，等作者看
   socket.on('bottleReport', (data = {}, ack) => {
     const b = bottles.find((x) => x.k === Number(data.k));

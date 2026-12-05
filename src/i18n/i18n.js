@@ -8,9 +8,14 @@ import { T2S, S as T2S_TO } from './t2s_data.js';
 const DICT = {};
 export async function loadDict() {
   if (lang === 'zh-Hant' || lang === 'zh-Hans') return;
-  const [d, ru] = await Promise.all([import('./dict.js'), lang === 'ru' ? import('./dict_ru.js') : null]);
-  Object.assign(DICT, d.DICT);
-  if (ru) DICT.ru = ru.RU; // 🇷🇺 俄文（作者 11/15：有俄羅斯玩家）；還沒翻到的句子先顯示英文
+  // 12/5：字典依語言拆檔，只下載自己的語言（俄文還沒翻到的句子先顯示英文，所以俄文也載英文）
+  const load = {
+    en: () => import('./en.js').then((m) => (DICT.en = m.EN)),
+    ja: () => import('./ja.js').then((m) => (DICT.ja = m.JA)),
+    ko: () => import('./ko.js').then((m) => (DICT.ko = m.KO)),
+    ru: () => import('./dict_ru.js').then((m) => (DICT.ru = m.RU)), // 🇷🇺 俄文（作者 11/15：有俄羅斯玩家）
+  };
+  await Promise.all((lang === 'ru' ? ['en', 'ru'] : [lang]).map((l) => load[l]?.()));
 }
 
 /**

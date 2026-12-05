@@ -1,0 +1,106 @@
+/**
+ * 🏕️ 12/5「你不在的時候⋯」＋ ✉️ 漂流瓶回信（規範第 14 條：新功能放獨立檔案，index.js 只留接線）
+ *
+ * 你不在的時候⋯
+ *   主人不在線時，別人對他做的事先記下來（players[vid].aw），下次進來 5 秒後送 awayNews，送出去才清掉
+ *   k：visit 來過帳篷、like 按讚、note 留言本／郵筒、dine 吃了餐桌上的料理、water 幫菜園澆水、
+ *      bottle 漂流瓶被按愛心、reply 漂流瓶收到回信（y＝原本的信）
+ *   只記人不在的時候（在線上本來就有即時提示）；最多 AWAY_MAX 筆、AWAY_DAYS 天前的不顯示；
+ *   名字顯示時才用 vid 查（改名也會是新名字）
+ *
+ * 漂流瓶回信（作者 12/5「漂流瓶可以回應比較好」）
+ *   撈到信的人可以回一句話給寫信的人（只有寫信的人看得到）
+ *   只有真的撈到這封信的人能回；同一封一人一次；每人每天最多 REPLY_DAY 封；禁言中不能回；同一個連線 10 秒一封
+ *   寫信的人在線上 → 馬上跳；不在 → 進「你不在的時候⋯」。回信存在 b.rps（最近 20 則，/admin 看得到）
+ */
+export const AWAY_MAX = 40;
+export const AWAY_DAYS = 30;
+export const REPLY_LEN = 40;
+export const REPLY_DAY = 5;
+const REPLY_GAP = 10000;
+
+/**
+ * @param {object} api
+ * @param {Record<string, any>} api.players 錢包（players.json）
+ * @param {any[]} api.bottles 漂流瓶
+ * @param {(vid: string) => any[]} api.socketsOf
+ * @param {(vid: string) => string} api.nameOfVid
+ * @param {(file: string, data: any) => void} api.saveJson
+ * @param {() => void} api.saveBottles
+ * @param {(vid: string, kind: string) => any} api.banOf
+ * @param {() => string} api.dayKey
+ */
+export function createAway(api) {
+  const { players, bottles } = api;
+
+  /** 記一筆（主人在線上就不記） */
+  function log(owner, k, from, x, y) {
+    if (!owner || !from || owner === from || !players[owner] || api.socketsOf(owner).length) return;
+    const w = players[owner];
+    w.aw ??= [];
+    const e = { k, v: from, at: Date.now() };
+    if (x != null) e.x = String(x).slice(0, 40);
+    if (y != null) e.y = String(y).slice(0, 20);
+    w.aw.push(e);
+    if (w.aw.length > AWAY_MAX) w.aw = w.aw.slice(-AWAY_MAX);
+    api.saveJson('players.json', players);
+  }
+
+  /** 整理成小卡要的樣子：{ visit: [名字], like: [名字], note: [{n,x}], dine: [{n,x}], water: [名字], bottle: [{n,x}], reply: [{n,x,y}] } */
+  function view(w) {
+    const cut = Date.now() - AWAY_DAYS * 86400e3;
+    const list = (w?.aw ?? []).filter((e) => e.at > cut);
+    if (!list.length) return null;
+    const out = {};
+    for (const e of list) {
+      const n = api.nameOfVid(e.v);
+      const g = (out[e.k] ??= []);
+      if (e.k === 'reply') g.push({ n, x: e.x ?? '', y: e.y ?? '' });
+      else if (e.k === 'note' || e.k === 'bottle' || e.k === 'dine') g.push({ n, x: e.x ?? '' });
+      else if (!g.includes(n)) g.push(n);
+    }
+    return out;
+  }
+
+  /** 登入時叫：5 秒後送小卡（送出去才清掉；那時已經斷線就留到下次） */
+  function deliver(socket, wal) {
+    if (!wal?.aw?.length) return;
+    setTimeout(() => {
+      if (!socket.connected || !wal.aw?.length) return;
+      const v = view(wal);
+      delete wal.aw;
+      api.saveJson('players.json', players);
+      if (v) socket.emit('awayNews', v);
+    }, 5000);
+  }
+
+  /** socket.on('bottleReply')：player、wal 是這個連線現在的玩家和錢包 */
+  function bottleReply(socket, player, wal, data = {}, ack) {
+    const b = bottles.find((x) => x.k === Number(data.k));
+    if (!b || !player?.vid || !wal || b.v === player.vid) return ack?.({ ok: false });
+    if (!(b.rv ?? []).includes(player.vid)) return ack?.({ ok: false });
+    if (api.banOf(player.vid, 'mute')) return ack?.({ ok: false, reason: 'muted' });
+    const text = String(data.text ?? '').replace(/\s+/g, ' ').trim().slice(0, REPLY_LEN);
+    if (!text) return ack?.({ ok: false, reason: 'empty' });
+    b.rp ??= [];
+    if (b.rp.includes(player.vid)) return ack?.({ ok: false, reason: 'done' });
+    const d0 = api.dayKey();
+    if (wal.brd?.d !== d0) wal.brd = { d: d0, n: 0 };
+    if (wal.brd.n >= REPLY_DAY) return ack?.({ ok: false, reason: 'day' });
+    const now = Date.now();
+    if (now - (socket.data.lastBottleReply ?? 0) < REPLY_GAP) return ack?.({ ok: false, reason: 'tooFast' });
+    socket.data.lastBottleReply = now;
+    wal.brd.n++;
+    b.rp.push(player.vid);
+    (b.rps ??= []).push({ v: player.vid, t: text, at: now });
+    if (b.rps.length > 20) b.rps.shift();
+    api.saveBottles();
+    api.saveJson('players.json', players);
+    const orig = b.text.slice(0, 16);
+    for (const s2 of api.socketsOf(b.v)) s2.emit('bottleReply', { name: player.name, text: orig, reply: text });
+    log(b.v, 'reply', player.vid, text, orig);
+    ack?.({ ok: true });
+  }
+
+  return { log, view, deliver, bottleReply };
+}
