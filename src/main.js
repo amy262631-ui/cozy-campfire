@@ -4491,7 +4491,10 @@ async function init() {
     if (r?.cred) hud.toast(t('⛵ 船還剩 {n} 分鐘，時間內回租船看板可以免費再出發', { n: Math.max(1, Math.round(r.cred.left / 60000)) }), 6000);
   };
   actions.onBoatLeave = async () => {
-    if (performance.now() - lastFishAt < 2000) return;
+    // 12/5 施工區 7（作者：電腦版坐別人的船一直在釣魚，也被送回碼頭 3 次）
+    //   原因：船上 E＝收竿／下船共用；船主要按兩次，乘客按一次就直接下船 → 魚跑掉、自動收竿後再按 E 想收竿，人就被送回碼頭
+    //   改成：剛釣完 4 秒內按 E 都不算；電腦版不管船主、乘客都要按兩次 E
+    if (performance.now() - lastFishAt < 4000) return;
     if (document.body.classList.contains('touch')) {
       if (actions.boat?.race) return leaveNow(); // 比賽中：原本就有「放棄」的說明
       const own = !!actions.boat?.owner;
@@ -4510,13 +4513,13 @@ async function init() {
       );
       return;
     }
-    if (actions.boat?.owner) {
+    {
       const now = Date.now();
       const gap = now - (lake._leaveAsk ?? 0);
       if (!(gap >= 700 && gap <= 4000)) {
         if (gap < 700 && lake._leaveAsk) return; // 連點太快：當作誤按，不理它
         lake._leaveAsk = now;
-        return hud.toast(t('再按一次 E 下船（船會還回去，大家回到碼頭）'), 3500);
+        return hud.toast(actions.boat?.owner ? t('再按一次 E 下船（船會還回去，大家回到碼頭）') : t('再按一次 E 下船（會回到碼頭）；要釣魚按 F'), 3500);
       }
     }
     leaveNow();
