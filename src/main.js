@@ -4704,14 +4704,17 @@ async function init() {
       }
       return `${contest ? `<div class="dex-note">${t('🎣 釣魚大賽中只能用原本的魚飼料，特殊魚餌比賽後再用')}</div>` : ''}<div class="lure-pick2">${cards.join('')}</div><div class="shop-hint">${t('［購買］只放進背包，不會換掉現在的餌；［掛上］才開始 10 分鐘。一次只有一種餌有效，同一種再掛會加時間')}</div>`;
     };
-    let body0 = null;
+    // 🐛 12/5 玩家回報「換魚餌一直問我確定要換嗎、不給換」：視窗本體（modalBody）是共用、一直重複用的同一個元素，
+    //   原本每打開一次魚餌選單就在它上面「再加一個」點擊監聽、舊的沒拿掉 → 開過 N 次，按一下「掛上」就問 N 次、還可能用掉好幾包
+    //   → 改成每次打開都包一層新的 <div>，監聽掛在這層上（關掉、換別的視窗時跟著消失）
+    let root = null;
     const rerender = () => {
-      if (!body0?.isConnected) return;
-      body0.innerHTML = render();
+      if (!root?.isConnected) return;
+      root.innerHTML = render();
     };
-    modal.open(t('🪱 要用哪一種餌？'), render(), (body) => {
-      body0 = body;
-      body.addEventListener('click', async (e) => {
+    modal.open(t('🪱 要用哪一種餌？'), `<div class="lure-root">${render()}</div>`, (body) => {
+      root = body.querySelector('.lure-root');
+      root.addEventListener('click', async (e) => {
         const b = e.target.closest('[data-lbuy]');
         if (b && !b.disabled) {
           const k = b.dataset.lbuy;
