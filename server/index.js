@@ -24,6 +24,7 @@ import { createResidents, publicNpc } from './npc.js';
 import { createMerchant } from './merchant.js';
 import { createAway } from './handlers/away.js';
 import { createGroupEmote } from './handlers/groupEmote.js';
+import { createLegendFirst } from './handlers/legendFirst.js';
 import { fixSleigh } from './handlers/sleighFix.js';
 import { EGG_N, EGG_BITS } from '../src/game/emoteEggs.js';
 import { createNewYear } from './handlers/newYear.js';
@@ -1966,6 +1967,7 @@ setInterval(() => {
 const RAINBOW_GAP = 30000; // 同一個營火 30 秒最多一次（作者 12/5：原本 2 分鐘 → 30 秒，彩虹一結束就能再跳）
 const rainbowDance = new Map(); // rkey → Map(socket.id → 開始跳的時間)
 const rainbowAt = new Map(); // rkey → 上次變彩虹的時間
+let legendFirst = null; // 🐉 12/7 魚王第幾位（handlers/legendFirst.js）
 let prayCircle = null; // ✨ 12/5 作者：3 人一起拜拜 → 魔法陣（handlers/groupEmote.js；io 建好後才建立）
 const SHOUT_MY_MS = 3 * 60 * 1000;
 const SHOUT_ALL_MS = 20 * 1000;
@@ -7857,9 +7859,11 @@ io.on('connection', (socket) => {
       }
     }
     // 📖 魚類圖鑑：第一次釣到這種魚就收錄、送松果；全部收集完再送一份大禮
+    let lgNth = 0; // 🐉 12/7：第一次釣到魚王 → 全營地第幾位（handlers/legendFirst.js）
     if (wal && !JUNK.has(fish)) { // 作者 11/29：雜物不算魚類圖鑑（放進垃圾袋）
       wal.dex ??= {};
       const first = !(fish in wal.dex);
+      if (first && FISH[fish].legend && player.vid) lgNth = (legendFirst ??= createLegendFirst({ totals, players, saveJson })).mark(player.vid, player.name, fish);
       if (size > (wal.dex[fish] ?? 0)) (wal.dexAt ??= {})[fish] = dayKey(); // 🐟 最大紀錄是哪天釣的（做標本寫日期）
       wal.dex[fish] = Math.max(wal.dex[fish] ?? 0, size);
       const count = Object.keys(wal.dex).filter((k) => isDexFish(FISH[k])).length; // 🗓️ 每月限定、⛵ 船釣限定、雜物都不算
@@ -7908,7 +7912,7 @@ io.on('connection', (socket) => {
     // 作者 11/24（玩家：別人釣魚的通知一直跑，畫面太滿）：上方即時動態只跑 ★4 以上、異色、上排行的（作者 11/24：4 星以上再跟大家說）
     if (!JUNK.has(fish) && ((FISH[fish]?.rarity ?? 0) >= 4 || shiny || rank)) pushNews('fish', { fish, size, rank, ...(shiny ? { shiny: 1 } : {}) });
     // 📣 五星魚與傳說之魚：整個伺服器（所有分流、所有地點）跳出大公告
-    if (FISH_RARITY[fish] >= 5 || shiny) io.emit('bigCatch', { name: player.name, fish, size, ch: chan.ch, place: roomId, shiny }); // ✨ 異色魚也全營地公告
+    if (FISH_RARITY[fish] >= 5 || shiny) io.emit('bigCatch', { name: player.name, fish, size, ch: chan.ch, place: roomId, shiny, ...(lgNth ? { nth: lgNth } : {}) }); // ✨ 異色魚也全營地公告
     io.to(rkey).emit('caught', { id: socket.id, name: player.name, fish, size, rank, shiny });
     // 🍾 撈到漂流瓶：一半機會裡面有別人寫的信
     if (FISH[fish].junk === 'bottle' && FISH[fish].glass) { // 作者 11/23：只有玻璃的「漂流瓶」裡面有信，寶特瓶沒有

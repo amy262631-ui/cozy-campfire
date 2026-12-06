@@ -5357,4 +5357,10 @@ export const EN = {
   "松果還差 {n} 顆": "{n} more pinecones needed",
   "再想想": "Not now",
   "確定購買": "Buy",
+  // 💡 12/7 彩蛋小提示、魚王第幾位
+  "（全營地第 {n} 位釣到的人）": " (#{n} in the whole camp to catch it!)",
+  "🔥 營火好像跟著你的舞步晃了一下⋯如果再邀 {n} 位朋友一起在營火旁跳舞，會發生什麼意外的事呢？": "🔥 The campfire seemed to sway with your dance… What surprise might happen if {n} more friends danced by the fire with you?",
+  "✨ 地上好像閃過一圈微微的光⋯如果再邀 {n} 位朋友一起在營火旁拜拜，會發生什麼呢？": "✨ A faint ring of light flickered on the ground… What might happen if {n} more friends prayed by the fire with you?",
+  "🌠 一道流星劃進了湖裡⋯聽說流星劍魚王只在營火時間追著流星衝進湖畔碼頭": "🌠 A shooting star just fell into the lake… They say the Meteor Swordfish King only chases falling stars to the Lakeside Dock during Campfire Time.",
+  "✨ 營火河畔的水面好像有綠光一閃一閃⋯聽說螢光幽靈魚王只在營火時間出現": "✨ Green light is flickering on the campfire waterside… They say the Glowing Ghost Fish King only appears during Campfire Time.",
 };
