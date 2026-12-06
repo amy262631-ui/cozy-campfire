@@ -9048,3 +9048,9 @@ button.mer-other.on { outline: 2px solid #ffd27a; }
 /* 🐔 12/6：撿蛋、全部餵一次固定並排（不會一下有一下沒有、把下面擠上擠下） */
 .hen-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
 .hen-actions .shop-buy-tent { margin: 0; width: 100%; height: 48px; padding: 0 8px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 📐 12/6：擴建按鈕旁提醒會不會多一層 */
+.build-expand-note { font-size: 12px; opacity: 0.8; }
+.shop-2f { text-align: center; font-size: 13px; opacity: 0.85; margin: 2px 0 8px; }
+.shop-2f.yes { color: #ffd27a; opacity: 1; }
+.ss-2f { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 6px; background: #ffd27a; color: #3a2a10; font-size: 11px; font-weight: 700; }

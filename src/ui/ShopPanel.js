@@ -3,7 +3,7 @@ import { LURES } from '../game/lures.js';
 import { FISH_OUTFITS } from '../game/outfits.js';
 import { t } from '../i18n/i18n.js';
 import { FURNITURE, FURNITURE_BY_ID, TENT_PRICE, CATS } from '../game/furniture.js';
-import { gridOf, expandPrice, EXPAND_PRICES, GRID_MAX, hasColors, inCat, ownMax } from '../game/furnitureCatalog.js';
+import { gridOf, expandPrice, EXPAND_PRICES, GRID_MAX, hasColors, inCat, ownMax, hasLoft } from '../game/furnitureCatalog.js';
 import { canTint } from '../game/furniture.js';
 /** 🎨 作者 11/19：選了顏色看得出變化的才算能換色（全身木頭色、灰白的家具是固定顏色） */
 export const tintable = (f) => hasColors(f) && canTint(f.id);
@@ -636,10 +636,11 @@ export class ShopPanel {
       this.body.innerHTML = `${tabs}${sub}
         <div class="shop-pv"></div>
         <div class="shop-pv-name">${sh.icon} ${sh.name}</div>
+        <div class="shop-2f${sh.loft ? ' yes' : ''}">${sh.loft ? t('🏠 有 2F：樓梯走上去還有一層可以擺家具') : t('只有 1 樓（沒有 2F）')}</div>
         <div class="shop-shapes">
           ${[...TENT_SHAPES.filter((x) => shapeOnSale(x) || owned.includes(x.id)), ...(this.passOn?.() || PASS_SHAPES.some((x) => owned.includes(x.id)) ? PASS_SHAPES : [])].map(
             (x) => `<button type="button" class="shop-shape${x.id === pick ? ' on' : ''}${x.id === cur ? ' cur' : ''}${x.pass ? ' pass-item' : ''}" data-shape="${x.id}">
-              <span class="ss-icon">${x.icon}</span><span class="ss-name">${x.name}</span>
+              <span class="ss-icon">${x.icon}</span><span class="ss-name">${x.name}${x.loft ? ' <small class="ss-2f">2F</small>' : ''}</span>
               <span class="ss-price">${owned.includes(x.id) ? '✓' : x.fish ? '⛵🎣' : `${x.pass ? '🎫 ' : ''}🌰 ${x.price}`}</span></button>`,
           ).join('')}
         </div>
@@ -678,6 +679,7 @@ export class ShopPanel {
         <div class="shop-expand">
           <div class="se-grid" style="grid-template-columns: repeat(${n}, 1fr)">${cells}</div>
           <div class="shop-pv-name">${t('現在的地板：{n}×{n}（{c} 格）', { n: g, c: g * g })}</div>
+          <div class="shop-2f${hasLoft(home) ? ' yes' : ''}">${hasLoft(home) ? t('一樓、二樓都會跟著變大一圈（不會多出 3F）') : t('只會變大一圈，不會變成 2F（要有二樓請換「雙層小木屋」等有 2F 的造型）')}</div>
           ${
             price
               ? `<button type="button" class="shop-buy-tent" data-buy="expand" ${coins == null || coins < price ? 'disabled' : ''}>${t('擴建成 {n}×{n}（多 {m} 格）🌰 {p}', { n: next, m: next * next - g * g, p: price })}</button>

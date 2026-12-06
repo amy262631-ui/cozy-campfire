@@ -8033,7 +8033,9 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (id === 'tent') return { icon: '⛺', name: t('我的小帳篷'), price: TENT_PRICE, desc: t('買下來就是你的家，可以擺家具、換造型') };
     if (id === 'expand') {
       const g = gridOf(myHome) + 1;
-      return { icon: '📐', name: t('擴建成 {n}×{n}', { n: g }), price: expandPrice(myHome) ?? 0, desc: t('整頂帳篷會變大一圈，家具會挪到新地板的中間') };
+      // 12/6 作者：擴建要提醒「只會變大、不會多一層」（沒有 2F 的不會變 2F、3F）
+      const ex = hasLoft(myHome) ? t('一樓、二樓都會跟著變大一圈（不會多出 3F）') : t('只會變大一圈，不會變成 2F（要有二樓請換「雙層小木屋」等有 2F 的造型）');
+      return { icon: '📐', name: t('擴建成 {n}×{n}', { n: g }), price: expandPrice(myHome) ?? 0, desc: `${t('整頂帳篷會變大一圈，家具會挪到新地板的中間')}・${ex}` };
     }
     if (id.startsWith('shape_')) {
       const sh = TENT_SHAPE_BY_ID[id.slice(6)];
@@ -8055,7 +8057,14 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         g.rotation.y = -0.5;
         return g;
       });
-      return { icon: sh?.icon, name: sh?.name, price: sh?.price ?? 0, img, desc: t('解鎖之後可以隨時換回其他造型') };
+      // 12/6 作者：購買說明要標示有沒有 2F
+      return {
+        icon: sh?.icon,
+        name: sh?.loft ? t('{name}（有 2F）', { name: sh?.name }) : sh?.name,
+        price: sh?.price ?? 0,
+        img,
+        desc: `${sh?.loft ? t('🏠 有 2F：樓梯走上去還有一層可以擺家具') : t('只有 1 樓（沒有 2F）')}・${t('解鎖之後可以隨時換回其他造型')}`,
+      };
     }
     if (id.startsWith('sign_')) {
       const sg = SIGN_BY_ID[id.slice(5)];

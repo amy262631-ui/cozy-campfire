@@ -4,6 +4,13 @@
  * 只有選這個語言的玩家才會下載這個檔（src/i18n/i18n.js loadDict）。
  */
 export const EN = {
+  "一樓、二樓都會跟著變大一圈（不會多出 3F）": "Both floors get one size bigger (no 3rd floor is added)",
+  "只會變大一圈，不會變成 2F（要有二樓請換「雙層小木屋」等有 2F 的造型）": "It only gets bigger — it won’t gain a 2nd floor (for a 2F, switch to a shape like the “Two-story Cabin”)",
+  "{name}（有 2F）": "{name} (with 2F)",
+  "🏠 有 2F：樓梯走上去還有一層可以擺家具": "🏠 Has a 2F: take the stairs up to another floor for furniture",
+  "只有 1 樓（沒有 2F）": "Single floor (no 2F)",
+  "一樓、二樓都會變大（不會多出 3F）": "Both floors get bigger (no 3F)",
+  "只會變大，不會變成 2F": "Only gets bigger, no 2F added",
   "🌅 今天有餵，明天早上 6 點會下一顆早安蛋": "🌅 Fed today? A morning egg arrives at 6 a.m. tomorrow",
   "白天每餵一次，1 小時後再下一顆蛋（每隻一天 3 次、每次隔 1 小時）": "Each daytime feeding gives another egg an hour later (3 times a day per hen, 1 hour apart)",
   "餵越多越圓，3 級的一次下 2 顆；蛋最多存 10 顆，偶爾有金蛋": "The more they eat, the rounder they get — level 3 lays 2 at a time; up to 10 eggs stored, sometimes golden",
