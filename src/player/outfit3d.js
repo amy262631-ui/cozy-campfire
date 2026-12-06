@@ -1,3 +1,4 @@
+import { buildExtraOutfit, animateNY } from './outfitNY.js';
 import * as THREE from 'three';
 import { mergeStatic } from '../scene/mergeStatic.js';
 import { OUTFIT_BY_ID } from '../game/outfits.js';
@@ -1118,7 +1119,8 @@ export function buildOutfit(id, opts = {}) {
       break;
     }
     default:
-      return null;
+      // 🎆 12/6 跨年：2027 彈簧髮箍等新造型放在 outfitNY.js（這個檔已經很大，規範 14）
+      if (!buildExtraOutfit(o, g, { add, sphere, cyl, m1, m2 })) return null;
   }
   // ⚡ 作者 11/29「這批新東西要注意卡頓」：鞋子、魚簍、漁夫帽零件多（登山靴一隻 15 塊），同一種材質合成一塊
   if (['boots', 'creel', 'bucket', 'beard'].includes(o.kind)) mergeStatic(g);
@@ -1128,6 +1130,7 @@ export function buildOutfit(id, opts = {}) {
 /** 翅膀拍動、燈籠閃爍（每幀呼叫） */
 export function animateOutfit(g, t) {
   if (!g) return;
+  if (g.userData.ny) animateNY(g, t); // 🎆 2027 髮箍：數字 Q 彈、星星閃
   if (g.userData.flap) {
     const a = Math.sin(t * 3) * 0.25;
     for (const m of g.userData.wingL ?? []) m.rotation.y = a;

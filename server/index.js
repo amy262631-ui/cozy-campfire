@@ -26,6 +26,7 @@ import { createAway } from './handlers/away.js';
 import { createGroupEmote } from './handlers/groupEmote.js';
 import { fixSleigh } from './handlers/sleighFix.js';
 import { EGG_N, EGG_BITS } from '../src/game/emoteEggs.js';
+import { createNewYear } from './handlers/newYear.js';
 import { merchantWants, merBag, MER_CAP, MER_NEAR, merOn, MER_TRADES, MER_TRADE_BY_ID, merTradeToday, merMonthly, merPool, MER_BONUS, merJobToday } from '../src/game/merchant.js';
 import geoip from 'geoip-country';
 import { FISH, DEX_BONUS, dexGain, catchGain, FISH_MAX_CM, rollFish, rollSize, DEX_TOTAL, SHINY_CHANCE, SHINY_DEX_GAIN, SHINY_BONUS, SHINY_TOTAL, canShiny, isLimitedFish, isDexFish, isRodFish, crownCount } from '../src/fishing/fishData.js';
@@ -1489,6 +1490,26 @@ function tickXev() {
   console.log('[聖誕] 🛷 雪橇灑禮物');
 }
 setInterval(tickXev, 15000);
+// 🎆 12/6 作者：2027 跨年活動 → server/handlers/newYear.js
+const ny = createNewYear({
+  get io() {
+    return io; // io、totals 在檔案後面才建立：用的時候再拿
+  },
+  get totals() {
+    return totals;
+  },
+  channels,
+  key,
+  dayKey: (d) => dayKey(d),
+  saveJson: (f, d) => saveJson(f, d),
+  trashKeys: (c, b) => trashKeys(c, b),
+  publicTrash: (c, p) => publicTrash(c, p),
+  nextTrashKey: () => ++trashSeq,
+  grantOutfit: (v, id, why) => grantOutfit(v, id, why),
+  grantGift: (v, id) => grantGift(v, id),
+  bump: (k) => bump(k),
+});
+setInterval(() => ny.tick(), 5000);
 let snowEmitAt = 0;
 let snowEmitTimer = null;
 /** ⛄ 雪人進度送給在營火廣場的人（最多 2 秒一次，省流量） */
@@ -3658,7 +3679,7 @@ function rpCatchUp(sock, ch, rk) {
   }
 }
 
-const publicInfo = (p) => ({ id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, ...rpPublic(p), eg: p.eg || undefined, wk: open1204() ? wkRank(p.vid) || undefined : undefined, s: packState(p) }); // dk：🦆 小鴨跟到幾點
+const publicInfo = (p) => ({ id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, ...rpPublic(p), eg: p.eg || undefined, nys: p.nys || undefined, wk: open1204() ? wkRank(p.vid) || undefined : undefined, s: packState(p) }); // dk：🦆 小鴨跟到幾點
 
 /** 某個分流的某個房間，給新進玩家的完整資料 */
 function roomSnapshot(c, rid, selfId) {
@@ -4614,6 +4635,7 @@ io.on('connection', (socket) => {
   });
   socket.on('switchRoom', (data = {}, ack) => {
     if (!player) return ack?.({ ok: false, reason: 'notJoined' });
+    player.nys = 0; // 🎆 換地方：仙女棒收起來（只能在營火廣場拿著）
     const next = data.room;
     // 進帳篷：自己的，或主人開放參觀的
     if (next === 'home') {
@@ -4842,7 +4864,9 @@ io.on('connection', (socket) => {
     lastWish = now;
     const text = String(data.text ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 30);
     if (!text) return;
-    shared.wishes.push({ name: player.name, hid: player.vid ? homeId(player.vid) : '', text, at: now });
+    const wishEntry = { name: player.name, hid: player.vid ? homeId(player.vid) : '', text, at: now };
+    ny.onWish(player, wal, wishEntry); // 🎆 跨年：活動期間第一張繪馬紅繩金邊＋送迷你桌面煙火筒
+    shared.wishes.push(wishEntry);
     spiritGain('wish'); // ⭐ 許願
     shared.wishes = shared.wishes.slice(-ARCHIVE_MAX);
     saveJson('wishes.json', shared.wishes);
@@ -4850,6 +4874,11 @@ io.on('connection', (socket) => {
     emitAllChannels('forest_main', 'wishes', { wishes: liveNotes(recent(shared.wishes, MAX_WISHES)), by: socket.id, name: player.name });
     pushNews('wish');
   });
+
+  // 🎆 跨年：心願大樹下領 2027 髮箍、營火旁木箱拿仙女棒（handlers/newYear.js）
+  socket.on('nyHat', (data, ack) => ack?.(ny.claimHat(socket, player, wal, roomId)));
+  socket.on('nySpark', (data, ack) => ack?.(ny.spark(socket, player, roomId, rkey, data ?? {})));
+  socket.on('nyInfo', (data, ack) => ack?.({ ok: !!wal, on: ny.on(), day: ny.day(), hat: !!wal?.outfits?.includes('ny_2027'), wish: !!wal?.ny?.w }));
 
   // 石塔祈願：在第 i 座石塔疊一顆石頭（所有分流共用、永久保存）
   let lastStack = 0;
@@ -5686,6 +5715,17 @@ io.on('connection', (socket) => {
     const tr = list?.find((x) => x.k === k);
     if (!tr) return ack?.({ ok: false, reason: 'gone' });
     if (Math.hypot(player.x - tr.x, player.z - tr.z) > TOUCH_R + 2.5) return ack?.({ ok: false, reason: 'far' });
+    // 🎆 跨年煙火灑的禮物盒：每一場每人最多 3 個（handlers/newYear.js）
+    if (tr.item === 'nygift') {
+      const r = ny.pick(wal, tr);
+      if (r.reason) return ack?.({ ok: false, reason: r.reason, cap: r.cap });
+      chan.trash[place] = list.filter((x) => x !== tr);
+      io.to(trashKeys(chan, roomId)).emit('trash', { room: roomId, list: publicTrash(chan, place) });
+      giveTo(player.vid, r.gain, 'ny');
+      saveJson('players.json', players);
+      bump('nyBox');
+      return ack?.({ ok: true, egg: true, xgift: true, ny: true, gain: r.gain, left: r.left });
+    }
     // 🛷 雪橇灑的小禮物：一個人最多撿 3 個（大家都撿得到）
     const xd = xevDay();
     if (tr.item === 'xgift') {

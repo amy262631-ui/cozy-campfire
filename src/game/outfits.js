@@ -148,6 +148,8 @@ export const OUTFITS = [
   // 🌱 新手 7 天禮（作者 12/2；newbie.js）
   { id: 'nb_bandana', slot: 'neck', kind: 'bandana', c1: 0x6ab86a, c2: 0xf4ffe8, icon: '🌱', zh: '新芽領巾', src: 'newbie' },
   { id: 'nb_beanie', slot: 'head', kind: 'beanie', c1: 0x7cc47a, c2: 0xe8ffd8, icon: '🌱', zh: '新芽毛線帽', src: 'newbie' },
+  // 🎆 2027 跨年（作者 12/6；newYear.js）：心願大樹下免費領，模型在 outfitNY.js
+  { id: 'ny_2027', slot: 'head', kind: 'ny2027', c1: 0xe8cf9a, c2: 0xffd24a, icon: '🎆', zh: '2027 立體彈簧髮箍', src: 'ny' },
 ];
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish');
 

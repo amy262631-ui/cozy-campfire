@@ -1,3 +1,4 @@
+import { buildExtraFurniture } from './furnitureNY.js';
 import * as THREE from 'three';
 import { buildOutfit } from '../player/outfit3d.js';
 import { OUTFIT_BY_ID } from './outfits.js';
@@ -3860,7 +3861,8 @@ export function buildFurniture(id, opts = {}) {
       break;
     }
     default:
-      box(0.3, 0.3, 0.3, mat(0xffffff));
+      // 🎆 12/6 跨年：迷你桌面煙火筒等新家具放在 furnitureNY.js（這個檔已經很大，規範 14）
+      if (!buildExtraFurniture(id, g, { box, cyl, ball, add, mat })) box(0.3, 0.3, 0.3, mat(0xffffff));
   }
   // 兩格寬的月票新家具：模型是以中心畫的，往右挪半格（跟雙人沙發一樣從第一格往右佔一格）
   if (['pass_tv', 'pass_bathtub', 'pass_moonhammock', 'pass_photowall'].includes(id)) for (const ch of g.children) ch.position.x += 0.4;

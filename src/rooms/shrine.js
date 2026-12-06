@@ -174,6 +174,27 @@ const EMA_SHAPE = new THREE.Shape([
 const EMA_GEO = new THREE.ExtrudeGeometry(EMA_SHAPE, { depth: 0.015, bevelEnabled: false });
 const EMA_MAT = new THREE.MeshStandardMaterial({ color: 0xe2c597, roughness: 1 });
 const EMA_INK = new THREE.MeshBasicMaterial({ color: 0x8a3a2a });
+// 🎆 12/6 跨年：活動期間第一張繪馬＝紅繩金邊（伺服器在那張繪馬記 ny: 1）
+const EMA_GOLD_GEO = new THREE.ExtrudeGeometry(EMA_SHAPE, { depth: 0.01, bevelEnabled: false });
+const EMA_GOLD = new THREE.MeshStandardMaterial({ color: 0xf2c14a, metalness: 0.6, roughness: 0.3, emissive: 0x4a3000 });
+const EMA_ROPE_GEO = new THREE.TorusGeometry(0.035, 0.007, 6, 14);
+const EMA_ROPE = new THREE.MeshStandardMaterial({ color: 0xd2392f, roughness: 0.6 });
+function emaNY(e, on) {
+  let d = e.userData.ny;
+  if (on && !d) {
+    d = new THREE.Group();
+    const edge = new THREE.Mesh(EMA_GOLD_GEO, EMA_GOLD);
+    edge.scale.set(1.18, 1.18, 1);
+    edge.position.z = -0.004;
+    d.add(edge);
+    const rope = new THREE.Mesh(EMA_ROPE_GEO, EMA_ROPE);
+    rope.position.set(0, 0.12, 0.008);
+    d.add(rope);
+    e.add(d);
+    e.userData.ny = d;
+  }
+  if (d) d.visible = !!on;
+}
 
 /**
  * 地藏祈福處：石鳥居、三尊地藏、石燈籠、賽錢箱、繪馬架、供花。
@@ -330,6 +351,8 @@ export function buildShrine() {
         emas.push(e);
       }
       while (emas.length > n) emaHolder.remove(emas.pop());
+      const last = list.slice(-n);
+      emas.forEach((e, i) => emaNY(e, !!last[i]?.ny));
     },
 
     update(dt, t) {

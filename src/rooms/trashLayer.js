@@ -16,16 +16,17 @@ const mat = (c, extra) => {
 /** 🥚 假日雞蛋節的彩蛋（hegg）、整點大金蛋（hgold）：混在垃圾清單裡 */
 export const isHolEgg = (id) => id === 'hegg' || id === 'hgold';
 /** 🎄 雪橇灑的小禮物（xgift）、聖誕交換禮物整點的大禮物（xbig）：也混在垃圾清單裡 */
-export const isXGift = (id) => id === 'xgift' || id === 'xbig';
+export const isXGift = (id) => id === 'xgift' || id === 'xbig' || id === 'nygift'; // 🎆 12/6 跨年煙火灑的禮物盒
 /** 手機互動按鈕：撿垃圾／彩蛋／禮物 */
 export const pickHint = (id) => (isXGift(id) ? ['🎁', t('撿起來')] : isHolEgg(id) ? ['🥚', t('撿起來')] : ['♻️', t('撿起來')]);
 /** 電腦提示：撿垃圾／彩蛋／禮物 */
 export const pickPrompt = (id) => (isXGift(id) ? t('<kbd>E</kbd> 🎁 撿起禮物') : isHolEgg(id) ? t('<kbd>E</kbd> 🥚 撿起彩蛋') : t('<kbd>E</kbd> ♻️ 撿起垃圾'));
 const GIFT_COLORS = [[0xd8433a, 0xffe066], [0x2f9a5a, 0xd8433a], [0x3a7fd8, 0xffffff], [0xf2c14e, 0xd8433a], [0xb06ad8, 0xffffff]];
 /** 🎁 小禮物盒（大的會發光） */
-function buildXGift(big) {
+function buildXGift(big, ny = false) {
   const g = new THREE.Group();
-  const [c, rib] = big ? [0xd8433a, 0xf2c14a] : GIFT_COLORS[Math.floor(Math.random() * GIFT_COLORS.length)];
+  // 🎆 跨年禮物盒：香檳金盒子＋紅緞帶（跟聖誕的分得出來）
+  const [c, rib] = big ? [0xd8433a, 0xf2c14a] : ny ? [0xe8cf9a, 0xd2392f] : GIFT_COLORS[Math.floor(Math.random() * GIFT_COLORS.length)];
   const w = big ? 0.5 : 0.26;
   const h = big ? 0.42 : 0.22;
   const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, emissive: big ? 0x501008 : 0x000000 }));
@@ -66,7 +67,7 @@ function buildHolEgg(gold) {
 }
 export function buildTrashModel(id) {
   if (isHolEgg(id)) return buildHolEgg(id === 'hgold');
-  if (isXGift(id)) return buildXGift(id === 'xbig');
+  if (isXGift(id)) return buildXGift(id === 'xbig', id === 'nygift');
   const it = TRASH_BY_ID[id];
   const g = new THREE.Group();
   const c = it?.color ?? 0xcccccc;

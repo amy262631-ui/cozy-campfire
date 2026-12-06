@@ -21,8 +21,8 @@ function ago(at) {
  *   onHang(id)   → Promise<boolean>
  */
 export class TreePanel {
-  constructor({ getItems, getCoins, onHang, getEvent, onRedPack, onPineHelp, root = document.getElementById('ui') }) {
-    Object.assign(this, { getItems, getCoins, onHang, getEvent, onRedPack });
+  constructor({ getItems, getCoins, onHang, getEvent, onRedPack, onPineHelp, getNy, onNyHat, root = document.getElementById('ui') }) {
+    Object.assign(this, { getItems, getCoins, onHang, getEvent, onRedPack, getNy });
     this.busy = false;
     root.insertAdjacentHTML(
       'beforeend',
@@ -31,6 +31,7 @@ export class TreePanel {
         <div class="tree-card">
           <div class="tree-title">${t('🌳 心願大樹')}</div>
           <div class="tree-sub">${t('用松果換一個裝飾，掛在大家一起的樹上')}</div>
+          <button type="button" class="tree-rp tree-ny" id="tree-ny" hidden>${t('🎆 領 2027 立體彈簧髮箍')}<small>${t('跨年限定，免費')}</small></button>
           <button type="button" class="tree-rp" id="tree-rp">${t('🧧 在大樹下撒松果')}<small>${t('撒給營火旁的大家搶')}</small></button>
           <div class="tree-coins" id="tree-coins"></div>
           <div class="tree-grid" id="tree-grid"></div>
@@ -62,6 +63,13 @@ export class TreePanel {
     this.el.addEventListener('click', (e) => e.target === this.el && this.close());
     $('#tree-close').addEventListener('click', () => this.close());
     $('#tree-pine-all').addEventListener('click', () => (this.close(), onPineHelp?.()));
+    // 🎆 12/6 跨年：免費領 2027 髮箍（領過就變灰）
+    $('#tree-ny').addEventListener('click', async (e) => {
+      const b = e.currentTarget;
+      if (b.disabled) return;
+      b.disabled = true;
+      if (!(await onNyHat?.())) b.disabled = false;
+    });
     // 🧧 撒松果（作者 12/1：放在心願大樹，大家圍在樹下搶）
     $('#tree-rp').addEventListener('click', () => {
       this.close();
@@ -90,6 +98,11 @@ export class TreePanel {
 
   open() {
     this.el.querySelector('#tree-rp').hidden = !open1204(); // 🧧 撒松果 12/4 才開（作者 12/1）
+    const ny = this.getNy?.(); // 🎆 跨年活動：{ on, hat }
+    const nb = this.el.querySelector('#tree-ny');
+    nb.hidden = !ny?.on;
+    nb.disabled = !!ny?.hat;
+    nb.firstChild.textContent = ny?.hat ? t('🎆 2027 髮箍已經領過了') : t('🎆 領 2027 立體彈簧髮箍');
     this.el.classList.add('show');
     this.render();
   }

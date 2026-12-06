@@ -81,6 +81,7 @@ import { createRedPackFx } from './scene/redpackFx.js';
 import { createEggFx } from './scene/eggFx.js';
 import { initMagicCircle } from './scene/magicCircle.js';
 import { createEggFx2 } from './scene/eggFx2.js';
+import { initNewYear } from './ui/newYearUI.js';
 import { EGG_BITS } from './game/emoteEggs.js';
 import { createOwl } from './scene/owl.js';
 import { buildBoatPreview } from './rooms/boatLayer.js';
@@ -1118,6 +1119,12 @@ async function init() {
   }
   const treePanel = new TreePanel({
     onPineHelp: () => openPineHelp(), // 🌰 12/6：大樹的「怎麼撿松果」→ 完整卡片（數字跟規則同步）
+    getNy: () => newYear.ny, // 🎆 跨年：免費領 2027 髮箍
+    onNyHat: async () => {
+      const ok = await newYear.claimHat();
+      if (ok) treePanel.close();
+      return ok;
+    },
     getEvent: () => currentEvent(),
     onRedPack: () => openRedPack?.(),
     getItems: () => forest.wishTree.items,
@@ -1199,6 +1206,7 @@ async function init() {
     fish: [t('🎣 釣客造型：到小舖「🎣 釣具」用松果買'), t('小舖釣具用松果買')],
     sleigh: [t('🎅 聖誕期間整天都可能有聖誕老人雪橇飛過（每個地方大約每 2 小時一次，不定時）：第一次遇到送白鬍子、第二次送外套'), t('遇到聖誕老人雪橇')],
     newbie: [t('🌱 新手 7 天禮：剛來營地的新朋友，第 2 天、第 7 天送'), t('新手 7 天禮')],
+    ny: [t('🎆 2027 跨年活動（12/31～1/3）：到心願大樹下免費領'), t('跨年活動免費領')],
     week: [t('🏆 每週最大魚排行第 1 名：「🏆 釣魚排行 → 📅 本週」，每週一換'), t('每週最大魚第 1 名')],
     redpack: [t('🧧 在心願大樹撒松果：累積撒滿 3,000 顆，永久拿到 👑 金冠（沒滿之前，每次撒完戴 1 小時）'), t('撒松果累積 3,000 顆')], // 12/2 修：少這行會讓圖鑑的造型頁打不開
     fishSoon: [t('🗓️ 12/4（五）凌晨開賣：到小舖「🎣 釣具」用松果買'), t('🗓️ 12/4（五）開賣')], // 作者 11/30：還沒開賣先寫清楚，不然不知道為什麼買不到
@@ -1559,6 +1567,8 @@ async function init() {
             ? id === 'santa_beard'
               ? t('🎅 聖誕老人揮揮手，送你一把「🧔 聖誕老人白鬍子」！到「🎒 背包 → 👒 造型 → 😊 臉部造型」戴上。再遇到他一次還有禮物喔')
               : t('🎅 又遇到聖誕老人了！送你「🧥 聖誕老人外套」，到「🎒 背包 → 👒 造型 → 🦺 衣服」換上，整套聖誕老人就完成了')
+          : why === 'ny'
+            ? t('🎆 新年快樂！拿到「{name}」，到「🎒 背包 → 👒 造型 → 👒 頭」戴上', { name: outfitName(id) })
           : why === 'santaFill'
             ? t('🎅 聖誕樹下的禮物裡還有一份：{name}！聖誕老人怕你錯過，特地留給你的', { name: outfitName(id) })
           : why === 'cook'
@@ -2810,6 +2820,8 @@ async function init() {
   // ---------- 🥚 隱藏彩蛋（作者 12/2，故意不寫在常見問題）----------
   const eggFx = createEggFx(scene);
   const eggFx2 = createEggFx2(scene); // 🥚 12/6 第二批：打招呼、敬禮、掰掰、拍手、比愛心、想一想
+  // 🎆 12/6 跨年活動（煙火秀、倒數、仙女棒、髮箍、分享卡相框）：ui/newYearUI.js
+  const newYear = initNewYear({ scene, camera, net, hud, forest, roomOf: () => roomMgr?.current?.id, player, remotes, actions, lowFx: lowPower, audio });
   // 🦉 半夜的貓頭鷹（作者 12/3，隱藏彩蛋）：停在營火告示牌的屋簷上；伺服器說來了才飛來，有時滴鳥屎在某個人頭上
   const owlFx = createOwl(forest.group);
   // 💩 放在頭頂：跟「頂石頭」同一個高度（已經算好帽子、假髮、兔耳的高度），坐下、低頭也跟著頭走（作者 12/3「注意帽子」）
@@ -2893,8 +2905,8 @@ async function init() {
     // 12/5（作者：平板看不到彩色營火）：原本用「伺服器的結束時間 − 自己的時鐘」，平板時間比伺服器快 30 秒以上就算成 0 → 彩虹馬上結束
     //   → 伺服器直接給「還剩幾毫秒」（舊伺服器沒給的話照舊算，算出來不合理就當 30 秒）
     const left = Number.isFinite(ms) ? ms : until - Date.now() + 500;
-    forest.campfire.rainbowUntil = Date.now() + (left > 1000 && left <= 30000 ? left : 30000);
-    if (roomMgr?.current?.id === 'forest_main') hud.toast(t('🌈 大家一起跳舞，營火變成彩虹了！'), 4500);
+    forest.campfire.rainbowUntil = Date.now() + (left > 1000 && left <= (ms > 30000 ? 200000 : 30000) ? left : 30000); // 🎆 跨年煙火秀的彩虹營火放 3 分鐘
+    if (roomMgr?.current?.id === 'forest_main') hud.toast(ms > 30000 ? t('🌈 新年快樂！營火變成彩虹了') : t('🌈 大家一起跳舞，營火變成彩虹了！'), 4500);
   });
   // ✨ 12/5 作者：營火旁 3 人一起拜拜 → 地上浮出魔法陣（scene/magicCircle.js）
   const magicCircle = initMagicCircle({ net, hud, parent: forest.group, inForest: () => roomMgr?.current?.id === 'forest_main', lowFx: lowPower, sfx: () => audio.sfx('bell') });
@@ -5679,6 +5691,7 @@ async function init() {
     if (!res?.ok) return hud.toast(res?.reason === 'xcap' ? t('🎁 你已經撿了 {n} 個，剩下的留給大家吧', { n: res.cap }) : res?.reason === 'gone' ? t('哎呀，被別人先撿走了') : t('再靠近一點'));
     if (res.xgift) {
       audio.sfx('bell');
+      if (res.ny) return hud.toast(t('🎆 撿到新年禮物盒！+{g} 🌰（這一場還可以撿 {left} 個）', { g: res.gain, left: res.left }), 3500);
       return hud.toast(res.big ? t('🎁 拿到聖誕樹下的大禮物！+{g} 🌰', { g: res.gain }) : t('🎁 撿到聖誕老人的禮物！+{g} 🌰（還可以撿 {left} 個）', { g: res.gain, left: res.left }), 3500);
     }
     if (res.egg) {
@@ -8980,6 +8993,12 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (id === 'tv') return hud.toast(on ? t('📺 打開電視了，每 6 秒換一台') : t('📺 關掉電視了'));
       return hud.toast(on ? t('🪩 星空打開了，抬頭看看 ✨') : t('🪩 關掉星空了'));
     }
+    if (id === 'nyfire') {
+      // 🎆 12/6 跨年：迷你桌面煙火筒噴 2.5 秒小火花（furnitureNY.js）
+      g.mesh?.userData.burst?.();
+      audio.sfx('bell');
+      return hud.toast(t('🎆 咻——小煙火噴出金色火花！新年快樂'));
+    }
     if (id === 'coffee') {
       audio.sfx('tap');
       popEmoji('☕');
@@ -9859,6 +9878,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     rpFx.update(dt);
     eggFx.update(dt, elapsed);
     eggFx2.update(dt, elapsed);
+    newYear.update(dt);
     magicCircle.update(dt); // ✨ 魔法陣（播完自己丟掉）
     if (roomMgr.current?.id === 'forest_main') owlFx.update(dt, elapsed, camera.position);
     if (actions.state !== lastMyState) {
@@ -10077,7 +10097,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
 
   // 方便在瀏覽器 console 除錯（開發模式或網址加 ?debug）
   if (import.meta.env.DEV || params.has('debug')) {
-    window.__cozy = { eggFx, eggFx2, owlFx, _setEgg: (v) => (myEgg = v), guestPanel, redpack, rpFx, teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
+    window.__cozy = { eggFx, eggFx2, newYear, owlFx, _setEgg: (v) => (myEgg = v), guestPanel, redpack, rpFx, teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
   }
 }
 

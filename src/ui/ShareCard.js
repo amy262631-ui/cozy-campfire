@@ -225,6 +225,7 @@ export class ShareCard {
   }
 
   #finish(c) {
+    ShareCard.decorate?.(c.getContext('2d'), c.width, c.height); // 🎆 12/6 跨年：活動期間套 2027 相框（ui/newYearUI.js 設定）
     this.canvas = c;
     // 先把圖片檔準備好：按「分享」時不用再等，手機才不會因為等太久而打不開分享選單
     c.toBlob((blob) => {

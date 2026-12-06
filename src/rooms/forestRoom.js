@@ -19,6 +19,7 @@ import { buildCampExtras, createTreasures, EXTRA_CLEARINGS } from './campExtras.
 import { buildFireSeats, SEAT_LIFT } from './fireSeats.js';
 import { pickHint, pickPrompt, createTrashLayer } from './trashLayer.js';
 import { createXevBox, createSnowman } from './xmasEvent3d.js';
+import { createNyBox } from './nyBox.js';
 import { EMOTE_IDS } from '../social/emotes.js';
 import { t } from '../i18n/i18n.js';
 
@@ -613,6 +614,7 @@ export function createForestRoom() {
 
   // ---------- 🎄 12/24～27 聖誕 4 天活動：樹下自己的禮物盒、大家一起堆的大雪人（main.js 照伺服器的資料 set） ----------
   const xevBox = createXevBox(group, wishTree.pos);
+  const nyBox = createNyBox(group); // 🎆 12/6 跨年：營火旁插滿仙女棒的小木箱
   const snowman = createSnowman(group, world);
 
   // ---------- 整點小活動的道具（燈籠賽跑、金松果） ----------
@@ -669,6 +671,7 @@ export function createForestRoom() {
     treasures,
     trash,
     xevBox,
+    nyBox,
     snowman,
     /** 手機的 F 按鈕：在水邊變成「釣魚」、釣魚中變成「拉竿」 */
     roastHint(actions) {
@@ -797,6 +800,10 @@ export function createForestRoom() {
           actions.onXevBox?.();
           return true;
         }
+        if (nyBox.near(pos)) {
+          actions.onNyBox?.();
+          return true;
+        }
         if (snowman.canBuild && snowman.near(pos)) {
           actions.onSnowPush?.();
           return true;
@@ -844,6 +851,7 @@ export function createForestRoom() {
       if (seatedOn()) return ['🪵', t('添柴')];
       if (!carrying && fireSeats.near(p0, 0.75)) return ['🪵', t('坐下')];
       if (!carrying && xevBox.near(p0)) return ['🎁', t('拆禮物')];
+      if (!carrying && nyBox.near(p0)) return ['🎇', actions.nySpark ? t('收起來') : t('仙女棒')];
       if (!carrying && snowman.canBuild && snowman.near(p0)) return ['⛄', t('堆雪人')];
       if (!carrying && treasures.near(p0)) return ['✨', t('撿寶藏')];
       if (!carrying && trash.near(p0)) return pickHint(trash.near(p0).item);
@@ -877,6 +885,7 @@ export function createForestRoom() {
       if (!carrying && river.nearPile(p0)) return t('<kbd>E</kbd> 🪨 撿扁石頭打水漂');
       if (!carrying && river.nearBank(p0) && pond.spotAt(p0)) return actions.compact ? t('<kbd>F</kbd> 釣魚　<kbd>E</kbd> 🦆 餵小鴨') : t('<kbd>F</kbd> 坐下釣魚　<kbd>E</kbd> 🦆 餵小鴨');
       if (!carrying && xevBox.near(p0)) return t('<kbd>E</kbd> 🎁 拆開給你的聖誕禮物');
+      if (!carrying && nyBox.near(p0)) return actions.nySpark ? t('<kbd>E</kbd> 🎇 把仙女棒收起來') : t('<kbd>E</kbd> 🎇 拿一支仙女棒（走路、跳舞會拖出金色火花）');
       if (!carrying && snowman.canBuild && snowman.near(p0)) return t('<kbd>E</kbd> ⛄ 一起堆大雪人');
       if (!carrying && treasures.near(p0)) return t('<kbd>E</kbd> ✨ 撿起閃閃發光的東西');
       if (!carrying && trash.near(p0)) return pickPrompt(trash.near(p0).item);
@@ -906,6 +915,7 @@ export function createForestRoom() {
       extras.update(dt, t);
       treasures.update(dt, t, actions?.player?.position);
       xevBox.update(dt, t);
+      nyBox.update(dt, t);
       snowman.update(dt, t);
       shrine.update(dt, t);
       cairnGarden.update(dt, t);

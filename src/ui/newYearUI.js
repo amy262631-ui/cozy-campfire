@@ -1,0 +1,147 @@
+import { t } from '../i18n/i18n.js';
+import { createFireworks } from '../scene/fireworks.js';
+import { createSparklers } from '../scene/sparklers.js';
+import { NY_SHOW, nyForce } from '../game/newYear.js';
+import { ShareCard } from './ShareCard.js';
+import { drawNYFrame } from './shareFrameNY.js';
+
+/**
+ * 🎆 2027 跨年活動・前端（作者 12/6）。設定在 game/newYear.js，伺服器在 server/handlers/newYear.js
+ *   - 煙火秀：nySoon（前 5 分鐘公告）→ nyCount（倒數 10 秒）→ nyShow（天空放 3 分鐘煙火）；nyShowAll（不在現場的人收到提醒）
+ *   - 仙女棒：營火旁木箱按 E 拿／收（nySpark，大家都看得到）
+ *   - 心願大樹領髮箍（getNy / claimHat 給 TreePanel 用）、拍照分享卡套 2027 相框
+ * main.js 只要 init 一次、每幀呼叫 update(dt)（規範 14：新功能放新檔案）
+ */
+const CSS = `
+.ny-count { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 60; }
+.ny-count b { font-size: min(32vw, 220px); font-weight: 900; color: #fff2b0; text-shadow: 0 0 24px rgba(255, 200, 80, 0.9), 0 4px 0 #a8631a; animation: nyPop 0.9s ease-out; }
+.ny-count b.ny-hny { font-size: min(13vw, 96px); text-align: center; line-height: 1.2; padding: 0 16px; }
+@keyframes nyPop { from { transform: scale(1.6); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
+.tree-ny { background: linear-gradient(180deg, #e8cf9a, #c99a3a) !important; color: #4a2a0a !important; }
+.tree-ny:disabled { filter: grayscale(0.6); opacity: 0.7; }
+`;
+
+const SHOW_NAME = { jk: () => t('日韓場'), tw: () => t('台灣場') };
+const CENTERS = { forest_main: { x: 0, z: 0 }, lake_dock: { x: 0, z: -22 } };
+
+export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, remotes, actions, lowFx, audio }) {
+  const style = document.createElement('style');
+  style.textContent = CSS;
+  document.head.appendChild(style);
+  const fw = createFireworks(scene, { lowFx, camera });
+  const sp = createSparklers(scene, { lowFx });
+  const state = { on: nyForce(), hat: false };
+  let mine = false;
+  let countEnd = 0;
+  let countId = '';
+  let shown = -1;
+  let hnyUntil = 0;
+  const box = document.createElement('div');
+  box.className = 'ny-count';
+  box.hidden = true;
+  document.body.appendChild(box);
+
+  ShareCard.decorate = (g, w, h) => state.on && drawNYFrame(g, w, h);
+
+  // 問伺服器現在是不是活動期間（伺服器的時鐘才準）：還沒連上就 3 秒後再問，問到了之後每 5 分鐘問一次
+  const refresh = async () => {
+    const r = net.online ? await net.request('nyInfo') : null;
+    if (r?.ok) {
+      state.on = !!r.on || nyForce();
+      state.hat = !!r.hat;
+    }
+    setTimeout(refresh, r?.ok ? 5 * 60 * 1000 : 3000);
+  };
+  setTimeout(refresh, 3000);
+
+  net.on('nySoon', ({ id, min }) => {
+    state.on = true;
+    hud.toast(t('🎆 {name}煙火 {min} 分鐘後開始！到營火廣場或湖畔碼頭一起看', { name: SHOW_NAME[id]?.() ?? '', min }), 7000);
+  });
+  const startCount = ({ id, ms }) => {
+    countEnd = performance.now() + ms;
+    countId = id;
+    shown = -1;
+  };
+  net.on('nyCount', startCount);
+  net.on('nyShow', ({ ms }) => {
+    fw.show(Math.min(ms, NY_SHOW.ms), () => CENTERS[roomOf()] ?? null);
+    audio?.sfx?.('bell');
+  });
+  net.on('nyShowAll', ({ id }) => {
+    if (CENTERS[roomOf()]) return;
+    hud.toast(t('🎆 {name}煙火開始了！到營火廣場或湖畔碼頭看', { name: SHOW_NAME[id]?.() ?? '' }), 6000);
+  });
+  net.on('nySpark', ({ id, on }) => {
+    if (id === net.id) mine = !!on;
+    else {
+      const r = remotes.get(id);
+      if (r) r.nys = on ? 1 : 0;
+    }
+  });
+
+  // 營火旁木箱：拿一支／收起來
+  actions.onNyBox = async () => {
+    if (!net.online) return hud.toast(t('連上伺服器才能拿'));
+    const want = !mine;
+    const res = await net.request('nySpark', { on: want });
+    if (!res?.ok) return hud.toast(res?.reason === 'far' ? t('再靠近一點') : res?.reason === 'later' ? t('跨年活動 12/31 才開始喔') : t('沒拿到，再試一次吧'));
+    mine = !!res.on;
+    audio?.sfx?.('ding');
+    hud.toast(mine ? t('🎇 拿到仙女棒了！走一走、跳個舞看看') : t('把仙女棒放回木箱了'), 3000);
+  };
+
+  return {
+    state,
+    _fw: fw, // 測試用（?debug=1 的 __cozy.newYear）
+    _sp: sp,
+    _count: startCount,
+    get ny() {
+      return { on: state.on, hat: state.hat };
+    },
+    /** 心願大樹的按鈕 */
+    async claimHat() {
+      if (!net.online) {
+        hud.toast(t('連上伺服器才能領'));
+        return false;
+      }
+      const r = await net.request('nyHat');
+      if (r?.ok || r?.reason === 'have') state.hat = true;
+      if (!r?.ok) hud.toast(r?.reason === 'have' ? t('2027 髮箍已經領過了') : r?.reason === 'later' ? t('跨年活動 12/31 才開始喔') : t('沒領到，再試一次吧'));
+      return !!r?.ok || r?.reason === 'have';
+    },
+    update(dt) {
+      const room = roomOf();
+      forest.nyBox?.set(state.on);
+      if (mine && room !== 'forest_main') mine = false; // 換房間：伺服器也會收掉
+      actions.nySpark = mine;
+      sp.set('me', () => player.character, mine);
+      for (const [id, r] of remotes.players) {
+        const key = 'r' + id;
+        const want = !!r.nys && !!r.group.parent;
+        if (want || sp.has(key)) sp.set(key, () => r.character, want);
+      }
+      sp.prune((k) => k === 'me' || remotes.players.has(k.slice(1)));
+      // 倒數
+      const now = performance.now();
+      if (countEnd) {
+        const left = Math.ceil((countEnd - now) / 1000);
+        if (left <= 0) {
+          countEnd = 0;
+          hnyUntil = now + 4000;
+          box.hidden = false;
+          box.innerHTML = `<b class="ny-hny">${countId === 'jk' ? t('🎆 日本、韓國新年快樂！') : t('🎆 新年快樂！2027')}</b>`;
+        } else if (left <= NY_SHOW.countSec && left !== shown) {
+          shown = left;
+          box.hidden = false;
+          box.innerHTML = `<b>${left}</b>`;
+        }
+      } else if (hnyUntil && now > hnyUntil) {
+        hnyUntil = 0;
+        box.hidden = true;
+      }
+      fw.update(dt);
+      sp.update(dt);
+    },
+  };
+}

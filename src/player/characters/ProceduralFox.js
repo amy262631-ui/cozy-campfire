@@ -1096,6 +1096,7 @@ export class ProceduralFox {
       }
     }
     if (this.outfit?.back) animateOutfit(this.outfit.back, t);
+    if (this.outfit?.head?.userData.ny) animateOutfit(this.outfit.head, t); // 🎆 2027 髮箍
     const k = 1 - Math.exp(-12 * dt);
     const P = this.pose;
     const moving = (P === 'walk' || P === 'run') && speed > 0.3;

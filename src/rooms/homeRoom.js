@@ -52,6 +52,7 @@ const GADGET_HINT = {
   starlamp: ['🪩', '開關星空', '打開／關掉星空'],
   coffee: ['☕', '煮咖啡', '煮一杯咖啡'],
   photo: ['📸', '拍照', '在照片牆前拍一張'],
+  nyfire: ['🎆', '點火', '點燃迷你煙火'], // 🎆 12/6 跨年：迷你桌面煙火筒
 };
 /** 家具 id → 小互動種類（沒有就是不能互動） */
 export function gadgetKind(id) {
@@ -62,6 +63,7 @@ export function gadgetKind(id) {
   if (id === 'pass_tv') return 'tv';
   if (id === 'pass_starlamp') return 'starlamp';
   if (id === 'pass_coffee') return 'coffee';
+  if (id === 'ny_firework') return 'nyfire'; // 🎆 按 E 噴小火花
   if (id === 'pass_photowall') return 'photo';
   if (id === 'fish_mount') return 'mount'; // 🐟 魚拓標本牆：按 E 做標本
   if (id === 'pass_jelly') return null; // 🪼 水母燈一直亮著
