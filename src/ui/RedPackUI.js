@@ -69,12 +69,21 @@ export class RedPackUI {
     this.btn.addEventListener('pointerdown', tap);
     for (const ev of ['pointerup', 'pointermove', 'touchstart', 'touchmove', 'click']) this.grab.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
     // 電腦：F 或空白鍵也能搶
-    window.addEventListener('keydown', (e) => {
-      if (!this.canTap || e.repeat) return;
-      const tag = e.target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      if (e.code === 'KeyF' || e.code === 'Space') tap(e);
-    });
+    // 12/6 作者：站在營火旁按 F 一直在烤棉花糖（F 也是烤棉花糖、空白鍵是跳）→ 搶的時候用「最先收到」的方式攔下來，
+    //   F／空白鍵只算搶松果，不會再傳給角色（按住不放的重複鍵也攔，不然會開始烤）；放開鍵也一起攔
+    //   從公告、倒數就先攔（大家會提早按），搶完才放開
+    const ours = (e) => (this.canTap || this.keyLock) && (e.code === 'KeyF' || e.code === 'Space') && !['INPUT', 'TEXTAREA'].includes(e.target?.tagName);
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (!ours(e)) return;
+        e.stopImmediatePropagation();
+        if (e.repeat || !this.canTap) return e.preventDefault(); // 倒數 3、2、1 時先按的：不算、也不會去烤棉花糖
+        tap(e);
+      },
+      true,
+    );
+    window.addEventListener('keyup', (e) => ours(e) && e.stopImmediatePropagation(), true);
     this.timer = setInterval(() => {
       if (this.pending && this.pack) {
         this.onTap?.(this.pack.id, this.pending);
@@ -182,6 +191,7 @@ export class RedPackUI {
     this.countEl.textContent = '0';
     this.canTap = false;
     const mine = m.by === this.myId();
+    this.keyLock = !mine; // 從公告到搶完：F／空白鍵都留給搶松果（自己撒的不用）
     const head = mine ? t('🧧 你撒了 {n} 顆松果！', { n: m.n }) : t('🧧 {name} 要撒 {n} 顆松果！', { name: esc(m.name), n: m.n });
     // 1. 先看特效：上面一條小橫幅，不擋畫面（作者 12/1）
     this.banner.hidden = false;
@@ -235,6 +245,9 @@ export class RedPackUI {
     clearTimeout(this._end);
     this._end = setTimeout(() => {
       this.canTap = false;
+      // 時間到大家手還在狂按：再多攔 1.5 秒，不然一放就變成烤棉花糖、甩竿、躺下看星星
+      clearTimeout(this._unlock);
+      this._unlock = setTimeout(() => (this.keyLock = false), 1500);
       this.whyNot = 'done';
       this.noteEl.textContent = t('時間到！算一下大家搶到幾顆⋯');
     }, m.grabMs);
@@ -253,6 +266,7 @@ export class RedPackUI {
     this.pending = 0;
     this.pack = null;
     this.canTap = false;
+    this.keyLock = false;
     clearInterval(this._cd);
     clearTimeout(this._sh);
     this.banner.hidden = true;
