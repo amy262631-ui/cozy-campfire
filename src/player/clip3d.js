@@ -134,8 +134,8 @@ export function buildClip(kind, { hairColor } = {}) {
 export function clipFit(g, hair = '', hat = false, hairObj = null) {
   const vol = hair ? (HAIR_VOLUME[hair] ?? 0.04) : 0;
   // 🌀 空氣瀏海髮捲：夾在瀏海正前方（額頭上面），不是右前側
-  const front = g.userData.fit === 'front';
-  const dir = front ? new THREE.Vector3(0.12, hat ? 0.3 : 0.55, 0.82).normalize() : new THREE.Vector3(hat ? 0.86 : 0.72, hat ? 0.05 : 0.48, hat ? 0.4 : 0.5).normalize();
+  const front = g.userData.fit === 'front' && !hat; // 戴帽子時帽簷把額頭蓋住了 → 髮捲改夾在旁邊（跟其他髮夾一樣的位置，捲側邊的頭髮）
+  const dir = front ? new THREE.Vector3(0.12, 0.55, 0.82).normalize() : new THREE.Vector3(hat ? 0.86 : 0.72, hat ? 0.05 : 0.48, hat ? 0.4 : 0.5).normalize();
   // 頭是 0.37 的球、縮放 [1.1, 0.95, 1]
   const R = 0.37;
   const p = new THREE.Vector3(dir.x * R * 1.1, dir.y * R * 0.95, dir.z * R);
