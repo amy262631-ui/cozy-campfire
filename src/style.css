@@ -8387,6 +8387,7 @@ body.touch .bait-btn.lure-btn, body.touch .bait-btn.bottle-btn.stk { bottom: cal
 .away-news + .yard-opts .mini-btn { min-height: 44px; min-width: 44px; }
 /* 🛒 熊老闆（作者 11/30） */
 .bait-btn.mer-btn { border-color: rgba(217, 83, 79, 0.9); }
+.mer-btn .mer-key { position: absolute; top: -6px; right: -6px; min-width: 18px; padding: 1px 5px; border-radius: 6px; background: #fff3e2; color: #6a3a1a; font: 700 11px/16px system-ui, sans-serif; border: 1px solid rgba(106, 58, 26, 0.4); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); } /* 🛒 電腦版：按 E 也能開 */
 .mer-row { display: flex; align-items: center; gap: 8px; padding: 8px 4px; border-bottom: 1px dashed rgba(255, 255, 255, 0.12); }
 .mer-ic { font-size: 28px; width: 36px; text-align: center; }
 .mer-nm { flex: 1; display: flex; flex-direction: column; font-weight: 700; }

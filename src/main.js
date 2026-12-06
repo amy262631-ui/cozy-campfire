@@ -4938,13 +4938,21 @@ async function init() {
   merBtn.type = 'button';
   merBtn.className = 'bait-btn mer-btn';
   merBtn.hidden = true;
-  merBtn.innerHTML = `🛒<small>${t('賣東西')}</small>`;
+  // 🛒 作者 12/6：電腦版走到熊老闆旁邊按 E 就能交易（按鈕上標一個 E）；手機、平板維持點按鈕
+  const merTouch = document.body.classList.contains('touch') || matchMedia('(pointer: coarse)').matches;
+  merBtn.innerHTML = `🛒<small>${t('賣東西')}</small>${merTouch ? '' : '<kbd class="mer-key">E</kbd>'}`;
   merBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     merBtn.hidden = true; // 作者 12/2：按下去進到攤車畫面，這顆就收起來
     openMerchant();
   });
   document.getElementById('ui').appendChild(merBtn);
+  actions.beforeInteract = () => {
+    if (merBtn.hidden) return false;
+    merBtn.hidden = true;
+    openMerchant();
+    return true;
+  };
   const merNearMe = () => {
     for (const r of remotes.players.values()) if (r.mc && Math.hypot(r.pos.x - player.position.x, r.pos.z - player.position.z) < MER_NEAR) return true;
     return false;

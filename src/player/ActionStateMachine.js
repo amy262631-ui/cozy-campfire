@@ -172,6 +172,7 @@ export class ActionStateMachine {
       }
       return;
     }
+    if (name === 'interact' && s === 'free' && this.beforeInteract?.()) return; // 🛒 熊老闆就在旁邊：E 先跟他交易（作者 12/6）
     if (this.room?.onAction?.(name, this)) return; // 子房間自己的規則
 
     switch (name) {
