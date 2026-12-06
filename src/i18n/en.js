@@ -5338,6 +5338,7 @@ export const EN = {
   "雲朵微捲短髮": "Short Cloud Curls",
   "軟軟刺刺頭": "Soft Spiky Hair",
   "小揪揪": "Little Top Knot",
+  "金髮韓系蓬鬆旁分": "Blonde K-Style Side Part",
   "側分油頭": "Side-Part Quiff",
   "西瓜頭": "Bowl Cut",
   "蓬鬆短髮": "Fluffy Short Hair",

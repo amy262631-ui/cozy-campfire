@@ -76,13 +76,13 @@ export const OUTFITS = [
   // ---- 💇 贊助限定假髮：每個月一款女生、一款男生（誰都可以挑），那個月贊助 NT$100 以上二選一（month＝哪個月的） ----
   { id: 'wig_curly', slot: 'hair', kind: 'hair', hair: 'cloudcurl', sex: 'f', c1: 0xc68a5a, c2: 0xf3a6c0, icon: '☁️', zh: 'QQ 雲朵捲', src: 'sponsor', month: '2026-11' },
   { id: 'wig_twin', slot: 'hair', kind: 'hair', hair: 'twin', sex: 'f', c1: 0xf2cf6b, c2: 0xd2453c, icon: '🎀', zh: '聖誕雙馬尾', src: 'sponsor', month: '2026-12' },
-  { id: 'wig_bun', slot: 'hair', kind: 'hair', hair: 'bun', sex: 'f', c1: 0x4a3428, c2: 0xd2453c, icon: '🍡', zh: '新年包包頭', src: 'sponsor', month: '2027-01' },
+  { id: 'wig_bun', slot: 'hair', kind: 'hair', hair: 'bun', sex: 'f', c1: 0x9a6a4a, c2: 0xd2453c, icon: '🍡', zh: '新年包包頭', src: 'sponsor', month: '2027-01' }, // 作者 12/6：髮色淡一點（奶茶棕）
   { id: 'wig_wavy', slot: 'hair', kind: 'hair', hair: 'wavy', sex: 'f', c1: 0xe58a9a, c2: 0xfff3e2, icon: '🌊', zh: '粉紅波浪長髮', src: 'sponsor', month: '2027-02' },
   { id: 'wig_bob', slot: 'hair', kind: 'hair', hair: 'bob', sex: 'f', c1: 0x8a5634, c2: 0xf2c14e, icon: '💇', zh: '齊瀏海妹妹頭', src: 'sponsor', month: '2027-03' },
   { id: 'wig_pony', slot: 'hair', kind: 'hair', hair: 'pony', sex: 'f', c1: 0xa58ad8, c2: 0xffe08a, icon: '🎐', zh: '薰衣草高馬尾', src: 'sponsor', month: '2027-04' },
   { id: 'wig_cloudshort', slot: 'hair', kind: 'hair', hair: 'cloudshort', sex: 'm', c1: 0x8a5a3a, c2: 0x8a5a3a, icon: '⛅', zh: '雲朵微捲短髮', src: 'sponsor', month: '2026-11' },
   { id: 'wig_spiky', slot: 'hair', kind: 'hair', hair: 'spiky', sex: 'm', c1: 0xe0a050, c2: 0xe0a050, icon: '⚡', zh: '軟軟刺刺頭', src: 'sponsor', month: '2026-12' },
-  { id: 'wig_manbun', slot: 'hair', kind: 'hair', hair: 'manbun', sex: 'm', c1: 0x3a2c28, c2: 0x8a5a3a, icon: '🥢', zh: '小揪揪', src: 'sponsor', month: '2027-01' },
+  { id: 'wig_manbun', slot: 'hair', kind: 'hair', hair: 'idol', sex: 'm', c1: 0xeec36a, c2: 0xd6a548, icon: '✨', zh: '金髮韓系蓬鬆旁分', src: 'sponsor', month: '2027-01' }, // 作者 12/6：小揪揪看起來只是短髮 → 改照片的金髮韓系頭（id 不改）
   { id: 'wig_quiff', slot: 'hair', kind: 'hair', hair: 'quiff', sex: 'm', c1: 0x5a6478, c2: 0x5a6478, icon: '😎', zh: '側分油頭', src: 'sponsor', month: '2027-02' },
   { id: 'wig_bowl', slot: 'hair', kind: 'hair', hair: 'bowl', sex: 'm', c1: 0x7a4a2a, c2: 0x7a4a2a, icon: '🍉', zh: '西瓜頭', src: 'sponsor', month: '2027-03' },
   { id: 'wig_fluffy', slot: 'hair', kind: 'hair', hair: 'fluffy', sex: 'm', c1: 0x4a3a6a, c2: 0x4a3a6a, icon: '🌬️', zh: '蓬鬆短髮', src: 'sponsor', month: '2027-04' },
