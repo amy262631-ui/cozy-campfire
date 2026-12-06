@@ -1014,7 +1014,10 @@ export function createCampgroundRoom() {
       pen.position.set(cx, 0, cz);
       g.add(pen);
       // 作者 11/22：雞舍上面像帳篷一樣掛名牌（離鄰居近時才分得出是誰家的）
-      const penName = tent.mine ? t('🐔 我的小肥雞') : t('🐔 {name} 的小肥雞', { name: tent.demo || tent.name ? tent.name : t('旅人') });
+      // 🌅 12/6 作者「早上去以為有蛋，結果要餵？」：自己的雞舍名牌直接寫現在怎樣（有蛋可以撿／今天還沒吃）
+      const hst = tent.hens.filter((h) => h.length > 2);
+      const penMine = hst.some((h) => h[2] & 2) ? t('🐔 我的小肥雞・🥚 有蛋') : hst.some((h) => !(h[2] & 1)) ? t('🐔 我的小肥雞・🌾 肚子餓了') : t('🐔 我的小肥雞');
+      const penName = tent.mine ? penMine : t('🐔 {name} 的小肥雞', { name: tent.demo || tent.name ? tent.name : t('旅人') });
       const penSign = makeSign(penName, { height: 0.2, bg: 'rgba(30,20,14,0.5)' });
       penSign.position.set(cx, 1.15, cz);
       penSign.userData.own = true;

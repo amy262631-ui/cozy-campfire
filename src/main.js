@@ -4080,7 +4080,7 @@ async function init() {
       const full = h.fn >= FEED_PER_DAY;
       const waitTxt = mine && !full && h.wait > 0 ? t('⏳ {t} 後可以再餵', { t: hm(h.wait) }) : '';
       const st = [mine ? t('今天餵 {n}/{m}', { n: h.fn, m: FEED_PER_DAY }) : '', h.next ? t('再餵 {k} 次升級', { k: h.next }) : t('圓滾滾！')].filter(Boolean).join('・');
-      const egg = h.eggIn ? `<small>${t('下一顆蛋：{t}', { t: hm(h.eggIn) })}</small>` : !h.eggs && mine && !full ? `<small>${t('餵牠就會下蛋 🥚')}</small>` : '';
+      const egg = (h.eggIn ? `<small>${t('下一顆蛋：{t}', { t: hm(h.eggIn) })}</small>` : !h.eggs && mine && !full ? `<small>${t('餵牠就會下蛋 🥚')}</small>` : '') + (mine && h.mo ? `<small>${t('🌅 明天早上 6 點下早安蛋')}</small>` : '');
       const nm = escapeHtml(h.nm || t('還沒取名'));
       return `<div class="hcell${h.eggs ? ' has-egg' : ''}${i === coopSel ? ' sel' : ''}">
         ${h.eggs ? `<span class="hc-badge">🥚×${h.eggs}</span>` : ''}${mine && full ? `<span class="hc-full">${t('😋 吃飽了')}</span>` : ''}
@@ -4100,7 +4100,7 @@ async function init() {
           : '';
     modal.open(
       (mine ? t('🐔 我的小肥雞') : t('🐔 {name} 的小肥雞', { name: plot.tent.name || t('旅人') })) + ` ${res.hens.length}/${res.max}`,
-      `<div class="dex-note">${mine ? t('餵一次蔬菜或果實，1 小時後就下一顆蛋（沒餵不會下蛋）。每隻一天 3 次、每次要隔 1 小時。越餵越圓，3 級的一次下 2 顆，偶爾還會下金蛋！') : t('朋友家的小肥雞，看起來吃得很好 🐔')}</div>
+      `<div class="dex-note">${mine ? t('今天有餵，明天早上 6 點會下一顆🌅早安蛋。白天每餵一次，1 小時後再下一顆（每隻一天 3 次、每次隔 1 小時）。越餵越圓，3 級的一次下 2 顆，偶爾還會下金蛋！') : t('朋友家的小肥雞，看起來吃得很好 🐔')}</div>
        ${
          mine
            ? `<div class="hen-actions">
@@ -4121,7 +4121,7 @@ async function init() {
           basket = r.basket ?? basket;
           audio.sfx('tap');
           hud.toast(r.up ? t('🐔 餵了 {n} 隻，有一隻變圓了！胖胖 {k} 級', { n: r.fed, k: r.up }) : t('🐔 餵了 {n} 隻，大家吃得好開心 💕・1 小時後下蛋', { n: r.fed }), 3500);
-          if (r.up) refreshCamp();
+          refreshCamp(); // 🌅 12/6：雞舍名牌（肚子餓了／有蛋）跟著更新
           renderCoop(r, plot);
         });
         body.querySelector('#hen-eggs')?.addEventListener('click', async () => {
@@ -4130,6 +4130,7 @@ async function init() {
           basket = r.basket ?? basket;
           audio.sfx('bell');
           hud.toast(r.got.gold ? t('🌟 哇！撿到金蛋 ×{g}，還有雞蛋 ×{n}', { g: r.got.gold, n: r.got.egg }) : t('🥚 撿到雞蛋 ×{n}，放進採集籃了', { n: r.got.egg }), 5000);
+          refreshCamp(); // 🌅 12/6：撿完蛋，名牌的「🥚 有蛋」拿掉
           renderCoop(r, plot);
         });
         for (const b of body.querySelectorAll('[data-feed]'))
@@ -4140,7 +4141,7 @@ async function init() {
             basket = r.basket ?? basket;
             audio.sfx('tap');
             hud.toast(r.up ? t('🐔 變圓了！胖胖 {n} 級', { n: r.up }) : t('🐔 吃得好開心 💕・1 小時後下蛋'), 3000);
-            if (r.up) refreshCamp();
+            refreshCamp(); // 🌅 12/6：雞舍名牌跟著更新
             renderCoop(r, plot);
           });
         for (const b of body.querySelectorAll('[data-hname]'))

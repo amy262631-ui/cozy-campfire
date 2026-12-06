@@ -45,7 +45,7 @@ import { CROP_BY_ID, GARDEN_MAX, gardenMax, GARDEN_EXPAND, gardenSlotsOf, WATER_
 import { canMake, takeMaterials, materialOf } from '../src/game/materials.js';
 import { RECIPE_BY_ID } from '../src/game/crafting.js';
 import { DISH_BY_ID, dishFirstGain, BUFF_MS, DISH_FX, activeBuff, homeCanCook } from '../src/game/cooking.js';
-import { HEN_FROM, COOP_PRICE, HEN_PRICE, HEN_MAX, FEED_PER_DAY, GOLD_EGG, HEN_COLORS, fatOf, fatNext, eggsOf, eggIn, canFeed, henMigrate, feedWait, layOnFeed } from '../src/game/hens.js';
+import { HEN_FROM, COOP_PRICE, HEN_PRICE, HEN_MAX, FEED_PER_DAY, GOLD_EGG, HEN_COLORS, fatOf, fatNext, eggsOf, eggIn, canFeed, henMigrate, feedWait, layOnFeed, layMorning, morningPending } from '../src/game/hens.js';
 import { LEGENDS, LEGEND_BY_ID, LEGEND_GAIN, legendHour, taipeiHour } from '../src/game/legendRules.js';
 import { OWL_HOURS, OWL_STAY_MS, OWL_EVERY_MS, OWL_POOP_MS, OWL_NEAR } from '../src/game/owl.js';
 import { RIVER_FROM, COOP_GAIN, COOP_MIN_TAPS, COOP_SEC, SKIP_PER_DAY, SKIP_GOOD, skipBounces, DUCK_PER_DAY, DUCK_MS, DUCK_FIRST_GAIN } from '../src/game/river.js';
@@ -557,7 +557,7 @@ function campList(zone = 0, selfVid = null) {
       likes: h.likes?.length ?? 0,
       n: homeRooms.get(vid)?.players.size ?? 0,
       garden: gardenView(h),
-      hens: isOpen({ from: HEN_FROM }) ? (h.hens ?? []).map((x) => [x.c, fatOf(x.fed)]) : [], // 🐔 小肥雞（毛色、胖胖等級）
+      hens: isOpen({ from: HEN_FROM }) ? (h.hens ?? []).map((x) => [x.c, fatOf(x.fed), (x.fd === dayKey() && x.fn > 0 ? 1 : 0) | (eggsOf(x) ? 2 : 0)]) : [], // 🐔 小肥雞（毛色、胖胖等級、狀態：1 今天吃過 2 有蛋可以撿——12/6 雞舍名牌用）
       yard: normYard(h.yard)?.on ?? null, // 大型擺設
       sm: h.yard?.sm ?? [], // 小型擺設（最多 3 個）
       dc: h.yard ? normYard(h.yard).dc : [], // 🎄 門口裝飾（拱門、門上花圈）
@@ -6739,7 +6739,7 @@ io.on('connection', (socket) => {
       mine: owner === player.vid,
       max: HEN_MAX,
       price: h?.hens?.length ? HEN_PRICE : COOP_PRICE,
-      hens: (h?.hens ?? []).map((x) => (henMigrate(x, now), { c: x.c, nm: x.nm ?? '', fed: x.fed ?? 0, fat: fatOf(x.fed), next: fatNext(x.fed), eggs: eggsOf(x, now), eggIn: eggIn(x, now), wait: feedWait(x, now), fn: x.fd === today ? (x.fn ?? 0) : 0 })),
+      hens: (h?.hens ?? []).map((x) => (henMigrate(x, now), { c: x.c, nm: x.nm ?? '', fed: x.fed ?? 0, fat: fatOf(x.fed), next: fatNext(x.fed), eggs: eggsOf(x, now), eggIn: eggIn(x, now), mo: morningPending(x, now), wait: feedWait(x, now), fn: x.fd === today ? (x.fn ?? 0) : 0 })),
     };
   };
   socket.on('henInfo', (data = {}, ack) => {
@@ -6797,6 +6797,7 @@ io.on('connection', (socket) => {
     hen.fed = (hen.fed ?? 0) + 1;
     hen.lf = now;
     layOnFeed(hen, now);
+    if (hen.fn === 1) layMorning(hen, today); // 🌅 12/6：今天第一次餵 → 明天早上 6 點下早安蛋
     wal.bk[id]--;
     if (!wal.bk[id]) delete wal.bk[id];
     saveJson('players.json', players);
@@ -6826,6 +6827,7 @@ io.on('connection', (socket) => {
       hen.fed = (hen.fed ?? 0) + 1;
       hen.lf = now;
       layOnFeed(hen, now);
+      if (hen.fn === 1) layMorning(hen, today); // 🌅 12/6：今天第一次餵 → 明天早上 6 點下早安蛋
       wal.bk[id]--;
       if (!wal.bk[id]) delete wal.bk[id];
       fed++;

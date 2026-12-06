@@ -4,6 +4,13 @@
  * 只有選這個語言的玩家才會下載這個檔（src/i18n/i18n.js loadDict）。
  */
 export const EN = {
+  "🌅 今天有餵，明天早上 6 點會下一顆早安蛋": "🌅 Fed today? A morning egg arrives at 6 a.m. tomorrow",
+  "白天每餵一次，1 小時後再下一顆蛋（每隻一天 3 次、每次隔 1 小時）": "Each daytime feeding gives another egg an hour later (3 times a day per hen, 1 hour apart)",
+  "餵越多越圓，3 級的一次下 2 顆；蛋最多存 10 顆，偶爾有金蛋": "The more they eat, the rounder they get — level 3 lays 2 at a time; up to 10 eggs stored, sometimes golden",
+  "🐔 我的小肥雞・🥚 有蛋": "🐔 My chubby hens · 🥚 Eggs!",
+  "🐔 我的小肥雞・🌾 肚子餓了": "🐔 My chubby hens · 🌾 Hungry",
+  "今天有餵，明天早上 6 點會下一顆🌅早安蛋。白天每餵一次，1 小時後再下一顆（每隻一天 3 次、每次隔 1 小時）。越餵越圓，3 級的一次下 2 顆，偶爾還會下金蛋！": "Feed them today and they’ll lay a 🌅 morning egg at 6 a.m. tomorrow. Each daytime feeding also gives an egg an hour later (3 times a day per hen, 1 hour apart). The more they eat, the rounder they get — level 3 hens lay 2 at a time, and sometimes a golden egg!",
+  "🌅 明天早上 6 點下早安蛋": "🌅 Morning egg at 6 a.m. tomorrow",
   "🌾 全部餵（{n} 隻）": "🌾 Feed all ({n})",
   "🌾 籃子裡沒有菜": "🌾 No veggies in basket",
   "⏳ {t}後再餵": "⏳ Feed in {t}",
