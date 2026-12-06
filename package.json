@@ -11,7 +11,7 @@
     "build:portal": "vite build --mode portal --outDir dist-portal",
     "start": "node server/index.js",
     "preview": "vite preview",
-    "check": "node scripts/check-i18n.mjs && node scripts/check-events.mjs"
+    "check": "node scripts/check-i18n.mjs && node scripts/check-events.mjs && node scripts/check-ids.mjs"
   },
   "dependencies": {
     "compression": "^1.8.2",

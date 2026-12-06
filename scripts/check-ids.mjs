@@ -1,0 +1,36 @@
+// 檢查：家具、門口擺設、帳篷造型的 id 不能重複；畫 3D 模型的 switch 裡同一個 case 不能出現兩次
+// 用法：npm run check
+// 為什麼：12/6「聖誕老人雪橇擺飾」和「聖誕雪橇椅」都叫 xm_sleigh → 目錄拿到椅子、模型畫成擺飾，玩家坐在半空中
+import fs from 'node:fs';
+
+const root = new URL('../', import.meta.url);
+const lists = [
+  ['src/game/furnitureCatalog.js', 'FURNITURE_CATALOG', '家具'],
+  ['src/game/yardCatalog.js', 'YARD_ITEMS', '門口擺設'],
+  ['src/game/tentShapes.js', 'TENT_SHAPES', '帳篷造型'],
+];
+const bad = [];
+for (const [file, name, label] of lists) {
+  const m = await import(new URL(file, root));
+  const seen = new Map();
+  for (const x of m[name] ?? []) {
+    if (seen.has(x.id)) bad.push(`${label} id「${x.id}」重複：${seen.get(x.id)}／${x.zh ?? x.name}（${file}）`);
+    else seen.set(x.id, x.zh ?? x.name);
+  }
+}
+// 畫模型的 switch：同一個檔案裡 case 'id': 出現兩次，只有第一個會用到
+for (const file of ['src/game/furniture.js', 'src/rooms/yardModels.js']) {
+  const src = fs.readFileSync(new URL(file, root), 'utf8');
+  const seen = new Map();
+  for (const m of src.matchAll(/^\s*case '([^']+)':/gm)) {
+    const line = src.slice(0, m.index).split('\n').length;
+    if (seen.has(m[1])) bad.push(`${file}：case '${m[1]}' 出現兩次（第 ${seen.get(m[1])} 行、第 ${line} 行），後面那個永遠用不到`);
+    else seen.set(m[1], line);
+  }
+}
+if (bad.length) {
+  console.log('❌ 有重複的 id：');
+  for (const b of bad) console.log(`   ${b}`);
+  process.exit(1);
+}
+console.log('✅ 家具、門口擺設、帳篷造型的 id 和模型都沒有重複');

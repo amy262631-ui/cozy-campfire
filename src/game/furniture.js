@@ -2720,7 +2720,7 @@ export function buildFurniture(id, opts = {}) {
       ball(0.04, mat(0xfbfdff), 0, 0.33, -0.25);
       break;
     }
-    case 'xm_sleigh': {
+    case 'xm_sleighchair': {
       // 🛷 聖誕雪橇椅：兩格寬的紅色雪橇，金色滑板往前捲起，裡面奶油色坐墊，兩個人可以一起坐
       const cx = 0.4;
       const red = mat(0xc8322c);

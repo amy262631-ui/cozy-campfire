@@ -24,6 +24,7 @@ import { createResidents, publicNpc } from './npc.js';
 import { createMerchant } from './merchant.js';
 import { createAway } from './handlers/away.js';
 import { createGroupEmote } from './handlers/groupEmote.js';
+import { fixSleigh } from './handlers/sleighFix.js';
 import { merchantWants, merBag, MER_CAP, MER_NEAR, merOn, MER_TRADES, MER_TRADE_BY_ID, merTradeToday, merMonthly, merPool, MER_BONUS, merJobToday } from '../src/game/merchant.js';
 import geoip from 'geoip-country';
 import { FISH, DEX_BONUS, dexGain, catchGain, FISH_MAX_CM, rollFish, rollSize, DEX_TOTAL, SHINY_CHANCE, SHINY_DEX_GAIN, SHINY_BONUS, SHINY_TOTAL, canShiny, isLimitedFish, isDexFish, isRodFish, crownCount } from '../src/fishing/fishData.js';
@@ -755,6 +756,15 @@ const homeRoom = (owner) => {
 //   重新部署、關機前一定會先存完（storage.flush），不會因為這樣掉資料
 const saveJson = (file, data) =>
   file === 'stats.json' || file === 'players.json' ? storage.save(file, ARCH[file] ? () => archSplit(file, data) : data, 45000, 180000) : file === 'homes.json' ? storage.save(file, data, 20000, 120000) : storage.save(file, data, 8000);
+
+// 🛷 12/6：兩件家具同一個 id（雪橇擺飾／雪橇椅）→ 雪橇椅改新 id，舊存檔開機時換過去（handlers/sleighFix.js）
+{
+  const n = fixSleigh(homes);
+  if (n) {
+    console.log(`[雪橇椅] ${n} 戶的聖誕雪橇椅換成新 id（紀念擺飾留著）`);
+    saveJson('homes.json', homes);
+  }
+}
 
 // ---------- 💰 存檔瘦身（作者 11/30）：14 天沒來的玩家、14 天前的每日統計，另外存一份「舊資料」 ----------
 //   平常存檔（每 1～3 分鐘）只傳最近的；舊資料只有在真的有變動時才重傳。遊戲裡（記憶體）資料全部都在，玩家回來一切照舊。

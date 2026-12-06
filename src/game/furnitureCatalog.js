@@ -231,7 +231,8 @@ export const FURNITURE_CATALOG = [
   // ---- 🎫 11/16 月票聖誕家具（作者：一般、月票、贊助要有差異；月票＝有一點點會動、可以坐或玩；松果買、12/1～1/15 才賣）----
   { id: 'xm_snowman', icon: '⛄', zh: '揮手雪人', price: 50, cat: 'xmas', cat2: 'toy', season: 'xmas', pass: 1, color: false },
   { id: 'xm_reindeer', icon: '🦌', zh: '麋鹿搖搖馬', price: 60, cat: 'xmas', cat2: 'sit', season: 'xmas', pass: 1, color: false, seat: 0.34 },
-  { id: 'xm_sleigh', icon: '🛷', zh: '聖誕雪橇椅', price: 70, cat: 'xmas', cat2: 'sit', season: 'xmas', pass: 1, color: false, seat: 0.28, wide: 0.8 },
+  // 🛷 12/6：原本跟「聖誕老人雪橇擺飾」同一個 id（xm_sleigh）→ 坐上去在半空中；改成自己的 id（舊存檔 server/handlers/sleighFix.js 換過來）
+  { id: 'xm_sleighchair', icon: '🛷', zh: '聖誕雪橇椅', price: 70, cat: 'xmas', cat2: 'sit', season: 'xmas', pass: 1, color: false, seat: 0.28, wide: 0.8 },
   { id: 'xm_arch', icon: '💡', zh: '燈串拱門', price: 50, cat: 'xmas', cat2: 'light', season: 'xmas', pass: 1, color: false, walk: true },
   // ---- 🎁 12 月支持營地禮盒（作者 11/16：要比一般的更高級、會動；不賣、不能送人；box: 1）----
   { id: 'box12_lux', icon: '🌟', zh: '豪華聖誕樹', cat: 'xmas', cat2: 'plant', box: 1, big: 1, gift: 'box', color: false },
