@@ -4,6 +4,10 @@
  * 只有選這個語言的玩家才會下載這個檔（src/i18n/i18n.js loadDict）。
  */
 export const EN = {
+  // 🛥️ 12/6 三種船都能買
+  "這種船你已經有了，挑另一種吧": "You already own this boat — pick another type",
+  "🛥️ 再買一艘不一樣的船（收集三種）": "🛥️ Buy a different boat (collect all three)",
+  "🛥️ 再買一艘不一樣的船（三種都能收集）": "🛥️ Buy a different boat (collect all three)",
   // 📎 2027/1 月票髮夾
   "雙色流蘇飄帶髮夾（粉白）": "Two-Tone Tassel Ribbon Clip (Pink & White)",
   "雙色流蘇飄帶髮夾（藍銀）": "Two-Tone Tassel Ribbon Clip (Blue & Silver)",

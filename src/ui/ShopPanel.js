@@ -468,7 +468,7 @@ export class ShopPanel {
       ${this.#rodCards(coins)}
       <div class="shop-sec-title">${t('🛥️ 自己的船')}</div>
       <div class="shop-hint">${t('買一艘永久的船（🌰 2,000 起），取名字、選顏色；到湖畔租船看板「開我的船」免費出發')}</div>
-      <button type="button" class="shop-buy-tent" data-myboat>${this.myBoatName?.() ? t('🛥️ 我的船「{nm}」・改名字、顏色', { nm: this.myBoatName() }) : t('🛥️ 看看自己的船')}</button>` : ''}`;
+      <button type="button" class="shop-buy-tent" data-myboat>${this.myBoatName?.() ? (this.myBoatAll?.() ? t('🛥️ 我的船「{nm}」・改名字、顏色', { nm: this.myBoatName() }) : t('🛥️ 再買一艘不一樣的船（三種都能收集）')) : t('🛥️ 看看自己的船')}</button>` : ''}`;
   }
 
   /** 👒 造型（作者 12/4「造型販售獨立一個分頁，不要在釣魚裡；要有預覽圖」） */

@@ -5205,18 +5205,23 @@ async function init() {
   const colorDots = (sel) =>
     `<div class="myb-colors">${BOAT_COLORS.map((x) => `<button type="button" data-bc="${x.id}" class="${x.id === sel ? 'on' : ''}" title="${t(x.zh)}" style="background:${x.c == null ? 'linear-gradient(135deg,#e8a23a 50%,#fbfaf6 50%)' : hexCss(x.c)}"></button>`).join('')}</div>`;
   let onMyBoatChange = null; // 小舖顯示的船名跟著更新
+  // 🛥️ 作者 12/6：三種船都能各買一艘 → info.boats＝{ 船種: { c, nm } }；edit＝要改的那艘船種（true＝現在選的）
+  const ownedBoats = (info) => info.boats ?? (info.myBoat ? { [info.myBoat.k]: info.myBoat } : {});
   const openMyBoat = (info, edit) => {
-    let pickK = edit ? info.myBoat.k : 'row';
-    let pickC = edit ? info.myBoat.c ?? 0 : 0;
+    const owned = ownedBoats(info);
+    const ek = edit === true ? info.myBoat?.k : edit || null;
+    edit = !!ek;
+    let pickK = edit ? ek : (BOAT_LIST.find((k) => !owned[k.id])?.id ?? 'row');
+    let pickC = edit ? owned[ek]?.c ?? 0 : 0;
     const typeCards = () =>
-      BOAT_LIST.map((k) => `<button type="button" class="boat-card${k.id === pickK ? ' on' : ''}" data-mk="${k.id}"><span class="bc-icon">${k.icon}</span><b>${t(k.zh)}</b><small>${t('{n} 人座', { n: k.people })}</small><em>🌰 ${OWN_BOAT_PRICE[k.id].toLocaleString()}</em></button>`).join('');
+      BOAT_LIST.map((k) => `<button type="button" class="boat-card${k.id === pickK ? ' on' : ''}" data-mk="${k.id}" ${owned[k.id] ? 'disabled' : ''}><span class="bc-icon">${k.icon}</span><b>${t(k.zh)}</b><small>${t('{n} 人座', { n: k.people })}</small><em>${owned[k.id] ? t('✅ 已經有了') : `🌰 ${OWN_BOAT_PRICE[k.id].toLocaleString()}`}</em></button>`).join('');
     modal.open(
       edit ? t('🛥️ 改我的船') : t('🛥️ 買一艘自己的船'),
       `${edit ? '' : `<div class="dex-note">${t('買了永久是你的：在租船看板按「開我的船」免費出發、不限時間，想下船時再下船；你在湖畔的時候，船會停在湖的左右兩邊，大家都看得到船名')}</div><div class="boat-pick" id="myb-types">${typeCards()}</div>`}
        <img class="myb-pic" id="myb-pic" alt="">
        <div class="dex-note">${t('🎨 船的顏色')}</div>${colorDots(pickC)}
        <div class="dex-note">${t('✏️ 船的名字（最多 {n} 個字）', { n: OWN_NAME_MAX })}</div>
-       <input class="myb-name" maxlength="${OWN_NAME_MAX}" value="${escapeHtml(edit ? info.myBoat.nm ?? '' : '')}" placeholder="${t('例如：小鯨號')}">
+       <input class="myb-name" maxlength="${OWN_NAME_MAX}" value="${escapeHtml(edit ? owned[ek]?.nm ?? '' : '')}" placeholder="${t('例如：小鯨號')}">
        <button type="button" class="shop-buy-tent" id="myb-go">${edit ? t('💾 存起來') : t('🛥️ 買下來')}</button>`,
       (body) => {
         // 🎨 作者 12/4「船隻顏色也要能預覽」：選船、選顏色，上面的圖跟著換
@@ -5245,9 +5250,9 @@ async function init() {
         body.querySelector('#myb-go').addEventListener('click', async () => {
           const nm = body.querySelector('.myb-name').value.trim();
           if (edit) {
-            const r = await net.request('myBoatEdit', { c: pickC, nm });
+            const r = await net.request('myBoatEdit', { k: ek, c: pickC, nm });
             if (!r?.ok) return hud.toast(t('沒存成，再試一次吧'));
-            onMyBoatChange?.(r.myBoat);
+            onMyBoatChange?.(r.myBoat, r.boats);
             modal.close();
             return hud.toast(t('🛥️ 改好了！'), 3000);
           }
@@ -5255,10 +5260,10 @@ async function init() {
           const k = BOATS[pickK];
           if (!(await confirmBuy.ask({ icon: k.icon, name: t('自己的{name}「{nm}」', { name: t(k.zh), nm }), price: OWN_BOAT_PRICE[pickK], coins: pinecones }))) return;
           const r = await net.request('myBoatBuy', { k: pickK, c: pickC, nm });
-          if (!r?.ok) return hud.toast(r?.reason === 'poor' ? t('松果不夠喔') : r?.reason === 'have' ? t('你已經有自己的船了') : t('現在買不了，等一下再試'));
+          if (!r?.ok) return hud.toast(r?.reason === 'poor' ? t('松果不夠喔') : r?.reason === 'have' ? t('這種船你已經有了，挑另一種吧') : t('現在買不了，等一下再試'));
           modal.close();
           audio.sfx('bell');
-          onMyBoatChange?.(r.myBoat);
+          onMyBoatChange?.(r.myBoat, r.boats);
           hud.toast(t('🛥️ 「{nm}」是你的了！在租船看板按「開我的船」就能出發', { nm: r.myBoat.nm }), 6000);
         });
       },
@@ -5269,9 +5274,17 @@ async function init() {
     const info = await net.request('boatInfo', {});
     if (!info?.ok) return;
     if (!info.open) return hud.toast(t('⛵ 11/27 開放租船喔'));
-    const mb = info.myBoat;
-    const myCard = mb
-      ? `<div class="myb-row"><button type="button" class="boat-card myb-go" data-mine ${info.ownFull ? 'disabled' : ''}><span class="bc-icon">${BOATS[mb.k]?.icon ?? '🛥️'}</span><b>${t('🛥️ 開我的船「{nm}」', { nm: escapeHtml(mb.nm || t(BOATS[mb.k]?.zh ?? '')) })}</b><em>${t('免費・不限時間')}</em></button><button type="button" class="mini-btn" data-myedit>${t('✏️ 改名字、顏色')}</button></div>`
+    const owned = ownedBoats(info);
+    const ownList = BOAT_LIST.filter((k) => owned[k.id]);
+    const buyMore = ownList.length && ownList.length < BOAT_LIST.length ? `<button type="button" class="mini-btn myb-buy" data-mybuy>${t('🛥️ 再買一艘不一樣的船（收集三種）')}</button>` : '';
+    // 🛥️ 作者 12/6：每艘自己的船一張「開這艘」＋「改名字、顏色」
+    const myCard = ownList.length
+      ? ownList
+          .map((k) => {
+            const b = owned[k.id];
+            return `<div class="myb-row"><button type="button" class="boat-card myb-go" data-mine="${k.id}" ${info.ownFull ? 'disabled' : ''}><span class="bc-icon">${k.icon}</span><b>${t('🛥️ 開我的船「{nm}」', { nm: escapeHtml(b.nm || t(k.zh)) })}</b><em>${t('免費・不限時間')}</em></button><button type="button" class="mini-btn" data-myedit="${k.id}">${t('✏️ 改名字、顏色')}</button></div>`;
+          })
+          .join('') + buyMore
       : open1204()
         ? `<button type="button" class="mini-btn myb-buy" data-mybuy>${t('🛥️ 買一艘自己的船（🌰 2,000 起，永久）')}</button>`
         : `<button type="button" class="mini-btn myb-buy" disabled>${t('🛥️ 自己的船：12/4（五）凌晨開賣')}</button>`;
@@ -5290,15 +5303,15 @@ async function init() {
       (body) => {
         bindRankTab(body);
         body.querySelector('[data-mybuy]')?.addEventListener('click', () => openMyBoat(info, false));
-        body.querySelector('[data-myedit]')?.addEventListener('click', () => openMyBoat(info, true));
-        body.querySelector('[data-mine]')?.addEventListener('click', async () => {
+        body.querySelectorAll('[data-myedit]').forEach((b) => b.addEventListener('click', () => openMyBoat(info, b.dataset.myedit)));
+        body.querySelectorAll('[data-mine]').forEach((btn) => btn.addEventListener('click', async () => {
           lake.boats.hideOwnMoor(true); // 🛥️ 12/5 施工區 5：一按出發，岸邊那艘先藏起來（不用等伺服器，才不會同時看到兩艘）
-          const r = await net.request('boatRent', { mine: true });
+          const r = await net.request('boatRent', { mine: true, k: btn.dataset.mine });
           if (r?.ok) {
             modal.close?.();
             audio.splash?.();
           } else (lake.boats.hideOwnMoor(false), hud.toast(r?.reason === 'full' ? t('湖上自己的船太多了，等一下再來') : r?.reason === 'already' ? t('你已經在船上了') : r?.reason === 'far' ? t('走到租船看板旁邊再出發') : t('現在開不了，等一下再試')));
-        });
+        }));
         body.querySelector('[data-cred]')?.addEventListener('click', async (e) => {
           const r = await net.request('boatRent', { k: e.currentTarget.dataset.cred });
           if (r?.ok) {
@@ -8285,16 +8298,25 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   };
   // 🛥️ 作者 11/29：自己的船在小舖「🎣 釣具」也能買（出發還是在湖畔租船看板）
   let myBoatNm = '';
+  let myBoatAll = false; // 三種船都有了
   shopPanel.myBoatName = () => myBoatNm;
-  onMyBoatChange = (mb) => (myBoatNm = mb?.nm ?? '');
+  shopPanel.myBoatAll = () => myBoatAll;
+  onMyBoatChange = (mb, boats) => {
+    myBoatNm = mb?.nm ?? '';
+    if (boats) myBoatAll = BOAT_LIST.every((k) => boats[k.id]);
+  };
   shopPanel.onMyBoat = async () => {
     if (!net.online) return hud.toast(t('還沒連上伺服器，等一下再試'));
     const info = await net.request('boatInfo', {});
     if (!info?.ok) return hud.toast(t('現在打不開，等一下再試'));
     shopPanel.close?.();
-    openMyBoat(info, !!info.myBoat);
+    // 還有沒買的船種：開「買船」；三種都有了：改現在選的那艘
+    openMyBoat(info, BOAT_LIST.every((k) => ownedBoats(info)[k.id]) ? true : false);
   };
-  net.on('joined', () => setTimeout(async () => (myBoatNm = (await net.request('boatInfo', {}))?.myBoat?.nm ?? ''), 4000));
+  net.on('joined', () => setTimeout(async () => {
+    const r = await net.request('boatInfo', {});
+    onMyBoatChange(r?.myBoat, r?.boats ?? {});
+  }, 4000));
   // 🪱 特殊魚餌（作者 11/29）
   shopPanelRef = shopPanel;
   shopPanel.lureBag = lureBag;

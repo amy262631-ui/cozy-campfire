@@ -7340,32 +7340,53 @@ io.on('connection', (socket) => {
   };
   socket.on('boatInfo', (_d, ack) => {
     const now = Date.now();
-    ack?.({ ok: true, cred: boatCred(), myBoat: wal?.myBoat ?? null, moor: chan ? moorList(chan) : [], open: isOpen({ from: BOAT_FROM }), list: boatList(rkey ?? ''), mine: boatNow()?.id ?? null, feedLeft: Math.max(0, (wal?.feedUntil ?? 0) - now), bait: wal?.bait ?? 0, full: rentCount(boatRooms.get(rkey)) >= BOAT_MAX, ownFull: ownCount(boatRooms.get(rkey)) >= OWN_SAIL_MAX });
+    ack?.({ ok: true, cred: boatCred(), myBoat: wal?.myBoat ?? null, boats: myBoats(), moor: chan ? moorList(chan) : [], open: isOpen({ from: BOAT_FROM }), list: boatList(rkey ?? ''), mine: boatNow()?.id ?? null, feedLeft: Math.max(0, (wal?.feedUntil ?? 0) - now), bait: wal?.bait ?? 0, full: rentCount(boatRooms.get(rkey)) >= BOAT_MAX, ownFull: ownCount(boatRooms.get(rkey)) >= OWN_SAIL_MAX });
   });
   let lastBoat = 0;
   // 🛥️ 自己的船（作者 11/29）：買（選船、顏色、名字）、改名字和顏色（免費）
+  // 🛥️ 作者 12/6：三種船都可以各買一艘（收集）。wal.boats＝{ 船種: { c, nm } } 全部擁有的；wal.myBoat＝現在選的那艘（停在岸邊、開出去的那艘）
+  //   舊資料只有 myBoat：第一次用到時搬進 boats
   const boatNm = (raw) => cleanNameText(raw).slice(0, OWN_NAME_MAX);
+  const myBoats = () => {
+    if (!wal) return {};
+    if (!wal.boats) wal.boats = wal.myBoat ? { [wal.myBoat.k]: { c: wal.myBoat.c ?? 0, nm: wal.myBoat.nm ?? '' } } : {};
+    return wal.boats;
+  };
+  const pickBoat = (k) => {
+    const b = myBoats()[k];
+    if (b) wal.myBoat = { k, c: b.c ?? 0, nm: b.nm ?? '' };
+    return !!b;
+  };
   socket.on('myBoatBuy', (data = {}, ack) => {
     if (!open1204()) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 12/4 才開
     if (!player || !wal || !player.vid) return ack?.({ ok: false, reason: 'noWallet' });
     const k = BOATS[String(data.k ?? '')];
     const price = OWN_BOAT_PRICE[k?.id];
     if (!k || !price) return ack?.({ ok: false, reason: 'unknown' });
-    if (wal.myBoat) return ack?.({ ok: false, reason: 'have' });
+    if (myBoats()[k.id]) return ack?.({ ok: false, reason: 'have' }); // 同一種船只能買一艘
     if (wal.pc < price) return ack?.({ ok: false, reason: 'poor', pc: wal.pc });
     const c = BOAT_COLORS.some((x) => x.id === Number(data.c)) ? Number(data.c) : 0;
     wal.pc -= price;
-    wal.myBoat = { k: k.id, c, nm: boatNm(data.nm) };
+    wal.boats[k.id] = { c, nm: boatNm(data.nm) };
+    if (!boatNow()?.mine) pickBoat(k.id); // 新買的那艘變成現在選的（正在划自己的船時先不換）
     bump(`myboat_${k.id}`);
     saveJson('players.json', players);
     socket.emit('wallet', { pc: wal.pc, delta: -price, reason: 'myboat' });
     console.log(`[買船] ${player.name} ${k.zh}「${wal.myBoat.nm}」 -${price}`);
-    ack?.({ ok: true, pc: wal.pc, myBoat: wal.myBoat });
+    ack?.({ ok: true, pc: wal.pc, myBoat: wal.myBoat, boats: wal.boats });
   });
   socket.on('myBoatEdit', (data = {}, ack) => {
     if (!wal?.myBoat) return ack?.({ ok: false });
-    if (data.c != null && BOAT_COLORS.some((x) => x.id === Number(data.c))) wal.myBoat.c = Number(data.c);
-    if (data.nm != null) wal.myBoat.nm = boatNm(data.nm);
+    const ek = myBoats()[data.k] ? data.k : wal.myBoat.k; // 改哪一艘（沒說就是現在選的）
+    const eb = wal.boats[ek];
+    if (data.c != null && BOAT_COLORS.some((x) => x.id === Number(data.c))) eb.c = Number(data.c);
+    if (data.nm != null) eb.nm = boatNm(data.nm);
+    if (ek !== wal.myBoat.k) {
+      saveJson('players.json', players);
+      return ack?.({ ok: true, myBoat: wal.myBoat, boats: wal.boats });
+    }
+    wal.myBoat.c = eb.c;
+    wal.myBoat.nm = eb.nm;
     saveJson('players.json', players);
     const b = boatNow(); // 正在划：船上的名字、顏色一起換
     if (b?.mine && b.o === socket.id) {
@@ -7373,13 +7394,14 @@ io.on('connection', (socket) => {
       b.nm = wal.myBoat.nm;
       boatSync();
     }
-    ack?.({ ok: true, myBoat: wal.myBoat });
+    ack?.({ ok: true, myBoat: wal.myBoat, boats: wal.boats });
   });
   socket.on('boatRent', (data = {}, ack) => {
     if (!player || !wal || !player.vid) return ack?.({ ok: false, reason: 'noWallet' });
     if (roomId !== 'lake_dock') return ack?.({ ok: false, reason: 'place' });
     if (!isOpen({ from: BOAT_FROM })) return ack?.({ ok: false, reason: 'later' });
     const mine = !!data.mine && !!wal.myBoat; // 🛥️ 開自己的船：免費、30 分鐘
+    if (mine && data.k && !boatNow() && !pickBoat(String(data.k))) return ack?.({ ok: false, reason: 'unknown' }); // 有好幾艘：開哪一艘
     const k = BOATS[mine ? wal.myBoat.k : String(data.k ?? '')];
     if (!k) return ack?.({ ok: false, reason: 'unknown' });
     if (boatNow()) return ack?.({ ok: false, reason: 'already' });
