@@ -13,9 +13,10 @@ import { drawNYFrame } from './shareFrameNY.js';
  * main.js 只要 init 一次、每幀呼叫 update(dt)（規範 14：新功能放新檔案）
  */
 const CSS = `
-.ny-count { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 60; }
-.ny-count b { font-size: min(32vw, 220px); font-weight: 900; color: #fff2b0; text-shadow: 0 0 24px rgba(255, 200, 80, 0.9), 0 4px 0 #a8631a; animation: nyPop 0.9s ease-out; }
-.ny-count b.ny-hny { font-size: min(13vw, 96px); text-align: center; line-height: 1.2; padding: 0 16px; }
+.ny-count { position: fixed; left: 0; right: 0; top: 20vh; display: flex; justify-content: center; pointer-events: none; z-index: 60; } /* 作者 12/6：不要擋到角色 → 放在畫面上方，角色在中間 */
+.ny-count b { font-size: min(18vw, 120px); line-height: 1; font-weight: 900; color: #fff2b0; text-shadow: 0 0 18px rgba(255, 200, 80, 0.9), 0 3px 0 #a8631a; animation: nyPop 0.9s ease-out; }
+.ny-count b.ny-hny { font-size: min(8.5vw, 60px); text-align: center; line-height: 1.2; padding: 0 16px; }
+@media (max-width: 600px) { .ny-count { top: 31vh; } .ny-count b { font-size: 16vw; } .ny-count b.ny-hny { font-size: 7vw; } } /* 手機：上方有新手任務卡，放在卡片和角色中間 */
 @keyframes nyPop { from { transform: scale(1.6); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
 .tree-ny { background: linear-gradient(180deg, #e8cf9a, #c99a3a) !important; color: #4a2a0a !important; }
 .tree-ny:disabled { filter: grayscale(0.6); opacity: 0.7; }
