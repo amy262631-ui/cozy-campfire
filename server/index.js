@@ -6413,13 +6413,20 @@ io.on('connection', (socket) => {
     // 作者 11/28「送料理給朋友，後來都送不出去」：送料理沒有次數限制；以前失敗一律說「對方剛好離開了」→ 分清楚原因、記在伺服器紀錄
     const fail = (reason) => {
       console.log(`[送料理失敗] ${player.name} → ${String(data.to ?? '').slice(0, 8)} ${d?.id ?? data.id}：${reason}（${roomId}）`);
-      return ack?.({ ok: false, reason, ...dishView() });
+      return ack?.({ ok: false, reason: reason.split('｜')[0], ...dishView() });
     };
     if (!d) return fail('unknown');
     if (!(wal.dish?.[d.id] > 0)) return fail('none'); // 自己這道已經沒有了
     const to = room?.players.get(String(data.to ?? ''));
     const toSock = to && io.sockets.sockets.get(to.id);
-    if (!to || to.id === socket.id || !toSock) return fail('gone'); // 不在同一個地方（或剛重新連線）
+    if (!to || to.id === socket.id || !toSock) {
+      // 🔎 12/6 作者看到 log「gone」：多記一點，下次知道是「離開了」「換地方」還是「斷線重連」
+      const sid = String(data.to ?? '');
+      const live = io.sockets.sockets.get(sid);
+      let where = '';
+      for (const c of channels.values()) for (const [rid, r] of c.rooms) if (r.players.has(sid)) where = `分流${c.ch} ${rid}`;
+      return fail(`gone｜${!live ? '對方已斷線／重新連線（舊的 id）' : where ? `對方在 ${where}` : '對方還在線上但不在任何地方'}${to?.name ? ` ${to.name}` : ''}`);
+    }
     const toWal = to.vid && players[to.vid];
     if (!toWal) return fail('noWallet'); // 對方還沒有松果錢包（剛進來、或用無痕視窗）
     wal.dish[d.id]--;

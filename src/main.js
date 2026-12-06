@@ -2010,7 +2010,7 @@ async function init() {
       .join('')}</div>`;
   /** 🎁 送給旁邊的人（同一個地方）：料理清單、自由料理鍋煮好的結果都用這個（作者 11/28「黑暗料理在料理那邊沒法直接送」） */
   const giftSelHtml = (id) => {
-    const others = [...remotes.players.values()].filter((r) => !r.npc);
+    const others = [...remotes.players.values()].filter((r) => !r.npc && !r.mc); // 熊老闆的攤車不是玩家
     if (!others.length || !(dishes?.[id] > 0)) return '';
     return `<select class="mini-sel" data-gift="${id}"><option value="">${t('🎁 送給⋯')}</option>${others.map((r) => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join('')}</select>`;
   };
@@ -2384,6 +2384,13 @@ async function init() {
   /** 🎁 料理視窗裡的「送給⋯」（每一頁都可以送） */
   function bindGift(body) {
       for (const sel of body.querySelectorAll('[data-gift]')) {
+        // 🔎 12/6：選單是打開料理視窗那時候的名單，開著放一陣子對方可能已經走了 → 每次點開選單都重新抓旁邊的人
+        sel.addEventListener('pointerdown', () => {
+          const keep = sel.value;
+          const others = [...remotes.players.values()].filter((r) => !r.npc && !r.mc);
+          sel.innerHTML = `<option value="">${t('🎁 送給⋯')}</option>${others.map((r) => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join('')}`;
+          if (others.some((r) => r.id === keep)) sel.value = keep;
+        });
         sel.addEventListener('change', async () => {
           if (!sel.value) return;
           const name = remotes.get(sel.value)?.name ?? '';
