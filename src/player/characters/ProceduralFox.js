@@ -10,6 +10,7 @@ import { buildOutfit, animateOutfit, addSoot } from '../outfit3d.js';
 import { OUTFIT_BY_ID } from '../../game/outfits.js';
 import { HAIR_VOLUME } from '../hair3d.js';
 import { buildClip, clipFit } from '../clip3d.js';
+import { animateClip } from '../clipJan.js';
 import { mergeStatic } from '../../scene/mergeStatic.js';
 import { createFishMesh, fishScale, applyHoldOffset, disposeFishMesh } from '../../fishing/fishModel.js';
 import { buildYard } from '../../rooms/yardModels.js';
@@ -938,7 +939,8 @@ export class ProceduralFox {
     this.outfit.clip = null;
     const co = OUTFIT_BY_ID[wear.clip];
     if (co?.kind === 'clip') {
-      const g = mergeStatic(buildClip(co.clip)); // ⚡ 雪花有 20 多個小零件，合成幾塊
+      // ⚡ 雪花有 20 多個小零件，合成幾塊；會晃的緞帶、流蘇（userData.dyn）不合併；髮捲裡的頭髮用玩家的頭髮顏色
+      const g = mergeStatic(buildClip(co.clip, { hairColor: OUTFIT_BY_ID[wear.hair]?.c1 ?? this.furMat?.color.getHex() }), (o) => !!o.userData.dyn);
       clipFit(g, OUTFIT_BY_ID[wear.hair]?.hair ?? (wear.hair ? 'x' : ''), !!wear.head, this.outfit.hair);
       g.traverse((o) => o.isMesh && (o.castShadow = true));
       this.head.add(g);
@@ -1097,6 +1099,7 @@ export class ProceduralFox {
     }
     if (this.outfit?.back) animateOutfit(this.outfit.back, t);
     if (this.outfit?.head?.userData.ny) animateOutfit(this.outfit.head, t); // 🎆 2027 髮箍
+    if (this.outfit?.clip?.userData.swing) animateClip(this.outfit.clip, dt); // 🎀 髮夾的緞帶、流蘇跟著甩
     const k = 1 - Math.exp(-12 * dt);
     const P = this.pose;
     const moving = (P === 'walk' || P === 'run') && speed > 0.3;

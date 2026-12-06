@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { HAIR_VOLUME } from './hair3d.js';
+import { buildExtraClip } from './clipJan.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, ...o });
 
@@ -28,7 +29,7 @@ function feltTex() {
   return _felt;
 }
 
-export function buildClip(kind) {
+export function buildClip(kind, { hairColor } = {}) {
   const g = new THREE.Group();
   const add = (geo, m, x = 0, y = 0, z = 0) => {
     const mesh = new THREE.Mesh(geo, m);
@@ -39,6 +40,7 @@ export function buildClip(kind) {
   // 後面一根細細的金色夾子
   const bar = add(new THREE.CapsuleGeometry(0.01, 0.07, 4, 8), std(0xe8c46a, { metalness: 0.5, roughness: 0.3 }), 0, 0, -0.02);
   bar.rotation.z = Math.PI / 2 + 0.35;
+  if (buildExtraClip(kind, g, { add, std, hairColor })) return g; // 📎 2027/1 月票髮夾（clipJan.js）
   if (kind === 'snow') {
     // ❄️ 雪花：6 根枝＋每根兩個小叉，冰藍白、微微發光
     const m = std(0xeaf6ff, { emissive: 0x9fd6ff, emissiveIntensity: 0.35, roughness: 0.3 });
@@ -131,7 +133,9 @@ export function buildClip(kind) {
 /** 放到頭的右前側（耳朵前面一點），頭髮越蓬放越外面；戴帽子時往下一點避開帽簷 */
 export function clipFit(g, hair = '', hat = false, hairObj = null) {
   const vol = hair ? (HAIR_VOLUME[hair] ?? 0.04) : 0;
-  const dir = new THREE.Vector3(hat ? 0.86 : 0.72, hat ? 0.05 : 0.48, hat ? 0.4 : 0.5).normalize();
+  // 🌀 空氣瀏海髮捲：夾在瀏海正前方（額頭上面），不是右前側
+  const front = g.userData.fit === 'front';
+  const dir = front ? new THREE.Vector3(0.12, hat ? 0.3 : 0.55, 0.82).normalize() : new THREE.Vector3(hat ? 0.86 : 0.72, hat ? 0.05 : 0.48, hat ? 0.4 : 0.5).normalize();
   // 頭是 0.37 的球、縮放 [1.1, 0.95, 1]
   const R = 0.37;
   const p = new THREE.Vector3(dir.x * R * 1.1, dir.y * R * 0.95, dir.z * R);
@@ -155,7 +159,7 @@ export function clipFit(g, hair = '', hat = false, hairObj = null) {
   p.addScaledVector(dir, out);
   g.position.copy(p);
   g.lookAt(p.clone().add(dir));
-  g.rotateZ(-0.3);
+  if (!front) g.rotateZ(-0.3);
   g.scale.setScalar(1.5 * (g.userData.s ?? 1));
   return g;
 }

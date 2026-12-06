@@ -4,6 +4,10 @@
  * 只有選這個語言的玩家才會下載這個檔（src/i18n/i18n.js loadDict）。
  */
 export const EN = {
+  // 📎 2027/1 月票髮夾
+  "雙色流蘇飄帶髮夾": "Two-Tone Tassel Ribbon Clip",
+  "韓系空氣瀏海髮捲": "Korean Air-Bangs Roller",
+  "成人式華麗和風髮飾": "Coming-of-Age Kimono Hair Ornament",
   // 🎆 12/6 跨年活動
   "點火": "Light it",
   "點燃迷你煙火": "Light the mini firework",
