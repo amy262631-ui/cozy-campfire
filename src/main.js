@@ -6302,7 +6302,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       setTimeout(() => inviteNudge('intro', t('🎉 你學會了！邀朋友一起來烤火，新朋友來了你和他都 +10 🌰')), 45000); // 👫 11/14
       setTimeout(() => showInappTip(), 25000); // 歡迎卡、取名提醒之後再說
       setTimeout(showSeeYou, 8000);
-      setTimeout(() => !welcome.visible && welcome.maybeShow(), 9000);
+      setTimeout(() => newcomer && !welcome.visible && welcome.maybeShow(), 9000); // 老朋友換裝置自動跳過小任務時不跳
       // ✏️ 11/09 作者：隨機名字常撞名 → 新手小任務做完，如果還是隨機名字，輕輕提醒一次去取名（只提醒一次）
       setTimeout(() => {
         try {
@@ -6561,11 +6561,17 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     // 📰 重大更新公告：老朋友第一次看到才跳（這次就不跳歡迎卡）；新朋友直接記成看過
     // 老玩家在這台裝置沒做過小任務（被當成新手）：伺服器說玩超過 1 天，就當老朋友，照樣看到更新公告
     if ((res.wallet?.age ?? 0) >= 1) ritual?.skipIntroIfVeteran();
+    // 🐛 12/6 作者：「歡迎卡只給新玩家」上線後老玩家還是會跳（晚 20 秒左右）
+    //   ① 12/5 刪掉「老朋友跳歡迎卡」那行時，下面的 else 接到「有沒有沒看過的公告」→ 沒新公告的老朋友走進新手那條路
+    //   ② 老朋友換裝置被當新手、自動跳過小任務 → onIntroDone 9 秒後也跳
+    //   → 改用伺服器記的「來了幾天」：玩不到 1 天才是新朋友（newcomer），所有跳歡迎卡的地方都先看這個
+    newcomer = (res.wallet?.age ?? 0) < 1;
     if (!ritual?.newbie && updNews.unseen) setTimeout(() => updNews.showUnseen(), 1500); // 11/28：依序看沒看過的（最多 3 則）
-    // 12/5 作者：歡迎卡（能玩釣魚、採集⋯）只給第一次來的人看 → 老朋友不再每次打開網頁都跳
-    else {
+    else if (!ritual?.newbie) {
+      // 老朋友沒有新公告：什麼都不跳（12/5 作者：歡迎卡只給第一次來的人）
+    } else {
       updNews.markSeen();
-      setTimeout(() => !welcome.visible && !(ritual?.active && ritual.task?.kid) && welcome.maybeShow(), 90000); // 🌱 小任務還在做：不蓋住它（做完 9 秒後會自己出現）
+      setTimeout(() => newcomer && !welcome.visible && !(ritual?.active && ritual.task?.kid) && welcome.maybeShow(), 90000); // 🌱 小任務還在做：不蓋住它（做完 9 秒後會自己出現）
     }
     // 伺服器判斷是不是贊助者：是的話頭上開一朵小花
     if (res.reward && res.reward !== myReward) {
@@ -7013,6 +7019,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   }
   // 📢 更新紀錄：隨時可以重看最近一次的更新說明（11/07 作者：點哪邊就能看到紀錄）
   document.getElementById('news-chip')?.addEventListener('click', () => updNews.show());
+  let newcomer = false; // 🌱 伺服器說玩不到 1 天才是新朋友（進來後才知道；試玩版不看這個）
   const welcome = new WelcomeCard({
     onSound: () => audio.start(),
     onFocus: () => {
