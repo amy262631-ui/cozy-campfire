@@ -98,11 +98,11 @@ export function buildHair(kind, c1, c2, fit = {}) {
     );
 
   /** 一大片圓潤的頭髮（Q 版公仔那種）：寬寬的、尾巴圓圓不尖，中間鼓起來，尾巴往臉內收（tuck） */
-  const slab = ({ phi, th0, len, w, thick = 0.05, sweep = 0, tuck = 0, m = hm, lift = 0.01 }) =>
+  const slab = ({ phi, th0, len, w, thick = 0.05, sweep = 0, tuck = 0, m = hm, lift = 0.01, hook = 0 }) =>
     add(
       sheet(
         (u, v) => {
-          const p = phi + (u - 0.5) * w * (1 - 0.3 * v) + sweep * v ** 1.6;
+          const p = phi + (u - 0.5) * w * (1 - 0.3 * v) + sweep * v ** 1.6 - hook * v ** 4; // hook：尾巴再往回勾（C 字）
           const th = th0 + len * v;
           const body = Math.sin(PI * u) ** 0.55 * Math.max(0, 1 - v ** 4) ** 0.5;
           return sph(p, th, R + lift + thick * body * (0.75 + 0.25 * Math.sin(PI * v)) - tuck * v ** 2);
@@ -191,7 +191,20 @@ export function buildHair(kind, c1, c2, fit = {}) {
   } else if (kind === 'bun') {
     // 新年包包頭（作者 11/21：要像綁馬尾的位置，後腦勺上面一顆圓圓的丸子）：頭髮往後梳、綁成一顆大丸子＋紅色髮圈和小蝴蝶結
     // 作者 12/6：瀏海改成跟 12 月聖誕雙馬尾一樣（斜瀏海＋頭頂髮流＋兩側長鬢髮）
-    cap({ bottom: back(PI * 0.23, PI * 0.5), lift: 0.03, groove: 0.012, grooveN: 26 });
+    // 作者 12/6 16:16：丸子位置、形狀不動；後面底部的頭髮往下延伸，包到後頸
+    cap({ bottom: back(PI * 0.23, PI * 0.8), lift: 0.03, groove: 0.012, grooveN: 26 });
+    // 作者 12/6 參考照片：後面整片頭髮從後頸往上梳到丸子（看得到往上的髮流），後頸留幾撮細碎髮，不是一刀切平
+    {
+      const BACK = FRONT + PI;
+      for (let k = 0; k < 9; k++) {
+        const off = (k - 4) * 0.22;
+        lock({ phi: BACK + off, th0: PI * 0.8, len: -PI * (0.42 - Math.abs(off) * 0.05), w: 0.28, thick: 0.03 + (k % 2) * 0.008, sweep: -off * 0.75, m: k % 2 ? hm2 : hm });
+      }
+      for (let k = 0; k < 6; k++) {
+        const off = (k - 2.5) * 0.3 + Math.sin(k * 2.7) * 0.05;
+        lock({ phi: BACK + off, th0: PI * 0.76, len: PI * (0.07 + (k % 3) * 0.02), w: 0.09, thick: 0.02, sweep: (k % 2 ? 1 : -1) * 0.12, curl: 0.01, m: hm2 });
+      }
+    }
     fringe({ n: 7, sweep: 0.25, len: PI * 0.17, seed: 11, thick: 0.04 });
     for (const sx of [-1, 1]) lock({ phi: FRONT - sx * 1.0, th0: PI * 0.25, len: PI * 0.3, w: 0.3, thick: 0.035, curl: 0.03 });
     const lowY = fit.hat ? -0.1 : 0; // 戴帽子：丸子往下一點，不撞帽子
@@ -424,32 +437,28 @@ export function buildHair(kind, c1, c2, fit = {}) {
     // 鬢角：蓋住一點耳朵前面
     for (const sx of [-1, 1]) lock({ phi: FRONT - sx * 1.1, th0: PI * 0.26, len: PI * 0.2, w: 0.26, thick: 0.03, sweep: sx * -0.05, curl: 0.01 });
   } else if (kind === 'idol') {
-    // 韓系旁分（男，作者 12/6 給參考照片：Q 版公仔那種蓬蓬圓圓的頭髮）：
-    //   頭頂很蓬、偏一邊分線；長瀏海從分線往另一邊斜斜蓋過額頭到眉尾，兩側一大片往下包到臉頰、尾巴往內收
-    //   一片一片寬寬圓圓（不是細細尖尖的髮絲），有光澤
-    cap({ bottom: back(PI * 0.24, PI * 0.52), lift: 0.08, groove: 0.014, grooveN: 30, puffs: [[FRONT + 0.4, PI * 0.1, 0.5, 0.05], [FRONT - 0.6, PI * 0.16, 0.45, 0.045], [FRONT + PI, PI * 0.2, 0.6, 0.03]] });
-    const PART = FRONT + 0.55; // 分線在一邊
-    // 長瀏海：從分線往另一邊斜斜蓋過去（斜斜的一大片，從頭頂一路斜到另一邊眉尾）
-    slab({ phi: PART - 0.1, th0: PI * 0.03, len: PI * 0.37, w: 0.5, thick: 0.08, sweep: -1.25, tuck: 0.02 });
-    slab({ phi: PART - 0.35, th0: PI * 0.06, len: PI * 0.34, w: 0.5, thick: 0.075, sweep: -1.0, tuck: 0.02, m: hm2 });
-    slab({ phi: PART - 0.65, th0: PI * 0.1, len: PI * 0.3, w: 0.45, thick: 0.07, sweep: -0.7, tuck: 0.02 });
-    // 分線這一邊：短一點，往外撥
-    slab({ phi: PART + 0.12, th0: PI * 0.06, len: PI * 0.28, w: 0.42, thick: 0.065, sweep: 0.45, tuck: 0.015, m: hm2 });
-    // 分線：頭頂到額頭一條看得到的縫（深一點的顏色），兩邊頭髮從這裡蓬起來往兩邊梳
-    for (let k = 0; k < 6; k++) {
+    // 韓系愛心瀏海（男，作者 12/6 參考照片＋「至少瀏海有點像愛心」）：頭頂蓬、分線在中間偏一點，
+    //   兩片瀏海從分線往兩邊彎出去、尾巴再往臉頰勾回來（C 字），額頭露出來的形狀像一顆倒過來的愛心；兩側一大片包到臉頰
+    cap({ bottom: back(PI * 0.24, PI * 0.52), lift: 0.08, groove: 0.014, grooveN: 30, puffs: [[FRONT + 0.3, PI * 0.1, 0.45, 0.05], [FRONT - 0.35, PI * 0.1, 0.45, 0.05], [FRONT + PI, PI * 0.2, 0.6, 0.03]] });
+    const PART = FRONT + 0.1; // 分線：中間偏一點點
+    for (const sx of [-1, 1]) {
+      const big = sx < 0 ? 1.08 : 1; // 分線另一邊頭髮多一點
+      // 愛心的兩瓣：從分線出發往外彎，尾巴勾回來
+      slab({ phi: PART + sx * 0.08, th0: PI * 0.04, len: PI * 0.33 * big, w: 0.5, thick: 0.08, sweep: sx * 0.95, hook: sx * 0.55, tuck: 0.015 });
+      slab({ phi: PART + sx * 0.32, th0: PI * 0.07, len: PI * 0.33 * big, w: 0.48, thick: 0.075, sweep: sx * 0.75, hook: sx * 0.42, tuck: 0.015, m: hm2 });
+      // 兩側：一大片往下包到臉頰，尾巴往內收
+      slab({ phi: FRONT + sx * 1.1, th0: PI * 0.14, len: PI * 0.42, w: 0.5, thick: 0.065, sweep: -sx * 0.18, tuck: 0.03 });
+      slab({ phi: FRONT + sx * 1.5, th0: PI * 0.17, len: PI * 0.4, w: 0.55, thick: 0.06, sweep: -sx * 0.1, tuck: 0.025, m: hm2 });
+      // 髮流：順著瀏海彎的方向幾條細紋
+      for (let k = 0; k < 3; k++) lock({ phi: PART + sx * (0.12 + k * 0.13), th0: PI * (0.03 + k * 0.01), len: PI * 0.28, w: 0.06, thick: 0.092, sweep: sx * (0.8 - k * 0.08), m: k % 2 ? hm : hm2 });
+    }
+    // 分線：頭頂到額頭一條看得到的縫
+    for (let k = 0; k < 5; k++) {
       const m = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), hm2);
-      m.position.set(...sph(PART + 0.02, PI * (0.02 + k * 0.045), R + 0.07 - k * 0.004));
+      m.position.set(...sph(PART, PI * (0.02 + k * 0.045), R + 0.075 - k * 0.004));
       m.scale.set(0.45, 0.45, 1.6);
       m.lookAt(0, 0, 0);
       g.add(m);
-    }
-    // 髮流：頭髮表面幾條細細的髮絲紋路，順著梳的方向（瀏海往另一邊斜、分線這邊往外）
-    for (let k = 0; k < 7; k++) lock({ phi: PART - 0.08 - k * 0.16, th0: PI * (0.02 + k * 0.012), len: PI * (0.3 - k * 0.012), w: 0.07, thick: 0.085 + (k % 2) * 0.01, sweep: -1.1 + k * 0.08, m: k % 2 ? hm : hm2 });
-    for (let k = 0; k < 3; k++) lock({ phi: PART + 0.1 + k * 0.15, th0: PI * 0.04, len: PI * 0.22, w: 0.07, thick: 0.08, sweep: 0.4 + k * 0.05, m: hm2 });
-    // 兩側：一大片往下包到臉頰，尾巴往內收
-    for (const sx of [-1, 1]) {
-      slab({ phi: FRONT + sx * 1.05, th0: PI * 0.15, len: PI * 0.42, w: 0.5, thick: 0.065, sweep: -sx * 0.18, tuck: 0.03 });
-      slab({ phi: FRONT + sx * 1.45, th0: PI * 0.17, len: PI * 0.4, w: 0.55, thick: 0.06, sweep: -sx * 0.1, tuck: 0.025, m: hm2 });
     }
   } else if (kind === 'fluffy') {
     // 蓬鬆短髮（男）：自然蓬蓬的短髮，瀏海隨意蓋在額頭
