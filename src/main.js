@@ -4062,6 +4062,17 @@ async function init() {
     const feedable = Object.keys(basket).filter((id) => basket[id] > 0 && canFeed(materialOf(id))).sort((a, b) => basket[b] - basket[a]).slice(0, 6);
     const totalEggs = res.hens.reduce((a, h) => a + h.eggs, 0);
     const hungry = res.hens.filter((h) => h.fn < FEED_PER_DAY && !(h.wait > 0)).length; // 🌾 現在能餵的有幾隻
+    // 🐛 12/6 作者：「一次餵養的按鈕位置很怪會變」→ 原本只有「現在能餵」才出現，等 1 小時的時候不見、下面整個往上跳
+    //   → 撿蛋、全部餵一次固定並排一列；不能餵的時候按鈕變灰、寫為什麼
+    const soonest = Math.min(...res.hens.filter((h) => h.fn < FEED_PER_DAY && h.wait > 0).map((h) => h.wait));
+    // 手機上兩顆並排：字要短、不換行（換行會讓這一列忽高忽低）
+    const feedAllTxt = hungry
+      ? feedable.length
+        ? t('🌾 全部餵（{n} 隻）', { n: hungry })
+        : t('🌾 籃子裡沒有菜')
+      : Number.isFinite(soonest)
+        ? t('⏳ {t}後再餵', { t: hm(soonest) })
+        : t('😋 今天都吃飽了');
     // 🐔 作者 11/22：跟菜園一樣一隻一格（一排 2 隻）；點「🍞 餵牠」下面跳出要餵什麼，點名字 ✏️ 改名
     if (!res.hens[coopSel]) coopSel = -1;
     const cell = (h, i) => {
@@ -4090,8 +4101,14 @@ async function init() {
     modal.open(
       (mine ? t('🐔 我的小肥雞') : t('🐔 {name} 的小肥雞', { name: plot.tent.name || t('旅人') })) + ` ${res.hens.length}/${res.max}`,
       `<div class="dex-note">${mine ? t('餵一次蔬菜或果實，1 小時後就下一顆蛋（沒餵不會下蛋）。每隻一天 3 次、每次要隔 1 小時。越餵越圓，3 級的一次下 2 顆，偶爾還會下金蛋！') : t('朋友家的小肥雞，看起來吃得很好 🐔')}</div>
-       ${mine ? `<button type="button" class="shop-buy-tent" id="hen-eggs" ${totalEggs ? '' : 'disabled'}>${totalEggs ? t('🥚 撿蛋（{n} 顆）', { n: totalEggs }) : t('🥚 還沒有蛋可以撿')}</button>` : ''}
-       ${mine && hungry ? `<button type="button" class="shop-buy-tent hen-all" id="hen-feedall" ${feedable.length ? '' : 'disabled'}>${feedable.length ? t('🌾 全部餵一次（{n} 隻）', { n: hungry }) : t('🌾 採集籃裡沒有蔬菜或果實可以餵')}</button>` : ''}
+       ${
+         mine
+           ? `<div class="hen-actions">
+                <button type="button" class="shop-buy-tent" id="hen-eggs" ${totalEggs ? '' : 'disabled'}>${totalEggs ? t('🥚 撿蛋（{n} 顆）', { n: totalEggs }) : t('🥚 還沒有蛋')}</button>
+                <button type="button" class="shop-buy-tent hen-all" id="hen-feedall" ${hungry && feedable.length ? '' : 'disabled'}>${feedAllTxt}</button>
+              </div>`
+           : ''
+       }
        <div class="hen-grid">${res.hens.map(cell).join('')}${more}</div>${pick}`,
       (body) => {
         body.querySelector('#hen-more')?.addEventListener('click', () => buyHen(plot));

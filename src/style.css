@@ -9044,3 +9044,7 @@ button.mer-other.on { outline: 2px solid #ffd27a; }
 
 /* 🛡️ 12/5：modal.open 每次換新的外框（排版不變） */
 .modal-box { display: contents; }
+
+/* 🐔 12/6：撿蛋、全部餵一次固定並排（不會一下有一下沒有、把下面擠上擠下） */
+.hen-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
+.hen-actions .shop-buy-tent { margin: 0; width: 100%; height: 48px; padding: 0 8px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

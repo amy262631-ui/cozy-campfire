@@ -4,6 +4,11 @@
  * 只有選這個語言的玩家才會下載這個檔（src/i18n/i18n.js loadDict）。
  */
 export const EN = {
+  "🌾 全部餵（{n} 隻）": "🌾 Feed all ({n})",
+  "🌾 籃子裡沒有菜": "🌾 No veggies in basket",
+  "⏳ {t}後再餵": "⏳ Feed in {t}",
+  "🥚 還沒有蛋": "🥚 No eggs yet",
+  "😋 今天都吃飽了": "😋 Everyone’s full today",
   "🌰 換松果（每件 1 顆，今天還能換 {n} 顆）": "🌰 Trade for pinecones (1 each, {n} left today)",
   "只會丟 {n} 件換松果，剩下 {k} 件留在垃圾袋，明天再來換": "Only {n} items will be traded; the other {k} stay in your trash bag for tomorrow",
   "🌰 今天換松果已經滿了（明天再來換）": "🌰 Today’s pinecone trades are full (come back tomorrow)",
