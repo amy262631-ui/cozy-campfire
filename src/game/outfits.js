@@ -82,7 +82,7 @@ export const OUTFITS = [
   { id: 'wig_pony', slot: 'hair', kind: 'hair', hair: 'pony', sex: 'f', c1: 0xa58ad8, c2: 0xffe08a, icon: '🎐', zh: '薰衣草高馬尾', src: 'sponsor', month: '2027-04' },
   { id: 'wig_cloudshort', slot: 'hair', kind: 'hair', hair: 'cloudshort', sex: 'm', c1: 0x8a5a3a, c2: 0x8a5a3a, icon: '⛅', zh: '雲朵微捲短髮', src: 'sponsor', month: '2026-11' },
   { id: 'wig_spiky', slot: 'hair', kind: 'hair', hair: 'spiky', sex: 'm', c1: 0xe0a050, c2: 0xe0a050, icon: '⚡', zh: '軟軟刺刺頭', src: 'sponsor', month: '2026-12' },
-  { id: 'wig_manbun', slot: 'hair', kind: 'hair', hair: 'idol', sex: 'm', c1: 0xeec36a, c2: 0xd6a548, icon: '✨', zh: '金髮韓系蓬鬆旁分', src: 'sponsor', month: '2027-01' }, // 作者 12/6：小揪揪看起來只是短髮 → 改照片的金髮韓系頭（id 不改）
+  { id: 'wig_manbun', slot: 'hair', kind: 'hair', hair: 'idol', sex: 'm', c1: 0xc99446, c2: 0x9c6a2c, icon: '✨', zh: '金髮韓系蓬鬆旁分', src: 'sponsor', month: '2027-01' }, // 作者 12/6：小揪揪看起來只是短髮 → 改照片的金髮韓系頭（id 不改）
   { id: 'wig_quiff', slot: 'hair', kind: 'hair', hair: 'quiff', sex: 'm', c1: 0x5a6478, c2: 0x5a6478, icon: '😎', zh: '側分油頭', src: 'sponsor', month: '2027-02' },
   { id: 'wig_bowl', slot: 'hair', kind: 'hair', hair: 'bowl', sex: 'm', c1: 0x7a4a2a, c2: 0x7a4a2a, icon: '🍉', zh: '西瓜頭', src: 'sponsor', month: '2027-03' },
   { id: 'wig_fluffy', slot: 'hair', kind: 'hair', hair: 'fluffy', sex: 'm', c1: 0x4a3a6a, c2: 0x4a3a6a, icon: '🌬️', zh: '蓬鬆短髮', src: 'sponsor', month: '2027-04' },

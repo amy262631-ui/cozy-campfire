@@ -437,25 +437,27 @@ export function buildHair(kind, c1, c2, fit = {}) {
     // 鬢角：蓋住一點耳朵前面
     for (const sx of [-1, 1]) lock({ phi: FRONT - sx * 1.1, th0: PI * 0.26, len: PI * 0.2, w: 0.26, thick: 0.03, sweep: sx * -0.05, curl: 0.01 });
   } else if (kind === 'idol') {
-    // 韓系愛心瀏海（男，作者 12/6 參考照片＋「至少瀏海有點像愛心」）：頭頂蓬、分線在中間偏一點，
-    //   兩片瀏海從分線往兩邊彎出去、尾巴再往臉頰勾回來（C 字），額頭露出來的形狀像一顆倒過來的愛心；兩側一大片包到臉頰
-    cap({ bottom: back(PI * 0.24, PI * 0.52), lift: 0.08, groove: 0.014, grooveN: 30, puffs: [[FRONT + 0.3, PI * 0.1, 0.45, 0.05], [FRONT - 0.35, PI * 0.1, 0.45, 0.05], [FRONT + PI, PI * 0.2, 0.6, 0.03]] });
-    const PART = FRONT + 0.1; // 分線：中間偏一點點
+    // 韓系旁分（男，作者 12/6 17:03 給 Q 版公仔參考圖）：蜂蜜金、頭髮厚厚圓圓很滑順；
+    //   分線在一邊，一大片瀏海從分線往另一邊斜斜梳過額頭、到另一邊太陽穴往下彎；分線這邊一小片往外翹；兩側到耳朵上面、後面整齊
+    cap({ bottom: back(PI * 0.2, PI * 0.56), lift: 0.05, groove: 0.009, grooveN: 22, puffs: [[FRONT + PI, PI * 0.22, 0.7, 0.03]] }); // 前面的 cap 收短：額頭那塊只用瀏海片做，瀏海的邊才看得出形狀
+    const PART = FRONT + 0.62; // 分線（參考圖：在角色的右邊）
+    // 主瀏海：一大片從分線斜斜蓋過額頭，到另一邊太陽穴往下彎
+    slab({ phi: PART - 0.22, th0: PI * 0.01, len: PI * 0.31, w: 0.9, thick: 0.11, sweep: -1.15, hook: 0.25, tuck: 0.02 });
+    slab({ phi: PART - 0.7, th0: PI * 0.06, len: PI * 0.29, w: 0.7, thick: 0.1, sweep: -0.8, hook: 0.2, tuck: 0.02 });
+    // 髮流的溝：深一點的細紋順著主瀏海斜下去（像公仔頭髮一道一道的刻痕）
+    for (let k = 0; k < 4; k++) lock({ phi: PART - 0.1 - k * 0.17, th0: PI * (0.02 + k * 0.015), len: PI * (0.29 - k * 0.015), w: 0.045, thick: 0.1 - k * 0.004, sweep: -1.12 + k * 0.1, m: hm2 });
+    for (let k = 0; k < 2; k++) lock({ phi: PART + 0.12 + k * 0.14, th0: PI * 0.05, len: PI * 0.2, w: 0.045, thick: 0.08, sweep: 0.4, m: hm2 });
+    // 分線這邊：一小片往外翹
+    slab({ phi: PART + 0.2, th0: PI * 0.03, len: PI * 0.25, w: 0.6, thick: 0.1, sweep: 0.42, tuck: 0.01 });
+    // 兩側：到耳朵上面，尾巴往內收
     for (const sx of [-1, 1]) {
-      const big = sx < 0 ? 1.08 : 1; // 分線另一邊頭髮多一點
-      // 愛心的兩瓣：從分線出發往外彎，尾巴勾回來
-      slab({ phi: PART + sx * 0.08, th0: PI * 0.04, len: PI * 0.33 * big, w: 0.5, thick: 0.08, sweep: sx * 0.95, hook: sx * 0.55, tuck: 0.015 });
-      slab({ phi: PART + sx * 0.32, th0: PI * 0.07, len: PI * 0.33 * big, w: 0.48, thick: 0.075, sweep: sx * 0.75, hook: sx * 0.42, tuck: 0.015, m: hm2 });
-      // 兩側：一大片往下包到臉頰，尾巴往內收
-      slab({ phi: FRONT + sx * 1.1, th0: PI * 0.14, len: PI * 0.42, w: 0.5, thick: 0.065, sweep: -sx * 0.18, tuck: 0.03 });
-      slab({ phi: FRONT + sx * 1.5, th0: PI * 0.17, len: PI * 0.4, w: 0.55, thick: 0.06, sweep: -sx * 0.1, tuck: 0.025, m: hm2 });
-      // 髮流：順著瀏海彎的方向幾條細紋
-      for (let k = 0; k < 3; k++) lock({ phi: PART + sx * (0.12 + k * 0.13), th0: PI * (0.03 + k * 0.01), len: PI * 0.28, w: 0.06, thick: 0.092, sweep: sx * (0.8 - k * 0.08), m: k % 2 ? hm : hm2 });
+      slab({ phi: FRONT + sx * 1.15, th0: PI * 0.16, len: PI * 0.32, w: 0.55, thick: 0.065, sweep: -sx * 0.12, tuck: 0.025, m: sx > 0 ? hm2 : hm });
+      slab({ phi: FRONT + sx * 1.6, th0: PI * 0.2, len: PI * 0.28, w: 0.6, thick: 0.055, tuck: 0.02 });
     }
-    // 分線：頭頂到額頭一條看得到的縫
-    for (let k = 0; k < 5; k++) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), hm2);
-      m.position.set(...sph(PART, PI * (0.02 + k * 0.045), R + 0.075 - k * 0.004));
+    // 分線：一條淺淺的縫
+    for (let k = 0; k < 4; k++) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), hm2);
+      m.position.set(...sph(PART + 0.02, PI * (0.03 + k * 0.045), R + 0.085 - k * 0.005));
       m.scale.set(0.45, 0.45, 1.6);
       m.lookAt(0, 0, 0);
       g.add(m);
