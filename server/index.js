@@ -27,6 +27,7 @@ import { createGroupEmote } from './handlers/groupEmote.js';
 import { fixSleigh } from './handlers/sleighFix.js';
 import { EGG_N, EGG_BITS } from '../src/game/emoteEggs.js';
 import { createNewYear } from './handlers/newYear.js';
+import { createHomeLayouts } from './handlers/homeLayouts.js';
 import { merchantWants, merBag, MER_CAP, MER_NEAR, merOn, MER_TRADES, MER_TRADE_BY_ID, merTradeToday, merMonthly, merPool, MER_BONUS, merJobToday } from '../src/game/merchant.js';
 import geoip from 'geoip-country';
 import { FISH, DEX_BONUS, dexGain, catchGain, FISH_MAX_CM, rollFish, rollSize, DEX_TOTAL, SHINY_CHANCE, SHINY_DEX_GAIN, SHINY_BONUS, SHINY_TOTAL, canShiny, isLimitedFish, isDexFish, isRodFish, crownCount } from '../src/fishing/fishData.js';
@@ -3628,6 +3629,7 @@ const num = (v, min, max, fallback = 0) => {
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, n));
 };
+const homeLays = createHomeLayouts({ io, homes, players, num, junk: JUNK, fixDine, publicHome, bump, saveJson: (f, d) => saveJson(f, d) }); // 💾 12/7 帳篷配置存檔
 
 /** 🪄 作者的名字前面加魔法棒（只有 /admin 標成作者的帳號；名字裡不能自己打 🪄；🏕️ 是營地居民用的） */
 const authorName = (p) => (p?.vid && players[p.vid]?.author ? `${AUTHOR_MARK} ${p.name}` : p?.name ?? '');
@@ -7101,6 +7103,7 @@ io.on('connection', (socket) => {
     ack?.({ ok: true, meteor: true, got: 3 });
   });
 
+  socket.on('homeLayout', (data, ack) => homeLays.handle(socket, { player, roomId, homeOwner, wal, rkey }, data, ack)); // 💾 12/7 帳篷配置存檔 → handlers/homeLayouts.js
   socket.on('homeOpen', (data = {}, ack) => {
     const h = homes[player?.vid];
     if (!h?.tent) return ack?.({ ok: false });

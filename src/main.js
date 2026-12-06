@@ -43,6 +43,7 @@ import { createSocialTentRoom } from './rooms/socialTentRoom.js';
 import { createHomeRoom } from './rooms/homeRoom.js';
 import { ShopPanel, tintable } from './ui/ShopPanel.js';
 import { BuildPanel } from './ui/BuildPanel.js';
+import { LayoutSlots } from './ui/LayoutSlots.js';
 import { FurniturePreview } from './ui/FurniturePreview.js';
 import { createDemoHome } from './game/demoHome.js';
 import { WelcomeCard } from './ui/WelcomeCard.js';
@@ -9190,6 +9191,15 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       }
     },
   });
+  // 💾 12/7 帳篷配置存檔（src/ui/LayoutSlots.js）：套用前記下家具給「↩️ 復原」
+  buildPanel.lays = new LayoutSlots({ panel: buildPanel, request: (d) => (net.online ? net.request('homeLayout', d) : Promise.resolve({ ok: false, reason: 'offline' })), snap: snapItems, toast: (m, ms) => hud.toast(m, ms), onLoaded: (res, before) => {
+    undoStack.push(before);
+    if (undoStack.length > UNDO_MAX) undoStack.shift();
+    furnSel = null;
+    homeRoom.select(null);
+    setMyHome({ ...res.home });
+    audio.sfx('stone');
+  } });
   let buildCam = null;
   // 布置時的鏡頭距離：帳篷擴建得越大，拉得越遠
   // 手機直放畫面窄，左右會切到，再拉遠一點才看得到整個帳篷

@@ -63,6 +63,7 @@ export class BuildPanel {
     this.decoBtn = $('#build-deco');
     this.decoBtn.addEventListener('click', () => {
       this.deco = this.deco ? null : 'fl';
+      if (this.lays) this.lays.on = false;
       this.cell = null;
       this.moving = null;
       this.pick = null;
@@ -307,6 +308,7 @@ export class BuildPanel {
     this.tools.hidden = true;
     this.cell = null;
     this.deco = null;
+    if (this.lays) this.lays.on = false;
     this.floor = 1;
     for (const x of this.floorEl.children) x.classList.toggle('on', x.dataset.floor === '1');
     this.render();
@@ -324,6 +326,7 @@ export class BuildPanel {
   select(cell) {
     this.cell = cell;
     if (cell) this.deco = null; // 點了地板的格子：回到家具
+    if (cell && this.lays) this.lays.on = false;
     this.fishPick = null;
     this.render();
   }
@@ -452,6 +455,11 @@ export class BuildPanel {
       this.body.innerHTML = this.#decoView(home, this.deco);
       return;
     }
+    if (this.lays?.on && !this.moving && !this.cell) {
+      this.title.textContent = t('💾 我的配置'); // 12/7 帳篷配置存檔（LayoutSlots.js）
+      this.body.innerHTML = this.lays.html(home);
+      return;
+    }
     const loft = hasLoft(home);
     this.floorEl.hidden = !loft;
     if (!loft && this.floor !== 1) {
@@ -501,7 +509,7 @@ export class BuildPanel {
         (total
           ? `<div class="build-tip">${t('點住家具拖到別格；點一下家具可以轉向、收起；點遠處的格子，畫面會移過去')}</div>` +
             (bag ? `<div class="build-tip build-sub bag-head"><span>${t('🎒 背包（點一下就擺出來）')}</span><button type="button" class="build-auto-mini" data-autopick="1">${t('✨ 一鍵布置')}</button></div>${bag}` : '') +
-            ((home.items ?? []).length ? `<button type="button" class="build-act build-clear" data-clearall="1">${hasLoft(home) ? t('📦 這一樓全部收起') : t('📦 全部收起')}</button>` : '')
+            `<div class="lay-row">${this.lays?.entryHtml() ?? ''}${(home.items ?? []).length ? `<button type="button" class="build-act build-clear" data-clearall="1">${hasLoft(home) ? t('📦 這一樓全部收起') : t('📦 全部收起')}</button>` : ''}</div>`
           : `<div class="build-tip">${t('背包是空的，按上面的「🛒 買家具」挑幾件吧')}</div>`) +
         `<div class="build-styles"><span class="build-styles-label">${t('📐 地板 {n}×{n}', { n: g })}</span>${
           price
