@@ -57,3 +57,33 @@ export function isXmasShop(now = new Date()) {
   const { m, d } = taipeiMD(now);
   return inXmasStart(m, d) || (m === 1 && d <= XMAS_SHOP_END);
 }
+
+/**
+ * 🧧 12/6 作者：1 月「農曆新年＆正月包」→ 季節表通用化（家具、門口擺飾的 season 欄位）
+ *   xmas：聖誕（照上面的規則，賣到 1/15）
+ *   cny ：新年（2027/1/1～2/20 才賣，買了永久；月票限定的也是 1/1 自動上架）
+ *   測試：網址 ?cny=1／?cny=0（只影響自己的畫面）；伺服器 CNY_TEST=1（Render 不要設）
+ */
+export const CNY_FROM = '2027-01-01';
+export const CNY_TO = '2027-02-20';
+/** 'YYYY-MM-DD'（台北日期）這一季的東西有沒有在賣 */
+export function seasonShopDay(season, dayKey) {
+  if (!season) return true;
+  if (season === 'xmas') return isXmasShopDay(dayKey);
+  if (season === 'cny') return dayKey >= CNY_FROM && dayKey <= CNY_TO;
+  return false;
+}
+const taipeiDayKey = (now = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' }).format(now);
+/** 前端：現在這一季的東西有沒有在賣（網址 ?xmas=1／?cny=1 一樣有用） */
+export function seasonShop(season, now = new Date()) {
+  if (!season) return true;
+  if (season === 'xmas') return isXmasShop(now);
+  try {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get(season) : null;
+    if (q === '1') return true;
+    if (q === '0') return false;
+  } catch {
+    /* 伺服器 */
+  }
+  return seasonShopDay(season, taipeiDayKey(now));
+}
