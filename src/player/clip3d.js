@@ -29,7 +29,7 @@ function feltTex() {
   return _felt;
 }
 
-export function buildClip(kind, { hairColor } = {}) {
+export function buildClip(kind, { hairColor, c1, c2 } = {}) {
   const g = new THREE.Group();
   const add = (geo, m, x = 0, y = 0, z = 0) => {
     const mesh = new THREE.Mesh(geo, m);
@@ -40,7 +40,7 @@ export function buildClip(kind, { hairColor } = {}) {
   // 後面一根細細的金色夾子
   const bar = add(new THREE.CapsuleGeometry(0.01, 0.07, 4, 8), std(0xe8c46a, { metalness: 0.5, roughness: 0.3 }), 0, 0, -0.02);
   bar.rotation.z = Math.PI / 2 + 0.35;
-  if (buildExtraClip(kind, g, { add, std, hairColor })) return g; // 📎 2027/1 月票髮夾（clipJan.js）
+  if (buildExtraClip(kind, g, { add, std, hairColor, c1, c2 })) return g; // 📎 2027/1 月票髮夾（clipJan.js）
   if (kind === 'snow') {
     // ❄️ 雪花：6 根枝＋每根兩個小叉，冰藍白、微微發光
     const m = std(0xeaf6ff, { emissive: 0x9fd6ff, emissiveIntensity: 0.35, roughness: 0.3 });

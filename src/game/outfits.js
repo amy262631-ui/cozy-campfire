@@ -104,8 +104,13 @@ export const OUTFITS = [
   { id: 'clip_flower', slot: 'clip', kind: 'clip', clip: 'flower', icon: '🌸', zh: '花朵髮夾', src: 'pass', month: '2026-12' },
   // 📎 2027/1 月票髮夾（作者 12/6 定案；模型在 player/clipJan.js；price＝這款自己的價錢）
   { id: 'clip_tassel', slot: 'clip', kind: 'clip', clip: 'tassel', icon: '🎀', zh: '雙色流蘇飄帶髮夾', src: 'pass', month: '2027-01', price: 60 },
+  // 作者 12/6：飄帶、和風髮飾多出幾種顏色（id 只能往後加）
+  { id: 'clip_tassel_pink', slot: 'clip', kind: 'clip', clip: 'tassel', c1: 0xf08aaa, c2: 0xfff3ee, icon: '🎀', zh: '雙色流蘇飄帶髮夾（粉白）', src: 'pass', month: '2027-01', price: 60 },
+  { id: 'clip_tassel_blue', slot: 'clip', kind: 'clip', clip: 'tassel', c1: 0x3a6fd8, c2: 0xd8e0ea, icon: '🎀', zh: '雙色流蘇飄帶髮夾（藍銀）', src: 'pass', month: '2027-01', price: 60 },
   { id: 'clip_curler', slot: 'clip', kind: 'clip', clip: 'curler', icon: '🌀', zh: '韓系空氣瀏海髮捲', src: 'pass', month: '2027-01', price: 60 },
   { id: 'clip_kimono', slot: 'clip', kind: 'clip', clip: 'kimono', icon: '🌺', zh: '成人式華麗和風髮飾', src: 'pass', month: '2027-01', price: 80 },
+  { id: 'clip_kimono_sakura', slot: 'clip', kind: 'clip', clip: 'kimono', c1: 0xf6a7c1, c2: 0xe0587e, icon: '🌸', zh: '成人式華麗和風髮飾（櫻粉）', src: 'pass', month: '2027-01', price: 80 },
+  { id: 'clip_kimono_fuji', slot: 'clip', kind: 'clip', clip: 'kimono', c1: 0xfaf4f0, c2: 0x6a3a9a, icon: '🤍', zh: '成人式華麗和風髮飾（白花藤紫）', src: 'pass', month: '2027-01', price: 80 },
   // 🖤 5 月男生假髮（作者 11/21 參考圖：韓系中分）
   { id: 'wig_curtain', slot: 'hair', kind: 'hair', hair: 'curtain', sex: 'm', c1: 0x23202a, c2: 0x23202a, icon: '🖤', zh: '韓系中分瀏海', src: 'sponsor', month: '2027-05' },
   // 🔥 營火翅膀（作者 11/21：營火之約第 7 款）

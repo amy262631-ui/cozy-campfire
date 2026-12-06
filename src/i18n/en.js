@@ -5,6 +5,10 @@
  */
 export const EN = {
   // 📎 2027/1 月票髮夾
+  "雙色流蘇飄帶髮夾（粉白）": "Two-Tone Tassel Ribbon Clip (Pink & White)",
+  "雙色流蘇飄帶髮夾（藍銀）": "Two-Tone Tassel Ribbon Clip (Blue & Silver)",
+  "成人式華麗和風髮飾（櫻粉）": "Coming-of-Age Kimono Hair Ornament (Sakura Pink)",
+  "成人式華麗和風髮飾（白花藤紫）": "Coming-of-Age Kimono Hair Ornament (White & Wisteria)",
   "雙色流蘇飄帶髮夾": "Two-Tone Tassel Ribbon Clip",
   "韓系空氣瀏海髮捲": "Korean Air-Bangs Roller",
   "成人式華麗和風髮飾": "Coming-of-Age Kimono Hair Ornament",

@@ -940,7 +940,7 @@ export class ProceduralFox {
     const co = OUTFIT_BY_ID[wear.clip];
     if (co?.kind === 'clip') {
       // ⚡ 雪花有 20 多個小零件，合成幾塊；會晃的緞帶、流蘇（userData.dyn）不合併；髮捲裡的頭髮用玩家的頭髮顏色
-      const g = mergeStatic(buildClip(co.clip, { hairColor: OUTFIT_BY_ID[wear.hair]?.c1 ?? this.furMat?.color.getHex() }), (o) => !!o.userData.dyn);
+      const g = mergeStatic(buildClip(co.clip, { hairColor: OUTFIT_BY_ID[wear.hair]?.c1 ?? this.furMat?.color.getHex(), c1: co.c1, c2: co.c2 }), (o) => !!o.userData.dyn);
       clipFit(g, OUTFIT_BY_ID[wear.hair]?.hair ?? (wear.hair ? 'x' : ''), !!wear.head, this.outfit.hair);
       g.traverse((o) => o.isMesh && (o.castShadow = true));
       this.head.add(g);

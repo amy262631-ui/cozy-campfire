@@ -56,11 +56,14 @@ function ribbon(color, len, n, w, tassel) {
   return { root: DYN(root), joints };
 }
 
-export function buildExtraClip(kind, g, { add, std, hairColor = 0x5a3a2a }) {
+export function buildExtraClip(kind, g, { add, std, hairColor = 0x5a3a2a, c1, c2 }) {
+  // 作者 12/6：飄帶、和風髮飾出好幾種顏色（outfits.js 每款自己的 c1、c2；沒寫就是原本的紅色）
   const swing = [];
   if (kind === 'tassel') {
     // 🎀 結：紅色小蝴蝶結，下面垂紅、金兩條緞帶
-    const red = std(0xd2302f, { roughness: 0.45 });
+    const A = c1 ?? 0xd2302f;
+    const B = c2 ?? 0xf2c14e;
+    const red = std(A, { roughness: 0.45 });
     g.userData.s = 1.15;
     for (const sx of [-1, 1]) {
       const loop = add(new THREE.SphereGeometry(0.034, 14, 10), red, sx * 0.036, 0.006, 0);
@@ -68,11 +71,11 @@ export function buildExtraClip(kind, g, { add, std, hairColor = 0x5a3a2a }) {
       loop.rotation.z = sx * 0.25;
     }
     add(new THREE.SphereGeometry(0.017, 10, 8), std(0xffd24a, { metalness: 0.6, roughness: 0.3 }), 0, 0, 0.012);
-    const a = ribbon(0xd2302f, 0.18, 7, 0.034, 0xd2302f);
+    const a = ribbon(A, 0.18, 7, 0.034, A);
     a.root.position.set(-0.018, -0.01, 0.006);
     a.root.rotation.z = 0.12;
     g.add(a.root);
-    const b = ribbon(0xf2c14e, 0.15, 7, 0.03, 0xf2c14e);
+    const b = ribbon(B, 0.15, 7, 0.03, B);
     b.root.position.set(0.022, -0.01, 0.002);
     b.root.rotation.z = -0.32;
     g.add(b.root);
@@ -105,7 +108,7 @@ export function buildExtraClip(kind, g, { add, std, hairColor = 0x5a3a2a }) {
   } else if (kind === 'kimono') {
     // 🌺 成人式髮飾：後面紅色大蝴蝶結、前面大朵紅山茶花、金鈴鐺、紫白繩結、垂下來的流蘇
     g.userData.s = 1.25;
-    const bowM = std(0xc8202a, { roughness: 0.4 });
+    const bowM = std(c2 ?? 0xc8202a, { roughness: 0.4 });
     for (const sx of [-1, 1]) {
       const w = add(new THREE.SphereGeometry(0.05, 14, 10), bowM, sx * 0.06, 0.02, -0.025);
       w.scale.set(1.3, 0.75, 0.35);
@@ -119,7 +122,7 @@ export function buildExtraClip(kind, g, { add, std, hairColor = 0x5a3a2a }) {
       knot.scale.setScalar(0.9);
     }
     // 山茶花：三層紅色花瓣＋黃色花蕊
-    const petal = std(0xe02838, { roughness: 0.5 });
+    const petal = std(c1 ?? 0xe02838, { roughness: 0.5 });
     for (const [n, r, z, s] of [[6, 0.042, 0, 1], [5, 0.028, 0.012, 0.8], [4, 0.014, 0.022, 0.6]]) {
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2 + z * 30;
