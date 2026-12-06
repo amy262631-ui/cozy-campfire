@@ -87,7 +87,7 @@ const fg = (id) => ENTRANCE_POS[id](-2.4);
 const MIST_GATE = { x: 0, z: 12.6 };
 export const MER_ROOMS = {
   forest_main: {
-    zh: '營火森林',
+    zh: '營火廣場',
     spots: [
       { x: 10.5, z: 0, gate: fg('lake_dock') },
       { x: 7.7, z: 13.4, gate: fg('mist_forest') },

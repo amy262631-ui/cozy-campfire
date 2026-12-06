@@ -766,7 +766,7 @@ async function init() {
     fish: () => t('🎣 釣魚大賽開始了！10 分鐘內到營火河畔或湖邊釣最大的魚，前三名送松果'),
     stone: () => t('🪨 疊石接力開始了！10 分鐘內每疊一顆石頭多 1 顆松果'),
     race: () => t('🏃 燈籠賽跑開始了！依序跑過森林裡 1→5 號燈籠，最快的前三名送松果') + (isTouch() ? '' : ' ' + t('💡 電腦按 Shift 可以跑步，比較快')),
-    hunt: () => t('✨ 找金松果開始了！營火森林和 🍄 迷霧森林會一顆一顆冒出 {n} 顆發光的金松果，找到一顆 +5 松果', { n: HUNT_COUNT + HUNT_MIST }),
+    hunt: () => t('✨ 找金松果開始了！營火廣場和 🍄 迷霧森林會一顆一顆冒出 {n} 顆發光的金松果，找到一顆 +5 松果', { n: HUNT_COUNT + HUNT_MIST }),
     boat: () => t('🚣 划船競速開始報名了！5 分鐘內到湖畔碼頭按「報名」（免費），時間到大家一起出發；最快前三名送松果，划到終點 +3'),
     wood: () => t('🔥 添柴時光開始了！10 分鐘內每添一根柴多 1 顆松果'),
   };
@@ -865,7 +865,7 @@ async function init() {
   net.on('miniHuntShow', (m) => {
     if (!m?.active) return;
     applyMini(m, false);
-    hud.toast(m.fresh === 'mist_forest' ? t('✨ 🍄 迷霧森林裡冒出一顆金松果了！快去找找') : t('✨ 森林裡冒出一顆金松果了！快去找找'), 4500);
+    hud.toast(m.fresh === 'mist_forest' ? t('✨ 🍄 迷霧森林裡冒出一顆金松果了！快去找找') : t('✨ 營火廣場冒出一顆金松果了！快去找找'), 4500);
     audio.sfx('bell');
   });
   net.on('miniHunt', ({ i, by, left }) => {
