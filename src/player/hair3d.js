@@ -174,9 +174,10 @@ export function buildHair(kind, c1, c2, fit = {}) {
     }
   } else if (kind === 'bun') {
     // 新年包包頭（作者 11/21：要像綁馬尾的位置，後腦勺上面一顆圓圓的丸子）：頭髮往後梳、綁成一顆大丸子＋紅色髮圈和小蝴蝶結
-    cap({ bottom: back(PI * 0.22, PI * 0.46), lift: 0.028, groove: 0.01, grooveN: 30 });
-    fringe({ n: 6, len: PI * 0.14, seed: 21, thick: 0.033 });
-    for (const sx of [-1, 1]) lock({ phi: FRONT - sx * 1.02, th0: PI * 0.27, len: PI * 0.22, w: 0.18, thick: 0.025, curl: 0.02 });
+    // 作者 12/6：瀏海改成跟 12 月聖誕雙馬尾一樣（斜瀏海＋頭頂髮流＋兩側長鬢髮）
+    cap({ bottom: back(PI * 0.23, PI * 0.5), lift: 0.03, groove: 0.012, grooveN: 26 });
+    fringe({ n: 7, sweep: 0.25, len: PI * 0.17, seed: 11, thick: 0.04 });
+    for (const sx of [-1, 1]) lock({ phi: FRONT - sx * 1.0, th0: PI * 0.25, len: PI * 0.3, w: 0.3, thick: 0.035, curl: 0.03 });
     const lowY = fit.hat ? -0.1 : 0; // 戴帽子：丸子往下一點，不撞帽子
     const bun = new THREE.Group();
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.15, 26, 20), hm);
