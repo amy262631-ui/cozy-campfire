@@ -80,6 +80,8 @@ import { RedPackUI } from './ui/RedPackUI.js';
 import { createRedPackFx } from './scene/redpackFx.js';
 import { createEggFx } from './scene/eggFx.js';
 import { initMagicCircle } from './scene/magicCircle.js';
+import { createEggFx2 } from './scene/eggFx2.js';
+import { EGG_BITS } from './game/emoteEggs.js';
 import { createOwl } from './scene/owl.js';
 import { buildBoatPreview } from './rooms/boatLayer.js';
 import { RP_OUTFIT } from './game/redpack.js';
@@ -502,6 +504,7 @@ async function init() {
   const social = new SocialPanel({
     onEmote: (id) => {
       actions.emote(id);
+      if (id in EGG_BITS) net.request('emo', { id }); // 🥚 12/6：每按一次就算一次（動作還沒播完再按也算；伺服器同一個表情 2 秒內只算 1 次）
       // 💕 作者 11/30：比愛心、哭哭頭上順便冒一個表情（大家看得到，手勢比較看得懂）
       const e = { heart: '❤️', cry: '🥺', clap: '🎉' }[id];
       if (e) {
@@ -2805,6 +2808,7 @@ async function init() {
   const rpFx = createRedPackFx(scene);
   // ---------- 🥚 隱藏彩蛋（作者 12/2，故意不寫在常見問題）----------
   const eggFx = createEggFx(scene);
+  const eggFx2 = createEggFx2(scene); // 🥚 12/6 第二批：打招呼、敬禮、掰掰、拍手、比愛心、想一想
   // 🦉 半夜的貓頭鷹（作者 12/3，隱藏彩蛋）：停在營火告示牌的屋簷上；伺服器說來了才飛來，有時滴鳥屎在某個人頭上
   const owlFx = createOwl(forest.group);
   // 💩 放在頭頂：跟「頂石頭」同一個高度（已經算好帽子、假髮、兔耳的高度），坐下、低頭也跟著頭走（作者 12/3「注意帽子」）
@@ -2842,6 +2846,13 @@ async function init() {
     if (a === 'bow' && bits & 2) eggFx.petals(getChar, 2400, still);
     if (a === 'cry' && bits & 8) eggFx.tears(getChar, 3000, still); // 😭 作者 12/5：哭哭 50 次 → 噴淚水
     if (a === 'pray' && bits & 16) eggFx.halo(getChar, 3000, still); // 🙏 作者 12/5：拜拜 50 次 → 佛光
+    // 🥚 12/6 第二批（scene/eggFx2.js）
+    if (a === 'wave' && bits & EGG_BITS.wave) eggFx2.hello(getChar); // 👋 各國語言的「嗨」
+    if (a === 'salute' && bits & EGG_BITS.salute) eggFx2.firework(getChar); // 🫡 小煙火
+    if (a === 'bye' && bits & EGG_BITS.bye) eggFx2.fireflies(getChar); // 🙋 螢火蟲
+    if (a === 'clap' && bits & EGG_BITS.clap) eggFx2.notes(getChar, 2400, still); // 👏 音符
+    if (a === 'heart' && bits & EGG_BITS.heart) eggFx2.hearts(getChar, 2800, still); // 💕 愛心泡泡
+    if (a === 'think' && bits & EGG_BITS.think) eggFx2.bulb(getChar); // 🤔 點點 → 燈泡
     if (a === 'jump' && bits & 4) {
       // 跳三下噴三次；還在跳就繼續噴（每 0.7 秒一次，最多 12 次）
       let n = 0;
@@ -2856,7 +2867,7 @@ async function init() {
   };
   RemotePlayers.onEmote = (r, a) => eggPlay(() => (r.group.parent ? r.character : null), a, r.eg, () => r.state === a);
   net.on('egg', ({ k }) => {
-    myEgg |= { dance: 1, bow: 2, jump: 4, cry: 8, pray: 16 }[k] ?? 0;
+    myEgg |= EGG_BITS[k] ?? 0;
     audio.sfx('bell');
     const EGG_MSG = {
       dance: t('🎉 你發現了隱藏彩蛋！跳了 50 次舞，以後跳舞腳下會亮起舞台燈 💃'),
@@ -2864,6 +2875,12 @@ async function init() {
       jump: t('🎉 你發現了隱藏彩蛋！開心跳了 50 次，以後跳起來會噴出彩色紙片 🎊'),
       cry: t('🎉 你發現了隱藏彩蛋！哭了 50 次，以後哭哭會噴出兩道淚水 😭'),
       pray: t('🎉 你發現了隱藏彩蛋！拜拜了 50 次，以後拜拜頭後面會亮起佛光 🙏'),
+      wave: t('🎉 你發現了隱藏彩蛋！打招呼 50 次，以後打招呼會用各國語言說「嗨」👋'),
+      salute: t('🎉 你發現了隱藏彩蛋！敬禮 50 次，以後敬禮頭上會放一朵小煙火 🎆'),
+      bye: t('🎉 你發現了隱藏彩蛋！掰掰 50 次，以後掰掰會飛出一群螢火蟲 ✨'),
+      clap: t('🎉 你發現了隱藏彩蛋！拍手 50 次，以後拍手會冒出音符 🎵'),
+      heart: t('🎉 你發現了隱藏彩蛋！比愛心 50 次，以後會飄出愛心泡泡 💕'),
+      think: t('🎉 你發現了隱藏彩蛋！想一想 50 次，以後會靈光一閃亮起燈泡 💡'),
     };
     hud.toast(EGG_MSG[k] ?? EGG_MSG.jump, 6000);
   });
@@ -9840,6 +9857,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     remotes.update(dt, elapsed, updateSpirits(dt));
     rpFx.update(dt);
     eggFx.update(dt, elapsed);
+    eggFx2.update(dt, elapsed);
     magicCircle.update(dt); // ✨ 魔法陣（播完自己丟掉）
     if (roomMgr.current?.id === 'forest_main') owlFx.update(dt, elapsed, camera.position);
     if (actions.state !== lastMyState) {
@@ -10058,7 +10076,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
 
   // 方便在瀏覽器 console 除錯（開發模式或網址加 ?debug）
   if (import.meta.env.DEV || params.has('debug')) {
-    window.__cozy = { eggFx, owlFx, _setEgg: (v) => (myEgg = v), guestPanel, redpack, rpFx, teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
+    window.__cozy = { eggFx, eggFx2, owlFx, _setEgg: (v) => (myEgg = v), guestPanel, redpack, rpFx, teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
   }
 }
 

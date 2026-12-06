@@ -25,6 +25,7 @@ import { createMerchant } from './merchant.js';
 import { createAway } from './handlers/away.js';
 import { createGroupEmote } from './handlers/groupEmote.js';
 import { fixSleigh } from './handlers/sleighFix.js';
+import { EGG_N, EGG_BITS } from '../src/game/emoteEggs.js';
 import { merchantWants, merBag, MER_CAP, MER_NEAR, merOn, MER_TRADES, MER_TRADE_BY_ID, merTradeToday, merMonthly, merPool, MER_BONUS, merJobToday } from '../src/game/merchant.js';
 import geoip from 'geoip-country';
 import { FISH, DEX_BONUS, dexGain, catchGain, FISH_MAX_CM, rollFish, rollSize, DEX_TOTAL, SHINY_CHANCE, SHINY_DEX_GAIN, SHINY_BONUS, SHINY_TOTAL, canShiny, isLimitedFish, isDexFish, isRodFish, crownCount } from '../src/fishing/fishData.js';
@@ -1873,8 +1874,7 @@ function today() {
 // 📣 大聲公
 const SHOUT_PRICE = 30;
 /** 🥚 隱藏彩蛋（作者 12/2，故意不寫在常見問題）：跳舞／鞠躬／開心跳累積 50 次，之後做那個動作會有特效；3 人以上一起在營火旁跳舞，營火變彩虹 30 秒 */
-const EGG_N = 50;
-const EGG_BITS = { dance: 1, bow: 2, jump: 4, cry: 8, pray: 16 }; // 作者 12/2：開心跳也可以；12/5：😭 哭哭（噴淚水）、🙏 拜拜（佛光）也是 50 次
+// 🥚 表情彩蛋：哪些表情有、做幾次解鎖 → src/game/emoteEggs.js（前端、伺服器共用；12/6 加到 11 個表情）
 const eggBits = (w) => Object.entries(EGG_BITS).reduce((a, [k, b]) => a | (w?.eggFx?.[k] ? b : 0), 0);
 // 🐛 作者 12/3「清單多好幾隻小精靈，沒有買」：彩蛋原本存在 wal.egg，跟小精靈孵蛋器同一格
 //   → 每次登入都被當成蛋孵好了，多一隻小精靈、彩蛋也被清掉又重新解鎖。改存 wal.eggFx，舊資料搬過去
@@ -2936,6 +2936,7 @@ const playerCard = (vid) => {
     warns: (w.warns ?? []).slice(-10).reverse(),
     author: !!w.author,
     names: (w.nh ?? []).slice(-30).reverse(),
+    emo: Object.fromEntries(Object.keys(EGG_BITS).map((k) => [k, [w.emo?.[k] ?? 0, !!w.eggFx?.[k]]])), // 🥚 12/6：表情做了幾次、解鎖了沒
     chats: chatLog.filter((c) => c.hid === hid).slice(-60).reverse(),
     log: invites.filter((x) => x.ref === hid || x.friend === hid).slice(-30).reverse(),
   };
@@ -3288,6 +3289,7 @@ app.get('/admin', (req, res) => {
     $('card').innerHTML = '<p>👤 <b>' + esc(r.name) + '</b>　玩家編號 <b>' + esc(r.hid) + '</b>　帳號 <b>' + (esc(r.account) || '（沒綁）') + '</b></p>' +
       (r.names && r.names.length ? '<p class="hint">📝 改名紀錄：' + r.names.map(function (x) { return new Date(x.at).toLocaleString('zh-TW', { hour12: false }) + ' ' + esc(x.from) + ' → ' + esc(x.to); }).join('<br>') + '</p>' : '<p class="hint">📝 改名紀錄：沒有（11/18 起才開始記）</p>') +
       '<p>第一次來 ' + esc(r.first || '?') + '　🌰 ' + r.pc + '　👒 ' + r.outfits + ' 款　' + (r.tent ? '⛺ 有帳篷' : '還沒帳篷') + '　邀請成功 ' + r.refs + ' 位' + (r.by ? '　被 ' + esc(r.by) + ' 邀請來的' : '') + '</p>' +
+      (r.emo ? '<p class="hint">🥚 表情彩蛋（做幾次／' + ${EGG_N} + '）：' + Object.keys(r.emo).map(function (k) { var e = r.emo[k]; return ({ dance: '💃跳舞', bow: '🙇鞠躬', jump: '🦘開心跳', cry: '😭哭哭', pray: '🙏拜拜', wave: '👋打招呼', salute: '🫡敬禮', bye: '🙋掰掰', clap: '👏拍手', heart: '💕比愛心', think: '🤔想一想' })[k] + ' ' + (e[1] ? '✅' : e[0]); }).join('　') + '</p>' : '') +
       (log ? '<div class="wrap"><table><tr><th>時間</th><th>邀請人 → 朋友</th><th></th><th>結果</th></tr>' + log + '</table></div>' : '<p class="hint">沒有邀請紀錄</p>') +
       '<div class="box" style="margin-top:10px"><b>🚫 處理這個人</b>　' + (r.ban ? '<span class="err">現在：' + (r.ban.t === 'ban' ? '⛔ 停權' : '🔇 禁言') + '（' + (r.ban.until ? '到 ' + new Date(r.ban.until).toLocaleString('zh-TW', { hour12: false }) : '永久') + '）' + (r.netBan ? '＋網路' : '') + '</span>' : '<span class="ok">現在：正常</span>') +
       '<br><input id="bnote" placeholder="原因（自己看的）" size="24"> <select id="bdays"><option value="1">1 天</option><option value="7">7 天</option><option value="30">30 天</option><option value="0">永久</option></select>' +
@@ -4563,6 +4565,13 @@ io.on('connection', (socket) => {
       if (rkey) io.to(rkey).emit('eggOn', { id: socket.id, eg: player.eg });
     }
   };
+  // 🥚 12/6：每按一次表情就算一次（原本只在「換成這個動作」那一刻算，動作還沒播完再按就不算 → 大約 3 秒才算 1 次）
+  //   同一個表情 2 秒內只算 1 次（eggEmote 裡面擋）；舊版前端不會送，照舊用 state 那邊算
+  socket.on('emo', (data = {}, ack) => {
+    const a = String(data.id ?? '');
+    if (player && a in EGG_BITS) eggEmote(a);
+    ack?.({ ok: true });
+  });
   socket.on('state', (s) => {
     if (!player || !Array.isArray(s)) return;
     // 🏃 位置檢查：一次最多只能移動「跑步速度 × 經過時間」那麼遠，用主控台瞬移會被拉回來慢慢走

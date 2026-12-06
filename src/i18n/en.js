@@ -4,6 +4,12 @@
  * 只有選這個語言的玩家才會下載這個檔（src/i18n/i18n.js loadDict）。
  */
 export const EN = {
+  "🎉 你發現了隱藏彩蛋！打招呼 50 次，以後打招呼會用各國語言說「嗨」👋": "🎉 You found a hidden easter egg! 50 waves — now you’ll say “hi” in a random language 👋",
+  "🎉 你發現了隱藏彩蛋！敬禮 50 次，以後敬禮頭上會放一朵小煙火 🎆": "🎉 You found a hidden easter egg! 50 salutes — now a little firework pops over your head 🎆",
+  "🎉 你發現了隱藏彩蛋！掰掰 50 次，以後掰掰會飛出一群螢火蟲 ✨": "🎉 You found a hidden easter egg! 50 goodbyes — now fireflies drift out when you wave bye ✨",
+  "🎉 你發現了隱藏彩蛋！拍手 50 次，以後拍手會冒出音符 🎵": "🎉 You found a hidden easter egg! 50 claps — now music notes pop out 🎵",
+  "🎉 你發現了隱藏彩蛋！比愛心 50 次，以後會飄出愛心泡泡 💕": "🎉 You found a hidden easter egg! 50 hearts — now heart bubbles float up 💕",
+  "🎉 你發現了隱藏彩蛋！想一想 50 次，以後會靈光一閃亮起燈泡 💡": "🎉 You found a hidden easter egg! 50 thinks — now a light bulb flashes on 💡",
   "一樓、二樓都會跟著變大一圈（不會多出 3F）": "Both floors get one size bigger (no 3rd floor is added)",
   "只會變大一圈，不會變成 2F（要有二樓請換「雙層小木屋」等有 2F 的造型）": "It only gets bigger — it won’t gain a 2nd floor (for a 2F, switch to a shape like the “Two-story Cabin”)",
   "{name}（有 2F）": "{name} (with 2F)",
