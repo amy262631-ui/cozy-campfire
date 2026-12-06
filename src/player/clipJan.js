@@ -24,9 +24,19 @@ function ribbon(color, len, n, w, tassel) {
     const j = new THREE.Group();
     if (i) j.position.y = -seg;
     parent.add(j);
-    const strip = new THREE.Mesh(new THREE.PlaneGeometry(w * (1 - i * 0.08), seg * 1.05), m);
+    // 緞帶不是平板：左右微微彎成弧形，每一節再扭一點點（像真的緞帶）
+    const geo = new THREE.PlaneGeometry(w * (1 - i * (0.35 / n)), seg * 1.08, 4, 2);
+    const pa = geo.attributes.position;
+    for (let k = 0; k < pa.count; k++) {
+      const x = pa.getX(k) / (w * 0.5);
+      pa.setZ(k, -x * x * w * 0.06); // 只微微彎一點（太彎會像一節一節竹子）
+    }
+    geo.computeVertexNormals();
+    const strip = new THREE.Mesh(geo, m);
     strip.position.y = -seg / 2;
     j.add(strip);
+    j.rotation.x = i ? 0.035 : 0; // 自然垂下來往外飄一點點（一節一點，加起來是一條順順的弧線）
+    j.userData.rx0 = j.rotation.x;
     joints.push(j);
     parent = j;
   }
@@ -58,15 +68,15 @@ export function buildExtraClip(kind, g, { add, std, hairColor = 0x5a3a2a }) {
       loop.rotation.z = sx * 0.25;
     }
     add(new THREE.SphereGeometry(0.017, 10, 8), std(0xffd24a, { metalness: 0.6, roughness: 0.3 }), 0, 0, 0.012);
-    const a = ribbon(0xd2302f, 0.17, 4, 0.034, 0xd2302f);
-    a.root.position.set(-0.016, -0.01, 0.004);
-    a.root.rotation.z = 0.18;
+    const a = ribbon(0xd2302f, 0.18, 7, 0.034, 0xd2302f);
+    a.root.position.set(-0.018, -0.01, 0.006);
+    a.root.rotation.z = 0.12;
     g.add(a.root);
-    const b = ribbon(0xf2c14e, 0.14, 4, 0.03, 0xf2c14e);
-    b.root.position.set(0.018, -0.01, -0.002);
-    b.root.rotation.z = -0.18;
+    const b = ribbon(0xf2c14e, 0.15, 7, 0.03, 0xf2c14e);
+    b.root.position.set(0.022, -0.01, 0.002);
+    b.root.rotation.z = -0.32;
     g.add(b.root);
-    swing.push(...a.joints.map((j, i) => ({ j, k: 0.5 + i * 0.25 })), ...b.joints.map((j, i) => ({ j, k: 0.45 + i * 0.25 })));
+    swing.push(...a.joints.map((j, i) => ({ j, k: 0.22, i, n: 7 })), ...b.joints.map((j, i) => ({ j, k: 0.2, i, n: 7, ph: 1.3 })));
   } else if (kind === 'curler') {
     // 🌀 粉紅魔鬼氈髮捲（橫的），一撮頭髮從頭上捲上去（頭髮顏色跟玩家一樣）
     g.userData.fit = 'front';
@@ -140,10 +150,10 @@ export function buildExtraClip(kind, g, { add, std, hairColor = 0x5a3a2a }) {
     const slit = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.003, 0.004), std(0x5a3a00));
     slit.position.set(0, -0.064, 0.014);
     hang.add(slit);
-    const t2 = ribbon(0xffffff, 0.09, 3, 0.016, 0x8a5ad0);
+    const t2 = ribbon(0xffffff, 0.1, 5, 0.016, 0x8a5ad0);
     t2.root.position.set(-0.03, -0.04, 0.004);
     g.add(t2.root);
-    swing.push({ j: hang, k: 0.7 }, ...t2.joints.map((j, i) => ({ j, k: 0.5 + i * 0.25 })));
+    swing.push({ j: hang, k: 0.6, i: 0, n: 1 }, ...t2.joints.map((j, i) => ({ j, k: 0.25, i, n: 5 })));
     hang.traverse((x) => (x.userData.dyn = true));
   } else return false;
   g.userData.swing = swing;
@@ -154,6 +164,7 @@ export function buildExtraClip(kind, g, { add, std, hairColor = 0x5a3a2a }) {
 const _p = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 export function animateClip(g, dt) {
+  dt = Math.min(dt, 1 / 30); // 很卡的時候（一秒幾格）彈簧不要爆掉
   const sw = g.userData.swing;
   if (!sw?.length) return;
   const st = (g.userData.phys ??= { last: null, vx: 0, vy: 0, ax: 0, az: 0, wx: 0, wz: 0 });
@@ -172,9 +183,18 @@ export function animateClip(g, dt) {
     st.ax += st.wx * dt;
   }
   st.last = (st.last ?? new THREE.Vector3()).copy(_p);
+  // 每一節自己一個彈簧，越尾巴越軟、越慢跟上（甩出去會像緞帶一樣一節一節彎，不是一根棍子）
   const t = performance.now() / 1000;
-  for (const { j, k } of sw) {
-    j.rotation.z = st.az * k + Math.sin(t * 2 + k * 3) * 0.04; // 不動的時候也輕輕飄
-    j.rotation.x = st.ax * k;
+  for (const q of sw) {
+    const soft = 1 - (q.i ?? 0) / Math.max(1, q.n ?? 1); // 根部 1 → 尾巴接近 0
+    const stiff = 35 + 45 * soft;
+    q.vz = (q.vz ?? 0) + ((st.az * q.k - (q.z ?? 0)) * stiff - (q.vz ?? 0) * 6) * dt;
+    q.vx = (q.vx ?? 0) + ((st.ax * q.k - (q.x ?? 0)) * stiff - (q.vx ?? 0) * 6) * dt;
+    q.z = (q.z ?? 0) + q.vz * dt;
+    q.x = (q.x ?? 0) + q.vx * dt;
+    // 沒在動的時候：一陣小風從根部往尾巴傳過去，輕輕飄
+    const wave = Math.sin(t * 2.2 - (q.i ?? 0) * 0.8 + (q.ph ?? 0)) * 0.05 * (1.2 - soft);
+    q.j.rotation.z = q.z + wave;
+    q.j.rotation.x = (q.j.userData.rx0 ?? 0) + q.x + wave * 0.5;
   }
 }
