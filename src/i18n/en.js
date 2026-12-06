@@ -4,6 +4,11 @@
  * 只有選這個語言的玩家才會下載這個檔（src/i18n/i18n.js loadDict）。
  */
 export const EN = {
+  "每天第一次上線：3～8 顆，第 7 天 30 顆＋小家具": "First visit each day: 3–8, day 7 gives 30 + a small furniture",
+  "每日任務（📒 任務本）：每題 5 顆，一天 3 題": "Daily tasks (📒 Task book): 5 each, 3 a day",
+  "釣魚：1～15 顆（越稀有越多），傳說魚 30 顆": "Fishing: 1–15 (rarer gives more), legendary fish 30",
+  "待在營地：每 5 分鐘 2 顆": "Staying at camp: 2 every 5 minutes",
+  "🌰 看全部拿法（每次多少、每天上限）": "🌰 See all ways (how many each time, daily limits)",
   "🎉 你發現了隱藏彩蛋！打招呼 50 次，以後打招呼會用各國語言說「嗨」👋": "🎉 You found a hidden easter egg! 50 waves — now you’ll say “hi” in a random language 👋",
   "🎉 你發現了隱藏彩蛋！敬禮 50 次，以後敬禮頭上會放一朵小煙火 🎆": "🎉 You found a hidden easter egg! 50 salutes — now a little firework pops over your head 🎆",
   "🎉 你發現了隱藏彩蛋！掰掰 50 次，以後掰掰會飛出一群螢火蟲 ✨": "🎉 You found a hidden easter egg! 50 goodbyes — now fireflies drift out when you wave bye ✨",

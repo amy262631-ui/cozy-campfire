@@ -9054,3 +9054,6 @@ button.mer-other.on { outline: 2px solid #ffd27a; }
 .shop-2f { text-align: center; font-size: 13px; opacity: 0.85; margin: 2px 0 8px; }
 .shop-2f.yes { color: #ffd27a; opacity: 1; }
 .ss-2f { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 6px; background: #ffd27a; color: #3a2a10; font-size: 11px; font-weight: 700; }
+
+/* 🌰 12/6：大樹「怎麼撿松果」→ 看全部拿法 */
+.tree-pine-all { display: block; width: 100%; min-height: 44px; margin: 8px 0 4px; border-radius: 12px; border: 1px solid rgba(255, 220, 150, 0.4); background: rgba(255, 220, 150, 0.12); color: inherit; font: inherit; cursor: pointer; }

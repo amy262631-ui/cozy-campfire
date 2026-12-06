@@ -1117,6 +1117,7 @@ async function init() {
     });
   }
   const treePanel = new TreePanel({
+    onPineHelp: () => openPineHelp(), // 🌰 12/6：大樹的「怎麼撿松果」→ 完整卡片（數字跟規則同步）
     getEvent: () => currentEvent(),
     onRedPack: () => openRedPack?.(),
     getItems: () => forest.wishTree.items,

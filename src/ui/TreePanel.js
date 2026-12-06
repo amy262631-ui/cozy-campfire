@@ -21,7 +21,7 @@ function ago(at) {
  *   onHang(id)   → Promise<boolean>
  */
 export class TreePanel {
-  constructor({ getItems, getCoins, onHang, getEvent, onRedPack, root = document.getElementById('ui') }) {
+  constructor({ getItems, getCoins, onHang, getEvent, onRedPack, onPineHelp, root = document.getElementById('ui') }) {
     Object.assign(this, { getItems, getCoins, onHang, getEvent, onRedPack });
     this.busy = false;
     root.insertAdjacentHTML(
@@ -38,12 +38,14 @@ export class TreePanel {
           <div class="tree-recent" id="tree-recent"></div>
           <details class="tree-how">
             <summary>${t('🌰 怎麼撿松果？')}</summary>
+            <!-- 12/6 作者「大樹的撿松果回答要檢查是不是最新」：原本寫死的 4 行跟規則對不上 → 只寫最常用的幾種，完整的（每次多少、每天上限）按下面打開「怎麼拿松果」卡片，數字直接從規則拿 -->
             <ul>
-              <li>${t('每天來營火旁：連續來越多天，送越多顆')}</li>
-              <li>${t('完成小任務：+5 顆')}</li>
-              <li>${t('湖邊釣到魚：+1～15 顆（越稀有越多）')}</li>
-              <li>${t('在營地待著：每 5 分鐘 +2 顆')}</li>
+              <li>${t('每天第一次上線：3～8 顆，第 7 天 30 顆＋小家具')}</li>
+              <li>${t('每日任務（📒 任務本）：每題 5 顆，一天 3 題')}</li>
+              <li>${t('釣魚：1～15 顆（越稀有越多），傳說魚 30 顆')}</li>
+              <li>${t('待在營地：每 5 分鐘 2 顆')}</li>
             </ul>
+            <button type="button" class="tree-pine-all" id="tree-pine-all">${t('🌰 看全部拿法（每次多少、每天上限）')}</button>
           </details>
           <button type="button" class="tree-close" id="tree-close">${t('關閉')}</button>
         </div>
@@ -59,6 +61,7 @@ export class TreePanel {
     this.el.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.el.addEventListener('click', (e) => e.target === this.el && this.close());
     $('#tree-close').addEventListener('click', () => this.close());
+    $('#tree-pine-all').addEventListener('click', () => (this.close(), onPineHelp?.()));
     // 🧧 撒松果（作者 12/1：放在心願大樹，大家圍在樹下搶）
     $('#tree-rp').addEventListener('click', () => {
       this.close();
