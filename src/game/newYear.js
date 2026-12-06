@@ -35,9 +35,9 @@ export const NY_SHOW = {
 
 export const NY_HAT = 'ny_2027'; // 2027 立體彈簧髮箍（outfits.js）
 export const NY_FURN = 'ny_firework'; // 🎆 迷你桌面煙火筒（furnitureCatalog.js，gift）
-export const NY_SPARK_R = 2.2; // 離木箱多近可以拿仙女棒
+export const NY_SPARK_R = 1.8; // 離木箱多近可以拿仙女棒
 /** 營火旁拿仙女棒的木箱：圓木座位那圈外面、跟營火料理鍋子相反那一側 */
-export const NY_BOX_XZ = { x: Math.sin(-1.2) * 3.5, z: Math.cos(-1.2) * 3.5 };
+export const NY_BOX_XZ = { x: Math.sin(-0.78) * 3.9, z: Math.cos(-0.78) * 3.9 }; // 12/6 檢查時移過：原本離外圈圓木只有 0.9 公尺，按 E 常常變成坐下
 
 /** 台北時間 'YYYY-MM-DDTHH:MM' → 毫秒 */
 export const taipeiMs = (s) => Date.parse(`${s.length === 16 ? s + ':00' : s}+08:00`); // 秒可以省略

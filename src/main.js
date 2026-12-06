@@ -3564,6 +3564,12 @@ async function init() {
     if (v.hasRod && !look.rods?.includes('xmas')) look.rods = [...(look.rods ?? []), 'xmas'];
   };
   const xevLive = () => !!xev && (xev.box || xev.i >= 0 || !!xev.snow);
+  // ⚠️ 12/6 檢查聖誕活動時發現：xev 只在登入、換房間時更新 → 12/16 晚上一直在線上的人，過了半夜也看不到 12/17 的禮物盒；
+  //    昨天拆過的人隔天也不會冒新盒子、12/25 的雪人也不會出來。活動前後（12/16～1/7）每 2 分鐘問一次伺服器
+  setInterval(() => {
+    const d = taipeiDay().key;
+    if (net.online && d >= '2026-12-16' && d <= '2027-01-07') net.request('xevInfo').then((r) => r?.ok && applyXev(r));
+  }, 2 * 60000);
   /** 連續天數的小格子（3 格）：拆到 🎁、還沒 ❔ */
   const xevDaysHtml = (v) =>
     `<div class="xev-days">${Array.from({ length: v.need ?? 3 }, (_, i) => `<div class="xev-day${i < v.streak ? ' xev-got' : ''}${i === v.streak - 1 ? ' xev-now' : ''}"><i>${i < v.streak ? '🎁' : '❔'}</i><small>${t('第 {n} 天', { n: i + 1 })}</small></div>`).join('')}</div>`;

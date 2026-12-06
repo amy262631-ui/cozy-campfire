@@ -789,11 +789,9 @@ export function createForestRoom() {
         actions.onShop?.();
         return true;
       }
-      if (name === 'interact' && actions.state === 'free' && !carrying && wishTree.near(actions.player.position)) {
-        actions.onTree?.();
-        return true;
-      }
       // 🎄 樹下的禮物盒、大雪人（雪人在祈福處旁邊，比石塔優先）
+      // ⚠️ 12/6 檢查聖誕活動時發現：禮物盒在大樹旁 2.5 公尺，站在盒子旁邊常常也算「靠近大樹」→ 按 E／手機按「拆禮物」卻打開心願大樹。
+      //    禮物盒、仙女棒木箱一定要排在大樹前面（手機按鈕的提示本來就是先看禮物盒）
       if (name === 'interact' && actions.state === 'free' && !carrying) {
         const pos = actions.player.position;
         if (xevBox.near(pos)) {
@@ -808,6 +806,10 @@ export function createForestRoom() {
           actions.onSnowPush?.();
           return true;
         }
+      }
+      if (name === 'interact' && actions.state === 'free' && !carrying && wishTree.near(actions.player.position)) {
+        actions.onTree?.();
+        return true;
       }
       if (name === 'interact' && actions.state === 'free') {
         const pos = actions.player.position;
