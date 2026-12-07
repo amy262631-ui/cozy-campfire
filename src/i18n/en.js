@@ -5538,4 +5538,8 @@ export const EN = {
   "營火教信徒": "Campfire Cult Devotee",
   "營火教大祭司": "Campfire High Priest",
   "一起在營火旁跳出彩虹營火、或拜出魔法陣 {n} 次": "Help make a rainbow campfire or a magic circle {n} times",
+  "第一次看到營火變色的人，眼睛都會亮起來。": "Everyone's eyes light up the first time they see the campfire change color.",
+  "營火教見習生": "Campfire Cult Novice",
+  "營火教的最高位，至今還沒有人見過他的真面目⋯": "The highest rank of the campfire cult — no one has ever seen their true face…",
+  "營火教教主": "Campfire Cult Leader",
 };

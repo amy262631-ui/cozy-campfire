@@ -40,8 +40,10 @@ export const TITLES = [
   { id: 'meteor', hint: "流星落進湖裡的那一刻，有人剛好拉起了竿⋯", icon: '🌠', zh: '流星劍魚王殺手', cat: 'fish', how: '釣到流星劍魚王', prog: (f) => [f.meteor, 1] },
   { id: 'shiny', hint: "顏色不一樣的魚，收集多了會發生什麼事？", icon: '✨', zh: '異色收藏家', cat: 'fish', how: '異色圖鑑收集 10 種', prog: (f) => [f.shinyN, 10] },
   // 🔮 作者 12/7 09:51：營火旁一起跳舞（彩虹營火）、一起拜拜（魔法陣）有份的次數；推上去之後才開始算
+  { id: 'rite0', hint: '第一次看到營火變色的人，眼睛都會亮起來。', icon: '🙏', zh: '營火教見習生', cat: 'fire', how: '一起在營火旁跳出彩虹營火、或拜出魔法陣 {n} 次', howN: 3, prog: (f) => [f.rite, 3] },
   { id: 'rite1', hint: '營火旁總有一群人，一起跳舞、一起雙手合十⋯', icon: '🔮', zh: '營火教信徒', cat: 'fire', how: '一起在營火旁跳出彩虹營火、或拜出魔法陣 {n} 次', howN: 10, prog: (f) => [f.rite, 10] },
   { id: 'rite2', hint: '據說營火教的大祭司，一聲令下營火就會變色。', icon: '🕯️', zh: '營火教大祭司', cat: 'fire', how: '一起在營火旁跳出彩虹營火、或拜出魔法陣 {n} 次', howN: 50, prog: (f) => [f.rite, 50] },
+  { id: 'rite3', hint: '營火教的最高位，至今還沒有人見過他的真面目⋯', icon: '🔥', zh: '營火教教主', cat: 'fire', how: '一起在營火旁跳出彩虹營火、或拜出魔法陣 {n} 次', howN: 150, prog: (f) => [f.rite, 150] },
   { id: 'roast', hint: "營火旁那根竹籤，已經被烤得發亮了。", icon: '🍡', zh: '烤棉花糖職人', cat: 'fire', how: '在營火烤 300 支棉花糖', prog: (f) => [f.roast, 300] },
   { id: 'dance', hint: "營火記得每一個在它面前跳舞的人。", icon: '💃', zh: '營火舞王', cat: 'fire', how: '跳舞 50 次', prog: (f) => [f.dance, 50] },
   { id: 'forest', hint: "迷霧森林裡的每一朵蘑菇，都認得你的腳步聲。", icon: '🧭', zh: '森林探險家', cat: 'gather', how: '採集圖鑑全部收集', prog: (f) => [f.gN, f.gAll] },
@@ -80,7 +82,7 @@ export const TITLE_BY_ID = Object.fromEntries(TITLES.map((x) => [x.id, x]));
  * 「最高級」的順序（作者 12/7 08:57：12/11 第一次上線，還沒戴的自動戴上最高級的那個，之後自己換）
  *   越難拿越前面；作者頒發的最前面
  */
-export const TITLE_RANK = ['detective', 'rp3', 'dex', 'forest', 'kings', 'meteor', 'stay3', 'rite2', 'mini2', 'bg2', 'host2', 'rp2', 'ride2', 'shiny', 'stay2', 'mini1', 'host1', 'social2', 'rite1', 'bg1', 'roast', 'dance', 'ride1', 'social1', 'poop2', 'junk2', 'eggs', 'rp1', 'stay1', 'poop1', 'junk1', 'burnt'];
+export const TITLE_RANK = ['detective', 'rp3', 'dex', 'forest', 'kings', 'meteor', 'rite3', 'stay3', 'rite2', 'mini2', 'bg2', 'host2', 'rp2', 'ride2', 'shiny', 'stay2', 'mini1', 'host1', 'social2', 'rite1', 'bg1', 'roast', 'dance', 'ride1', 'social1', 'poop2', 'junk2', 'eggs', 'rp1', 'stay1', 'rite0', 'poop1', 'junk1', 'burnt'];
 export const bestTitle = (own) => TITLE_RANK.find((id) => own.includes(id)) ?? own[0] ?? '';
 export const GRANT_TITLES = TITLES.filter((x) => x.grant || x.grantable);
 /** 稱號櫃「n／總共」的總共：作者頒發、隱藏的不算 */
