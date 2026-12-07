@@ -44,6 +44,7 @@ import { createHomeRoom } from './rooms/homeRoom.js';
 import { ShopPanel, tintable } from './ui/ShopPanel.js';
 import { BuildPanel } from './ui/BuildPanel.js';
 import { LayoutSlots } from './ui/LayoutSlots.js';
+import { createEggHints } from './ui/eggHints.js';
 import { FurniturePreview } from './ui/FurniturePreview.js';
 import { createDemoHome } from './game/demoHome.js';
 import { WelcomeCard } from './ui/WelcomeCard.js';
@@ -506,6 +507,7 @@ async function init() {
   const social = new SocialPanel({
     onEmote: (id) => {
       actions.emote(id);
+      eggHints.onEmote(id); // 💡 12/7 營火旁一個人跳舞／拜拜 → 提示（最多 3 次）
       if (id in EGG_BITS) net.request('emo', { id }); // 🥚 12/6：每按一次就算一次（動作還沒播完再按也算；伺服器同一個表情 2 秒內只算 1 次）
       // 💕 作者 11/30：比愛心、哭哭頭上順便冒一個表情（大家看得到，手勢比較看得懂）
       const e = { heart: '❤️', cry: '🥺', clap: '🎉' }[id];
@@ -715,12 +717,23 @@ async function init() {
       ? { active: true, endsIn: Math.max(0, eventState.endsIn - passed) }
       : { active: false, startsIn: Math.max(0, eventState.startsIn - passed) };
   };
+  // 💡 12/7 彩蛋小提示（ui/eggHints.js）：營火旁一個人跳舞／拜拜、營火時間的魚王；每種最多 3 次
+  const eggHints = createEggHints({
+    room: () => roomMgr?.current?.id,
+    pos: () => player.position,
+    othersDoing: (a, r) => [...remotes.players.values()].filter((p) => !p.npc && p.state === a && Math.hypot(p.pos.x, p.pos.z) < r).length,
+    caught: (i) => !!fishingUI.creel[i]?.count,
+    dexCount: () => fishingUI.dexCount,
+    toast: (m, ms) => hud.toast(m, ms),
+    log: (m) => social.addLog('', m, { system: true }),
+  });
   const applyEvent = (ev, announce = false) => {
     const was = eventState?.active;
     eventState = { ...ev, at: performance.now() };
     world.eventShower = !!ev.active;
     hud.setEvent(currentEvent());
     if (announce && ev.active && !was) hud.toast(t('🌠 營火時間開始了！30 分鐘內松果加倍、稀有魚變多。點上面「🌠 營火時間」看說明'), 7000);
+    if (ev.active && !was) eggHints.onEventStart(); // 💡 一進來剛好是營火時間也算
     if (announce && !ev.active && was) hud.toast(t('🌙 這場營火時間結束了，下次 {when} 見', { when: ev.slot === 'am' ? t('早上 9:30') : t('晚上 9:30') }), 4000);
     treePanel?.refresh();
   };
@@ -2914,9 +2927,11 @@ async function init() {
     //   → 伺服器直接給「還剩幾毫秒」（舊伺服器沒給的話照舊算，算出來不合理就當 30 秒）
     const left = Number.isFinite(ms) ? ms : until - Date.now() + 500;
     forest.campfire.rainbowUntil = Date.now() + (left > 1000 && left <= (ms > 30000 ? 200000 : 30000) ? left : 30000); // 🎆 跨年煙火秀的彩虹營火放 3 分鐘
+    if (!(ms > 30000)) eggHints.fired('dance'); // 💡 看過彩虹營火就不用再提示
     if (roomMgr?.current?.id === 'forest_main') hud.toast(ms > 30000 ? t('🌈 新年快樂！營火變成彩虹了') : t('🌈 大家一起跳舞，營火變成彩虹了！'), 4500);
   });
   // ✨ 12/5 作者：營火旁 3 人一起拜拜 → 地上浮出魔法陣（scene/magicCircle.js）
+  net.on('magicCircle', () => eggHints.fired('pray')); // 💡 看過魔法陣就不用再提示
   const magicCircle = initMagicCircle({ net, hud, parent: forest.group, inForest: () => roomMgr?.current?.id === 'forest_main', lowFx: lowPower, sfx: () => audio.sfx('bell') });
   let lastMyState = '';
   let myRpUntil = 0;
@@ -6880,16 +6895,16 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   });
   net.on('board', ({ board }) => fishingUI.setBoard(board, true));
   // 📣 五星魚、傳說之魚：全伺服器大公告
-  net.on('bigCatch', ({ name, fish, size, place, shiny }) => {
+  net.on('bigCatch', ({ name, fish, size, place, shiny, nth }) => {
     const f = FISH[fish];
     if (!f) return;
     const where = place === 'lake_dock' ? t('湖畔碼頭') : t('營火河畔');
     // 作者 11/22：五星大魚也要記在聊天紀錄（大公告一下就不見了）
-    social.addLog('', t('📣 {name} 在{where}釣到了 {size} 公分的{fish}！', { name, where, size, fish: (shiny ? '✨' : '') + f.name }), { system: true, feed: true, big: true });
+    social.addLog('', t('📣 {name} 在{where}釣到了 {size} 公分的{fish}！', { name, where, size, fish: (shiny ? '✨' : '') + f.name }) + (nth ? t('（全營地第 {n} 位釣到的人）', { n: nth }) : ''), { system: true, feed: true, big: true });
     const el = document.createElement('div');
     el.className = 'big-catch' + (f.legend ? ' legend' : '') + (shiny ? ' shiny' : '');
     el.innerHTML = `<b>${shiny ? t('✨ 異色魚出現了！') : f.legend ? t('🐉 傳說之魚現身！') : t('📣 五星大魚！')}</b><span></span>`;
-    el.querySelector('span').textContent = t('{name} 在{where}釣到了 {size} 公分的{fish}', { name, where, size, fish: shiny ? t('異色{fish}', { fish: f.name }) : f.name });
+    el.querySelector('span').textContent = t('{name} 在{where}釣到了 {size} 公分的{fish}', { name, where, size, fish: shiny ? t('異色{fish}', { fish: f.name }) : f.name }) + (nth ? t('（全營地第 {n} 位釣到的人）', { n: nth }) : '');
     document.getElementById('ui').appendChild(el);
     setTimeout(() => el.classList.add('out'), f.legend ? 8000 : 5500);
     setTimeout(() => el.remove(), f.legend ? 9000 : 6500);
