@@ -18,16 +18,16 @@ import { RP_TITLES } from './redpack.js';
 export const TITLE_CATS = [
   { id: 'fish', zh: '🎣 釣魚' },
   { id: 'fire', zh: '🔥 營火' },
+  { id: 'food', zh: '🍳 料理' },
   { id: 'gather', zh: '🍄 採集' },
+  { id: 'eco', zh: '🌱 愛護營地' },
   { id: 'camp', zh: '🏕️ 待在營地' },
   { id: 'boat', zh: '⛵ 划船' },
   { id: 'game', zh: '🎲 遊戲' },
+  { id: 'play', zh: '🛝 玩樂' },
+  { id: 'social', zh: '💬 交流' },
   { id: 'fun', zh: '😆 好玩的' },
   { id: 'rp', zh: '🧧 撒松果' },
-  { id: 'food', zh: '🍳 料理' },
-  { id: 'eco', zh: '🌱 愛護營地' },
-  { id: 'social', zh: '💬 交流' },
-  { id: 'play', zh: '🛝 玩樂' },
   { id: 'grant', zh: '🏅 作者頒發' },
 ];
 

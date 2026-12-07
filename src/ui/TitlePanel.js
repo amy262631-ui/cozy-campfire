@@ -9,6 +9,8 @@ import { titleLabel } from '../network/nameTag.js';
  *   下面：照玩法分類；拿到的點一下戴上（再點一次拿掉）
  *   🙈 防劇透（作者 12/7 09:48）：沒拿到的一律「？？？ 隱藏稱號」＋一句詩意或好笑的小提示，不寫怎麼拿、不給進度條（讓大家互相打聽）
  *   作者頒發、隱藏的沒拿到完全不顯示
+ *   📑 分頁（作者 12/7 13:53「稱號很多，全部會一堆要一直往下拉」）：上面一排分類標籤；預設「我的」只列拿到的（選要戴哪個最快），
+ *      各分類標籤寫「拿到幾個／共幾個」，點進去才看那一類（含隱藏的）。上次停在哪一頁，這次打開還在（同一次上線）
  *
  *   request(event, data) → Promise   onWear(ti)：戴好了（更新自己頭上）   toast(msg)
  */
@@ -19,6 +21,7 @@ export class TitlePanel {
   constructor({ modal, request, onWear, toast }) {
     Object.assign(this, { modal, request, onWear, toast });
     this.busy = false;
+    this.tab = 'mine';
   }
 
   async open() {
@@ -56,14 +59,34 @@ export class TitlePanel {
     const head = wearing
       ? `<div class="ttl-now"><span>${t('現在戴著')}</span>${this.#rib(wearing)}<button type="button" class="mini-btn" data-tw="">${t('不戴')}</button></div>`
       : `<div class="ttl-now"><span>${d.own.length ? t('現在沒有戴稱號，點下面拿到的戴上') : t('還沒有稱號，看看下面怎麼拿')}</span></div>`;
+    // 📑 分頁：顯示得出來的稱號（作者頒發、隱藏的沒拿到不算）
+    const shown = (x) => d.own.includes(x.id) || !(x.grant || x.secret);
     const cats = TITLE_CATS.map((c) => {
-      const cards = TITLES.filter((x) => x.cat === c.id).map((x) => this.#card(x)).join('');
-      return cards ? `<div class="dex-note">${t(c.zh)}</div><div class="ttl-grid">${cards}</div>` : '';
-    }).join('');
-    return `${head}<div class="dex-note">${t('稱號可以收很多個，一次戴一個，頭上的名字上面會多一條緞帶，大家都看得到')}</div>${cats}`;
+      const all = TITLES.filter((x) => x.cat === c.id && shown(x));
+      return { c, all, got: all.filter((x) => d.own.includes(x.id)).length };
+    }).filter((x) => x.all.length);
+    if (this.tab !== 'mine' && !cats.some((x) => x.c.id === this.tab)) this.tab = 'mine';
+    const chip = (id, label, n, total) => `<button type="button" class="ttl-tab${this.tab === id ? ' on' : ''}" data-ttab="${id}">${label}${total != null ? ` <small>${n}／${total}</small>` : ''}</button>`;
+    const tabs = `<div class="ttl-tabs">${chip('mine', t('⭐ 我的'), d.own.length, null)}${cats.map((x) => chip(x.c.id, t(x.c.zh), x.got, x.all.length)).join('')}</div>`;
+    let list;
+    if (this.tab === 'mine') {
+      const mine = TITLES.filter((x) => d.own.includes(x.id));
+      list = mine.length ? `<div class="ttl-grid">${mine.map((x) => this.#card(x)).join('')}</div>` : `<div class="dex-note">${t('還沒有稱號，點上面的分類看看有哪些隱藏稱號')}</div>`;
+    } else {
+      const cur = cats.find((x) => x.c.id === this.tab);
+      list = `<div class="ttl-grid">${cur.all.map((x) => this.#card(x)).join('')}</div>`;
+    }
+    return `${head}${tabs}${list}<div class="dex-note">${t('稱號可以收很多個，一次戴一個，頭上的名字上面會多一條緞帶，大家都看得到')}</div>`;
   }
 
   #bind(body) {
+    for (const b of body.querySelectorAll('[data-ttab]'))
+      b.addEventListener('click', () => {
+        this.tab = b.dataset.ttab;
+        body.innerHTML = this.#html();
+        this.#bind(body);
+        body.querySelector('.ttl-tab.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+      });
     for (const b of body.querySelectorAll('[data-tw]'))
       b.addEventListener('click', async () => {
         if (this.busy) return;

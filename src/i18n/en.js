@@ -5610,4 +5610,6 @@ export const EN = {
   "在帳篷浴缸泡澡 {n} 次": "Take {n} baths in a tent bathtub",
   "盪鞦韆 {n} 次（輪胎鞦韆、鞦韆椅、樹屋鞦韆都算）": "Swing {n} times (tire swing, swing seat and treehouse swing all count)",
   "在彈簧床上跳 {n} 次": "Bounce on a trampoline bed {n} times",
+  "⭐ 我的": "⭐ Mine",
+  "還沒有稱號，點上面的分類看看有哪些隱藏稱號": "No titles yet — tap a category above to see the hidden ones",
 };

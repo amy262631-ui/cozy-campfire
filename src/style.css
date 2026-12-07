@@ -9095,6 +9095,13 @@ button.mer-other.on { outline: 2px solid #ffd27a; }
 /* 🏅 12/7 稱號櫃（TitlePanel.js；緞帶顏色跟頭上一樣 src/network/nameTag.js） */
 .ttl-now { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 12px; margin-bottom: 8px; border-radius: 14px; background: rgba(255, 245, 230, 0.07); }
 .ttl-now > span:first-child { opacity: 0.85; font-size: 13px; }
+.ttl-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; margin-bottom: 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.ttl-tabs::-webkit-scrollbar { display: none; }
+.ttl-tab { flex: 0 0 auto; padding: 6px 12px; min-height: 36px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 245, 230, 0.06); color: inherit; font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
+.ttl-tab small { opacity: 0.7; font-size: 11px; }
+.ttl-tab.on { background: #ffd27a; color: #2a1a08; border-color: #ffd27a; font-weight: 700; }
+.ttl-tab.on small { opacity: 0.85; }
+@media (pointer: coarse) { .ttl-tab { min-height: 40px; } }
 .ttl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 10px; }
 .ttl-card { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 8px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 245, 230, 0.05); color: inherit; font: inherit; text-align: center; min-height: 96px; }
 .ttl-card.own { cursor: pointer; }
