@@ -47,3 +47,21 @@ export function splitPack(total, list) {
   }
   return out;
 }
+
+/**
+ * 🧧 撒松果稱號（作者 12/7：讓常撒松果的人被看見；不花松果、不排名次）
+ *   累積撒的顆數到了就有：公告、搶松果的橫幅、搶完的結果卡、撒松果的視窗都會寫在名字前面
+ *   3,000 顆跟永久金冠（RP.permAt）同一個門檻
+ */
+export const RP_TITLES = [
+  { at: 1000, k: 1, zh: '🧧 營地好心人' },
+  { at: 3000, k: 2, zh: '👑 營地財神' },
+  { at: 10000, k: 3, zh: '🌟 營地大財神' },
+];
+/** 累積撒了 tot 顆 → 現在的稱號（沒有就 null） */
+export const rpTitle = (tot) => RP_TITLES.filter((x) => (tot ?? 0) >= x.at).at(-1) ?? null;
+/** 下一個稱號（都拿到了就 null） */
+export const rpNextTitle = (tot) => RP_TITLES.find((x) => (tot ?? 0) < x.at) ?? null;
+export const RP_TITLE_BY_K = Object.fromEntries(RP_TITLES.map((x) => [x.k, x]));
+/** 這週最大方的人：列幾個名字（不寫顆數、不排名次） */
+export const RP_WEEK_N = 5;

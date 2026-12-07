@@ -1,7 +1,9 @@
 import { t } from '../i18n/i18n.js';
-import { RP } from '../game/redpack.js';
+import { RP, RP_TITLE_BY_K, rpTitle, rpNextTitle } from '../game/redpack.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+/** 🧧 12/7 稱號：「👑 營地財神 JC」 */
+const titled = (m) => (RP_TITLE_BY_K[m.tt] ? `${t(RP_TITLE_BY_K[m.tt].zh)} ` : '') + esc(m.name);
 
 /**
  * 🧧 撒松果的畫面（作者 12/1）
@@ -11,8 +13,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
  * 參考手遊搶紅包：倒數＋一顆大按鈕，按的時候按鈕會彈一下、數字跳動
  */
 export class RedPackUI {
-  constructor({ modal, onSend, onTap, myId, onGo, inPlace, toast }) {
+  constructor({ modal, onSend, onTap, myId, onGo, inPlace, toast, onThank }) {
     this.modal = modal;
+    this.onThank = onThank; // 💌 12/7 搶到的人謝謝金主
     this.toast = toast;
     this.onGo = onGo;
     this.inPlace = inPlace;
@@ -42,6 +45,16 @@ export class RedPackUI {
     this.countEl = document.getElementById('rp-count');
     this.noteEl = document.getElementById('rp-note');
     this.result = document.getElementById('rp-result');
+    this.result.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.result.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-rpthx]');
+      if (!b || b.disabled) return;
+      b.disabled = true;
+      const r = await this.onThank?.(b.dataset.rpthx);
+      b.textContent = r?.ok ? t('💌 已經謝謝了') : t('太晚了，下次早點按');
+      clearTimeout(this._rh);
+      this._rh = setTimeout(() => (this.result.hidden = true), 2500);
+    });
     this.pack = null;
     this.pending = 0;
     this.taps = 0;
@@ -137,6 +150,8 @@ export class RedPackUI {
           <li>${t('累積撒滿 {n} 顆，送永久的金冠（你已經撒了 {m} 顆）', { n: RP.permAt, m: tot })}</li>
         </ul>
         <div class="rp-bar"><i style="width:${Math.min(100, (tot / RP.permAt) * 100)}%"></i></div>
+        ${this.#titleHtml(tot, info.ty ?? 0)}
+        ${info.wk?.length ? `<div class="rp-week">${t('🧧 這週大方的人：{names}', { names: info.wk.map(esc).join('、') })}</div>` : ''}
       </div>`,
       (body) => {
         const inp = body.querySelector('#rp-n');
@@ -153,6 +168,17 @@ export class RedPackUI {
     );
   }
 
+  /** 🧧 12/7 稱號：現在是什麼、下一個還差多少；收到幾次謝謝 */
+  #titleHtml(tot, ty) {
+    const now = rpTitle(tot);
+    const next = rpNextTitle(tot);
+    const a = now ? t('你的稱號：{t}', { t: t(now.zh) }) : '';
+    const b = next ? t('再撒 {n} 顆變成「{t}」', { n: next.at - tot, t: t(next.zh) }) : '';
+    const c = ty ? t('💌 已經收到 {n} 次謝謝', { n: ty }) : '';
+    const line = [a, b].filter(Boolean).join('・');
+    return line || c ? `<div class="rp-title-line">${line}${line && c ? '<br>' : ''}${c}</div>` : '';
+  }
+
   /** 📢 有人要撒：全營地公告「○○ 要在營火區撒 N 顆松果，請 1 分鐘內抵達」＋倒數（作者 12/1） */
   onCall(m) {
     const mine = m.by === this.myId();
@@ -162,7 +188,7 @@ export class RedPackUI {
     const draw = () => {
       const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
       const here = this.inPlace?.();
-      this.call.innerHTML = `<div class="rp-c-txt"><b>${mine ? t('🧧 你要在營火區撒 {n} 顆松果！', { n: m.n }) : t('🧧 {name} 要在營火區撒 {n} 顆松果！', { name: esc(m.name), n: m.n })}</b>
+      this.call.innerHTML = `<div class="rp-c-txt"><b>${mine ? t('🧧 你要在營火區撒 {n} 顆松果！', { n: m.n }) : t('🧧 {name} 要在營火區撒 {n} 顆松果！', { name: titled(m), n: m.n })}</b>
         <span>${mine ? t('大家正在趕過來，時間到就開始') : here ? t('你已經在營火旁了，等一下就開搶') : t('請 1 分鐘內到營火旁')}</span></div>
         <div class="rp-c-time">${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</div>
         ${here || mine ? '' : `<button type="button" class="rp-c-go" data-rpgo>${t('👉 去營火')}</button>`}
@@ -193,10 +219,12 @@ export class RedPackUI {
     const mine = m.by === this.myId();
     this.keyLock = !mine; // 從公告到搶完：F／空白鍵都留給搶松果（自己撒的不用）
     const head = mine ? t('🧧 你撒了 {n} 顆松果！', { n: m.n }) : t('🧧 {name} 要撒 {n} 顆松果！', { name: esc(m.name), n: m.n });
+    const tt = RP_TITLE_BY_K[m.tt] ? `<small class="rp-tt">${t(RP_TITLE_BY_K[m.tt].zh)}</small>` : ''; // 🧧 12/7 稱號放在上面一小行（橫幅不會太長）
     // 1. 先看特效：上面一條小橫幅，不擋畫面（作者 12/1）
     this.banner.hidden = false;
     this.banner.classList.add('show');
-    this.banner.innerHTML = `<b>${head}</b><span class="rp-sub">${mine ? t('大家都在看你撒松果 ✨') : t('準備好，等一下開搶！')}</span>`;
+    const hd = `${tt}<b>${head}</b>`; // 倒數、搶的時候也一直顯示稱號
+    this.banner.innerHTML = `${hd}<span class="rp-sub">${mine ? t('大家都在看你撒松果 ✨') : t('準備好，等一下開搶！')}</span>`;
     clearInterval(this._cd);
     clearTimeout(this._sh);
     this._sh = setTimeout(() => {
@@ -204,14 +232,14 @@ export class RedPackUI {
       this.banner.classList.remove('show');
       let left = Math.ceil(m.inMs / 1000);
       const tick = () => {
-        this.banner.innerHTML = `<b>${head}</b><span class="rp-cd">${left}</span>`;
+        this.banner.innerHTML = `${hd}<span class="rp-cd">${left}</span>`;
         left -= 1;
       };
       tick();
       this._cd = setInterval(() => {
         if (left <= 0) {
           clearInterval(this._cd);
-          this.#grabPhase(m, mine, head);
+          this.#grabPhase(m, mine, hd);
           return;
         }
         tick();
@@ -219,8 +247,8 @@ export class RedPackUI {
     }, m.showMs ?? 0);
   }
 
-  #grabPhase(m, mine, head) {
-    this.banner.innerHTML = `<b>${head}</b><span class="rp-cd go">${mine ? t('大家在搶！') : t('搶！')}</span>`;
+  #grabPhase(m, mine, hd) {
+    this.banner.innerHTML = `${hd}<span class="rp-cd go">${mine ? t('大家在搶！') : t('搶！')}</span>`;
     const far = !mine && this.inPlace && !this.inPlace();
     const can = mine ? 'self' : far ? 'far' : m.can;
     this.canTap = can === 'ok';
@@ -280,12 +308,14 @@ export class RedPackUI {
       .map((x, i) => `<li class="${x.me === me ? 'me' : ''}"><span>${medal[i] ?? '・'} ${esc(x.name)}</span><b>${x.got} 🌰</b></li>`)
       .join('');
     const lost = m.refund ? 0 : Math.max(0, m.n - (m.given ?? 0));
-    this.result.innerHTML = `<div class="rp-r-title">${t('🧧 {name} 撒的 {n} 顆松果', { name: esc(m.name), n: m.n })}</div>
+    const canThank = m.by !== me && myGot > 0 && this.onThank;
+    this.result.innerHTML = `<div class="rp-r-title">${t('🧧 {name} 撒的 {n} 顆松果', { name: titled(m), n: m.n })}</div>
       ${m.by === me ? '' : `<div class="rp-r-me">${myGot ? t('你搶到 {n} 顆！', { n: myGot }) : t('這次沒搶到，下次手要快一點 💨')}</div>`}
       <ul>${rows || `<li>${t('沒有人搶到⋯')}</li>`}</ul>
-      ${lost ? `<div class="rp-r-lost">${t('還有 {n} 顆飛走了', { n: lost })}</div>` : ''}${m.refund && m.by === me ? `<div class="rp-r-lost">${t('沒有人搶，{n} 顆都退回給你了', { n: m.refund })}</div>` : ''}`;
+      ${lost ? `<div class="rp-r-lost">${t('還有 {n} 顆飛走了', { n: lost })}</div>` : ''}${m.refund && m.by === me ? `<div class="rp-r-lost">${t('沒有人搶，{n} 顆都退回給你了', { n: m.refund })}</div>` : ''}
+      ${canThank ? `<button type="button" class="rp-thx" data-rpthx="${esc(m.id)}">${t('💌 謝謝 {name}', { name: esc(m.name) })}</button>` : ''}`;
     this.result.hidden = false;
     clearTimeout(this._rh);
-    this._rh = setTimeout(() => (this.result.hidden = true), 7000);
+    this._rh = setTimeout(() => (this.result.hidden = true), canThank ? 12000 : 7000); // 有謝謝按鈕：多留一下
   }
 }

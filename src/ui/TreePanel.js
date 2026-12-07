@@ -21,8 +21,8 @@ function ago(at) {
  *   onHang(id)   → Promise<boolean>
  */
 export class TreePanel {
-  constructor({ getItems, getCoins, onHang, getEvent, onRedPack, onPineHelp, getNy, onNyHat, root = document.getElementById('ui') }) {
-    Object.assign(this, { getItems, getCoins, onHang, getEvent, onRedPack, getNy });
+  constructor({ getItems, getCoins, onHang, getEvent, onRedPack, onPineHelp, getNy, onNyHat, getRpWeek, root = document.getElementById('ui') }) {
+    Object.assign(this, { getItems, getCoins, onHang, getEvent, onRedPack, getNy, getRpWeek });
     this.busy = false;
     root.insertAdjacentHTML(
       'beforeend',
@@ -33,6 +33,7 @@ export class TreePanel {
           <div class="tree-sub">${t('用松果換一個裝飾，掛在大家一起的樹上')}</div>
           <button type="button" class="tree-rp tree-ny" id="tree-ny" hidden>${t('🎆 領 2027 立體彈簧髮箍')}<small>${t('跨年限定，免費')}</small></button>
           <button type="button" class="tree-rp" id="tree-rp">${t('🧧 在大樹下撒松果')}<small>${t('撒給營火旁的大家搶')}</small></button>
+          <div class="tree-rpwk" id="tree-rpwk" hidden></div>
           <div class="tree-coins" id="tree-coins"></div>
           <div class="tree-grid" id="tree-grid"></div>
           <div class="tree-stats" id="tree-stats"></div>
@@ -98,6 +99,15 @@ export class TreePanel {
 
   open() {
     this.el.querySelector('#tree-rp').hidden = !open1204(); // 🧧 撒松果 12/4 才開（作者 12/1）
+    // 🧧 12/7 這週大方的人（不寫顆數、不排名次）
+    const wk = this.el.querySelector('#tree-rpwk');
+    wk.hidden = true;
+    if (open1204())
+      this.getRpWeek?.().then((list) => {
+        if (!list?.length) return;
+        wk.textContent = t('🧧 這週大方的人：{names}', { names: list.join('、') });
+        wk.hidden = false;
+      });
     const ny = this.getNy?.(); // 🎆 跨年活動：{ on, hat }
     const nb = this.el.querySelector('#tree-ny');
     nb.hidden = !ny?.on;
