@@ -7901,7 +7901,7 @@ io.on('connection', (socket) => {
     if (wal && !JUNK.has(fish)) { // 作者 11/29：雜物不算魚類圖鑑（放進垃圾袋）
       wal.dex ??= {};
       const first = !(fish in wal.dex);
-      if (first && FISH[fish].legend && player.vid && open1211()) lgNth = // 12/11 開始才算第幾位 (legendFirst ??= createLegendFirst({ totals, players, saveJson })).mark(player.vid, player.name, fish);
+      if (first && FISH[fish].legend && player.vid && open1211()) lgNth = (legendFirst ??= createLegendFirst({ totals, players, saveJson })).mark(player.vid, player.name, fish); // 12/11 開始才算第幾位
       if (size > (wal.dex[fish] ?? 0)) (wal.dexAt ??= {})[fish] = dayKey(); // 🐟 最大紀錄是哪天釣的（做標本寫日期）
       wal.dex[fish] = Math.max(wal.dex[fish] ?? 0, size);
       const count = Object.keys(wal.dex).filter((k) => isDexFish(FISH[k])).length; // 🗓️ 每月限定、⛵ 船釣限定、雜物都不算
