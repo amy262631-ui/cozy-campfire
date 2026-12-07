@@ -8676,7 +8676,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         const passC = furn && !!ALL_COLORS[o.c]?.pass; // 🎫 月票限定配色：不能送
         const note = passC ? `<small class="gf-placed">${t('🎫 月票限定配色不能送')}</small>` : furn && o.placed ? `<small class="gf-placed">${t('🏠 家裡擺了 {n} 個', { n: o.placed })}・${t('可以送 {n} 個', { n: o.spare })}</small>` : '';
         const none = furn && o.spare <= 0;
-        return `<div class="craft-row"><i class="dex-emoji">${o.g.icon}</i><div class="craft-info"><b>${t(o.g.zh)}${colorTag(o.c)} ×${o.n}</b><small>${t('價值 {v} 🌰', { v: o.g.value })}</small>${note}</div><button type="button" class="mini-btn" data-give="${o.id}" data-c="${o.c ?? 0}" ${tooMuch || none || passC ? 'disabled' : ''}>${passC ? t('不能送') : none ? t('都擺在家裡了') : t('送 1 個')}</button></div>`;
+        return `<div class="craft-row"><i class="dex-emoji">${o.g.icon}</i><div class="craft-info"><b>${t(o.g.zh)}${colorTag(o.c)} ×${o.n}</b><small>${t('價值 {v} 🌰', { v: o.g.value })}</small>${cat === 'dish' ? fxTag(o.id) : ''}${note}</div><button type="button" class="mini-btn" data-give="${o.id}" data-c="${o.c ?? 0}" ${tooMuch || none || passC ? 'disabled' : ''}>${passC ? t('不能送') : none ? t('都擺在家裡了') : t('送 1 個')}</button></div>`;
       })
       .join('');
     const block = !info.account
