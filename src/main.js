@@ -3159,13 +3159,14 @@ async function init() {
   setInterval(() => (spiritNightNow = spiritNight()), 60000);
   const SPIRIT_SIT = new Set(['sofa', 'eat', 'sit', 'fish', 'reel', 'roast', 'showFish', 'swing', 'stargaze']);
   // 🎲 營火桌遊（作者 11/13；boardGames.js 的 BOARD_ON 打開才會出現，?board=1 先試）
+  //   sitting：坐在營火圓木上、還沒站起來就算（12/7 作者「按鈕閃一下就不見」：烤完吃棉花糖 eat 也還坐著）
   const boardUI = new BoardGameUI({
     net,
     scene,
     hud,
     audio,
     remotes,
-    self: () => ({ id: net.id, pos: player.position, inForest: roomMgr.current?.id === 'forest_main', sitting: roomMgr.current?.id === 'forest_main' && !!actions.seat?.fire && ['sofa', 'roast', 'addWood', 'blanket'].includes(actions.state), fishing: actions.state === 'fish' || actions.state === 'reel' }),
+    self: () => ({ id: net.id, pos: player.position, inForest: roomMgr.current?.id === 'forest_main', sitting: roomMgr.current?.id === 'forest_main' && !!actions.seat?.fire && actions.state !== 'free', fishing: actions.state === 'fish' || actions.state === 'reel' }),
   });
   const spiritParty = (x, z) => world.eventShower && roomMgr.current?.id === 'forest_main' && Math.hypot(x, z) < 7;
   const spiritCam = new THREE.Vector3();

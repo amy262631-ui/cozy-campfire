@@ -31,6 +31,7 @@ export class BoardGameUI {
     this.g = null; // 現在這一局（伺服器送來的）
     this.picking = false; // 正在選要玩哪一個
     this.dismissed = null; // 按了「先不要」的那一局
+    this.watch = null; // 👀 自己按 🎲 打開來看的那一局（12/7 作者「沒玩也要被迫觀看很煩」：別人的局預設不跳出來）
     this.props = new Map(); // socket id → { obj, kind }
     this.blowing = false;
     this.mySize = 0;
@@ -234,7 +235,14 @@ export class BoardGameUI {
       this.hud.toast(this.off ? t('🚫 好，之後不會跳別人的桌遊邀請了（想改回來：按 🎲 桌遊）') : t('🔔 會收到別人的桌遊邀請了'), 5000);
       this._key = '';
     } else if (act === 'open') {
-      this.picking = true;
+      // 🎲 別人的局正在邀請／玩：打開來看（邀請中就能加入）；沒有局：選要玩什麼
+      const g = this.g;
+      if (g && g.state !== 'done' && !this.#mine()) this.watch = g.id;
+      else this.picking = true;
+      this._key = '';
+    } else if (act === 'unwatch') {
+      this.watch = null;
+      this.dismissed = this.g?.id ?? this.dismissed;
       this._key = '';
     } else if (act === 'close') {
       this.picking = false;
@@ -245,10 +253,12 @@ export class BoardGameUI {
     } else if (act === 'join') await req('join');
     else if (act === 'no') {
       this.dismissed = this.g?.id;
+      this.watch = null;
       this._key = '';
     } else if (act === 'leave') {
       await req('leave');
       this.dismissed = this.g?.id;
+      this.watch = null; // 退出就不要再看這局（想看再按 🎲）
       this._key = '';
     } else if (act === 'start') await req('start');
     else if (act === 'draw') await req('draw');
@@ -268,9 +278,15 @@ export class BoardGameUI {
     const left = g?.endsAt ? Math.max(0, Math.ceil((g.endsAt - Date.now()) / 1000)) : 0;
     // 🎣 作者 11/22：在營火河畔釣魚，畫面被別人的桌遊佔住 → 釣魚中、自己沒在玩，就什麼都不顯示
     if (me.fishing && !mine) return '';
+    // 👀 別人的局（12/7 作者「關掉後找不到按鈕、沒玩也要被迫觀看」）：
+    //   邀請按了「先不要」或關掉邀請、開始玩之後、結果 → 預設都不跳出來，只留 🎲 按鈕；按 🎲 才打開來看（邀請中就能加入）
+    const watching = g && this.watch === g.id;
+    const others = g && !mine && !watching && (g.state !== 'invite' || this.dismissed === g.id || this.off);
     // 沒有在玩：坐在營火旁 → 「🎲 桌遊」按鈕
-    if (!g || (g.state === 'done' && this.dismissed === g.id)) {
+    if (!g || (g.state === 'done' && (this.dismissed === g.id || !mine)) || others) {
       if (!me.sitting) return '';
+      const live = g && g.state !== 'done' && !mine;
+      if (live) return `<button type="button" class="bg-open" data-act="open" data-lbl="${g.state === 'invite' ? t('加入') : t('觀看')}">🎲</button>`;
       if (!this.picking) return `<button type="button" class="bg-open" data-act="open">🎲 ${t('桌遊')}</button>`;
       return `<div class="bg-card"><div class="bg-head">${t('🎲 玩什麼？')}<button type="button" class="bg-x" data-act="close">✕</button></div><div class="bg-games">${BOARD_GAMES.map((x) => `<button type="button" data-act="pick" data-game="${x.id}"><span>${x.icon}</span><b>${t(x.zh)}</b><small>${t(x.how)}</small></button>`).join('')}</div><small class="bg-note">${t('坐在營火旁的人都可以加入，{a}～{b} 人；贏的人 +{n} 🌰', { a: BOARD_MIN, b: BOARD_MAX, n: BOARD_WIN })}</small><button type="button" class="bg-sub" data-act="off">${this.off ? t('🔔 打開別人的桌遊邀請') : t('🚫 不要收到別人的桌遊邀請')}</button></div>`;
     }
@@ -281,7 +297,7 @@ export class BoardGameUI {
         const host = g.host.id === me.id;
         return `<div class="bg-card"><div class="bg-head">${title}・${t('等大家加入（{n} 秒）', { n: left })}</div>${chips()}${host ? `<button type="button" class="bg-go" data-act="start" ${g.players.length < BOARD_MIN ? 'disabled' : ''}>${g.players.length < BOARD_MIN ? t('還要 1 個人') : t('開始（{n} 人）', { n: g.players.length })}</button><button type="button" class="bg-sub" data-act="leave">${t('取消')}</button>` : `<small class="bg-note">${t('等 {name} 按開始⋯', { name: g.host.name })}</small><button type="button" class="bg-sub" data-act="leave">${t('退出')}</button>`}</div>`;
       }
-      if (this.dismissed === g.id || this.off) return ''; // 🚫 不參與：別人的邀請完全不顯示
+      if ((this.dismissed === g.id || this.off) && !watching) return ''; // 🚫 不參與：別人的邀請完全不顯示（自己按 🎲 打開來看的除外）
       if (!me.sitting) return me.inForest ? `<div class="bg-card bg-mini">🎲 ${t('{name} 在營火邊邀大家玩 {game}，坐到圓木上就能加入', { name: g.host.name, game: title })}</div>` : '';
       return `<div class="bg-card"><div class="bg-head">🎲 ${t('{name} 邀大家玩 {game}', { name: g.host.name, game: title })}</div>${chips()}<small class="bg-note">${t(G.how)}</small><button type="button" class="bg-go" data-act="join" ${g.players.length >= BOARD_MAX ? 'disabled' : ''}>${t('加入')}</button><button type="button" class="bg-sub" data-act="no">${t('先不要')}</button><button type="button" class="bg-sub" data-act="off">${t('🚫 以後都不要邀我')}</button></div>`;
     }
@@ -420,12 +436,15 @@ export class BoardGameUI {
     }
     // 小視窗：內容變了才重畫（倒數秒數也算）
     const left = g?.endsAt && g.state !== 'done' ? Math.max(0, Math.ceil((g.endsAt - Date.now()) / 1000)) : 0; // 結束後不再倒數（不然每秒重畫，青蛙動畫一直重來）
-    const key = JSON.stringify([g?.id, g?.state, g?.turn, g?.players?.map((p) => [p.id, p.len, p.popped, p.done]), g?.holes, left, me.sitting, me.inForest, me.fishing, this.picking, this.dismissed, g?.winners, this.quiet, this.off]);
+    const key = JSON.stringify([g?.id, g?.state, g?.turn, g?.players?.map((p) => [p.id, p.len, p.popped, p.done]), g?.holes, left, me.sitting, me.inForest, me.fishing, this.picking, this.dismissed, this.watch, g?.winners, this.quiet, this.off]);
     if (key !== this._key && !this.blowing) {
       this._key = key;
       let html = me.inForest ? this.#render(me) : '';
       // 「🎲 桌遊」一律是圓按鈕、放旁邊、不要太醒目（作者 11/14）：手機在右下動作鈕上面；電腦在右邊
-      if (html.startsWith('<button type="button" class="bg-open"')) html = `<button type="button" class="bg-open round" data-act="open"><span>🎲</span><small>${t('桌遊')}</small></button>`;
+      if (html.startsWith('<button type="button" class="bg-open"')) {
+        const lbl = /data-lbl="([^"]*)"/.exec(html)?.[1]; // 別人的局正在邀請／玩：顯示「加入」「觀看」
+        html = `<button type="button" class="bg-open round${lbl ? ' live' : ''}" data-act="open"><span>🎲</span><small>${lbl ?? t('桌遊')}</small></button>`;
+      }
       this.el.innerHTML = html;
       this.el.hidden = !html;
       this._placeAt = 0;
@@ -439,6 +458,15 @@ export class BoardGameUI {
         b.title = t('桌遊聲音');
         b.textContent = this.quiet ? '🔕' : '🔔';
         head.insertBefore(b, head.querySelector('.bg-x'));
+        // 👀 看別人的局：右上角一定有 ✕（關掉就回到 🎲 按鈕，想看再按）
+        if (g && !this.#mine() && !head.querySelector('[data-act="close"]')) {
+          const x = document.createElement('button');
+          x.type = 'button';
+          x.className = 'bg-x';
+          x.dataset.act = 'unwatch';
+          x.textContent = '✕';
+          head.appendChild(x);
+        }
       }
     }
     // 位置：每 0.2 秒量一次，避開互動提示、火候條、下面那排按鈕（電腦、手機直放、橫放都一樣）

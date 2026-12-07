@@ -7506,6 +7506,8 @@ body.touch .bg-panel { bottom: 250px; }
 .bg-open.round:hover { border-color: #ffc46b; background: rgba(50, 32, 20, 0.7); }
 .bg-open.round span { font-size: 24px; line-height: 1; }
 .bg-open.round small { font-size: 11px; font-weight: 800; }
+.bg-open.round.live { border-color: #ffd56b; background: rgba(70, 44, 18, 0.75); animation: bg-live 2.4s ease-in-out infinite; }
+@keyframes bg-live { 50% { box-shadow: 0 0 0 4px rgba(255, 213, 107, 0.25), 0 2px 8px rgba(0, 0, 0, 0.3); } }
 /* 📱 橫放：選遊戲那三格排成一列，比較矮 */
 @media (max-height: 500px) {
   body.touch .bg-panel { width: min(560px, calc(100vw - 24px)); }

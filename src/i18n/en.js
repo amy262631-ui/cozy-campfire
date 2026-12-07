@@ -1899,6 +1899,7 @@ export const EN = {
   "輪到你了！": "Your turn!",
   "先不要": "Not now",
   "加入": "Join",
+  "觀看": "Watch",
   "{name} 邀大家玩 {game}": "{name} invites everyone to play {game}",
   "{name} 在營火邊邀大家玩 {game}，坐到圓木上就能加入": "{name} is inviting everyone to play {game} by the fire. Sit on a log to join",
   "退出": "Leave",
