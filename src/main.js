@@ -6933,16 +6933,16 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   });
   net.on('board', ({ board }) => fishingUI.setBoard(board, true));
   // 📣 五星魚、傳說之魚：全伺服器大公告
-  net.on('bigCatch', ({ name, fish, size, place, shiny, nth }) => {
+  net.on('bigCatch', ({ name, fish, size, place, shiny }) => {
     const f = FISH[fish];
     if (!f) return;
     const where = place === 'lake_dock' ? t('湖畔碼頭') : t('營火河畔');
     // 作者 11/22：五星大魚也要記在聊天紀錄（大公告一下就不見了）
-    social.addLog('', t('📣 {name} 在{where}釣到了 {size} 公分的{fish}！', { name, where, size, fish: (shiny ? '✨' : '') + f.name }) + (nth ? t('（全營地第 {n} 位釣到的人）', { n: nth }) : ''), { system: true, feed: true, big: true });
+    social.addLog('', t('📣 {name} 在{where}釣到了 {size} 公分的{fish}！', { name, where, size, fish: (shiny ? '✨' : '') + f.name }), { system: true, feed: true, big: true });
     const el = document.createElement('div');
     el.className = 'big-catch' + (f.legend ? ' legend' : '') + (shiny ? ' shiny' : '');
     el.innerHTML = `<b>${shiny ? t('✨ 異色魚出現了！') : f.legend ? t('🐉 傳說之魚現身！') : t('📣 五星大魚！')}</b><span></span>`;
-    el.querySelector('span').textContent = t('{name} 在{where}釣到了 {size} 公分的{fish}', { name, where, size, fish: shiny ? t('異色{fish}', { fish: f.name }) : f.name }) + (nth ? t('（全營地第 {n} 位釣到的人）', { n: nth }) : '');
+    el.querySelector('span').textContent = t('{name} 在{where}釣到了 {size} 公分的{fish}', { name, where, size, fish: shiny ? t('異色{fish}', { fish: f.name }) : f.name });
     document.getElementById('ui').appendChild(el);
     setTimeout(() => el.classList.add('out'), f.legend ? 8000 : 5500);
     setTimeout(() => el.remove(), f.legend ? 9000 : 6500);

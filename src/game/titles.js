@@ -31,10 +31,7 @@ export const METEOR_FISH = FISH.findIndex((f) => f.legend && f.when === 'event' 
 export const TITLES = [
   { id: 'dex', icon: '📖', zh: '圖鑑大師', cat: 'fish', how: '魚類圖鑑全部收集', prog: (f) => [f.dexN, DEX_TOTAL] },
   { id: 'kings', icon: '🐉', zh: '魚王獵人', cat: 'fish', how: '釣到 3 種魚王', prog: (f) => [f.kings, 3] },
-  // 🌠 作者 12/7 08:45 定名「流星劍魚王殺手」（原本「流星的第 N 位」作者說看不懂；第幾位只寫在釣到時的大公告）
-  // 🌠 作者 12/7 08:46：全營地第一個釣到的人是「No.1 殺手」（12/11 前那 2 位查不到誰先 → 作者在 /admin 頒；之後的第 1 位自動拿到）
-  //   secret：沒拿到不顯示；grantable：/admin 可以頒
-  { id: 'meteor1', icon: '🌠', zh: '流星劍魚王 No.1 殺手', cat: 'fish', secret: true, grantable: true, how: '全營地第一個釣到流星劍魚王的人', has: (f) => f.meteorN === 1 || f.tg.includes('meteor1') },
+  // 🌠 作者 12/7 08:45 定名「流星劍魚王殺手」；08:54「不要寫第幾位，就寫有釣到，畢竟歷史資料不確定」
   { id: 'meteor', icon: '🌠', zh: '流星劍魚王殺手', cat: 'fish', how: '釣到流星劍魚王', prog: (f) => [f.meteor, 1] },
   { id: 'shiny', icon: '✨', zh: '異色收藏家', cat: 'fish', how: '異色圖鑑收集 10 種', prog: (f) => [f.shinyN, 10] },
   { id: 'roast', icon: '🍡', zh: '烤棉花糖職人', cat: 'fire', how: '在營火烤 300 支棉花糖', prog: (f) => [f.roast, 300] },
@@ -64,7 +61,6 @@ export function factsOf(w) {
     dexN: keys.filter((k) => isDexFish(FISH[k])).length,
     kings: keys.filter((k) => FISH[k]?.legend).length,
     meteor: METEOR_FISH >= 0 && METEOR_FISH in dex ? 1 : 0,
-    meteorN: w?.lgn?.[METEOR_FISH] ?? 0,
     shinyN: Object.keys(w?.shiny ?? {}).length,
     roast: w?.cnt?.roast ?? 0,
     burnt: w?.cnt?.burnt ?? 0,

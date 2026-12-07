@@ -24,7 +24,6 @@ import { createResidents, publicNpc } from './npc.js';
 import { createMerchant } from './merchant.js';
 import { createAway } from './handlers/away.js';
 import { createGroupEmote } from './handlers/groupEmote.js';
-import { createLegendFirst } from './handlers/legendFirst.js';
 import { fixSleigh } from './handlers/sleighFix.js';
 import { EGG_N, EGG_BITS } from '../src/game/emoteEggs.js';
 import { createNewYear } from './handlers/newYear.js';
@@ -1971,7 +1970,6 @@ setInterval(() => {
 const RAINBOW_GAP = 30000; // 同一個營火 30 秒最多一次（作者 12/5：原本 2 分鐘 → 30 秒，彩虹一結束就能再跳）
 const rainbowDance = new Map(); // rkey → Map(socket.id → 開始跳的時間)
 const rainbowAt = new Map(); // rkey → 上次變彩虹的時間
-let legendFirst = null; // 🐉 12/7 魚王第幾位（handlers/legendFirst.js）
 let prayCircle = null; // ✨ 12/5 作者：3 人一起拜拜 → 魔法陣（handlers/groupEmote.js；io 建好後才建立）
 const SHOUT_MY_MS = 3 * 60 * 1000;
 const SHOUT_ALL_MS = 20 * 1000;
@@ -2771,10 +2769,10 @@ app.get(['/stats', '/api/stats'], (req, res) => {
 <small>怎麼看：固定玩家裡「收集完」和「3/4 以上」的人變多，就是快沒有新魚可以追了，可以考慮加新魚、限定魚或新的釣魚目標。下面表格橘色＝八成以上的固定玩家都釣到過（已經不稀奇了）。</small></p>
 <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start"><div class="wrap" style="max-height:420px;overflow:auto"><table><tr><th>魚</th><th>稀有度</th><th></th><th>固定玩家釣到過</th><th>全部玩家釣到過</th><th>✨ 異色</th></tr>${rows}</table></div>
 ${(() => {
-  // 🌠 12/7 作者：流星劍魚王 No.1 殺手要頒給第一個釣到的人 → 列出釣到過的人（日期是「最大那條」哪天釣的；只釣過一次的就是第一次釣到那天）
+  // 🌠 12/7 作者：後台寫 2 人釣到過流星劍魚王，作者想確認是誰 → 列出來（日期是「最大那條」哪天釣的；只釣過一次的就是第一次釣到那天）
   const mf = FISH.findIndex((f) => f.legend && f.when === 'event' && f.where === 'lake');
-  const who = Object.entries(players).filter(([, w]) => w?.dex && mf in w.dex).map(([v, w]) => `${nm(v)}（${w.dexAt?.[mf] ?? '日期不明'}、${w.dex[mf]} cm${w.lgn?.[mf] ? `、第 ${w.lgn[mf]} 位` : ''}）`);
-  return `<p class="me">🌠 <b>釣到過流星劍魚王的人</b>：${who.join('、') || '還沒有'}<br><small>「🌠 流星劍魚王 No.1 殺手」：12/11 前釣到的查不到誰先 → 在 /admin 查玩家「🎁 發補償 → 🏅 稱號」頒給第一個；12/11 之後如果是全營地第 1 位會自動拿到。</small></p>`;
+  const who = Object.entries(players).filter(([, w]) => w?.dex && mf in w.dex).map(([v, w]) => `${nm(v)}（${w.dexAt?.[mf] ?? '日期不明'}、${w.dex[mf]} cm）`);
+  return `<p class="me">🌠 <b>釣到過流星劍魚王的人</b>：${who.join('、') || '還沒有'}</p>`;
 })()}<div class="wrap" style="max-height:420px;overflow:auto"><b>📖 快收集完的固定玩家（前 15 名）</b><table><tr><th>名字</th><th>收集</th><th>還差哪些</th></tr>${near || '<tr><td colspan="3">這週還沒有固定玩家</td></tr>'}</table></div></div>`;
   })();
   const spiritTable = `<h3>✨ 小精靈</h3><p class="me">養小精靈的玩家 <b>${owners.length}</b> 人・還是光點 ${stCount[0]}・<b>變成小精靈（親密度 60 以上）${stCount[1] + stCount[2]}</b>・長大（400 以上）${stCount[2]}<br>最近 7 天：買第一顆蛋 ${sumDay('spiritFirst')} 次・買孵蛋器 ${sumDay('spiritEgg')} 次・孵出來 ${sumDay('spiritHatch')} 隻・變成小精靈 ${sumDay('spirit1')} 次・長大 ${sumDay('spirit2')} 次・換樣子 ${sumDay('spiritForm')} 次</p>
@@ -7897,11 +7895,9 @@ io.on('connection', (socket) => {
       }
     }
     // 📖 魚類圖鑑：第一次釣到這種魚就收錄、送松果；全部收集完再送一份大禮
-    let lgNth = 0; // 🐉 12/7：第一次釣到魚王 → 全營地第幾位（handlers/legendFirst.js）
     if (wal && !JUNK.has(fish)) { // 作者 11/29：雜物不算魚類圖鑑（放進垃圾袋）
       wal.dex ??= {};
       const first = !(fish in wal.dex);
-      if (first && FISH[fish].legend && player.vid && open1211()) lgNth = (legendFirst ??= createLegendFirst({ totals, players, saveJson })).mark(player.vid, player.name, fish); // 12/11 開始才算第幾位
       if (size > (wal.dex[fish] ?? 0)) (wal.dexAt ??= {})[fish] = dayKey(); // 🐟 最大紀錄是哪天釣的（做標本寫日期）
       wal.dex[fish] = Math.max(wal.dex[fish] ?? 0, size);
       const count = Object.keys(wal.dex).filter((k) => isDexFish(FISH[k])).length; // 🗓️ 每月限定、⛵ 船釣限定、雜物都不算
@@ -7950,7 +7946,7 @@ io.on('connection', (socket) => {
     // 作者 11/24（玩家：別人釣魚的通知一直跑，畫面太滿）：上方即時動態只跑 ★4 以上、異色、上排行的（作者 11/24：4 星以上再跟大家說）
     if (!JUNK.has(fish) && ((FISH[fish]?.rarity ?? 0) >= 4 || shiny || rank)) pushNews('fish', { fish, size, rank, ...(shiny ? { shiny: 1 } : {}) });
     // 📣 五星魚與傳說之魚：整個伺服器（所有分流、所有地點）跳出大公告
-    if (FISH_RARITY[fish] >= 5 || shiny) io.emit('bigCatch', { name: player.name, fish, size, ch: chan.ch, place: roomId, shiny, ...(lgNth && open1211() ? { nth: lgNth } : {}) });
+    if (FISH_RARITY[fish] >= 5 || shiny) io.emit('bigCatch', { name: player.name, fish, size, ch: chan.ch, place: roomId, shiny });
     if (wal && !JUNK.has(fish)) titles.check(socket, wal); // 🏅 圖鑑大師、魚王獵人、流星、異色 // ✨ 異色魚也全營地公告
     io.to(rkey).emit('caught', { id: socket.id, name: player.name, fish, size, rank, shiny });
     // 🍾 撈到漂流瓶：一半機會裡面有別人寫的信

@@ -33,7 +33,7 @@ const RIBBON = {
 };
 const ribbonOf = (code) => {
   const p = parseTitleCode(code);
-  return RIBBON[p?.x.secret ? 'rp3' : p?.x.rp ? `rp${p.x.rp}` : p?.x.cat] ?? RIBBON.fun; // 🌠 No.1 這種獨一無二的用金色
+  return RIBBON[p?.x.secret ? 'rp3' : p?.x.rp ? `rp${p.x.rp}` : p?.x.cat] ?? RIBBON.fun; // secret（隱藏稱號）用金色
 };
 
 export function makeTitledTag(name, code, npc = false) {

@@ -5387,7 +5387,6 @@ export const EN = {
   "📥 換成「{name}」了！擺了 {n} 件；{miss} 件不在背包、{cell} 件擺不下，沒擺": "📥 Switched to \"{name}\"! Placed {n}; {miss} not in your bag and {cell} didn't fit, so they were skipped.",
   "📥 換成「{name}」了！": "📥 Switched to \"{name}\"!",
   // 💡 12/7 彩蛋小提示、魚王第幾位
-  "（全營地第 {n} 位釣到的人）": " (#{n} in the whole camp to catch it!)",
   "🔥 營火好像跟著你的舞步晃了一下⋯如果再邀 {n} 位朋友一起在營火旁跳舞，會發生什麼意外的事呢？": "🔥 The campfire seemed to sway with your dance… What surprise might happen if {n} more friends danced by the fire with you?",
   "✨ 地上好像閃過一圈微微的光⋯如果再邀 {n} 位朋友一起在營火旁拜拜，會發生什麼呢？": "✨ A faint ring of light flickered on the ground… What might happen if {n} more friends prayed by the fire with you?",
   "🌠 一道流星劃進了湖裡⋯聽說流星劍魚王只在營火時間追著流星衝進湖畔碼頭": "🌠 A shooting star just fell into the lake… They say the Meteor Swordfish King only chases falling stars to the Lakeside Dock during Campfire Time.",
@@ -5460,8 +5459,6 @@ export const EN = {
   "布置模式「💾 我的配置」：把現在的家具和地板、牆壁存起來，最多 3 種，一鍵換回來（家具是同一批，不用買兩份）": "In decorate mode, \"💾 My layouts\" saves your furniture, floor and walls — up to 3 — and switches back with one tap (same furniture, no need to buy twice)",
   "撒松果的謝謝和稱號": "Thanks and titles for pinecone showers",
   "搶到松果可以按「💌 謝謝」；撒越多稱號越亮：營地好心人、營地財神、營地大財神。心願大樹下看得到「這週大方的人」": "Got pinecones? Tap \"💌 Thanks\". The more you scatter, the shinier your title: Kind Camper, Camp Fortune God, Great Camp Fortune God. The Wishing Tree shows this week's generous campers",
-  "魚王全營地第幾位": "Fish King: you're #N in camp",
-  "第一次釣到魚王，大公告會寫你是全營地第幾位釣到的人": "When you catch a Fish King for the first time, the big announcement says which number you are in the whole camp",
   "彩蛋小提示": "Little hints for secrets",
   "在營火旁跳舞、拜拜，或營火時間到了，偶爾會有一點小提示（每種最多 3 次）": "Dance or pray by the campfire, or wait for Campfire time, and you may get a little hint (up to 3 times each)",
   // 🏕️ 12/7 掛機稱號
@@ -5471,6 +5468,4 @@ export const EN = {
   "森林的老朋友": "Old Friend of the Forest",
   "累積待在營地 {n} 小時": "Spend {n} hours at camp in total",
   "流星劍魚王殺手": "Meteor Swordfish King Slayer",
-  "流星劍魚王 No.1 殺手": "Meteor Swordfish King Slayer No.1",
-  "全營地第一個釣到流星劍魚王的人": "The first in camp to catch the Meteor Swordfish King",
 };

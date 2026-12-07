@@ -34,7 +34,7 @@ export class TitlePanel {
   #card(x) {
     const d = this.data;
     const own = d.own.includes(x.id);
-    if ((x.grant || x.secret) && !own) return ''; // 作者頒發、No.1 這種沒拿到不顯示
+    if ((x.grant || x.secret) && !own) return ''; // 作者頒發、隱藏的沒拿到不顯示
     const on = d.wear === x.id;
     if (own)
       return `<button type="button" class="ttl-card own${on ? ' on' : ''}" data-tw="${x.id}">

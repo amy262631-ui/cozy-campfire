@@ -29,7 +29,7 @@ export function createTitles({ io, players, saveJson, socketsOf }) {
     const prog = {};
     for (const x of TITLES) if (x.prog) prog[x.id] = x.prog(f).map((n) => Math.floor(n ?? 0));
     const own = ownedTitles(f);
-    return { ok: true, own, wear: own.includes(w?.tw) ? w.tw : '', prog, meteorN: f.meteorN || 0, ti: tiOf(w) ?? '' };
+    return { ok: true, own, wear: own.includes(w?.tw) ? w.tw : '', prog, ti: tiOf(w) ?? '' };
   }
 
   function check(socket, w) {
