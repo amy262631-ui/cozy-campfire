@@ -39,8 +39,9 @@ export function createTitles({ io, players, saveJson, socketsOf }) {
       w.tSeen = own;
       // 作者 12/7 08:57：第一次（12/11 上線那天）還沒戴過 → 自動戴上最高級的，第一天大家頭上就熱鬧；之後自己換（選了「不戴」＝ '' 就不會再自動）
       let wore = '';
-      if (own.length && w.tw === undefined) {
-        w.tw = wore = bestTitle(own);
+      const best = bestTitle(own); // 開玩笑的稱號不挑（只有那種就不自動戴）
+      if (best && w.tw === undefined) {
+        w.tw = wore = best;
         const ti = tiOf(w) ?? '';
         for (const r of socket.rooms) if (r !== socket.id) io.to(r).except(socket.id).emit('titleOn', { id: socket.id, ti });
         for (const s of socketsOf(socket.data.vid)) s.emit('titleOn', { id: s.id, ti, me: true });
