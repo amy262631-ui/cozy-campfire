@@ -46,6 +46,7 @@ import { BuildPanel } from './ui/BuildPanel.js';
 import { LayoutSlots } from './ui/LayoutSlots.js';
 import { createEggHints } from './ui/eggHints.js';
 import { TitlePanel } from './ui/TitlePanel.js';
+import { startTitleHint } from './ui/titleHint.js';
 import { titleLabel } from './network/nameTag.js';
 import { TITLE_BY_ID } from './game/titles.js';
 import { FurniturePreview } from './ui/FurniturePreview.js';
@@ -3064,7 +3065,7 @@ async function init() {
   // 🏅 12/7 稱號櫃（ui/TitlePanel.js；12/11 開）
   const titlePanel = new TitlePanel({ modal, request: (ev, d) => net.request(ev, d), onWear: (ti) => (myTitle = ti), toast: (m, ms) => hud.toast(m, ms) });
   net.on('titleOn', ({ id, ti, me }) => (me || id === net.id ? (myTitle = ti ?? '') : remotes.setTitle(id, ti)));
-  net.on('titleNew', ({ ids, first, grant }) => {
+  net.on('titleNew', ({ ids, first, grant, wore }) => {
     const names = (ids ?? []).filter((id) => TITLE_BY_ID[id]).map((id) => `「${titleLabel(id)}」`);
     if (!names.length) return;
     audio.sfx('bell');
@@ -3081,6 +3082,8 @@ async function init() {
       );
       return;
     }
+    if (first) setTimeout(() => startTitleHint(), 1500); // 💡 背包 → 稱號亮一下（只教一次）
+    if (first && wore) return hud.toast(t('🏅 新功能「稱號」！你已經有 {n} 個稱號，先幫你戴上「{t}」，頭上多了一條緞帶。想換到「🎒 背包 → 🏅 稱號」', { n: names.length, t: titleLabel(wore) }), 10000);
     if (first) return hud.toast(t('🏅 新功能「稱號」！你已經有 {n} 個稱號：{names}。到「🎒 背包 → 🏅 稱號」選一個戴上', { n: names.length, names: names.slice(0, 3).join('') + (names.length > 3 ? '⋯' : '') }), 9000);
     hud.toast(t('🏅 拿到新稱號 {names}！到「🎒 背包 → 🏅 稱號」戴上', { names: names.join('') }), 7000);
   });

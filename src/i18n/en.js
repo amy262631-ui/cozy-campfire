@@ -5468,4 +5468,7 @@ export const EN = {
   "森林的老朋友": "Old Friend of the Forest",
   "累積待在營地 {n} 小時": "Spend {n} hours at camp in total",
   "流星劍魚王殺手": "Meteor Swordfish King Slayer",
+  "🏅 新功能「稱號」！你已經有 {n} 個稱號，先幫你戴上「{t}」，頭上多了一條緞帶。想換到「🎒 背包 → 🏅 稱號」": "🏅 New: Titles! You already have {n}, so we put \"{t}\" on for you — see the ribbon above your name. Change it in \"🎒 Bag → 🏅 Titles\"",
+  "💡 點「🎒 背包」看看你的稱號！": "💡 Tap \"🎒 Bag\" to see your titles!",
+  "💡 點這裡選今天要戴的稱號": "💡 Tap here to pick today's title",
 };

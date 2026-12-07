@@ -10,7 +10,7 @@
  *   錢包：wal.tw 戴的稱號 id、wal.tg 作者頒發的、wal.tSeen 已經通知過的（才知道哪些是新的）
  *   12/11（五）0:00 之前（open1211）全部不動作
  */
-import { TITLES, TITLE_BY_ID, factsOf, ownedTitles, hasTitle, titleCode } from '../../src/game/titles.js';
+import { TITLES, TITLE_BY_ID, factsOf, ownedTitles, hasTitle, titleCode, bestTitle } from '../../src/game/titles.js';
 import { open1211 } from '../../src/game/dailySpecial.js';
 
 const WEAR_GAP_MS = 1500;
@@ -37,8 +37,16 @@ export function createTitles({ io, players, saveJson, socketsOf }) {
     const own = ownedTitles(factsOf(w));
     if (!w.tSeen) {
       w.tSeen = own;
+      // 作者 12/7 08:57：第一次（12/11 上線那天）還沒戴過 → 自動戴上最高級的，第一天大家頭上就熱鬧；之後自己換（選了「不戴」＝ '' 就不會再自動）
+      let wore = '';
+      if (own.length && w.tw === undefined) {
+        w.tw = wore = bestTitle(own);
+        const ti = tiOf(w) ?? '';
+        for (const r of socket.rooms) if (r !== socket.id) io.to(r).except(socket.id).emit('titleOn', { id: socket.id, ti });
+        for (const s of socketsOf(socket.data.vid)) s.emit('titleOn', { id: s.id, ti, me: true });
+      }
       saveJson('players.json', players);
-      if (own.length) socket.emit('titleNew', { ids: own, first: true });
+      if (own.length) socket.emit('titleNew', { ids: own, first: true, wore });
       return;
     }
     const fresh = own.filter((id) => !w.tSeen.includes(id));

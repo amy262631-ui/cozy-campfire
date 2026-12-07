@@ -47,6 +47,12 @@ export const TITLES = [
   { id: 'detective', icon: '🔍', zh: '營地偵探', cat: 'grant', grant: true, how: '作者頒發：謝謝你幫營地抓蟲' },
 ];
 export const TITLE_BY_ID = Object.fromEntries(TITLES.map((x) => [x.id, x]));
+/**
+ * 「最高級」的順序（作者 12/7 08:57：12/11 第一次上線，還沒戴的自動戴上最高級的那個，之後自己換）
+ *   越難拿越前面；作者頒發的最前面
+ */
+export const TITLE_RANK = ['detective', 'rp3', 'dex', 'forest', 'kings', 'meteor', 'stay3', 'rp2', 'shiny', 'stay2', 'roast', 'dance', 'eggs', 'rp1', 'stay1', 'burnt'];
+export const bestTitle = (own) => TITLE_RANK.find((id) => own.includes(id)) ?? own[0] ?? '';
 export const GRANT_TITLES = TITLES.filter((x) => x.grant || x.grantable);
 /** 稱號櫃「n／總共」的總共：作者頒發、隱藏的不算 */
 export const TITLE_TOTAL = TITLES.filter((x) => !x.grant && !x.secret).length;
