@@ -5532,4 +5532,10 @@ export const EN = {
   "？？？ 隱藏稱號": "??? Hidden title",
   "玩出來的稱號可以收很多個，自己選今天戴哪一個，名字上面多一條緞帶，大家都看得到。還沒拿到的都是「？？？ 隱藏稱號」，只有一句小提示，怎麼拿要自己發現（或去問問別人）。「🎒 背包 → 🏅 稱號」": "Collect titles as you play and pick one to wear each day — it shows as a ribbon above your name. Titles you haven't earned are \"??? Hidden title\" with just a little hint — figure out how to get them yourself (or ask around). \"🎒 Bag → 🏅 Titles\"",
   "搶到松果可以按「💌 謝謝」，撒的人會收到；心願大樹下看得到「這週大方的人」": "Got pinecones? Tap \"💌 Thanks\" and the giver will see it. The Wishing Tree shows this week's generous campers",
+  // 🔮 12/7 營火教稱號
+  "營火旁總有一群人，一起跳舞、一起雙手合十⋯": "There's always a group by the fire, dancing together, palms pressed together…",
+  "據說營火教的大祭司，一聲令下營火就會變色。": "They say when the Campfire High Priest gives the word, the fire changes color.",
+  "營火教信徒": "Campfire Cult Devotee",
+  "營火教大祭司": "Campfire High Priest",
+  "一起在營火旁跳出彩虹營火、或拜出魔法陣 {n} 次": "Help make a rainbow campfire or a magic circle {n} times",
 };

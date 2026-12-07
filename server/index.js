@@ -3656,6 +3656,17 @@ const num = (v, min, max, fallback = 0) => {
 const homeLays = createHomeLayouts({ io, homes, players, num, junk: JUNK, fixDine, publicHome, bump, saveJson: (f, d) => saveJson(f, d) }); // 💾 12/7 帳篷配置存檔
 const rpTx = createRpThanks({ io, players, totals, saveJson, socketsOf, isAuthorVid }); // 🧧 12/7 謝謝金主、這週大方的人
 const titles = createTitles({ io, players, saveJson, socketsOf }); // 🏅 12/7 稱號櫃（handlers/titles.js；12/11 開）
+/** 🔮 12/7 作者「喜歡在營火跳舞＋拜拜看彩色營火、魔法陣，給個教派愛好者之類的稱號」：一起觸發的人各 +1（推上去之後才開始算） */
+const riteDone = (sids) => {
+  for (const sid of new Set(sids)) {
+    const vid = io.sockets.sockets.get(sid)?.data.vid;
+    const w = vid && players[vid];
+    if (!w) continue;
+    (w.cnt ??= {}).rite = (w.cnt.rite ?? 0) + 1;
+    titleCheckVid(vid);
+  }
+  saveJson('players.json', players);
+};
 /** 🏅 不在連線裡面的地方（桌遊、晚上小活動結束）：這個人每台裝置都檢查一次 */
 const titleCheckVid = (vid) => {
   const w = players[vid];
@@ -4613,6 +4624,7 @@ io.on('connection', (socket) => {
       for (const [k, at] of m) if (now - at > 8000) m.delete(k); // 12/5：放寬到 8 秒（跳舞動作 4 秒）
       if (m.size >= 3 && now - (rainbowAt.get(rkey) ?? 0) > RAINBOW_GAP) {
         rainbowAt.set(rkey, now);
+        riteDone([...m.keys()]); // 🔮 12/7 營火教稱號
         m.clear();
         io.to(rkey).emit('rainbowFire', { until: now + RAINBOW_MS, ms: RAINBOW_MS }); // 12/5：多送「還剩幾毫秒」，前端不用跟自己的時鐘比（平板時間不準就看不到彩虹）
         bump('eggRainbow');
@@ -4666,7 +4678,7 @@ io.on('connection', (socket) => {
     player.a = ACTION_STATES.has(s[3]) ? s[3] : 'idle';
     if (player.a !== prevA && player.a in EGG_BITS) eggEmote(player.a);
     if (player.a === 'dance') rainbowDanceTick(); // 🌈 還在跳就一直算（不是只算開始那一下）
-    if (player.a === 'pray') (prayCircle ??= createGroupEmote({ io, bump, ev: 'magicCircle', stat: 'eggMagic' })).tick(socket, player, rkey, roomId); // ✨ 12/5 3 人拜拜 → 魔法陣
+    if (player.a === 'pray') (prayCircle ??= createGroupEmote({ io, bump, ev: 'magicCircle', stat: 'eggMagic', onFire: riteDone })).tick(socket, player, rkey, roomId); // ✨ 12/5 3 人拜拜 → 魔法陣
     player.d = num(s[4], 0, 2, 0);
     player.e = Math.floor(num(s[5], 0, 199999, 0)); // 舉著的魚（✨ 異色 +100000）
     player.zz = s[6] ? 1 : 0; // 😴 打瞌睡

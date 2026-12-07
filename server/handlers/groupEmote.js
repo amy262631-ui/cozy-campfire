@@ -6,7 +6,7 @@
  *       win 毫秒內有 need 個不同的人在做 → 整個分流的營火廣場一起看到；gap 毫秒內同一個營火只觸發一次
  * （彩虹營火還在 index.js 的 rainbowDanceTick，之後搬家時可以改用這個）
  */
-export function createGroupEmote({ io, bump, ev, stat, need = 3, win = 8000, gap = 30000, ms = 30000, radius = 7 }) {
+export function createGroupEmote({ io, bump, ev, stat, need = 3, win = 8000, gap = 30000, ms = 30000, radius = 7, onFire }) {
   const seen = new Map(); // rkey → Map(socket.id → 最後一次看到的時間)
   const firedAt = new Map(); // rkey → 上次觸發的時間
 
@@ -22,6 +22,7 @@ export function createGroupEmote({ io, bump, ev, stat, need = 3, win = 8000, gap
     for (const [k, at] of m) if (now - at > win) m.delete(k);
     if (m.size >= need && now - (firedAt.get(rkey) ?? 0) > gap) {
       firedAt.set(rkey, now);
+      onFire?.([...m.keys()]); // 🏅 12/7：有份的人（socket id）
       m.clear();
       io.to(rkey).emit(ev, { ms });
       if (stat) bump(stat);
