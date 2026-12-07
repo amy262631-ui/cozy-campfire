@@ -2770,7 +2770,12 @@ app.get(['/stats', '/api/stats'], (req, res) => {
 收集到幾成（全部／這週固定玩家）：不到 1/4 ${ba[0]}／${br[0]}・1/4～1/2 ${ba[1]}／${br[1]}・1/2～3/4 ${ba[2]}／${br[2]}・3/4 以上 ${ba[3]}／${br[3]}・<b>全部 ${ba[4]}／${br[4]}</b><br>
 <small>怎麼看：固定玩家裡「收集完」和「3/4 以上」的人變多，就是快沒有新魚可以追了，可以考慮加新魚、限定魚或新的釣魚目標。下面表格橘色＝八成以上的固定玩家都釣到過（已經不稀奇了）。</small></p>
 <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start"><div class="wrap" style="max-height:420px;overflow:auto"><table><tr><th>魚</th><th>稀有度</th><th></th><th>固定玩家釣到過</th><th>全部玩家釣到過</th><th>✨ 異色</th></tr>${rows}</table></div>
-<div class="wrap" style="max-height:420px;overflow:auto"><b>📖 快收集完的固定玩家（前 15 名）</b><table><tr><th>名字</th><th>收集</th><th>還差哪些</th></tr>${near || '<tr><td colspan="3">這週還沒有固定玩家</td></tr>'}</table></div></div>`;
+${(() => {
+  // 🌠 12/7 作者：流星劍魚王 No.1 殺手要頒給第一個釣到的人 → 列出釣到過的人（日期是「最大那條」哪天釣的；只釣過一次的就是第一次釣到那天）
+  const mf = FISH.findIndex((f) => f.legend && f.when === 'event' && f.where === 'lake');
+  const who = Object.entries(players).filter(([, w]) => w?.dex && mf in w.dex).map(([v, w]) => `${nm(v)}（${w.dexAt?.[mf] ?? '日期不明'}、${w.dex[mf]} cm${w.lgn?.[mf] ? `、第 ${w.lgn[mf]} 位` : ''}）`);
+  return `<p class="me">🌠 <b>釣到過流星劍魚王的人</b>：${who.join('、') || '還沒有'}<br><small>「🌠 流星劍魚王 No.1 殺手」：12/11 前釣到的查不到誰先 → 在 /admin 查玩家「🎁 發補償 → 🏅 稱號」頒給第一個；12/11 之後如果是全營地第 1 位會自動拿到。</small></p>`;
+})()}<div class="wrap" style="max-height:420px;overflow:auto"><b>📖 快收集完的固定玩家（前 15 名）</b><table><tr><th>名字</th><th>收集</th><th>還差哪些</th></tr>${near || '<tr><td colspan="3">這週還沒有固定玩家</td></tr>'}</table></div></div>`;
   })();
   const spiritTable = `<h3>✨ 小精靈</h3><p class="me">養小精靈的玩家 <b>${owners.length}</b> 人・還是光點 ${stCount[0]}・<b>變成小精靈（親密度 60 以上）${stCount[1] + stCount[2]}</b>・長大（400 以上）${stCount[2]}<br>最近 7 天：買第一顆蛋 ${sumDay('spiritFirst')} 次・買孵蛋器 ${sumDay('spiritEgg')} 次・孵出來 ${sumDay('spiritHatch')} 隻・變成小精靈 ${sumDay('spirit1')} 次・長大 ${sumDay('spirit2')} 次・換樣子 ${sumDay('spiritForm')} 次</p>
 <div class="wrap"><table><tr><th>玩家</th><th>小精靈名字</th><th>種類</th><th>階段</th><th>親密度</th><th>養了幾隻</th></tr>${spRows || '<tr><td colspan="6">還沒有人養</td></tr>'}</table></div>`;
@@ -7896,7 +7901,7 @@ io.on('connection', (socket) => {
     if (wal && !JUNK.has(fish)) { // 作者 11/29：雜物不算魚類圖鑑（放進垃圾袋）
       wal.dex ??= {};
       const first = !(fish in wal.dex);
-      if (first && FISH[fish].legend && player.vid) lgNth = (legendFirst ??= createLegendFirst({ totals, players, saveJson })).mark(player.vid, player.name, fish);
+      if (first && FISH[fish].legend && player.vid && open1211()) lgNth = // 12/11 開始才算第幾位 (legendFirst ??= createLegendFirst({ totals, players, saveJson })).mark(player.vid, player.name, fish);
       if (size > (wal.dex[fish] ?? 0)) (wal.dexAt ??= {})[fish] = dayKey(); // 🐟 最大紀錄是哪天釣的（做標本寫日期）
       wal.dex[fish] = Math.max(wal.dex[fish] ?? 0, size);
       const count = Object.keys(wal.dex).filter((k) => isDexFish(FISH[k])).length; // 🗓️ 每月限定、⛵ 船釣限定、雜物都不算

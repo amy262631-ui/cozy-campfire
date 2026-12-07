@@ -1,5 +1,5 @@
 import { t } from '../i18n/i18n.js';
-import { TITLES, TITLE_CATS, TITLE_BY_ID } from '../game/titles.js';
+import { TITLES, TITLE_CATS, TITLE_BY_ID, TITLE_TOTAL } from '../game/titles.js';
 import { titleLabel } from '../network/nameTag.js';
 
 /**
@@ -23,22 +23,22 @@ export class TitlePanel {
     const r = await this.request('titleInfo', {});
     if (!r?.ok) return this.toast(r?.reason === 'later' ? t('🗓️ 12/11（五）開放') : t('沒拿到稱號，再試一次吧'));
     this.data = r;
-    this.modal.open(t('🏅 稱號 {n}／{total}', { n: r.own.length, total: TITLES.filter((x) => !x.grant).length }), this.#html(), (body) => this.#bind(body));
+    this.modal.open(t('🏅 稱號 {n}／{total}', { n: r.own.length, total: TITLE_TOTAL }), this.#html(), (body) => this.#bind(body));
   }
 
   /** 緞帶（跟頭上的顏色一樣） */
-  #rib(x, n = 0) {
-    return `<span class="ttl-rib ${ribClass(x)}">${esc(titleLabel(x.id === 'meteor' && n ? `meteor#${n}` : x.id))}</span>`;
+  #rib(x) {
+    return `<span class="ttl-rib ${ribClass(x)}${x.secret ? ' gold' : ''}">${esc(titleLabel(x.id))}</span>`;
   }
 
   #card(x) {
     const d = this.data;
     const own = d.own.includes(x.id);
-    if (x.grant && !own) return '';
+    if ((x.grant || x.secret) && !own) return ''; // 作者頒發、No.1 這種沒拿到不顯示
     const on = d.wear === x.id;
     if (own)
       return `<button type="button" class="ttl-card own${on ? ' on' : ''}" data-tw="${x.id}">
-        ${this.#rib(x, d.meteorN)}
+        ${this.#rib(x)}
         <small>${t(x.how, { n: x.howN })}</small>
         <em>${on ? t('✅ 戴著・點一下拿掉') : t('點一下戴上')}</em>
       </button>`;
@@ -56,7 +56,7 @@ export class TitlePanel {
     const d = this.data;
     const wearing = TITLE_BY_ID[d.wear];
     const head = wearing
-      ? `<div class="ttl-now"><span>${t('現在戴著')}</span>${this.#rib(wearing, d.meteorN)}<button type="button" class="mini-btn" data-tw="">${t('不戴')}</button></div>`
+      ? `<div class="ttl-now"><span>${t('現在戴著')}</span>${this.#rib(wearing)}<button type="button" class="mini-btn" data-tw="">${t('不戴')}</button></div>`
       : `<div class="ttl-now"><span>${d.own.length ? t('現在沒有戴稱號，點下面拿到的戴上') : t('還沒有稱號，看看下面怎麼拿')}</span></div>`;
     const cats = TITLE_CATS.map((c) => {
       const cards = TITLES.filter((x) => x.cat === c.id).map((x) => this.#card(x)).join('');

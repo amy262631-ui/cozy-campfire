@@ -32,6 +32,9 @@ export const TITLES = [
   { id: 'dex', icon: '📖', zh: '圖鑑大師', cat: 'fish', how: '魚類圖鑑全部收集', prog: (f) => [f.dexN, DEX_TOTAL] },
   { id: 'kings', icon: '🐉', zh: '魚王獵人', cat: 'fish', how: '釣到 3 種魚王', prog: (f) => [f.kings, 3] },
   // 🌠 作者 12/7 08:45 定名「流星劍魚王殺手」（原本「流星的第 N 位」作者說看不懂；第幾位只寫在釣到時的大公告）
+  // 🌠 作者 12/7 08:46：全營地第一個釣到的人是「No.1 殺手」（12/11 前那 2 位查不到誰先 → 作者在 /admin 頒；之後的第 1 位自動拿到）
+  //   secret：沒拿到不顯示；grantable：/admin 可以頒
+  { id: 'meteor1', icon: '🌠', zh: '流星劍魚王 No.1 殺手', cat: 'fish', secret: true, grantable: true, how: '全營地第一個釣到流星劍魚王的人', has: (f) => f.meteorN === 1 || f.tg.includes('meteor1') },
   { id: 'meteor', icon: '🌠', zh: '流星劍魚王殺手', cat: 'fish', how: '釣到流星劍魚王', prog: (f) => [f.meteor, 1] },
   { id: 'shiny', icon: '✨', zh: '異色收藏家', cat: 'fish', how: '異色圖鑑收集 10 種', prog: (f) => [f.shinyN, 10] },
   { id: 'roast', icon: '🍡', zh: '烤棉花糖職人', cat: 'fire', how: '在營火烤 300 支棉花糖', prog: (f) => [f.roast, 300] },
@@ -47,7 +50,9 @@ export const TITLES = [
   { id: 'detective', icon: '🔍', zh: '營地偵探', cat: 'grant', grant: true, how: '作者頒發：謝謝你幫營地抓蟲' },
 ];
 export const TITLE_BY_ID = Object.fromEntries(TITLES.map((x) => [x.id, x]));
-export const GRANT_TITLES = TITLES.filter((x) => x.grant);
+export const GRANT_TITLES = TITLES.filter((x) => x.grant || x.grantable);
+/** 稱號櫃「n／總共」的總共：作者頒發、隱藏的不算 */
+export const TITLE_TOTAL = TITLES.filter((x) => !x.grant && !x.secret).length;
 
 /** 從玩家錢包算出要用的數字（伺服器算；舊紀錄都算進去） */
 export function factsOf(w) {
@@ -74,7 +79,7 @@ export function factsOf(w) {
 }
 
 /** 這個稱號拿到了沒 */
-export const hasTitle = (x, f) => (x.grant ? f.tg.includes(x.id) : (() => {
+export const hasTitle = (x, f) => (x.has ? x.has(f) : x.grant ? f.tg.includes(x.id) : (() => {
   const [n, need] = x.prog(f);
   return need > 0 && n >= need;
 })());

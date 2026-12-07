@@ -5471,4 +5471,6 @@ export const EN = {
   "森林的老朋友": "Old Friend of the Forest",
   "累積待在營地 {n} 小時": "Spend {n} hours at camp in total",
   "流星劍魚王殺手": "Meteor Swordfish King Slayer",
+  "流星劍魚王 No.1 殺手": "Meteor Swordfish King Slayer No.1",
+  "全營地第一個釣到流星劍魚王的人": "The first in camp to catch the Meteor Swordfish King",
 };

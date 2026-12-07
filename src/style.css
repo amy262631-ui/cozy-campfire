@@ -9112,6 +9112,7 @@ button.mer-other.on { outline: 2px solid #ffd27a; }
 .ttl-rib.gather { background: linear-gradient(180deg, #5aa352, #33722f); color: #f2ffe8; }
 .ttl-rib.fun { background: linear-gradient(180deg, #8a6a4e, #5c4532); color: #ffecd0; }
 .ttl-rib.grant { background: linear-gradient(180deg, #8a5ad8, #5a2f9e); color: #fff1a8; }
+.ttl-rib.gold { background: linear-gradient(180deg, #f4c24a, #c9861a); color: #4a1a06; border-color: #fff1b0; }
 .ttl-rib.lock { background: rgba(255, 255, 255, 0.08); color: rgba(255, 245, 230, 0.6); border-color: rgba(255, 255, 255, 0.18); }
 .ttl-bar { width: 86%; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .ttl-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb24a, #ffe07a); }

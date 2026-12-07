@@ -27,7 +27,7 @@ export function createTitles({ io, players, saveJson, socketsOf }) {
   function view(w) {
     const f = factsOf(w);
     const prog = {};
-    for (const x of TITLES) if (!x.grant) prog[x.id] = x.prog(f).map((n) => Math.floor(n ?? 0));
+    for (const x of TITLES) if (x.prog) prog[x.id] = x.prog(f).map((n) => Math.floor(n ?? 0));
     const own = ownedTitles(f);
     return { ok: true, own, wear: own.includes(w?.tw) ? w.tw : '', prog, meteorN: f.meteorN || 0, ti: tiOf(w) ?? '' };
   }
@@ -77,7 +77,7 @@ export function createTitles({ io, players, saveJson, socketsOf }) {
     const w = players[vid];
     const x = TITLE_BY_ID[id];
     if (!w) return '找不到這位玩家';
-    if (!x?.grant) return '沒有這個稱號';
+    if (!x?.grant && !x?.grantable) return '沒有這個稱號';
     if ((w.tg ?? []).includes(id)) return '他已經有這個稱號了';
     w.tg = [...(w.tg ?? []), id];
     if (w.tSeen) w.tSeen = [...new Set([...w.tSeen, id])]; // 這個用「作者頒給你」那則通知，不再跳一般的
@@ -87,7 +87,7 @@ export function createTitles({ io, players, saveJson, socketsOf }) {
   }
   function take(vid, id) {
     const w = players[vid];
-    if (!w || !(w.tg ?? []).includes(id)) return '他沒有這個稱號';
+    if (!w || !(w.tg ?? []).includes(id)) return '他沒有這個稱號（自動拿到的收不回）';
     w.tg = w.tg.filter((x) => x !== id);
     if (w.tw === id) w.tw = '';
     w.tSeen = (w.tSeen ?? []).filter((x) => x !== id);
