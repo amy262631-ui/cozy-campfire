@@ -5471,4 +5471,20 @@ export const EN = {
   "🏅 新功能「稱號」！你已經有 {n} 個稱號，先幫你戴上「{t}」，頭上多了一條緞帶。想換到「🎒 背包 → 🏅 稱號」": "🏅 New: Titles! You already have {n}, so we put \"{t}\" on for you — see the ribbon above your name. Change it in \"🎒 Bag → 🏅 Titles\"",
   "💡 點「🎒 背包」看看你的稱號！": "💡 Tap \"🎒 Bag\" to see your titles!",
   "💡 點這裡選今天要戴的稱號": "💡 Tap here to pick today's title",
+  // ⛵ 12/7 划船稱號
+  "⛵ 划船": "⛵ Boating",
+  "好客船長": "Hospitable Captain",
+  "湖上擺渡人": "Lake Ferryman",
+  "蹭船達人": "Free-Ride Pro",
+  "湖上便車王": "Lake Hitchhiker King",
+  "載過 {n} 人次上你的船": "Give {n} rides on your boat",
+  "坐過 {n} 次別人的船": "Ride other people's boats {n} times",
+  // 🎲 12/7 遊戲稱號
+  "🎲 遊戲": "🎲 Games",
+  "桌遊常勝軍": "Board Game Champ",
+  "桌遊之神": "Board Game Legend",
+  "營火桌遊贏 {n} 局": "Win {n} campfire board games",
+  "活動冠軍": "Event Champion",
+  "營地常勝軍": "Camp's Undefeated",
+  "晚上的小活動（釣魚大賽、燈籠賽跑、划船競速）拿 {n} 次第 1 名": "Win 1st place {n} times in evening events (fishing contest, race, boat race)",
 };

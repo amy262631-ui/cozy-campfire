@@ -3649,6 +3649,11 @@ const num = (v, min, max, fallback = 0) => {
 const homeLays = createHomeLayouts({ io, homes, players, num, junk: JUNK, fixDine, publicHome, bump, saveJson: (f, d) => saveJson(f, d) }); // 💾 12/7 帳篷配置存檔
 const rpTx = createRpThanks({ io, players, totals, saveJson, socketsOf, isAuthorVid }); // 🧧 12/7 謝謝金主、這週大方的人
 const titles = createTitles({ io, players, saveJson, socketsOf }); // 🏅 12/7 稱號櫃（handlers/titles.js；12/11 開）
+/** 🏅 不在連線裡面的地方（桌遊、晚上小活動結束）：這個人每台裝置都檢查一次 */
+const titleCheckVid = (vid) => {
+  const w = players[vid];
+  if (w) for (const s of socketsOf(vid)) titles.check(s, w);
+};
 
 /** 🪄 作者的名字前面加魔法棒（只有 /admin 標成作者的帳號；名字裡不能自己打 🪄；🏕️ 是營地居民用的） */
 const authorName = (p) => (p?.vid && players[p.vid]?.author ? `${AUTHOR_MARK} ${p.name}` : p?.name ?? '');
@@ -3810,6 +3815,14 @@ function bgFinish(g) {
   if (g.players.length < 2) best = []; // 只剩一個人：不算輸贏
   g.winners = best.map((p) => p.id);
   g.gain = Object.fromEntries(best.map((p) => [p.id, bgAward(p.vid)]));
+  // 🏅 12/7 作者「遊戲常勝軍也可以有」：桌遊贏幾局（推上去之後才開始算）
+  for (const p of best) {
+    const w = p.vid && players[p.vid];
+    if (!w) continue;
+    (w.cnt ??= {}).bgWin = (w.cnt.bgWin ?? 0) + 1;
+    titleCheckVid(p.vid);
+  }
+  if (best.length) saveJson('players.json', players);
   if (g.players.length >= 2) for (const p of g.players) if (p.vid) questEv(p.vid, 'bgame'); // 📒 玩一局桌遊
   const d = today();
   d.bg ??= {};
@@ -7501,6 +7514,24 @@ io.on('connection', (socket) => {
     chal('boatMate');
     const ownerVid = io.sockets.sockets.get(b.o)?.data.vid;
     if (ownerVid) questEv(ownerVid, 'boatMate');
+    // 🏅 12/7 作者「船東分享次數跟蹭船也能有稱號」：船主載過幾人次、自己蹭過幾次船（同一對人一天只算一次，開小帳刷不起來）
+    if (ownerVid && player.vid && ownerVid !== player.vid && wal && players[ownerVid]) {
+      const d = dayKey();
+      const ow = players[ownerVid];
+      const day = (w) => (w.bt?.d === d ? w.bt : (w.bt = { d, h: [], r: [] }));
+      if (!day(ow).h.includes(player.vid)) {
+        ow.bt.h.push(player.vid);
+        (ow.cnt ??= {}).host = (ow.cnt.host ?? 0) + 1;
+        const os = io.sockets.sockets.get(b.o);
+        if (os) titles.check(os, ow);
+      }
+      if (!day(wal).r.includes(ownerVid)) {
+        wal.bt.r.push(ownerVid);
+        (wal.cnt ??= {}).ride = (wal.cnt.ride ?? 0) + 1;
+        titles.check(socket, wal);
+      }
+      saveJson('players.json', players);
+    }
     boatSync();
     ack?.({ ok: true, boat: boatPublic(b), seat: i });
   });
@@ -8686,6 +8717,12 @@ setInterval(() => {
       .slice(0, MINI_PRIZES.length)
       .map(([vid, r], i) => {
         giveTo(vid, MINI_PRIZES[i], 'contest');
+        // 🏅 12/7：晚上小活動（釣魚大賽、賽跑、划船競速）拿第 1 名幾次
+        if (i === 0 && players[vid]) {
+          (players[vid].cnt ??= {}).miniWin = (players[vid].cnt.miniWin ?? 0) + 1;
+          saveJson('players.json', players);
+          titleCheckVid(vid);
+        }
         return { ...r, prize: MINI_PRIZES[i] };
       });
   } else if (miniRun.kind === 'hunt') {

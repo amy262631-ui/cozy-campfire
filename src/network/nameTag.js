@@ -28,6 +28,8 @@ const RIBBON = {
   fire: ['#e8782e', '#b5501a', '#fff2dc'],
   gather: ['#5aa352', '#33722f', '#f2ffe8'],
   camp: ['#3c4f8f', '#232f63', '#ffe9a8'],
+  boat: ['#2a9d9a', '#1b6e6c', '#eafffb'],
+  game: ['#c2416e', '#8c2450', '#fff0f5'],
   fun: ['#8a6a4e', '#5c4532', '#ffecd0'],
   grant: ['#8a5ad8', '#5a2f9e', '#fff1a8'],
 };

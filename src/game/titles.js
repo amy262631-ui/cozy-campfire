@@ -20,6 +20,8 @@ export const TITLE_CATS = [
   { id: 'fire', zh: '🔥 營火' },
   { id: 'gather', zh: '🍄 採集' },
   { id: 'camp', zh: '🏕️ 待在營地' },
+  { id: 'boat', zh: '⛵ 划船' },
+  { id: 'game', zh: '🎲 遊戲' },
   { id: 'fun', zh: '😆 好玩的' },
   { id: 'rp', zh: '🧧 撒松果' },
   { id: 'grant', zh: '🏅 作者頒發' },
@@ -41,6 +43,16 @@ export const TITLES = [
   { id: 'stay1', icon: '🏕️', zh: '營地住民', cat: 'camp', how: '累積待在營地 {n} 小時', howN: 50, prog: (f) => [Math.floor(f.min / 60), 50] },
   { id: 'stay2', icon: '🌙', zh: '營火守夜人', cat: 'camp', how: '累積待在營地 {n} 小時', howN: 200, prog: (f) => [Math.floor(f.min / 60), 200] },
   { id: 'stay3', icon: '🦉', zh: '森林的老朋友', cat: 'camp', how: '累積待在營地 {n} 小時', howN: 500, prog: (f) => [Math.floor(f.min / 60), 500] },
+  // ⛵ 作者 12/7 09:31「船東分享次數跟蹭船也能有稱號」：同一對人一天只算一次；推上去之後才開始算
+  { id: 'host1', icon: '⛵', zh: '好客船長', cat: 'boat', how: '載過 {n} 人次上你的船', howN: 20, prog: (f) => [f.host, 20] },
+  { id: 'host2', icon: '🚢', zh: '湖上擺渡人', cat: 'boat', how: '載過 {n} 人次上你的船', howN: 100, prog: (f) => [f.host, 100] },
+  { id: 'ride1', icon: '🛶', zh: '蹭船達人', cat: 'boat', how: '坐過 {n} 次別人的船', howN: 20, prog: (f) => [f.ride, 20] },
+  { id: 'ride2', icon: '🦆', zh: '湖上便車王', cat: 'boat', how: '坐過 {n} 次別人的船', howN: 100, prog: (f) => [f.ride, 100] },
+  // 🎲 作者 12/7 09:31「遊戲常勝軍也可以有」：推上去之後才開始算
+  { id: 'bg1', icon: '🎲', zh: '桌遊常勝軍', cat: 'game', how: '營火桌遊贏 {n} 局', howN: 30, prog: (f) => [f.bgWin, 30] },
+  { id: 'bg2', icon: '♟️', zh: '桌遊之神', cat: 'game', how: '營火桌遊贏 {n} 局', howN: 150, prog: (f) => [f.bgWin, 150] },
+  { id: 'mini1', icon: '🥇', zh: '活動冠軍', cat: 'game', how: '晚上的小活動（釣魚大賽、燈籠賽跑、划船競速）拿 {n} 次第 1 名', howN: 3, prog: (f) => [f.miniWin, 3] },
+  { id: 'mini2', icon: '🏆', zh: '營地常勝軍', cat: 'game', how: '晚上的小活動（釣魚大賽、燈籠賽跑、划船競速）拿 {n} 次第 1 名', howN: 20, prog: (f) => [f.miniWin, 20] },
   { id: 'burnt', icon: '⚫', zh: '黑炭大廚', cat: 'fun', how: '把棉花糖烤焦 10 次', prog: (f) => [f.burnt, 10] },
   { id: 'eggs', icon: '🐣', zh: '撿蛋高手', cat: 'fun', how: '在雞舍累積撿 50 顆雞蛋', prog: (f) => [f.eggs, 50] },
   ...RP_TITLES.map((r) => ({ id: `rp${r.k}`, icon: r.zh.split(' ')[0], zh: r.zh.split(' ').slice(1).join(' '), cat: 'rp', rp: r.k, how: '累積撒 {n} 顆松果', howN: r.at.toLocaleString('en-US'), prog: (f) => [f.rpTot, r.at] })),
@@ -51,7 +63,7 @@ export const TITLE_BY_ID = Object.fromEntries(TITLES.map((x) => [x.id, x]));
  * 「最高級」的順序（作者 12/7 08:57：12/11 第一次上線，還沒戴的自動戴上最高級的那個，之後自己換）
  *   越難拿越前面；作者頒發的最前面
  */
-export const TITLE_RANK = ['detective', 'rp3', 'dex', 'forest', 'kings', 'meteor', 'stay3', 'rp2', 'shiny', 'stay2', 'roast', 'dance', 'eggs', 'rp1', 'stay1', 'burnt'];
+export const TITLE_RANK = ['detective', 'rp3', 'dex', 'forest', 'kings', 'meteor', 'stay3', 'mini2', 'bg2', 'host2', 'rp2', 'ride2', 'shiny', 'stay2', 'mini1', 'host1', 'bg1', 'roast', 'dance', 'ride1', 'eggs', 'rp1', 'stay1', 'burnt'];
 export const bestTitle = (own) => TITLE_RANK.find((id) => own.includes(id)) ?? own[0] ?? '';
 export const GRANT_TITLES = TITLES.filter((x) => x.grant || x.grantable);
 /** 稱號櫃「n／總共」的總共：作者頒發、隱藏的不算 */
@@ -75,6 +87,10 @@ export function factsOf(w) {
     gAll: gItems.length,
     eggs: w?.cnt?.eggs ?? 0,
     min: w?.cnt?.min ?? 0,
+    host: w?.cnt?.host ?? 0,
+    ride: w?.cnt?.ride ?? 0,
+    bgWin: w?.cnt?.bgWin ?? 0,
+    miniWin: w?.cnt?.miniWin ?? 0,
     rpTot: w?.rp?.tot ?? 0,
     tg: w?.tg ?? [],
   };
