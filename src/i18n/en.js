@@ -5470,4 +5470,5 @@ export const EN = {
   "營火守夜人": "Campfire Night Watch",
   "森林的老朋友": "Old Friend of the Forest",
   "累積待在營地 {n} 小時": "Spend {n} hours at camp in total",
+  "流星劍魚王殺手": "Meteor Swordfish King Slayer",
 };

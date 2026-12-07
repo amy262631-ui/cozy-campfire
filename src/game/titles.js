@@ -31,8 +31,8 @@ export const METEOR_FISH = FISH.findIndex((f) => f.legend && f.when === 'event' 
 export const TITLES = [
   { id: 'dex', icon: '📖', zh: '圖鑑大師', cat: 'fish', how: '魚類圖鑑全部收集', prog: (f) => [f.dexN, DEX_TOTAL] },
   { id: 'kings', icon: '🐉', zh: '魚王獵人', cat: 'fish', how: '釣到 3 種魚王', prog: (f) => [f.kings, 3] },
-  // 🌠 知道是全營地第幾位的寫「流星的第 N 位」（12/11 之後第一次釣到的才知道；之前的人寫「流星追星人」）
-  { id: 'meteor', icon: '🌠', zh: '流星追星人', nth: '流星的第 {n} 位', cat: 'fish', how: '釣到流星劍魚王', prog: (f) => [f.meteor, 1] },
+  // 🌠 作者 12/7 08:45 定名「流星劍魚王殺手」（原本「流星的第 N 位」作者說看不懂；第幾位只寫在釣到時的大公告）
+  { id: 'meteor', icon: '🌠', zh: '流星劍魚王殺手', cat: 'fish', how: '釣到流星劍魚王', prog: (f) => [f.meteor, 1] },
   { id: 'shiny', icon: '✨', zh: '異色收藏家', cat: 'fish', how: '異色圖鑑收集 10 種', prog: (f) => [f.shinyN, 10] },
   { id: 'roast', icon: '🍡', zh: '烤棉花糖職人', cat: 'fire', how: '在營火烤 300 支棉花糖', prog: (f) => [f.roast, 300] },
   { id: 'dance', icon: '💃', zh: '營火舞王', cat: 'fire', how: '跳舞 50 次', prog: (f) => [f.dance, 50] },
@@ -83,10 +83,10 @@ export const hasTitle = (x, f) => (x.grant ? f.tg.includes(x.id) : (() => {
 export const ownedTitles = (f) => TITLES.filter((x) => hasTitle(x, f)).map((x) => x.id);
 
 /**
- * 頭上顯示用的代碼：'dex'、'meteor#3'（流星第幾位）
+ * 頭上顯示用的代碼：稱號 id（'dex'、'rp2'⋯）；格式 'id#n' 留著給以後要帶數字的稱號用
  *   前後端、別人看都用這個字串
  */
-export const titleCode = (id, f) => (id === 'meteor' && f?.meteorN ? `meteor#${f.meteorN}` : id);
+export const titleCode = (id) => id;
 export const parseTitleCode = (code) => {
   const [id, n] = String(code ?? '').split('#');
   return TITLE_BY_ID[id] ? { x: TITLE_BY_ID[id], n: Number(n) || 0 } : null;
