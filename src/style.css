@@ -9058,3 +9058,11 @@ button.mer-other.on { outline: 2px solid #ffd27a; }
 
 /* 🌰 12/6：大樹「怎麼撿松果」→ 看全部拿法 */
 .tree-pine-all { display: block; width: 100%; min-height: 44px; margin: 8px 0 4px; border-radius: 12px; border: 1px solid rgba(255, 220, 150, 0.4); background: rgba(255, 220, 150, 0.12); color: inherit; font: inherit; cursor: pointer; }
+
+/* 🧧 12/7 撒松果稱號、謝謝金主、這週大方的人 */
+.rp-title-line { margin-top: 8px; font-size: 13px; color: #ffe07a; line-height: 1.5; }
+.rp-week { margin-top: 8px; font-size: 13px; opacity: 0.9; line-height: 1.5; }
+.rp-banner .rp-tt { font-size: 12px; font-weight: 800; color: #ffe07a; letter-spacing: 0.5px; }
+.rp-result .rp-thx { pointer-events: auto; display: block; width: 100%; margin-top: 10px; min-height: 44px; border: 0; border-radius: 12px; background: linear-gradient(180deg, #ffcf7a, #f0a040); color: #2a1a08; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
+.rp-result .rp-thx:disabled { opacity: 0.7; cursor: default; }
+.tree-rpwk { margin: -2px 0 8px; font-size: 12px; color: #ffe07a; text-align: center; line-height: 1.5; }

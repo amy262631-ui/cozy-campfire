@@ -69,7 +69,8 @@ import { YARD_BY_ID, hasYard, isBigYard, isDoorYard, normYard, YARD_SMALL_MAX } 
 import { SIGN_BY_ID } from '../src/game/signCatalog.js';
 import { HOLIDAYS, HOL_TASK_GAIN, HOL_STEP_GAIN, HOL_GOLD_GAIN, holidayNow, nextHoliday, holGoal, taipeiHM } from '../src/game/holiday.js';
 import { bountyOf, BOUNTY_FROM, BOUNTY_STAMP } from '../src/game/bounty.js';
-import { RP, RP_OUTFIT, splitPack } from '../src/game/redpack.js';
+import { RP, RP_OUTFIT, splitPack, rpTitle } from '../src/game/redpack.js';
+import { createRpThanks } from './handlers/rpThanks.js';
 import { XEV_BOX_GAIN, XEV_GIFTS, XEV_ROD, XEV_STREAK, boxDays, SLEIGH_DROP, SNOWMAN, SNOWMAN_POS, xevIndex, boxOn, boxStreak, boxDaysLeft, snowmanOn, snowStage } from '../src/game/xmasEvent.js';
 import { DAILY_BY_ID, WEEKLY_BY_ID, CAT_TROPHY, MAKEUP_ORDER, STAMP_ALL_PC, DAILY_DUP_PC, WEEKLY_DUP_PC, DAILY_GAIN, STAMP_MONTH, STAMP_DAILY, STAMP_WEEKLY, WEEKLY_PLANT_AT, WEEKLY_BAIT_AT, CAT_TROPHY_AT, dailyOf, dailySwapTo, weeklyOf, weekKey } from '../src/game/quests.js';
 import { SPIRIT_STAGE_AT, SPIRIT_XP, SPIRIT_DAY_CAP, SPIRIT_FEED_DAY, SPIRIT_FEED_XP, SPIRIT_FAV_XP, SPIRIT_CHANGE_PRICE, SPIRIT_KINDS, SPIRIT_FAV, SPIRIT_EGG_PRICE, SPIRIT_FIRST_PRICE, SPIRIT_EGG_MS, SPIRIT_MAX, SPIRIT_ACT_KIND, SPIRIT_NIGHT_STAR, SPIRIT_PLAY_DAY, SPIRIT_ACCS, SPIRIT_ACC_BY_ID, spiritStage, autoKind, spiritCode } from '../src/game/spiritRules.js';
@@ -3628,6 +3629,7 @@ const num = (v, min, max, fallback = 0) => {
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, n));
 };
+const rpTx = createRpThanks({ io, players, totals, saveJson, socketsOf, isAuthorVid }); // 🧧 12/7 謝謝金主、這週大方的人
 
 /** 🪄 作者的名字前面加魔法棒（只有 /admin 標成作者的帳號；名字裡不能自己打 🪄；🏕️ 是營地居民用的） */
 const authorName = (p) => (p?.vid && players[p.vid]?.author ? `${AUTHOR_MARK} ${p.name}` : p?.name ?? '');
@@ -3666,9 +3668,9 @@ const rpCan = (s2, pack) => {
 /** 開搶前那段（特效＋倒數）的訊息：時間照現在剩多少算 */
 const rpStartMsg = (pack, s2) => {
   const now = Date.now();
-  return { phase: 'start', id: pack.id, by: pack.by, name: pack.name, n: pack.n, showMs: Math.max(0, pack.showAt + RP.showMs - now), inMs: Math.max(0, Math.min(RP.countdownMs, pack.start - Math.max(now, pack.showAt + RP.showMs))), grabMs: Math.max(0, pack.end - Math.max(now, pack.start)), can: rpCan(s2, pack) };
+  return { phase: 'start', id: pack.id, by: pack.by, name: pack.name, n: pack.n, tt: pack.tt, showMs: Math.max(0, pack.showAt + RP.showMs - now), inMs: Math.max(0, Math.min(RP.countdownMs, pack.start - Math.max(now, pack.showAt + RP.showMs))), grabMs: Math.max(0, pack.end - Math.max(now, pack.start)), can: rpCan(s2, pack) };
 };
-const rpCallMsg = (pack) => ({ phase: 'call', id: pack.id, by: pack.by, name: pack.name, n: pack.n, ch: pack.ch, endsIn: Math.max(0, pack.showAt - Date.now()) });
+const rpCallMsg = (pack) => ({ phase: 'call', id: pack.id, by: pack.by, name: pack.name, n: pack.n, tt: pack.tt, ch: pack.ch, endsIn: Math.max(0, pack.showAt - Date.now()) });
 /** 剛換地方、剛進分流：補發撒松果的消息 */
 function rpCatchUp(sock, ch, rk) {
   const now = Date.now();
@@ -7225,7 +7227,7 @@ io.on('connection', (socket) => {
   const rpDoneToday = (w) => (w?.rp?.d === dayKey() ? w.rp.dn ?? 1 : 0); // 今天撒了幾次（舊資料沒有 dn＝1 次）
   socket.on('rpInfo', (_d, ack) => {
     if (!wal) return ack?.({ ok: false });
-    ack?.({ ok: true, open: open1204(), room: rpRoomOk(), others: rpRoomOk() ? rpOthers() : 0, chan: chan ? rpChanSockets(chan.ch).length - 1 : 0, used: rpDoneToday(wal) >= RP.perDay, today: rpDoneToday(wal) > 0, left: RP.perDay - rpDoneToday(wal), tot: wal.rp?.tot ?? 0, age: walletAge(wal), acc: hasAccount(), pc: wal.pc, busy: rpPacks.has(rkey), got: rpGotToday(wal), until: wal.rp?.until ?? 0 });
+    ack?.({ ok: true, open: open1204(), room: rpRoomOk(), others: rpRoomOk() ? rpOthers() : 0, chan: chan ? rpChanSockets(chan.ch).length - 1 : 0, used: rpDoneToday(wal) >= RP.perDay, today: rpDoneToday(wal) > 0, left: RP.perDay - rpDoneToday(wal), tot: wal.rp?.tot ?? 0, age: walletAge(wal), acc: hasAccount(), pc: wal.pc, busy: rpPacks.has(rkey), got: rpGotToday(wal), until: wal.rp?.until ?? 0, ty: wal.rp?.ty ?? 0, wk: rpTx.week() });
   });
   socket.on('rpStart', (data = {}, ack) => {
     if (!open1204()) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 作者 12/1：跟 12/4 新功能一起開
@@ -7247,7 +7249,7 @@ io.on('connection', (socket) => {
     wal.rp = { d: dayKey(), dn: rpDoneToday(wal) + 1, tot: (wal.rp?.tot ?? 0) + n, until: end + RP.crownMs };
     socket.emit('wallet', { pc: wal.pc, delta: -n, reason: 'redpack' });
     const room = rkey;
-    const pack = { id: `${now.toString(36)}${socket.id.slice(0, 4)}`, by: socket.id, vid: player.vid, name: player.name, n, ch: chan.ch, room, showAt, start, end, taps: new Map() };
+    const pack = { id: `${now.toString(36)}${socket.id.slice(0, 4)}`, by: socket.id, vid: player.vid, name: player.name, n, ch: chan.ch, room, showAt, start, end, taps: new Map(), tt: rpTitle(wal.rp.tot)?.k }; // tt：🧧 12/7 稱號
     rpPacks.set(room, pack);
     // 🎉 作者 12/2「大家搶要有動作、有特效，金主有優越感」：搶的時候每 0.35 秒告訴大家「誰按了幾下」，畫面上那些人會跳、金松果飛過去
     pack.burst = new Map();
@@ -7302,7 +7304,8 @@ io.on('connection', (socket) => {
         wb.pc += n;
         for (const s2 of socketsOf(pack.vid)) s2.emit('wallet', { pc: wb.pc, delta: n, reason: 'redpackBack' });
       }
-      io.to(room).emit('rp', { phase: 'end', id: pack.id, by: pack.by, name: byName, n, given, who, refund, list: res.slice(0, 8).map(({ name, got: g, me }) => ({ name, got: g, me })), mine: Object.fromEntries(res.map((x) => [x.me, x.got])) });
+      rpTx.done(pack, list.filter((x) => (got.get(x.k) ?? 0) > 0).map((x) => x.vid)); // 💌 12/7 搶到的人 3 分鐘內可以按謝謝
+      io.to(room).emit('rp', { phase: 'end', id: pack.id, by: pack.by, name: byName, n, given, who, refund, tt: pack.tt, list: res.slice(0, 8).map(({ name, got: g, me }) => ({ name, got: g, me })), mine: Object.fromEntries(res.map((x) => [x.me, x.got])) });
       totals.rpLog = [...(totals.rpLog ?? []), { at: Date.now(), by: pack.vid, name: byName, n, given, got: res.filter((x) => x.got).map((x) => [x.name, x.got]) }].slice(-200);
       saveJson('totals.json', totals);
       saveJson('players.json', players);
@@ -7310,6 +7313,7 @@ io.on('connection', (socket) => {
     }, RP.gatherMs + RP.showMs + RP.countdownMs + RP.grabMs + 400);
     ack?.({ ok: true, pc: wal.pc, until: wal.rp.until, tot: wal.rp.tot });
   });
+  socket.on('rpThank', (data, ack) => rpTx.thank(socket, player, data, ack)); // 💌 12/7 謝謝金主（handlers/rpThanks.js）
   socket.on('rpTap', (data = {}) => {
     const pack = rpPacks.get(rkey);
     const now = Date.now();

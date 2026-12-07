@@ -1127,6 +1127,7 @@ async function init() {
     },
     getEvent: () => currentEvent(),
     onRedPack: () => openRedPack?.(),
+    getRpWeek: () => (net.online ? net.request('rpInfo', {}).then((r) => r?.wk ?? []) : Promise.resolve([])), // 🧧 12/7 這週大方的人
     getItems: () => forest.wishTree.items,
     getCoins: () => (net.online ? pinecones : null),
     onHang: async (id) => {
@@ -2975,6 +2976,7 @@ async function init() {
     onGo: () => (roomMgr?.current.id === 'forest_main' ? null : hud.onGo('forest_main')),
     myId: () => net.id,
     onTap: (id, k) => net.socket?.emit('rpTap', { id, k }),
+    onThank: (id) => net.request('rpThank', { id }), // 💌 12/7 謝謝金主
     onSend: async (n) => {
       const r = await net.request('rpStart', { n });
       if (r?.ok) {
@@ -3029,6 +3031,12 @@ async function init() {
       rpDingAt = performance.now();
       audio.sfx('ding'); // 金主聽到「叮叮叮」一直有人搶
     }
+  });
+  net.on('rpThanks', ({ names, n }) => {
+    // 💌 12/7 撒的人收到謝謝（2.5 秒內的合成一則）
+    const who = (names ?? []).join('、') + (n > (names ?? []).length ? t('等 {n} 人', { n }) : '');
+    hud.toast(t('💌 {who} 謝謝你的松果！', { who }), 5000);
+    audio.sfx('ding');
   });
   net.on('rpLook', ({ id, until, day }) => (id === net.id ? (setMyCrown(until), day && (myRpDay = true)) : remotes.setRedPack(id, until, day)));
   social.onShout = async (text, done) => {

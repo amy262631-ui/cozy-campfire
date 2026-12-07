@@ -5357,4 +5357,17 @@ export const EN = {
   "松果還差 {n} 顆": "{n} more pinecones needed",
   "再想想": "Not now",
   "確定購買": "Buy",
+  // 🧧 12/7 撒松果稱號、謝謝金主
+  "🧧 營地好心人": "🧧 Kind Camper",
+  "👑 營地財神": "👑 Camp Fortune God",
+  "🌟 營地大財神": "🌟 Great Camp Fortune God",
+  "💌 已經謝謝了": "💌 Thanked!",
+  "太晚了，下次早點按": "Too late — tap sooner next time",
+  "🧧 這週大方的人：{names}": "🧧 Generous campers this week: {names}",
+  "你的稱號：{t}": "Your title: {t}",
+  "再撒 {n} 顆變成「{t}」": "Scatter {n} more to become \"{t}\"",
+  "💌 已經收到 {n} 次謝謝": "💌 Thanked {n} times so far",
+  "💌 謝謝 {name}": "💌 Thank {name}",
+  "等 {n} 人": " and others ({n} in all)",
+  "💌 {who} 謝謝你的松果！": "💌 {who} thanked you for the pinecones!",
 };
