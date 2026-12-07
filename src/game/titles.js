@@ -19,6 +19,7 @@ export const TITLE_CATS = [
   { id: 'fish', zh: '🎣 釣魚' },
   { id: 'fire', zh: '🔥 營火' },
   { id: 'gather', zh: '🍄 採集' },
+  { id: 'camp', zh: '🏕️ 待在營地' },
   { id: 'fun', zh: '😆 好玩的' },
   { id: 'rp', zh: '🧧 撒松果' },
   { id: 'grant', zh: '🏅 作者頒發' },
@@ -36,6 +37,10 @@ export const TITLES = [
   { id: 'roast', icon: '🍡', zh: '烤棉花糖職人', cat: 'fire', how: '在營火烤 300 支棉花糖', prog: (f) => [f.roast, 300] },
   { id: 'dance', icon: '💃', zh: '營火舞王', cat: 'fire', how: '跳舞 50 次', prog: (f) => [f.dance, 50] },
   { id: 'forest', icon: '🧭', zh: '森林探險家', cat: 'gather', how: '採集圖鑑全部收集', prog: (f) => [f.gN, f.gAll] },
+  // 🏕️ 作者 12/7「掛機時間很長也要有稱呼」：累積在營地的時間（12/7 這版推上去之後才開始算，以前的不算）
+  { id: 'stay1', icon: '🏕️', zh: '營地住民', cat: 'camp', how: '累積待在營地 {n} 小時', howN: 50, prog: (f) => [Math.floor(f.min / 60), 50] },
+  { id: 'stay2', icon: '🌙', zh: '營火守夜人', cat: 'camp', how: '累積待在營地 {n} 小時', howN: 200, prog: (f) => [Math.floor(f.min / 60), 200] },
+  { id: 'stay3', icon: '🦉', zh: '森林的老朋友', cat: 'camp', how: '累積待在營地 {n} 小時', howN: 500, prog: (f) => [Math.floor(f.min / 60), 500] },
   { id: 'burnt', icon: '⚫', zh: '黑炭大廚', cat: 'fun', how: '把棉花糖烤焦 10 次', prog: (f) => [f.burnt, 10] },
   { id: 'eggs', icon: '🐣', zh: '撿蛋高手', cat: 'fun', how: '在雞舍累積撿 50 顆雞蛋', prog: (f) => [f.eggs, 50] },
   ...RP_TITLES.map((r) => ({ id: `rp${r.k}`, icon: r.zh.split(' ')[0], zh: r.zh.split(' ').slice(1).join(' '), cat: 'rp', rp: r.k, how: '累積撒 {n} 顆松果', howN: r.at.toLocaleString('en-US'), prog: (f) => [f.rpTot, r.at] })),
@@ -62,6 +67,7 @@ export function factsOf(w) {
     gN: gItems.filter((x) => gd[x.id]).length,
     gAll: gItems.length,
     eggs: w?.cnt?.eggs ?? 0,
+    min: w?.cnt?.min ?? 0,
     rpTot: w?.rp?.tot ?? 0,
     tg: w?.tg ?? [],
   };

@@ -4489,6 +4489,13 @@ io.on('connection', (socket) => {
       sitTimer = setInterval(() => {
         if (!player || !wal) return;
         minutes++;
+        // 🏅 12/7 作者「掛機時間很長也要有稱呼」：累積在營地幾分鐘（同一個人開兩台只算一次）；整點檢查稱號
+        if (Date.now() - (wal.minAt ?? 0) >= 50000) {
+          wal.minAt = Date.now();
+          wal.cnt ??= {};
+          wal.cnt.min = (wal.cnt.min ?? 0) + 1;
+          if (wal.cnt.min % 60 === 0) titles.check(socket, wal);
+        }
         const ib = activeBuff(wal.buff);
         player.sitLeft = Math.max(0, (ib?.k === 'idle' ? ib.v : SIT_EVERY_MIN) - minutes); // 🌰 松果進度：下一次還要幾分鐘
         if (minutes < (ib?.k === 'idle' ? ib.v : SIT_EVERY_MIN)) return; // 🌰 吃了「掛機加速」：間隔變短

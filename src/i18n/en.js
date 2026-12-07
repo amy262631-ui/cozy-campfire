@@ -5464,4 +5464,10 @@ export const EN = {
   "第一次釣到魚王，大公告會寫你是全營地第幾位釣到的人": "When you catch a Fish King for the first time, the big announcement says which number you are in the whole camp",
   "彩蛋小提示": "Little hints for secrets",
   "在營火旁跳舞、拜拜，或營火時間到了，偶爾會有一點小提示（每種最多 3 次）": "Dance or pray by the campfire, or wait for Campfire time, and you may get a little hint (up to 3 times each)",
+  // 🏕️ 12/7 掛機稱號
+  "🏕️ 待在營地": "🏕️ Staying at camp",
+  "營地住民": "Camp Resident",
+  "營火守夜人": "Campfire Night Watch",
+  "森林的老朋友": "Old Friend of the Forest",
+  "累積待在營地 {n} 小時": "Spend {n} hours at camp in total",
 };
