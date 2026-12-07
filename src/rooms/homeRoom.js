@@ -768,6 +768,7 @@ export function createHomeRoom() {
           bounce: !!f.bounce,
           vanity: !!f.vanity,
           bath: !!f.bath,
+          swing: /swing/.test(f.id), // 🛞 輪胎鞦韆（12/7 稱號）
           piano: !!f.piano,
           loft: isLoftCell(z),
         });
@@ -1273,6 +1274,7 @@ export function createHomeRoom() {
           actions.dineSeat = s.dine ?? null; // 🍽️ 坐在餐桌的椅子上：按 E 吃桌上的料理
           if (s.vanity) actions.onVanity?.(); // 🪞 坐到化妝台前：打開換造型
           if (s.bath) actions.onBath?.(); // 🛁 泡澡
+          if (s.bath || s.bounce || s.swing) actions.onFun?.(s.bath ? 'bath' : s.bounce ? 'bounce' : 'swing'); // 🛝 12/7 稱號（泡澡、彈簧床、鞦韆）
           if (s.piano) actions.onPiano?.(); // 🎹 坐到鋼琴前：開始彈
           // 🔥 小暖爐在旁邊：坐著暖呼呼
           if (stoves.some((q) => q.loft === s.loft && Math.hypot(q.x - s.x, q.z - s.z) < 1.8)) actions.onWarm?.();

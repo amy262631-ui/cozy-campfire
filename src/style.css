@@ -9108,6 +9108,10 @@ button.mer-other.on { outline: 2px solid #ffd27a; }
 .ttl-rib.rp3 { background: linear-gradient(180deg, #f4c24a, #c9861a); color: #5a1a08; }
 .ttl-rib.fish { background: linear-gradient(180deg, #3a86c8, #1f5a94); color: #eef8ff; }
 .ttl-rib.fire { background: linear-gradient(180deg, #e8782e, #b5501a); color: #fff2dc; }
+.ttl-rib.food { background: linear-gradient(180deg, #d99a2b, #a86b12); color: #fff6dc; }
+.ttl-rib.eco { background: linear-gradient(180deg, #4aa37a, #2b7352); color: #eafff3; }
+.ttl-rib.social { background: linear-gradient(180deg, #5b8fd6, #3a66a8); color: #f0f6ff; }
+.ttl-rib.play { background: linear-gradient(180deg, #e07ab8, #a84a86); color: #fff0f8; }
 .ttl-rib.game { background: linear-gradient(180deg, #c2416e, #8c2450); color: #fff0f5; }
 .ttl-rib.boat { background: linear-gradient(180deg, #2a9d9a, #1b6e6c); color: #eafffb; }
 .ttl-rib.camp { background: linear-gradient(180deg, #3c4f8f, #232f63); color: #ffe9a8; }

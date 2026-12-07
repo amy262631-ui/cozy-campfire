@@ -24,6 +24,10 @@ export const TITLE_CATS = [
   { id: 'game', zh: '🎲 遊戲' },
   { id: 'fun', zh: '😆 好玩的' },
   { id: 'rp', zh: '🧧 撒松果' },
+  { id: 'food', zh: '🍳 料理' },
+  { id: 'eco', zh: '🌱 愛護營地' },
+  { id: 'social', zh: '💬 交流' },
+  { id: 'play', zh: '🛝 玩樂' },
   { id: 'grant', zh: '🏅 作者頒發' },
 ];
 
@@ -71,6 +75,32 @@ export const TITLES = [
   { id: 'junk1', hint: "傳說中只有跟破靴子特別有緣的人才配擁有⋯", icon: '🥾', zh: '破靴收藏家', cat: 'fun', how: '釣魚釣起垃圾（破靴子、水草、空罐⋯）{n} 次', howN: 30, prog: (f) => [f.junk, 30] },
   { id: 'junk2', hint: "湖底的垃圾，好像都想被同一個人釣起來。", icon: '🗑️', zh: '湖底清潔大隊長', cat: 'fun', how: '釣魚釣起垃圾（破靴子、水草、空罐⋯）{n} 次', howN: 50, prog: (f) => [f.junk, 50] },
   { id: 'eggs', hint: "雞舍裡的母雞們，好像認得某個人。", icon: '🐣', zh: '撿蛋高手', cat: 'fun', how: '在雞舍累積撿 50 顆雞蛋', prog: (f) => [f.eggs, 50] },
+  // 🏅 12/7 13:43 作者「留言板／繪馬、去朋友家吃料理、被吃料理的主人、請吃黑暗料理＝壞心腸主人、盪鞦韆／彈跳床／泡澡」＋「第二批能的話一起」
+  { id: 'wood1', hint: "營火從來沒熄過，聽說是因為有人一直在偷偷添柴。", icon: '🪵', zh: '守火人', cat: 'fire', how: "在營火添柴 {n} 次", howN: 100, prog: (f) => [f.wood, 100] },
+  { id: 'wood2', hint: "有些人的口袋裡，好像永遠都有一根木頭。", icon: '🔥', zh: '不滅的營火', cat: 'fire', how: "在營火添柴 {n} 次", howN: 500, prog: (f) => [f.wood, 500] },
+  { id: 'chef1', hint: "營地裡飄著香味的時候，通常是同一個人在煮。", icon: '🍳', zh: '營地主廚', cat: 'food', how: "煮料理 {n} 次（烤肉架、大鍋都算）", howN: 50, prog: (f) => [f.chef, 50] },
+  { id: 'chef2', hint: "據說營地大廚閉著眼睛也能煮出一桌菜。", icon: '👨‍🍳', zh: '營地大廚', cat: 'food', how: "煮料理 {n} 次（烤肉架、大鍋都算）", howN: 200, prog: (f) => [f.chef, 200] },
+  { id: 'dineOut1', hint: "朋友家的餐桌一擺上菜，總有人剛好路過。", icon: '🍽️', zh: '蹭飯高手', cat: 'food', how: "去朋友帳篷吃料理 {n} 次", howN: 10, prog: (f) => [f.dineOut, 10] },
+  { id: 'dineOut2', hint: "營地的每一張餐桌，都認得這個人的叉子。", icon: '🐷', zh: '營地吃貨', cat: 'food', how: "去朋友帳篷吃料理 {n} 次", howN: 30, prog: (f) => [f.dineOut, 30] },
+  { id: 'dineHost1', hint: "有些帳篷的餐桌，永遠擺著熱騰騰的料理。", icon: '🏠', zh: '好客主人', cat: 'food', how: "你餐桌上的料理被朋友吃了 {n} 次", howN: 10, prog: (f) => [f.dineHost, 10] },
+  { id: 'dineHost2', hint: "聽說營地有一間不收錢的食堂⋯", icon: '🍱', zh: '營地食堂老闆', cat: 'food', how: "你餐桌上的料理被朋友吃了 {n} 次", howN: 30, prog: (f) => [f.dineHost, 30] },
+  { id: 'dark1', hint: "「這個很好吃喔，你吃吃看～」（微笑）", icon: '😈', zh: '壞心腸主人', cat: 'food', how: "請朋友吃了 {n} 次黑暗料理", howN: 3, prog: (f) => [f.darkHost, 3] },
+  { id: 'dark2', hint: "有一間帳篷，大家吃完都會冒煙⋯", icon: '💀', zh: '黑暗料理大魔王', cat: 'food', how: "請朋友吃了 {n} 次黑暗料理", howN: 10, prog: (f) => [f.darkHost, 10] },
+  { id: 'darkEat', hint: "明知道冒著紫煙，還是一口吞下去的人。", icon: '🤢', zh: '勇者的胃', cat: 'food', how: "在朋友家吃到 {n} 次黑暗料理", howN: 3, prog: (f) => [f.darkEat, 3] },
+  { id: 'trash1', hint: "湖邊越來越乾淨了，是誰在默默撿垃圾？", icon: '♻️', zh: '淨灘隊長', cat: 'eco', how: "撿起 {n} 個垃圾（地上撿、釣到的都算）", howN: 100, prog: (f) => [f.trash, 100] },
+  { id: 'trash2', hint: "森林裡的動物們，私底下都在感謝某個人。", icon: '🌍', zh: '地球守護者', cat: 'eco', how: "撿起 {n} 個垃圾（地上撿、釣到的都算）", howN: 300, prog: (f) => [f.trash, 300] },
+  { id: 'water1', hint: "早上醒來，菜園已經被誰澆好水了。", icon: '🌻', zh: '澆水小天使', cat: 'eco', how: "幫別人的菜園澆水 {n} 格", howN: 20, prog: (f) => [f.water, 20] },
+  { id: 'water2', hint: "營地的菜都長得特別好，好像有一朵專屬的雲。", icon: '🌧️', zh: '營地及時雨', cat: 'eco', how: "幫別人的菜園澆水 {n} 格", howN: 100, prog: (f) => [f.water, 100] },
+  { id: 'stone1', hint: "石塔越疊越高，有些石頭上好像刻著同一個名字。", icon: '🪨', zh: '疊石大師', cat: 'eco', how: "在石塔疊石頭 {n} 顆", howN: 20, prog: (f) => [f.stone, 20] },
+  { id: 'stone2', hint: "據說最高的那座石塔，是一個人疊出來的。", icon: '🗿', zh: '石塔建築師', cat: 'eco', how: "在石塔疊石頭 {n} 顆", howN: 100, prog: (f) => [f.stone, 100] },
+  { id: 'msg1', hint: "告示牌上的字，有些是同一個人寫的。", icon: '📝', zh: '營地留言家', cat: 'social', how: "在告示牌留言、掛繪馬 {n} 次", howN: 10, prog: (f) => [f.msg, 10] },
+  { id: 'msg2', hint: "心願大樹上，掛著好多同一個人的心願。", icon: '✍️', zh: '營地文青', cat: 'social', how: "在告示牌留言、掛繪馬 {n} 次", howN: 30, prog: (f) => [f.msg, 30] },
+  { id: 'bath1', hint: "泡泡浴缸裡的泡泡，好像永遠不會消。", icon: '🛁', zh: '泡澡愛好者', cat: 'play', how: "在帳篷浴缸泡澡 {n} 次", howN: 10, prog: (f) => [f.bath, 10] },
+  { id: 'bath2', hint: "營地裡最香的那個人，身上總是帶著泡泡。", icon: '🧖', zh: '沐浴達人', cat: 'play', how: "在帳篷浴缸泡澡 {n} 次", howN: 30, prog: (f) => [f.bath, 30] },
+  { id: 'swing1', hint: "風裡傳來咿呀咿呀的聲音。", icon: '🪢', zh: '鞦韆小孩', cat: 'play', how: "盪鞦韆 {n} 次（輪胎鞦韆、鞦韆椅、樹屋鞦韆都算）", howN: 10, prog: (f) => [f.swing, 10] },
+  { id: 'swing2', hint: "有人說，盪得夠高就能摸到星星。", icon: '🎐', zh: '盪到天上去', cat: 'play', how: "盪鞦韆 {n} 次（輪胎鞦韆、鞦韆椅、樹屋鞦韆都算）", howN: 30, prog: (f) => [f.swing, 30] },
+  { id: 'bounce1', hint: "帳篷裡傳來「蹦～蹦～」的聲音。", icon: '🤸', zh: '彈跳小將', cat: 'play', how: "在彈簧床上跳 {n} 次", howN: 10, prog: (f) => [f.bounce, 10] },
+  { id: 'bounce2', hint: "據說有人跳得太高，頭差點撞到帳篷頂。", icon: '🦘', zh: '彈跳床之王', cat: 'play', how: "在彈簧床上跳 {n} 次", howN: 30, prog: (f) => [f.bounce, 30] },
   ...RP_TITLES.map((r) => ({ id: `rp${r.k}`, hint: RP_HINTS[r.k], icon: r.zh.split(' ')[0], zh: r.zh.split(' ').slice(1).join(' '), cat: 'rp', rp: r.k, how: '累積撒 {n} 顆松果', howN: r.at.toLocaleString('en-US'), prog: (f) => [f.rpTot, r.at] })),
   { id: 'detective', icon: '🔍', zh: '營地偵探', cat: 'grant', grant: true, how: '作者頒發：謝謝你幫營地抓蟲' },
 ];
@@ -82,7 +112,7 @@ export const TITLE_BY_ID = Object.fromEntries(TITLES.map((x) => [x.id, x]));
  * 「最高級」的順序（作者 12/7 08:57：12/11 第一次上線，還沒戴的自動戴上最高級的那個，之後自己換）
  *   越難拿越前面；作者頒發的最前面
  */
-export const TITLE_RANK = ['detective', 'rp3', 'dex', 'forest', 'kings', 'meteor', 'rite3', 'stay3', 'rite2', 'mini2', 'bg2', 'host2', 'rp2', 'ride2', 'shiny', 'stay2', 'mini1', 'host1', 'social2', 'rite1', 'bg1', 'roast', 'dance', 'ride1', 'social1', 'poop2', 'junk2', 'eggs', 'rp1', 'stay1', 'rite0', 'poop1', 'junk1', 'burnt'];
+export const TITLE_RANK = ['detective', 'rp3', 'dex', 'forest', 'kings', 'meteor', 'rite3', 'stay3', 'trash2', 'wood2', 'chef2', 'rite2', 'mini2', 'dark2', 'bg2', 'host2', 'rp2', 'ride2', 'shiny', 'stay2', 'mini1', 'host1', 'social2', 'dineHost2', 'stone2', 'water2', 'rite1', 'bg1', 'trash1', 'wood1', 'chef1', 'dineOut2', 'msg2', 'bath2', 'swing2', 'bounce2', 'dark1', 'roast', 'dance', 'ride1', 'social1', 'poop2', 'junk2', 'eggs', 'rp1', 'stay1', 'rite0', 'dineHost1', 'water1', 'stone1', 'dineOut1', 'darkEat', 'msg1', 'bath1', 'swing1', 'bounce1', 'poop1', 'junk1', 'burnt'];
 export const bestTitle = (own) => TITLE_RANK.find((id) => own.includes(id)) ?? own[0] ?? '';
 export const GRANT_TITLES = TITLES.filter((x) => x.grant || x.grantable);
 /** 稱號櫃「n／總共」的總共：作者頒發、隱藏的不算 */
@@ -114,6 +144,19 @@ export function factsOf(w) {
     junk: w?.cnt?.junk ?? 0,
     social: w?.cnt?.social ?? 0,
     rite: w?.cnt?.rite ?? 0,
+    wood: w?.cnt?.wood ?? 0,
+    chef: Object.values(w?.cooked ?? {}).reduce((a, b) => a + (b || 0), 0), // 以前煮的都算
+    dineOut: w?.cnt?.dineOut ?? 0,
+    dineHost: w?.cnt?.dineHost ?? 0,
+    darkHost: w?.cnt?.darkHost ?? 0,
+    darkEat: w?.cnt?.darkEat ?? 0,
+    trash: Object.values(w?.tdex ?? {}).reduce((a, b) => a + (b || 0), 0), // 以前撿的都算
+    water: w?.cnt?.water ?? 0,
+    stone: w?.cnt?.stone ?? 0,
+    msg: w?.cnt?.msg ?? 0,
+    bath: w?.cnt?.bath ?? 0,
+    swing: w?.cnt?.swing ?? 0,
+    bounce: w?.cnt?.bounce ?? 0,
     rpTot: w?.rp?.tot ?? 0,
     tg: w?.tg ?? [],
   };

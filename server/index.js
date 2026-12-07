@@ -4936,6 +4936,7 @@ io.on('connection', (socket) => {
     bump('wishes');
     emitAllChannels('forest_main', 'wishes', { wishes: liveNotes(recent(shared.wishes, MAX_WISHES)), by: socket.id, name: player.name });
     pushNews('wish');
+    tcount('msg', 1, 3); // 📝 12/7 營地留言家
   });
 
   // 🎆 跨年：心願大樹下領 2027 髮箍、營火旁木箱拿仙女棒（handlers/newYear.js）
@@ -4958,6 +4959,7 @@ io.on('connection', (socket) => {
     cairn.push(stone);
     saveJson('cairns.json', shared.cairns);
     bump('stones');
+    tcount('stone', 1, 30); // 🪨 12/7 疊石大師（一天最多算 30 顆）
     totals.stones++;
     saveJson('totals.json', totals);
     // 「你是今天第幾位許願的旅人」：每次來訪第一次疊石頭才算
@@ -5377,6 +5379,21 @@ io.on('connection', (socket) => {
     dineEmit(h);
     ack?.({ ok: true, home: publicHome(h), ...dishView() });
   });
+  /**
+   * 🛝 12/7 作者「盪鞦韆、彈跳床、泡澡也能有稱號」：前端坐上去時送 'fun' { k }
+   *   這些都在前端判斷（伺服器沒有座位資料）→ 防洗：同一種 2 分鐘內只算一次、一天最多算 5 次
+   *   泡澡、彈簧床要在帳篷裡；鞦韆在帳篷（輪胎鞦韆）或帳篷營地（雙人鞦韆椅、樹屋鞦韆）
+   */
+  socket.on('fun', (data = {}) => {
+    const k = { bath: 'bath', bounce: 'bounce', swing: 'swing' }[String(data.k ?? '')];
+    if (!k || !wal || !open1211()) return;
+    if (k !== 'swing' ? roomId !== 'home' : roomId !== 'home' && baseRoom(roomId) !== 'campground') return;
+    const now = Date.now();
+    socket.data.funAt ??= {};
+    if (now - (socket.data.funAt[k] ?? 0) < 120000) return;
+    socket.data.funAt[k] = now;
+    tcount(k, 1, 5);
+  });
   socket.on('dineEat', (data = {}, ack) => {
     if (!wal || !player || roomId !== 'home' || !homeOwner) return ack?.({ ok: false });
     if (homeOwner === player.vid) return ack?.({ ok: false, reason: 'mine' });
@@ -5410,6 +5427,17 @@ io.on('connection', (socket) => {
     io.to(rkey).emit('ate', { id: socket.id, dish });
     dineEmit(h);
     chal('dine'); // 📒 在朋友家吃一份
+    // 🍽️ 12/7 作者：去朋友家吃料理、被吃料理的主人；請吃黑暗料理 → 壞心腸主人（dineTook：同一家一天只能吃一份，天然防洗）
+    const dark = DISH_FX[dish]?.[0] === 'burnt';
+    tcount('dineOut');
+    if (dark) tcount('darkEat');
+    const ow = players[homeOwner];
+    if (ow) {
+      ow.cnt ??= {};
+      ow.cnt.dineHost = (ow.cnt.dineHost ?? 0) + 1;
+      if (dark) ow.cnt.darkHost = (ow.cnt.darkHost ?? 0) + 1;
+      titleCheckVid(homeOwner);
+    }
     if (homeOwner !== player.vid) questEv(homeOwner, 'guest', 1, { who: player.vid, net: socketsOf(homeOwner)[0]?.data.netKey }); // 📒 主人：有人來吃（作者 11/22：原本拿吃的人自己的網路比對，永遠算「同網路」→ 一直不會加）
     ack?.({ ok: true, dish, buff: wal.buff ?? null });
   });
@@ -6828,6 +6856,7 @@ io.on('connection', (socket) => {
     sl.w.push(me);
     saveJson('homes.json', homes);
     bump('waters');
+    tcount('water', 1, 40); // 🌻 12/7 澆水小天使（幫別人澆；一天最多算 40 格）
     chal('water', 1, { who: owner }); // 📒 幫朋友澆水（每週要不同的人）
     for (const s2 of io.sockets.sockets.values()) if (s2.data.vid === owner) s2.emit('gardenWatered', { name: player.name, c: sl.c });
     awayLog(owner, 'water', player.vid); // 🏕️ 你不在的時候⋯
@@ -6853,6 +6882,7 @@ io.on('connection', (socket) => {
     lastWater = now;
     saveJson('homes.json', homes);
     for (let i = 0; i < done.length; i++) bump('waters');
+    tcount('water', done.length, 40); // 🌻 12/7 澆水小天使
     chal('water', 1, { who: owner }); // 📒 幫朋友澆水（每週要不同的人；一次澆好幾格也算同一位）
     for (const s2 of io.sockets.sockets.values()) if (s2.data.vid === owner) s2.emit('gardenWatered', { name: player.name, c: done[0], n: done.length });
     awayLog(owner, 'water', player.vid); // 🏕️ 你不在的時候⋯
@@ -7020,6 +7050,24 @@ io.on('connection', (socket) => {
    * 🐮 12/7 作者「單日拜訪超過 10 座不同玩家的帳篷且都留言，社牛相關」：今天在幾個不同玩家的帳篷（留言本、門口郵筒）留過言
    *   一天滿 10 個 → 社牛天數 +1（wal.cnt.social）；自己的帳篷不算；推上去之後才開始算
    */
+  /**
+   * 🏅 12/7 稱號用的計數：wal.cnt[k] +n；cap＝這個計數一天最多算幾次（防洗：留言、添柴⋯）
+   */
+  const tcount = (k, n = 1, cap = 0) => {
+    if (!wal || !n) return;
+    wal.cnt ??= {};
+    if (cap) {
+      const d = dayKey();
+      if (wal.tcd?.d !== d) wal.tcd = { d };
+      const left = cap - (wal.tcd[k] ?? 0);
+      if (left <= 0) return;
+      n = Math.min(n, left);
+      wal.tcd[k] = (wal.tcd[k] ?? 0) + n;
+    }
+    wal.cnt[k] = (wal.cnt[k] ?? 0) + n;
+    saveJson('players.json', players);
+    titles.check(socket, wal);
+  };
   const socialNote = (owner) => {
     if (!wal || !owner || owner === player?.vid) return;
     const d = dayKey();
@@ -7286,6 +7334,7 @@ io.on('connection', (socket) => {
     saveJson('notes.json', shared.notes);
     bump('notes');
     emitAllChannels('forest_main', 'notes', { notes: liveNotes(recent(shared.notes, MAX_NOTES)), by: socket.id, name: player.name });
+    tcount('msg', 1, 3); // 📝 12/7 營地留言家（告示牌、繪馬一起算；一天最多算 3 則，不鼓勵洗版）
   });
 
   // 📣 即時動態：釣魚、添柴、疊石、繪馬、掛裝飾，所有分流、所有地點都看得到
@@ -8282,6 +8331,7 @@ io.on('connection', (socket) => {
     miniBonus('wood');
     spiritGain('fire');
     chal('wood'); // 📒 添柴
+    tcount('wood', 1, 60); // 🪵 12/7 守火人（一天最多算 60 根）
     pushNews('fire');
   });
 

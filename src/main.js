@@ -4034,14 +4034,14 @@ async function init() {
         opts.push({
           label,
           fn: () => {
-            if (sitYard(seats[0])) yard.treeSwing.userData.level = lv;
+            if (sitYard(seats[0])) (yard.treeSwing.userData.level = lv), actions.onFun?.('swing');
           },
         });
     }
     for (const st of yard.treeSwing ? [] : seats) {
       if (!st.sleep) k++;
       const label = st.sleep ? (st.inside ? t('🛏️ 進車裡睡一下') : t('🛏️ 躺下')) : st.driver ? t('🚙 坐駕駛座') : sitN > 1 ? t('🪑 坐第 {n} 個位置', { n: k }) : t('🪑 坐下');
-      opts.push({ label, fn: () => sitYard(st) });
+      opts.push({ label, fn: () => sitYard(st) && yard.id === 'swing' && actions.onFun?.('swing') }); // 🪢 雙人鞦韆椅也算盪鞦韆（12/7 稱號）
     }
     for (const use of u.use ?? []) {
       if (use === 'mail') opts.push(mine ? { label: t('📮 看信箱（誰來過、留言）'), fn: openMailbox } : { label: t('✉️ 在郵筒留一句話'), fn: () => writeYardNote(hid, owner) });
@@ -9154,6 +9154,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     popEmoji('🎵');
     hud.toast(t('🎹 叮叮咚咚～ 再按 E 再彈一段，移動就起來'), 3000);
   };
+  /** 🛝 12/7 稱號：泡澡、彈簧床、鞦韆（伺服器 'fun'：同一種 2 分鐘算一次、一天最多 5 次） */
+  actions.onFun = (k) => net.online && open1211() && net.socket?.emit('fun', { k });
   actions.onBath = () => {
     popEmoji('🫧');
     hud.toast(t('🛁 泡個熱水澡，好舒服～ 移動就起來'));

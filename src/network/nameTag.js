@@ -30,6 +30,10 @@ const RIBBON = {
   camp: ['#3c4f8f', '#232f63', '#ffe9a8'],
   boat: ['#2a9d9a', '#1b6e6c', '#eafffb'],
   game: ['#c2416e', '#8c2450', '#fff0f5'],
+  food: ['#d99a2b', '#a86b12', '#fff6dc'],
+  eco: ['#4aa37a', '#2b7352', '#eafff3'],
+  social: ['#5b8fd6', '#3a66a8', '#f0f6ff'],
+  play: ['#e07ab8', '#a84a86', '#fff0f8'],
   fun: ['#8a6a4e', '#5c4532', '#ffecd0'],
   grant: ['#8a5ad8', '#5a2f9e', '#fff1a8'],
 };
