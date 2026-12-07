@@ -6521,7 +6521,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       hud.toast(t('這座石塔已經疊滿了，換旁邊那座吧 🗿'));
       return;
     }
-    actions.emote('pray'); // 放上去之後雙手合十許個願
+    actions.emote('pray', 'wish'); // 放上去之後雙手合十許個願（12/8 作者：送出去叫 wish，不算拜拜、不算魔法陣、不亮佛光）
     if (net.online) {
       const res = await net.stack(i);
       if (res?.ok) {
@@ -9974,7 +9974,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (roomMgr.current?.id === 'forest_main') owlFx.update(dt, elapsed, camera.position);
     if (actions.state !== lastMyState) {
       lastMyState = actions.state;
-      if (myEgg) eggPlay(() => player.character, actions.state, myEgg, ((st) => () => actions.state === st)(actions.state));
+      if (myEgg && !actions.emoteAs) eggPlay(() => player.character, actions.state, myEgg, ((st) => () => actions.state === st)(actions.state));
     }
     selfTagTick(dt);
     if (myRpUntil && myRpUntil < Date.now()) setMyCrown(0); // 🧧 1 小時到了

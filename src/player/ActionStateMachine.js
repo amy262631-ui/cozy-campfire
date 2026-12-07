@@ -104,9 +104,10 @@ export class ActionStateMachine {
    * 表情動作（打招呼、敬禮、掰掰、拜拜）：播完自動結束，移動也會中斷
    * @param {string} id
    */
-  emote(id) {
+  emote(id, as = null) {
     if (!EMOTE_IDS.has(id) || this.state === 'addWood') return;
     if (this.state !== 'free') this.#exit(true);
+    this.emoteAs = as; // 🪨 12/8：石塔許願＝雙手合十的姿勢，但送出去叫 'wish'，不算拜拜
     this.state = id;
     this.t = 0;
     this.emoteDuration = EMOTES.find((e) => e.id === id).duration;
@@ -325,7 +326,7 @@ export class ActionStateMachine {
       } else {
         r.locked = true;
         r.pose = this.state;
-        r.state = this.state;
+        r.state = this.emoteAs ?? this.state;
         return r;
       }
     }
