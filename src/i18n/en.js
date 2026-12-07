@@ -5487,4 +5487,16 @@ export const EN = {
   "活動冠軍": "Event Champion",
   "營地常勝軍": "Camp's Undefeated",
   "晚上的小活動（釣魚大賽、燈籠賽跑、划船競速）拿 {n} 次第 1 名": "Win 1st place {n} times in evening events (fishing contest, race, boat race)",
+  // 😆 12/7 好笑稱號
+  "貓頭鷹的標靶": "Owl's Favorite Target",
+  "天選之頭": "The Chosen Head",
+  "晚上在營火廣場被貓頭鷹滴到 {n} 次": "Get pooped on by the owl {n} times at the campfire at night",
+  "破靴收藏家": "Old Boot Collector",
+  "湖底清潔大隊長": "Lakebed Cleanup Captain",
+  "釣魚釣起垃圾（破靴子、水草、空罐⋯）{n} 次": "Fish up junk (old boots, weeds, cans…) {n} times",
+  // 🐮 12/7 社牛稱號
+  "營地社牛": "Camp Social Butterfly",
+  "社牛之王": "King of Socializing",
+  "一天在 10 個不同玩家的帳篷留言（留言本、門口郵筒都算）": "Leave messages at 10 different players' tents in one day (guestbooks and mailboxes count)",
+  "有 {n} 天，一天在 10 個不同玩家的帳篷留言": "On {n} different days, leave messages at 10 different players' tents",
 };

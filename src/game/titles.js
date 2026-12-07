@@ -53,17 +53,28 @@ export const TITLES = [
   { id: 'bg2', icon: '♟️', zh: '桌遊之神', cat: 'game', how: '營火桌遊贏 {n} 局', howN: 150, prog: (f) => [f.bgWin, 150] },
   { id: 'mini1', icon: '🥇', zh: '活動冠軍', cat: 'game', how: '晚上的小活動（釣魚大賽、燈籠賽跑、划船競速）拿 {n} 次第 1 名', howN: 3, prog: (f) => [f.miniWin, 3] },
   { id: 'mini2', icon: '🏆', zh: '營地常勝軍', cat: 'game', how: '晚上的小活動（釣魚大賽、燈籠賽跑、划船競速）拿 {n} 次第 1 名', howN: 20, prog: (f) => [f.miniWin, 20] },
+  // 🐮 作者 12/7 09:47「單日拜訪超過 10 座不同玩家的帳篷且都留言，社牛相關」：推上去之後才開始算
+  { id: 'social1', icon: '🐮', zh: '營地社牛', cat: 'fun', how: '一天在 10 個不同玩家的帳篷留言（留言本、門口郵筒都算）', prog: (f) => [f.social, 1] },
+  { id: 'social2', icon: '📣', zh: '社牛之王', cat: 'fun', how: '有 {n} 天，一天在 10 個不同玩家的帳篷留言', howN: 5, prog: (f) => [f.social, 5] },
   { id: 'burnt', icon: '⚫', zh: '黑炭大廚', cat: 'fun', how: '把棉花糖烤焦 10 次', prog: (f) => [f.burnt, 10] },
+  // 😆 作者 12/7 09:46「夜貓子被貓頭鷹滴過大便 5 次／10 次、釣起垃圾 30／50 次，特殊搞笑稱號」：推上去之後才開始算
+  { id: 'poop1', icon: '🦉', zh: '貓頭鷹的標靶', cat: 'fun', how: '晚上在營火廣場被貓頭鷹滴到 {n} 次', howN: 5, prog: (f) => [f.poop, 5] },
+  { id: 'poop2', icon: '💩', zh: '天選之頭', cat: 'fun', how: '晚上在營火廣場被貓頭鷹滴到 {n} 次', howN: 10, prog: (f) => [f.poop, 10] },
+  { id: 'junk1', icon: '🥾', zh: '破靴收藏家', cat: 'fun', how: '釣魚釣起垃圾（破靴子、水草、空罐⋯）{n} 次', howN: 30, prog: (f) => [f.junk, 30] },
+  { id: 'junk2', icon: '🗑️', zh: '湖底清潔大隊長', cat: 'fun', how: '釣魚釣起垃圾（破靴子、水草、空罐⋯）{n} 次', howN: 50, prog: (f) => [f.junk, 50] },
   { id: 'eggs', icon: '🐣', zh: '撿蛋高手', cat: 'fun', how: '在雞舍累積撿 50 顆雞蛋', prog: (f) => [f.eggs, 50] },
   ...RP_TITLES.map((r) => ({ id: `rp${r.k}`, icon: r.zh.split(' ')[0], zh: r.zh.split(' ').slice(1).join(' '), cat: 'rp', rp: r.k, how: '累積撒 {n} 顆松果', howN: r.at.toLocaleString('en-US'), prog: (f) => [f.rpTot, r.at] })),
   { id: 'detective', icon: '🔍', zh: '營地偵探', cat: 'grant', grant: true, how: '作者頒發：謝謝你幫營地抓蟲' },
 ];
+/** 🐮 社牛：一天在幾個不同玩家的帳篷留言才算一天 */
+export const SOCIAL_N = 10;
+
 export const TITLE_BY_ID = Object.fromEntries(TITLES.map((x) => [x.id, x]));
 /**
  * 「最高級」的順序（作者 12/7 08:57：12/11 第一次上線，還沒戴的自動戴上最高級的那個，之後自己換）
  *   越難拿越前面；作者頒發的最前面
  */
-export const TITLE_RANK = ['detective', 'rp3', 'dex', 'forest', 'kings', 'meteor', 'stay3', 'mini2', 'bg2', 'host2', 'rp2', 'ride2', 'shiny', 'stay2', 'mini1', 'host1', 'bg1', 'roast', 'dance', 'ride1', 'eggs', 'rp1', 'stay1', 'burnt'];
+export const TITLE_RANK = ['detective', 'rp3', 'dex', 'forest', 'kings', 'meteor', 'stay3', 'mini2', 'bg2', 'host2', 'rp2', 'ride2', 'shiny', 'stay2', 'mini1', 'host1', 'social2', 'bg1', 'roast', 'dance', 'ride1', 'social1', 'poop2', 'junk2', 'eggs', 'rp1', 'stay1', 'poop1', 'junk1', 'burnt'];
 export const bestTitle = (own) => TITLE_RANK.find((id) => own.includes(id)) ?? own[0] ?? '';
 export const GRANT_TITLES = TITLES.filter((x) => x.grant || x.grantable);
 /** 稱號櫃「n／總共」的總共：作者頒發、隱藏的不算 */
@@ -91,6 +102,9 @@ export function factsOf(w) {
     ride: w?.cnt?.ride ?? 0,
     bgWin: w?.cnt?.bgWin ?? 0,
     miniWin: w?.cnt?.miniWin ?? 0,
+    poop: w?.cnt?.poop ?? 0,
+    junk: w?.cnt?.junk ?? 0,
+    social: w?.cnt?.social ?? 0,
     rpTot: w?.rp?.tot ?? 0,
     tg: w?.tg ?? [],
   };

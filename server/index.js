@@ -71,7 +71,7 @@ import { SIGN_BY_ID } from '../src/game/signCatalog.js';
 import { HOLIDAYS, HOL_TASK_GAIN, HOL_STEP_GAIN, HOL_GOLD_GAIN, holidayNow, nextHoliday, holGoal, taipeiHM } from '../src/game/holiday.js';
 import { bountyOf, BOUNTY_FROM, BOUNTY_STAMP } from '../src/game/bounty.js';
 import { RP, RP_OUTFIT, splitPack, rpTitle } from '../src/game/redpack.js';
-import { GRANT_TITLES } from '../src/game/titles.js';
+import { GRANT_TITLES, SOCIAL_N } from '../src/game/titles.js';
 import { createRpThanks } from './handlers/rpThanks.js';
 import { createTitles } from './handlers/titles.js';
 import { XEV_BOX_GAIN, XEV_GIFTS, XEV_ROD, XEV_STREAK, boxDays, SLEIGH_DROP, SNOWMAN, SNOWMAN_POS, xevIndex, boxOn, boxStreak, boxDaysLeft, snowmanOn, snowStage } from '../src/game/xmasEvent.js';
@@ -1963,6 +1963,13 @@ setInterval(() => {
       const [sid, p] = awake[Math.floor(Math.random() * awake.length)];
       io.to(rk).emit('owlPoop', { id: sid, until: now + OWL_POOP_MS });
       bump('owlPoop');
+      // 🏅 12/7 作者：被貓頭鷹滴到幾次（好笑稱號；推上去之後才開始算）
+      const pw = p.vid && players[p.vid];
+      if (pw) {
+        (pw.cnt ??= {}).poop = (pw.cnt.poop ?? 0) + 1;
+        saveJson('players.json', players);
+        titleCheckVid(p.vid);
+      }
       console.log(`🦉 貓頭鷹滴在 ${p.name} 頭上`);
     }
   }
@@ -6996,6 +7003,22 @@ io.on('connection', (socket) => {
   });
   // 帳篷留言本
   let lastHomeNote = 0;
+  /**
+   * 🐮 12/7 作者「單日拜訪超過 10 座不同玩家的帳篷且都留言，社牛相關」：今天在幾個不同玩家的帳篷（留言本、門口郵筒）留過言
+   *   一天滿 10 個 → 社牛天數 +1（wal.cnt.social）；自己的帳篷不算；推上去之後才開始算
+   */
+  const socialNote = (owner) => {
+    if (!wal || !owner || owner === player?.vid) return;
+    const d = dayKey();
+    if (wal.sn?.d !== d) wal.sn = { d, o: [] };
+    if (wal.sn.o.includes(owner)) return;
+    wal.sn.o.push(owner);
+    if (wal.sn.o.length === SOCIAL_N) {
+      (wal.cnt ??= {}).social = (wal.cnt.social ?? 0) + 1;
+      titles.check(socket, wal);
+    }
+    saveJson('players.json', players);
+  };
   socket.on('homeNote', (data = {}, ack) => {
     if (!player || roomId !== 'home' || !homeOwner) return ack?.({ ok: false });
     const h = homes[homeOwner];
@@ -7009,6 +7032,7 @@ io.on('connection', (socket) => {
     h.notes ??= [];
     h.notes.push({ n: player.name, v: player.vid ? homeId(player.vid) : '', t: text, at: now });
     awayLog(homeOwner, 'note', player.vid, text); // 🏕️ 你不在的時候⋯
+    socialNote(homeOwner); // 🐮 12/7 社牛稱號
     h.notes = h.notes.slice(-30);
     saveJson('homes.json', homes);
     io.to(rkey).emit('homeUpdate', { owner: homeId(homeOwner), home: publicHome(h) });
@@ -7067,6 +7091,7 @@ io.on('connection', (socket) => {
     h.notes ??= [];
     h.notes.push({ n: player.name, v: player.vid ? homeId(player.vid) : '', t: text, at: now });
     awayLog(owner, 'note', player.vid, text); // 🏕️ 你不在的時候⋯（門口郵筒）
+    socialNote(owner); // 🐮 12/7 社牛稱號
     h.notes = h.notes.slice(-30);
     saveJson('homes.json', homes);
     ack?.({ ok: true });
@@ -7902,6 +7927,7 @@ io.on('connection', (socket) => {
     }
     // ♻️ 釣到垃圾：順手放進垃圾袋（湖裡會釣到的種類很多，不只漂流瓶和罐頭）
     if (JUNK.has(fish) && wal) {
+      (wal.cnt ??= {}).junk = (wal.cnt.junk ?? 0) + 1; // 🏅 12/7 作者：岸邊、船上釣起垃圾幾次（好笑稱號；推上去之後才開始算；catch 最後會檢查稱號）
       const id = FISH[fish].junk === 'boot' ? 'old_boot' : pickTrash('lake').id; // 🥾 舊靴子 → 垃圾袋裡的「舊皮鞋」（可以煮求生料理）
       const r = gotTrash(wal, player.vid, id);
       if (r.gain) award(r.gain, 'trash');
@@ -7978,7 +8004,7 @@ io.on('connection', (socket) => {
     if (!JUNK.has(fish) && ((FISH[fish]?.rarity ?? 0) >= 4 || shiny || rank)) pushNews('fish', { fish, size, rank, ...(shiny ? { shiny: 1 } : {}) });
     // 📣 五星魚與傳說之魚：整個伺服器（所有分流、所有地點）跳出大公告
     if (FISH_RARITY[fish] >= 5 || shiny) io.emit('bigCatch', { name: player.name, fish, size, ch: chan.ch, place: roomId, shiny });
-    if (wal && !JUNK.has(fish)) titles.check(socket, wal); // 🏅 圖鑑大師、魚王獵人、流星、異色 // ✨ 異色魚也全營地公告
+    if (wal) titles.check(socket, wal); // 🏅 圖鑑大師、魚王獵人、流星、異色、破靴收藏家 // ✨ 異色魚也全營地公告
     io.to(rkey).emit('caught', { id: socket.id, name: player.name, fish, size, rank, shiny });
     // 🍾 撈到漂流瓶：一半機會裡面有別人寫的信
     if (FISH[fish].junk === 'bottle' && FISH[fish].glass) { // 作者 11/23：只有玻璃的「漂流瓶」裡面有信，寶特瓶沒有
