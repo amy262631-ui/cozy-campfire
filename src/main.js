@@ -85,7 +85,7 @@ import { initNewYear } from './ui/newYearUI.js';
 import { EGG_BITS } from './game/emoteEggs.js';
 import { createOwl } from './scene/owl.js';
 import { buildBoatPreview } from './rooms/boatLayer.js';
-import { RP_OUTFIT } from './game/redpack.js';
+import { RP_OUTFIT, rpTitle } from './game/redpack.js';
 import { HelpPanel, spiritRuleLines } from './ui/HelpPanel.js';
 import { isXmas, monthOn } from './game/season.js';
 import { setupFrameFocus } from './ui/FrameFocus.js';
@@ -2930,6 +2930,7 @@ async function init() {
   let selfTagY = 1.55;
   let selfTagT = 0;
   let myRpDay = false;
+  let myRpTitle = 0; // 🧧 12/7 撒松果稱號（頭上名牌多一條緞帶）
   let myWkRank = 0;
   let myAuthor = false;
   const selfTagTick = (dt) => {
@@ -2938,14 +2939,14 @@ async function init() {
       selfTagT = 0.5;
       const badge = myAuthor ? AUTHOR_MARK : hud.passBadge; // 🪄 作者 12/2：自己頭上也是作者符號（跟別人看到的一樣），蓋過月票徽章
       const text = myName ? `${myWkRank ? '🏆 ' : ''}${myRpDay ? '🧧 ' : ''}${badge ? `${badge} ` : ''}${myName}` : '';
-      if (text !== selfTagText) {
-        selfTagText = text;
+      if (`${text}|${myRpTitle}` !== selfTagText) {
+        selfTagText = `${text}|${myRpTitle}`;
         if (selfTag) {
           scene.remove(selfTag);
           selfTag.material?.map?.dispose();
           selfTag.material?.dispose();
         }
-        selfTag = text ? makeNameTag(text) : null;
+        selfTag = text ? makeNameTag(text, false, myRpTitle) : null;
         if (selfTag) scene.add(selfTag);
       }
       // 名字放在頭頂（含帽子）再高一點
@@ -3038,7 +3039,7 @@ async function init() {
     hud.toast(t('💌 {who} 謝謝你的松果！', { who }), 5000);
     audio.sfx('ding');
   });
-  net.on('rpLook', ({ id, until, day }) => (id === net.id ? (setMyCrown(until), day && (myRpDay = true)) : remotes.setRedPack(id, until, day)));
+  net.on('rpLook', ({ id, until, day, rt }) => (id === net.id ? (setMyCrown(until), day && (myRpDay = true), rt != null && (myRpTitle = rt)) : remotes.setRedPack(id, until, day, rt)));
   social.onShout = async (text, done) => {
     if (!net.online) return hud.toast(t('連上伺服器才能用大聲公'));
     if (!text) return hud.toast(t('📣 先在輸入框打想說的話，再按 📣'));
@@ -6661,6 +6662,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (!r?.ok) return;
       if (r.until > Date.now()) setMyCrown(r.until);
       myRpDay = !!(r.today ?? r.used); // 今天撒過就有 🧧（不一定 3 次用完）
+      myRpTitle = rpTitle(r.tot)?.k ?? 0; // 🧧 12/7 稱號
     }); // 🧧 重新整理後金冠還在
     if (open1204()) net.request('boardInfo').then((r) => (myWkRank = r?.wk?.me || 0)); // 🏆 上週最大魚前 3 名：這週自己名字前也有 🏆
     if (res.wallet) {

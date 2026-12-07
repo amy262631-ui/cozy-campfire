@@ -3653,7 +3653,7 @@ const packState = (p) => [
 const rpPublic = (p) => {
   const r = p?.vid ? players[p.vid]?.rp : null;
   if (!r) return {};
-  return { rp: r.until > Date.now() ? r.until : undefined, rpd: r.d === dayKey() ? 1 : undefined };
+  return { rp: r.until > Date.now() ? r.until : undefined, rpd: r.d === dayKey() ? 1 : undefined, rt: rpTitle(r.tot)?.k }; // rt：🧧 12/7 頭上的稱號
 };
 /** 🧧 每個房間（分流:地方）同時只能有一包在搶 */
 const rpPacks = new Map();
@@ -7271,7 +7271,7 @@ io.on('connection', (socket) => {
       // 其他地方的人：公告收起來
       for (const s2 of rpChanSockets(pack.ch)) if (!s2.rooms.has(room)) s2.emit('rp', { phase: 'gone', id: pack.id });
     }, RP.gatherMs);
-    io.to(room).emit('rpLook', { id: socket.id, until: wal.rp.until, day: 1 });
+    io.to(room).emit('rpLook', { id: socket.id, until: wal.rp.until, day: 1, rt: rpTitle(wal.rp.tot)?.k ?? 0 });
     if (wal.rp.tot >= RP.permAt) grantOutfit(player.vid, RP_OUTFIT, 'redpack');
     bump('rp');
     saveJson('players.json', players);
