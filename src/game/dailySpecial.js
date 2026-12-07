@@ -19,7 +19,7 @@ export const open1204 = () => isOpen({ from: LAUNCH_1204 });
 export const LAUNCH_NEXT = '2026-12-04'; // 作者 12/3：地板牆壁、熊老闆、釣魚新規則全部跟 12/4 一起開
 export const openNext = () => isOpen({ from: LAUNCH_NEXT });
 /** 🗓️ 作者 12/7：本週小更新（🏅 稱號櫃、💾 帳篷配置存檔、💡 彩蛋小提示、🧧 撒松果稱號和謝謝、🐉 魚王第幾位）先推上去藏著，12/11（五）凌晨 0 點（台北）自動打開 */
-export const LAUNCH_1211 = '2026-12-11';
+export const LAUNCH_1211 = '2026-12-08'; // 作者 12/7 21:10：不等週五，12/8（二）凌晨 4 點推上去就打開（名字照舊叫 1211）
 export const open1211 = () => isOpen({ from: LAUNCH_1211 });
 /** 東西有 from（'YYYY-MM-DD'）：台北時間到那天才打開；網址 ?open1120=1 可以先看（只影響自己的畫面） */
 export function isOpen(x, now = new Date()) {
