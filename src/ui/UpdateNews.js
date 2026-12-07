@@ -1,6 +1,6 @@
 import { t } from '../i18n/i18n.js';
 import { isXmas } from '../game/season.js';
-import { isOpen, LAUNCH_1120, open1204 } from '../game/dailySpecial.js';
+import { isOpen, LAUNCH_1120, open1204, open1211 } from '../game/dailySpecial.js';
 
 /**
  * 📰 重大更新公告：圖文小卡片，每次更新只出現一次（看過就記在這台裝置上）。
@@ -101,6 +101,21 @@ export const NEWS_1204 = {
     { pic: '🦺', title: t('釣客造型＋5 款鞋子'), text: t('漁夫帽、釣魚背心、救生衣、雨鞋、魚簍、各種鞋子；「🎒 背包 → 👕 衣櫃」換穿') },
     { pic: '🐟', title: t('魚拓標本牆'), text: t('小舖「🪑 家具 → 🐟」：把自己釣過最大的魚做成標本掛在帳篷，有皇冠的魚是金框') },
     { pic: '🌱', title: t('新手 7 天禮'), text: t('來營地的第幾天就送什麼，不用連續來。') }, // 作者 12/3：新手禮也 12/4 開
+  ],
+};
+
+/** 🏅 12/11（五）凌晨 0 點：本週小更新（作者 12/7：稱號、帳篷配置存檔、動作彩蛋的提示，當作本週小更新） */
+export const news1211On = open1211;
+export const NEWS_1211 = {
+  id: '2026-12-11',
+  title: () => t('🏅 本週小更新：稱號來了！'),
+  items: () => [
+    { pic: '🏅', title: t('稱號'), text: t('釣魚、烤棉花糖、採集、撒松果⋯玩出來的稱號可以收很多個，自己選今天戴哪一個，名字上面多一條緞帶，大家都看得到。「🎒 背包 → 🏅 稱號」看看你已經有哪些、還差多少') },
+    { pic: '🔍', title: t('作者頒發的稱號'), text: t('有些稱號玩不出來，只有作者頒得了，送給幫營地很多忙的人') },
+    { pic: '💾', title: t('帳篷配置存檔'), text: t('布置模式「💾 我的配置」：把現在的家具和地板、牆壁存起來，最多 3 種，一鍵換回來（家具是同一批，不用買兩份）') },
+    { pic: '🧧', title: t('撒松果的謝謝和稱號'), text: t('搶到松果可以按「💌 謝謝」；撒越多稱號越亮：營地好心人、營地財神、營地大財神。心願大樹下看得到「這週大方的人」') },
+    { pic: '🐉', title: t('魚王全營地第幾位'), text: t('第一次釣到魚王，大公告會寫你是全營地第幾位釣到的人') },
+    { pic: '💡', title: t('彩蛋小提示'), text: t('在營火旁跳舞、拜拜，或營火時間到了，偶爾會有一點小提示（每種最多 3 次）') },
   ],
 };
 
@@ -261,6 +276,7 @@ export class UpdateNews {
   /** 現在要顯示的公告 */
   get news() {
     if (xevNewsOn()) return NEWS_XEV; // 🎄 12/20 起：聖誕 4 天活動
+    if (news1211On()) return NEWS_1211; // 🏅 12/11 本週小更新
     if (news1204On()) return NEWS_1204; // 🎣 12/4 起
     if (pressNewsOn()) return NEWS_PRESS; // 📰 11/28 起：營地被報導了（看過一次就換回聖誕那則的順序）
     if (xmasNewsOn()) return NEWS_XMAS; // 🎄 12/1 起先給聖誕這則
@@ -339,7 +355,7 @@ export class UpdateNews {
 
   /** 全部的公告（新的在前面）：月票開了才有月票那份 */
   get pages() {
-    return [...(xevNewsOn() ? [NEWS_XEV] : []), ...(news1204On() ? [NEWS_1204] : []), ...(pressNewsOn() ? [NEWS_PRESS] : []), ...(xmasNewsOn() ? [NEWS_XMAS] : []), ...(news1122On() ? [NEWS_1122] : []), ...(news1120On() ? [NEWS_1120] : []), NEWS_TENTS, ...(this.payOn() ? [NEWS_PASS] : []), NEWS, ...NEWS_OLD];
+    return [...(xevNewsOn() ? [NEWS_XEV] : []), ...(news1211On() ? [NEWS_1211] : []), ...(news1204On() ? [NEWS_1204] : []), ...(pressNewsOn() ? [NEWS_PRESS] : []), ...(xmasNewsOn() ? [NEWS_XMAS] : []), ...(news1122On() ? [NEWS_1122] : []), ...(news1120On() ? [NEWS_1120] : []), NEWS_TENTS, ...(this.payOn() ? [NEWS_PASS] : []), NEWS, ...NEWS_OLD];
   }
 
   /** page：0＝最新；往前翻看以前的更新 */

@@ -9091,3 +9091,29 @@ button.mer-other.on { outline: 2px solid #ffd27a; }
 .rp-result .rp-thx { pointer-events: auto; display: block; width: 100%; margin-top: 10px; min-height: 44px; border: 0; border-radius: 12px; background: linear-gradient(180deg, #ffcf7a, #f0a040); color: #2a1a08; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
 .rp-result .rp-thx:disabled { opacity: 0.7; cursor: default; }
 .tree-rpwk { margin: -2px 0 8px; font-size: 12px; color: #ffe07a; text-align: center; line-height: 1.5; }
+
+/* 🏅 12/7 稱號櫃（TitlePanel.js；緞帶顏色跟頭上一樣 src/network/nameTag.js） */
+.ttl-now { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 12px; margin-bottom: 8px; border-radius: 14px; background: rgba(255, 245, 230, 0.07); }
+.ttl-now > span:first-child { opacity: 0.85; font-size: 13px; }
+.ttl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.ttl-card { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 8px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 245, 230, 0.05); color: inherit; font: inherit; text-align: center; min-height: 96px; }
+.ttl-card.own { cursor: pointer; }
+.ttl-card.own.on { border: 2px solid #ffd27a; background: rgba(255, 210, 122, 0.14); }
+.ttl-card small { font-size: 12px; opacity: 0.8; line-height: 1.4; }
+.ttl-card em { font-style: normal; font-size: 12px; color: #ffd27a; }
+.ttl-card.lock em { color: inherit; opacity: 0.7; }
+.ttl-rib { display: inline-block; padding: 3px 12px; border-radius: 999px; font-weight: 800; font-size: 13px; border: 1.5px solid rgba(255, 224, 122, 0.9); white-space: nowrap; }
+.ttl-rib.rp1 { background: linear-gradient(180deg, #c8231c, #9a1712); color: #ffe9b0; }
+.ttl-rib.rp2 { background: linear-gradient(180deg, #d8321f, #a81b12); color: #ffe07a; }
+.ttl-rib.rp3 { background: linear-gradient(180deg, #f4c24a, #c9861a); color: #5a1a08; }
+.ttl-rib.fish { background: linear-gradient(180deg, #3a86c8, #1f5a94); color: #eef8ff; }
+.ttl-rib.fire { background: linear-gradient(180deg, #e8782e, #b5501a); color: #fff2dc; }
+.ttl-rib.gather { background: linear-gradient(180deg, #5aa352, #33722f); color: #f2ffe8; }
+.ttl-rib.fun { background: linear-gradient(180deg, #8a6a4e, #5c4532); color: #ffecd0; }
+.ttl-rib.grant { background: linear-gradient(180deg, #8a5ad8, #5a2f9e); color: #fff1a8; }
+.ttl-rib.lock { background: rgba(255, 255, 255, 0.08); color: rgba(255, 245, 230, 0.6); border-color: rgba(255, 255, 255, 0.18); }
+.ttl-bar { width: 86%; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.ttl-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb24a, #ffe07a); }
+.ttl-grant { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 0; text-align: center; }
+.ttl-grant .ttl-rib { font-size: 18px; padding: 6px 18px; }
+@media (pointer: coarse) { .ttl-card.own { min-height: 104px; } }

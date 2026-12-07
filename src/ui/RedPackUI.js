@@ -1,5 +1,6 @@
 import { t } from '../i18n/i18n.js';
 import { RP, RP_TITLE_BY_K, rpTitle, rpNextTitle } from '../game/redpack.js';
+import { open1211 } from '../game/dailySpecial.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 /** 🧧 12/7 稱號：「👑 營地財神 JC」 */
@@ -150,7 +151,7 @@ export class RedPackUI {
           <li>${t('累積撒滿 {n} 顆，送永久的金冠（你已經撒了 {m} 顆）', { n: RP.permAt, m: tot })}</li>
         </ul>
         <div class="rp-bar"><i style="width:${Math.min(100, (tot / RP.permAt) * 100)}%"></i></div>
-        ${this.#titleHtml(tot, info.ty ?? 0)}
+        ${open1211() ? this.#titleHtml(tot, info.ty ?? 0) : ''}
         ${info.wk?.length ? `<div class="rp-week">${t('🧧 這週大方的人：{names}', { names: info.wk.map(esc).join('、') })}</div>` : ''}
       </div>`,
       (body) => {
@@ -308,7 +309,7 @@ export class RedPackUI {
       .map((x, i) => `<li class="${x.me === me ? 'me' : ''}"><span>${medal[i] ?? '・'} ${esc(x.name)}</span><b>${x.got} 🌰</b></li>`)
       .join('');
     const lost = m.refund ? 0 : Math.max(0, m.n - (m.given ?? 0));
-    const canThank = m.by !== me && myGot > 0 && this.onThank;
+    const canThank = m.by !== me && myGot > 0 && this.onThank && open1211();
     this.result.innerHTML = `<div class="rp-r-title">${t('🧧 {name} 撒的 {n} 顆松果', { name: titled(m), n: m.n })}</div>
       ${m.by === me ? '' : `<div class="rp-r-me">${myGot ? t('你搶到 {n} 顆！', { n: myGot }) : t('這次沒搶到，下次手要快一點 💨')}</div>`}
       <ul>${rows || `<li>${t('沒有人搶到⋯')}</li>`}</ul>

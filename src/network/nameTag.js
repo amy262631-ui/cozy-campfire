@@ -1,28 +1,42 @@
 import * as THREE from 'three';
 import { t } from '../i18n/i18n.js';
-import { RP_TITLE_BY_K } from '../game/redpack.js';
+import { parseTitleCode } from '../game/titles.js';
 
 /**
- * 🧧 頭上名牌多一行稱號（作者 12/7「能顯示在頭上，變成一個標誌，很邱條」）
- *   上面一條紅色緞帶寫金字「👑 營地財神」，下面照舊是名字
+ * 🏅 頭上名牌多一行稱號（作者 12/7「能顯示在頭上，變成一個標誌，很邱條」；稱號櫃 src/game/titles.js）
+ *   上面一條緞帶寫稱號，下面照舊是名字
  *   名字那一行的位置跟沒有稱號時一樣（sprite.center 對準名字那行），稱號往上長，不會蓋到頭
- *   rt：稱號等級（src/game/redpack.js RP_TITLES 的 k），0／沒有＝不畫
+ *   code：titleCode（'dex'、'rp2'、'meteor#3'⋯），空的＝不畫
  */
-export const rpTitleText = (rt) => (RP_TITLE_BY_K[rt] ? t(RP_TITLE_BY_K[rt].zh) : '');
+/** 稱號的字：「🌠 流星的第 3 位」 */
+export function titleLabel(code) {
+  const p = parseTitleCode(code);
+  if (!p) return '';
+  return `${p.x.icon} ${p.n && p.x.nth ? t(p.x.nth, { n: p.n }) : t(p.x.zh)}`;
+}
 
 const FONT = '600 34px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
 const TFONT = '800 28px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
 const NAME_H = 56;
 const TITLE_H = 44;
-/** 稱號越高級緞帶越亮：好心人紅、財神紅金、大財神金 */
+/** 緞帶顏色：[上, 下, 字]。撒松果越高級越亮（好心人紅、財神紅金、大財神金）；作者頒發的紫底金字 */
 const RIBBON = {
-  1: ['#c8231c', '#9a1712', '#ffe9b0'],
-  2: ['#d8321f', '#a81b12', '#ffe07a'],
-  3: ['#f4c24a', '#c9861a', '#5a1a08'],
+  rp1: ['#c8231c', '#9a1712', '#ffe9b0'],
+  rp2: ['#d8321f', '#a81b12', '#ffe07a'],
+  rp3: ['#f4c24a', '#c9861a', '#5a1a08'],
+  fish: ['#3a86c8', '#1f5a94', '#eef8ff'],
+  fire: ['#e8782e', '#b5501a', '#fff2dc'],
+  gather: ['#5aa352', '#33722f', '#f2ffe8'],
+  fun: ['#8a6a4e', '#5c4532', '#ffecd0'],
+  grant: ['#8a5ad8', '#5a2f9e', '#fff1a8'],
+};
+const ribbonOf = (code) => {
+  const p = parseTitleCode(code);
+  return RIBBON[p?.x.rp ? `rp${p.x.rp}` : p?.x.cat] ?? RIBBON.fun;
 };
 
-export function makeTitledTag(name, rt, npc = false) {
-  const title = rpTitleText(rt);
+export function makeTitledTag(name, code, npc = false) {
+  const title = titleLabel(code);
   const c = document.createElement('canvas');
   const g = c.getContext('2d');
   g.font = FONT;
@@ -34,7 +48,7 @@ export function makeTitledTag(name, rt, npc = false) {
   c.width = w;
   c.height = H;
   // 上：稱號緞帶
-  const [top, bot, ink] = RIBBON[rt] ?? RIBBON[1];
+  const [top, bot, ink] = ribbonOf(code);
   const grad = g.createLinearGradient(0, 2, 0, TITLE_H);
   grad.addColorStop(0, top);
   grad.addColorStop(1, bot);

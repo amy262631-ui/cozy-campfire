@@ -14,6 +14,8 @@ export function createLegendFirst({ totals, players, saveJson }) {
       totals.lgn[fish] = n;
     }
     const nth = ++totals.lgn[fish];
+    const w = players[vid];
+    if (w) (w.lgn ??= {})[fish] = nth; // 🏅 稱號「🌠 流星的第 N 位」用
     totals.lgf ??= {};
     const list = (totals.lgf[fish] ??= []);
     if (list.length < 20) list.push({ n: String(name ?? '').slice(0, 20), v: vid, at: Date.now(), k: nth });

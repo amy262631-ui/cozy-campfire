@@ -1,5 +1,6 @@
 import { t } from '../i18n/i18n.js';
 import { FISH } from '../fishing/fishData.js';
+import { open1211 } from '../game/dailySpecial.js';
 
 /**
  * 💡 彩蛋小提示（作者 12/7）：剛好在做某個動作、剛好在對的地方，就輕輕提示一句；每一種最多 3 次，之後不再提示（不然很煩）
@@ -60,7 +61,7 @@ export function createEggHints({ room, pos, othersDoing, caught, dexCount, toast
   let timer = 0;
   /** 自己按了表情 */
   function onEmote(id) {
-    if (!GROUP[id] || !can(id) || !nearFire()) return;
+    if (!open1211() || !GROUP[id] || !can(id) || !nearFire()) return; // 🗓️ 12/11 開
     clearTimeout(timer);
     timer = setTimeout(() => {
       if (!can(id) || !nearFire()) return;
@@ -79,7 +80,7 @@ export function createEggHints({ room, pos, othersDoing, caught, dexCount, toast
 
   /** 營火時間開始（主公告後幾秒再說，不要擠在一起） */
   function onEventStart() {
-    if (dexCount() < 15) return; // 還沒在認真釣魚的人不提示
+    if (!open1211() || dexCount() < 15) return; // 還沒在認真釣魚的人不提示；🗓️ 12/11 開
     const next = EVENT_LEGENDS.find(({ f, i }) => !caught(i) && can(`lg_${f.where}`));
     if (!next) return;
     setTimeout(() => show(`lg_${next.f.where}`, LEGEND_TEXT[next.f.where](), 8000), 9000);

@@ -14,6 +14,7 @@ import { available, validCell, stackCheck, homeId } from '../homes.js';
 import { FISH } from '../../src/fishing/fishData.js';
 import { FLOOR_BY_ID, WALL_BY_ID, DECO_COLOR_BY_ID } from '../../src/game/homeDeco.js';
 import { LAYOUT_SLOTS, LAYOUT_GAP_MS, cleanLayoutName, packItems } from '../../src/game/homeLayouts.js';
+import { open1211 } from '../../src/game/dailySpecial.js';
 
 export function createHomeLayouts(api) {
   /** 給前端看的（不送整份家具清單，只送摘要＋比對用的清單） */
@@ -103,6 +104,7 @@ export function createHomeLayouts(api) {
 
   function handle(socket, ctx, data = {}, ack) {
     const { player, roomId, homeOwner, wal, rkey } = ctx;
+    if (!open1211()) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 12/11（五）本週小更新一起開
     if (!player || roomId !== 'home' || homeOwner !== player.vid) return ack?.({ ok: false, reason: 'notHome' });
     const h = api.homes[player.vid];
     if (!h?.tent) return ack?.({ ok: false, reason: 'noTent' });

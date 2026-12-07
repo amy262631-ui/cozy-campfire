@@ -37,8 +37,8 @@ const POSE_OF = {
   boat: 'sit', // ⛵ 坐在船上
 };
 
-export function makeNameTag(name, npc = false, rt = 0) {
-  if (rt) return makeTitledTag(name, rt, npc); // 🧧 12/7 撒松果稱號：名牌上面多一條緞帶
+export function makeNameTag(name, npc = false, ti = '') {
+  if (ti) return makeTitledTag(name, ti, npc); // 🏅 12/7 稱號：名牌上面多一條緞帶（src/network/nameTag.js）
   const c = document.createElement('canvas');
   const g = c.getContext('2d');
   const font = '600 34px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
@@ -83,7 +83,7 @@ const npcName = (name) => {
 };
 
 class RemotePlayer {
-  constructor({ id, name, fur, sp = 0, tl = '', er = '', rw = 0, ot = null, pb = 0, rd = '', s, npc = false, mc = 0, rp = 0, rpd = 0, rt = 0, wk = 0, eg = 0, nys = 0 }) {
+  constructor({ id, name, fur, sp = 0, tl = '', er = '', rw = 0, ot = null, pb = 0, rd = '', s, npc = false, mc = 0, rp = 0, rpd = 0, ti = '', wk = 0, eg = 0, nys = 0 }) {
     this.id = id;
     this.npc = npc; // 營地居民（電腦角色）
     this.mc = !!mc; // 🛒 熊老闆（收購商）
@@ -99,8 +99,8 @@ class RemotePlayer {
     // 🔥 營火月票的支持者：名字前面一個小營火
     this._tagText = mc ? `🛒 ${t('熊老闆')}・${t('收購中')}` : npc ? npcName(name) : pb === 9 ? `${AUTHOR_MARK} ${name}` : pb === 2 ? `✨ ${name}` : pb ? `🔥 ${name}` : name; // 月票徽章：🔥 小營火、✨ 星空
     if (wk) this._tagText = `🏆 ${this._tagText}`; // 🏆 上週最大魚前 3 名（作者 12/2）
-    this._rt = rt || 0; // 🧧 12/7 撒松果稱號
-    this.tag = makeNameTag(rpd ? `🧧 ${this._tagText}` : this._tagText, npc, this._rt);
+    this._ti = ti || ''; // 🏅 12/7 戴的稱號
+    this.tag = makeNameTag(rpd ? `🧧 ${this._tagText}` : this._tagText, npc, this._ti);
     this._rpd = !!rpd;
     this.eg = eg || 0; // 🥚 解鎖的彩蛋特效（1 跳舞舞台燈、2 鞠躬花瓣）
     this.nys = nys || 0; // 🎇 12/6 跨年：手上拿著仙女棒
@@ -121,14 +121,14 @@ class RemotePlayer {
   }
 
   /** 🧧 撒了松果：今天名字前 🧧、頭上戴金冠到 until */
-  setRedPack(until, day, rt) {
+  setRedPack(until, day, ti) {
     this.rpUntil = until || 0;
     this.character.setTempHead(this.rpUntil > Date.now() ? RP_OUTFIT : null);
-    if ((day && !this._rpd) || (rt != null && rt !== this._rt)) {
+    if ((day && !this._rpd) || (ti != null && ti !== this._ti)) {
       this._rpd ||= !!day;
-      if (rt != null) this._rt = rt;
+      if (ti != null) this._ti = ti;
       const old = this.tag;
-      this.tag = makeNameTag(this._rpd ? `🧧 ${this._tagText}` : this._tagText, this.npc, this._rt);
+      this.tag = makeNameTag(this._rpd ? `🧧 ${this._tagText}` : this._tagText, this.npc, this._ti);
       this.group.remove(old);
       old.material?.map?.dispose();
       old.material?.dispose();
@@ -377,8 +377,14 @@ export class RemotePlayers {
   }
 
   /** 🧧 別人撒了松果 */
-  setRedPack(id, until, day, rt) {
-    this.players.get(id)?.setRedPack(until, day, rt);
+  setRedPack(id, until, day, ti) {
+    this.players.get(id)?.setRedPack(until, day, ti);
+  }
+
+  /** 🏅 別人換了稱號（'' ＝拿掉） */
+  setTitle(id, ti) {
+    const p = this.players.get(id);
+    if (p) p.setRedPack(p.rpUntil, false, ti ?? '');
   }
 
   /** 別人換了造型 */

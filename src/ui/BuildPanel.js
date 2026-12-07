@@ -6,7 +6,7 @@ import { CATALOG_BY_ID, canAddTo, fishFits, stackAt, gridOf, expandPrice, MAX_ST
 import { FISH } from '../fishing/fishData.js';
 import { fitLeftStack, watchLeftStack } from './fitLeftStack.js';
 import { FLOOR_OPTS, WALL_OPTS, DECO_COLORS } from '../game/homeDeco.js';
-import { openNext } from '../game/dailySpecial.js';
+import { openNext, open1211 } from '../game/dailySpecial.js';
 import { decoPreviewCss } from './decoTiles.js';
 
 /**
@@ -509,7 +509,7 @@ export class BuildPanel {
         (total
           ? `<div class="build-tip">${t('點住家具拖到別格；點一下家具可以轉向、收起；點遠處的格子，畫面會移過去')}</div>` +
             (bag ? `<div class="build-tip build-sub bag-head"><span>${t('🎒 背包（點一下就擺出來）')}</span><button type="button" class="build-auto-mini" data-autopick="1">${t('✨ 一鍵布置')}</button></div>${bag}` : '') +
-            `<div class="lay-row">${this.lays?.entryHtml() ?? ''}${(home.items ?? []).length ? `<button type="button" class="build-act build-clear" data-clearall="1">${hasLoft(home) ? t('📦 這一樓全部收起') : t('📦 全部收起')}</button>` : ''}</div>`
+            `<div class="lay-row">${open1211() ? this.lays?.entryHtml() ?? '' : ''}${(home.items ?? []).length ? `<button type="button" class="build-act build-clear" data-clearall="1">${hasLoft(home) ? t('📦 這一樓全部收起') : t('📦 全部收起')}</button>` : ''}</div>`
           : `<div class="build-tip">${t('背包是空的，按上面的「🛒 買家具」挑幾件吧')}</div>`) +
         `<div class="build-styles"><span class="build-styles-label">${t('📐 地板 {n}×{n}', { n: g })}</span>${
           price

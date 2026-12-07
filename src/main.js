@@ -45,6 +45,9 @@ import { ShopPanel, tintable } from './ui/ShopPanel.js';
 import { BuildPanel } from './ui/BuildPanel.js';
 import { LayoutSlots } from './ui/LayoutSlots.js';
 import { createEggHints } from './ui/eggHints.js';
+import { TitlePanel } from './ui/TitlePanel.js';
+import { titleLabel } from './network/nameTag.js';
+import { TITLE_BY_ID } from './game/titles.js';
 import { FurniturePreview } from './ui/FurniturePreview.js';
 import { createDemoHome } from './game/demoHome.js';
 import { WelcomeCard } from './ui/WelcomeCard.js';
@@ -87,7 +90,7 @@ import { initNewYear } from './ui/newYearUI.js';
 import { EGG_BITS } from './game/emoteEggs.js';
 import { createOwl } from './scene/owl.js';
 import { buildBoatPreview } from './rooms/boatLayer.js';
-import { RP_OUTFIT, rpTitle } from './game/redpack.js';
+import { RP_OUTFIT } from './game/redpack.js';
 import { HelpPanel, spiritRuleLines } from './ui/HelpPanel.js';
 import { isXmas, monthOn } from './game/season.js';
 import { setupFrameFocus } from './ui/FrameFocus.js';
@@ -102,7 +105,7 @@ import { ORNAMENT_BY_ID } from './game/ornaments.js';
 import { STONE_FLAG, CAIRN_MAX } from './rooms/cairns.js';
 import { FishingGame } from './fishing/FishingGame.js';
 import { FISH, packFish, stars } from './fishing/fishData.js';
-import { todaySpecial, isOpen, taipeiDay, open1204, openNext } from './game/dailySpecial.js';
+import { todaySpecial, isOpen, taipeiDay, open1204, openNext, open1211 } from './game/dailySpecial.js';
 import { NB_GIFTS, NB_DAYS } from './game/newbie.js';
 import { FishingUI } from './ui/FishingUI.js';
 import { createMistForestRoom } from './rooms/mistForestRoom.js';
@@ -2521,6 +2524,7 @@ async function init() {
       ['fish', t('🐟 魚')],
       ['furn', t('🪑 家具')],
       ['look', t('👕 衣櫃')],
+      ...(open1211() ? [['title', t('🏅 稱號')]] : []), // 🏅 12/7 稱號櫃（12/11 開）
     ];
     // 11/09 作者：背包改成一般遊戲那種「格子＋縮圖」：大圖示、右下角數量、下面小字名稱；點一格看說明（料理可以吃）
     const cell = (icon, name, n, key) => `<button type="button" class="inv-cell" data-inv="${key}"><i>${icon}</i><em>${n}</em><small>${name}</small></button>`;
@@ -2648,6 +2652,7 @@ async function init() {
         for (const b of body.querySelectorAll('[data-bag]'))
           b.addEventListener('click', async () => {
             if (b.dataset.bag === 'look') return modal.close(), openWardrobe();
+            if (b.dataset.bag === 'title') return titlePanel.open(); // 🏅 稱號櫃
             if (b.dataset.bag === 'fish') {
               const r = await net.request('potInfo', {});
               if (r?.ok) bagFish = { fk: r.fk ?? {}, rel: r.rel ?? { tot: 0, g: 0 } };
@@ -2946,7 +2951,7 @@ async function init() {
   let selfTagY = 1.55;
   let selfTagT = 0;
   let myRpDay = false;
-  let myRpTitle = 0; // 🧧 12/7 撒松果稱號（頭上名牌多一條緞帶）
+  let myTitle = ''; // 🏅 12/7 自己戴的稱號（titleCode；頭上名牌多一條緞帶）
   let myWkRank = 0;
   let myAuthor = false;
   const selfTagTick = (dt) => {
@@ -2955,14 +2960,14 @@ async function init() {
       selfTagT = 0.5;
       const badge = myAuthor ? AUTHOR_MARK : hud.passBadge; // 🪄 作者 12/2：自己頭上也是作者符號（跟別人看到的一樣），蓋過月票徽章
       const text = myName ? `${myWkRank ? '🏆 ' : ''}${myRpDay ? '🧧 ' : ''}${badge ? `${badge} ` : ''}${myName}` : '';
-      if (`${text}|${myRpTitle}` !== selfTagText) {
-        selfTagText = `${text}|${myRpTitle}`;
+      if (`${text}|${myTitle}` !== selfTagText) {
+        selfTagText = `${text}|${myTitle}`;
         if (selfTag) {
           scene.remove(selfTag);
           selfTag.material?.map?.dispose();
           selfTag.material?.dispose();
         }
-        selfTag = text ? makeNameTag(text, false, myRpTitle) : null;
+        selfTag = text ? makeNameTag(text, false, myTitle) : null;
         if (selfTag) scene.add(selfTag);
       }
       // 名字放在頭頂（含帽子）再高一點
@@ -3055,7 +3060,30 @@ async function init() {
     hud.toast(t('💌 {who} 謝謝你的松果！', { who }), 5000);
     audio.sfx('ding');
   });
-  net.on('rpLook', ({ id, until, day, rt }) => (id === net.id ? (setMyCrown(until), day && (myRpDay = true), rt != null && (myRpTitle = rt)) : remotes.setRedPack(id, until, day, rt)));
+  net.on('rpLook', ({ id, until, day }) => (id === net.id ? (setMyCrown(until), day && (myRpDay = true)) : remotes.setRedPack(id, until, day)));
+  // 🏅 12/7 稱號櫃（ui/TitlePanel.js；12/11 開）
+  const titlePanel = new TitlePanel({ modal, request: (ev, d) => net.request(ev, d), onWear: (ti) => (myTitle = ti), toast: (m, ms) => hud.toast(m, ms) });
+  net.on('titleOn', ({ id, ti, me }) => (me || id === net.id ? (myTitle = ti ?? '') : remotes.setTitle(id, ti)));
+  net.on('titleNew', ({ ids, first, grant }) => {
+    const names = (ids ?? []).filter((id) => TITLE_BY_ID[id]).map((id) => `「${titleLabel(id)}」`);
+    if (!names.length) return;
+    audio.sfx('bell');
+    if (grant) {
+      // 作者頒發：跳一個視窗，按一下就戴上
+      modal.open(
+        t('🏅 作者頒給你一個稱號！'),
+        `<div class="ttl-grant"><span class="ttl-rib grant">${titleLabel(ids[0])}</span><p>${t(TITLE_BY_ID[ids[0]].how)}</p><button type="button" class="shop-buy-tent" data-ttlwear>${t('🏅 現在戴上')}</button></div>`,
+        (body) =>
+          body.querySelector('[data-ttlwear]').addEventListener('click', async () => {
+            const r = await net.request('titleWear', { id: ids[0] });
+            if (r?.ok) (myTitle = r.ti ?? ''), modal.close(), hud.toast(t('🏅 戴上「{t}」了！', { t: titleLabel(r.ti || ids[0]) }));
+          }),
+      );
+      return;
+    }
+    if (first) return hud.toast(t('🏅 新功能「稱號」！你已經有 {n} 個稱號：{names}。到「🎒 背包 → 🏅 稱號」選一個戴上', { n: names.length, names: names.slice(0, 3).join('') + (names.length > 3 ? '⋯' : '') }), 9000);
+    hud.toast(t('🏅 拿到新稱號 {names}！到「🎒 背包 → 🏅 稱號」戴上', { names: names.join('') }), 7000);
+  });
   social.onShout = async (text, done) => {
     if (!net.online) return hud.toast(t('連上伺服器才能用大聲公'));
     if (!text) return hud.toast(t('📣 先在輸入框打想說的話，再按 📣'));
@@ -6678,8 +6706,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (!r?.ok) return;
       if (r.until > Date.now()) setMyCrown(r.until);
       myRpDay = !!(r.today ?? r.used); // 今天撒過就有 🧧（不一定 3 次用完）
-      myRpTitle = rpTitle(r.tot)?.k ?? 0; // 🧧 12/7 稱號
     }); // 🧧 重新整理後金冠還在
+    if (open1211()) net.request('titleInfo', {}).then((r) => r?.ok && (myTitle = r.ti ?? '')); // 🏅 自己戴的稱號（換裝置也跟著）
     if (open1204()) net.request('boardInfo').then((r) => (myWkRank = r?.wk?.me || 0)); // 🏆 上週最大魚前 3 名：這週自己名字前也有 🏆
     if (res.wallet) {
       const w = res.wallet;

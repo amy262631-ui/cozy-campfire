@@ -35,7 +35,7 @@ import { FISH, DEX_BONUS, dexGain, catchGain, FISH_MAX_CM, rollFish, rollSize, D
 import { BOAT_RACE, raceGrid, raceTouch, makeBoatRoute, raceCpsOf } from '../src/game/boatRace.js';
 import { RACE_LANTERNS, makeRaceRoute, HUNT_SPOTS, HUNT_COUNT, HUNT_GAIN, TOUCH_R, spotFree, HUNT_MIST, MIST_HUNT_SPOTS, huntShowTimes } from '../src/game/miniSpots.js';
 import { OUTFITS, OUTFIT_BY_ID, outfitCode, dailyOutfit, weeklyOutfit, nextDateOutfit, sponsorOutfits, XMAS_OUTFITS, XMAS_STREAK, FISH_OUTFIT_OLD_PRICE } from '../src/game/outfits.js';
-import { todaySpecial, SHINY_DAY_MULT, isOpen, open1204, openNext } from '../src/game/dailySpecial.js';
+import { todaySpecial, SHINY_DAY_MULT, isOpen, open1204, openNext, open1211 } from '../src/game/dailySpecial.js';
 import { FLOOR_BY_ID, WALL_BY_ID, DECO_COLOR_BY_ID } from '../src/game/homeDeco.js';
 import { NB_FD as NB_FD0, NB_DAYS, NB_GIFTS, nbNextDay } from '../src/game/newbie.js';
 const NB_FD = process.env.NB_FD_TEST || NB_FD0; // 本機測試可以改（Render 不要設）
@@ -72,7 +72,9 @@ import { SIGN_BY_ID } from '../src/game/signCatalog.js';
 import { HOLIDAYS, HOL_TASK_GAIN, HOL_STEP_GAIN, HOL_GOLD_GAIN, holidayNow, nextHoliday, holGoal, taipeiHM } from '../src/game/holiday.js';
 import { bountyOf, BOUNTY_FROM, BOUNTY_STAMP } from '../src/game/bounty.js';
 import { RP, RP_OUTFIT, splitPack, rpTitle } from '../src/game/redpack.js';
+import { GRANT_TITLES } from '../src/game/titles.js';
 import { createRpThanks } from './handlers/rpThanks.js';
+import { createTitles } from './handlers/titles.js';
 import { XEV_BOX_GAIN, XEV_GIFTS, XEV_ROD, XEV_STREAK, boxDays, SLEIGH_DROP, SNOWMAN, SNOWMAN_POS, xevIndex, boxOn, boxStreak, boxDaysLeft, snowmanOn, snowStage } from '../src/game/xmasEvent.js';
 import { DAILY_BY_ID, WEEKLY_BY_ID, CAT_TROPHY, MAKEUP_ORDER, STAMP_ALL_PC, DAILY_DUP_PC, WEEKLY_DUP_PC, DAILY_GAIN, STAMP_MONTH, STAMP_DAILY, STAMP_WEEKLY, WEEKLY_PLANT_AT, WEEKLY_BAIT_AT, CAT_TROPHY_AT, dailyOf, dailySwapTo, weeklyOf, weekKey } from '../src/game/quests.js';
 import { SPIRIT_STAGE_AT, SPIRIT_XP, SPIRIT_DAY_CAP, SPIRIT_FEED_DAY, SPIRIT_FEED_XP, SPIRIT_FAV_XP, SPIRIT_CHANGE_PRICE, SPIRIT_KINDS, SPIRIT_FAV, SPIRIT_EGG_PRICE, SPIRIT_FIRST_PRICE, SPIRIT_EGG_MS, SPIRIT_MAX, SPIRIT_ACT_KIND, SPIRIT_NIGHT_STAR, SPIRIT_PLAY_DAY, SPIRIT_ACCS, SPIRIT_ACC_BY_ID, spiritStage, autoKind, spiritCode } from '../src/game/spiritRules.js';
@@ -3138,6 +3140,11 @@ app.post('/api/grant', express.json(), (req, res) => {
     saveJson('players.json', players);
     for (const so of io.sockets.sockets.values()) if (so.data.vid === vid) so.emit('staffGift', { kind: 'rod', id: XEV_ROD });
     what = '🎣 聖誕釣竿';
+  } else if (type === 'title') {
+    // 🏅 12/7 作者頒發的稱號（🔍 營地偵探⋯）；玩家在線上馬上跳通知（12/11 前頒的，12/11 才看得到）
+    const err = titles.grant(vid, id);
+    if (err) return res.json({ ok: false, reason: err });
+    what = `🏅 ${GRANT_TITLES.find((x) => x.id === id)?.zh ?? id}`;
   } else return res.json({ ok: false, reason: '不知道要送什麼' });
   grants.push({ at: Date.now(), hid: homeId(vid), name: nameOfVid(vid), what, note });
   if (grants.length > 300) grants.splice(0, grants.length - 300);
@@ -3189,6 +3196,10 @@ app.post('/api/take', express.json(), (req, res) => {
     if (h.inv[id] <= 0) delete h.inv[id];
     saveJson('homes.json', homes);
     what = `🪑 ${CATALOG_BY_ID[id]?.zh ?? id}`;
+  } else if (type === 'title') {
+    const err = titles.take(vid, id);
+    if (err) return res.json({ ok: false, reason: err });
+    what = `🏅 ${GRANT_TITLES.find((x) => x.id === id)?.zh ?? id}`;
   } else return res.json({ ok: false, reason: '不知道要收回什麼' });
   grants.push({ at: Date.now(), hid: homeId(vid), name: nameOfVid(vid), what: `➖ 收回 ${what}`, note });
   if (grants.length > 300) grants.splice(0, grants.length - 300);
@@ -3251,8 +3262,8 @@ app.get('/admin', (req, res) => {
 <div class="box"><b>🔍 查玩家</b><br><input id="q" placeholder="名字、玩家編號 或 帳號名稱" size="28"> <button id="find">查詢</button><div id="card"></div></div>
 <div class="box"><b>📢 全營地公告</b> <small>（所有分流、所有地方的人畫面上方跳出 15 秒，聊天紀錄也有；之後 10 分鐘內才進來的人也看得到。套版會照玩家的語言顯示，自己打的字會自動翻譯給外國玩家）</small><br>${Object.entries(ANNOUNCE_TPL).map(([k, v]) => `<button type="button" data-atpl="${k}" style="margin:3px 4px 3px 0">${escH(v)}</button>`).join('')}<br><input id="atext" maxlength="${ANNOUNCE_MAX}" size="56" placeholder="點上面的套版，或自己打字（最多 ${ANNOUNCE_MAX} 字）"> <button id="asend">📢 發公告</button> <span id="ares"></span>${announces.length ? `<div style="margin-top:6px;font-size:13px;color:#bba">最近發過：${announces.slice(-5).reverse().map((a) => `<br>${new Date(a.at).toLocaleString('zh-TW', { timeZone: STATS_TZ, hour12: false })}　${escH(a.tpl ? ANNOUNCE_TPL[a.tpl] : a.text)}`).join('')}</div>` : ''}</div>
 <div class="box" id="gbox" hidden><b>🎁 發補償／收回：<span id="gname"></span></b><br>
-<select id="gtype"><option value="outfit">👒 造型</option><option value="pc">🌰 松果</option><option value="furn">🪑 家具</option><option value="rod">🎣 聖誕釣竿</option></select>
-<select id="gout">${outfitOpts}</select><select id="gfurn" hidden>${furnOpts}</select><input id="gn" type="number" min="1" value="10" hidden>
+<select id="gtype"><option value="outfit">👒 造型</option><option value="pc">🌰 松果</option><option value="furn">🪑 家具</option><option value="rod">🎣 聖誕釣竿</option><option value="title">🏅 稱號（作者頒發）</option></select>
+<select id="gout">${outfitOpts}</select><select id="gtitle" hidden>${GRANT_TITLES.map((x) => `<option value="${x.id}">${x.icon} ${escH(x.zh)}</option>`).join('')}</select><select id="gfurn" hidden>${furnOpts}</select><input id="gn" type="number" min="1" value="10" hidden>
 <input id="gnote" placeholder="備註（例：同網路沒算到的邀請補發）" size="30"> <button id="give">送出</button> <button id="take" class="ghost">➖ 收回</button> <span id="gmsg"></span><div class="hint">「➖ 收回」：把選的造型、松果（填數量，最多扣到 0）、家具要回來；家具擺在家裡的也會拿掉。</div></div>
 <section class="tab" data-tab="money"><div class="box"><b>💸 退款後收回</b><br><span class="hint">先在綠界後台退款，再在這裡輸入那筆的訂單編號（/stats 月票表格最右邊那欄）。會扣回月票天數、先送的松果（已花掉就扣到 0）；支持營地會收回假髮。</span><br><input id="rno" placeholder="訂單編號" size="28"> <button id="refund">收回</button> <span id="rmsg"></span></div>
 <div class="box"><b>🏷️ 標成自己人（不算收入）</b><br><span class="hint">自己測試、家人朋友幫忙買的訂單，標了以後 /stats 收入不算它（東西不會收回）。再按一次就取消。用你自己裝置（打過 staff 的）買的會自動標。</span><br><input id="sno" placeholder="訂單編號" size="28"> <button id="selfo">標成自己人／取消</button> <span id="smsg"></span></div></section>
@@ -3403,10 +3414,10 @@ app.get('/admin', (req, res) => {
       });
     };
   });
-  $('gtype').onchange = function () { var v = $('gtype').value; $('gout').hidden = v !== 'outfit'; $('gfurn').hidden = v !== 'furn'; $('gn').hidden = v !== 'pc'; };
+  $('gtype').onchange = function () { var v = $('gtype').value; $('gout').hidden = v !== 'outfit'; $('gfurn').hidden = v !== 'furn'; $('gn').hidden = v !== 'pc'; $('gtitle').hidden = v !== 'title'; };
   $('give').onclick = function () {
     var v = $('gtype').value;
-    var body = { q: cur, type: v, id: v === 'outfit' ? $('gout').value : $('gfurn').value, n: $('gn').value, note: $('gnote').value };
+    var body = { q: cur, type: v, id: v === 'outfit' ? $('gout').value : v === 'title' ? $('gtitle').value : $('gfurn').value, n: $('gn').value, note: $('gnote').value };
     if (!confirm('確定送給 ' + $('gname').textContent + '？')) return;
     $('give').disabled = true;
     fetch('/api/grant' + K, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(function (r) {
@@ -3417,8 +3428,8 @@ app.get('/admin', (req, res) => {
   };
   $('take').onclick = function () {
     var v = $('gtype').value;
-    var label = v === 'pc' ? $('gn').value + ' 顆松果' : v === 'rod' ? '🎣 聖誕釣竿' : v === 'outfit' ? $('gout').selectedOptions[0].textContent : $('gfurn').selectedOptions[0].textContent;
-    var body = { q: cur, type: v, id: v === 'outfit' ? $('gout').value : $('gfurn').value, n: $('gn').value, note: $('gnote').value };
+    var label = v === 'pc' ? $('gn').value + ' 顆松果' : v === 'rod' ? '🎣 聖誕釣竿' : v === 'title' ? $('gtitle').selectedOptions[0].textContent : v === 'outfit' ? $('gout').selectedOptions[0].textContent : $('gfurn').selectedOptions[0].textContent;
+    var body = { q: cur, type: v, id: v === 'outfit' ? $('gout').value : v === 'title' ? $('gtitle').value : $('gfurn').value, n: $('gn').value, note: $('gnote').value };
     if (!confirm('確定從 ' + $('gname').textContent + ' 收回 ' + label + '？')) return;
     $('take').disabled = true;
     fetch('/api/take' + K, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(function (r) {
@@ -3634,6 +3645,7 @@ const num = (v, min, max, fallback = 0) => {
 };
 const homeLays = createHomeLayouts({ io, homes, players, num, junk: JUNK, fixDine, publicHome, bump, saveJson: (f, d) => saveJson(f, d) }); // 💾 12/7 帳篷配置存檔
 const rpTx = createRpThanks({ io, players, totals, saveJson, socketsOf, isAuthorVid }); // 🧧 12/7 謝謝金主、這週大方的人
+const titles = createTitles({ io, players, saveJson, socketsOf }); // 🏅 12/7 稱號櫃（handlers/titles.js；12/11 開）
 
 /** 🪄 作者的名字前面加魔法棒（只有 /admin 標成作者的帳號；名字裡不能自己打 🪄；🏕️ 是營地居民用的） */
 const authorName = (p) => (p?.vid && players[p.vid]?.author ? `${AUTHOR_MARK} ${p.name}` : p?.name ?? '');
@@ -3657,7 +3669,7 @@ const packState = (p) => [
 const rpPublic = (p) => {
   const r = p?.vid ? players[p.vid]?.rp : null;
   if (!r) return {};
-  return { rp: r.until > Date.now() ? r.until : undefined, rpd: r.d === dayKey() ? 1 : undefined, rt: rpTitle(r.tot)?.k }; // rt：🧧 12/7 頭上的稱號
+  return { rp: r.until > Date.now() ? r.until : undefined, rpd: r.d === dayKey() ? 1 : undefined };
 };
 /** 🧧 每個房間（分流:地方）同時只能有一包在搶 */
 const rpPacks = new Map();
@@ -3685,7 +3697,7 @@ function rpCatchUp(sock, ch, rk) {
   }
 }
 
-const publicInfo = (p) => ({ id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, ...rpPublic(p), eg: p.eg || undefined, nys: p.nys || undefined, wk: open1204() ? wkRank(p.vid) || undefined : undefined, s: packState(p) }); // dk：🦆 小鴨跟到幾點
+const publicInfo = (p) => ({ id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, ...rpPublic(p), ti: p.vid ? titles.tiOf(players[p.vid]) : undefined, eg: p.eg || undefined, nys: p.nys || undefined, wk: open1204() ? wkRank(p.vid) || undefined : undefined, s: packState(p) }); // dk：🦆 小鴨跟到幾點
 
 /** 某個分流的某個房間，給新進玩家的完整資料 */
 function roomSnapshot(c, rid, selfId) {
@@ -4508,6 +4520,7 @@ io.on('connection', (socket) => {
         saveJson('homes.json', homes);
       }
     }
+    setTimeout(() => socket.connected && titles.check(socket, wal), 6000); // 🏅 12/11 上線：一進來就告訴他已經有哪些稱號
     ack?.({
       ok: true,
       id: socket.id,
@@ -4583,6 +4596,7 @@ io.on('connection', (socket) => {
     if (!wal) return;
     wal.emo ??= {};
     wal.emo[a] = (wal.emo[a] ?? 0) + 1;
+    if (a === 'dance' && wal.emo[a] === EGG_N) titles.check(socket, wal); // 🏅 營火舞王
     if (wal.emo[a] >= EGG_N && !wal.eggFx?.[a]) {
       wal.eggFx = { ...(wal.eggFx ?? {}), [a]: 1 };
       player.eg = eggBits(wal);
@@ -6291,6 +6305,7 @@ io.on('connection', (socket) => {
     wal.cnt.roast = (wal.cnt.roast ?? 0) + 1;
     if (data.burnt) wal.cnt.burnt = (wal.cnt.burnt ?? 0) + 1;
     saveJson('players.json', players);
+    titles.check(socket, wal); // 🏅 烤棉花糖職人、黑炭大廚
   });
   // 🧂 買調味料：5 顆松果一包，一包用 5 次
   socket.on('buySeason', (data = {}, ack) => {
@@ -6932,6 +6947,7 @@ io.on('connection', (socket) => {
     wal.cnt ??= {};
     wal.cnt.eggs = (wal.cnt.eggs ?? 0) + egg + gold;
     saveJson('players.json', players);
+    titles.check(socket, wal); // 🏅 撿蛋高手
     saveJson('homes.json', homes);
     bump('eggs');
     chal('egg', egg + gold); // 📒 撿雞蛋（每日 1 次就算、每週算顆數）
@@ -7232,7 +7248,7 @@ io.on('connection', (socket) => {
   const rpDoneToday = (w) => (w?.rp?.d === dayKey() ? w.rp.dn ?? 1 : 0); // 今天撒了幾次（舊資料沒有 dn＝1 次）
   socket.on('rpInfo', (_d, ack) => {
     if (!wal) return ack?.({ ok: false });
-    ack?.({ ok: true, open: open1204(), room: rpRoomOk(), others: rpRoomOk() ? rpOthers() : 0, chan: chan ? rpChanSockets(chan.ch).length - 1 : 0, used: rpDoneToday(wal) >= RP.perDay, today: rpDoneToday(wal) > 0, left: RP.perDay - rpDoneToday(wal), tot: wal.rp?.tot ?? 0, age: walletAge(wal), acc: hasAccount(), pc: wal.pc, busy: rpPacks.has(rkey), got: rpGotToday(wal), until: wal.rp?.until ?? 0, ty: wal.rp?.ty ?? 0, wk: rpTx.week() });
+    ack?.({ ok: true, open: open1204(), room: rpRoomOk(), others: rpRoomOk() ? rpOthers() : 0, chan: chan ? rpChanSockets(chan.ch).length - 1 : 0, used: rpDoneToday(wal) >= RP.perDay, today: rpDoneToday(wal) > 0, left: RP.perDay - rpDoneToday(wal), tot: wal.rp?.tot ?? 0, age: walletAge(wal), acc: hasAccount(), pc: wal.pc, busy: rpPacks.has(rkey), got: rpGotToday(wal), until: wal.rp?.until ?? 0, ...(open1211() ? { ty: wal.rp?.ty ?? 0, wk: rpTx.week() } : {}) });
   });
   socket.on('rpStart', (data = {}, ack) => {
     if (!open1204()) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 作者 12/1：跟 12/4 新功能一起開
@@ -7254,7 +7270,7 @@ io.on('connection', (socket) => {
     wal.rp = { d: dayKey(), dn: rpDoneToday(wal) + 1, tot: (wal.rp?.tot ?? 0) + n, until: end + RP.crownMs };
     socket.emit('wallet', { pc: wal.pc, delta: -n, reason: 'redpack' });
     const room = rkey;
-    const pack = { id: `${now.toString(36)}${socket.id.slice(0, 4)}`, by: socket.id, vid: player.vid, name: player.name, n, ch: chan.ch, room, showAt, start, end, taps: new Map(), tt: rpTitle(wal.rp.tot)?.k }; // tt：🧧 12/7 稱號
+    const pack = { id: `${now.toString(36)}${socket.id.slice(0, 4)}`, by: socket.id, vid: player.vid, name: player.name, n, ch: chan.ch, room, showAt, start, end, taps: new Map(), tt: open1211() ? rpTitle(wal.rp.tot)?.k : undefined }; // tt：🧧 12/7 稱號（12/11 開）
     rpPacks.set(room, pack);
     // 🎉 作者 12/2「大家搶要有動作、有特效，金主有優越感」：搶的時候每 0.35 秒告訴大家「誰按了幾下」，畫面上那些人會跳、金松果飛過去
     pack.burst = new Map();
@@ -7276,7 +7292,8 @@ io.on('connection', (socket) => {
       // 其他地方的人：公告收起來
       for (const s2 of rpChanSockets(pack.ch)) if (!s2.rooms.has(room)) s2.emit('rp', { phase: 'gone', id: pack.id });
     }, RP.gatherMs);
-    io.to(room).emit('rpLook', { id: socket.id, until: wal.rp.until, day: 1, rt: rpTitle(wal.rp.tot)?.k ?? 0 });
+    io.to(room).emit('rpLook', { id: socket.id, until: wal.rp.until, day: 1 });
+    titles.check(socket, wal); // 🏅 撒到門檻：新稱號
     if (wal.rp.tot >= RP.permAt) grantOutfit(player.vid, RP_OUTFIT, 'redpack');
     bump('rp');
     saveJson('players.json', players);
@@ -7318,7 +7335,9 @@ io.on('connection', (socket) => {
     }, RP.gatherMs + RP.showMs + RP.countdownMs + RP.grabMs + 400);
     ack?.({ ok: true, pc: wal.pc, until: wal.rp.until, tot: wal.rp.tot });
   });
-  socket.on('rpThank', (data, ack) => rpTx.thank(socket, player, data, ack)); // 💌 12/7 謝謝金主（handlers/rpThanks.js）
+  socket.on('rpThank', (data, ack) => (open1211() ? rpTx.thank(socket, player, data, ack) : ack?.({ ok: false })));
+  socket.on('titleInfo', (_d, ack) => titles.info(socket, wal, ack)); // 🏅 12/7 稱號櫃
+  socket.on('titleWear', (data, ack) => titles.wear(socket, { player, wal, rkey }, data, ack)); // 💌 12/7 謝謝金主（handlers/rpThanks.js）
   socket.on('rpTap', (data = {}) => {
     const pack = rpPacks.get(rkey);
     const now = Date.now();
@@ -7919,7 +7938,8 @@ io.on('connection', (socket) => {
     // 作者 11/24（玩家：別人釣魚的通知一直跑，畫面太滿）：上方即時動態只跑 ★4 以上、異色、上排行的（作者 11/24：4 星以上再跟大家說）
     if (!JUNK.has(fish) && ((FISH[fish]?.rarity ?? 0) >= 4 || shiny || rank)) pushNews('fish', { fish, size, rank, ...(shiny ? { shiny: 1 } : {}) });
     // 📣 五星魚與傳說之魚：整個伺服器（所有分流、所有地點）跳出大公告
-    if (FISH_RARITY[fish] >= 5 || shiny) io.emit('bigCatch', { name: player.name, fish, size, ch: chan.ch, place: roomId, shiny, ...(lgNth ? { nth: lgNth } : {}) }); // ✨ 異色魚也全營地公告
+    if (FISH_RARITY[fish] >= 5 || shiny) io.emit('bigCatch', { name: player.name, fish, size, ch: chan.ch, place: roomId, shiny, ...(lgNth && open1211() ? { nth: lgNth } : {}) });
+    if (wal && !JUNK.has(fish)) titles.check(socket, wal); // 🏅 圖鑑大師、魚王獵人、流星、異色 // ✨ 異色魚也全營地公告
     io.to(rkey).emit('caught', { id: socket.id, name: player.name, fish, size, rank, shiny });
     // 🍾 撈到漂流瓶：一半機會裡面有別人寫的信
     if (FISH[fish].junk === 'bottle' && FISH[fish].glass) { // 作者 11/23：只有玻璃的「漂流瓶」裡面有信，寶特瓶沒有
