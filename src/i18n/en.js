@@ -5612,4 +5612,12 @@ export const EN = {
   "在彈簧床上跳 {n} 次": "Bounce on a trampoline bed {n} times",
   "⭐ 我的": "⭐ Mine",
   "還沒有稱號，點上面的分類看看有哪些隱藏稱號": "No titles yet — tap a category above to see the hidden ones",
+  // 😴 12/7 瞌睡稱號
+  "瞌睡蟲": "Sleepyhead",
+  "掛機瞌睡王": "AFK Nap King",
+  "冬眠大師": "Hibernation Master",
+  "在營地睡著累積 {n} 小時（掛機打瞌睡、躺床睡都算）": "Sleep at camp for {n} hours in total (dozing while AFK or sleeping in bed)",
+  "營火旁常常傳來輕輕的打呼聲。": "Soft snoring often drifts from the campfire.",
+  "有個人頭上的 💤，好像從來沒有消失過。": "The 💤 above someone's head never seems to go away.",
+  "傳說有人在營地睡了一整個冬天，醒來時大家都換了新衣服。": "Legend says someone slept through a whole winter at camp and woke to find everyone in new clothes.",
 };

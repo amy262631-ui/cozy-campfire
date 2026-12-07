@@ -4529,6 +4529,11 @@ io.on('connection', (socket) => {
           wal.minAt = Date.now();
           wal.cnt ??= {};
           wal.cnt.min = (wal.cnt.min ?? 0) + 1;
+          // 😴 12/7 作者「掛機瞌睡王呢」：睡著的分鐘（頭上冒 💤 打瞌睡、或躺在床上睡）
+          if (player.zz || player.a === 'sleep') {
+            wal.cnt.zz = (wal.cnt.zz ?? 0) + 1;
+            if (wal.cnt.zz % 60 === 0) titles.check(socket, wal);
+          }
           if (wal.cnt.min % 60 === 0) titles.check(socket, wal);
         }
         const ib = activeBuff(wal.buff);

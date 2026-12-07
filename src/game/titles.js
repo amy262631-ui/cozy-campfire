@@ -68,6 +68,10 @@ export const TITLES = [
   // 🐮 作者 12/7 09:47「單日拜訪超過 10 座不同玩家的帳篷且都留言，社牛相關」：推上去之後才開始算
   { id: 'social1', hint: "一天之內，有人敲遍了整座營地的門。", icon: '🐮', zh: '營地社牛', cat: 'fun', how: '一天在 10 個不同玩家的帳篷留言（留言本、門口郵筒都算）', prog: (f) => [f.social, 1] },
   { id: 'social2', hint: "營地每一本留言本裡，都找得到同一個名字。", icon: '📣', zh: '社牛之王', cat: 'fun', how: '有 {n} 天，一天在 10 個不同玩家的帳篷留言', howN: 5, prog: (f) => [f.social, 5] },
+  // 😴 作者 12/7 13:56「掛機瞌睡王呢」：睡著的時間（掛機頭上冒 💤、躺在床上睡）；推上去之後才開始算
+  { id: 'zz1', hint: '營火旁常常傳來輕輕的打呼聲。', icon: '😴', zh: '瞌睡蟲', cat: 'camp', how: '在營地睡著累積 {n} 小時（掛機打瞌睡、躺床睡都算）', howN: 10, prog: (f) => [Math.floor(f.zz / 60), 10] },
+  { id: 'zz2', hint: '有個人頭上的 💤，好像從來沒有消失過。', icon: '💤', zh: '掛機瞌睡王', cat: 'camp', how: '在營地睡著累積 {n} 小時（掛機打瞌睡、躺床睡都算）', howN: 50, prog: (f) => [Math.floor(f.zz / 60), 50] },
+  { id: 'zz3', hint: '傳說有人在營地睡了一整個冬天，醒來時大家都換了新衣服。', icon: '🐻', zh: '冬眠大師', cat: 'camp', how: '在營地睡著累積 {n} 小時（掛機打瞌睡、躺床睡都算）', howN: 200, prog: (f) => [Math.floor(f.zz / 60), 200] },
   { id: 'burnt', hint: "棉花糖不一定要是金黃色的。", icon: '⚫', zh: '黑炭大廚', cat: 'fun', how: '把棉花糖烤焦 10 次', prog: (f) => [f.burnt, 10] },
   // 😆 作者 12/7 09:46「夜貓子被貓頭鷹滴過大便 5 次／10 次、釣起垃圾 30／50 次，特殊搞笑稱號」：推上去之後才開始算
   { id: 'poop1', hint: "晚上抬頭看星星的時候，記得戴帽子⋯", icon: '🦉', zh: '貓頭鷹的標靶', cat: 'fun', how: '晚上在營火廣場被貓頭鷹滴到 {n} 次', howN: 5, prog: (f) => [f.poop, 5] },
@@ -112,7 +116,7 @@ export const TITLE_BY_ID = Object.fromEntries(TITLES.map((x) => [x.id, x]));
  * 「最高級」的順序（作者 12/7 08:57：12/11 第一次上線，還沒戴的自動戴上最高級的那個，之後自己換）
  *   越難拿越前面；作者頒發的最前面
  */
-export const TITLE_RANK = ['detective', 'rp3', 'dex', 'forest', 'kings', 'meteor', 'rite3', 'stay3', 'trash2', 'wood2', 'chef2', 'rite2', 'mini2', 'dark2', 'bg2', 'host2', 'rp2', 'ride2', 'shiny', 'stay2', 'mini1', 'host1', 'social2', 'dineHost2', 'stone2', 'water2', 'rite1', 'bg1', 'trash1', 'wood1', 'chef1', 'dineOut2', 'msg2', 'bath2', 'swing2', 'bounce2', 'dark1', 'roast', 'dance', 'ride1', 'social1', 'poop2', 'junk2', 'eggs', 'rp1', 'stay1', 'rite0', 'dineHost1', 'water1', 'stone1', 'dineOut1', 'darkEat', 'msg1', 'bath1', 'swing1', 'bounce1', 'poop1', 'junk1', 'burnt'];
+export const TITLE_RANK = ['detective', 'rp3', 'dex', 'forest', 'kings', 'meteor', 'rite3', 'stay3', 'zz3', 'trash2', 'wood2', 'chef2', 'rite2', 'mini2', 'dark2', 'bg2', 'host2', 'rp2', 'ride2', 'shiny', 'stay2', 'zz2', 'mini1', 'host1', 'social2', 'dineHost2', 'stone2', 'water2', 'rite1', 'bg1', 'trash1', 'wood1', 'chef1', 'dineOut2', 'msg2', 'bath2', 'swing2', 'bounce2', 'dark1', 'roast', 'dance', 'ride1', 'social1', 'poop2', 'junk2', 'eggs', 'rp1', 'stay1', 'zz1', 'rite0', 'dineHost1', 'water1', 'stone1', 'dineOut1', 'darkEat', 'msg1', 'bath1', 'swing1', 'bounce1', 'poop1', 'junk1', 'burnt'];
 export const bestTitle = (own) => TITLE_RANK.find((id) => own.includes(id)) ?? own[0] ?? '';
 export const GRANT_TITLES = TITLES.filter((x) => x.grant || x.grantable);
 /** 稱號櫃「n／總共」的總共：作者頒發、隱藏的不算 */
@@ -136,6 +140,7 @@ export function factsOf(w) {
     gAll: gItems.length,
     eggs: w?.cnt?.eggs ?? 0,
     min: w?.cnt?.min ?? 0,
+    zz: w?.cnt?.zz ?? 0,
     host: w?.cnt?.host ?? 0,
     ride: w?.cnt?.ride ?? 0,
     bgWin: w?.cnt?.bgWin ?? 0,
