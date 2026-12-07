@@ -53,7 +53,7 @@ export class NetworkClient {
    * @param {{ name: string, fur: number, room?: string, x: number, z: number, ry: number }} joinData
    */
   connect(joinData) {
-    this._joinData = joinData;
+    this._joinData = { ...joinData, emo2: 1 }; // 🥚 12/7：這版前端按表情按鈕會送 'emo'，伺服器就不用從動作狀態算（石塔放石頭的雙手合十不算拜拜）
     this.#setStatus('connecting');
 
     const socket = io(this.url, {

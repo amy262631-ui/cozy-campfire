@@ -541,6 +541,7 @@ async function init() {
     onHistory: loadHistory,
     onPray: (quiet) => {
       actions.emote('pray');
+      if (net.online) net.request('emo', { id: 'pray' }); // 🥚 12/7：祈福處祈福照樣算拜拜（石塔放石頭不算）
       forest.shrine.ringBell();
       if (!quiet) audio.sfx('bell');
     },

@@ -4204,6 +4204,7 @@ io.on('connection', (socket) => {
 
   socket.on('join', (data = {}, ack) => {
     if (player) return;
+    socket.data.emo2 = !!data.emo2; // 🥚 12/7 新版前端：表情只算按鈕送來的 'emo'
     // ⛔ 被停權（帳號或網路）：進不來
     {
       const jip = String(socket.handshake.headers['x-forwarded-for'] ?? socket.handshake.address ?? '').split(',')[0].trim();
@@ -4676,7 +4677,7 @@ io.on('connection', (socket) => {
     player.ry = num(s[2], -1000, 1000, player.ry);
     const prevA = player.a;
     player.a = ACTION_STATES.has(s[3]) ? s[3] : 'idle';
-    if (player.a !== prevA && player.a in EGG_BITS) eggEmote(player.a);
+    if (player.a !== prevA && player.a in EGG_BITS && !socket.data.emo2) eggEmote(player.a); // 舊版前端才從動作狀態算；新版只算按鈕（作者 12/7：石塔放石頭不算拜拜）
     if (player.a === 'dance') rainbowDanceTick(); // 🌈 還在跳就一直算（不是只算開始那一下）
     if (player.a === 'pray') (prayCircle ??= createGroupEmote({ io, bump, ev: 'magicCircle', stat: 'eggMagic', onFire: riteDone })).tick(socket, player, rkey, roomId); // ✨ 12/5 3 人拜拜 → 魔法陣
     player.d = num(s[4], 0, 2, 0);
