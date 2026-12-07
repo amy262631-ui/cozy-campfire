@@ -30,40 +30,43 @@ export const TITLE_CATS = [
 /** 流星劍魚王（營火時間、湖畔的魚王） */
 export const METEOR_FISH = FISH.findIndex((f) => f.legend && f.when === 'event' && f.where === 'lake');
 
+/** 🙈 防劇透（作者 12/7 09:48）：沒解鎖的只顯示「？？？ 隱藏稱號」＋一句小提示，讓大家互相打聽 */
+const RP_HINTS = { 1: "把松果灑向天空的人，會被大家記住。", 2: "頭上戴著金冠的人，通常不只撒過一次。", 3: "營地裡最大方的那個人，連松鼠都知道。" };
+
 export const TITLES = [
-  { id: 'dex', icon: '📖', zh: '圖鑑大師', cat: 'fish', how: '魚類圖鑑全部收集', prog: (f) => [f.dexN, DEX_TOTAL] },
-  { id: 'kings', icon: '🐉', zh: '魚王獵人', cat: 'fish', how: '釣到 3 種魚王', prog: (f) => [f.kings, 3] },
+  { id: 'dex', hint: "把湖裡每一種魚都見過一面的人⋯", icon: '📖', zh: '圖鑑大師', cat: 'fish', how: '魚類圖鑑全部收集', prog: (f) => [f.dexN, DEX_TOTAL] },
+  { id: 'kings', hint: "據說湖底住著好幾位王，見過三位的人會被記住。", icon: '🐉', zh: '魚王獵人', cat: 'fish', how: '釣到 3 種魚王', prog: (f) => [f.kings, 3] },
   // 🌠 作者 12/7 08:45 定名「流星劍魚王殺手」；08:54「不要寫第幾位，就寫有釣到，畢竟歷史資料不確定」
-  { id: 'meteor', icon: '🌠', zh: '流星劍魚王殺手', cat: 'fish', how: '釣到流星劍魚王', prog: (f) => [f.meteor, 1] },
-  { id: 'shiny', icon: '✨', zh: '異色收藏家', cat: 'fish', how: '異色圖鑑收集 10 種', prog: (f) => [f.shinyN, 10] },
-  { id: 'roast', icon: '🍡', zh: '烤棉花糖職人', cat: 'fire', how: '在營火烤 300 支棉花糖', prog: (f) => [f.roast, 300] },
-  { id: 'dance', icon: '💃', zh: '營火舞王', cat: 'fire', how: '跳舞 50 次', prog: (f) => [f.dance, 50] },
-  { id: 'forest', icon: '🧭', zh: '森林探險家', cat: 'gather', how: '採集圖鑑全部收集', prog: (f) => [f.gN, f.gAll] },
+  { id: 'meteor', hint: "流星落進湖裡的那一刻，有人剛好拉起了竿⋯", icon: '🌠', zh: '流星劍魚王殺手', cat: 'fish', how: '釣到流星劍魚王', prog: (f) => [f.meteor, 1] },
+  { id: 'shiny', hint: "顏色不一樣的魚，收集多了會發生什麼事？", icon: '✨', zh: '異色收藏家', cat: 'fish', how: '異色圖鑑收集 10 種', prog: (f) => [f.shinyN, 10] },
+  { id: 'roast', hint: "營火旁那根竹籤，已經被烤得發亮了。", icon: '🍡', zh: '烤棉花糖職人', cat: 'fire', how: '在營火烤 300 支棉花糖', prog: (f) => [f.roast, 300] },
+  { id: 'dance', hint: "營火記得每一個在它面前跳舞的人。", icon: '💃', zh: '營火舞王', cat: 'fire', how: '跳舞 50 次', prog: (f) => [f.dance, 50] },
+  { id: 'forest', hint: "迷霧森林裡的每一朵蘑菇，都認得你的腳步聲。", icon: '🧭', zh: '森林探險家', cat: 'gather', how: '採集圖鑑全部收集', prog: (f) => [f.gN, f.gAll] },
   // 🏕️ 作者 12/7「掛機時間很長也要有稱呼」：累積在營地的時間（12/7 這版推上去之後才開始算，以前的不算）
-  { id: 'stay1', icon: '🏕️', zh: '營地住民', cat: 'camp', how: '累積待在營地 {n} 小時', howN: 50, prog: (f) => [Math.floor(f.min / 60), 50] },
-  { id: 'stay2', icon: '🌙', zh: '營火守夜人', cat: 'camp', how: '累積待在營地 {n} 小時', howN: 200, prog: (f) => [Math.floor(f.min / 60), 200] },
-  { id: 'stay3', icon: '🦉', zh: '森林的老朋友', cat: 'camp', how: '累積待在營地 {n} 小時', howN: 500, prog: (f) => [Math.floor(f.min / 60), 500] },
+  { id: 'stay1', hint: "待得夠久，營地就會把你當自己人。", icon: '🏕️', zh: '營地住民', cat: 'camp', how: '累積待在營地 {n} 小時', howN: 50, prog: (f) => [Math.floor(f.min / 60), 50] },
+  { id: 'stay2', hint: "火快熄的深夜，總有人還守在旁邊。", icon: '🌙', zh: '營火守夜人', cat: 'camp', how: '累積待在營地 {n} 小時', howN: 200, prog: (f) => [Math.floor(f.min / 60), 200] },
+  { id: 'stay3', hint: "森林裡的老樹，好像在跟某個人點頭打招呼。", icon: '🦉', zh: '森林的老朋友', cat: 'camp', how: '累積待在營地 {n} 小時', howN: 500, prog: (f) => [Math.floor(f.min / 60), 500] },
   // ⛵ 作者 12/7 09:31「船東分享次數跟蹭船也能有稱號」：同一對人一天只算一次；推上去之後才開始算
-  { id: 'host1', icon: '⛵', zh: '好客船長', cat: 'boat', how: '載過 {n} 人次上你的船', howN: 20, prog: (f) => [f.host, 20] },
-  { id: 'host2', icon: '🚢', zh: '湖上擺渡人', cat: 'boat', how: '載過 {n} 人次上你的船', howN: 100, prog: (f) => [f.host, 100] },
-  { id: 'ride1', icon: '🛶', zh: '蹭船達人', cat: 'boat', how: '坐過 {n} 次別人的船', howN: 20, prog: (f) => [f.ride, 20] },
-  { id: 'ride2', icon: '🦆', zh: '湖上便車王', cat: 'boat', how: '坐過 {n} 次別人的船', howN: 100, prog: (f) => [f.ride, 100] },
+  { id: 'host1', hint: "船上的空位，永遠留給朋友。", icon: '⛵', zh: '好客船長', cat: 'boat', how: '載過 {n} 人次上你的船', howN: 20, prog: (f) => [f.host, 20] },
+  { id: 'host2', hint: "湖上有個人，總是載著大家來來去去。", icon: '🚢', zh: '湖上擺渡人', cat: 'boat', how: '載過 {n} 人次上你的船', howN: 100, prog: (f) => [f.host, 100] },
+  { id: 'ride1', hint: "自己沒划過幾次，卻坐遍了整座湖。", icon: '🛶', zh: '蹭船達人', cat: 'boat', how: '坐過 {n} 次別人的船', howN: 20, prog: (f) => [f.ride, 20] },
+  { id: 'ride2', hint: "湖上的每一艘船，都有你的座位。", icon: '🦆', zh: '湖上便車王', cat: 'boat', how: '坐過 {n} 次別人的船', howN: 100, prog: (f) => [f.ride, 100] },
   // 🎲 作者 12/7 09:31「遊戲常勝軍也可以有」：推上去之後才開始算
-  { id: 'bg1', icon: '🎲', zh: '桌遊常勝軍', cat: 'game', how: '營火桌遊贏 {n} 局', howN: 30, prog: (f) => [f.bgWin, 30] },
-  { id: 'bg2', icon: '♟️', zh: '桌遊之神', cat: 'game', how: '營火桌遊贏 {n} 局', howN: 150, prog: (f) => [f.bgWin, 150] },
-  { id: 'mini1', icon: '🥇', zh: '活動冠軍', cat: 'game', how: '晚上的小活動（釣魚大賽、燈籠賽跑、划船競速）拿 {n} 次第 1 名', howN: 3, prog: (f) => [f.miniWin, 3] },
-  { id: 'mini2', icon: '🏆', zh: '營地常勝軍', cat: 'game', how: '晚上的小活動（釣魚大賽、燈籠賽跑、划船競速）拿 {n} 次第 1 名', howN: 20, prog: (f) => [f.miniWin, 20] },
+  { id: 'bg1', hint: "營火桌遊的贏家，臉上總是掛著同一種笑。", icon: '🎲', zh: '桌遊常勝軍', cat: 'game', how: '營火桌遊贏 {n} 局', howN: 30, prog: (f) => [f.bgWin, 30] },
+  { id: 'bg2', hint: "傳說有人在營火桌遊裡，幾乎沒輸過⋯", icon: '♟️', zh: '桌遊之神', cat: 'game', how: '營火桌遊贏 {n} 局', howN: 150, prog: (f) => [f.bgWin, 150] },
+  { id: 'mini1', hint: "晚上的活動結束時，大家都在看第一名是誰。", icon: '🥇', zh: '活動冠軍', cat: 'game', how: '晚上的小活動（釣魚大賽、燈籠賽跑、划船競速）拿 {n} 次第 1 名', howN: 3, prog: (f) => [f.miniWin, 3] },
+  { id: 'mini2', hint: "每次頒獎，好像都會聽到同一個名字。", icon: '🏆', zh: '營地常勝軍', cat: 'game', how: '晚上的小活動（釣魚大賽、燈籠賽跑、划船競速）拿 {n} 次第 1 名', howN: 20, prog: (f) => [f.miniWin, 20] },
   // 🐮 作者 12/7 09:47「單日拜訪超過 10 座不同玩家的帳篷且都留言，社牛相關」：推上去之後才開始算
-  { id: 'social1', icon: '🐮', zh: '營地社牛', cat: 'fun', how: '一天在 10 個不同玩家的帳篷留言（留言本、門口郵筒都算）', prog: (f) => [f.social, 1] },
-  { id: 'social2', icon: '📣', zh: '社牛之王', cat: 'fun', how: '有 {n} 天，一天在 10 個不同玩家的帳篷留言', howN: 5, prog: (f) => [f.social, 5] },
-  { id: 'burnt', icon: '⚫', zh: '黑炭大廚', cat: 'fun', how: '把棉花糖烤焦 10 次', prog: (f) => [f.burnt, 10] },
+  { id: 'social1', hint: "一天之內，有人敲遍了整座營地的門。", icon: '🐮', zh: '營地社牛', cat: 'fun', how: '一天在 10 個不同玩家的帳篷留言（留言本、門口郵筒都算）', prog: (f) => [f.social, 1] },
+  { id: 'social2', hint: "營地每一本留言本裡，都找得到同一個名字。", icon: '📣', zh: '社牛之王', cat: 'fun', how: '有 {n} 天，一天在 10 個不同玩家的帳篷留言', howN: 5, prog: (f) => [f.social, 5] },
+  { id: 'burnt', hint: "棉花糖不一定要是金黃色的。", icon: '⚫', zh: '黑炭大廚', cat: 'fun', how: '把棉花糖烤焦 10 次', prog: (f) => [f.burnt, 10] },
   // 😆 作者 12/7 09:46「夜貓子被貓頭鷹滴過大便 5 次／10 次、釣起垃圾 30／50 次，特殊搞笑稱號」：推上去之後才開始算
-  { id: 'poop1', icon: '🦉', zh: '貓頭鷹的標靶', cat: 'fun', how: '晚上在營火廣場被貓頭鷹滴到 {n} 次', howN: 5, prog: (f) => [f.poop, 5] },
-  { id: 'poop2', icon: '💩', zh: '天選之頭', cat: 'fun', how: '晚上在營火廣場被貓頭鷹滴到 {n} 次', howN: 10, prog: (f) => [f.poop, 10] },
-  { id: 'junk1', icon: '🥾', zh: '破靴收藏家', cat: 'fun', how: '釣魚釣起垃圾（破靴子、水草、空罐⋯）{n} 次', howN: 30, prog: (f) => [f.junk, 30] },
-  { id: 'junk2', icon: '🗑️', zh: '湖底清潔大隊長', cat: 'fun', how: '釣魚釣起垃圾（破靴子、水草、空罐⋯）{n} 次', howN: 50, prog: (f) => [f.junk, 50] },
-  { id: 'eggs', icon: '🐣', zh: '撿蛋高手', cat: 'fun', how: '在雞舍累積撿 50 顆雞蛋', prog: (f) => [f.eggs, 50] },
-  ...RP_TITLES.map((r) => ({ id: `rp${r.k}`, icon: r.zh.split(' ')[0], zh: r.zh.split(' ').slice(1).join(' '), cat: 'rp', rp: r.k, how: '累積撒 {n} 顆松果', howN: r.at.toLocaleString('en-US'), prog: (f) => [f.rpTot, r.at] })),
+  { id: 'poop1', hint: "晚上抬頭看星星的時候，記得戴帽子⋯", icon: '🦉', zh: '貓頭鷹的標靶', cat: 'fun', how: '晚上在營火廣場被貓頭鷹滴到 {n} 次', howN: 5, prog: (f) => [f.poop, 5] },
+  { id: 'poop2', hint: "貓頭鷹好像特別喜歡某個人的頭。", icon: '💩', zh: '天選之頭', cat: 'fun', how: '晚上在營火廣場被貓頭鷹滴到 {n} 次', howN: 10, prog: (f) => [f.poop, 10] },
+  { id: 'junk1', hint: "傳說中只有跟破靴子特別有緣的人才配擁有⋯", icon: '🥾', zh: '破靴收藏家', cat: 'fun', how: '釣魚釣起垃圾（破靴子、水草、空罐⋯）{n} 次', howN: 30, prog: (f) => [f.junk, 30] },
+  { id: 'junk2', hint: "湖底的垃圾，好像都想被同一個人釣起來。", icon: '🗑️', zh: '湖底清潔大隊長', cat: 'fun', how: '釣魚釣起垃圾（破靴子、水草、空罐⋯）{n} 次', howN: 50, prog: (f) => [f.junk, 50] },
+  { id: 'eggs', hint: "雞舍裡的母雞們，好像認得某個人。", icon: '🐣', zh: '撿蛋高手', cat: 'fun', how: '在雞舍累積撿 50 顆雞蛋', prog: (f) => [f.eggs, 50] },
+  ...RP_TITLES.map((r) => ({ id: `rp${r.k}`, hint: RP_HINTS[r.k], icon: r.zh.split(' ')[0], zh: r.zh.split(' ').slice(1).join(' '), cat: 'rp', rp: r.k, how: '累積撒 {n} 顆松果', howN: r.at.toLocaleString('en-US'), prog: (f) => [f.rpTot, r.at] })),
   { id: 'detective', icon: '🔍', zh: '營地偵探', cat: 'grant', grant: true, how: '作者頒發：謝謝你幫營地抓蟲' },
 ];
 /** 🐮 社牛：一天在幾個不同玩家的帳篷留言才算一天 */

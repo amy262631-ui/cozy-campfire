@@ -6,7 +6,9 @@ import { titleLabel } from '../network/nameTag.js';
  * 🏅 稱號櫃（作者 12/7；規則 src/game/titles.js、伺服器 server/handlers/titles.js）
  *   入口：🎒 背包 →「🏅 稱號」分頁（規範 6：不加新的常駐按鈕）
  *   上面：現在戴的（緞帶預覽）＋「不戴」
- *   下面：照玩法分類；拿到的點一下戴上（再點一次拿掉）；沒拿到的「？？？」＋怎麼拿＋進度條；作者頒發的沒拿到不顯示
+ *   下面：照玩法分類；拿到的點一下戴上（再點一次拿掉）
+ *   🙈 防劇透（作者 12/7 09:48）：沒拿到的一律「？？？ 隱藏稱號」＋一句詩意或好笑的小提示，不寫怎麼拿、不給進度條（讓大家互相打聽）
+ *   作者頒發、隱藏的沒拿到完全不顯示
  *
  *   request(event, data) → Promise   onWear(ti)：戴好了（更新自己頭上）   toast(msg)
  */
@@ -42,13 +44,9 @@ export class TitlePanel {
         <small>${t(x.how, { n: x.howN })}</small>
         <em>${on ? t('✅ 戴著・點一下拿掉') : t('點一下戴上')}</em>
       </button>`;
-    const [n, need] = d.prog[x.id] ?? [0, 1];
-    const pct = Math.max(0, Math.min(100, (n / Math.max(1, need)) * 100));
     return `<div class="ttl-card lock">
-      <span class="ttl-rib lock">${x.icon} ${t('？？？')}</span>
-      <small>${t(x.how, { n: x.howN })}</small>
-      <div class="ttl-bar"><i style="width:${pct}%"></i></div>
-      <em>${Math.min(n, need).toLocaleString('en-US')}／${need.toLocaleString('en-US')}</em>
+      <span class="ttl-rib lock">${t('？？？ 隱藏稱號')}</span>
+      <small class="ttl-hint">${t(x.hint ?? '')}</small>
     </div>`;
   }
 
