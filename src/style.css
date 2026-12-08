@@ -9140,3 +9140,4 @@ button.mer-other.on { outline: 2px solid #ffd27a; }
 .hint-glow { border-color: #ffd27a !important; animation: pc-breathe 1.6s ease-in-out infinite; position: relative; z-index: 2; }
 .bag-tabs button.hint-glow { background: rgba(255, 210, 122, 0.35); color: #fff3d6; }
 .pc-hint-bubble.up::before { top: auto; bottom: -6px; border-bottom: 0; border-top: 6px solid rgba(255, 236, 196, 0.96); border-left: 6px solid transparent; border-right: 6px solid transparent; }
+.noE .mer-key { display: none; }

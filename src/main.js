@@ -5013,7 +5013,7 @@ async function init() {
   });
   document.getElementById('ui').appendChild(merBtn);
   actions.beforeInteract = () => {
-    if (merBtn.hidden) return false;
+    if (merBtn.hidden || roomMgr.current?.interactHint?.(actions)) return false; // 12/8 作者：熊老闆旁邊有東西可以採／撿，E 先採（找熊老闆按 🛒 按鈕）
     merBtn.hidden = true;
     openMerchant();
     return true;
@@ -5200,6 +5200,7 @@ async function init() {
     baitBtn._buy = buyOnBoat;
     bottleBtn.hidden = !fishingNow;
     merBtn.hidden = modal.isOpen || !(actions.state === 'free' && merNearMe()); // 12/4：只要旁邊有熊老闆的攤車就出現（不再等「熊老闆到了」的通知） // 🛒 走到熊老闆旁邊
+    if (!merBtn.hidden) merBtn.classList.toggle('noE', !!roomMgr.current?.interactHint?.(actions)); // 旁邊有東西可以採：E 給採集，按鈕上的 E 先藏起來
     // 🪱 作者 11/29：特殊魚餌圓鈕夾在「🐟 撒」跟「🍾 寫信」中間
     const lureN = LURE_IDS.reduce((a, k) => a + (lureBag[k] ?? 0), 0) + (baitBag ?? 0);
     const lure1204 = open1204(); // 🗓️ 12/4 凌晨才換成合併的「🪱 魚餌」按鈕；之前照舊「🐟 撒」
