@@ -262,6 +262,7 @@ export function createHomeRoom() {
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
       loftGrid = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xffd28a, transparent: true, opacity: 0.7 }));
       loftGrid.position.y = CABIN.loftY * scaleY + 0.03;
+      loftGrid.renderOrder = 5; // 跟亮格一樣，不要被半透明的二樓地板蓋掉
       group.add(loftGrid);
     }
     showGrid();
@@ -410,6 +411,10 @@ export function createHomeRoom() {
   );
   selector.rotation.x = -Math.PI / 2;
   selector.position.y = 0.035;
+  // 12/8 作者「手機二樓按地上格子，亮亮的提示有些角度看不到」：二樓地板的材質一直是半透明的（一樓時要變淡），
+  //   three.js 半透明的東西照「離鏡頭遠近」排順序畫；二樓地板是一大塊，某些角度它的中心比亮格更近 → 後畫、把亮格蓋掉。
+  //   亮格、格線固定最後畫
+  selector.renderOrder = 6;
   selector.visible = false;
   group.add(selector);
 
