@@ -198,9 +198,11 @@ function buildGreenhouse(sh, add, outside) {
     bwall(0.8, D, W, D);
   }
   // 玻璃牆、玻璃屋頂（淡綠透明）
-  quad([W, 0, D], [W, 0, -D], [W, WALL, -D], [W, WALL, D], glass);
-  quad([-W, 0, -D], [-W, 0, D], [-W, WALL, D], [-W, WALL, -D], glass);
-  quad([-W, 0, -D], [W, 0, -D], [W, WALL, -D], [-W, WALL, -D], glass);
+  // 12/8 作者「內牆閃爍」：屋裡的紅磚矮牆跟玻璃牆貼在同一面 → 兩片搶著畫、一直閃。屋裡的玻璃改從矮牆上緣開始（屋外的磚有厚度，玻璃藏在磚裡，不用改）
+  const G0 = outside ? 0 : BASE;
+  quad([W, G0, D], [W, G0, -D], [W, WALL, -D], [W, WALL, D], glass);
+  quad([-W, G0, -D], [-W, G0, D], [-W, WALL, D], [-W, WALL, -D], glass);
+  quad([-W, G0, -D], [W, G0, -D], [W, WALL, -D], [-W, WALL, -D], glass);
   quad([W, WALL, D], [W, WALL, -D], [0, WALL + RH, -D], [0, WALL + RH, D], glass);
   quad([-W, WALL, -D], [-W, WALL, D], [0, WALL + RH, D], [0, WALL + RH, -D], glass);
   for (const z of [D, -D]) {
