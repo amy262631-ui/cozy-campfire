@@ -113,6 +113,27 @@ export const SOCIAL_N = 10;
 
 export const TITLE_BY_ID = Object.fromEntries(TITLES.map((x) => [x.id, x]));
 /**
+ * ✏️ 作者自己做的稱號（12/8 作者：「頒發獎項能編輯打字、放圖示」；「只給一人、可以給很多人都要」「要翻譯」）
+ *   伺服器存在 totals.ct（server/handlers/customTitles.js），開機和每次改動送給所有人（'customTitles'）
+ *   這裡把它們接在 TITLES 後面，其他地方（稱號櫃、頭上緞帶、頒發）照一般的作者頒發稱號用
+ *   c：{ id: 'cu_…', icon, zh, how（頒發理由）, multi（可以給很多人）, retired（停用：不能再頒，拿到的人留著）, tr: { en: { zh, how }, ja, ko, ru } }
+ */
+const BASE_N = TITLES.length;
+export function setCustomTitles(list = []) {
+  TITLES.splice(BASE_N);
+  for (const k of Object.keys(TITLE_BY_ID)) if (TITLE_BY_ID[k].custom) delete TITLE_BY_ID[k];
+  for (const c of Array.isArray(list) ? list : []) {
+    if (!c?.id || !c.zh) continue;
+    const x = { id: c.id, icon: c.icon || '🏅', zh: c.zh, how: c.how || '作者頒發', cat: 'grant', grant: true, custom: true, one: !c.multi, retired: !!c.retired, tr: c.tr ?? {} };
+    TITLES.push(x);
+    TITLE_BY_ID[x.id] = x;
+  }
+}
+/** /admin 下拉選單：現在可以頒的（停用的不列） */
+export const grantTitleList = () => TITLES.filter((x) => (x.grant || x.grantable) && !x.retired);
+/** 稱號的字（key：'zh' 名稱、'how' 拿法／頒發理由）：自己做的用翻譯好的（沒有就原文），其他照字典 t() */
+export const tTitle = (x, key, t, lang = '') => (x?.custom ? x.tr?.[String(lang).slice(0, 2)]?.[key] || x[key] : t(x?.[key] ?? ''));
+/**
  * 「最高級」的順序（作者 12/7 08:57：12/11 第一次上線，還沒戴的自動戴上最高級的那個，之後自己換）
  *   越難拿越前面；作者頒發的最前面
  */

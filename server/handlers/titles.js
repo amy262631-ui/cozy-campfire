@@ -88,6 +88,8 @@ export function createTitles({ io, players, saveJson, socketsOf }) {
     if (!w) return '找不到這位玩家';
     if (!x?.grant && !x?.grantable) return '沒有這個稱號';
     if ((w.tg ?? []).includes(id)) return '他已經有這個稱號了';
+    if (x.retired) return '這個稱號停用了，不能再頒（拿到的人會留著）';
+    if (x.one && Object.values(players).some((p) => p !== w && (p?.tg ?? []).includes(id))) return '這個稱號「只給一個人」，已經頒給別人了';
     w.tg = [...(w.tg ?? []), id];
     if (w.tSeen) w.tSeen = [...new Set([...w.tSeen, id])]; // 這個用「作者頒給你」那則通知，不再跳一般的
     saveJson('players.json', players);

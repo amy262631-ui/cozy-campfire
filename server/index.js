@@ -71,7 +71,8 @@ import { SIGN_BY_ID } from '../src/game/signCatalog.js';
 import { HOLIDAYS, HOL_TASK_GAIN, HOL_STEP_GAIN, HOL_GOLD_GAIN, holidayNow, nextHoliday, holGoal, taipeiHM } from '../src/game/holiday.js';
 import { bountyOf, BOUNTY_FROM, BOUNTY_STAMP } from '../src/game/bounty.js';
 import { RP, RP_OUTFIT, splitPack, rpTitle } from '../src/game/redpack.js';
-import { GRANT_TITLES, SOCIAL_N } from '../src/game/titles.js';
+import { grantTitleList, TITLE_BY_ID, SOCIAL_N } from '../src/game/titles.js';
+import { createCustomTitles } from './handlers/customTitles.js'; // ✏️ 12/8 作者自己做稱號
 import { createRpThanks } from './handlers/rpThanks.js';
 import { createTitles } from './handlers/titles.js';
 import { XEV_BOX_GAIN, XEV_GIFTS, XEV_ROD, XEV_STREAK, boxDays, SLEIGH_DROP, SNOWMAN, SNOWMAN_POS, xevIndex, boxOn, boxStreak, boxDaysLeft, snowmanOn, snowStage } from '../src/game/xmasEvent.js';
@@ -2918,7 +2919,7 @@ const escH = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 const staffNav = (req, at) => {
   const k = req.query.key ? `?key=${encodeURIComponent(req.query.key)}` : '';
   const b = (id, href, label) => `<a href="${href}${k}" style="display:inline-block;padding:6px 14px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:700;${id === at ? 'background:#ff9a4a;color:#2a1a10' : 'background:#2c231e;color:#f5e6d3;border:1px solid #4a3a30'}">${label}</a>`;
-  return `<nav style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px">${b('stats', '/stats', '📊 玩家統計')}${b('trend', '/trend', '📈 玩家走勢')}${b('admin', '/admin', '🛠️ 營地管理')}${b('ideas', '/ideas', `💡 玩家建議（${ideas.length}）`)}</nav>`;
+  return `<nav style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px">${b('stats', '/stats', '📊 玩家統計')}${b('trend', '/trend', '📈 玩家走勢')}${b('admin', '/admin', '🛠️ 營地管理')}${b('titles', '/admin/titles', '🏅 自訂稱號')}${b('ideas', '/ideas', `💡 玩家建議（${ideas.length}）`)}</nav>`;
 };
 /** 玩家編號（例：RcdNgX-AF8qD）或帳號名稱 → vid */
 function findVid(q) {
@@ -3154,7 +3155,7 @@ app.post('/api/grant', express.json(), (req, res) => {
     // 🏅 12/7 作者頒發的稱號（🔍 營地偵探⋯）；玩家在線上馬上跳通知（12/11 前頒的，12/11 才看得到）
     const err = titles.grant(vid, id);
     if (err) return res.json({ ok: false, reason: err });
-    what = `🏅 ${GRANT_TITLES.find((x) => x.id === id)?.zh ?? id}`;
+    what = `🏅 ${grantTitleList().find((x) => x.id === id)?.zh ?? TITLE_BY_ID[id]?.zh ?? id}`;
   } else return res.json({ ok: false, reason: '不知道要送什麼' });
   grants.push({ at: Date.now(), hid: homeId(vid), name: nameOfVid(vid), what, note });
   if (grants.length > 300) grants.splice(0, grants.length - 300);
@@ -3209,7 +3210,7 @@ app.post('/api/take', express.json(), (req, res) => {
   } else if (type === 'title') {
     const err = titles.take(vid, id);
     if (err) return res.json({ ok: false, reason: err });
-    what = `🏅 ${GRANT_TITLES.find((x) => x.id === id)?.zh ?? id}`;
+    what = `🏅 ${grantTitleList().find((x) => x.id === id)?.zh ?? TITLE_BY_ID[id]?.zh ?? id}`;
   } else return res.json({ ok: false, reason: '不知道要收回什麼' });
   grants.push({ at: Date.now(), hid: homeId(vid), name: nameOfVid(vid), what: `➖ 收回 ${what}`, note });
   if (grants.length > 300) grants.splice(0, grants.length - 300);
@@ -3273,7 +3274,7 @@ app.get('/admin', (req, res) => {
 <div class="box"><b>📢 全營地公告</b> <small>（所有分流、所有地方的人畫面上方跳出 15 秒，聊天紀錄也有；之後 10 分鐘內才進來的人也看得到。套版會照玩家的語言顯示，自己打的字會自動翻譯給外國玩家）</small><br>${Object.entries(ANNOUNCE_TPL).map(([k, v]) => `<button type="button" data-atpl="${k}" style="margin:3px 4px 3px 0">${escH(v)}</button>`).join('')}<br><input id="atext" maxlength="${ANNOUNCE_MAX}" size="56" placeholder="點上面的套版，或自己打字（最多 ${ANNOUNCE_MAX} 字）"> <button id="asend">📢 發公告</button> <span id="ares"></span>${announces.length ? `<div style="margin-top:6px;font-size:13px;color:#bba">最近發過：${announces.slice(-5).reverse().map((a) => `<br>${new Date(a.at).toLocaleString('zh-TW', { timeZone: STATS_TZ, hour12: false })}　${escH(a.tpl ? ANNOUNCE_TPL[a.tpl] : a.text)}`).join('')}</div>` : ''}</div>
 <div class="box" id="gbox" hidden><b>🎁 發補償／收回：<span id="gname"></span></b><br>
 <select id="gtype"><option value="outfit">👒 造型</option><option value="pc">🌰 松果</option><option value="furn">🪑 家具</option><option value="rod">🎣 聖誕釣竿</option><option value="title">🏅 稱號（作者頒發）</option></select>
-<select id="gout">${outfitOpts}</select><select id="gtitle" hidden>${GRANT_TITLES.map((x) => `<option value="${x.id}">${x.icon} ${escH(x.zh)}</option>`).join('')}</select><select id="gfurn" hidden>${furnOpts}</select><input id="gn" type="number" min="1" value="10" hidden>
+<select id="gout">${outfitOpts}</select><select id="gtitle" hidden>${grantTitleList().map((x) => `<option value="${x.id}">${x.icon} ${escH(x.zh)}</option>`).join('')}</select><select id="gfurn" hidden>${furnOpts}</select><input id="gn" type="number" min="1" value="10" hidden>
 <input id="gnote" placeholder="備註（例：同網路沒算到的邀請補發）" size="30"> <button id="give">送出</button> <button id="take" class="ghost">➖ 收回</button> <span id="gmsg"></span><div class="hint">「➖ 收回」：把選的造型、松果（填數量，最多扣到 0）、家具要回來；家具擺在家裡的也會拿掉。</div></div>
 <section class="tab" data-tab="money"><div class="box"><b>💸 退款後收回</b><br><span class="hint">先在綠界後台退款，再在這裡輸入那筆的訂單編號（/stats 月票表格最右邊那欄）。會扣回月票天數、先送的松果（已花掉就扣到 0）；支持營地會收回假髮。</span><br><input id="rno" placeholder="訂單編號" size="28"> <button id="refund">收回</button> <span id="rmsg"></span></div>
 <div class="box"><b>🏷️ 標成自己人（不算收入）</b><br><span class="hint">自己測試、家人朋友幫忙買的訂單，標了以後 /stats 收入不算它（東西不會收回）。再按一次就取消。用你自己裝置（打過 staff 的）買的會自動標。</span><br><input id="sno" placeholder="訂單編號" size="28"> <button id="selfo">標成自己人／取消</button> <span id="smsg"></span></div></section>
@@ -3656,6 +3657,8 @@ const num = (v, min, max, fallback = 0) => {
 const homeLays = createHomeLayouts({ io, homes, players, num, junk: JUNK, fixDine, publicHome, bump, saveJson: (f, d) => saveJson(f, d) }); // 💾 12/7 帳篷配置存檔
 const rpTx = createRpThanks({ io, players, totals, saveJson, socketsOf, isAuthorVid }); // 🧧 12/7 謝謝金主、這週大方的人
 const titles = createTitles({ io, players, saveJson, socketsOf }); // 🏅 12/7 稱號櫃（handlers/titles.js；12/11 開）
+const ctTitles = createCustomTitles({ io, players, totals, saveJson, translate, keyOk, escH, staffNav, socketsOf });
+app.get('/admin/titles', (q, s) => ctTitles.page(q, s)), app.post('/api/titleDef', express.json(), (q, s) => ctTitles.api(q, s));
 /** 🔮 12/7 作者「喜歡在營火跳舞＋拜拜看彩色營火、魔法陣，給個教派愛好者之類的稱號」：一起觸發的人各 +1（推上去之後才開始算） */
 const riteDone = (sids) => {
   for (const sid of new Set(sids)) {
@@ -3933,6 +3936,7 @@ function bgLeave(rkey, sid) {
 }
 
 io.on('connection', (socket) => {
+  ctTitles.onConnect(socket); // ✏️ 自訂稱號先送過去
   let player = null;
   let chan = null; // 目前的分流
   let room = null;
