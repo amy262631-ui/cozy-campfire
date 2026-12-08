@@ -6319,7 +6319,8 @@ body.touch .m-stack {
   opacity: 0.75;
 }
 
-.yard-row button {
+.yard-row button,
+.tname-row button {
   flex: none;
   padding: 7px 12px;
   border: none;
@@ -9140,3 +9141,8 @@ button.mer-other.on { outline: 2px solid #ffd27a; }
 .hint-glow { border-color: #ffd27a !important; animation: pc-breathe 1.6s ease-in-out infinite; position: relative; z-index: 2; }
 .bag-tabs button.hint-glow { background: rgba(255, 210, 122, 0.35); color: #fff3d6; }
 .pc-hint-bubble.up::before { top: auto; bottom: -6px; border-bottom: 0; border-top: 6px solid rgba(255, 236, 196, 0.96); border-left: 6px solid transparent; border-right: 6px solid transparent; }
+/* 🏷️ 12/8 帳篷取名（小舖「門口擺設」） */
+.tname-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 2px; }
+.tname-row input { flex: 1 1 160px; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255, 220, 160, 0.35); background: rgba(0, 0, 0, 0.25); color: inherit; font-size: 16px; }
+.tname-row button { min-height: 44px; }
+.tname-row button.ghost { background: transparent; border: 1px solid rgba(255, 220, 160, 0.4); color: inherit; }

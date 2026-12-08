@@ -736,7 +736,7 @@ export function createCampgroundRoom() {
 
   let zoneNow = 0; // 🏕️ 現在顯示哪一區（門牌寫「A 區 7 號」用）
   const plotTitle = (i) => t('{z} 區 {n} 號', { z: zoneName(zoneNow), n: i + 1 });
-  const tentKey = (tent) => (tent ? [zoneNow, tent.sign ?? '', tent.hid, tent.mine, tent.demo, tent.name, tent.shape, tent.style, tent.frame ?? '', tent.open, tent.likes, tent.n, tent.yard ?? '', (tent.sm ?? []).join(','), (tent.dc ?? []).join(','), JSON.stringify(tent.garden ?? null), JSON.stringify(tent.hens ?? null)].join('|') : `empty:${zoneNow}`);
+  const tentKey = (tent) => (tent ? [zoneNow, tent.sign ?? '', tent.hid, tent.mine, tent.demo, tent.name, tent.tn ?? '', tent.shape, tent.style, tent.frame ?? '', tent.open, tent.likes, tent.n, tent.yard ?? '', (tent.sm ?? []).join(','), (tent.dc ?? []).join(','), JSON.stringify(tent.garden ?? null), JSON.stringify(tent.hens ?? null)].join('|') : `empty:${zoneNow}`);
   const trash = createTrashLayer(group);
   const ridePicked = new Set(); // 騎車自動撿過的垃圾（避免同一件一直送）
   const _sw = new THREE.Vector3();
@@ -792,9 +792,11 @@ export function createCampgroundRoom() {
     glow.position.set(0, 0.8, front + 0.1);
     glow.scale.setScalar(2.4);
     g.add(glow);
-    const name = tent.mine ? t('⭐ 我的帳篷') : tent.demo ? tent.name : tent.name ? t('{name} 的帳篷', { name: tent.name }) : t('旅人的帳篷');
+    // 🏷️ 12/8 帳篷自己取名：上面大字帳篷名、下面小字「主人：誰」（作者：改名後也要知道主人是誰）
+    const name = tent.tn ? (tent.mine ? `⭐ ${tent.tn}` : `🏕️ ${tent.tn}`) : tent.mine ? t('⭐ 我的帳篷') : tent.demo ? tent.name : tent.name ? t('{name} 的帳篷', { name: tent.name }) : t('旅人的帳篷');
     const label = makeSign(name, { height: 0.3 });
     signs.push(label);
+    const ownerSign = tent.tn ? makeSign(tent.mine ? t('我的帳篷') : t('主人：{name}', { name: tent.name || t('旅人') }), { height: 0.2, bg: 'rgba(30,20,14,0.55)' }) : null;
     // 名牌放在屋頂上方：依帳篷實際高度（雙層小木屋比較高，以前固定 3.3 會被屋頂蓋住）
     g.updateWorldMatrix(true, false);
     const top = new THREE.Box3().setFromObject(shell).max.y - new THREE.Vector3().setFromMatrixPosition(g.matrixWorld).y;
@@ -802,10 +804,16 @@ export function createCampgroundRoom() {
     label.position.y = labelY;
     label.userData.own = true;
     g.add(label);
+    if (ownerSign) {
+      ownerSign.position.y = labelY - 0.3;
+      ownerSign.userData.own = true;
+      g.add(ownerSign);
+      signs.push(ownerSign);
+    }
     const info = [tent.open ? t('🚪 開放參觀') : t('🔒 休息中'), `❤️ ${tent.likes}`];
     if (tent.n) info.push(t('👣 {n} 人在裡面', { n: tent.n }));
     const status = makeSign(info.join('　'), { height: 0.22, bg: 'rgba(30,20,14,0.5)' });
-    status.position.y = labelY - 0.38;
+    status.position.y = labelY - (ownerSign ? 0.62 : 0.38);
     status.userData.own = true;
     g.add(status);
     signs.push(status);
@@ -1690,6 +1698,7 @@ export function createCampgroundRoom() {
       if (!p.tent) return t('<kbd>E</kbd> 空地・到營火旁的小舖買帳篷就能住進來');
       if (p.tent.mine) return t('<kbd>E</kbd> 回我的帳篷');
       if (!p.tent.open) return t('🔒 這頂帳篷休息中');
+      if (p.tent.tn) return t('<kbd>E</kbd> 拜訪「{tn}」（主人：{name}）', { tn: p.tent.tn, name: p.tent.name || t('旅人') }); // 🏷️ 12/8
       return t('<kbd>E</kbd> 拜訪「{name}」', { name: p.tent.name || t('旅人的帳篷') });
     },
     interactHint(actions) {

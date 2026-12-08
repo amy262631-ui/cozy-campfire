@@ -212,7 +212,8 @@ export class GuestPanel {
     this.rail.querySelector('[data-rail="like"] i').textContent = this.mine ? t('讚') : this.liked ? t('已按讚') : t('按讚');
     if (this.popKind && !this.pop.hidden) this.showPop(this.popKind);
     if (!this.panel.classList.contains('show')) return;
-    this.titleEl.textContent = this.mine ? t('📖 我的帳篷留言本') : t('📖 {name} 的留言本', { name: h.name || t('旅人') });
+    // 🏷️ 12/8 帳篷有名字：「📖 小熊的森林小屋・主人 小熊」
+    this.titleEl.textContent = h.tn ? (this.mine ? t('📖 {tn}・我的留言本', { tn: h.tn }) : t('📖 {tn}・主人 {name}', { tn: h.tn, name: h.name || t('旅人') })) : this.mine ? t('📖 我的帳篷留言本') : t('📖 {name} 的留言本', { name: h.name || t('旅人') });
     this.list.innerHTML = notes.length
       ? [...notes]
           .reverse()

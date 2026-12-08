@@ -73,6 +73,7 @@ import { bountyOf, BOUNTY_FROM, BOUNTY_STAMP } from '../src/game/bounty.js';
 import { RP, RP_OUTFIT, splitPack, rpTitle } from '../src/game/redpack.js';
 import { GRANT_TITLES, SOCIAL_N } from '../src/game/titles.js';
 import { createRpThanks } from './handlers/rpThanks.js';
+import { createCampHome } from './handlers/campHome.js'; // 🏕️ 搬家價格、🏷️ 帳篷取名（12/8）
 import { createTitles } from './handlers/titles.js';
 import { XEV_BOX_GAIN, XEV_GIFTS, XEV_ROD, XEV_STREAK, boxDays, SLEIGH_DROP, SNOWMAN, SNOWMAN_POS, xevIndex, boxOn, boxStreak, boxDaysLeft, snowmanOn, snowStage } from '../src/game/xmasEvent.js';
 import { DAILY_BY_ID, WEEKLY_BY_ID, CAT_TROPHY, MAKEUP_ORDER, STAMP_ALL_PC, DAILY_DUP_PC, WEEKLY_DUP_PC, DAILY_GAIN, STAMP_MONTH, STAMP_DAILY, STAMP_WEEKLY, WEEKLY_PLANT_AT, WEEKLY_BAIT_AT, CAT_TROPHY_AT, dailyOf, dailySwapTo, weeklyOf, weekKey } from '../src/game/quests.js';
@@ -399,6 +400,7 @@ const publicHome = (h) =>
         shapes: h.shapes ?? ['bell'],
         frame: h.frame ?? 'gold', // 🔭 星空圓頂屋的骨架顏色
         name: h.name ?? '',
+        tn: h.tn ?? '', tnc: h.tnc ?? 0, // 🏷️ 帳篷名、取過幾次（12/8）
         likes: h.likes?.length ?? 0,
         notes: liveHomeNotes(h.notes), // 12/5：留言本跟著改名
         gifts: h.gifts ?? [],
@@ -437,19 +439,6 @@ const campMeta = asObject(await storage.load('camp.json')); // { author: vid, mi
 const saveCamp = () => saveJson('camp.json', campMeta);
 const RELEASE_MS = 7 * 864e5; // 11/08 作者：15 天改 7 天（7 天沒來就算不玩了，讓位給新人；回來自動分空位）;
 const zoneName = (z) => String.fromCharCode(65 + (z % 26)) + (z >= 26 ? String(Math.floor(z / 26) + 1) : '');
-const MOVE_PRICE = 100;
-const STAR_FREE_MOVES = 2;
-/** 這次搬家要多少松果：第一次免費；星空月票每個月前 2 次免費；其他 100 */
-function movePrice(vid) {
-  const h = homes[vid];
-  if (!h) return MOVE_PRICE;
-  if (!(h.moves > 0)) return 0;
-  if (passTier(players[vid])?.id === 'star') {
-    const m = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 7);
-    if (h.starMove?.m !== m || h.starMove.n < STAR_FREE_MOVES) return 0;
-  }
-  return MOVE_PRICE;
-}
 const plotLabel = (p) => (p ? `${zoneName(p.z)} 區 ${p.n} 號` : '');
 const isAuthorVid = (vid) => !!vid && vid === campMeta.author;
 /** 🌰 /stats 不算的自己人（作者 11/25：貓鈴鐺是自己人，作者會直接給他松果）。只排除統計，不影響玩 */
@@ -556,6 +545,7 @@ function campList(zone = 0, selfVid = null) {
       author: isAuthorVid(vid),
       plot: h.plot,
       name: h.name ?? '',
+      tn: h.tn ?? '', // 🏷️ 帳篷名（12/8）
       shape: h.shape ?? 'bell',
       style: h.style ?? 'classic',
       frame: h.frame ?? 'gold',
@@ -3655,6 +3645,7 @@ const num = (v, min, max, fallback = 0) => {
 };
 const homeLays = createHomeLayouts({ io, homes, players, num, junk: JUNK, fixDine, publicHome, bump, saveJson: (f, d) => saveJson(f, d) }); // 💾 12/7 帳篷配置存檔
 const rpTx = createRpThanks({ io, players, totals, saveJson, socketsOf, isAuthorVid }); // 🧧 12/7 謝謝金主、這週大方的人
+const campHome = createCampHome({ homes, players, passTier, saveJson, io, homeId, publicHome, cleanNameText });
 const titles = createTitles({ io, players, saveJson, socketsOf }); // 🏅 12/7 稱號櫃（handlers/titles.js；12/11 開）
 /** 🔮 12/7 作者「喜歡在營火跳舞＋拜拜看彩色營火、魔法陣，給個教派愛好者之類的稱號」：一起觸發的人各 +1（推上去之後才開始算） */
 const riteDone = (sids) => {
@@ -6142,7 +6133,7 @@ io.on('connection', (socket) => {
     if (z === 0 && n === 1 && !campMeta.author) return ack?.({ ok: false, reason: 'reserved' });
     if (h.plot?.z === z && h.plot?.n === n) return ack?.({ ok: false, reason: 'same' });
     if (takenPlots().has(`${z}:${n}`)) return ack?.({ ok: false, reason: 'taken' });
-    const cost = movePrice(vid);
+    const cost = campHome.movePrice(vid);
     if (cost > 0 && wal.pc < cost) return ack?.({ ok: false, reason: 'poor', cost });
     if (cost > 0) {
       wal.pc -= cost;
@@ -6160,7 +6151,8 @@ io.on('connection', (socket) => {
     ack?.({ ok: true, plot: h.plot, label: plotLabel(h.plot), cost, home: publicHome(h) });
     console.log(`[搬家] ${player.name} → ${plotLabel(h.plot)}（${cost ? cost + ' 松果' : '免費'}）`);
   });
-  socket.on('movePrice', (data, ack) => ack?.({ ok: true, cost: movePrice(player?.vid) }));
+  socket.on('movePrice', (data, ack) => ack?.({ ok: true, cost: campHome.movePrice(player?.vid) }));
+  socket.on('tentName', (data, ack) => campHome.tentName(socket, player, wal, data, ack)); // 🏷️ 12/8 帳篷取名
   socket.on('campList', (data = {}, ack) => {
     const zone = Math.floor(num(data?.zone, 0, 59, campZone));
     const zones = zoneCounts();

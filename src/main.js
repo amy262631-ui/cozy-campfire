@@ -62,6 +62,7 @@ import { YARD_BY_ID, YARD_USES } from './game/yardCatalog.js';
 import { FUR_PALETTES } from './player/characters/furPalettes.js';
 import { BASE_FUR, PREMIUM_FUR, TAILS, EARS, TAIL_BY_ID, EAR_BY_ID, SPECIES_TAIL, SPECIES_EARS } from './game/looks.js';
 import { GuestPanel } from './ui/GuestPanel.js';
+import { askTentName, demoTents } from './ui/tentNameReq.js'; // 🏷️ 12/8 帳篷取名
 import { translateChat, translateChatEx, translateEnabled, setTranslateEnabled, setTranslateServer, detectLang, myTrLang } from './network/chatTranslate.js';
 import { ANNOUNCE_TPL, ANNOUNCE_SHOW_MS } from './game/announce.js';
 import { GiftPanel } from './ui/GiftPanel.js';
@@ -7094,6 +7095,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (room.gather) refreshGather();
     // 進到帳篷：換上主人的擺設
     guestPanel.set(room.id === 'home' ? (res?.home ?? myHome) : null, { mine: res ? !!res.mine : true, liked: !!res?.liked });
+    if (room.id === 'home' && res?.ok && !res.mine && res.home?.tn) hud.toast(t('🏕️ 來到「{tn}」・主人 {name}', { tn: res.home.tn, name: res.home.name || t('旅人') }), 3500); // 🏷️ 12/8
     if (room.id === 'home') {
       shownHomeOwner = res?.owner ?? null;
       homeRoom.setHome(res?.home ?? myHome, res ? !!res.mine : true);
@@ -7158,15 +7160,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   });
   // ---------- 帳篷營地、拜訪別人的帳篷 ----------
   const camp = rooms.campground;
-  /** 試玩版沒有其他玩家：放幾頂標明「示範」的帳篷，看看營地排起來的樣子 */
-  const DEMO_TENTS = [
-    ['circus', 'stripe'],
-    ['mushroom', 'redspot'],
-    ['yurt', 'classic'],
-    ['dome', 'night'],
-    ['aframe', 'forest'],
-    ['bell', 'sakura'],
-  ].map(([shape, style], i) => ({ hid: `demo${i}`, demo: true, name: t('示範帳篷'), shape, style, open: true, likes: 0, n: 0 }));
+  const DEMO_TENTS = demoTents(); // 試玩版的示範帳篷（ui/tentNameReq.js）
   async function refreshCamp() {
     if (roomMgr?.current.id !== 'campground') return;
     if (!net.online) {
@@ -8215,6 +8209,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     getHome: () => myHome,
     onGoHome: goHome,
     onGift: (id) => (id === PASS.style ? openPass() : giftPanel.open()),
+    onTentName: (name) => askTentName(name, { net, confirmBuy, hud, getHome: () => myHome, setMyHome, refreshCamp }), // 🏷️ 12/8 帳篷取名
     onEdit: async (op, data) => {
       const res = await homeReq('homeEdit', { op, ...data });
       if (res?.basket) basket = res.basket; // 🧺 用採集的東西換地板、牆壁花色
