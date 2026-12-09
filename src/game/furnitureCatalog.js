@@ -296,6 +296,7 @@ export const FURNITURE_CATALOG = [
   { id: 'q_trophy', icon: '🏆', zh: '集章金獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true },
   { id: 'q_tro_silver', icon: '🥈', zh: '每週全勤銀獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true },
   { id: 'q_tro_wk4', icon: '🥇', zh: '全勤 4 週金獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true }, // 🥈→🥇→🌈 12/9 每週全勤獎盃升級
+  { id: 'q_tro_museum', icon: '🏛️', zh: '標本櫃集滿紀念獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true }, // 🎉 12/10 標本櫃全部集滿，捐過的人都有
   { id: 'q_tro_wk12', icon: '🌈', zh: '全勤 12 週彩虹獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true },
   { id: 'q_tro_heart', icon: '🏆', zh: '熱心助人獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true },
   { id: 'q_tro_fish', icon: '🏆', zh: '釣魚達人獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true },

@@ -1717,7 +1717,7 @@ export function createCampgroundRoom() {
       const p = tg?.door;
       if (!p) return tg || !rodeBike || actions.state !== 'free' ? null : t('<kbd>E</kbd> 再騎上腳踏車');
       if (!p.tent) return t('<kbd>E</kbd> 空地・到營火旁的小舖買帳篷就能住進來');
-      if (p.tent.mine) return t('<kbd>E</kbd> 回我的帳篷');
+      if (p.tent.mine) return p.tent.tn ? t('<kbd>E</kbd> 回我的帳篷「{tn}」', { tn: p.tent.tn }) : t('<kbd>E</kbd> 回我的帳篷'); // 12/10 作者：手機鏡頭近、屋頂上的名牌看不到 → 門口提示也寫帳篷名
       if (!p.tent.open) return t('🔒 這頂帳篷休息中');
       if (p.tent.tn) return t('<kbd>E</kbd> 拜訪「{tn}」（主人：{name}）', { tn: p.tent.tn, name: p.tent.name || t('旅人') }); // 🏷️ 12/8
       return t('<kbd>E</kbd> 拜訪「{name}」', { name: p.tent.name || t('旅人的帳篷') });

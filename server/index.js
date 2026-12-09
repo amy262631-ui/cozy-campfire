@@ -55,7 +55,7 @@ import { OWL_HOURS, OWL_STAY_MS, OWL_EVERY_MS, OWL_POOP_MS, OWL_NEAR } from '../
 import { RIVER_FROM, COOP_GAIN, COOP_MIN_TAPS, COOP_SEC, SKIP_PER_DAY, SKIP_GOOD, skipBounces, DUCK_PER_DAY, DUCK_MS, DUCK_FIRST_GAIN } from '../src/game/river.js';
 import { BOATS, BOAT_FROM, BOAT_MS, BOAT_MAX, BOAT_SLOTS, FEED_PRICE, FEED_MS, BOAT_LUCK, DOCK_END, keepOnLake, seatAt, OWN_BOAT_PRICE, OWN_BOAT_MS, OWN_NAME_MAX, BOAT_COLORS, MOOR_SLOTS, OWN_SAIL_MAX } from '../src/game/boats.js';
 import { SOOTY_AT, potResult, parseToken, SEASON_BY_ID, SEASON_PRICE, SEASON_USES, SEASON_CAP, SEASON_MAX, POT_MAX, FISH_KEEP_CAP, POT_BY_ID } from '../src/game/potCooking.js';
-import { MUSEUM_BY_ID, DONATE_PER_DAY, dishFits } from '../src/game/museum.js';
+import { MUSEUM_BY_ID, DONATE_PER_DAY, dishFits, museumItems, museumCats, museumCountable, MUSEUM_ALL_PC } from '../src/game/museum.js';
 import { ROD_SHOP_BY_ID, rodPerk, rodTier, paintSkin, okColor, PAINT_DEFAULT, isPaintRod, paintColsOf } from '../src/game/rods.js';
 import { LURES, LURE_IDS, LURE_MS, LURE_BAG_MAX, BUG_BAIT, glowMul, DEEP_SIZE_POW, RELEASE_PER, RELEASE_DAY_MAX } from '../src/game/lures.js';
 import { TRASH, TRASH_BY_ID, TRASH_MAX, TRASH_ROOM, RECYCLE_GAIN, RECYCLE_DAILY_CAP, TRASH_FIRST_GAIN, TRASH_DEX_OUTFIT, pickTrash } from '../src/game/trash.js';
@@ -73,7 +73,8 @@ import { bountyOf, BOUNTY_FROM, BOUNTY_STAMP } from '../src/game/bounty.js';
 import { RP, RP_OUTFIT, splitPack, rpTitle } from '../src/game/redpack.js';
 import { grantTitleList, TITLE_BY_ID, SOCIAL_N } from '../src/game/titles.js';
 import { createCustomTitles } from './handlers/customTitles.js';
-import { createWeekPick } from './handlers/weekPick.js'; // 🎁 12/9 每週任務做完自己挑 // ✏️ 12/8 作者自己做稱號
+import { createWeekPick } from './handlers/weekPick.js'; // 🎁 12/9 每週任務做完自己挑
+import { createStaffChat, STAFF_NAME } from './handlers/staffChat.js'; // 💬 12/9 後台跟線上玩家說話 // ✏️ 12/8 作者自己做稱號
 import { createRpThanks } from './handlers/rpThanks.js';
 import { createCampHome } from './handlers/campHome.js'; // 🏕️ 搬家價格、🏷️ 帳篷取名（12/8）
 import { createTitles } from './handlers/titles.js';
@@ -151,6 +152,39 @@ const liveNotes = (arr) => arr.map((x) => (x.hid ? { ...x, name: liveName(vidOfH
 const liveHomeNotes = (arr) => (arr ?? []).map((x) => (x?.v ? { ...x, n: liveName(vidOfHidAny(x.v), x.n) } : x));
 const liveVN = (arr) => (arr ?? []).map((x) => (x?.v ? { ...x, n: liveName(x.v, x.n) } : x));
 const liveCairns = () => shared.cairns.map(liveVN);
+/**
+ * 🎉 12/10 標本櫃集滿的慶祝（作者「集滿有慶祝」）：
+ *   某一類集滿 → 全營地公告一次（totals.mCat 記下來）
+ *   全部集滿（傳說目擊牆不算）→ 公告＋每個捐過的人送 🏛️ 紀念獎盃＋MUSEUM_ALL_PC 松果（只有第一次，totals.mAll）
+ */
+function museumCheer(type) {
+  const open = museumItems().filter(museumCountable);
+  const say = (text) => {
+    const m = { tpl: '', text, at: Date.now() };
+    lastAnnounce = m;
+    io.emit('announce', m);
+  };
+  totals.mCat ??= {};
+  const cat = museumCats().find((c) => c.id === type);
+  const inCat = open.filter((x) => x.type === type);
+  if (cat && inCat.length && inCat.every((x) => museum[x.id]) && !totals.mCat[type]) {
+    totals.mCat[type] = Date.now();
+    const who = new Set(inCat.map((x) => museum[x.id]?.v).filter(Boolean)).size;
+    say(`🎉 標本櫃「${cat.icon} ${cat.zh}」全部集滿了！謝謝 ${who} 位旅人一起捐`);
+    console.log(`[標本櫃] ${cat.zh} 集滿（${who} 人）`);
+  }
+  if (!totals.mAll && open.length && open.every((x) => museum[x.id])) {
+    totals.mAll = Date.now();
+    const donors = new Set(Object.values(museum).map((x) => x?.v).filter((v) => v && players[v]));
+    for (const v of donors) {
+      giveQuestFurn(v, 'q_tro_museum');
+      giveTo(v, MUSEUM_ALL_PC, 'museumAll');
+    }
+    setTimeout(() => say(`🏛️ 營地標本櫃全部集滿了！捐過的 ${donors.size} 位旅人都收到紀念獎盃和 ${MUSEUM_ALL_PC} 顆松果，謝謝大家 💛`), 4000);
+    console.log(`[標本櫃] 全部集滿！送 ${donors.size} 人紀念獎盃`);
+  }
+  saveJson('totals.json', totals);
+}
 const liveMuseum = () => Object.fromEntries(Object.entries(museum).map(([k, x]) => [k, x?.v ? { ...x, n: liveName(x.v, x.n) } : x]));
 const liveRec = () => Object.fromEntries(Object.entries(totals.frec ?? {}).map(([k, x]) => [k, x?.v ? { ...x, n: liveName(x.v, x.n) } : x]));
 /** 石塔祈願：幾座石塔、每座最多幾顆（與前端 cairns.js 相同） */
@@ -1096,6 +1130,7 @@ function socialBadge(vid) {
     const read = w.dmr?.[f] ?? 0;
     dm += list.filter((m) => m.f !== vid && m.at > read).length;
   }
+  dm += staffChat?.unread(vid) ?? 0; // 💬 12/9 作者私訊（好友清單最上面）
   return { dm, req: (w.frq ?? []).length, sup: support.filter((x) => x.vid === vid && x.re && !x.seen).length };
 }
 const pushBadge = (vid) => {
@@ -1316,7 +1351,7 @@ function giveQuestFurn(vid, id) {
  * 🏆 12/9 作者「每週之後會不會一堆銀獎盃太多」：獎盃第一座照送；已經有了（背包或擺在家裡）→ 改送松果
  *   銀獎盃（每週任務全做完）10 顆、金獎盃（每月集滿章）30 顆（src/game/quests.js TROPHY_DUP_PC）
  */
-const ownsFurn = (vid, id) => (homes[vid]?.inv?.[id] ?? 0) > 0 || (homes[vid]?.items ?? []).some((it) => it.id === id);
+const ownsFurn = (vid, id) => (homes[vid]?.inv?.[id] ?? 0) > 0 || (homes[vid]?.items ?? []).some((it) => it.i === id);
 function giveTrophyOnce(vid, id) {
   if (!ownsFurn(vid, id)) return giveQuestFurn(vid, id);
   giveTo(vid, TROPHY_DUP_PC[id] ?? 10, 'trophyDup');
@@ -2950,7 +2985,7 @@ const escH = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 const staffNav = (req, at) => {
   const k = req.query.key ? `?key=${encodeURIComponent(req.query.key)}` : '';
   const b = (id, href, label) => `<a href="${href}${k}" style="display:inline-block;padding:6px 14px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:700;${id === at ? 'background:#ff9a4a;color:#2a1a10' : 'background:#2c231e;color:#f5e6d3;border:1px solid #4a3a30'}">${label}</a>`;
-  return `<nav style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px">${b('stats', '/stats', '📊 玩家統計')}${b('trend', '/trend', '📈 玩家走勢')}${b('admin', '/admin', '🛠️ 營地管理')}${b('titles', '/admin/titles', '🏅 自訂稱號')}${b('ideas', '/ideas', `💡 玩家建議（${ideas.length}）`)}</nav>`;
+  return `<nav style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px">${b('stats', '/stats', '📊 玩家統計')}${b('trend', '/trend', '📈 玩家走勢')}${b('admin', '/admin', '🛠️ 營地管理')}${b('chat', '/admin/chat', '💬 跟玩家說話')}${b('titles', '/admin/titles', '🏅 自訂稱號')}${b('ideas', '/ideas', `💡 玩家建議（${ideas.length}）`)}</nav>`;
 };
 /** 玩家編號（例：RcdNgX-AF8qD）或帳號名稱 → vid */
 function findVid(q) {
@@ -3689,6 +3724,9 @@ const homeLays = createHomeLayouts({ io, homes, players, num, junk: JUNK, fixDin
 const rpTx = createRpThanks({ io, players, totals, saveJson, socketsOf, isAuthorVid }); // 🧧 12/7 謝謝金主、這週大方的人
 const campHome = createCampHome({ homes, players, passTier, saveJson, io, homeId, publicHome, cleanNameText });
 const titles = createTitles({ io, players, saveJson, socketsOf }); // 🏅 12/7 稱號櫃（handlers/titles.js；12/11 開）
+const staffThreads = asObject(await storage.load('staffchat.json')); // 💬 12/9 作者私訊玩家的對話
+const staffChat = createStaffChat({ io, players, keyOk, escH, staffNav, socketsOf, homeId, nameOfVid, findVid, ROOM_DEFS, chatLog, logChat, saveJson, threads: staffThreads, pushBadge, staffName: () => (campMeta.author && players[campMeta.author] ? `${AUTHOR_MARK} ${nameOfVid(campMeta.author)}` : STAFF_NAME) }); // 12/9 作者：用遊戲裡的名字（T）
+app.get('/admin/chat', (q, s) => staffChat.page(q, s)), app.post('/api/staffChat', express.json(), (q, s) => staffChat.api(q, s));
 const weekPick = createWeekPick({ players, saveJson, grantOutfit, giveTo, MAKEUP_ORDER, WEEKLY_DUP_PC });
 const ctTitles = createCustomTitles({ io, players, totals, saveJson, translate, keyOk, escH, staffNav, socketsOf, titles, findVid, findByName, homeId, nameOfVid, logGrant: (vid, what, note) => {
   // 🎁 12/9 自訂稱號頁一次頒發：一樣記在補償紀錄
@@ -6234,8 +6272,15 @@ io.on('connection', (socket) => {
     if (museum[id]) return ack?.({ ok: false, reason: 'done', by: museum[id].n });
     // 每個人每天只能捐一件：大家慢慢一起填滿
     if (donatedToday() >= DONATE_PER_DAY) return ack?.({ ok: false, reason: 'daily' });
-    if (it.type === 'fish') {
-      if (!(dexView(wal)[it.fish] > 0)) return ack?.({ ok: false, reason: 'none' }); // 釣過才能捐魚拓
+    if (it.type === 'fish' || it.type === 'bfish') {
+      if (!(dexView(wal)[it.fish] > 0)) return ack?.({ ok: false, reason: 'none' }); // 釣過才能捐魚拓（⛵ 河畔・船釣也一樣）
+    } else if (it.type === 'craft') {
+      // 🔨 12/11 手作展：捐 1 件收在背包（沒擺出來）的手作家具
+      const h = homes[player.vid];
+      if (!h || available(h, it.craft, 0) <= 0) return ack?.({ ok: false, reason: 'none' });
+      h.inv[it.craft] -= 1;
+      if (h.inv[it.craft] <= 0) delete h.inv[it.craft];
+      saveJson('homes.json', homes);
     } else if (it.type === 'shiny') {
       if (!(wal.shiny?.[it.fish] > 0)) return ack?.({ ok: false, reason: 'none' }); // ✨ 釣過那種的異色魚
     } else if (it.type === 'legend') {
@@ -6273,7 +6318,8 @@ io.on('connection', (socket) => {
     saveJson('players.json', players);
     bump('donates');
     emitAllChannels('forest_main', 'museum', { id, n: player.name });
-    ack?.({ ok: true, gain, count: wal.bk?.[id] ?? 0, tbag: wal.tbag ?? {}, basket: wal.bk ?? {}, dishes: wal.dish ?? {}, left: Math.max(0, DONATE_PER_DAY - donatedToday()) });
+    museumCheer(it.type); // 🎉 12/10 這一類、整個標本櫃集滿了 → 全營地公告＋紀念獎盃
+    ack?.({ ok: true, gain, count: wal.bk?.[id] ?? 0, tbag: wal.tbag ?? {}, basket: wal.bk ?? {}, dishes: wal.dish ?? {}, home: it.type === 'craft' ? publicHome(homes[player.vid]) : undefined, left: Math.max(0, DONATE_PER_DAY - donatedToday()) });
   });
 
   // ---------- 🔨 手作家具：用採集籃的東西做，放進帳篷背包 ----------
@@ -8450,6 +8496,8 @@ io.on('connection', (socket) => {
     // 11/08 作者：已經加過的人（好友、我送出的、對方送來的）不要再出現在「＋ 加好友」：回傳他們現在的連線 id
     const knownVids = new Set([...friendsOf(w), ...(w.frq ?? [])]);
     const known = [...io.sockets.sockets.values()].filter((s) => knownVids.has(s.data.vid)).map((s) => s.id);
+    const sr = staffChat.friendRow(me); // 💬 12/9 作者私訊過 → 好友清單最上面一位「🪄 營地作者」
+    if (sr) friends.unshift(sr);
     ack?.({ ok: true, code: homeId(me), friends, reqs, known, badge: socialBadge(me), locOn: !w.locOff });
   });
   let lastFriendReq = 0;
@@ -8521,6 +8569,8 @@ io.on('connection', (socket) => {
   // ---------- 💌 密頻（互為好友才能傳；不在線上也會留著） ----------
   socket.on('dmHistory', (data = {}, ack) => {
     const me = meVid();
+    // 💬 12/9 作者從後台的私訊：跟一般密頻一樣的畫面
+    if (me && data.hid === 'staff') return ack?.({ ok: true, staff: true, name: staffChat.friendRow(me)?.name ?? STAFF_NAME, hid: 'staff', mutual: true, online: true, plot: null, msgs: staffChat.history(me), badge: socialBadge(me) });
     const f = targetVid(data);
     if (!me || !f) return ack?.({ ok: false });
     const list = dms[pairKey(me, f)] ?? [];
@@ -8532,6 +8582,7 @@ io.on('connection', (socket) => {
   let lastDm = 0;
   socket.on('dmSend', (data = {}, ack) => {
     const me = meVid();
+    if (me && data.hid === 'staff') return ack?.(staffChat.reply(me, data.text)); // 💬 12/9 回覆作者
     const f = targetVid(data);
     if (!me || !f) return ack?.({ ok: false });
     if (!isFriend(me, f)) return ack?.({ ok: false, reason: 'notFriend' });

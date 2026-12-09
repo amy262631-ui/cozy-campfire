@@ -1178,6 +1178,7 @@ async function init() {
     // 📱 作者 11/24（手機精簡）：一般的撿到松果，手機直放只在上方松果數字旁邊飄「+n」，不跳到畫面中間
     if (reason === 'sit') compactPortrait() || hud.toast(t('🌰 在營地待了一會兒，撿到 {n} 顆松果', { n: delta }));
     else if (reason === 'weeklyPc') hud.toast(t('🎁 每週獎勵：換成 {n} 顆松果 🌰', { n: delta }), 4000); // 12/9
+    else if (reason === 'museumAll') hud.toast(t('🏛️ 標本櫃全部集滿了！謝謝你一起捐，送你紀念獎盃和 {n} 顆松果 🌰', { n: delta }), 6000); // 12/10
     else if (reason === 'trophyDup') hud.toast(t('🏆 獎盃你已經有了，改送 {n} 顆松果 🌰', { n: delta }), 4500); // 12/9
     else if (reason === 'dailyDup' || reason === 'weeklyDup') hud.toast(t('🎁 任務做完！這款造型你已經有了，改送 {n} 顆松果 🌰', { n: delta }), 4500);
     else if (reason === 'stampAll') hud.toast(t('🎉 這個月集滿 20 個章！臉部造型你全部都有了，改送 {n} 顆松果 🌰', { n: delta }), 5000);
@@ -1807,10 +1808,11 @@ async function init() {
     const myDish = Object.keys(info.dishes ?? {}).filter((k) => info.dishes[k] > 0);
     const cookedSet = new Set(info.cooked ?? []);
     const lgSeen = info.lg ?? {};
+    const craftSpare = (id) => furVariants(id).reduce((a, v) => a + (v.c ? 0 : v.spare), 0); // 🔨 12/11 手作展：收在背包、原色的才能捐
     const has = (x) =>
-      x.type === 'legend' ? false : x.type === 'dark' ? myDish.includes(`p.d_${x.dark}`) : x.type === 'dish' ? myDish.some((k) => dishFits(x, k)) : x.type === 'fish' ? fishDex.has(x.fish) : x.type === 'shiny' ? shinyDex.has(x.fish) : x.type === 'trash' ? tbag[x.trash] > 0 || basket[x.trash] > 0 : basket[x.id] > 0;
-    const known = (x) => (x.type === 'legend' ? lgSeen[x.legend] > 0 : x.type === 'dark' ? cookedSet.has(`p.d_${x.dark}`) : x.type === 'dish' ? has(x) || [...cookedSet].some((k) => dishFits(x, k)) : x.type === 'fish' ? fishDex.has(x.fish) : x.type === 'shiny' ? shinyDex.has(x.fish) : x.type === 'trash' ? tdex.has(x.trash) : x.type === 'veg' ? crops.has(x.id) || basket[x.id] > 0 : found(x.id));
-    const nameOf = (x) => (x.type === 'fish' || x.type === 'shiny' ? x.name : x.fishT ? t(x.zh, { fish: t('魚') }) : t(x.zh));
+      x.type === 'craft' ? craftSpare(x.craft) > 0 : x.type === 'bfish' ? fishDex.has(x.fish) : x.type === 'legend' ? false : x.type === 'dark' ? myDish.includes(`p.d_${x.dark}`) : x.type === 'dish' ? myDish.some((k) => dishFits(x, k)) : x.type === 'fish' ? fishDex.has(x.fish) : x.type === 'shiny' ? shinyDex.has(x.fish) : x.type === 'trash' ? tbag[x.trash] > 0 || basket[x.trash] > 0 : basket[x.id] > 0;
+    const known = (x) => (x.type === 'craft' ? true : x.type === 'bfish' ? fishDex.has(x.fish) : x.type === 'legend' ? lgSeen[x.legend] > 0 : x.type === 'dark' ? cookedSet.has(`p.d_${x.dark}`) : x.type === 'dish' ? has(x) || [...cookedSet].some((k) => dishFits(x, k)) : x.type === 'fish' ? fishDex.has(x.fish) : x.type === 'shiny' ? shinyDex.has(x.fish) : x.type === 'trash' ? tdex.has(x.trash) : x.type === 'veg' ? crops.has(x.id) || basket[x.id] > 0 : found(x.id));
+    const nameOf = (x) => (x.type === 'fish' || x.type === 'shiny' || x.type === 'bfish' ? x.name : x.fishT ? t(x.zh, { fish: t('魚') }) : t(x.zh));
     const ITEMS = museumItems();
     const total = ITEMS.length;
     const n = Object.keys(museum).filter((id) => MUSEUM_BY_ID[id] && ITEMS.includes(MUSEUM_BY_ID[id])).length;
@@ -1826,7 +1828,7 @@ async function init() {
         if (d) return `<div class="dex-card rarity-${x.rarity}"><i class="dex-emoji">${x.icon}</i><b>${nameOf(x)}</b><small>${x.type === 'legend' ? t('第一個遇見的人') : t('第一個捐的人')}</small><em>${escapeHtml(d.n)}</em></div>`;
         if (x.type === 'legend') return `<div class="dex-card unknown"><i class="dex-emoji">${known(x) ? x.icon : '❔'}</i><b>${known(x) ? nameOf(x) : t('？？？')}</b><small>${rarityStars(x.rarity)}</small><em>${t('還沒有人遇見')}</em></div>`;
         const can = has(x) && info.left > 0;
-        return `<div class="dex-card ${has(x) ? 'can-donate' : 'unknown'}"><i class="dex-emoji">${x.icon}</i><b>${known(x) ? nameOf(x) : t('？？？')}</b><small>${rarityStars(x.rarity)}</small>${has(x) ? `<button type="button" class="mini-btn" data-donate="${x.id}" ${can ? '' : 'disabled'}>${x.type === 'fish' || x.type === 'shiny' ? t('🎣 捐魚拓') : t('🎁 捐出')}</button>` : `<em>${t('還沒有人捐')}</em>`}</div>`;
+        return `<div class="dex-card ${has(x) ? 'can-donate' : 'unknown'}"><i class="dex-emoji">${x.icon}</i><b>${known(x) ? nameOf(x) : t('？？？')}</b><small>${rarityStars(x.rarity)}</small>${has(x) ? `<button type="button" class="mini-btn" data-donate="${x.id}" ${can ? '' : 'disabled'}>${x.type === 'fish' || x.type === 'shiny' || x.type === 'bfish' ? t('🎣 捐魚拓') : t('🎁 捐出')}</button>` : `<em>${t('還沒有人捐')}</em>`}</div>`;
       })
       .join('');
     modal.open(
@@ -1834,7 +1836,7 @@ async function init() {
       `<div class="dex-note">${t('大家一起把採集到的東西、釣過的魚拓捐進標本櫃，每一格都會寫上「第一個捐的人」。每個人每天只能捐一件，慢慢一起填滿吧！捐出一件送松果（★ 越多送越多）。')}</div>
        <div class="outfit-today">${info.left > 0 ? t('🎁 今天還可以捐 {n} 件', { n: info.left }) : t('✅ 今天已經捐過了，明天再來捐下一件吧')}</div>
        <div class="museum-tabs">${tabs}</div>
-       ${museumCat === 'legend' ? `<div class="dex-note">${t('🌟 傳說目擊牆不用捐：森林傳說經過時，第一個遇見的人名字會自動寫上')}</div>` : museumCat === 'dish' ? `<div class="dex-note">${t('🍳 捐 1 份煮好的料理（哪種魚、什麼口味都可以）')}</div>` : museumCat === 'dark' ? `<div class="dex-note">${t('💀 捐 1 份煮失敗的黑暗料理，越奇怪越好')}</div>` : ''}
+       ${museumCat === 'legend' ? `<div class="dex-note">${t('🌟 傳說目擊牆不用捐：森林傳說經過時，第一個遇見的人名字會自動寫上')}</div>` : museumCat === 'dish' ? `<div class="dex-note">${t('🍳 捐 1 份煮好的料理（哪種魚、什麼口味都可以）')}</div>` : museumCat === 'dark' ? `<div class="dex-note">${t('💀 捐 1 份煮失敗的黑暗料理，越奇怪越好')}</div>` : museumCat === 'craft' ? `<div class="dex-note">${t('🔨 捐 1 件自己做的手作家具（要收在背包、沒擺出來的）')}</div>` : museumCat === 'bfish' ? `<div class="dex-note">${t('⛵ 營火河畔、坐船才釣得到的魚，釣過就能捐魚拓')}</div>` : ''}
        <div class="dex-grid">${cards}</div>`,
       (body) => {
         for (const b of body.querySelectorAll('[data-mcat]')) {
@@ -1851,7 +1853,8 @@ async function init() {
               const mt = MUSEUM_BY_ID[b.dataset.donate]?.type;
               if (mt === 'trash') basket = res.basket ?? basket; // 垃圾袋沒有的話是從採集籃拿的
               else if (mt === 'dish' || mt === 'dark') dishes = res.dishes ?? dishes;
-              else if (mt !== 'fish' && mt !== 'shiny') {
+              else if (mt === 'craft') res.home && setMyHome(res.home); // 🔨 手作展：背包少一件
+              else if (mt !== 'fish' && mt !== 'shiny' && mt !== 'bfish') {
                 basket[b.dataset.donate] = res.count;
                 if (!res.count) delete basket[b.dataset.donate];
               }
@@ -1870,7 +1873,7 @@ async function init() {
     museum = { ...museum, [id]: { n, at: Date.now() } };
     forest.drawMuseum(museum);
     const it = MUSEUM_BY_ID[id];
-    if (it && n !== myName) hud.toast(t('🏛️ {name} 把{icon} {item}捐進了標本櫃', { name: n, icon: it.icon, item: it.type === 'fish' || it.type === 'shiny' ? it.name : t(it.zh) }), 4000);
+    if (it && n !== myName) hud.toast(t('🏛️ {name} 把{icon} {item}捐進了標本櫃', { name: n, icon: it.icon, item: it.type === 'fish' || it.type === 'shiny' || it.type === 'bfish' ? it.name : t(it.zh) }), 4000);
     if (modal.isOpen && fishingUI._modal === 'custom' && fishingUI.el.modalTitle.textContent.startsWith('🏛️')) openMuseum();
   });
 
@@ -6997,7 +7000,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   net.on('lakeNews', (item) => lakeNews.push(item));
   net.on('chat', ({ id, name, text }) => {
     if (id === net.id) return;
-    bubbles.show(id, text);
+    if (id !== 'staff') bubbles.show(id, text); // 💬 12/9 作者從後台公開說話：沒有人物，只出現在聊天框
     const line = social.addLog(name, text);
     // 別國語言：自動翻成自己的語言（聊天紀錄下面多一行，頭上的泡泡換成翻譯）
     // 作者 11/28：翻不了的那句後面出現 🌐，按了再翻一次
@@ -7005,7 +7008,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       translateChatEx(text, again).then((r) => {
         if (r?.out) {
           social.addTranslation(line, r.out);
-          if (!again) bubbles.show(id, `🌐 ${r.out}`);
+          if (!again && id !== 'staff') bubbles.show(id, `🌐 ${r.out}`);
         } else if (r?.fail) social.addTrRetry(line, () => tryTr(true));
       });
     tryTr(false);
@@ -8578,6 +8581,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     const tagsOf = (f) => [f.loc ? locTxt(f.loc) : '', f.plot ? `🏕️ ${plotName(f.plot)}` : '', !f.online && f.away >= 1 ? (f.away >= 30 ? t('💤 很久沒來了') : t('💤 {n} 天沒來', { n: f.away })) : ''].filter(Boolean);
     // ☰ 清單／▦ 方塊 兩種可以切換（作者 12/9；記在這台裝置）
     const grid = frViewMode() === 'grid';
+    for (const f of mutual) if (f.staff && f.name === '🪄 營地作者') f.name = t('🪄 營地作者'); // 💬 12/9 作者私訊（平常是作者遊戲裡的名字）
     const one = grid ? friendChipHtml : friendRowHtml;
     const fr =
       pending.map((f) => one({ ...f, last: null, unread: 0 }, tagsOf(f), t('⏳ 等對方同意'))).join('') +
@@ -8626,12 +8630,13 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     friendView = { hid };
     setFriendBadge(r.badge);
     const msgs = dmListHtml(r.msgs, r.name);
+    if (r.staff && r.name === '🪄 營地作者') r.name = t('🪄 營地作者');
     modal.open(
       `💌 ${r.name}`,
-      `<div class="dm-top"><button type="button" class="mini-btn ghost" id="dm-back">‹ ${t('好友')}</button><small>${r.online ? t('🟢 在線上') : t('⚪ 不在線上，下次上線會看到')}・${r.hid}</small>${r.plot ? `<button type="button" class="mini-btn" id="dm-visit">${t('🏕️ 去他家（{p}）', { p: plotName(r.plot) })}</button>` : ''}</div>
+      `<div class="dm-top"><button type="button" class="mini-btn ghost" id="dm-back">‹ ${t('好友')}</button><small>${r.staff ? t('🛠️ 這是營地作者，可以直接回覆') : `${r.online ? t('🟢 在線上') : t('⚪ 不在線上，下次上線會看到')}・${r.hid}`}</small>${r.plot ? `<button type="button" class="mini-btn" id="dm-visit">${t('🏕️ 去他家（{p}）', { p: plotName(r.plot) })}</button>` : ''}</div>
       <div class="dm-list" id="dm-list">${msgs || `<div class="dex-note">${r.mutual ? t('打聲招呼吧 👋') : t('⏳ 對方還沒同意好友邀請，同意後才能密頻')}</div>`}</div>
-      ${r.mutual ? `<div class="dm-bar"><button type="button" class="dm-gift" id="dm-gift" title="${t('🎁 送禮')}" aria-label="${t('🎁 送禮')}">🎁</button><input class="dm-in" id="dm-text" maxlength="200" placeholder="${t('想說的話（200 字內）')}" enterkeyhint="send" /><button type="button" class="dm-send" id="dm-send" aria-label="${t('送出')}">➤</button></div>` : ''}
-      <div class="dm-tools">${r.mutual ? `<button type="button" class="mini-btn${r.locAll && r.locTo ? '' : ' ghost'}" id="dm-loc">${!r.locAll ? t('📍 位置分享全部關閉中') : r.locTo ? t('📍 他看得到我在哪：開') : t('📍 他看得到我在哪：關')}</button>` : ''}<button type="button" class="mini-btn ghost" id="dm-del">${t('刪除好友')}</button><button type="button" class="mini-btn ghost" id="dm-block">${t('🚫 封鎖')}</button></div>`,
+      ${r.mutual ? `<div class="dm-bar">${r.staff ? '' : `<button type="button" class="dm-gift" id="dm-gift" title="${t('🎁 送禮')}" aria-label="${t('🎁 送禮')}">🎁</button>`}<input class="dm-in" id="dm-text" maxlength="200" placeholder="${t('想說的話（200 字內）')}" enterkeyhint="send" /><button type="button" class="dm-send" id="dm-send" aria-label="${t('送出')}">➤</button></div>` : ''}
+      ${r.staff ? '' : `<div class="dm-tools">${r.mutual ? `<button type="button" class="mini-btn${r.locAll && r.locTo ? '' : ' ghost'}" id="dm-loc">${!r.locAll ? t('📍 位置分享全部關閉中') : r.locTo ? t('📍 他看得到我在哪：開') : t('📍 他看得到我在哪：關')}</button>` : ''}<button type="button" class="mini-btn ghost" id="dm-del">${t('刪除好友')}</button><button type="button" class="mini-btn ghost" id="dm-block">${t('🚫 封鎖')}</button></div>`}`,
       (body) => {
         const list = body.querySelector('#dm-list');
         list.scrollTop = list.scrollHeight;
@@ -8669,8 +8674,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
           hud.toast(q.on ? t('📍 {name} 看得到你在哪了', { name: r.name }) : t('📍 {name} 看不到你在哪了', { name: r.name }), 3000);
           openDm(hid);
         });
-        body.querySelector('#dm-del').addEventListener('click', () => drop(false));
-        body.querySelector('#dm-block').addEventListener('click', () => drop(true));
+        body.querySelector('#dm-del')?.addEventListener('click', () => drop(false));
+        body.querySelector('#dm-block')?.addEventListener('click', () => drop(true));
       },
     );
   }
@@ -8840,6 +8845,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     );
   }
   net.on('dm', ({ hid, name, t: text, at }) => {
+    if (hid === 'staff' && name === '🪄 營地作者') name = t('🪄 營地作者'); // 💬 12/9 作者從後台私訊
     // 💌 作者 11/18：密頻視窗開著時，對方回話只把新訊息加在最下面，不整個重畫（不然正在打的字會不見）
     const dmList = modal.isOpen && friendView?.hid === hid && document.getElementById('dm-list');
     if (dmList) {

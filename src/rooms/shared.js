@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { measureRich, fillRich } from '../game/canvasText.js'; // 🔤 12/10 中文＋表情分段量、分段畫
 import { t } from '../i18n/i18n.js';
 
 /** 浮在空中的文字招牌（不受霧影響，遠遠就看得到） */
@@ -55,7 +56,7 @@ export function makeSign(text, { height = 0.32, bg = 'rgba(30, 20, 14, 0.7)', co
   const g = c.getContext('2d');
   const font = '700 40px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
   g.font = font;
-  const w = Math.ceil(g.measureText(text).width) + 56;
+  const w = Math.ceil(measureRich(g, text, font)) + 56; // 12/10 表情另外量（iPad 名牌被切掉）
   c.width = w;
   c.height = 68;
   g.font = font;
@@ -69,7 +70,7 @@ export function makeSign(text, { height = 0.32, bg = 'rgba(30, 20, 14, 0.7)', co
   g.fillStyle = color;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(text, w / 2, 36);
+  fillRich(g, text, w / 2, 36, font);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

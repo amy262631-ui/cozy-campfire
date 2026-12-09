@@ -656,6 +656,12 @@ export class ProceduralFox {
           y -= L; // 根部在原點
           pos.setXYZ(k, x * side, y, z);
         }
+        // 🐛 12/10 作者「垂耳右邊破圖」：右邊用 x×(−1) 鏡像，三角形的方向反了 → 看到的是背面（被裁掉、像破洞）→ 把三角形頂點順序反過來
+        if (side < 0 && g.index) {
+          const ix = g.index.array;
+          for (let k = 0; k < ix.length; k += 3) [ix[k + 1], ix[k + 2]] = [ix[k + 2], ix[k + 1]];
+          g.index.needsUpdate = true;
+        }
         g.computeVertexNormals();
         const flap = new THREE.Mesh(g, earMat);
         flap.castShadow = true;

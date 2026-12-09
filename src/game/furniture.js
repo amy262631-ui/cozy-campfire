@@ -3642,6 +3642,7 @@ export function buildFurniture(id, opts = {}) {
     }
     case 'q_tro_silver':
     case 'q_tro_wk4':
+    case 'q_tro_museum':
     case 'q_tro_wk12':
     case 'q_tro_heart':
     case 'q_tro_fish':
@@ -3663,7 +3664,7 @@ export function buildFurniture(id, opts = {}) {
     case 'q_trophy': {
       // 🏆 任務獎盃（作者 11/22：要多幾種）：同一個杯子，顏色和杯子上面的小圖案不一樣
       const TRO = {
-        q_trophy: [0xf2c14a, 'seal'], q_tro_silver: [0xd4d8de, 'star'], q_tro_wk4: [0xf5c040, 'star'], q_tro_wk12: [0xc8b4ff, 'star'], q_tro_heart: [0xf2a8b4, 'heart'], q_tro_fish: [0x7cc8de, 'fish'],
+        q_trophy: [0xf2c14a, 'seal'], q_tro_silver: [0xd4d8de, 'star'], q_tro_wk4: [0xf5c040, 'star'], q_tro_wk12: [0xc8b4ff, 'star'], q_tro_museum: [0x8fc8e8, 'stone'], q_tro_heart: [0xf2a8b4, 'heart'], q_tro_fish: [0x7cc8de, 'fish'],
         q_tro_garden: [0x9ccf72, 'carrot'], q_tro_hen: [0xf6ead2, 'egg'], q_tro_leaf: [0x7fbf6a, 'leaf'], q_tro_duck: [0xf6d84a, 'duck'],
         q_tro_cook: [0xd8935a, 'pan'], q_tro_camp: [0xf2a050, 'flame'], q_tro_clean: [0x8fd0c0, 'broom'], q_tro_eggfest: [0xf3b6d0, 'pegg'], q_tro_fishfest: [0x5a9ad8, 'rod'], q_tro_cookday: [0xf0c070, 'pot'],
         q_tro_forest: [0xa8d088, 'mush'], q_tro_river: [0x9ab8c8, 'stone'], q_tro_game: [0xc8a0e0, 'dice'], q_tro_friend: [0xf8b8a8, 'letter'], q_tro_xmas: [0xe05a4a, 'xtree'],

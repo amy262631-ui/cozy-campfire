@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { t, lang } from '../i18n/i18n.js';
 import { parseTitleCode, tTitle } from '../game/titles.js';
+import { measureRich, fillRich } from '../game/canvasText.js'; // 🔤 12/10 平板稱號緞帶被切掉
 
 /**
  * 🏅 頭上名牌多一行稱號（作者 12/7「能顯示在頭上，變成一個標誌，很邱條」；稱號櫃 src/game/titles.js）
@@ -47,9 +48,8 @@ export function makeTitledTag(name, code, npc = false) {
   const c = document.createElement('canvas');
   const g = c.getContext('2d');
   g.font = FONT;
-  const nw = Math.ceil(g.measureText(name).width) + 40;
-  g.font = TFONT;
-  const tw = Math.ceil(g.measureText(title).width) + 34;
+  const nw = Math.ceil(measureRich(g, name, FONT)) + 40;
+  const tw = Math.ceil(measureRich(g, title, TFONT)) + 34;
   const w = Math.max(nw, tw);
   const H = NAME_H + TITLE_H;
   c.width = w;
@@ -70,7 +70,7 @@ export function makeTitledTag(name, code, npc = false) {
   g.fillStyle = ink;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(title, w / 2, TITLE_H / 2 + 1);
+  fillRich(g, title, w / 2, TITLE_H / 2 + 1, TFONT);
   // 下：名字（跟一般名牌一樣）
   g.font = FONT;
   g.fillStyle = npc ? 'rgba(40, 70, 45, 0.7)' : 'rgba(15, 18, 30, 0.55)';
@@ -78,7 +78,7 @@ export function makeTitledTag(name, code, npc = false) {
   g.roundRect((w - nw) / 2, TITLE_H + 4, nw, 48, 24);
   g.fill();
   g.fillStyle = npc ? '#d8f5c8' : '#fff3e0';
-  g.fillText(name, w / 2, TITLE_H + 29);
+  fillRich(g, name, w / 2, TITLE_H + 29, FONT);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

@@ -11,6 +11,7 @@ import { RP_OUTFIT } from '../game/redpack.js';
 import { SpiritFollower } from '../player/spiritFollower.js';
 import { buildMerchantCart } from '../rooms/merchantCart.js';
 import { makeTitledTag } from './nameTag.js';
+import { measureRich, fillRich } from '../game/canvasText.js'; // 🔤 12/10 名字裡的 🪄🔥✨ 另外量
 
 /** 線上同步的造型代號 [頭, 背, 脖子] → { head, back, neck } */
 export const wearOfCodes = (ot) => {
@@ -43,7 +44,7 @@ export function makeNameTag(name, npc = false, ti = '') {
   const g = c.getContext('2d');
   const font = '600 34px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
   g.font = font;
-  const w = Math.ceil(g.measureText(name).width) + 40;
+  const w = Math.ceil(measureRich(g, name, font)) + 40;
   c.width = w;
   c.height = 56;
   g.font = font;
@@ -54,7 +55,7 @@ export function makeNameTag(name, npc = false, ti = '') {
   g.fillStyle = npc ? '#d8f5c8' : '#fff3e0';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(name, w / 2, 29);
+  fillRich(g, name, w / 2, 29, font);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

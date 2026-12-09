@@ -4,6 +4,21 @@
  * 只有選這個語言的玩家才會下載這個檔（src/i18n/i18n.js loadDict）。
  */
 export const EN = {
+  "🏛️ 標本櫃：大家一起捐（每人每天 1 件），每一類集滿會全營地公告；全部集滿，捐過的人都送紀念獎盃和 50 顆松果": "🏛️ Museum: everyone donates together (1 a day each); each finished category is announced camp-wide; when it's all complete, every donor gets a memorial trophy and 50 pinecones",
+  "🏛️ 標本櫃怎麼玩？": "🏛️ How does the camp museum work?",
+  "營火廣場的標本櫃，大家一起把採集到的東西、魚拓、料理、手作家具捐進去，每一格寫上第一個捐的人。每人每天捐 1 件，捐了送松果（★ 越多送越多）。12/11 起多「⛵ 河畔・船釣魚拓」「🔨 手作展」。每一類集滿會全營地公告；全部集滿（傳說目擊牆不算），每個捐過的人都送 🏛️ 紀念獎盃和 50 顆松果。": "The museum by the campfire: everyone donates gathered items, fish prints, dishes and handmade furniture, and each cell shows the first donor. Each person can donate 1 item a day and gets pinecones (more ★, more pinecones). From 12/11 there are two new sections: \"⛵ Riverside & Boat Fish Prints\" and \"🔨 Handmade Display\". Each finished section is announced camp-wide; when everything is complete (except the Legend wall), every donor gets a 🏛️ memorial trophy and 50 pinecones.",
+  // 🏛️ 12/10 標本櫃新分類、集滿慶祝
+  "河畔・船釣魚拓": "Riverside & Boat Fish Prints",
+  "手作展": "Handmade Display",
+  "🔨 捐 1 件自己做的手作家具（要收在背包、沒擺出來的）": "🔨 Donate 1 handmade furniture piece you made (it must be in your bag, not placed)",
+  "⛵ 營火河畔、坐船才釣得到的魚，釣過就能捐魚拓": "⛵ Fish you can only catch at the Campfire River or from a boat — caught once, you can donate a print",
+  "🏛️ 標本櫃全部集滿了！謝謝你一起捐，送你紀念獎盃和 {n} 顆松果 🌰": "🏛️ The camp museum is complete! Thanks for donating — here's a memorial trophy and {n} pinecones 🌰",
+  "標本櫃集滿紀念獎盃": "Museum Complete Trophy",
+  "👉 所以每天的條數，其實只會影響 ★2、★3 的魚：★1 本來就是 1 顆，★4 以上一直照算。": "👉 So the daily count only really affects ★2 and ★3 fish: ★1 is always 1, and ★4+ always count in full.",
+  "<kbd>E</kbd> 回我的帳篷「{tn}」": "<kbd>E</kbd> Go into my tent “{tn}”",
+  // 💬 12/9 作者從後台私訊
+  "🪄 營地作者": "🪄 Camp author",
+  "🛠️ 這是營地作者，可以直接回覆": "🛠️ This is the camp author — you can reply here",
   // 🗂️ 12/9 造型分 5 類、新手 7 天禮放進任務本
   "🗓️ 每週任務 5 題做完，挑一個：本週造型、臉妝或 20 顆松果；或邀一位新朋友來玩也能拿本週造型": "🗓️ Finish the 5 weekly quests and pick one: the weekly look, a face look, or 20 pinecones; inviting a new friend also gives the weekly look",
   "🌱 新手 7 天禮：來營地第 2 天、第 7 天送（「📒 任務 → 🌱 新手」看得到）": "🌱 Newcomer 7-day gifts: on your 2nd and 7th day at camp (see \"📒 Quests → 🌱 New\")",

@@ -9223,3 +9223,4 @@ body.touch .bait-btn.ride-again small { font-size: 12px; }
 .nudge-dot::after { content: ''; position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 50%; background: #e8503c; box-shadow: 0 0 0 2px rgba(30, 20, 14, 0.9); animation: nudgePulse 1.6s ease-in-out infinite; pointer-events: none; }
 @keyframes nudgePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
 @media (prefers-reduced-motion: reduce) { .nudge-dot::after { animation: none; } }
+
