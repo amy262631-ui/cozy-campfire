@@ -13,13 +13,13 @@
  * 獎勵（伺服器照這裡給）：
  *   每日：每題 +5 🌰；3 題都做完 → 今天的每日造型＋蓋 1 個章
  *   每週：做完 3 題 → 🪴 每週小盆栽；4 題 → 🐟 魚飼料 1 包（11/27 起）；5 題 → 本週限定造型＋蓋 3 個章＋🥈 銀獎盃
- *   每月集滿 20 個章 → 😊 臉部造型 1 款（照順序）＋🏆 金獎盃
+ *   每月集滿 20 個章 → 🏆 金獎盃（12 月還多送 1 款臉妝；12/9 起臉妝改在每週任務做完時挑：本週造型／下一款臉妝／🌰）
  *   同一類任務累積完成 10 題 → 那一類的達人獎盃（一類一次）
  */
 import { isOpen } from './dailySpecial.js';
 
 export const DAILY_GAIN = 5;
-export const STAMP_MONTH = 20;
+export const STAMP_MONTH = 20; // 🏆 金獎盃
 export const STAMP_DAILY = 1;
 export const STAMP_WEEKLY = 3;
 export const WEEKLY_PLANT_AT = 3;
@@ -95,10 +95,18 @@ export const CAT_NAME = { social: '熱心助人', fish: '釣魚達人', garden: 
 /** 💄 集章送臉妝的順序（作者 11/22：6 款照順序，每月一款） */
 // 作者 12/2：女孩風的臉妝中間穿插眼鏡、中性一點的（已經拿到的會跳過，照順序送下一個沒有的）
 /** 臉部造型全部都拿到的人：集滿改送幾顆松果（作者 12/2，這樣不用一直開發新的臉部造型） */
-export const STAMP_ALL_PC = 30;
+export const STAMP_ALL_PC = 30; // 臉部造型全部都有了：改送 30 顆（只剩 12 月集章用；1 月起臉妝在每週任務挑）
 /** 每日／每週任務做完，那天（那週）的造型已經有了 → 改送松果（作者 12/2） */
 export const DAILY_DUP_PC = 5;
 export const WEEKLY_DUP_PC = 20;
+/** 🏆 12/9 獎盃已經有了 → 改送松果：銀獎盃（每週）10、金獎盃（每月集章）30 */
+export const TROPHY_DUP_PC = { q_tro_silver: 10, q_trophy: 30 };
+/** 🥈→🥇→🌈 12/9 每週全勤獎盃會升級：累積幾週全勤拿哪一座（其他週改送 🌰 TROPHY_DUP_PC.q_tro_silver） */
+export const WEEK_TROPHY_TIERS = [
+  { at: 1, id: 'q_tro_silver' },
+  { at: 4, id: 'q_tro_wk4' },
+  { at: 12, id: 'q_tro_wk12' },
+];
 export const MAKEUP_ORDER = ['mk_pink', 'gl_round', 'mk_peach', 'mk_bandaid', 'mk_mole', 'mk_freckle', 'gl_sun', 'mk_star', 'mk_mustache', 'mk_heart', 'gl_star', 'mk_shimmer'];
 
 const dayNum = (dayKey) => Math.floor(Date.parse(`${dayKey}T00:00:00Z`) / 86400000);

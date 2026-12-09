@@ -2619,11 +2619,12 @@ export function buildFurniture(id, opts = {}) {
         torus(0.06, 0.014, gold, 0.3, 0.1, s * 0.13, Math.PI, 10).rotation.z = -Math.PI / 2; // 前面捲起來
         for (const x of [-0.18, 0.12]) cyl(0.012, 0.012, 0.1, gold, x, 0.09, s * 0.13, 6);
       }
-      ball(0.13, mat(0x8a5a34), -0.05, 0.38, 0, 1, 0.9, 1); // 一袋禮物
-      cyl(0.03, 0.04, 0.05, mat(0x5a3a22), -0.05, 0.5, 0, 8);
-      box(0.08, 0.08, 0.08, mat(0x3a9a58), 0.12, 0.34, 0.06); // 綠色小禮物
-      box(0.07, 0.07, 0.07, mat(0x3a7ae0), 0.1, 0.33, -0.08); // 藍色小禮物
-      box(0.082, 0.015, 0.082, gold, 0.12, 0.38, 0.06);
+      // 🛷 12/8 可以坐 1 人：座位在椅背前面，禮物袋和小禮物挪到前半段（不然會坐進袋子裡）
+      ball(0.1, mat(0x8a5a34), 0.17, 0.36, 0, 1, 0.9, 1); // 一袋禮物
+      cyl(0.025, 0.035, 0.045, mat(0x5a3a22), 0.17, 0.46, 0, 8);
+      box(0.07, 0.07, 0.07, mat(0x3a9a58), 0.06, 0.33, 0.09); // 綠色小禮物
+      box(0.06, 0.06, 0.06, mat(0x3a7ae0), 0.06, 0.32, -0.09); // 藍色小禮物
+      box(0.072, 0.015, 0.072, gold, 0.06, 0.37, 0.09);
       ball(0.035, gold, 0.3, 0.27, 0); // 鈴鐺
       break;
     }
@@ -3640,6 +3641,8 @@ export function buildFurniture(id, opts = {}) {
       break;
     }
     case 'q_tro_silver':
+    case 'q_tro_wk4':
+    case 'q_tro_wk12':
     case 'q_tro_heart':
     case 'q_tro_fish':
     case 'q_tro_garden':
@@ -3660,13 +3663,13 @@ export function buildFurniture(id, opts = {}) {
     case 'q_trophy': {
       // 🏆 任務獎盃（作者 11/22：要多幾種）：同一個杯子，顏色和杯子上面的小圖案不一樣
       const TRO = {
-        q_trophy: [0xf2c14a, 'seal'], q_tro_silver: [0xd4d8de, 'star'], q_tro_heart: [0xf2a8b4, 'heart'], q_tro_fish: [0x7cc8de, 'fish'],
+        q_trophy: [0xf2c14a, 'seal'], q_tro_silver: [0xd4d8de, 'star'], q_tro_wk4: [0xf5c040, 'star'], q_tro_wk12: [0xc8b4ff, 'star'], q_tro_heart: [0xf2a8b4, 'heart'], q_tro_fish: [0x7cc8de, 'fish'],
         q_tro_garden: [0x9ccf72, 'carrot'], q_tro_hen: [0xf6ead2, 'egg'], q_tro_leaf: [0x7fbf6a, 'leaf'], q_tro_duck: [0xf6d84a, 'duck'],
         q_tro_cook: [0xd8935a, 'pan'], q_tro_camp: [0xf2a050, 'flame'], q_tro_clean: [0x8fd0c0, 'broom'], q_tro_eggfest: [0xf3b6d0, 'pegg'], q_tro_fishfest: [0x5a9ad8, 'rod'], q_tro_cookday: [0xf0c070, 'pot'],
         q_tro_forest: [0xa8d088, 'mush'], q_tro_river: [0x9ab8c8, 'stone'], q_tro_game: [0xc8a0e0, 'dice'], q_tro_friend: [0xf8b8a8, 'letter'], q_tro_xmas: [0xe05a4a, 'xtree'],
       };
       const [cc, top] = TRO[id] ?? TRO.q_trophy;
-      const cup = mat(cc, { metalness: 0.25, roughness: 0.35 });
+      const cup = mat(cc, id === 'q_tro_wk12' ? { metalness: 0.25, roughness: 0.35, emissive: 0x6a50c0, emissiveIntensity: 0.35 } : { metalness: 0.25, roughness: 0.35 });
       box(0.24, 0.06, 0.18, mat(0x7a5236), 0, 0.03);
       box(0.18, 0.06, 0.13, mat(0x8f6440), 0, 0.09);
       cyl(0.025, 0.04, 0.08, cup, 0, 0.16);
@@ -3676,10 +3679,19 @@ export function buildFurniture(id, opts = {}) {
         ear.rotation.z = sx > 0 ? -Math.PI / 2 : Math.PI / 2;
       }
       box(0.1, 0.02, 0.005, mat(0xf2e6c8), 0, 0.09, 0.068); // 名牌
+      // 🥇🌈 12/9 全勤升級獎盃：金的星星是金色；彩虹的杯口一圈彩虹小珠子＋會發光
+      if (id === 'q_tro_wk12') {
+        const RB = [0xff5a5a, 0xffa040, 0xffe050, 0x6ad86a, 0x50a8ff, 0xa070ff];
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * Math.PI * 2;
+          const bm = mat(RB[k % 6], { emissive: RB[k % 6], emissiveIntensity: 0.5 });
+          ball(0.016, bm, Math.cos(a) * 0.1, 0.335, Math.sin(a) * 0.1);
+        }
+      }
       // 杯子上面的小圖案（看得出是哪一種獎盃）
       const y = 0.38;
       if (top === 'seal') ball(0.04, mat(0xd8443a), 0, y, 0, 1, 1, 0.35);
-      else if (top === 'star') stand(star(0.05), 0.02, mat(0x6a9ad8), 0, y, 0);
+      else if (top === 'star') stand(star(0.05), 0.02, mat(id === 'q_tro_wk4' ? 0xffd24a : id === 'q_tro_wk12' ? 0xfff0a0 : 0x6a9ad8), 0, y, 0);
       else if (top === 'heart') stand(heart(0.04), 0.02, mat(0xe8506a), 0, y, 0);
       else if (top === 'fish') {
         ball(0.045, mat(0x4a8ad0), 0, y, 0, 1.4, 0.8, 0.5);

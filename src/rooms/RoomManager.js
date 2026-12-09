@@ -120,7 +120,8 @@ export class RoomManager {
     this.forest.campfire.update(dt, elapsed);
     room.update?.(dt, elapsed, camera, this.actions);
 
-    if (this.busy || this.actions.state !== 'free') return null;
+    // 🚲 12/9 作者「騎車可以穿越區域門」：騎腳踏車也能走進營地的拱門（換區照樣騎著；大門回營火會自動下車）
+    if (this.busy || (this.actions.state !== 'free' && this.actions.state !== 'ride')) return null;
     if (this.holdExit?.()) return null; // 🛠️ 作者 11/27：布置中不會因為走到門口就被送出帳篷（要按「離開」才出去）
     const p = this.player.position;
     for (const e of room.entrances ?? []) {

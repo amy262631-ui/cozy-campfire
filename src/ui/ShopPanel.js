@@ -12,6 +12,7 @@ import { TENT_STYLES, styleOf, tentTexture } from '../game/tentStyles.js';
 import { TentPreview } from './TentPreview.js';
 import { YARD_ITEMS, normYard, isBigYard, isDoorYard, YARD_SMALL_MAX } from '../game/yardCatalog.js';
 import { SIGNS } from '../game/signCatalog.js';
+import { TENT_NAME_MAX, TENT_NAME_PRICE, tentNamePrice } from '../game/tentName.js'; // 🏷️ 12/8 帳篷取名
 import { addCloseX } from './CloseX.js';
 import { isXmasShop as isXmas } from '../game/season.js'; // 🛒 聖誕商品 12/1～1/15
 import { isOpen, open1204, openNext } from '../game/dailySpecial.js';
@@ -19,6 +20,7 @@ import { FLOOR_OPTS, WALL_OPTS, DECO_COLORS, floorTexture, tinted } from '../gam
 import { haveOf, specLabel } from '../game/materials.js';
 import { decoPreviewCss } from './decoTiles.js';
 import { PASS_LOOK_EARLY } from '../game/pass.js';
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 /** 月票當月商品開賣那天（作者 11/22：12 月的 11/27 就開） */
 const openDay = (ym) => { const d = PASS_LOOK_EARLY[ym] ?? `${ym}-01`; return `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`; };
 
@@ -31,8 +33,8 @@ const openDay = (ym) => { const d = PASS_LOOK_EARLY[ym] ?? `${ym}-01`; return `$
  *   onEdit(op, data) 換帳篷造型／花色（op：shape / style）→ Promise
  */
 export class ShopPanel {
-  constructor({ getCoins, getHome, onBuy, onGoHome, onEdit, onGift, root = document.getElementById('ui') }) {
-    Object.assign(this, { getCoins, getHome, onBuy, onGoHome, onEdit, onGift });
+  constructor({ getCoins, getHome, onBuy, onGoHome, onEdit, onGift, onTentName, root = document.getElementById('ui') }) {
+    Object.assign(this, { getCoins, getHome, onBuy, onGoHome, onEdit, onGift, onTentName });
     this.busy = false;
     this.tab = 'furn'; // 作者 11/18：分頁順序 家具→門口擺設→帳篷外觀→擴建→月票→小精靈，一打開是家具
     this.cat = 'all'; // 家具分類
@@ -174,6 +176,15 @@ export class ShopPanel {
       if (sty && !this.busy) {
         this.busy = true;
         await this.onEdit?.('style', { s: sty.dataset.style });
+        this.busy = false;
+        return this.render();
+      }
+      // 🏷️ 12/8 帳篷取名：data-tname="set" 用輸入框的字、"clear" 拿掉名字
+      const tnb = e.target.closest('[data-tname]');
+      if (tnb && !this.busy) {
+        const v = tnb.dataset.tname === 'clear' ? '' : (this.body.querySelector('#tname-in')?.value ?? '');
+        this.busy = true;
+        await this.onTentName?.(v);
         this.busy = false;
         return this.render();
       }
@@ -604,6 +615,9 @@ export class ShopPanel {
         <div class="yard-list">${YARD_ITEMS.filter((y) => !isBigYard(y.id) && !isDoorYard(y.id) && (isOpen(y) || own.includes(y.id))).map(row).join('')}</div>
         ${isXmas() || yd.dc.length || YARD_ITEMS.some((y) => isDoorYard(y.id) && own.includes(y.id)) ? `<div class="yard-sec">${t('🎄 門口聖誕裝飾（不佔格子，可以一起擺）')}</div>
         <div class="yard-list">${YARD_ITEMS.filter((y) => isDoorYard(y.id) && (isXmas() || own.includes(y.id))).map(row).join('')}</div>` : ''}
+        <div class="yard-sec">${t('🏷️ 幫帳篷取名（名牌上看得到，下面一樣寫主人是你）')}</div>
+        <div class="tname-row"><input id="tname-in" type="text" maxlength="${TENT_NAME_MAX}" placeholder="${t('例如：小熊的森林小屋')}" value="${esc(home.tn ?? '')}"><button type="button" data-tname="set">${tentNamePrice(home) ? `${t('改名')} 🌰 ${tentNamePrice(home)}` : t('取名（第一次免費）')}</button>${home.tn ? `<button type="button" class="ghost" data-tname="clear">${t('拿掉名字')}</button>` : ''}</div>
+        <div class="shop-sub">${t('最多 {n} 個字；第一次免費，之後每次改名 {p} 顆松果', { n: TENT_NAME_MAX, p: TENT_NAME_PRICE })}</div>
         <div class="yard-sec">${t('🪧 門牌（寫著你的營位和名字）')}</div>
         <div class="yard-list">${SIGNS.filter((sg) => !sg.pass || this.passStar?.()).map(signRow).join('')}</div>`;
       return;

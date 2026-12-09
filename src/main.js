@@ -48,7 +48,7 @@ import { createEggHints } from './ui/eggHints.js';
 import { TitlePanel } from './ui/TitlePanel.js';
 import { startTitleHint } from './ui/titleHint.js';
 import { titleLabel } from './network/nameTag.js';
-import { TITLE_BY_ID } from './game/titles.js';
+import { TITLE_BY_ID, setCustomTitles, tTitle } from './game/titles.js';
 import { FurniturePreview } from './ui/FurniturePreview.js';
 import { createDemoHome } from './game/demoHome.js';
 import { WelcomeCard } from './ui/WelcomeCard.js';
@@ -62,6 +62,10 @@ import { YARD_BY_ID, YARD_USES } from './game/yardCatalog.js';
 import { FUR_PALETTES } from './player/characters/furPalettes.js';
 import { BASE_FUR, PREMIUM_FUR, TAILS, EARS, TAIL_BY_ID, EAR_BY_ID, SPECIES_TAIL, SPECIES_EARS } from './game/looks.js';
 import { GuestPanel } from './ui/GuestPanel.js';
+import { WeekPick } from './ui/WeekPick.js'; // 🎁 12/9 每週任務做完自己挑
+import { RideAgainBtn } from './ui/RideAgainBtn.js'; // 🚲 12/9 營地下車後再騎上去
+import { dmListHtml, appendDm, addDmTranslations, bindDmCopy, friendRowHtml, friendChipHtml, friendView as frViewMode, setFriendView } from './ui/dmView.js'; // 💬 12/9 密頻像 LINE、可以複製
+import { askTentName, demoTents } from './ui/tentNameReq.js'; // 🏷️ 12/8 帳篷取名
 import { translateChat, translateChatEx, translateEnabled, setTranslateEnabled, setTranslateServer, detectLang, myTrLang } from './network/chatTranslate.js';
 import { ANNOUNCE_TPL, ANNOUNCE_SHOW_MS } from './game/announce.js';
 import { GiftPanel } from './ui/GiftPanel.js';
@@ -1173,6 +1177,8 @@ async function init() {
     if (delta <= 0) return;
     // 📱 作者 11/24（手機精簡）：一般的撿到松果，手機直放只在上方松果數字旁邊飄「+n」，不跳到畫面中間
     if (reason === 'sit') compactPortrait() || hud.toast(t('🌰 在營地待了一會兒，撿到 {n} 顆松果', { n: delta }));
+    else if (reason === 'weeklyPc') hud.toast(t('🎁 每週獎勵：換成 {n} 顆松果 🌰', { n: delta }), 4000); // 12/9
+    else if (reason === 'trophyDup') hud.toast(t('🏆 獎盃你已經有了，改送 {n} 顆松果 🌰', { n: delta }), 4500); // 12/9
     else if (reason === 'dailyDup' || reason === 'weeklyDup') hud.toast(t('🎁 任務做完！這款造型你已經有了，改送 {n} 顆松果 🌰', { n: delta }), 4500);
     else if (reason === 'stampAll') hud.toast(t('🎉 這個月集滿 20 個章！臉部造型你全部都有了，改送 {n} 顆松果 🌰', { n: delta }), 5000);
     else if (reason === 'quest') hud.toast(myAge < 1 ? t('🌰 完成任務，拿到 {n} 顆松果！可以去心願大樹換裝飾', { n: delta }) : t('🌰 完成任務，拿到 {n} 顆松果！', { n: delta }), 3500); // 作者 12/2：去心願大樹的提醒只給第一天的新人
@@ -1222,7 +1228,7 @@ async function init() {
     pass: [t('🎫 月票限定：有月票的人在「🏪 小舖 → 🎫 月票」用松果買（只賣那個月，隔年同月再回來）'), t('月票用松果買')],
     xmas: [t('聖誕限定：11/27～1/6 連續上線每滿 3 天送一款'), t('聖誕期間連續上線 3 天')],
     cook: [t('自由料理鍋煮失敗（黑暗料理）10 次就拿到'), t('煮失敗 10 次')],
-    quest: [t('😊 任務本集章：一個月集滿 20 個章送 1 款（照順序）'), t('任務本集滿 20 章')],
+    quest: [t('😊 每週任務做完，可以挑一款臉妝（照順序）'), t('每週任務挑')],
     fish: [t('🎣 釣客造型：到小舖「🎣 釣具」用松果買'), t('小舖釣具用松果買')],
     sleigh: [t('🎅 聖誕期間整天都可能有聖誕老人雪橇飛過（每個地方大約每 2 小時一次，不定時）：第一次遇到送白鬍子、第二次送外套'), t('遇到聖誕老人雪橇')],
     newbie: [t('🌱 新手 7 天禮：剛來營地的新朋友，第 2 天、第 7 天送'), t('新手 7 天禮')],
@@ -1231,6 +1237,10 @@ async function init() {
     redpack: [t('🧧 在心願大樹撒松果：累積撒滿 3,000 顆，永久拿到 👑 金冠（沒滿之前，每次撒完戴 1 小時）'), t('撒松果累積 3,000 顆')], // 12/2 修：少這行會讓圖鑑的造型頁打不開
     fishSoon: [t('🗓️ 12/4（五）凌晨開賣：到小舖「🎣 釣具」用松果買'), t('🗓️ 12/4（五）開賣')], // 作者 11/30：還沒開賣先寫清楚，不然不知道為什麼買不到
   };
+  // 🗂️ 12/9 作者「拿造型的路太多、很亂」：衣櫃只分 5 類（任務／朋友／活動限定／成就／小舖），每件造型上面先寫是哪一類
+  const LOOK_CAT = { daily: 'task', weekly: 'task', quest: 'task', newbie: 'task', date: 'friend', xmas: 'event', sleigh: 'event', ny: 'event', redpack: 'event', week: 'feat', eco: 'feat', cook: 'feat', fish: 'shop', pass: 'shop', sponsor: 'shop' };
+  const LOOK_CAT_NAME = { task: () => t('📒 任務'), friend: () => t('👫 朋友'), event: () => t('🎉 活動限定'), feat: () => t('🏆 成就'), shop: () => t('🛒 小舖') };
+  const lookCat = (o) => LOOK_CAT_NAME[LOOK_CAT[o.src] ?? 'task']();
   const howOf = (o) => { const k = o.src === 'sponsor' && o.month >= '2026-12' ? 'pass' : o.src === 'fish' && !open1204() ? 'fishSoon' : o.src; return HOW[k] ? k : 'daily'; }; // 沒寫拿法的新造型也不會讓整頁壞掉 // 12 月起的假髮：月票用松果買
   // 🎄 聖誕造型：聖誕期間、或已經拿到的才顯示（11 月先不出現，也不算在總數裡）
   const showOutfit = (o) => (payOn || (o.src !== 'sponsor' && o.src !== 'pass')) && (o.src !== 'redpack' || open1204() || look.outfits.includes(o.id)) && (o.src !== 'week' || open1204() || look.outfits.includes(o.id)) && (o.src !== 'newbie' || look.outfits.includes(o.id)) && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || look.outfits.includes(o.id)) && (o.src !== 'fish' || open1204() || look.outfits.includes(o.id)) && (isOpen(o) || look.outfits.includes(o.id));
@@ -1307,8 +1317,8 @@ async function init() {
           const worn = look.wear?.[o.slot] === o.id;
           const tag = o.src === 'fish' ? t('🎣 釣客造型') : o.src === 'weekly' ? t('每週限定') : o.src === 'date' ? t('營火之約') : o.src === 'eco' ? t('淨灘小隊') : o.src === 'sponsor' && o.month < '2026-12' ? t('{m} 贊助限定', { m: o.month }) : o.src === 'sponsor' || o.src === 'pass' ? t('{m} 月票限定', { m: o.month }) : o.src === 'xmas' ? t('聖誕限定') : o.src === 'sleigh' ? t('🛷 聖誕老人送的') : o.src === 'cook' ? t('煮失敗紀念') : o.src === 'redpack' ? t('🧧 撒松果') : o.src === 'week' ? t('🏆 週冠軍') : o.src === 'newbie' ? t('🌱 新手禮') : o.id === look.daily ? t('今天的') : t('每日');
           return has
-            ? `<div class="dex-card outfit${worn ? ' worn' : ''}" data-id="${o.id}"><i class="dex-emoji">${o.icon}</i><b>${t(o.zh)}</b><small>${tag}</small><em>${!wardrobe ? t('👕 點一下去衣櫃試穿') : worn ? t('穿著中・點一下脫掉') : t('點一下穿上')}</em></div>`
-            : `<div class="dex-card unknown" title="${HOW[howOf(o)][0]}"><i class="dex-emoji">${o.icon}</i><b>${t('？？？')}</b><small>${tag}</small><em>${HOW[howOf(o)][1]}</em></div>`;
+            ? `<div class="dex-card outfit${worn ? ' worn' : ''}" data-id="${o.id}"><i class="dex-emoji">${o.icon}</i><b>${t(o.zh)}</b><small>${lookCat(o)}・${tag}</small><em>${!wardrobe ? t('👕 點一下去衣櫃試穿') : worn ? t('穿著中・點一下脫掉') : t('點一下穿上')}</em></div>`
+            : `<div class="dex-card unknown" title="${HOW[howOf(o)][0]}"><i class="dex-emoji">${o.icon}</i><b>${t('？？？')}</b><small>${lookCat(o)}・${tag}</small><em>${HOW[howOf(o)][1]}</em></div>`;
         })
         .join('');
       return `
@@ -1318,6 +1328,7 @@ async function init() {
           <br>${t('🔥 營火之約：9:30 營火時間和互相加好友的朋友一起在營火廣場待 1 分鐘（新朋友點你的連結進來），兩個人都拿到限定造型')}
           ${!look.dailyGot && net.online ? `<br><button type="button" id="outfit-share">${t('🔥 約朋友今晚 9:30，順便領今天的造型')}</button>` : ''}
         </div>
+        <div class="dex-note wd-cats">${t('造型怎麼拿：📒 做任務・👫 跟朋友玩・🎉 活動限定・🏆 完成成就・🛒 小舖用松果買')}</div>
         ${slotTabs()}
         ${wardrobe && !cards ? `<div class="dex-note wd-empty">${t('這一類還沒有造型，看看其他分類，或去圖鑑看怎麼拿')}</div>` : `<div class="dex-grid">${cards}</div>`}
         ${wardrobe ? `<button type="button" class="help-manual-btn wd-all" id="wd-all">${t('📖 看還沒拿到的造型')}</button>` : `<div class="creel-total">${net.online ? t('造型可以同時戴帽子、背背包、圍圍巾，其他人都看得到 ✨') : t('單人模式：連上伺服器才能領造型')}</div>`}`;
@@ -1600,7 +1611,7 @@ async function init() {
             : why === 'qweek'
             ? t('📒 這週的任務全部完成！拿到本週限定造型：{name}', { name: outfitName(id) })
             : why === 'stamp'
-            ? t('🎉 這個月集滿 20 個章！拿到：{name}（「🎒 背包 → 👕 衣櫃 → 😊 臉部造型」戴上）', { name: outfitName(id) })
+            ? t('😊 拿到臉妝：{name}（「🎒 背包 → 👕 衣櫃 → 😊 臉部造型」戴上）', { name: outfitName(id) })
             : why === 'staff'
             ? t('🎁 營地作者送你一款造型：{name}', { name: outfitName(id) })
             : t('👒 拿到今天的每日造型：{name}', { name: outfitName(id) });
@@ -3066,6 +3077,7 @@ async function init() {
   // 🏅 12/7 稱號櫃（ui/TitlePanel.js；12/11 開）
   const titlePanel = new TitlePanel({ modal, request: (ev, d) => net.request(ev, d), onWear: (ti) => (myTitle = ti), toast: (m, ms) => hud.toast(m, ms) });
   net.on('titleOn', ({ id, ti, me }) => (me || id === net.id ? (myTitle = ti ?? '') : remotes.setTitle(id, ti)));
+  net.on('customTitles', (l) => setCustomTitles(l)); // ✏️ 12/9 作者自己做的稱號
   net.on('titleNew', ({ ids, first, grant, wore }) => {
     const names = (ids ?? []).filter((id) => TITLE_BY_ID[id]).map((id) => `「${titleLabel(id)}」`);
     if (!names.length) return;
@@ -3074,7 +3086,7 @@ async function init() {
       // 作者頒發：跳一個視窗，按一下就戴上
       modal.open(
         t('🏅 作者頒給你一個稱號！'),
-        `<div class="ttl-grant"><span class="ttl-rib grant">${titleLabel(ids[0])}</span><p>${t(TITLE_BY_ID[ids[0]].how)}</p><button type="button" class="shop-buy-tent" data-ttlwear>${t('🏅 現在戴上')}</button></div>`,
+        `<div class="ttl-grant"><span class="ttl-rib grant">${titleLabel(ids[0])}</span><p>${tTitle(TITLE_BY_ID[ids[0]], 'how', t, lang)}</p><button type="button" class="shop-buy-tent" data-ttlwear>${t('🏅 現在戴上')}</button></div>`,
         (body) =>
           body.querySelector('[data-ttlwear]').addEventListener('click', async () => {
             const r = await net.request('titleWear', { id: ids[0] });
@@ -3514,6 +3526,7 @@ async function init() {
     if (!net.online) return hud.toast(t('連上伺服器才能看任務'));
     const v = await net.request('questInfo', {});
     if (!v?.ok) return;
+    setPickDot(v.wkPick);
     questTab = tab;
     questOpen = true;
     const tabs = [['newbie', t('🌱 新手')], ['daily', t('📅 每日')], ['weekly', t('🗓️ 每週')], ['holiday', t('🎉 假日')], ['today', t('🕒 今天')]];
@@ -3523,22 +3536,26 @@ async function init() {
     else if (tab === 'newbie') {
       const st = ritual?.introStatus?.() ?? { done: 0, total: 6 };
       // 作者 11/22：不是新來的玩家（沒在做新手小任務）一律算完成
+      // 🌱 12/9 作者：新手 7 天禮也放在這一頁（第幾天上線就送，不用連續）
+      const nbList = v.nb ? `<div class="dex-note">${t('🎁 新手 7 天禮：來營地的第幾天就送（不用連續），已經來了 {d} 天', { d: Math.min(v.nb.d, NB_DAYS) })}</div>${Object.entries(NB_GIFTS).map(([day, g]) => `<div class="qb-rew${v.nb.d >= Number(day) ? ' ok' : ''}">${t('第 {n} 天', { n: day })}：<b>${g.icon} ${t(g.zh)}</b>${v.nb.d >= Number(day) ? ' ✔' : ''}</div>`).join('')}` : '';
       body = st.done >= st.total || !ritual?.kidMode
         ? `<div class="qb-big">🌱 ${t('新手任務全部完成！')}</div><div class="dex-note">${t('接下來每天看「📅 每日」，每週看「🗓️ 每週」')}</div>`
         : `<div class="qb-q"><span class="qb-ic">🌱</span><div class="qb-t"><b>${t('新手小任務')}</b><small>${st.done}／${st.total}</small>${qBar(st.done, st.total)}</div></div><button type="button" class="shop-buy-tent" data-qintro>${t('👉 繼續新手任務')}</button>`;
+      body += nbList;
     } else if (tab === 'daily') {
       const rows = v.daily.map((x) => qRow(DAILY_BY_ID[x.id], x, x.have >= x.need ? qStamp(true) : `${qStamp(false, `+${DAILY_GAIN}🌰`)}${v.swapped ? '' : `<button type="button" class="qb-swap" data-qswap="${x.id}" title="${t('換一題')}">🔄</button>`}`)).join('');
       const stamps = Array.from({ length: v.stampNeed }, (_, i) => `<span class="qb-mini${i < v.stamps ? ' ok' : ''}"></span>`).join('');
       body = `<div class="dex-note">${t('今天的 3 題・每題 +{n} 🌰；3 題都做完送今天的造型，再蓋 1 個章', { n: DAILY_GAIN })}${v.swapped ? '' : `・${t('🔄 每天可以換 1 題')}`}</div>${rows}
         <div class="qb-rew${v.dailyDone ? ' ok' : ''}">🎁 ${t('做完 3 題')}：<b>${outName(v.dailyOutfit)}</b>${look.outfits.includes(v.dailyOutfit) && !v.dailyDone ? `<small class="qb-dup">${t('（已經有了，改送 🌰 {n}）', { n: DAILY_DUP_PC })}</small>` : ''}${v.dailyDone ? ' ✔' : ''}</div>
-        <div class="dex-note">${t('📍 這個月集章 {n}／{need}', { n: Math.min(v.stamps, v.stampNeed), need: v.stampNeed })}${v.makeupNext && !v.stampGot ? `・${t('集滿送「{icon} {name}」和 🏆 金獎盃', { icon: OUTFIT_BY_ID[v.makeupNext]?.icon ?? '💄', name: t(OUTFIT_BY_ID[v.makeupNext]?.zh ?? '') })}` : v.stampGot ? `・${t('這個月已經集滿了 🎉')}` : `・${t('集滿送 🌰 {n} 和 🏆 金獎盃（臉部造型你全部都有了）', { n: STAMP_ALL_PC })}`}</div><div class="qb-stamps">${stamps}</div>`;
+        <div class="dex-note">${t('📍 這個月集章 {n}／{need}', { n: Math.min(v.stamps, v.stampNeed), need: v.stampNeed })}・${v.stampGot ? t('這個月已經集滿了 🎉') : t('集滿送 🏆 金獎盃')}</div><div class="qb-stamps">${stamps}</div>`;
     } else if (tab === 'weekly') {
       const rows = v.weekly.map((x) => qRow(WEEKLY_BY_ID[x.id], x, qStamp(x.have >= x.need, t('章')))).join('');
       const n = v.weekly.filter((x) => x.have >= x.need).length;
       body = `<div class="dex-note">${t('這週的 5 題（星期一換新）・已完成 {n}／5', { n })}</div>${rows}
         <div class="qb-rew${v.weeklyGot.plant ? ' ok' : ''}">🎁 ${t('做完 {k} 題', { k: WEEKLY_PLANT_AT })}：<b>${furnName('q_plant')}</b>${v.weeklyGot.plant ? ' ✔' : ''}</div>
         ${v.baitOn ? `<div class="qb-rew${v.weeklyGot.bait ? ' ok' : ''}">🎁 ${t('做完 {k} 題', { k: WEEKLY_BAIT_AT })}：<b>${t('🐟 魚飼料 1 包')}</b>${v.weeklyGot.bait ? ' ✔' : ''}</div>` : ''}
-        <div class="qb-rew${v.weeklyGot.all ? ' ok' : ''}">🎁 ${t('做完 5 題')}：<b>${outName(v.weeklyOutfit)}</b>${look.outfits.includes(v.weeklyOutfit) && !v.weeklyGot.all ? `<small class="qb-dup">${t('（已經有了，改送 🌰 {n}）', { n: WEEKLY_DUP_PC })}</small>` : ''}＋${furnName('q_tro_silver')}＋${t('3 個章')}${v.weeklyGot.all ? ' ✔' : ''}</div>
+        <div class="qb-rew${v.weeklyGot.all ? ' ok' : ''}">🎁 ${t('做完 5 題')}：<b>${t('三選一')}</b>（${outName(v.weeklyOutfit)}／😊 ${t('臉妝')}／🌰 ${WEEKLY_DUP_PC}）＋${v.wkTro?.give ? furnName(v.wkTro.give) : `🌰 ${v.wkTro?.pc ?? 10}`}＋${t('3 個章')}${v.weeklyGot.all ? ' ✔' : ''}${v.wkPick ? `<button type="button" class="shop-buy-tent qb-pick nudge-dot" data-wkpick>${t('🎁 挑獎勵')}</button>` : ''}</div>
+        ${v.wkTro ? `<div class="dex-note qb-tro">${t('🏅 已經全勤 {n} 週', { n: v.wkTro.n })}${v.wkTro.next ? `・${t('累積 {at} 週升級：{name}', { at: v.wkTro.next.at, name: furnName(v.wkTro.next.id) })}` : ''}</div>` : ''}
         <div class="dex-note">${t('🏆 同一類任務做完 {n} 題，送那一類的達人獎盃（可以擺在「獎盃展示牆」）', { n: v.catAt })}</div>
         <div class="qb-cats">${Object.entries(CAT_TROPHY).map(([c, id]) => `<span class="qb-cat${(v.cats[c] ?? 0) >= v.catAt ? ' ok' : ''}">${CAT_ICON[c] ?? '🏆'} ${t(CAT_NAME[c])} ${Math.min(v.cats[c] ?? 0, v.catAt)}/${v.catAt}</span>`).join('')}</div>`;
     } else {
@@ -3567,7 +3584,7 @@ async function init() {
     }
     modal.open(
       t('📒 任務本'),
-      `<div class="shop-tabs qb-tabs">${tabs.map(([id, l]) => `<button type="button" class="${id === tab ? 'on' : ''}" data-qtab="${id}">${l}${(id === 'daily' && !v.dailyDone) || (id === 'holiday' && v.hol?.id) ? ' •' : ''}</button>`).join('')}</div>${body}`,
+      `<div class="shop-tabs qb-tabs">${tabs.map(([id, l]) => `<button type="button" class="${id === tab ? 'on' : ''}" data-qtab="${id}">${l}${(id === 'daily' && !v.dailyDone) || (id === 'holiday' && v.hol?.id) || (id === 'weekly' && v.wkPick) ? ' •' : ''}</button>`).join('')}</div>${body}`,
       (b) => {
         for (const btn of b.querySelectorAll('[data-qtab]')) btn.addEventListener('click', () => openQuest(btn.dataset.qtab));
         b.querySelector('[data-qintro]')?.addEventListener('click', () => (modal.close(), ritual?.open()));
@@ -3579,6 +3596,7 @@ async function init() {
           if (goNow === roomMgr.current.id) hud.toast(t('你已經在這裡了 👍'));
           else hud.onGo(goNow);
         });
+        b.querySelector('[data-wkpick]')?.addEventListener('click', () => weekPick.open(v.wkPick)); // 🎁 12/9
         for (const btn of b.querySelectorAll('[data-qswap]'))
           btn.addEventListener('click', async () => {
             const r = await net.request('questSwap', { id: btn.dataset.qswap });
@@ -3727,7 +3745,14 @@ async function init() {
   net.on('xevSleighSoon', ({ min }) => hud.toast(t('🛷 再 {n} 分鐘，聖誕老人的雪橇會飛過營火廣場，還會灑禮物下來！', { n: min }), 8000));
   net.on('xevSleigh', () => hud.toast(roomMgr?.current.id === 'forest_main' ? t('🛷 聖誕老人來了！等一下禮物會掉下來，快去撿（每人最多 3 個）') : t('🛷 聖誕老人的雪橇正在營火廣場灑禮物！用「🧭 去哪裡」快過去'), 8000));
   giftPanel.onQuest = () => openQuest('daily');
-  net.on('quest', ({ done }) => {
+  // 🎁 12/9 每週任務做完：三選一（本週造型／臉妝／🌰）
+  const weekPick = new WeekPick({ modal, request: (ev, d) => net.request(ev, d), outfit: (id) => (OUTFIT_BY_ID[id] ? { icon: OUTFIT_BY_ID[id].icon, name: t(OUTFIT_BY_ID[id].zh) } : null), toast: (s) => hud.toast(s), onDone: (view) => (setPickDot(view?.wkPick), questOpen && openQuest('weekly')) });
+  /** 🔴 12/9 每週獎勵還沒挑：「📒 任務」右上角小紅點（跟好友、其他提醒一樣），挑完就消失 */
+  const setPickDot = (p) => document.getElementById('quest-chip')?.classList.toggle('nudge-dot', !!p);
+  net.on('joined', () => setTimeout(() => net.request('questInfo', {}).then((v) => v?.ok && setPickDot(v.wkPick)), 3000));
+  net.on('quest', ({ done, view }) => {
+    if (view) setPickDot(view.wkPick);
+    if (view?.wkPick && done?.some(([k]) => k === 'w')) setTimeout(() => weekPick.maybe(view.wkPick), 1200);
     for (const [k, id] of done ?? []) {
       const q = k === 'd' ? DAILY_BY_ID[id] : k === 'h' ? HOL_TASK_BY_ID[id] : WEEKLY_BY_ID[id];
       if (q) hud.toast(t('📒 任務完成：{icon} {name}', { icon: q.icon, name: t(q.zh) }), 3500);
@@ -6608,6 +6633,15 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     }
     refreshOnline();
   }
+  // 🏕️ 12/9 重新連線後回不了帳篷（帳篷收掉、滿了⋯）：畫面也跟著回營火（作者：畫面在朋友家，別人看他在營火、營火的人跑進帳篷）
+  net.on('homeLost', (r) => {
+    if (!inHome()) return;
+    shopPanel.close();
+    stopBuild();
+    net.updateJoinData({ room: 'forest_main', hid: undefined });
+    roomMgr.switchTo('forest_main', switchOnServer);
+    hud.toast(r?.reason === 'full' ? t('帳篷裡人太多了，先回營火 🔥') : t('回不去剛剛的帳篷，先回營火 🔥'), 4000);
+  });
   net.on('homeBack', (res) => {
     if (!inHome()) return;
     // ⛺ 重連後回到帳篷：換回帳篷裡的人；萬一回到的不是畫面上這個帳篷，就照伺服器的重畫，布置也先關掉
@@ -7095,6 +7129,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (room.gather) refreshGather();
     // 進到帳篷：換上主人的擺設
     guestPanel.set(room.id === 'home' ? (res?.home ?? myHome) : null, { mine: res ? !!res.mine : true, liked: !!res?.liked });
+    if (room.id === 'home' && res?.ok && !res.mine && res.home?.tn) hud.toast(t('🏕️ 來到「{tn}」・主人 {name}', { tn: res.home.tn, name: res.home.name || t('旅人') }), 3500); // 🏷️ 12/8
     if (room.id === 'home') {
       shownHomeOwner = res?.owner ?? null;
       homeRoom.setHome(res?.home ?? myHome, res ? !!res.mine : true);
@@ -7159,15 +7194,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   });
   // ---------- 帳篷營地、拜訪別人的帳篷 ----------
   const camp = rooms.campground;
-  /** 試玩版沒有其他玩家：放幾頂標明「示範」的帳篷，看看營地排起來的樣子 */
-  const DEMO_TENTS = [
-    ['circus', 'stripe'],
-    ['mushroom', 'redspot'],
-    ['yurt', 'classic'],
-    ['dome', 'night'],
-    ['aframe', 'forest'],
-    ['bell', 'sakura'],
-  ].map(([shape, style], i) => ({ hid: `demo${i}`, demo: true, name: t('示範帳篷'), shape, style, open: true, likes: 0, n: 0 }));
+  const DEMO_TENTS = demoTents(); // 試玩版的示範帳篷（ui/tentNameReq.js）
   async function refreshCamp() {
     if (roomMgr?.current.id !== 'campground') return;
     if (!net.online) {
@@ -7580,7 +7607,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       // [圖示, 怎麼拿, 每次, 每天上限, 帶我去]
       ['🌅', t('每天第一次上線'), t('3～8 顆，第 7 天 30 顆＋小家具'), t('每天 1 次'), null],
       ['✅', t('每日任務（📒 任務本）'), t('每題 5 顆'), t('3 題，最多 15 顆'), 'quest'],
-      ['🎣', t('釣魚'), t('★1～★5：1、2、3、6、15 顆，傳說魚 30 顆'), t('前 {n} 條照算{p}，之後每條 1 顆；★4 以上一直照算', { n: FREE.fish, p: passCap('fish') }), 'lake_dock'],
+      ['🎣', t('釣魚'), t('★1～★5：1、2、3、6、15 顆，傳說魚 30 顆（垃圾 0 顆、不算條數）'), t('前 {n} 條照星等算{p}；第 {m} 條起 ★1～★3 每條 1 顆，★4 以上一直照星等算', { n: FREE.fish, m: FREE.fish + 1, p: passCap('fish') }), 'lake_dock'],
       ['🔥', t('待在營地（坐營火旁、掛著也算）'), t('每 5 分鐘 2 顆'), t('{n} 顆{p}', { n: FREE.sit, p: passCap('sit') }), 'forest_main'],
       ['♻️', t('撿垃圾拿去回收'), t('每件 1 顆（第一次撿到新的垃圾另外送 1～4 顆）'), t('{n} 顆', { n: 20 }), 'campground'],
       ...(merOpen || open1204() ? [['🐻', t('賣東西給熊老闆'), t('魚 2～5、蔬菜 2～5、採集物 2～4、雞蛋 2、料理 6、營火寶藏 10 顆（每天收的不一樣）'), t('{n} 顆', { n: 30 }), null]] : []),
@@ -8216,6 +8243,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     getHome: () => myHome,
     onGoHome: goHome,
     onGift: (id) => (id === PASS.style ? openPass() : giftPanel.open()),
+    onTentName: (name) => askTentName(name, { net, confirmBuy, hud, getHome: () => myHome, setMyHome, refreshCamp }), // 🏷️ 12/8 帳篷取名
     onEdit: async (op, data) => {
       const res = await homeReq('homeEdit', { op, ...data });
       if (res?.basket) basket = res.basket; // 🧺 用採集的東西換地板、牆壁花色
@@ -8546,18 +8574,20 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         : l.r === 'home'
           ? t(l.own ? '📍 在自己的帳篷' : '📍 在朋友的帳篷')
           : `📍 ${t(ROOM_ZH[l.r] ?? '')}${l.r === 'campground' ? ` ${t('{z} 區', { z: zoneName(l.z) })}` : ''}${l.ch && l.ch !== net.ch ? `・${t('分流 {n}', { n: l.ch })}` : ''}`;
-    const chips = mutual
-      .map((f) => `<button type="button" class="fr-chip${f.unread ? ' has-new' : ''}" data-chat="${f.hid}"><b><i class="fr-dot${f.online ? ' on' : ''}"></i>${escapeHtml(f.name)}</b>${f.loc ? `<small class="fr-loc">${locTxt(f.loc)}</small>` : ''}${f.plot ? `<small>🏕️ ${plotName(f.plot)}</small>` : ''}${!f.online && f.away >= 1 ? `<small class="fr-away${f.away >= 7 ? ' long' : ''}">${f.away >= 30 ? t('💤 很久沒來了') : t('💤 {n} 天沒來', { n: f.away })}</small>` : ''}${f.unread ? `<i class="fr-new">${f.unread}</i>` : ''}</button>`)
-      .join('');
+    // 👫 12/9 作者「像 LINE 好友那樣的清單」：頭像、名字、最後一句、時間、未讀數字（ui/dmView.js friendRowHtml）
+    const tagsOf = (f) => [f.loc ? locTxt(f.loc) : '', f.plot ? `🏕️ ${plotName(f.plot)}` : '', !f.online && f.away >= 1 ? (f.away >= 30 ? t('💤 很久沒來了') : t('💤 {n} 天沒來', { n: f.away })) : ''].filter(Boolean);
+    // ☰ 清單／▦ 方塊 兩種可以切換（作者 12/9；記在這台裝置）
+    const grid = frViewMode() === 'grid';
+    const one = grid ? friendChipHtml : friendRowHtml;
     const fr =
-      pending.map((f) => `<div class="craft-row fr-row" data-chat="${f.hid}"><div class="craft-info"><b><i class="fr-dot${f.online ? ' on' : ''}"></i>${escapeHtml(f.name)}${f.plot ? ` <span class="fr-plot">🏕️ ${plotName(f.plot)}</span>` : ''}</b><small>${t('⏳ 等對方同意')}</small></div><span class="fr-go">›</span></div>`).join('') +
-      (chips ? `<div class="dex-note fr-sub">${t('點名字打開密頻、看聊天紀錄（最下面可以刪除好友）')}</div><div class="fr-chips">${chips}</div>` : '');
+      pending.map((f) => one({ ...f, last: null, unread: 0 }, tagsOf(f), t('⏳ 等對方同意'))).join('') +
+      mutual.map((f) => one(f, tagsOf(f), grid ? '' : f.online ? t('🟢 在線上，打聲招呼吧') : t('還沒聊過，點一下打招呼'))).join('');
     modal.open(
       t('👫 好友'),
       `<div class="dex-note">${t('🆔 我的玩家編號：{id}', { id: `<b class="gift-id-inline">${r.code}</b>` })}</div>
       ${reqs ? `<div class="dex-note">${t('📮 好友邀請')}</div>${reqs}` : ''}
-      <div class="dex-note">${t('💌 我的好友（互相加好友才能密頻，對方不在線上也會留著）')}</div>
-      ${fr || `<div class="dex-note">${t('還沒有好友，從下面加一位吧')}</div>`}
+      <div class="fr-head"><span class="dex-note">${t('💌 我的好友（互相加好友才能密頻，對方不在線上也會留著）')}</span>${fr ? `<span class="fr-view"><button type="button" data-frview="list" class="${grid ? '' : 'on'}" title="${t('☰ 清單')}">☰</button><button type="button" data-frview="grid" class="${grid ? 'on' : ''}" title="${t('▦ 方塊')}">▦</button></span>` : ''}</div>
+      ${fr ? `<div class="${grid ? 'fr-chips' : 'fr-lines'}">${fr}</div>` : `<div class="dex-note">${t('還沒有好友，從下面加一位吧')}</div>`}
       <div class="dex-note">${t('＋ 加好友')}</div>
       ${here.length ? `<div class="fr-here">${here.map((p) => `<button type="button" class="mini-btn" data-add="${p.id}">＋ ${escapeHtml(p.name)}</button>`).join('')}</div>` : `<div class="dex-note">${known.size && remotes.players.size ? t('這裡的人都加過了，也可以輸入對方的玩家編號') : t('這裡現在沒有別人，可以輸入對方的玩家編號')}</div>`}
       <div class="fr-add"><input class="join-input" id="fr-hid" maxlength="24" placeholder="${t('輸入對方的玩家編號')}" /><button type="button" class="mini-btn" id="fr-hid-go">${t('加好友')}</button></div>
@@ -8579,6 +8609,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
             openFriends();
           });
         for (const row of body.querySelectorAll('[data-chat]')) row.addEventListener('click', () => openDm(row.dataset.chat));
+        for (const b of body.querySelectorAll('[data-frview]')) b.addEventListener('click', () => b.classList.contains('on') || (setFriendView(b.dataset.frview), openFriends()));
         body.querySelector('#fr-support').addEventListener('click', openSupport);
         body.querySelector('#fr-loc').addEventListener('click', async () => {
           const q = await net.request('locShare', { on: !r.locOn });
@@ -8594,30 +8625,20 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (!r?.ok) return hud.toast(t('找不到這位好友'));
     friendView = { hid };
     setFriendBadge(r.badge);
-    const msgs = r.msgs.map((m) => `<div class="dm-msg${m.me ? ' me' : ''}"><span>${escapeHtml(m.t)}</span><small>${fmtTime(m.at)}</small></div>`).join('');
+    const msgs = dmListHtml(r.msgs, r.name);
     modal.open(
       `💌 ${r.name}`,
       `<div class="dm-top"><button type="button" class="mini-btn ghost" id="dm-back">‹ ${t('好友')}</button><small>${r.online ? t('🟢 在線上') : t('⚪ 不在線上，下次上線會看到')}・${r.hid}</small>${r.plot ? `<button type="button" class="mini-btn" id="dm-visit">${t('🏕️ 去他家（{p}）', { p: plotName(r.plot) })}</button>` : ''}</div>
       <div class="dm-list" id="dm-list">${msgs || `<div class="dex-note">${r.mutual ? t('打聲招呼吧 👋') : t('⏳ 對方還沒同意好友邀請，同意後才能密頻')}</div>`}</div>
-      ${r.mutual ? `<div class="fr-add"><input class="join-input" id="dm-text" maxlength="200" placeholder="${t('想說的話（200 字內）')}" enterkeyhint="send" /><button type="button" class="mini-btn" id="dm-send">${t('送出')}</button><button type="button" class="mini-btn" id="dm-gift">${t('🎁 送禮')}</button></div>
-` : ''}
+      ${r.mutual ? `<div class="dm-bar"><button type="button" class="dm-gift" id="dm-gift" title="${t('🎁 送禮')}" aria-label="${t('🎁 送禮')}">🎁</button><input class="dm-in" id="dm-text" maxlength="200" placeholder="${t('想說的話（200 字內）')}" enterkeyhint="send" /><button type="button" class="dm-send" id="dm-send" aria-label="${t('送出')}">➤</button></div>` : ''}
       <div class="dm-tools">${r.mutual ? `<button type="button" class="mini-btn${r.locAll && r.locTo ? '' : ' ghost'}" id="dm-loc">${!r.locAll ? t('📍 位置分享全部關閉中') : r.locTo ? t('📍 他看得到我在哪：開') : t('📍 他看得到我在哪：關')}</button>` : ''}<button type="button" class="mini-btn ghost" id="dm-del">${t('刪除好友')}</button><button type="button" class="mini-btn ghost" id="dm-block">${t('🚫 封鎖')}</button></div>`,
       (body) => {
         const list = body.querySelector('#dm-list');
         list.scrollTop = list.scrollHeight;
         // 🌐 密頻也自動翻譯（11/08 作者）：對方用別國語言寫的，下面多一行翻譯；只翻最近 20 則，跟聊天框的 🌐 開關一起
-        for (const el of [...list.querySelectorAll('.dm-msg:not(.me)')].slice(-20)) {
-          const span = el.querySelector('span');
-          translateChat(span.textContent).then((tr) => {
-            if (!tr || !el.isConnected) return;
-            const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
-            const em = document.createElement('em');
-            em.className = 'dm-tr';
-            em.textContent = `🌐 ${tr}`;
-            span.after(em);
-            if (nearBottom) list.scrollTop = list.scrollHeight;
-          });
-        }
+        addDmTranslations(list, translateChat, 20);
+        bindDmCopy(list, (s) => hud.toast(s, 1800)); // 📋 12/9 點泡泡可以複製
+        friendView.name = r.name;
         body.querySelector('#dm-back').addEventListener('click', openFriends);
         const inp = body.querySelector('#dm-text');
         if (focus) inp?.focus();
@@ -8824,20 +8845,10 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (dmList) {
       dmList.querySelector('.dex-note')?.remove();
       const nearBottom = dmList.scrollHeight - dmList.scrollTop - dmList.clientHeight < 60;
-      const el = document.createElement('div');
-      el.className = 'dm-msg';
-      el.innerHTML = `<span>${escapeHtml(text)}</span><small>${fmtTime(at ?? Date.now())}</small>`;
-      dmList.appendChild(el);
+      const el = appendDm(dmList, { t: text, at: at ?? Date.now() }, friendView.name ?? name);
       if (nearBottom) dmList.scrollTop = dmList.scrollHeight;
       audio.sfx('tap');
-      translateChat(text).then((tr) => {
-        if (!tr || !el.isConnected) return;
-        const em = document.createElement('em');
-        em.className = 'dm-tr';
-        em.textContent = `🌐 ${tr}`;
-        el.querySelector('span').after(em);
-        if (nearBottom) dmList.scrollTop = dmList.scrollHeight;
-      });
+      addDmTranslations(dmList, translateChat, 1, [el]);
       net.request('dmHistory', { hid }).catch(() => {}); // 標成已讀（好友按鈕的紅點）
       return;
     }
@@ -9846,6 +9857,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   }
   let booted = false;
   let wasFishing = false;
+  const rideAgain = new RideAgainBtn(() => actions.state === 'free' && actions.ride()); // 🚲 12/9 營地下車後再騎上去
   renderer.setAnimationLoop((now) => {
     tuneQuality(now);
     if (lowPower) {
@@ -10029,6 +10041,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         return icon ? `<kbd class="key-icon">${icon}</kbd>` : '';
       }));
     } else hud.setPrompt(actions.prompt);
+    rideAgain.show(roomMgr.current === rooms.campground && rooms.campground.canRemount(actions, !!mobile)); // 🚲 12/9
     ritual?.update(dt, elapsed, ritualState);
     // 🪨 累計旅人・石頭那一行：只在石塔、石頭堆附近顯示
     if (roomMgr?.current.id === 'forest_main') {

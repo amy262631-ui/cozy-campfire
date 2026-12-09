@@ -1,6 +1,7 @@
-import { t } from '../i18n/i18n.js';
-import { TITLES, TITLE_CATS, TITLE_BY_ID, TITLE_TOTAL } from '../game/titles.js';
+import { t, lang } from '../i18n/i18n.js';
+import { TITLES, TITLE_CATS, TITLE_BY_ID, TITLE_TOTAL, tTitle } from '../game/titles.js';
 import { titleLabel } from '../network/nameTag.js';
+import { addScrollArrows } from './scrollArrows.js'; // ◀ ▶ 12/9 電腦版分類左右箭頭
 
 /**
  * 🏅 稱號櫃（作者 12/7；規則 src/game/titles.js、伺服器 server/handlers/titles.js）
@@ -44,7 +45,7 @@ export class TitlePanel {
     if (own)
       return `<button type="button" class="ttl-card own${on ? ' on' : ''}" data-tw="${x.id}">
         ${this.#rib(x)}
-        <small>${t(x.how, { n: x.howN })}</small>
+        <small>${x.custom ? tTitle(x, 'how', t, lang) : t(x.how, { n: x.howN })}</small>
         <em>${on ? t('✅ 戴著・點一下拿掉') : t('點一下戴上')}</em>
       </button>`;
     return `<div class="ttl-card lock">
@@ -80,6 +81,7 @@ export class TitlePanel {
   }
 
   #bind(body) {
+    addScrollArrows(body.querySelector('.ttl-tabs'));
     for (const b of body.querySelectorAll('[data-ttab]'))
       b.addEventListener('click', () => {
         this.tab = b.dataset.ttab;

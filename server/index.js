@@ -71,11 +71,14 @@ import { SIGN_BY_ID } from '../src/game/signCatalog.js';
 import { HOLIDAYS, HOL_TASK_GAIN, HOL_STEP_GAIN, HOL_GOLD_GAIN, holidayNow, nextHoliday, holGoal, taipeiHM } from '../src/game/holiday.js';
 import { bountyOf, BOUNTY_FROM, BOUNTY_STAMP } from '../src/game/bounty.js';
 import { RP, RP_OUTFIT, splitPack, rpTitle } from '../src/game/redpack.js';
-import { GRANT_TITLES, SOCIAL_N } from '../src/game/titles.js';
+import { grantTitleList, TITLE_BY_ID, SOCIAL_N } from '../src/game/titles.js';
+import { createCustomTitles } from './handlers/customTitles.js';
+import { createWeekPick } from './handlers/weekPick.js'; // 🎁 12/9 每週任務做完自己挑 // ✏️ 12/8 作者自己做稱號
 import { createRpThanks } from './handlers/rpThanks.js';
+import { createCampHome } from './handlers/campHome.js'; // 🏕️ 搬家價格、🏷️ 帳篷取名（12/8）
 import { createTitles } from './handlers/titles.js';
 import { XEV_BOX_GAIN, XEV_GIFTS, XEV_ROD, XEV_STREAK, boxDays, SLEIGH_DROP, SNOWMAN, SNOWMAN_POS, xevIndex, boxOn, boxStreak, boxDaysLeft, snowmanOn, snowStage } from '../src/game/xmasEvent.js';
-import { DAILY_BY_ID, WEEKLY_BY_ID, CAT_TROPHY, MAKEUP_ORDER, STAMP_ALL_PC, DAILY_DUP_PC, WEEKLY_DUP_PC, DAILY_GAIN, STAMP_MONTH, STAMP_DAILY, STAMP_WEEKLY, WEEKLY_PLANT_AT, WEEKLY_BAIT_AT, CAT_TROPHY_AT, dailyOf, dailySwapTo, weeklyOf, weekKey } from '../src/game/quests.js';
+import { DAILY_BY_ID, WEEKLY_BY_ID, CAT_TROPHY, MAKEUP_ORDER, STAMP_ALL_PC, DAILY_DUP_PC, WEEKLY_DUP_PC, TROPHY_DUP_PC, WEEK_TROPHY_TIERS, DAILY_GAIN, STAMP_MONTH, STAMP_DAILY, STAMP_WEEKLY, WEEKLY_PLANT_AT, WEEKLY_BAIT_AT, CAT_TROPHY_AT, dailyOf, dailySwapTo, weeklyOf, weekKey } from '../src/game/quests.js';
 import { SPIRIT_STAGE_AT, SPIRIT_XP, SPIRIT_DAY_CAP, SPIRIT_FEED_DAY, SPIRIT_FEED_XP, SPIRIT_FAV_XP, SPIRIT_CHANGE_PRICE, SPIRIT_KINDS, SPIRIT_FAV, SPIRIT_EGG_PRICE, SPIRIT_FIRST_PRICE, SPIRIT_EGG_MS, SPIRIT_MAX, SPIRIT_ACT_KIND, SPIRIT_NIGHT_STAR, SPIRIT_PLAY_DAY, SPIRIT_ACCS, SPIRIT_ACC_BY_ID, spiritStage, autoKind, spiritCode } from '../src/game/spiritRules.js';
 import { isXmasDay as isXmasDay0, isXmasShopDay as isXmasShopDay0, monthOn } from '../src/game/season.js';
 const isXmasDay = (k) => process.env.XMAS_TEST === '1' || isXmasDay0(k);
@@ -399,6 +402,7 @@ const publicHome = (h) =>
         shapes: h.shapes ?? ['bell'],
         frame: h.frame ?? 'gold', // 🔭 星空圓頂屋的骨架顏色
         name: h.name ?? '',
+        tn: h.tn ?? '', tnc: h.tnc ?? 0, // 🏷️ 帳篷名、取過幾次（12/8）
         likes: h.likes?.length ?? 0,
         notes: liveHomeNotes(h.notes), // 12/5：留言本跟著改名
         gifts: h.gifts ?? [],
@@ -437,20 +441,9 @@ const campMeta = asObject(await storage.load('camp.json')); // { author: vid, mi
 const saveCamp = () => saveJson('camp.json', campMeta);
 const RELEASE_MS = 7 * 864e5; // 11/08 作者：15 天改 7 天（7 天沒來就算不玩了，讓位給新人；回來自動分空位）;
 const zoneName = (z) => String.fromCharCode(65 + (z % 26)) + (z >= 26 ? String(Math.floor(z / 26) + 1) : '');
-const MOVE_PRICE = 100;
-const STAR_FREE_MOVES = 2;
-/** 這次搬家要多少松果：第一次免費；星空月票每個月前 2 次免費；其他 100 */
-function movePrice(vid) {
-  const h = homes[vid];
-  if (!h) return MOVE_PRICE;
-  if (!(h.moves > 0)) return 0;
-  if (passTier(players[vid])?.id === 'star') {
-    const m = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 7);
-    if (h.starMove?.m !== m || h.starMove.n < STAR_FREE_MOVES) return 0;
-  }
-  return MOVE_PRICE;
-}
 const plotLabel = (p) => (p ? `${zoneName(p.z)} 區 ${p.n} 號` : '');
+/** 🏕️ 12/9 vid → { owner, at }：斷線那一刻在誰的帳篷裡（switchRoom back 用） */
+const wasInHome = new Map();
 const isAuthorVid = (vid) => !!vid && vid === campMeta.author;
 /** 🌰 /stats 不算的自己人（作者 11/25：貓鈴鐺是自己人，作者會直接給他松果）。只排除統計，不影響玩 */
 //   ⚠️ 11/26 修正：ItHBnIf-LbSO 是 /admin、/stats 上顯示的「玩家編號」（homeId，vid 算出來的），不是 vid 本身 → 兩種都比對
@@ -556,6 +549,7 @@ function campList(zone = 0, selfVid = null) {
       author: isAuthorVid(vid),
       plot: h.plot,
       name: h.name ?? '',
+      tn: h.tn ?? '', // 🏷️ 帳篷名（12/8）
       shape: h.shape ?? 'bell',
       style: h.style ?? 'classic',
       frame: h.frame ?? 'gold',
@@ -1318,6 +1312,35 @@ function giveQuestFurn(vid, id) {
   saveJson('homes.json', homes);
   for (const s of socketsOf(vid)) s.emit('staffGift', { kind: 'furn', id, home: publicHome(h), why: 'quest' });
 }
+/**
+ * 🏆 12/9 作者「每週之後會不會一堆銀獎盃太多」：獎盃第一座照送；已經有了（背包或擺在家裡）→ 改送松果
+ *   銀獎盃（每週任務全做完）10 顆、金獎盃（每月集滿章）30 顆（src/game/quests.js TROPHY_DUP_PC）
+ */
+const ownsFurn = (vid, id) => (homes[vid]?.inv?.[id] ?? 0) > 0 || (homes[vid]?.items ?? []).some((it) => it.id === id);
+function giveTrophyOnce(vid, id) {
+  if (!ownsFurn(vid, id)) return giveQuestFurn(vid, id);
+  giveTo(vid, TROPHY_DUP_PC[id] ?? 10, 'trophyDup');
+}
+/**
+ * 🥈→🥇→🌈 12/9 作者「獎盃會升級」「有的喜歡收集、有的不想那麼多」：每週全勤的獎盃只有 3 座
+ *   第 1 週 銀獎盃、累積 4 週 金獎盃、累積 12 週 彩虹獎盃（WEEK_TROPHY_TIERS）；中間的週改送 🌰 10
+ *   收集的人有 3 座不一樣的可以擺，不想收的背包也不會越堆越多
+ *   w.wkAll＝累積全勤幾週；12/9 之前的人用「身上已經有幾座銀獎盃」補算
+ */
+function wkAllCount(vid) {
+  const w = players[vid];
+  if (w.wkAll == null) {
+    const h = homes[vid];
+    w.wkAll = (h?.inv?.q_tro_silver ?? 0) + (h?.items ?? []).filter((it) => it.id === 'q_tro_silver').length;
+  }
+  return w.wkAll;
+}
+/** 這週全勤會拿到哪一座（null＝改送松果）；next＝下一座和要幾週 */
+function weekTrophyPlan(vid, n = wkAllCount(vid) + 1) {
+  const give = WEEK_TROPHY_TIERS.find((x) => n >= x.at && !ownsFurn(vid, x.id))?.id ?? null;
+  const next = WEEK_TROPHY_TIERS.find((x) => x.id !== give && !ownsFurn(vid, x.id) && x.at > n) ?? null;
+  return { give, n: n - 1, next: next ? { id: next.id, at: next.at } : null, pc: TROPHY_DUP_PC.q_tro_silver };
+}
 /** 這週的題目（星期一換新；換週那天才抽，之後固定） */
 function weekState(vid) {
   const w = players[vid];
@@ -1339,8 +1362,9 @@ function questView(vid) {
   const st = w.stamp?.m === ym ? w.stamp : { m: ym, n: 0 };
   return {
     daily, swapped: !!ch.sw, dailyOutfit: dailyOutfit(d).id, dailyDone: daily.every((x) => x.have >= x.need),
-    weekly, wk: wq.w, weeklyOutfit: weeklyOutfit(d).id, weeklyGot: wq.got ?? {}, baitOn: isOpen({ from: BOAT_FROM }),
-    stamps: st.n, stampNeed: STAMP_MONTH, stampGot: !!st.got, makeupNext: MAKEUP_ORDER.find((m) => !(w.outfits ?? []).includes(m)) ?? null,
+    weekly, wk: wq.w, weeklyOutfit: weeklyOutfit(d).id, weeklyGot: wq.got ?? {}, wkTro: weekTrophyPlan(vid), baitOn: isOpen({ from: BOAT_FROM }),
+    stamps: st.n, stampNeed: STAMP_MONTH, stampGot: !!st.got, wkPick: weekPick.view(vid), // 🎁 12/9 每週做完自己挑
+    nb: w.fd && w.fd >= NB_FD ? { d: w.nbd ?? 0 } : null, // 🌱 12/9 新手 7 天禮併進任務本「新手」分頁
     cats: w.qcat ?? {}, catAt: CAT_TROPHY_AT,
     hol: holView(vid),
   };
@@ -1553,7 +1577,9 @@ function bountyCatch(vid, fish, size) {
   bump('bounty');
   return { ...b, all: bountyOf(wk).every((x) => w.bounty.got[x.fish]) };
 }
-/** 蓋章（每月集滿 20 個：臉妝＋金獎盃） */
+const STAMP_FACE_LAST = '2026-12'; // 集章送臉妝的最後一個月（之後臉妝在每週任務挑）
+/** 蓋章：一個月集滿 20 個送 🏆 金獎盃（第 2 座起改送松果）
+ *   12/9 作者：臉妝不再靠集章拿，併進「每週任務做完自己挑」（handlers/weekPick.js），集章只留金獎盃 */
 function addStamp(vid, n) {
   const w = players[vid];
   const ym = dayKey().slice(0, 7);
@@ -1561,10 +1587,13 @@ function addStamp(vid, n) {
   w.stamp.n += n;
   if (w.stamp.n >= STAMP_MONTH && !w.stamp.got) {
     w.stamp.got = true;
-    const mk = MAKEUP_ORDER.find((m) => !(w.outfits ?? []).includes(m));
-    if (mk) grantOutfit(vid, mk, 'stamp');
-    else giveTo(vid, STAMP_ALL_PC, 'stampAll'); // 作者 12/2：臉部造型全部都有了 → 改送松果
-    giveQuestFurn(vid, 'q_trophy');
+    // 🤝 12/9 作者「上線後銜接要順，不要讓玩家覺得怪」：12 月本來說好集滿送臉妝，這個月照舊送；1 月起才只送獎盃
+    if (ym <= STAMP_FACE_LAST) {
+      const mk = MAKEUP_ORDER.find((m) => !(w.outfits ?? []).includes(m));
+      if (mk) grantOutfit(vid, mk, 'stamp');
+      else giveTo(vid, STAMP_ALL_PC, 'stampAll');
+    }
+    giveTrophyOnce(vid, 'q_trophy'); // 12/9：第 2 座起改送松果
     bump('questMonth');
   }
 }
@@ -1644,9 +1673,12 @@ function questEv(vid, ev, k = 1, opt = {}) {
   if (wdone >= WEEKLY_BAIT_AT && !wq.got.bait && isOpen({ from: BOAT_FROM })) (wq.got.bait = true), (w.bait = (w.bait ?? 0) + 1);
   if (wdone >= wq.ids.length && !wq.got.all) {
     wq.got.all = true;
-    if (!grantOutfit(vid, weeklyOutfit(d).id, 'qweek')) giveTo(vid, WEEKLY_DUP_PC, 'weeklyDup'); // 作者 12/2：造型已經有了 → 改送松果
+    weekPick.pend(vid, wq.w, weeklyOutfit(d).id); // 🎁 12/9 作者：做完自己挑（本週造型／臉妝／🌰）→ handlers/weekPick.js
     addStamp(vid, STAMP_WEEKLY);
-    giveQuestFurn(vid, 'q_tro_silver');
+    const plan = weekTrophyPlan(vid); // 🥈→🥇→🌈 12/9 獎盃會升級
+    players[vid].wkAll = plan.n + 1;
+    if (plan.give) giveQuestFurn(vid, plan.give);
+    else giveTo(vid, plan.pc, 'trophyDup');
     bump('questWeek');
   }
   saveJson('players.json', players);
@@ -2918,7 +2950,7 @@ const escH = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 const staffNav = (req, at) => {
   const k = req.query.key ? `?key=${encodeURIComponent(req.query.key)}` : '';
   const b = (id, href, label) => `<a href="${href}${k}" style="display:inline-block;padding:6px 14px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:700;${id === at ? 'background:#ff9a4a;color:#2a1a10' : 'background:#2c231e;color:#f5e6d3;border:1px solid #4a3a30'}">${label}</a>`;
-  return `<nav style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px">${b('stats', '/stats', '📊 玩家統計')}${b('trend', '/trend', '📈 玩家走勢')}${b('admin', '/admin', '🛠️ 營地管理')}${b('ideas', '/ideas', `💡 玩家建議（${ideas.length}）`)}</nav>`;
+  return `<nav style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px">${b('stats', '/stats', '📊 玩家統計')}${b('trend', '/trend', '📈 玩家走勢')}${b('admin', '/admin', '🛠️ 營地管理')}${b('titles', '/admin/titles', '🏅 自訂稱號')}${b('ideas', '/ideas', `💡 玩家建議（${ideas.length}）`)}</nav>`;
 };
 /** 玩家編號（例：RcdNgX-AF8qD）或帳號名稱 → vid */
 function findVid(q) {
@@ -3154,7 +3186,7 @@ app.post('/api/grant', express.json(), (req, res) => {
     // 🏅 12/7 作者頒發的稱號（🔍 營地偵探⋯）；玩家在線上馬上跳通知（12/11 前頒的，12/11 才看得到）
     const err = titles.grant(vid, id);
     if (err) return res.json({ ok: false, reason: err });
-    what = `🏅 ${GRANT_TITLES.find((x) => x.id === id)?.zh ?? id}`;
+    what = `🏅 ${grantTitleList().find((x) => x.id === id)?.zh ?? TITLE_BY_ID[id]?.zh ?? id}`;
   } else return res.json({ ok: false, reason: '不知道要送什麼' });
   grants.push({ at: Date.now(), hid: homeId(vid), name: nameOfVid(vid), what, note });
   if (grants.length > 300) grants.splice(0, grants.length - 300);
@@ -3209,7 +3241,7 @@ app.post('/api/take', express.json(), (req, res) => {
   } else if (type === 'title') {
     const err = titles.take(vid, id);
     if (err) return res.json({ ok: false, reason: err });
-    what = `🏅 ${GRANT_TITLES.find((x) => x.id === id)?.zh ?? id}`;
+    what = `🏅 ${grantTitleList().find((x) => x.id === id)?.zh ?? TITLE_BY_ID[id]?.zh ?? id}`;
   } else return res.json({ ok: false, reason: '不知道要收回什麼' });
   grants.push({ at: Date.now(), hid: homeId(vid), name: nameOfVid(vid), what: `➖ 收回 ${what}`, note });
   if (grants.length > 300) grants.splice(0, grants.length - 300);
@@ -3273,7 +3305,7 @@ app.get('/admin', (req, res) => {
 <div class="box"><b>📢 全營地公告</b> <small>（所有分流、所有地方的人畫面上方跳出 15 秒，聊天紀錄也有；之後 10 分鐘內才進來的人也看得到。套版會照玩家的語言顯示，自己打的字會自動翻譯給外國玩家）</small><br>${Object.entries(ANNOUNCE_TPL).map(([k, v]) => `<button type="button" data-atpl="${k}" style="margin:3px 4px 3px 0">${escH(v)}</button>`).join('')}<br><input id="atext" maxlength="${ANNOUNCE_MAX}" size="56" placeholder="點上面的套版，或自己打字（最多 ${ANNOUNCE_MAX} 字）"> <button id="asend">📢 發公告</button> <span id="ares"></span>${announces.length ? `<div style="margin-top:6px;font-size:13px;color:#bba">最近發過：${announces.slice(-5).reverse().map((a) => `<br>${new Date(a.at).toLocaleString('zh-TW', { timeZone: STATS_TZ, hour12: false })}　${escH(a.tpl ? ANNOUNCE_TPL[a.tpl] : a.text)}`).join('')}</div>` : ''}</div>
 <div class="box" id="gbox" hidden><b>🎁 發補償／收回：<span id="gname"></span></b><br>
 <select id="gtype"><option value="outfit">👒 造型</option><option value="pc">🌰 松果</option><option value="furn">🪑 家具</option><option value="rod">🎣 聖誕釣竿</option><option value="title">🏅 稱號（作者頒發）</option></select>
-<select id="gout">${outfitOpts}</select><select id="gtitle" hidden>${GRANT_TITLES.map((x) => `<option value="${x.id}">${x.icon} ${escH(x.zh)}</option>`).join('')}</select><select id="gfurn" hidden>${furnOpts}</select><input id="gn" type="number" min="1" value="10" hidden>
+<select id="gout">${outfitOpts}</select><select id="gtitle" hidden>${grantTitleList().map((x) => `<option value="${x.id}">${x.icon} ${escH(x.zh)}</option>`).join('')}</select><select id="gfurn" hidden>${furnOpts}</select><input id="gn" type="number" min="1" value="10" hidden>
 <input id="gnote" placeholder="備註（例：同網路沒算到的邀請補發）" size="30"> <button id="give">送出</button> <button id="take" class="ghost">➖ 收回</button> <span id="gmsg"></span><div class="hint">「➖ 收回」：把選的造型、松果（填數量，最多扣到 0）、家具要回來；家具擺在家裡的也會拿掉。</div></div>
 <section class="tab" data-tab="money"><div class="box"><b>💸 退款後收回</b><br><span class="hint">先在綠界後台退款，再在這裡輸入那筆的訂單編號（/stats 月票表格最右邊那欄）。會扣回月票天數、先送的松果（已花掉就扣到 0）；支持營地會收回假髮。</span><br><input id="rno" placeholder="訂單編號" size="28"> <button id="refund">收回</button> <span id="rmsg"></span></div>
 <div class="box"><b>🏷️ 標成自己人（不算收入）</b><br><span class="hint">自己測試、家人朋友幫忙買的訂單，標了以後 /stats 收入不算它（東西不會收回）。再按一次就取消。用你自己裝置（打過 staff 的）買的會自動標。</span><br><input id="sno" placeholder="訂單編號" size="28"> <button id="selfo">標成自己人／取消</button> <span id="smsg"></span></div></section>
@@ -3655,7 +3687,16 @@ const num = (v, min, max, fallback = 0) => {
 };
 const homeLays = createHomeLayouts({ io, homes, players, num, junk: JUNK, fixDine, publicHome, bump, saveJson: (f, d) => saveJson(f, d) }); // 💾 12/7 帳篷配置存檔
 const rpTx = createRpThanks({ io, players, totals, saveJson, socketsOf, isAuthorVid }); // 🧧 12/7 謝謝金主、這週大方的人
+const campHome = createCampHome({ homes, players, passTier, saveJson, io, homeId, publicHome, cleanNameText });
 const titles = createTitles({ io, players, saveJson, socketsOf }); // 🏅 12/7 稱號櫃（handlers/titles.js；12/11 開）
+const weekPick = createWeekPick({ players, saveJson, grantOutfit, giveTo, MAKEUP_ORDER, WEEKLY_DUP_PC });
+const ctTitles = createCustomTitles({ io, players, totals, saveJson, translate, keyOk, escH, staffNav, socketsOf, titles, findVid, findByName, homeId, nameOfVid, logGrant: (vid, what, note) => {
+  // 🎁 12/9 自訂稱號頁一次頒發：一樣記在補償紀錄
+  grants.push({ at: Date.now(), hid: homeId(vid), name: nameOfVid(vid), what, note });
+  if (grants.length > 300) grants.splice(0, grants.length - 300);
+  saveJson('grants.json', grants);
+} });
+app.get('/admin/titles', (q, s) => ctTitles.page(q, s)), app.post('/api/titleDef', express.json(), (q, s) => ctTitles.api(q, s));
 /** 🔮 12/7 作者「喜歡在營火跳舞＋拜拜看彩色營火、魔法陣，給個教派愛好者之類的稱號」：一起觸發的人各 +1（推上去之後才開始算） */
 const riteDone = (sids) => {
   for (const sid of new Set(sids)) {
@@ -3933,6 +3974,7 @@ function bgLeave(rkey, sid) {
 }
 
 io.on('connection', (socket) => {
+  ctTitles.onConnect(socket); // ✏️ 自訂稱號先送過去
   let player = null;
   let chan = null; // 目前的分流
   let room = null;
@@ -4710,7 +4752,12 @@ io.on('connection', (socket) => {
       const owner = data.hid ? vidOfHid(String(data.hid)) : player.vid;
       const h = homes[owner];
       if (!h?.tent) return ack?.({ ok: false, reason: 'noTent' });
-      if (owner !== player.vid && h.open === false) return ack?.({ ok: false, reason: 'closed' });
+      // 🏕️ 12/9 作者：朋友在我家時我把帳篷關起來（私聊），朋友改名／換外型（會重新連線）→ 以前回不了帳篷，伺服器把他放在營火、他自己的畫面還在帳篷
+      //    → 重新連線（back）、而且 5 分鐘內才從這頂帳篷斷線的人，關門了也可以回來
+      const wi = wasInHome.get(player.vid);
+      const comingBack = !!data.back && wi?.owner === owner && Date.now() - wi.at < 5 * 60e3;
+      if (owner !== player.vid && h.open === false && !comingBack) return ack?.({ ok: false, reason: 'closed' });
+      if (comingBack) wasInHome.delete(player.vid);
       if (homeRoom(owner).players.size >= 12) return ack?.({ ok: false, reason: 'full', message: fullMsg('帳篷') });
       leave('home');
       player.x = num(data.x, -POS_MAX, POS_MAX, 0);
@@ -6142,7 +6189,7 @@ io.on('connection', (socket) => {
     if (z === 0 && n === 1 && !campMeta.author) return ack?.({ ok: false, reason: 'reserved' });
     if (h.plot?.z === z && h.plot?.n === n) return ack?.({ ok: false, reason: 'same' });
     if (takenPlots().has(`${z}:${n}`)) return ack?.({ ok: false, reason: 'taken' });
-    const cost = movePrice(vid);
+    const cost = campHome.movePrice(vid);
     if (cost > 0 && wal.pc < cost) return ack?.({ ok: false, reason: 'poor', cost });
     if (cost > 0) {
       wal.pc -= cost;
@@ -6160,7 +6207,16 @@ io.on('connection', (socket) => {
     ack?.({ ok: true, plot: h.plot, label: plotLabel(h.plot), cost, home: publicHome(h) });
     console.log(`[搬家] ${player.name} → ${plotLabel(h.plot)}（${cost ? cost + ' 松果' : '免費'}）`);
   });
-  socket.on('movePrice', (data, ack) => ack?.({ ok: true, cost: movePrice(player?.vid) }));
+  socket.on('movePrice', (data, ack) => ack?.({ ok: true, cost: campHome.movePrice(player?.vid) }));
+  socket.on('tentName', (data, ack) => campHome.tentName(socket, player, wal, data, ack)); // 🏷️ 12/8 帳篷取名
+  // 🎁 12/9 每週任務做完：挑獎勵（look 本週造型／face 下一款臉妝／pc 松果）
+  socket.on('weekPick', (data = {}, ack) => {
+    const vid = player?.vid;
+    if (!vid || !wal) return ack?.({ ok: false });
+    const err = weekPick.pick(vid, String(data.c ?? ''));
+    if (err) return ack?.({ ok: false, reason: err });
+    ack?.({ ok: true, view: questView(vid) });
+  });
   socket.on('campList', (data = {}, ack) => {
     const zone = Math.floor(num(data?.zone, 0, 59, campZone));
     const zones = zoneCounts();
@@ -8630,6 +8686,7 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     clearTimeout(eggTimer);
     if (!player) return;
+    if (roomId === 'home' && homeOwner && player.vid) wasInHome.set(player.vid, { owner: homeOwner, at: Date.now() }); // 🏕️ 12/9 斷線前在誰家（重連回得去，就算主人剛關門）
     leave();
     clearInterval(sitTimer);
     if (session) {

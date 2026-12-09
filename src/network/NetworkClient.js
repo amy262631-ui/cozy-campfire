@@ -82,9 +82,11 @@ export class NetworkClient {
         // ⛺ 斷線重連（例如伺服器更新重開）時人還在帳篷裡：伺服器的 join 不認得 'home'，會先把人放回營火
         //    → 馬上再進一次帳篷，不然布置、煮菜都會被當成「不在家」（作者 11/15：更新後布置都放不上去）
         const d = this._joinData;
-        if (d.rejoin && d.room === 'home') socket.emit('switchRoom', { room: 'home', hid: d.hid, x: d.x, z: d.z, ry: d.ry }, (r) => {
+        // 12/9：back＝重新連線回來（主人剛把帳篷關起來也讓你回去）；回不去（帳篷收掉、滿了）→ 'homeLost'，畫面也換回營火，不然畫面在帳篷、人其實在營火
+        if (d.rejoin && d.room === 'home') socket.emit('switchRoom', { room: 'home', hid: d.hid, x: d.x, z: d.z, ry: d.ry, back: true }, (r) => {
             this._last = null;
             if (r?.ok) this.#emit('homeBack', r); // 帳篷裡的人（不是營火的人）
+            else this.#emit('homeLost', r ?? {});
           });
         this.id = res.id;
         this.ch = res.ch ?? 0;
@@ -112,7 +114,7 @@ export class NetworkClient {
     socket.on('connect_error', () => this.#setStatus(socket.active ? 'connecting' : 'offline'));
 
     // 💌 11/17 作者：密頻好友按鈕不閃 → dm、socialBadge 等 9 個事件一直沒列進來，前端從來沒收到過
-    for (const ev of ['nySoon', 'nyCount', 'nyShow', 'nyShowAll', 'nySpark', 'magicCircle', 'awayNews', 'nbBack', 'bottleReply', 'announce', 'bottleLetter', 'bottleEmpty', 'bottleHeart', 'holStep', 'holGold', 'holGoldShow', 'quest', 'feedThrow', 'coop', 'coopPush', 'coopProg', 'coopEnd', 'skip', 'skipBoard', 'duck', 'boats', 'moor', 'boatPos', 'boatOff', 'whaleTent', 'spSpot', 'legend', 'warned', 'dm', 'socialBadge', 'friendReq', 'friendNew', 'supportReply', 'giftGot', 'chal', 'dex', 'staffGift', 'banned', 'muted', 'invitedGift', 'shinyDex', 'miniHuntShow', 'dineAte', 'playerJoined', 'playerLeft', 'states', 'fire', 'fireSync', 'song', 'caught', 'board', 'chat', 'emoji', 'wishes', 'notes', 'stone', 'lakeNews', 'wallet', 'ornament', 'event', 'friendJoined', 'cairnReset', 'homeUpdate', 'mini', 'miniBoard', 'miniHunt', 'areas', 'gift', 'friendCredit', 'bigCatch', 'outfit', 'outfitGift', 'dateFriend', 'museum', 'ate', 'cooked', 'dishGift', 'gardenWatered', 'treasures', 'trash', 'trashGot', 'pass', 'sponsored', 'friendSuggest', 'dupLogin', 'spiritMe', 'spirit', 'spiritAte', 'spiritHatch', 'shout', 'bgame', 'braceGo', 'rodSkin', 'snow', 'snowStep', 'xevSleigh', 'xevSleighSoon', 'bounty', 'rp', 'rpThanks', 'rpLook', 'titleOn', 'titleNew', 'egg', 'eggOn', 'rainbowFire', 'rpGrab', 'owl', 'owlPoop', 'merchantAt', 'pity']) { // 12/1：聖誕活動、釣竿皮膚的事件之前漏列（雪橇公告、雪人進度、別人換釣竿都收不到）
+    for (const ev of ['nySoon', 'nyCount', 'nyShow', 'nyShowAll', 'nySpark', 'magicCircle', 'awayNews', 'nbBack', 'bottleReply', 'announce', 'bottleLetter', 'bottleEmpty', 'bottleHeart', 'holStep', 'holGold', 'holGoldShow', 'quest', 'feedThrow', 'coop', 'coopPush', 'coopProg', 'coopEnd', 'skip', 'skipBoard', 'duck', 'boats', 'moor', 'boatPos', 'boatOff', 'whaleTent', 'spSpot', 'legend', 'warned', 'dm', 'socialBadge', 'friendReq', 'friendNew', 'supportReply', 'giftGot', 'chal', 'dex', 'staffGift', 'banned', 'muted', 'invitedGift', 'shinyDex', 'miniHuntShow', 'dineAte', 'playerJoined', 'playerLeft', 'states', 'fire', 'fireSync', 'song', 'caught', 'board', 'chat', 'emoji', 'wishes', 'notes', 'stone', 'lakeNews', 'wallet', 'ornament', 'event', 'friendJoined', 'cairnReset', 'homeUpdate', 'mini', 'miniBoard', 'miniHunt', 'areas', 'gift', 'friendCredit', 'bigCatch', 'outfit', 'outfitGift', 'dateFriend', 'museum', 'ate', 'cooked', 'dishGift', 'gardenWatered', 'treasures', 'trash', 'trashGot', 'pass', 'sponsored', 'friendSuggest', 'dupLogin', 'spiritMe', 'spirit', 'spiritAte', 'spiritHatch', 'shout', 'bgame', 'braceGo', 'rodSkin', 'snow', 'snowStep', 'xevSleigh', 'xevSleighSoon', 'bounty', 'rp', 'rpThanks', 'rpLook', 'titleOn', 'titleNew', 'customTitles', 'egg', 'eggOn', 'rainbowFire', 'rpGrab', 'owl', 'owlPoop', 'merchantAt', 'pity']) { // 12/1：聖誕活動、釣竿皮膚的事件之前漏列（雪橇公告、雪人進度、別人換釣竿都收不到）
       socket.on(ev, (data) => this.#emit(ev, data));
     }
   }

@@ -638,10 +638,28 @@ export class ProceduralFox {
         const flap = add(lobe, 0.14, earMat, [0, -0.07, 0.014], [1.08, 1.0, 0.4]); // 作者 11/21：再大一點、不要白色彎弧
         flap.castShadow = true;
       } else if (type === 'droopy') {
-        // 垂耳：長長軟軟地垂在臉頰兩邊
-        ear.position.set(0.25 * side, 0.12, -0.01);
-        ear.rotation.z = 0.25 * side;
-        add(ear, 0.09, furDark, [0, -0.1, 0], [0.75, 1.9, 0.4]);
+        // 🐰 垂垂耳（作者 12/9 給垂耳兔參考圖）：一整片軟軟的長耳朵（一個形狀、不是一顆顆球），
+        //   從頭頂兩側長出來，順著頭的弧度往外再往下，垂到臉頰下面，下面寬一點、圓一點
+        //   折耳是頭頂一小片往前貼平，垂垂耳是兩側長長垂下來
+        ear.position.set(0.25 * side, 0.29, -0.03);
+        ear.rotation.z = 0.04 * side;
+        const L = 0.31; // 半長
+        const g = new THREE.SphereGeometry(1, 28, 20);
+        const pos = g.attributes.position;
+        for (let k = 0; k < pos.count; k++) {
+          let x = pos.getX(k) * 0.05; // 薄
+          let y = pos.getY(k) * L;
+          let z = pos.getZ(k) * 0.12;
+          const u = (L - y) / (2 * L); // 0＝根部、1＝尾端
+          z *= 0.72 + 0.5 * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.5); // 越下面越寬
+          x += 0.17 * Math.sin(Math.min(1, u * 1.6) * Math.PI * 0.5); // 先順著頭往外彎、再直直垂下
+          y -= L; // 根部在原點
+          pos.setXYZ(k, x * side, y, z);
+        }
+        g.computeVertexNormals();
+        const flap = new THREE.Mesh(g, earMat);
+        flap.castShadow = true;
+        ear.add(flap);
       } else if (type === 'fennec') {
         // 大耳狐：又大又尖的耳朵
         ear.position.set(0.21 * side, 0.29, -0.03);

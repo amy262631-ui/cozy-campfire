@@ -736,12 +736,13 @@ export function createCampgroundRoom() {
 
   let zoneNow = 0; // 🏕️ 現在顯示哪一區（門牌寫「A 區 7 號」用）
   const plotTitle = (i) => t('{z} 區 {n} 號', { z: zoneName(zoneNow), n: i + 1 });
-  const tentKey = (tent) => (tent ? [zoneNow, tent.sign ?? '', tent.hid, tent.mine, tent.demo, tent.name, tent.shape, tent.style, tent.frame ?? '', tent.open, tent.likes, tent.n, tent.yard ?? '', (tent.sm ?? []).join(','), (tent.dc ?? []).join(','), JSON.stringify(tent.garden ?? null), JSON.stringify(tent.hens ?? null)].join('|') : `empty:${zoneNow}`);
+  const tentKey = (tent) => (tent ? [zoneNow, tent.sign ?? '', tent.hid, tent.mine, tent.demo, tent.name, tent.tn ?? '', tent.shape, tent.style, tent.frame ?? '', tent.open, tent.likes, tent.n, tent.yard ?? '', (tent.sm ?? []).join(','), (tent.dc ?? []).join(','), JSON.stringify(tent.garden ?? null), JSON.stringify(tent.hens ?? null)].join('|') : `empty:${zoneNow}`);
   const trash = createTrashLayer(group);
   const ridePicked = new Set(); // 騎車自動撿過的垃圾（避免同一件一直送）
   const _sw = new THREE.Vector3();
   const _sw2 = new THREE.Vector3();
   let clockNow = 0;
+  let rodeBike = false; // 🚲 12/9 這次上線在營地騎過公用腳踏車 → 下車後在營地哪裡都能再騎上去（作者：拜訪完不用再跑回入口）
   const rockers = new Set(); // 會搖的門口擺設（鞦韆）
   const treeSwings = new Set(); // 🌳 樹屋的鞦韆：level 0 沒人、1～3 盪的力道
   const _rp = new THREE.Vector3();
@@ -792,9 +793,11 @@ export function createCampgroundRoom() {
     glow.position.set(0, 0.8, front + 0.1);
     glow.scale.setScalar(2.4);
     g.add(glow);
-    const name = tent.mine ? t('⭐ 我的帳篷') : tent.demo ? tent.name : tent.name ? t('{name} 的帳篷', { name: tent.name }) : t('旅人的帳篷');
+    // 🏷️ 12/8 帳篷自己取名：上面大字帳篷名、下面小字「主人：誰」（作者：改名後也要知道主人是誰）
+    const name = tent.tn ? (tent.mine ? `⭐ ${tent.tn}` : `🏕️ ${tent.tn}`) : tent.mine ? t('⭐ 我的帳篷') : tent.demo ? tent.name : tent.name ? t('{name} 的帳篷', { name: tent.name }) : t('旅人的帳篷');
     const label = makeSign(name, { height: 0.3 });
     signs.push(label);
+    const ownerSign = tent.tn ? makeSign(tent.mine ? t('我的帳篷') : t('主人：{name}', { name: tent.name || t('旅人') }), { height: 0.2, bg: 'rgba(30,20,14,0.55)' }) : null;
     // 名牌放在屋頂上方：依帳篷實際高度（雙層小木屋比較高，以前固定 3.3 會被屋頂蓋住）
     g.updateWorldMatrix(true, false);
     const top = new THREE.Box3().setFromObject(shell).max.y - new THREE.Vector3().setFromMatrixPosition(g.matrixWorld).y;
@@ -802,10 +805,16 @@ export function createCampgroundRoom() {
     label.position.y = labelY;
     label.userData.own = true;
     g.add(label);
+    if (ownerSign) {
+      ownerSign.position.y = labelY - 0.3;
+      ownerSign.userData.own = true;
+      g.add(ownerSign);
+      signs.push(ownerSign);
+    }
     const info = [tent.open ? t('🚪 開放參觀') : t('🔒 休息中'), `❤️ ${tent.likes}`];
     if (tent.n) info.push(t('👣 {n} 人在裡面', { n: tent.n }));
     const status = makeSign(info.join('　'), { height: 0.22, bg: 'rgba(30,20,14,0.5)' });
-    status.position.y = labelY - 0.38;
+    status.position.y = labelY - (ownerSign ? 0.62 : 0.38);
     status.userData.own = true;
     g.add(status);
     signs.push(status);
@@ -1506,7 +1515,7 @@ export function createCampgroundRoom() {
     audio: { fire: 0.15, wind: 0.9, ambient: 1, water: 0, music: 0.5, song: 0 },
     resolveCollision,
     heightAt,
-    /** 🪢 別人坐在樹屋鞦韆上：回傳他現在該在的位置（跟著鞦韆盪）；d＝他選的段數 ÷ 2 */
+    /** 🪢 別人坐在樹屋鞦韆、門口雙人鞦韆椅上：回傳他現在該在的位置（跟著鞦韆盪）；d＝他選的段數 ÷ 2 */
     remoteSpot(x, z, d) {
       for (const sw of treeSwings) {
         const r = sw.userData.rest;
@@ -1517,6 +1526,17 @@ export function createCampgroundRoom() {
         if (!a) return null;
         a.getWorldPosition(_sw2);
         return _sw2;
+      }
+      // 🪢 12/9 門口雙人鞦韆椅：別人坐在哪一個位子，就放在那個跟著搖的點上（以前用他送來的位置，跟我看到的鞦韆差半拍）
+      for (const y of rockers) {
+        const anchors = y.userData.seatAnchors;
+        if (!anchors || !y.parent) continue;
+        for (let i = 0; i < anchors.length; i++) {
+          y.localToWorld(_sw2.set(anchors[i].position.x, 0.5, 0)); // 不搖的時候座位在哪
+          if (Math.hypot(x - _sw2.x, z - _sw2.z) > 0.45) continue;
+          anchors[i].getWorldPosition(_sw2);
+          return _sw2;
+        }
       }
       return null;
     },
@@ -1566,6 +1586,7 @@ export function createCampgroundRoom() {
       snowfall.update(dt, time, camera?.position);
       updateXmas(dt, time);
       clockNow = time;
+      if (lastActions?.state === 'ride') rodeBike = true;
       // 🌳 樹屋鞦韆：自己坐著照選的力道盪（1 輕輕、2 高一點、3 用力）；別人坐著輕輕盪；沒人慢慢停
       const me = seatedOn();
       for (const sw of treeSwings) {
@@ -1581,7 +1602,7 @@ export function createCampgroundRoom() {
           sw.userData.level = 0;
         }
         sw.userData.amp = (sw.userData.amp ?? 0) + (want - (sw.userData.amp ?? 0)) * Math.min(1, dt * 1.2);
-        sw.rotation.x = Math.sin(time * 2.1) * sw.userData.amp;
+        sw.rotation.x = Math.sin((Date.now() / 1000) * 2.1) * sw.userData.amp; // 12/9 大家同一個時鐘
       }
       // 🪢 鞦韆：附近有人坐著就前後輕輕搖，沒人就慢慢停下來
       for (const y of rockers) {
@@ -1593,7 +1614,8 @@ export function createCampgroundRoom() {
         const r = y.userData.rocker;
         const want = this.occupied?.(_rp.x, _rp.z, 1.2) ? 0.16 : 0;
         r.userData.amp = (r.userData.amp ?? 0) + (want - (r.userData.amp ?? 0)) * Math.min(1, dt * 1.5);
-        r.rotation.x = Math.sin(time * 1.9) * r.userData.amp;
+        // 🪢 12/9 作者「兩人一起坐擺盪不同步」：用大家一樣的時鐘（手機電腦的時間），兩個人的畫面盪到同一邊
+        r.rotation.x = Math.sin((Date.now() / 1000) * 1.9) * r.userData.amp;
       }
       // 🚲 騎車經過垃圾：自動撿起來，不用停下來（同一件只送一次，等伺服器回覆）
       const ra = lastActions;
@@ -1669,7 +1691,14 @@ export function createCampgroundRoom() {
         actions.onYard?.(yd.plot, yardSeats(yd.plot, yd.yard), yd.yard);
         return true;
       }
-      if (!tg) return false;
+      if (!tg) {
+        // 🚲 12/9：旁邊沒有可以按的東西 → E＝再騎上腳踏車
+        if (rodeBike) {
+          actions.ride();
+          return true;
+        }
+        return false;
+      }
       if (tg.coop) actions.onCoop?.(tg.coop);
       else if (tg.garden) actions.onGarden?.(tg.garden);
       else actions.onVisit?.(tg.door);
@@ -1686,10 +1715,11 @@ export function createCampgroundRoom() {
       if (tg?.coop) return tg.coop.tent.mine ? t('<kbd>E</kbd> 🐔 我的小肥雞') : t('<kbd>E</kbd> 🐔 看看「{name}」的小肥雞', { name: tg.coop.tent.name || t('旅人') });
       if (tg?.garden) return tg.garden.tent.mine ? t('<kbd>E</kbd> 🥕 我的小菜園') : t('<kbd>E</kbd> 💧 看看「{name}」的菜園', { name: tg.garden.tent.name || t('旅人') });
       const p = tg?.door;
-      if (!p) return null;
+      if (!p) return tg || !rodeBike || actions.state !== 'free' ? null : t('<kbd>E</kbd> 再騎上腳踏車');
       if (!p.tent) return t('<kbd>E</kbd> 空地・到營火旁的小舖買帳篷就能住進來');
       if (p.tent.mine) return t('<kbd>E</kbd> 回我的帳篷');
       if (!p.tent.open) return t('🔒 這頂帳篷休息中');
+      if (p.tent.tn) return t('<kbd>E</kbd> 拜訪「{tn}」（主人：{name}）', { tn: p.tent.tn, name: p.tent.name || t('旅人') }); // 🏷️ 12/8
       return t('<kbd>E</kbd> 拜訪「{name}」', { name: p.tent.name || t('旅人的帳篷') });
     },
     interactHint(actions) {
@@ -1704,7 +1734,15 @@ export function createCampgroundRoom() {
       const tg = targetAt(actions.player.position);
       if (tg?.coop) return ['🐔', t('小肥雞')];
       if (tg?.garden) return ['🥕', t('菜園')];
-      return tg ? ['🚪', t('拜訪')] : null;
+      return tg ? ['🚪', t('拜訪')] : rodeBike && actions.state === 'free' ? ['🚲', t('騎車')] : null;
+    },
+    /** 🚲 12/9 畫面上「🚲 騎車」按鈕要不要出現：騎過、現在沒在做別的事、不在入口的腳踏車旁邊（那邊 E 就能騎） */
+    canRemount(actions, touch = false) {
+      if (!rodeBike || actions?.state !== 'free' || nearPubBike(actions.player.position)) return false;
+      if (!touch) return true;
+      // 手機平板：旁邊沒東西時大按鈕本來就是「🚲 騎車」，這顆就不用重複出現；在門口、菜園旁邊（大按鈕是拜訪）才出現
+      const pos = actions.player.position;
+      return !!(trash.near(pos) || nearMapBoard(pos) || pickYard(pos) || targetAt(pos));
     },
   };
 }

@@ -194,7 +194,7 @@ export const FURNITURE_CATALOG = [
   { id: 'foxlamp', icon: '🏮', zh: '狐狸提燈', cat: 'light', kind: 'small', gift: 'ref1' },
   { id: 'telescope', icon: '🔭', zh: '星空望遠鏡', cat: 'deco', gift: 'ref5' },
   // 🛷 作者 11/30：自己遇到聖誕老人雪橇、湊齊整套（白鬍子＋外套）才有的紀念擺飾（樹下補發的拿不到）
-  { id: 'xm_sleigh', icon: '🛷', zh: '聖誕老人雪橇擺飾', cat: 'xmas', cat2: 'deco', gift: 'santa', season: 'xmas', color: false },
+  { id: 'xm_sleigh', icon: '🛷', zh: '聖誕老人雪橇擺飾', cat: 'xmas', cat2: 'deco', gift: 'santa', season: 'xmas', color: false, seat: 0.3, seatX: -0.08, seatRot: -Math.PI / 2 }, // 🛷 12/8 作者「要能坐，只是 1 人」（雪橇椅才是 2 人）
   // 🎆 2027 跨年（作者 12/6）：活動期間第一張繪馬送的小禮物；按 E 噴小火花（模型在 furnitureNY.js）
   { id: 'ny_firework', icon: '🎆', zh: '迷你桌面煙火筒', cat: 'deco', kind: 'small', gift: 'ny', color: false },
   // 🌅 早安卡：來營地滿 7 天的大禮（11/09，每輪送一件，依序；只有這裡拿得到）
@@ -295,6 +295,8 @@ export const FURNITURE_CATALOG = [
   { id: 'q_plant', icon: '🪴', zh: '每週小盆栽', cat: 'plant', kind: 'small', quest: 1, trophy: true },
   { id: 'q_trophy', icon: '🏆', zh: '集章金獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true },
   { id: 'q_tro_silver', icon: '🥈', zh: '每週全勤銀獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true },
+  { id: 'q_tro_wk4', icon: '🥇', zh: '全勤 4 週金獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true }, // 🥈→🥇→🌈 12/9 每週全勤獎盃升級
+  { id: 'q_tro_wk12', icon: '🌈', zh: '全勤 12 週彩虹獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true },
   { id: 'q_tro_heart', icon: '🏆', zh: '熱心助人獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true },
   { id: 'q_tro_fish', icon: '🏆', zh: '釣魚達人獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true },
   { id: 'q_tro_garden', icon: '🏆', zh: '園藝達人獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true },

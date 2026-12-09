@@ -6319,7 +6319,8 @@ body.touch .m-stack {
   opacity: 0.75;
 }
 
-.yard-row button {
+.yard-row button,
+.tname-row button {
   flex: none;
   padding: 7px 12px;
   border: none;
@@ -6885,12 +6886,6 @@ body.touch .online .shopinfo-chip {
 .gift-id-inline { user-select: all; color: #ffcf8a; }
 .dm-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .dm-top small { opacity: 0.7; }
-.dm-list { max-height: min(46vh, 360px); overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 6px 2px; }
-.dm-msg { align-self: flex-start; max-width: 80%; display: flex; flex-direction: column; }
-.dm-msg span { padding: 7px 11px; border-radius: 14px 14px 14px 4px; background: rgba(255, 255, 255, 0.1); white-space: pre-wrap; word-break: break-word; }
-.dm-msg.me { align-self: flex-end; align-items: flex-end; }
-.dm-msg.me span { border-radius: 14px 14px 4px 14px; background: rgba(240, 138, 60, 0.85); color: #2a1608; }
-.dm-msg small { font-size: 10px; opacity: 0.55; margin: 2px 4px 0; }
 .dm-tools { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; opacity: 0.8; }
 .sup-text { width: 100%; box-sizing: border-box; resize: vertical; min-height: 80px; }
 .sup-item { padding: 8px 10px; margin: 6px 0; border-radius: 10px; background: rgba(255, 255, 255, 0.05); font-size: 13px; }
@@ -7049,7 +7044,6 @@ body.touch .camp-btn[hidden] { display: none; }
 .fr-sub { margin-top: 6px; font-size: 12px; opacity: 0.75; }
 
 /* 🌐 密頻翻譯（11/08） */
-.dm-msg .dm-tr { font-style: normal; font-size: 13px; padding: 4px 11px 0; opacity: 0.85; color: #cfe8ff; white-space: pre-wrap; word-break: break-word; }
 
 /* 🎒 背包格子（11/09）：像一般遊戲的道具欄 */
 .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; margin-bottom: 8px; }
@@ -9141,3 +9135,91 @@ button.mer-other.on { outline: 2px solid #ffd27a; }
 .bag-tabs button.hint-glow { background: rgba(255, 210, 122, 0.35); color: #fff3d6; }
 .pc-hint-bubble.up::before { top: auto; bottom: -6px; border-bottom: 0; border-top: 6px solid rgba(255, 236, 196, 0.96); border-left: 6px solid transparent; border-right: 6px solid transparent; }
 .noE .mer-key { display: none; }
+/* 🏷️ 12/8 帳篷取名（小舖「門口擺設」） */
+.tname-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 2px; }
+.tname-row input { flex: 1 1 160px; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255, 220, 160, 0.35); background: rgba(0, 0, 0, 0.25); color: inherit; font-size: 16px; }
+.tname-row button { min-height: 44px; }
+.tname-row button.ghost { background: transparent; border: 1px solid rgba(255, 220, 160, 0.4); color: inherit; }
+
+/* ◀ ▶ 12/9 橫向分頁的左右箭頭（src/ui/scrollArrows.js；作者：電腦版稱號分類沒辦法左右滑） */
+.harrow-wrap { position: relative; }
+.harrow { position: absolute; top: 2px; bottom: 8px; z-index: 2; width: 40px; padding: 0; border: none; color: #ffd9a8; font-size: 16px; cursor: pointer; display: flex; align-items: center; }
+.harrow[hidden] { display: none; }
+.harrow-l { left: 0; justify-content: flex-start; padding-left: 4px; background: linear-gradient(90deg, rgba(44, 30, 22, 0.98) 45%, rgba(44, 30, 22, 0)); border-radius: 999px 0 0 999px; }
+.harrow-r { right: 0; justify-content: flex-end; padding-right: 4px; background: linear-gradient(270deg, rgba(44, 30, 22, 0.98) 45%, rgba(44, 30, 22, 0)); border-radius: 0 999px 999px 0; }
+.harrow:hover { color: #ffb46b; }
+@media (hover: none) { .harrow { width: 26px; font-size: 11px; opacity: 0.85; } }
+
+/* 💬 12/9 密頻（src/ui/dmView.js）：排法像聊天 App，顏色照遊戲本來的暖色（作者：不要一看就像 LINE）：對方奶油色泡泡＋頭像、自己橘色泡泡、時間在泡泡旁邊、日期條、點泡泡可以複製 */
+.dm-list { max-height: min(52vh, 420px); min-height: 160px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 10px 8px 12px; margin: 0 -4px; border-radius: 14px; background: rgba(0, 0, 0, 0.22); box-shadow: inset 0 0 0 1px rgba(255, 220, 160, 0.08); overscroll-behavior: contain; }
+.dm-list .dex-note { color: #f5e6d3; text-align: center; margin: auto; }
+.dm-day { align-self: center; margin: 8px 0 4px; }
+.dm-day span { display: inline-block; padding: 3px 12px; border-radius: 999px; background: rgba(255, 220, 160, 0.12); color: #e8d3b8; font-size: 12px; }
+.dm-msg { display: flex; align-items: flex-start; gap: 6px; max-width: 86%; align-self: flex-start; margin-top: 4px; }
+.dm-msg.run { margin-top: 0; }
+.dm-msg.me { align-self: flex-end; }
+.dm-av { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 16px; color: #5a3a20; background: linear-gradient(160deg, #ffe2b8, #f7b77a); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); }
+.dm-col { display: flex; flex-direction: column; min-width: 0; }
+.dm-msg.me .dm-col { align-items: flex-end; }
+.dm-name { font-size: 12px; font-weight: 600; color: #f3c58f; margin: 0 0 2px 4px; }
+.dm-row { position: relative; display: flex; align-items: flex-end; gap: 5px; }
+.dm-msg.me .dm-row { flex-direction: row-reverse; }
+.dm-b { position: relative; padding: 8px 12px; border-radius: 18px; background: #fff3e2; color: #3a2416; font-size: 15px; line-height: 1.4; white-space: pre-wrap; word-break: break-word; cursor: pointer; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.dm-msg:not(.run):not(.me) .dm-b { border-top-left-radius: 4px; }
+.dm-msg.me .dm-b { background: linear-gradient(180deg, #ffb46b, #f08a3c); color: #2a1608; border-top-right-radius: 4px; }
+.dm-b.pick { filter: brightness(0.9); }
+.dm-time { flex: none; font-size: 10px; color: rgba(245, 230, 211, 0.6); margin-bottom: 2px; white-space: nowrap; }
+.dm-tr { font-style: normal; font-size: 13px; margin: 3px 6px 0; color: #cfe8ff; opacity: 0.9; white-space: pre-wrap; word-break: break-word; }
+.dm-menu { position: absolute; bottom: 100%; left: 0; z-index: 3; margin-bottom: 4px; }
+.dm-msg.me .dm-menu { left: auto; right: 0; }
+.dm-menu button { padding: 6px 14px; min-height: 36px; border: none; border-radius: 10px; background: #3a2a20; color: #ffe2bf; border: 1px solid rgba(255, 220, 160, 0.3); font-size: 14px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); cursor: pointer; }
+.dm-bar { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
+.dm-in { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255, 220, 160, 0.3); background: rgba(0, 0, 0, 0.25); color: #f5e6d3; font-size: 16px; }
+.dm-in::placeholder { color: rgba(245, 230, 211, 0.45); }
+.dm-gift, .dm-send { flex: none; width: 40px; height: 40px; border-radius: 50%; border: none; display: grid; place-items: center; font-size: 18px; cursor: pointer; }
+.dm-gift { background: transparent; }
+.dm-send { background: linear-gradient(180deg, #ffb46b, #f08a3c); color: #3a2214; font-size: 17px; }
+.dm-send:active, .dm-gift:active { transform: scale(0.92); }
+#dm-back { white-space: nowrap; flex: none; }
+
+/* 👫 12/9 好友清單一行一行（像聊天 App 的好友列表，顏色照遊戲暖色；src/ui/dmView.js friendRowHtml） */
+.fr-lines { display: flex; flex-direction: column; margin: 2px -4px 10px; border-radius: 14px; overflow: hidden; background: rgba(0, 0, 0, 0.18); }
+.fr-line { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: none; border-bottom: 1px solid rgba(255, 220, 160, 0.08); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; min-height: 56px; }
+.fr-line:last-child { border-bottom: none; }
+.fr-line:hover, .fr-line:active { background: rgba(255, 210, 140, 0.08); }
+.fr-av { position: relative; flex: none; width: 44px; height: 44px; }
+.fr-av i { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 19px; color: #5a3a20; background: linear-gradient(160deg, #ffe2b8, #f7b77a); }
+.fr-on { position: absolute; right: 0; bottom: 1px; width: 12px; height: 12px; border-radius: 50%; background: #6fdc6f; box-shadow: 0 0 0 2px #2c1e16; }
+.fr-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fr-mid b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fr-last { font-size: 13px; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fr-tags { font-size: 11px; opacity: 0.55; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fr-line.has-new .fr-last { opacity: 1; font-weight: 600; }
+.fr-end { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; align-self: flex-start; padding-top: 3px; }
+.fr-end small { font-size: 11px; opacity: 0.55; }
+.fr-unread { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 700; color: #fff; background: #ff4d4d; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); } /* 12/9 作者：沒看的對話紅色提醒 */
+/* ☰ ▦ 12/9 好友清單／方塊切換 */
+.fr-head { display: flex; align-items: center; gap: 8px; }
+.fr-head .dex-note { flex: 1; min-width: 0; }
+.fr-view { flex: none; display: flex; border-radius: 999px; overflow: hidden; border: 1px solid rgba(255, 220, 160, 0.3); }
+.fr-view button { width: 40px; height: 34px; border: none; background: transparent; color: #f5e6d3; font-size: 16px; cursor: pointer; opacity: 0.6; }
+.fr-view button.on { background: linear-gradient(180deg, #ffb46b, #f08a3c); color: #3a2214; opacity: 1; }
+.bait-btn.ride-again { border-color: rgba(140, 220, 150, 0.85); } /* 🚲 12/9 營地再騎上腳踏車（跟寫信同一個位置） */
+body.touch .bait-btn.ride-again { top: auto; bottom: 104px; right: 24px; width: 64px; height: 64px; font-size: 24px; } /* 手機平板：放在右下大按鈕那一格空位（拜訪的右邊、休息的上面），不會蓋到 A 區、小舖 */
+body.touch .bait-btn.ride-again small { font-size: 12px; }
+@media (max-height: 500px) { body.touch .bait-btn.ride-again { bottom: 28px; } } /* 手機橫放：右上那格旁邊是 A 區、小舖，改放裹毯右邊那一格 */
+
+/* 🎁 12/9 每週任務做完：三選一卡片（src/ui/WeekPick.js） */
+.wkp-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.wkp-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 120px; padding: 12px 6px; border-radius: 16px; border: 2px solid rgba(255, 196, 107, 0.45); background: rgba(255, 240, 220, 0.07); color: inherit; font: inherit; cursor: pointer; text-align: center; }
+.wkp-card i { font-style: normal; font-size: 34px; line-height: 1; }
+.wkp-card b { font-size: 14px; line-height: 1.3; }
+.wkp-card small { font-size: 11px; opacity: 0.7; }
+.wkp-card:hover:not(.off), .wkp-card:active:not(.off) { background: rgba(255, 196, 107, 0.18); border-color: #ffb46b; }
+.wkp-card.off { opacity: 0.4; cursor: default; }
+.qb-pick { display: block; margin-top: 8px; }
+/* 🔴 12/9 還沒處理的提醒小紅點（每週獎勵還沒挑：📒 任務、🎁 挑獎勵） */
+.nudge-dot { position: relative; }
+.nudge-dot::after { content: ''; position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 50%; background: #e8503c; box-shadow: 0 0 0 2px rgba(30, 20, 14, 0.9); animation: nudgePulse 1.6s ease-in-out infinite; pointer-events: none; }
+@keyframes nudgePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) { .nudge-dot::after { animation: none; } }

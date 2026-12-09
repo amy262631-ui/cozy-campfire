@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { t } from '../i18n/i18n.js';
-import { parseTitleCode } from '../game/titles.js';
+import { t, lang } from '../i18n/i18n.js';
+import { parseTitleCode, tTitle } from '../game/titles.js';
 
 /**
  * 🏅 頭上名牌多一行稱號（作者 12/7「能顯示在頭上，變成一個標誌，很邱條」；稱號櫃 src/game/titles.js）
@@ -12,7 +12,7 @@ import { parseTitleCode } from '../game/titles.js';
 export function titleLabel(code) {
   const p = parseTitleCode(code);
   if (!p) return '';
-  return `${p.x.icon} ${p.n && p.x.nth ? t(p.x.nth, { n: p.n }) : t(p.x.zh)}`;
+  return `${p.x.icon} ${p.n && p.x.nth ? t(p.x.nth, { n: p.n }) : tTitle(p.x, 'zh', t, lang)}`; // ✏️ 自己做的稱號用翻譯好的
 }
 
 const FONT = '600 34px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
