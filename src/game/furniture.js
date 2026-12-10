@@ -29,6 +29,67 @@ export const CRAFT_FURNITURE = FURNITURE_CATALOG.filter((f) => f.craft).map(with
 export const GIFT_FURNITURE = FURNITURE_CATALOG.filter((f) => f.gift).map((f) => ({ ...withName(f), how: f.gift }));
 /** 布置時背包會列出的所有家具（買的＋送的） */
 export const ALL_FURNITURE = [...FURNITURE, ...GIFT_FURNITURE, ...CRAFT_FURNITURE, ...QUEST_FURNITURE, ...MER_FURNITURE];
+
+/**
+ * 🐛 12/10 玩家回報「閃爍」（跟 12/8 溫室牆同一種原因）：同一件家具裡，兩塊方塊有一面剛好貼在同一個平面上
+ *   （例如抽屜面板貼在櫃子正面、桌面貼片跟桌子頂一樣高）→ 兩片搶著畫，鏡頭一動就閃
+ *   做法：找出這種「同方向、同平面、有重疊」的一對，小的那塊在貼齊那面往外長 2 公釐，讓它固定畫在上面
+ *   只看沒有斜轉的方塊；底面（貼地板那面）不管，看不到
+ */
+function fixCoplanar(g) {
+  const list = [];
+  g.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(g.matrixWorld).invert();
+  g.traverse((o) => {
+    if (!o.isMesh || o.geometry?.type !== 'BoxGeometry' || o.parent !== g) return;
+    const r = o.rotation;
+    const right = [r.x, r.y, r.z].every((a) => Math.abs(Math.round(a / (Math.PI / 2)) * (Math.PI / 2) - a) < 1e-3);
+    if (!right) return;
+    const b = new THREE.Box3().setFromObject(o).applyMatrix4(inv);
+    const sz = b.getSize(new THREE.Vector3());
+    list.push({ o, b, v: sz.x * sz.y * sz.z, c: o.material?.color?.getHex?.() });
+  });
+  if (list.length < 2 || list.length > 80) return;
+  const E = 1e-4;
+  const flag = new Map(); // mesh → { x:{min,max}, ... }
+  for (let i = 0; i < list.length; i++)
+    for (let j = i + 1; j < list.length; j++) {
+      const A = list[i];
+      const B = list[j];
+      if (A.c === B.c) continue; // 同一種顏色貼在一起看不出來
+      for (const ax of ['x', 'y', 'z'])
+        for (const side of ['min', 'max']) {
+          if (ax === 'y' && side === 'min') continue;
+          if (Math.abs(A.b[side][ax] - B.b[side][ax]) > E) continue;
+          const over = ['x', 'y', 'z'].filter((q) => q !== ax).every((q) => Math.min(A.b.max[q], B.b.max[q]) - Math.max(A.b.min[q], B.b.min[q]) > 0.005);
+          if (!over) continue;
+          const small = A.v <= B.v ? A : B;
+          if (!flag.has(small)) flag.set(small, {});
+          const f = flag.get(small);
+          (f[ax] ||= {})[side] = true;
+        }
+    }
+  const D = 0.002;
+  const v = new THREE.Vector3();
+  for (const [it, f] of flag) {
+    const o = it.o;
+    for (const ax of Object.keys(f)) {
+      const { min, max } = f[ax];
+      // 貼齊的那一面往外長 2 公釐（另一面不動，才不會又貼到別的面）；兩邊都貼齊就兩邊都長
+      const size = it.b.max[ax] - it.b.min[ax];
+      if (size < 1e-4) continue;
+      const k = ['x', 'y', 'z'].find((q) => {
+        v.set(q === 'x' ? 1 : 0, q === 'y' ? 1 : 0, q === 'z' ? 1 : 0).applyQuaternion(o.quaternion);
+        return Math.abs(v[ax]) > 0.9;
+      });
+      if (!k) continue;
+      const grow = (min ? D : 0) + (max ? D : 0);
+      o.scale[k] *= (size + grow) / size;
+      o.position[ax] += ((max ? D : 0) - (min ? D : 0)) / 2;
+    }
+  }
+}
+
 export const FURNITURE_BY_ID = Object.fromEntries(ALL_FURNITURE.map((f) => [f.id, f]));
 export const CATS = FURNITURE_CATS.map(withName);
 
@@ -3885,6 +3946,7 @@ export function buildFurniture(id, opts = {}) {
       o.receiveShadow = true;
     }
   });
+  fixCoplanar(g); // 🐛 12/10 玩家「家具表面閃爍」：兩塊貼在同一面的方塊搶著畫 → 小的那塊往外推 2 公釐
   if (opts.color) tint(g, FURNITURE_COLORS[opts.color] ?? PASS_COLORS.find((c) => c.id === opts.color));
   return g;
 }

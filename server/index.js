@@ -965,7 +965,7 @@ const POS_MAX = 45; // 座標上限（帳篷營地到 ±37；以前限制 ±20�
 const MAX_SPEED = 8; // 每秒最多移動幾公尺（跑步大約 5.1；騎腳踏車大約 6.9）
 const FISH_ROLL_GAP = 4000; // 兩次拋竿（要魚）最少間隔
 const FISH_MIN_MS = 4500; // 要到魚之後，最快多久才能拉起來（浮標最快 4 秒才會沉＋拉竿）
-const FISH_DAILY_FULL = FREE.fish; // 每天前幾條魚的松果照算（免費玩家；月票更多，見 pass.js）
+const FISH_DAILY_FULL = FREE.fish; // 每天前幾條 ★2、★3 魚的松果照算（免費玩家；月票更多，見 pass.js）
 /** 給玩家看的圖鑑：伺服器紀錄＋以前存在瀏覽器裡的舊紀錄（舊紀錄只顯示，不送松果） */
 const dexView = (w) => {
   const out = { ...(w?.dexOld ?? {}) };
@@ -8082,16 +8082,21 @@ io.on('connection', (socket) => {
     if (!JUNK.has(fish) && FISH[fish].rarity >= 3) chal('fishRare');
     if (!JUNK.has(fish) && onBoatCatch) chal('boatFish');
     if (FISH[fish].boat) chal('boatOnly');
-    // 🌰 釣魚松果：每天前 FISH_DAILY_FULL 條照算（營火時間加倍）；之後每條固定 1 顆，稀有魚（四星以上）照算
+    // 🌰 釣魚松果：★2、★3 每天前 N 條照算（營火時間加倍），之後每條固定 1 顆；★1、★4 以上一直照算、不算條數
+    //   12/10 玩家建議：原本每一條都算條數，★1（本來就 1 顆）和 ★4 以上（一直照算）白白佔掉名額 → 只算 ★2、★3
     {
       const gain = catchGain(FISH[fish]);
       if (gain > 0 && wal) {
         const d = dayKey();
         if (wal.fday !== d) [wal.fday, wal.fn] = [d, 0];
-        wal.fn++;
-        const full = passTier(wal)?.fish ?? FREE.fish; // 照價算的條數：免費 30、小營火 40、星空 50
-        if (wal.fn <= full || FISH_RARITY[fish] >= 4) award(gain, 'fish');
-        else award(1, wal.fn === full + 1 ? 'fishCap' : 'fish', true);
+        const r = FISH_RARITY[fish];
+        if (r !== 2 && r !== 3) award(gain, 'fish');
+        else {
+          wal.fn = (wal.fn ?? 0) + 1;
+          const full = passTier(wal)?.fish ?? FREE.fish; // 照價算的條數：免費 30、小營火 40、星空 50
+          if (wal.fn <= full) award(gain, 'fish');
+          else award(1, wal.fn === full + 1 ? 'fishCap' : 'fish', true);
+        }
       }
     }
     // ♻️ 釣到垃圾：順手放進垃圾袋（湖裡會釣到的種類很多，不只漂流瓶和罐頭）

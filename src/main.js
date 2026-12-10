@@ -1198,7 +1198,7 @@ async function init() {
       };
       show();
     }
-    else if (reason === 'fishCap') hud.toast(t('🎣 今天前 {n} 條魚的松果拿滿了，之後每條 +1（稀有魚照算），明天再來！', { n: passState.active ? (PASS_TIERS[passState.tier] ?? PASS).fish : FREE.fish }), 5000);
+    else if (reason === 'fishCap') hud.toast(t('🎣 今天 ★2、★3 魚照價的 {n} 條拿滿了，之後這兩種每條 +1（其他星等照算），明天再來！', { n: passState.active ? (PASS_TIERS[passState.tier] ?? PASS).fish : FREE.fish }), 5000);
     // dex（圖鑑收錄）的提示由 'dex' 事件負責
   });
   // 上方的「📖 圖鑑」：在哪裡都能打開（之後花、其他收集也放在這裡）
@@ -6077,7 +6077,7 @@ async function init() {
           <div class="pass-tier-name">${T.icon} ${t(T.zh)}</div>
           <ul class="pass-list">
             <li>${t('🌰 每天第一次進來 +{n}', { n: T.daily })}</li>
-            <li>${t('🎣 釣魚照價算 每天 {n} 條', { n: T.fish })}</li>
+            <li>${t('🎣 ★2、★3 魚照價算 每天 {n} 條', { n: T.fish })}</li>
             <li>${t('💤 掛機每天上限 {n} 顆', { n: T.sit })}</li>
             <li>${t('🎫 可以買月票家具、跳色')}</li>
             <li>${t('🎁 每 30 天免費挑 {n} 件月票家具', { n: T.id === 'star' ? 2 : 1 })}</li>
@@ -6092,7 +6092,7 @@ async function init() {
         <div class="pass-tiers">${PASS_TIER_LIST.map(card).join('')}</div>
         <div class="outfit-today">${status}</div>
         <div class="dex-note">${t('📅 每天的松果不用每天上線：沒來的天數，下次進來一次補給你（30 天保證：小營火 {a} 顆、星空 {b} 顆）', { a: PASS_TIERS.ember.first + PASS_TIERS.ember.daily * 30, b: PASS_TIERS.star.first + PASS_TIERS.star.daily * 30 })}</div>
-        <div class="dex-note">${t('免費玩家：釣魚每天前 {f} 條照價算、掛機每天最多 {s} 顆。月票只會加快松果累積，遊戲裡的東西不買也拿得到；到期後買過的東西都保留。', { f: FREE.fish, s: FREE.sit })}</div>
+        <div class="dex-note">${t('免費玩家：★2、★3 魚每天前 {f} 條照價算、掛機每天最多 {s} 顆。月票只會加快松果累積，遊戲裡的東西不買也拿得到；到期後買過的東西都保留。', { f: FREE.fish, s: FREE.sit })}</div>
         <div class="dex-note">${t('一次付清，不會自動續扣。天數接在剩下的天數後面。可用台灣的信用卡、Apple Pay、綠界Pay、ATM、超商條碼。')}</div>
         ${info && !info.account ? `<div class="dex-note">${t('購買前要先建立帳號（👤 存檔），換手機登入月票才不會不見')}</div>` : ''}
         ${info?.test && !off ? `<div class="dex-note">${t('⚠️ 目前是綠界測試模式，不會真的扣款')}</div>` : ''}
@@ -7610,7 +7610,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       // [圖示, 怎麼拿, 每次, 每天上限, 帶我去]
       ['🌅', t('每天第一次上線'), t('3～8 顆，第 7 天 30 顆＋小家具'), t('每天 1 次'), null],
       ['✅', t('每日任務（📒 任務本）'), t('每題 5 顆'), t('3 題，最多 15 顆'), 'quest'],
-      ['🎣', t('釣魚'), t('★1～★5：1、2、3、6、15 顆，傳說魚 30 顆（垃圾 0 顆、不算條數）'), t('前 {n} 條照星等算{p}；第 {m} 條起 ★1～★3 每條 1 顆，★4 以上一直照星等算', { n: FREE.fish, m: FREE.fish + 1, p: passCap('fish') }), 'lake_dock'],
+      ['🎣', t('釣魚'), t('★1～★5：1、2、3、6、15 顆，傳說魚 30 顆（垃圾 0 顆、不算條數）'), t('★2、★3 前 {n} 條照星等算{p}，之後每條 1 顆；其他星等一直照星等算', { n: FREE.fish, m: FREE.fish + 1, p: passCap('fish') }), 'lake_dock'],
       ['🔥', t('待在營地（坐營火旁、掛著也算）'), t('每 5 分鐘 2 顆'), t('{n} 顆{p}', { n: FREE.sit, p: passCap('sit') }), 'forest_main'],
       ['♻️', t('撿垃圾拿去回收'), t('每件 1 顆（第一次撿到新的垃圾另外送 1～4 顆）'), t('{n} 顆', { n: 20 }), 'campground'],
       ...(merOpen || open1204() ? [['🐻', t('賣東西給熊老闆'), t('魚 2～5、蔬菜 2～5、採集物 2～4、雞蛋 2、料理 6、營火寶藏 10 顆（每天收的不一樣）'), t('{n} 顆', { n: 30 }), null]] : []),
@@ -7647,7 +7647,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
             const fishLeft = Math.max(0, r.fish.full - r.fish.n);
             box.innerHTML = `<div class="pt-title">${t('📊 今天的進度')}</div>
               ${bar('✅', t('每日任務'), r.quest.n, r.quest.of)}
-              ${bar('🎣', t('釣魚照價算'), Math.min(r.fish.n, r.fish.full), r.fish.full, fishLeft ? t('還有 {n} 條照價算，之後每條 1 顆（★4 以上一直照算）', { n: fishLeft }) : t('之後每條 1 顆（★4 以上照算）'))}
+              ${bar('🎣', t('釣魚 ★2、★3 照價'), Math.min(r.fish.n, r.fish.full), r.fish.full, fishLeft ? t('★2、★3 還有 {n} 條照價算，之後每條 1 顆（其他星等一直照算）', { n: fishLeft }) : t('★2、★3 之後每條 1 顆（其他星等照算）'))}
               ${bar('🔥', t('待在營地'), r.sit.n, r.sit.cap, r.sit.n < r.sit.cap && r.sit.next != null ? t('再 {m} 分鐘 +2', { m: Math.max(1, r.sit.next) }) : '')}
               ${bar('♻️', t('回收'), r.rc.n, r.rc.cap)}
               ${r.mer ? bar('🐻', t('熊老闆'), r.mer.n, r.mer.cap) : ''}

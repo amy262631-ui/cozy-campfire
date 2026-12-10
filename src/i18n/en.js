@@ -4,6 +4,21 @@
  * 只有選這個語言的玩家才會下載這個檔（src/i18n/i18n.js loadDict）。
  */
 export const EN = {
+  // 🎣 12/10 玩家建議：照價條數只算 ★2、★3
+  "釣魚 ★2、★3 照價": "Fish ★2/★3 at full value",
+  "🌰 ★2、★3 每天前 {n} 條照價（月票更多），★1、★4 以上一直照價": "🌰 ★2/★3: first {n} a day at full value (more with a pass); ★1 and ★4+ always full value",
+  "<b>② ★2、★3 的魚：每天前 {n} 條照星等算</b>{p}。": "<b>② ★2 and ★3 fish: your first {n} each day count at full value</b>{p}.",
+  "<b>③ 第 {m} 條 ★2、★3 開始</b>：每條固定 1 顆。★1、★4、★5、傳說魚一直照星等算，也不會用掉條數。": "<b>③ From your #{m} ★2/★3 fish on</b>: 1 pinecone each. ★1, ★4, ★5 and legendary fish always count at full value and don't use up the count.",
+  "👉 12/10 起只算 ★2、★3 的條數（謝謝玩家的建議！）：★1 本來就是 1 顆、★4 以上一直照算，不會再佔掉名額。": "👉 Since 12/10 only ★2 and ★3 fish use up the count (thanks to a player's suggestion!): ★1 is always 1 and ★4+ always full, so they no longer take up slots.",
+  "<b>④ 營火時間</b>（早上、晚上 9:30～10:00）：照星等算的松果變 2 倍；★2、★3 超過條數後的那 1 顆不加倍。": "<b>④ Campfire time</b> (9:30–10:00 morning and evening): full-value pinecones are doubled; the flat 1 for ★2/★3 after the count runs out isn't doubled.",
+  "📝 例子（沒有月票）：今天第 10 條 ★2、★3 是 ★3 → 3 顆，營火時間 → 6 顆。★2、★3 已經釣滿 30 條，再釣到 ★2 → 1 顆；這時釣到 ★1 → 1 顆、★4 → 6 顆，營火時間 → 2 顆、12 顆。": "📝 Example (no pass): your 10th ★2/★3 fish today is a ★3 → 3, at campfire time → 6. After 30 ★2/★3 fish, another ★2 → 1; but a ★1 → 1 and a ★4 → 6 (campfire time → 2 and 12).",
+  "每天台北時間凌晨 0 點重新算條數。點右上角 🌰 可以看今天 ★2、★3 釣了幾條、還剩幾條照價算。": "The count resets at midnight Taipei time. Tap 🌰 at the top to see how many ★2/★3 fish you've caught today and how many full-value ones are left.",
+  "★2、★3 前 {n} 條照星等算{p}，之後每條 1 顆；其他星等一直照星等算": "★2/★3: first {n} at full value{p}, then 1 each; other stars always full value",
+  "★2、★3 還有 {n} 條照價算，之後每條 1 顆（其他星等一直照算）": "{n} more ★2/★3 at full value, then 1 each (other stars always full)",
+  "★2、★3 之後每條 1 顆（其他星等照算）": "★2/★3 now 1 each (other stars full)",
+  "🎣 ★2、★3 魚照價算 每天 {n} 條": "🎣 Full-price ★2/★3 fish: {n} a day",
+  "🎣 今天 ★2、★3 魚照價的 {n} 條拿滿了，之後這兩種每條 +1（其他星等照算），明天再來！": "🎣 You've used today's {n} full-value ★2/★3 fish; they give +1 each now (other stars still full). Come back tomorrow!",
+  "免費玩家：★2、★3 魚每天前 {f} 條照價算、掛機每天最多 {s} 顆。月票只會加快松果累積，遊戲裡的東西不買也拿得到；到期後買過的東西都保留。": "Free players: the first {f} ★2/★3 fish a day earn full pinecones, idle pinecones cap at {s} a day. A pass only speeds up pinecones—everything in the game can be earned without buying; you keep what you bought after it ends.",
   "🏛️ 標本櫃：大家一起捐（每人每天 1 件），每一類集滿會全營地公告；全部集滿，捐過的人都送紀念獎盃和 50 顆松果": "🏛️ Museum: everyone donates together (1 a day each); each finished category is announced camp-wide; when it's all complete, every donor gets a memorial trophy and 50 pinecones",
   "🏛️ 標本櫃怎麼玩？": "🏛️ How does the camp museum work?",
   "營火廣場的標本櫃，大家一起把採集到的東西、魚拓、料理、手作家具捐進去，每一格寫上第一個捐的人。每人每天捐 1 件，捐了送松果（★ 越多送越多）。12/11 起多「⛵ 河畔・船釣魚拓」「🔨 手作展」。每一類集滿會全營地公告；全部集滿（傳說目擊牆不算），每個捐過的人都送 🏛️ 紀念獎盃和 50 顆松果。": "The museum by the campfire: everyone donates gathered items, fish prints, dishes and handmade furniture, and each cell shows the first donor. Each person can donate 1 item a day and gets pinecones (more ★, more pinecones). From 12/11 there are two new sections: \"⛵ Riverside & Boat Fish Prints\" and \"🔨 Handmade Display\". Each finished section is announced camp-wide; when everything is complete (except the Legend wall), every donor gets a 🏛️ memorial trophy and 50 pinecones.",
