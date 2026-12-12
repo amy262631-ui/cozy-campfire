@@ -1138,12 +1138,22 @@ const away = createAway({ players, bottles, socketsOf, nameOfVid, saveJson, save
 const awayLog = away.log;
 const friendsOf = (w) => (w.fr ??= []);
 const isFriend = (a, b) => !!players[a] && !!players[b] && friendsOf(players[a]).includes(b) && friendsOf(players[b]).includes(a);
+/** 🪄 12/12 作者「後台跟玩家對話要跟本尊角色同一個」：作者角色跟某位玩家已經有密頻（後台傳過）→ 不是好友也能互傳、清單裡看得到 */
+const authorPair = (a, b) => !!campMeta.author && (a === campMeta.author || b === campMeta.author) && a !== b && !!dms[pairKey(a, b)]?.length;
+/** 密頻清單要列的人：好友＋（作者角色那一串，不是好友也列） */
+const dmFriendsOf = (vid) => {
+  const fs = friendsOf(players[vid]);
+  const au = campMeta.author;
+  if (!au || !players[au]) return fs;
+  const extra = vid === au ? Object.keys(dms).map((k) => k.split('|')).filter((p) => p.includes(au)).map((p) => (p[0] === au ? p[1] : p[0])) : [au];
+  return [...fs, ...extra.filter((v) => v !== vid && players[v] && !fs.includes(v) && authorPair(vid, v))];
+};
 /** 未讀：好友密頻幾則、好友邀請幾個、作者回覆幾則 */
 function socialBadge(vid) {
   const w = players[vid];
   if (!w) return { dm: 0, req: 0, sup: 0 };
   let dm = 0;
-  for (const f of friendsOf(w)) {
+  for (const f of dmFriendsOf(vid)) { // 🪄 12/12 作者角色那一串（不是好友也算）
     const list = dms[pairKey(vid, f)] ?? [];
     const read = w.dmr?.[f] ?? 0;
     dm += list.filter((m) => m.f !== vid && m.at > read).length;
@@ -3770,7 +3780,7 @@ const rpTx = createRpThanks({ io, players, totals, saveJson, socketsOf, isAuthor
 const campHome = createCampHome({ homes, players, passTier, saveJson, io, homeId, publicHome, cleanNameText });
 const titles = createTitles({ io, players, saveJson, socketsOf }); // 🏅 12/7 稱號櫃（handlers/titles.js；12/11 開）
 const staffThreads = asObject(await storage.load('staffchat.json')); // 💬 12/9 作者私訊玩家的對話
-const staffChat = createStaffChat({ io, players, keyOk, escH, staffNav, socketsOf, homeId, nameOfVid, findVid, ROOM_DEFS, chatLog, logChat, saveJson, threads: staffThreads, pushBadge, staffName: () => (campMeta.author && players[campMeta.author] ? `${AUTHOR_MARK} ${nameOfVid(campMeta.author)}` : STAFF_NAME) }); // 12/9 作者：用遊戲裡的名字（T）
+const staffChat = createStaffChat({ io, players, keyOk, escH, staffNav, socketsOf, homeId, nameOfVid, findVid, ROOM_DEFS, chatLog, logChat, saveJson, threads: staffThreads, pushBadge, dms, pairKey, authorVid: () => (campMeta.author && players[campMeta.author] ? campMeta.author : null), staffName: () => (campMeta.author && players[campMeta.author] ? `${AUTHOR_MARK} ${nameOfVid(campMeta.author)}` : STAFF_NAME) }); // 12/9 作者：用遊戲裡的名字（T）
 app.get('/admin/chat', (q, s) => staffChat.page(q, s)), app.post('/api/staffChat', express.json(), (q, s) => staffChat.api(q, s));
 const weekPick = createWeekPick({ players, saveJson, grantOutfit, giveTo, MAKEUP_ORDER, WEEKLY_DUP_PC });
 const aquaCage = createAquaCage({ players, saveJson, discover, passTier, isAuthorW, giveTo }); // 🪤 12/11 水底籠子
@@ -8809,14 +8819,14 @@ io.on('connection', (socket) => {
     const me = meVid();
     if (!me) return ack?.({ ok: false });
     const w = players[me];
-    const friends = friendsOf(w)
+    const friends = dmFriendsOf(me) // 🪄 12/12 好友＋作者角色那一串
       .filter((f) => players[f])
       .map((f) => {
         const list = dms[pairKey(me, f)] ?? [];
         const read = w.dmr?.[f] ?? 0;
         const last = list.at(-1);
         const online = socketsOf(f).length > 0;
-        return { hid: homeId(f), name: nameOfVid(f), plot: homes[f]?.tent ? homes[f].plot ?? null : null, online, loc: online && !players[f].locOff && !(players[f].locHide ?? []).includes(me) && friendsOf(players[f]).includes(me) ? locOf(f) : null, away: players[f].last ? Math.max(0, Math.round((Date.parse(`${dayKey()}T00:00:00Z`) - Date.parse(`${players[f].last}T00:00:00Z`)) / 86400000)) : null, mutual: friendsOf(players[f]).includes(me), unread: list.filter((m) => m.f !== me && m.at > read).length, last: last ? { t: last.t.slice(0, 40), at: last.at, me: last.f === me } : null };
+        return { hid: homeId(f), name: nameOfVid(f), plot: homes[f]?.tent ? homes[f].plot ?? null : null, online, loc: online && !players[f].locOff && !(players[f].locHide ?? []).includes(me) && friendsOf(players[f]).includes(me) ? locOf(f) : null, away: players[f].last ? Math.max(0, Math.round((Date.parse(`${dayKey()}T00:00:00Z`) - Date.parse(`${players[f].last}T00:00:00Z`)) / 86400000)) : null, mutual: friendsOf(players[f]).includes(me) || authorPair(me, f), unread: list.filter((m) => m.f !== me && m.at > read).length, last: last ? { t: last.t.slice(0, 40), at: last.at, me: last.f === me } : null };
       })
       .sort((a, b) => b.unread - a.unread || b.online - a.online || (b.last?.at ?? 0) - (a.last?.at ?? 0));
     const reqs = (w.frq ?? []).filter((f) => players[f]).map((f) => ({ hid: homeId(f), name: nameOfVid(f) }));
@@ -8904,7 +8914,7 @@ io.on('connection', (socket) => {
     players[me].dmr ??= {};
     players[me].dmr[f] = Date.now();
     saveJson('players.json', players);
-    ack?.({ ok: true, locAll: !players[me].locOff, locTo: !(players[me].locHide ?? []).includes(f), name: nameOfVid(f), hid: homeId(f), plot: homes[f]?.tent ? homes[f].plot ?? null : null, mutual: isFriend(me, f), online: socketsOf(f).length > 0, msgs: list.map((m) => ({ me: m.f === me, t: m.t, at: m.at })), badge: socialBadge(me) });
+    ack?.({ ok: true, locAll: !players[me].locOff, locTo: !(players[me].locHide ?? []).includes(f), name: nameOfVid(f), hid: homeId(f), plot: homes[f]?.tent ? homes[f].plot ?? null : null, mutual: isFriend(me, f) || authorPair(me, f), online: socketsOf(f).length > 0, msgs: list.map((m) => ({ me: m.f === me, t: m.t, at: m.at })), badge: socialBadge(me) });
   });
   let lastDm = 0;
   socket.on('dmSend', (data = {}, ack) => {
@@ -8912,7 +8922,7 @@ io.on('connection', (socket) => {
     if (me && data.hid === 'staff') return ack?.(staffChat.reply(me, data.text)); // 💬 12/9 回覆作者
     const f = targetVid(data);
     if (!me || !f) return ack?.({ ok: false });
-    if (!isFriend(me, f)) return ack?.({ ok: false, reason: 'notFriend' });
+    if (!isFriend(me, f) && !authorPair(me, f)) return ack?.({ ok: false, reason: 'notFriend' }); // 🪄 作者角色那一串不用是好友
     if (banOf(me, 'mute')) return ack?.({ ok: false, reason: 'muted' });
     const text = String(data.text ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200);
     if (!text) return ack?.({ ok: false });

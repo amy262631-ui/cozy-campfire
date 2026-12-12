@@ -11,12 +11,48 @@
  *     點進去就是一般的密頻畫面；收到用 'dm' { hid: 'staff' }、紅點算進好友按鈕；玩家在密頻回覆＝dmSend { hid: 'staff' }
  *   名字一律顯示「🪄 營地作者」；公開說話也記進聊天紀錄（後台「聊天紀錄」查得到）
  *   私訊紀錄存 staffchat.json（每人最近 40 則）
+ *
+ *   🪄 12/12 作者：「後台跟玩家對話要跟本尊角色同一個」→ 有設定作者帳號（campMeta.author）時：
+ *     後台私訊直接寫進「作者角色 ↔ 玩家」那一條一般密頻（dms），玩家那邊就是跟作者角色的對話（同一個名字、同一串）；
+ *     玩家回覆、作者在遊戲裡傳的，後台都看得到。舊的 staffchat.json 開機時併進去（只做一次）。
+ *     沒設定作者帳號才用舊的「🪄 營地作者」那一串（hid 'staff'）。
  */
 export const STAFF_NAME = '🪄 營地作者'; // 找不到作者帳號時才用這個；平常用作者遊戲裡的名字（12/9 作者：「就用我遊戲角色名 T」）
 const SAY_MAX = 80;
 const DM_MAX = 300;
 
-export function createStaffChat({ io, players, keyOk, escH, staffNav, socketsOf, homeId, nameOfVid, findVid, ROOM_DEFS, chatLog, logChat, saveJson, threads, pushBadge, staffName = () => STAFF_NAME }) {
+export function createStaffChat({ io, players, keyOk, escH, staffNav, socketsOf, homeId, nameOfVid, findVid, ROOM_DEFS, chatLog, logChat, saveJson, threads, pushBadge, staffName = () => STAFF_NAME, dms, pairKey, authorVid = () => null }) {
+  const DM_KEEP = 60; // 跟一般密頻一樣每串留 60 則
+  /** 🪄 作者角色跟這位玩家的那一串一般密頻（{ f, t, at }） */
+  const pairOf = (vid) => {
+    const a = authorVid();
+    return a && dms ? (dms[pairKey(a, vid)] ??= []) : null;
+  };
+  /** 後台看的對話：from 's'＝作者（不管是後台還是遊戲裡傳的）、'p'＝玩家；seen＝作者看過了沒 */
+  const threadOf = (vid) => {
+    const a = authorVid();
+    if (!a || !dms) return threads[vid] ?? [];
+    const read = players[a]?.dmr?.[vid] ?? 0;
+    return (dms[pairKey(a, vid)] ?? []).map((m) => ({ from: m.f === a ? 's' : 'p', t: m.t, at: m.at, seen: m.f === a || m.at <= read }));
+  };
+  /** 舊的「🪄 營地作者」對話併進作者角色的密頻（開機時做一次；併完 staffchat.json 清空） */
+  (function mergeOld() {
+    const a = authorVid();
+    if (!a || !dms || !Object.keys(threads).length) return;
+    let n = 0;
+    for (const [vid, list] of Object.entries(threads)) {
+      if (!players[vid] || vid === a || !list?.length) continue;
+      const pair = pairOf(vid);
+      pair.push(...list.map((m) => ({ f: m.from === 's' ? a : vid, t: m.t, at: m.at })));
+      pair.sort((x, y) => x.at - y.at);
+      if (pair.length > DM_KEEP) pair.splice(0, pair.length - DM_KEEP);
+      n++;
+    }
+    for (const k of Object.keys(threads)) delete threads[k];
+    saveJson('dms.json', dms);
+    saveJson('staffchat.json', threads);
+    console.log(`[作者私訊] 舊的「營地作者」對話 ${n} 串併進作者角色的密頻`);
+  })();
   const placeOf = (rk) => {
     if (!rk) return '？';
     if (rk.startsWith('home:')) return `🏠 ${nameOfVid(rk.slice(5))} 的帳篷`;
@@ -32,7 +68,7 @@ export function createStaffChat({ io, players, keyOk, escH, staffNav, socketsOf,
       const vid = s.data?.vid;
       if (!vid || !players[vid] || seen.has(vid)) continue;
       const rk = [...s.rooms].find((r) => r !== s.id) ?? null;
-      seen.set(vid, { hid: homeId(vid), name: nameOfVid(vid), rk, place: placeOf(rk), unread: (threads[vid] ?? []).filter((m) => m.from === 'p' && !m.seen).length });
+      seen.set(vid, { hid: homeId(vid), name: nameOfVid(vid), rk, place: placeOf(rk), unread: threadOf(vid).filter((m) => m.from === 'p' && !m.seen).length });
     }
     return [...seen.values()].sort((a, b) => b.unread - a.unread || a.place.localeCompare(b.place));
   }
@@ -50,13 +86,20 @@ export function createStaffChat({ io, players, keyOk, escH, staffNav, socketsOf,
     if (op === 'list') {
       const on = online();
       const vid = d.hid ? findVid(String(d.hid)) : null;
-      if (vid) for (const m of threads[vid] ?? []) m.seen = true;
-      const talk = Object.entries(threads)
+      const a = authorVid();
+      if (vid && a && dms) {
+        (players[a].dmr ??= {})[vid] = Date.now(); // 🪄 後台打開＝作者看過了（遊戲裡的紅點也跟著消）
+        saveJson('players.json', players);
+        pushBadge?.(a);
+      } else if (vid) for (const m of threads[vid] ?? []) m.seen = true;
+      const partners = a && dms ? Object.keys(dms).map((k) => k.split('|')).filter((p) => p.includes(a)).map((p) => (p[0] === a ? p[1] : p[0])).filter((v) => players[v] && v !== a) : Object.keys(threads);
+      const talk = partners
+        .map((v) => [v, threadOf(v)])
         .map(([v, l]) => ({ hid: homeId(v), name: nameOfVid(v), last: l.at(-1), unread: l.filter((m) => m.from === 'p' && !m.seen).length }))
         .filter((x) => x.last)
         .sort((a, b) => b.last.at - a.last.at)
         .slice(0, 20);
-      return res.json({ ok: true, online: on, rooms: [...new Set(on.map((p) => p.rk).filter(Boolean))].map((rk) => ({ rk, place: placeOf(rk), n: on.filter((p) => p.rk === rk).length })), chat: chatLog.slice(-40), thread: vid ? threads[vid] ?? [] : null, talk });
+      return res.json({ ok: true, online: on, rooms: [...new Set(on.map((p) => p.rk).filter(Boolean))].map((rk) => ({ rk, place: placeOf(rk), n: on.filter((p) => p.rk === rk).length })), chat: chatLog.slice(-40), thread: vid ? threadOf(vid) : null, talk });
     }
     const text = String(d.text ?? '').replace(/[\u0000-\u001f]/g, ' ').trim();
     if (!text) return res.json({ ok: false, reason: '沒有打字' });
@@ -76,11 +119,23 @@ export function createStaffChat({ io, players, keyOk, escH, staffNav, socketsOf,
       const t = text.slice(0, DM_MAX);
       const ss = socketsOf(vid);
       const at = Date.now();
-      pushThread(vid, { from: 's', t, at, seen: true });
-      for (const s of ss) s.emit('dm', { hid: 'staff', name: staffName(), t, at }); // 跟一般密頻一樣
+      const a = authorVid();
+      if (a && dms && vid !== a) {
+        // 🪄 12/12：寫進作者角色跟他的那一串密頻 → 玩家看到的就是作者角色傳來的
+        const pair = pairOf(vid);
+        pair.push({ f: a, t, at });
+        if (pair.length > DM_KEEP) pair.splice(0, pair.length - DM_KEEP);
+        (players[a].dmr ??= {})[vid] = at;
+        saveJson('dms.json', dms);
+        saveJson('players.json', players);
+        for (const s of ss) s.emit('dm', { hid: homeId(a), name: nameOfVid(a), t, at });
+      } else {
+        pushThread(vid, { from: 's', t, at, seen: true });
+        for (const s of ss) s.emit('dm', { hid: 'staff', name: staffName(), t, at }); // 跟一般密頻一樣
+      }
       pushBadge?.(vid);
       console.log(`[作者私訊] → ${nameOfVid(vid)}：${t}${ss.length ? '' : '（不在線上，下次上線好友按鈕會有紅點）'}`);
-      return res.json({ ok: true, online: ss.length > 0, thread: threads[vid] });
+      return res.json({ ok: true, online: ss.length > 0, thread: threadOf(vid) });
     }
     res.json({ ok: false, reason: '不知道要做什麼' });
   }
@@ -94,7 +149,15 @@ export function createStaffChat({ io, players, keyOk, escH, staffNav, socketsOf,
     const t = String(text ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200);
     if (!t) return { ok: false };
     lastReply.set(vid, now);
-    pushThread(vid, { from: 'p', t, at: now, seen: false });
+    const a = authorVid();
+    if (a && dms && vid !== a) {
+      // 舊版畫面還開著「🪄 營地作者」回覆 → 一樣寫進作者角色那一串
+      const pair = pairOf(vid);
+      pair.push({ f: vid, t, at: now });
+      if (pair.length > DM_KEEP) pair.splice(0, pair.length - DM_KEEP);
+      saveJson('dms.json', dms);
+      pushBadge?.(a);
+    } else pushThread(vid, { from: 'p', t, at: now, seen: false });
     console.log(`[回覆作者] ${nameOfVid(vid)}：${t}`);
     return { ok: true };
   }
@@ -103,11 +166,12 @@ export function createStaffChat({ io, players, keyOk, escH, staffNav, socketsOf,
     const w = players[vid];
     (w.dmr ??= {}).staff = Date.now();
     saveJson('players.json', players);
-    return (threads[vid] ?? []).map((m) => ({ me: m.from === 'p', t: m.t, at: m.at }));
+    return threadOf(vid).map((m) => ({ me: m.from === 'p', t: m.t, at: m.at }));
   }
-  const unread = (vid) => (threads[vid] ?? []).filter((m) => m.from === 's' && m.at > (players[vid]?.dmr?.staff ?? 0)).length;
+  const unread = (vid) => (authorVid() && dms ? 0 : (threads[vid] ?? []).filter((m) => m.from === 's' && m.at > (players[vid]?.dmr?.staff ?? 0)).length); // 🪄 有作者帳號：算在一般密頻裡
   /** 好友清單最上面那一行（作者私訊過才有） */
   function friendRow(vid) {
+    if (authorVid() && dms) return null; // 🪄 有作者帳號：作者角色那一行由一般好友清單出（index.js dmFriendsOf）
     const l = threads[vid];
     if (!l?.length) return null;
     const last = l.at(-1);
@@ -119,7 +183,7 @@ export function createStaffChat({ io, players, keyOk, escH, staffNav, socketsOf,
     res.send(`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>跟玩家說話</title>
 <style>body{font-family:system-ui,sans-serif;background:#1d1714;color:#f5e6d3;padding:16px;max-width:1000px;margin:auto}.box{background:#2c231e;border:1px solid #4a3a30;border-radius:12px;padding:14px;margin:12px 0}input,textarea,select{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid #5a4a3e;background:#1d1714;color:#f5e6d3;max-width:100%;box-sizing:border-box}button{font:inherit;font-size:14px;padding:7px 14px;border-radius:999px;border:none;background:#ff9a4a;color:#2a1a10;font-weight:700;cursor:pointer;min-height:36px}button.ghost{background:transparent;border:1px solid #6a5a4e;color:#f5e6d3}.hint{color:#c8b49e;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:760px){.grid{grid-template-columns:1fr}}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.pl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;border-bottom:1px solid #3a2e26}.pl small{color:#c8b49e}.pl.on{background:#3a2a20;border-radius:8px}.new{background:#e8503c;color:#fff;border-radius:999px;padding:0 7px;font-size:12px;font-weight:700}.log{max-height:340px;overflow:auto;font-size:14px}.log div{padding:3px 0;border-bottom:1px dashed #3a2e26}.log small{color:#9a8a7a}.me{color:#ffb46b}.th{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:6px;background:#1d1714;border-radius:10px}.bb{max-width:80%;padding:7px 11px;border-radius:14px;background:#fff3e2;color:#3a2416;white-space:pre-wrap;word-break:break-word}.bb.s{align-self:flex-end;background:#f08a3c;color:#2a1608}.bb small{display:block;font-size:10px;opacity:.6}</style></head>
 <body>${staffNav(req, 'chat')}<h2>💬 跟玩家說話</h2>
-<p class="hint">你的人物不用上線。說的話名字都是「${staffName()}」（你遊戲裡的名字）。公開說話：那個地方的人聊天框、聊天紀錄都看得到；私訊：跟遊戲裡的密頻一樣，玩家的好友清單最上面會出現「${staffName()}」和紅點，點進去就能回你，回覆會出現在右邊（這頁每 4 秒自動更新）。不在線上的人下次上線就看得到。</p>
+<p class="hint">你的人物不用上線。說的話名字都是「${staffName()}」（你遊戲裡的名字）。私訊跟你遊戲角色的密頻是同一串：這裡傳的、遊戲裡傳的、玩家回的，兩邊都看得到。公開說話：那個地方的人聊天框、聊天紀錄都看得到；私訊：跟遊戲裡的密頻一樣，玩家的好友清單最上面會出現「${staffName()}」和紅點，點進去就能回你，回覆會出現在右邊（這頁每 4 秒自動更新）。不在線上的人下次上線就看得到。</p>
 <div class="box"><b>📢 公開說話</b>
 <div class="row"><select id="where"><option value="all">🌍 全部地方（所有線上的人）</option></select><input id="say" maxlength="${SAY_MAX}" placeholder="例：大家好，今晚 9:30 營火見！" style="flex:1;min-width:200px"><button id="sayGo">說</button></div><div id="sayMsg" class="hint"></div></div>
 <div class="grid">
