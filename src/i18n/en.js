@@ -5,6 +5,15 @@
  */
 export const EN = {
   // ♨️ 1/15 暖桌
+  "波浪邊框鏡": "Wavy Frame Mirror",
+  "雲朵小邊桌": "Cloud Side Table",
+  "編織圓地墊": "Woven Round Rug",
+  "洗手台": "Wash Basin",
+  "小黃鴨浴巾架": "Rubber Duck Towel Rack",
+  "粉彩小物、編織地墊": "Pastel pieces & woven rug",
+  "波浪邊框鏡、雲朵小邊桌（上面可以放小東西）、編織圓地墊": "Wavy frame mirror, cloud side table (you can put small items on it), woven round rug",
+  "月票浴室小物": "Pass bathroom pieces",
+  "洗手台、小黃鴨浴巾架，跟泡泡浴缸湊成一間浴室": "A wash basin and a rubber duck towel rack — pair them with the bubble bathtub for a full bathroom",
   "露營折疊椅": "Folding Camp Chair",
   "行軍床": "Camp Cot",
   "露營燈串": "Camp String Lights",

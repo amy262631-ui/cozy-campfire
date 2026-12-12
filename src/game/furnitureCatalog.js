@@ -242,6 +242,12 @@ export const FURNITURE_CATALOG = [
   { id: 'jan_campchair', icon: '🪑', zh: '露營折疊椅', price: 18, cat: 'sit', from: '2027-01-15', seat: 0.28 },
   { id: 'jan_cot', icon: '🏕️', zh: '行軍床', price: 28, cat: 'sit', from: '2027-01-15', top: 0.29, seat: 0.3, sleep: true, long: 0.6 }, // 跟睡鋪一樣往後多佔半格
   { id: 'jan_lights', icon: '💡', zh: '露營燈串', price: 15, cat: 'light', from: '2027-01-15', walk: true }, // 燈：按 E 開關；兩根細桿，人走得過去
+  { id: 'jan_wavymirror', icon: '🪞', zh: '波浪邊框鏡', price: 20, cat: 'deco', from: '2027-01-15' },
+  { id: 'jan_cloudtable', icon: '☁️', zh: '雲朵小邊桌', price: 16, cat: 'table', from: '2027-01-15', top: 0.42 }, // 上面可以放小東西
+  { id: 'jan_wovenrug', icon: '🧶', zh: '編織圓地墊', price: 8, cat: 'rug', from: '2027-01-15', kind: 'mat', top: 0.022, walk: true },
+  // 🎫 1/15 月票浴室小物（作者 12/12：一般玩家沒有浴缸 → 跟泡泡浴缸湊成月票浴室）
+  { id: 'pass_sink', icon: '🚰', zh: '洗手台', price: 45, cat: 'deco', pass: 1, from: '2027-01-15' },
+  { id: 'pass_towel', icon: '🦆', zh: '小黃鴨浴巾架', price: 35, cat: 'deco', pass: 1, from: '2027-01-15' },
   // ---- 🎫 月票家具（11/09 定案）：pass: 1＝兩種月票都能買（2＝只有星空）；買了永久保留，不能送人 ----
   { id: 'pass_eggchair', icon: '🪺', zh: '吊籃椅', price: 40, cat: 'sit', seat: 0.5, pass: 1 },
   { id: 'pass_cloudrug', icon: '☁️', zh: '雲朵地毯', price: 35, cat: 'rug', kind: 'mat', top: 0.06, walk: true, pass: 1 },
