@@ -4,6 +4,8 @@
  * 只有選這個語言的玩家才會下載這個檔（src/i18n/i18n.js loadDict）。
  */
 export const EN = {
+  // ♨️ 1/15 暖桌
+  "暖桌（被爐）": "Kotatsu",
   // 🐙🦑 12/12 章魚壺、夜釣（1/8 開）
   "章魚燒": "Takoyaki",
   "三杯章魚": "Three-Cup Octopus",

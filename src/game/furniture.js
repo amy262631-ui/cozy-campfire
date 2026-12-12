@@ -1,6 +1,7 @@
 import { buildExtraFurniture } from './furnitureNY.js';
 import { buildMerJan } from './furnitureMerJan.js';
 import { buildNY27 } from './furnitureNY27.js';
+import { buildKotatsu } from './furnitureKotatsu.js';
 import { buildAquaTank } from './furnitureAqua.js';
 import * as THREE from 'three';
 import { buildOutfit } from '../player/outfit3d.js';
@@ -3942,7 +3943,7 @@ export function buildFurniture(id, opts = {}) {
       // 🐻 12/11 招財熊老闆系列在 furnitureMerJan.js
       // 🧧 12/11 2027/1 新年家具在 furnitureNY27.js
       // 🦐 12/11 蝦蟹缸在 furnitureAqua.js
-      if (!buildMerJan(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildAquaTank(id, g, { box, cyl, ball, cone, mat, glass }, opts) && !buildNY27(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildExtraFurniture(id, g, { box, cyl, ball, add, mat })) box(0.3, 0.3, 0.3, mat(0xffffff));
+      if (!buildMerJan(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildAquaTank(id, g, { box, cyl, ball, cone, mat, glass }, opts) && !buildNY27(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildKotatsu(id, g, { box, cyl, ball, add, mat, torus, shared: markShared }) && !buildExtraFurniture(id, g, { box, cyl, ball, add, mat })) box(0.3, 0.3, 0.3, mat(0xffffff));
   }
   // 兩格寬的月票新家具：模型是以中心畫的，往右挪半格（跟雙人沙發一樣從第一格往右佔一格）
   if (['pass_tv', 'pass_bathtub', 'pass_moonhammock', 'pass_photowall'].includes(id)) for (const ch of g.children) ch.position.x += 0.4;

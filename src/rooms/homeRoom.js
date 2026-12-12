@@ -833,7 +833,7 @@ export function createHomeRoom() {
       const slots = DINE_SLOTS[it.i] ?? [];
       const c = cellPos(x, z);
       const a = (it.r ?? 0) * (Math.PI / 2);
-      const y = c.y + stackY(stack, lv) + 0.445;
+      const y = c.y + stackY(stack, lv) + (CATALOG_BY_ID[it.i]?.dineY ?? 0.445); // ♨️ 暖桌比較矮（dineY）
       list.forEach((dishId, i) => {
         const sl = slots[i];
         if (!sl) return;
