@@ -4,6 +4,13 @@
  * 只有選這個語言的玩家才會下載這個檔（src/i18n/i18n.js loadDict）。
  */
 export const EN = {
+  // 🚣 12/12 划船競速：請不要租船
+  "🚣 船主要去參加划船競速，大家先回碼頭上": "🚣 The boat owner is joining the boat race — everyone back to the dock",
+  "⚠️ 有報名的人如果還坐在船上，出發前 5 秒會自動下船、換坐比賽船；比賽中不能釣魚，按 E 下船＝放棄": "⚠️ If you signed up but are still in a boat, you'll be taken off it 5 seconds before the start and put in a race boat; no fishing during the race, press E to get off = give up",
+  "🚣 30 秒後划船競速出發！還在船上的話，出發前 5 秒會自動幫你下船、換坐比賽船": "🚣 The boat race starts in 30 seconds! If you're still in a boat, you'll be taken off 5 seconds before the start and put in a race boat",
+  "🚣 划船競速快出發了，先幫你下船，等一下會坐上比賽船": "🚣 The boat race is about to start — taking you off this boat; you'll get a race boat in a moment",
+  "🙏 報名到比賽結束前，請大家先不要租船（比賽會送一艘免費的比賽船，自己租的船會擋在跑道上）": "🙏 From sign-up until the race ends, please don't rent boats (the race gives everyone a free race boat, and rented boats get in the way on the course)",
+  "🚣 划船競速進行中，請先不要租船喔～比賽會送一艘免費的比賽船": "🚣 A boat race is on — please hold off on renting a boat~ The race gives you a free race boat",
   // ♨️ 1/15 暖桌
   "波浪邊框鏡": "Wavy Frame Mirror",
   "雲朵小邊桌": "Cloud Side Table",

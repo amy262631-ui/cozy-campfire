@@ -8047,6 +8047,17 @@ io.on('connection', (socket) => {
   //   出發那一刻由下面的 setInterval 呼叫每個報名的人自己的 go()（要用這條連線的 roomId、rkey）
   // 🚣 出發時放比賽船：掛在「這條連線」上，出發時用這位玩家「現在」的連線來放
   //   12/5 玩家回報「有報名、沒被傳送」：原本綁在報名那條連線 → 報名後手機鎖螢幕、切 App、網路晃一下重新連線，就算人在碼頭也沒出發
+  // 🚣 作者 12/12：有報名、還坐在別的船上（租的、自己的、朋友的）→ 出發前 5 秒強制下船，才放得了比賽船（租的剩下時間照一般下船規則留著）
+  socket.data.braceKick = () => {
+    const b = boatNow();
+    if (!b || b.race || !rkey) return;
+    if (b.o !== socket.id) return boatDropRider(rkey, b, socket.id, 'brace'), boatSync();
+    if (wal && !b.mine && b.until - Date.now() > 30000) {
+      wal.boatCred = { k: b.k, until: b.until };
+      saveJson('players.json', players);
+    }
+    boatEnd(rkey, b, 'brace');
+  };
   socket.data.braceGo = (i, br, e) => {
     if (!socket.connected || !player) return 'off';
     if (roomId !== 'lake_dock' || !rkey) return 'place';
@@ -9281,6 +9292,11 @@ setInterval(() => {
   const m = miniInfo();
   if (!m.active || m.kind !== 'boat' || !miniNow()) return;
   const br = miniRun.brace;
+  // 🚣 作者 12/12：報名了卻還在船上划 → 出發前 5 秒全部請下船
+  if (br && !br.kicked && Date.now() >= br.signEnd - 5000) {
+    br.kicked = true;
+    for (const vid of br.sign.keys()) for (const so of socketsOf(vid)) so.data.braceKick?.();
+  }
   if (!br || br.waitDone || Date.now() < br.signEnd) return;
   if (!br.started) [br.started, br.slot, br.went] = [true, 0, 0];
   const last = Date.now() >= br.goAt + BRACE_WAIT_MS;

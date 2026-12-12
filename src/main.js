@@ -800,7 +800,7 @@ async function init() {
     stone: () => t('🪨 疊石接力開始了！10 分鐘內每疊一顆石頭多 1 顆松果'),
     race: () => t('🏃 燈籠賽跑開始了！依序跑過森林裡 1→5 號燈籠，最快的前三名送松果') + (isTouch() ? '' : ' ' + t('💡 電腦按 Shift 可以跑步，比較快')),
     hunt: () => t('✨ 找金松果開始了！營火廣場和 🍄 迷霧森林會一顆一顆冒出 {n} 顆發光的金松果，找到一顆 +5 松果', { n: HUNT_COUNT + HUNT_MIST }),
-    boat: () => t('🚣 划船競速開始報名了！5 分鐘內到湖畔碼頭按「報名」（免費），時間到大家一起出發；最快前三名送松果，划到終點 +3'),
+    boat: () => t('🚣 划船競速開始報名了！5 分鐘內到湖畔碼頭按「報名」（免費），時間到大家一起出發；最快前三名送松果，划到終點 +3') + ' ' + t('🙏 報名到比賽結束前，請大家先不要租船（比賽會送一艘免費的比賽船，自己租的船會擋在跑道上）'), // 作者 12/12：每次都有人先租船在跑道上划
     wood: () => t('🔥 添柴時光開始了！10 分鐘內每添一根柴多 1 顆松果'),
   };
   const applyMini = (m, announce = false) => {
@@ -4445,6 +4445,7 @@ async function init() {
     const wasOwner = !!actions.boat.owner;
     leaveBoatLocal({ x, z });
     player.rotationY = Math.PI;
+    if (why === 'brace') return hud.toast(brace.signed ? t('🚣 划船競速快出發了，先幫你下船，等一下會坐上比賽船') : t('🚣 船主要去參加划船競速，大家先回碼頭上'), 4000); // 作者 12/12：報名了還在船上 → 出發前 5 秒強制下船
     if (why === 'race') return hud.toast(brace.done > 0 ? t('🏁 比賽船還回去了，回到碼頭囉') : t('🚣 划船競速結束，回到碼頭囉'), 4000);
     hud.toast(why === 'time' ? t('⏰ 10 分鐘到了，船划回碼頭囉') : why === 'owner' && !wasOwner ? t('⛵ 船主下船了，大家回到碼頭上') : t('⛵ 回到碼頭上了'), 4000);
   });
@@ -4477,6 +4478,7 @@ async function init() {
       <li>${t('🏁 最後衝過出發的那條格子線＝終點')}</li>
       <li>${t('👉 下一個要繞的浮標會亮、上面有箭頭')}</li>
       <li>${t('👻 大家一樣快，船會互相穿過、不會撞')}</li>
+      <li>${t('🙏 報名到比賽結束前，請大家先不要租船（比賽會送一艘免費的比賽船，自己租的船會擋在跑道上）')}</li>
       <li>${t('🏆 划完 +{g} 🌰・前三名 15／10／6 🌰', { g: BOAT_RACE.finishGain })}</li>
       <li>${t('⚠️ 比賽中按 E 下船＝放棄')}</li>
     </ul>`;
@@ -4532,7 +4534,8 @@ async function init() {
           ${routeLine()}
           <li>${t('👻 大家一樣快（跑步、加速料理都不算），船跟船會互相穿過，不會撞')}</li>
           <li>${t('🏆 划到終點 +{g} 🌰；比賽結束時最快的前三名 15／10／6 🌰', { g: BOAT_RACE.finishGain })}</li>
-          <li>${t('⚠️ 出發時坐在自己租的船上就不能參加；比賽中不能釣魚，按 E 下船＝放棄')}</li>
+          <li>${t('⚠️ 有報名的人如果還坐在船上，出發前 5 秒會自動下船、換坐比賽船；比賽中不能釣魚，按 E 下船＝放棄')}</li>
+          <li>${t('🙏 報名到比賽結束前，請大家先不要租船（比賽會送一艘免費的比賽船，自己租的船會擋在跑道上）')}</li>
         </ol>
         <button type="button" class="seeyou-save" id="brace-go">${t('🚣 好，我要報名')}</button>
         <button type="button" class="seeyou-save seeyou-alt" id="brace-no">${t('先不要')}</button>
@@ -4605,7 +4608,7 @@ async function init() {
         // 12/5：報名後在湖畔坐上船（自己的、朋友的、租的）→ 出發時不能放比賽船 → 30 秒前提醒先下船
         if (inLake && actions.boat && !actions.boat.race && left <= 30000 && !brace.warnBoat) {
           brace.warnBoat = true;
-          hud.toast(t('🚣 30 秒後划船競速出發！請先下船、留在碼頭上，才會幫你放比賽船'), 6000);
+          hud.toast(t('🚣 30 秒後划船競速出發！還在船上的話，出發前 5 秒會自動幫你下船、換坐比賽船'), 6000);
           audio.sfx('bell');
         }
         if (!inLake && left <= 30000 && !brace.warned) {
@@ -5394,6 +5397,7 @@ async function init() {
     const info = await net.request('boatInfo', {});
     if (!info?.ok) return;
     if (!info.open) return hud.toast(t('⛵ 11/27 開放租船喔'));
+    if (braceIsOn()) hud.toast(t('🚣 划船競速進行中，請先不要租船喔～比賽會送一艘免費的比賽船'), 6000); // 作者 12/12：每次都有人先租船在跑道上划
     const owned = ownedBoats(info);
     const ownList = BOAT_LIST.filter((k) => owned[k.id]);
     const buyMore = info.more && ownList.length && ownList.length < BOAT_LIST.length ? `<button type="button" class="mini-btn myb-buy" data-mybuy>${t('🛥️ 再買一艘不一樣的船（收集三種）')}</button>` : '';
