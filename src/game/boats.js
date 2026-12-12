@@ -23,8 +23,8 @@ export const BOAT_LIST = [BOATS.canoe, BOATS.row, BOATS.swan];
  *   人在湖畔、沒在划的時候，船停在岸邊的私人船位（MOOR_SLOTS），大家都看得到名字
  */
 export const OWN_BOAT_PRICE = { canoe: 2000, row: 2500, swan: 3000 };
-/** 🛥️ 三種船都能各買一艘（收集）從哪天開（作者 12/11：跟 1 月新年包一起；作者帳號先開） */
-export const BOAT_COLLECT_FROM = '2027-01-01';
+/** 🛥️ 三種船都能各買一艘（收集）從哪天開（作者 12/11 原訂 1/1；12/12「本期直接改吧」→ 跟 12/13 那包一起開；🚩 大師旗、皇冠小旗照人算，每一艘自己的船都有） */
+export const BOAT_COLLECT_FROM = '2026-12-13';
 export const OWN_BOAT_MS = 24 * 60 * 60 * 1000; // 🛥️ 作者 11/30「自己的船根本不用管時間」：等於不限時間（上船、下船自己決定；離開湖畔或斷線船就回去）
 export const OWN_NAME_MAX = 8;
 /** 船身顏色（0＝原色） */

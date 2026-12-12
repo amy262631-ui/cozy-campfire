@@ -8438,7 +8438,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   let myBoatAll = false; // 三種船都有了
   shopPanel.myBoatName = () => myBoatNm;
   shopPanel.myBoatAll = () => myBoatAll;
-  let boatMore = false; // 🛥️ 船收集開了沒（1/1；作者先開）
+  let boatMore = false; // 🛥️ 船收集開了沒（12/13 起）
   onMyBoatChange = (mb, boats, more) => {
     myBoatNm = mb?.nm ?? '';
     if (more != null) boatMore = more;
