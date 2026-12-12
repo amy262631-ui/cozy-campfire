@@ -146,7 +146,7 @@ export const EN = {
   "表情符號": "Emoji",
   "最近用過": "Recent",
   "密頻可以點表情符號": "Emoji in private chat",
-  "電腦、平板的好友密頻輸入框旁邊多一顆 😊，點開就能挑表情，常用的會排在最上面": "On computers and tablets, there's a new 😊 button next to the private-chat box — click it to pick an emoji. The ones you use most show up at the top.",
+  "電腦的好友密頻輸入框旁邊多一顆 😊，點開就能挑表情，常用的會排在最上面（手機、平板用鍵盤內建的表情）": "On computers, there's a new 😊 button next to the private-chat box — click it to pick an emoji. The ones you use most show up at the top. (Phones and tablets: use your keyboard's emoji.)",
   // 🎣 12/10 玩家建議：照價條數只算 ★2、★3
   "釣魚 ★2、★3 照價": "Fish ★2/★3 at full value",
   "🌰 ★2、★3 每天前 {n} 條照價（月票更多），★1、★4 以上一直照價": "🌰 ★2/★3: first {n} a day at full value (more with a pass); ★1 and ★4+ always full value",

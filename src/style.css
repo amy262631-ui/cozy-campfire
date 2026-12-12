@@ -9189,7 +9189,8 @@ button.mer-other.on { outline: 2px solid #ffd27a; }
 .dm-emo-row button { width: 36px; height: 36px; border: none; border-radius: 10px; background: transparent; font-size: 22px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
 .dm-emo-row button:hover, .dm-emo-row button:active { background: rgba(255, 255, 255, 0.12); }
 /* 作者 12/12「手機應該就是鍵盤內建吧」：手機（觸控＋窄螢幕）不放 😊，用鍵盤自己的表情；平板、電腦照放 */
-@media (pointer: coarse) and (max-width: 767px) { .dm-emo, .dm-emo-pane { display: none !important; } }
+/* 作者 12/12：手機、平板都用鍵盤內建的表情 → 觸控裝置都不顯示（只給電腦） */
+@media (pointer: coarse) { .dm-emo, .dm-emo-pane { display: none !important; } }
 #dm-back { white-space: nowrap; flex: none; }
 
 /* 👫 12/9 好友清單一行一行（像聊天 App 的好友列表，顏色照遊戲暖色；src/ui/dmView.js friendRowHtml） */
