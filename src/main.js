@@ -1182,7 +1182,10 @@ async function init() {
     },
   });
   actions.onTree = () => treePanel.open();
-  net.on('wallet', ({ pc, delta, reason }) => {
+  /** 🎣 12/12：★2、★3 的松果後面加「今天照價剩幾條」（fl 沒給＝其他星等，不加） */
+  const fishLeftNote = (fl) => (typeof fl !== 'number' ? '' : fl > 0 ? t('（★2、★3 今天照價剩 {n} 條）', { n: fl }) : t('（★2、★3 今天照價的條數用完了）'));
+  fishingUI.leftNote = fishLeftNote;
+  net.on('wallet', ({ pc, delta, reason, fl }) => {
     setCoins(pc, delta);
     if (delta <= 0) return;
     // 📱 作者 11/24（手機精簡）：一般的撿到松果，手機直放只在上方松果數字旁邊飄「+n」，不跳到畫面中間
@@ -1193,7 +1196,7 @@ async function init() {
     else if (reason === 'dailyDup' || reason === 'weeklyDup') hud.toast(t('🎁 任務做完！這款造型你已經有了，改送 {n} 顆松果 🌰', { n: delta }), 4500);
     else if (reason === 'stampAll') hud.toast(t('🎉 這個月集滿 20 個章！臉部造型你全部都有了，改送 {n} 顆松果 🌰', { n: delta }), 5000);
     else if (reason === 'quest') hud.toast(myAge < 1 ? t('🌰 完成任務，拿到 {n} 顆松果！可以去心願大樹換裝飾', { n: delta }) : t('🌰 完成任務，拿到 {n} 顆松果！', { n: delta }), 3500); // 作者 12/2：去心願大樹的提醒只給第一天的新人
-    else if (reason === 'fish' && !fishingUI.addCoin(delta, !!fishing.active)) compactPortrait() || hud.toast(t('🌰 釣到魚，撿到 {n} 顆松果', { n: delta }));
+    else if (reason === 'fish' && !fishingUI.addCoin(delta, !!fishing.active, fl)) compactPortrait() || hud.toast(t('🌰 釣到魚，撿到 {n} 顆松果', { n: delta }) + fishLeftNote(fl));
     else if (reason === 'kid') {
       hud.toast(t('🌱 新手小任務完成！送你 {n} 顆松果 🌰', { n: delta }), 5000);
       setTimeout(() => installHint?.('kid'), 40000); // 📲 作者 11/28：新手任務做完的人很投入 → 第一天就提醒加到桌面

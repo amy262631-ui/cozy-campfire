@@ -4106,14 +4106,14 @@ io.on('connection', (socket) => {
   }
   /** 給松果，並通知這位玩家 */
   let lastGainAt = Date.now(); // 🌰 最後一次拿到松果（松果進度：多久沒收益）
-  const award = (n, reason, flat = false) => {
+  const award = (n, reason, flat = false, extra = null) => {
     if (!wal || n <= 0) return;
     lastGainAt = Date.now();
     if (!flat && eventInfo().active) n *= 2; // 營火時間：松果加倍
     wal.pc += n;
     wal.tot += n;
     saveJson('players.json', players);
-    socket.emit('wallet', { pc: wal.pc, delta: n, reason });
+    socket.emit('wallet', { pc: wal.pc, delta: n, reason, ...extra }); // extra：🎣 12/12 fl＝今天 ★2、★3 照價還剩幾條
   };
   /** 🎯 今日挑戰 → 📒 任務本（作者 11/22）：舊的 chal(ev) 照樣能用，現在轉成任務事件 */
   const chalView = () => questView(player?.vid)?.daily ?? [];
@@ -8401,8 +8401,9 @@ io.on('connection', (socket) => {
         else {
           wal.fn = (wal.fn ?? 0) + 1;
           const full = passTier(wal)?.fish ?? FREE.fish; // 照價算的條數：免費 30、小營火 40、星空 50
-          if (wal.fn <= full) award(gain, 'fish');
-          else award(1, wal.fn === full + 1 ? 'fishCap' : 'fish', true);
+          // 🎣 作者 12/12「顯示目前釣魚條數」：★2、★3 的松果提示後面寫今天照價還剩幾條（fl）
+          if (wal.fn <= full) award(gain, 'fish', false, { fl: full - wal.fn });
+          else award(1, wal.fn === full + 1 ? 'fishCap' : 'fish', true, { fl: 0 });
         }
       }
     }

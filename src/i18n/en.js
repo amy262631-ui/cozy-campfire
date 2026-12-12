@@ -6414,4 +6414,6 @@ export const EN = {
   "🪑 家具新上架！小舖裡有紅框和 NEW 的就是新品": "🪑 New furniture is in! Items with a red frame and NEW in the shop are the new ones",
   "1/8（五）起：湖畔釣蝦場": "From 1/8 (Fri): Lakeside shrimp pond",
   "1/15（五）起：家具新上架": "From 1/15 (Fri): New furniture",
+  "（★2、★3 今天照價剩 {n} 條）": " (★2/★3 full-price left today: {n})",
+  "（★2、★3 今天照價的條數用完了）": " (★2/★3 full-price catches used up today)",
 };
