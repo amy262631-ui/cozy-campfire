@@ -153,15 +153,15 @@ export const FURNITURE_CATALOG = [
   // 11/07 魚缸改版：更多形狀、尺寸（都只放 1 條魚）
   { id: 'tank_jar', icon: '🫙', zh: '玻璃罐小魚缸', price: 12, cat: 'fish', kind: 'small', color: false, fish: 1 },
   // 🦐 12/12 水產家具（12/25 開賣，跟夜間照水一起；模型在 furnitureAqua.js）
-  { id: 'aq_jellylamp', icon: '🪼', zh: '水母玻璃球燈', price: 24, cat: 'light', color: false, from: '2026-12-25' },
-  { id: 'aq_crabstool', icon: '🦀', zh: '螃蟹小凳', price: 14, cat: 'sit', color: false, top: 0.32, seat: 0.3, from: '2026-12-25' },
-  { id: 'aq_bucket', icon: '🪣', zh: '蜆仔小水桶', price: 8, cat: 'deco', kind: 'small', color: false, from: '2026-12-25' },
-  { id: 'aq_trapdeco', icon: '🪤', zh: '舊籠子擺飾', price: 12, cat: 'deco', color: false, from: '2026-12-25' },
+  { id: 'aq_jellylamp', icon: '🪼', zh: '水母玻璃球燈', price: 24, cat: 'light', color: false, from: '2026-12-13' },
+  { id: 'aq_crabstool', icon: '🦀', zh: '螃蟹小凳', price: 14, cat: 'sit', color: false, top: 0.32, seat: 0.3, from: '2026-12-13' },
+  { id: 'aq_bucket', icon: '🪣', zh: '蜆仔小水桶', price: 8, cat: 'deco', kind: 'small', color: false, from: '2026-12-13' },
+  { id: 'aq_trapdeco', icon: '🪤', zh: '舊籠子擺飾', price: 12, cat: 'deco', color: false, from: '2026-12-13' },
   // 🐙🦑 1/8 章魚壺、夜釣一起開賣
-  { id: 'aq_octolamp', icon: '🐙', zh: '章魚燈', price: 26, cat: 'light', color: false, from: '2027-01-08' },
-  { id: 'aq_octopot', icon: '🏺', zh: '章魚壺擺飾', price: 12, cat: 'deco', color: false, from: '2027-01-08' },
-  { id: 'aq_squidlamp', icon: '💡', zh: '集魚燈', price: 22, cat: 'light', color: false, from: '2027-01-08' },
-  { id: 'aq_tank', icon: '🦐', zh: '蝦蟹缸', price: 35, cat: 'fish', color: false, fish: 1, aq: true, from: '2026-12-18', top: 0.62 }, // 🦐 12/18：放一種抓過的蝦、蜆（it.fish＝'aq_xxx'）
+  { id: 'aq_octolamp', icon: '🐙', zh: '章魚燈', price: 26, cat: 'light', color: false, from: '2027-01-01' },
+  { id: 'aq_octopot', icon: '🏺', zh: '章魚壺擺飾', price: 12, cat: 'deco', color: false, from: '2027-01-01' },
+  { id: 'aq_squidlamp', icon: '💡', zh: '集魚燈', price: 22, cat: 'light', color: false, from: '2027-01-01' },
+  { id: 'aq_tank', icon: '🦐', zh: '蝦蟹缸', price: 35, cat: 'fish', color: false, fish: 1, aq: true, from: '2026-12-13', top: 0.62 }, // 🦐 12/18：放一種抓過的蝦、蜆（it.fish＝'aq_xxx'）
   { id: 'tank_cube', icon: '🧊', zh: '方形桌上缸', price: 22, cat: 'fish', kind: 'small', color: false, fish: 2 },
   { id: 'tank_wood', icon: '🪵', zh: '木框復古缸', price: 40, cat: 'fish', color: false, fish: 3 },
   { id: 'tank_plant', icon: '🌿', zh: '水草造景缸', price: 55, cat: 'fish', color: false, fish: 4 },

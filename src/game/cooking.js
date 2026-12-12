@@ -49,18 +49,18 @@ export const DISHES = [
   { id: 'clam_soup', icon: '🥣', zh: '蜆仔湯', need: [{ type: 'clam', n: 3 }], aq: true },
   { id: 'garlic_clam', icon: '🧄', zh: '蒜炒蜆仔', need: [{ type: 'clam', n: 2 }, { id: 'garlic', n: 1 }], aq: true },
   { id: 'shrimp_egg', icon: '🍳', zh: '蝦仁炒蛋', need: [{ type: 'shrimp', n: 2 }, { id: 'egg', n: 1 }], aq: true },
-  { id: 'steam_crab', icon: '🦀', zh: '清蒸溪蟹', need: [{ type: 'crab', n: 2 }], aq: true, from: '2026-12-25' }, // 🔦 12/25 夜間照水
+  { id: 'steam_crab', icon: '🦀', zh: '清蒸溪蟹', need: [{ type: 'crab', n: 2 }], aq: true, from: '2026-12-13' }, // 🔦 12/25 夜間照水
   // ---- 🎣 1/15 釣蝦場 ----
-  { id: 'grill_tshrimp', icon: '🍢', zh: '鹽烤泰國蝦', need: [{ type: 'pondshrimp', n: 1 }], aq: true, from: '2027-01-15', pond: true }, // 只在釣蝦場的烤蝦爐烤
-  { id: 'pepper_shrimp', icon: '🧂', zh: '胡椒蝦', need: [{ type: 'pondshrimp', n: 2 }, { id: 'garlic', n: 1 }], aq: true, from: '2027-01-15', pondOk: true }, // 台式熱炒風味：營火、烤蝦爐都能煮
-  { id: 'crab_corn_soup', icon: '🌽', zh: '蟹肉玉米濃湯', need: [{ type: 'crab', n: 1 }, { id: 'corn', n: 1 }, { id: 'potato', n: 1 }], aq: true, from: '2026-12-25' },
+  { id: 'grill_tshrimp', icon: '🍢', zh: '鹽烤泰國蝦', need: [{ type: 'pondshrimp', n: 1 }], aq: true, from: '2027-01-08', pond: true }, // 只在釣蝦場的烤蝦爐烤
+  { id: 'pepper_shrimp', icon: '🧂', zh: '胡椒蝦', need: [{ type: 'pondshrimp', n: 2 }, { id: 'garlic', n: 1 }], aq: true, from: '2027-01-08', pondOk: true }, // 台式熱炒風味：營火、烤蝦爐都能煮
+  { id: 'crab_corn_soup', icon: '🌽', zh: '蟹肉玉米濃湯', need: [{ type: 'crab', n: 1 }, { id: 'corn', n: 1 }, { id: 'potato', n: 1 }], aq: true, from: '2026-12-13' },
   // ---- 🐙🦑 1/8 章魚壺、夜釣 ----
-  { id: 'takoyaki', icon: '🐙', zh: '章魚燒', need: [{ type: 'octo', n: 1 }, { id: 'egg', n: 1 }, { id: 'onion', n: 1 }], aq: true, from: '2027-01-08' },
-  { id: 'sanbei_octo', icon: '🍲', zh: '三杯章魚', need: [{ type: 'octo', n: 1 }, { id: 'garlic', n: 1 }, { id: 'chili', n: 1 }], aq: true, from: '2027-01-08' },
-  { id: 'grill_tentacle', icon: '🍢', zh: '烤章魚腳', need: [{ type: 'octo', n: 1 }], aq: true, from: '2027-01-08' },
-  { id: 'sanbei_squid', icon: '🦑', zh: '三杯小管', need: [{ type: 'squid', n: 2 }, { id: 'garlic', n: 1 }], aq: true, from: '2027-01-08' },
-  { id: 'squid_rings', icon: '⭕', zh: '炸魷魚圈', need: [{ type: 'squid', n: 1 }, { id: 'egg', n: 1 }], aq: true, from: '2027-01-08' },
-  { id: 'squid_noodle', icon: '🍜', zh: '透抽米粉', need: [{ id: 'sq_neritic', n: 1 }, { id: 'onion', n: 1 }, { id: 'cabbage', n: 1 }], aq: true, from: '2027-01-08' },
+  { id: 'takoyaki', icon: '🐙', zh: '章魚燒', need: [{ type: 'octo', n: 1 }, { id: 'egg', n: 1 }, { id: 'onion', n: 1 }], aq: true, from: '2027-01-01' },
+  { id: 'sanbei_octo', icon: '🍲', zh: '三杯章魚', need: [{ type: 'octo', n: 1 }, { id: 'garlic', n: 1 }, { id: 'chili', n: 1 }], aq: true, from: '2027-01-01' },
+  { id: 'grill_tentacle', icon: '🍢', zh: '烤章魚腳', need: [{ type: 'octo', n: 1 }], aq: true, from: '2027-01-01' },
+  { id: 'sanbei_squid', icon: '🦑', zh: '三杯小管', need: [{ type: 'squid', n: 2 }, { id: 'garlic', n: 1 }], aq: true, from: '2027-01-01' },
+  { id: 'squid_rings', icon: '⭕', zh: '炸魷魚圈', need: [{ type: 'squid', n: 1 }, { id: 'egg', n: 1 }], aq: true, from: '2027-01-01' },
+  { id: 'squid_noodle', icon: '🍜', zh: '透抽米粉', need: [{ id: 'sq_neritic', n: 1 }, { id: 'onion', n: 1 }, { id: 'cabbage', n: 1 }], aq: true, from: '2027-01-01' },
 ];
 /** 現在煮得出來嗎（每月限定看月份、水產看 12/18） */
 export const dishOn = (d) => (!d.month || monthOn(d.month)) && (!d.aq || aquaItemOpen(d));

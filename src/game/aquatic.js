@@ -18,7 +18,7 @@
  */
 import { GATHER_ITEMS, isNight } from './gathering.js';
 
-export const AQUA_FROM = '2026-12-18';
+export const AQUA_FROM = '2026-12-13'; // 作者 12/12 14:54：原本 12/18，改成跟 12/13 凌晨 4 點那包一起開
 /** 開了沒（本機測試：網址 ?aqua=1、伺服器 AQUA_TEST=1） */
 export function aquaOpen(now = new Date()) {
   try {
@@ -30,7 +30,7 @@ export function aquaOpen(now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(now) >= AQUA_FROM;
 }
 
-export const NIGHT_FROM = '2026-12-25';
+export const NIGHT_FROM = '2026-12-13'; // 作者 12/12 14:54：原本 12/25，改成跟 12/13 凌晨 4 點那包一起開
 const tpDay = (now) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(now);
 const testOn = (q, env) => {
   try {
@@ -45,9 +45,9 @@ export const nightDayOpen = (now = new Date()) => testOn('aqnight', 'AQNIGHT_TES
 /** 🔦 現在照得到嗎（12/25 起的晚上 6 點～早上 6 點；測試開關＝一直是晚上） */
 export const nightWaterOn = (now = new Date()) => testOn('aqnight', 'AQNIGHT_TEST') || (tpDay(now) >= NIGHT_FROM && isNight(now));
 /** 這一隻水中生物開放了沒（圖鑑、熊老闆、蝦蟹缸用） */
-const LATER_TEST = { '2027-01-08': ['octo', 'OCTO_TEST'], '2027-01-15': ['shrimp', 'SHRIMP_TEST'] }; // 🐙 1/8 章魚、🎣 1/15 釣蝦場的測試開關
+const LATER_TEST = { '2027-01-01': ['octo', 'OCTO_TEST'], '2027-01-08': ['shrimp', 'SHRIMP_TEST'] }; // 🐙 1/1 章魚、🎣 1/8 釣蝦場的測試開關（作者 12/12 14:54 各提早一週）
 export const aquaItemOpen = (x, now = new Date()) =>
-  x?.from > NIGHT_FROM ? testOn(...(LATER_TEST[x.from] ?? ['shrimp', 'SHRIMP_TEST'])) || tpDay(now) >= x.from : x?.from === NIGHT_FROM ? nightDayOpen(now) : aquaOpen(now); // 1/8 之後的：照自己的日期
+  x?.from > NIGHT_FROM ? testOn(...(LATER_TEST[x.from] ?? ['shrimp', 'SHRIMP_TEST'])) || tpDay(now) >= x.from : x?.from === NIGHT_FROM ? nightDayOpen(now) || aquaOpen(now) : aquaOpen(now); // 1/8 之後的：照自己的日期
 
 /** 水中生物（圖鑑頁、蝦蟹缸用） */
 export const AQUA_ITEMS = GATHER_ITEMS.filter((x) => x.aq);

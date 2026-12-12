@@ -13,7 +13,7 @@
  *   同一區大家看到同一批壺；有人在拉的壺別人不能拉；抓走以後過幾分鐘才會再有章魚住進去
  *   湖上的人越多，章魚回來得越快，稀有的也比較常出現
  */
-export const OCTO_FROM = '2027-01-08';
+export const OCTO_FROM = '2027-01-01'; // 作者 12/12 14:54：原本 1/8，提早到 1/1
 const tpDay = (now) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(now);
 /** 開了沒（本機測試：網址 ?octo=1、伺服器 OCTO_TEST=1；Render 不要設） */
 export function octoOpen(now = new Date()) {

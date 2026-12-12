@@ -1802,7 +1802,7 @@ const dayKey = (d = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 
  * 📰 作者 12/12「更新日期不能偵測我當天上船為主嗎」：沒有日期開關的公告，第一次跑到這一版的那天（台北）就是公告日期
  *   記在 camp.json 的 newsDay（{ 公告 id: 'YYYY-MM-DD' }），之後再推維修也不會變；登入時送給前端顯示
  */
-const AUTO_DATE_NEWS = ['2026-12-13'];
+const AUTO_DATE_NEWS = ['2026-12-13', '2026-12-13a', '2026-12-13b']; // 12/13：當天更新、水產第一批、夜間照水（作者 12/12 14:54 水產兩批都改成推上去就開）
 campMeta.newsDay ??= {};
 if (AUTO_DATE_NEWS.some((id) => !campMeta.newsDay[id])) {
   for (const id of AUTO_DATE_NEWS) campMeta.newsDay[id] ??= dayKey();

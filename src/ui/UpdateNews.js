@@ -135,10 +135,10 @@ export const NEWS_1212 = {
   ],
 };
 
-/** 🐙🦑 2027/1/8（五）0 點：湖中間的章魚壺、晚上夜釣（game/octopus.js） */
-export const news0108On = () => isOpen({ from: '2027-01-08' });
+/** 🐙🦑 2027/1/1（五）0 點：湖中間的章魚壺、晚上夜釣（game/octopus.js；作者 12/12 14:54 從 1/8 提早，跟新年包同一天，所以 id 後面加 b） */
+export const news0108On = () => isOpen({ from: '2027-01-01' });
 export const NEWS_0108 = {
-  id: '2027-01-08',
+  id: '2027-01-01b',
   title: () => t('🐙 湖中間住進了章魚！晚上還能夜釣小管'),
   items: () => [
     { pic: '🐙', title: t('章魚壺'), text: t('湖中間多了幾顆紅白浮標，下面綁著章魚壺。坐船划過去，旁邊冒泡泡、有觸手探出來的就是有章魚，按 F 拉繩子') },
@@ -150,10 +150,10 @@ export const NEWS_0108 = {
   ],
 };
 
-/** 🎣 2027/1/15（五）0 點：湖畔釣蝦場（game/shrimpPond.js） */
-export const news0115On = () => isOpen({ from: '2027-01-15' });
+/** 🎣 2027/1/8（五）0 點：湖畔釣蝦場（game/shrimpPond.js；作者 12/12 14:54 從 1/15 提早） */
+export const news0115On = () => isOpen({ from: '2027-01-08' });
 export const NEWS_0115 = {
-  id: '2027-01-15',
+  id: '2027-01-08',
   title: () => t('🎣 湖畔釣蝦場開張了！'),
   items: () => [
     { pic: '🎣', title: t('台式釣蝦場'), text: t('湖畔岸上多了一座釣蝦場：紅白條紋棚子、一串黃燈泡、塑膠椅，池邊按 E 坐下來就能釣') },
@@ -166,10 +166,10 @@ export const NEWS_0115 = {
   ],
 };
 
-/** 🔦 12/25（五）0 點：水產第二批「夜間照水」（handlers/nightWater.js） */
-export const news1225On = () => isOpen({ from: '2026-12-25' });
+/** 🔦 水產第二批「夜間照水」（handlers/nightWater.js）：作者 12/12 14:54 從 12/25 改成跟 12/13 那包一起開；日期照 AUTO_DATE_NEWS 抓推上去那天 */
+export const news1225On = () => isOpen({ from: '2026-12-13' });
 export const NEWS_1225 = {
-  id: '2026-12-25',
+  id: '2026-12-13b',
   title: () => t('🔦 晚上的湖畔，有東西在發光'),
   items: () => [
     { pic: '🦀', title: t('夜間照水'), text: t('晚上 6 點～早上 6 點，湖畔岸邊有螃蟹、淺水裡飄著水母。按 E 打開手電筒，往四周照一照，照到的會亮起來，走近按 E 撈起來') },
@@ -181,10 +181,10 @@ export const NEWS_1225 = {
   ],
 };
 
-/** 🦐 12/18（五）0 點：水產第一批（摸蜆仔、水底籠子、蝦蟹缸；規則在 game/aquatic.js） */
-export const news1218On = () => isOpen({ from: '2026-12-18' });
+/** 🦐 水產第一批（摸蜆仔、水底籠子、蝦蟹缸；規則在 game/aquatic.js）：作者 12/12 14:54 從 12/18 改成跟 12/13 那包一起開；日期照 AUTO_DATE_NEWS 抓推上去那天 */
+export const news1218On = () => isOpen({ from: '2026-12-13' });
 export const NEWS_1218 = {
-  id: '2026-12-18',
+  id: '2026-12-13a',
   title: () => t('🦐 湖畔碼頭可以抓蝦摸蜆了！'),
   items: () => [
     { pic: '🐚', title: t('摸蜆仔'), text: t('湖畔水邊冒泡泡的地方按 E 摸蜆仔。附近一起摸的人越多，越容易摸到 ★3 黃金蜆，找朋友一起來！') },
@@ -194,9 +194,16 @@ export const NEWS_1218 = {
     { pic: '🫧', title: t('蝦蟹缸'), text: t('小舖「🐟 魚缸」：放一種抓過的蝦或蜆進去，蝦子會在缸底走來走去') },
     { pic: '🐻', title: t('熊老闆也收'), text: t('熊老闆每天多收一種蜆仔或蝦子') },
     { pic: '🌊', title: t('走進淺灘'), text: t('湖畔岸邊變成淺淺的水，可以捲起褲管走進去，水淹到小腿、腳邊一圈一圈的水花') },
-    { pic: '👯', title: t('雙人彩蛋'), text: t('找一個朋友站在旁邊，兩個人一起做同一個動作試試看⋯⋯每一種動作都藏了東西！') },
-    { pic: '🏅', title: t('水產稱號'), text: t('「🏅 稱號 → 🦐 水產」13 個新稱號：摸蜆仔新手、揪團摸蜆隊、彩虹獵人⋯⋯還有 12/25 才拿得到的') },
+    { pic: '🏅', title: t('水產稱號'), text: t('「🏅 稱號 → 🦐 水產」13 個新稱號：摸蜆仔新手、揪團摸蜆隊、彩虹獵人⋯⋯') },
   ],
+};
+
+/** 👯 12/18（五）0 點：雙人動作彩蛋（social/pairEmotes.js；水產改到 12/13 開以後，12/18 只剩這個） */
+export const newsPairOn = () => isOpen({ from: '2026-12-18' });
+export const NEWS_PAIR = {
+  id: '2026-12-18',
+  title: () => t('👯 兩個人一起做同一個動作，有驚喜！'),
+  items: () => [{ pic: '👯', title: t('雙人彩蛋'), text: t('找一個朋友站在旁邊，兩個人一起做同一個動作試試看⋯⋯每一種動作都藏了東西！') }],
 };
 
 /** 🧧 2027/1/1（五）0 點：熊老闆改版＋招財熊老闆系列、船收集、1 月假髮髮夾（作者 12/11） */
@@ -372,12 +379,13 @@ export class UpdateNews {
 
   /** 現在要顯示的公告 */
   get news() {
-    if (news0115On()) return NEWS_0115; // 🎣 1/15 釣蝦場
-    if (news0108On()) return NEWS_0108; // 🐙🦑 1/8 章魚壺、夜釣
+    if (news0115On()) return NEWS_0115; // 🎣 1/8 釣蝦場
+    if (news0108On()) return NEWS_0108; // 🐙🦑 1/1 章魚壺、夜釣
     if (news0101On()) return NEWS_0101; // 🧧 1/1 起
-    if (news1225On()) return NEWS_1225; // 🔦 12/25 夜間照水
-    if (news1218On()) return NEWS_1218; // 🦐 12/18 水產
-    if (xevNewsOn()) return NEWS_XEV; // 🎄 12/17 起：聖誕 4 天活動（比 12/12 那則新）
+    if (newsPairOn()) return NEWS_PAIR; // 👯 12/18 雙人動作彩蛋
+    if (xevNewsOn()) return NEWS_XEV; // 🎄 12/17 起：聖誕 4 天活動
+    if (news1225On()) return NEWS_1225; // 🔦 12/13 夜間照水（跟當天更新一起）
+    if (news1218On()) return NEWS_1218; // 🦐 12/13 水產第一批（跟當天更新一起）
     return NEWS_1212; // 🛠️ 推上去當天：帳篷布置、稱號更新（以前那些更早的公告都在它後面，翻頁看得到）
   }
 
@@ -451,7 +459,7 @@ export class UpdateNews {
 
   /** 全部的公告（新的在前面）：月票開了才有月票那份 */
   get pages() {
-    return [...(news0115On() ? [NEWS_0115] : []), ...(news0108On() ? [NEWS_0108] : []), ...(news0101On() ? [NEWS_0101] : []), ...(news1225On() ? [NEWS_1225] : []), ...(news1218On() ? [NEWS_1218] : []), ...(xevNewsOn() ? [NEWS_XEV] : []), NEWS_1212, ...(news1211On() ? [NEWS_1211] : []), ...(news1204On() ? [NEWS_1204] : []), ...(pressNewsOn() ? [NEWS_PRESS] : []), ...(xmasNewsOn() ? [NEWS_XMAS] : []), ...(news1122On() ? [NEWS_1122] : []), ...(news1120On() ? [NEWS_1120] : []), NEWS_TENTS, ...(this.payOn() ? [NEWS_PASS] : []), NEWS, ...NEWS_OLD];
+    return [...(news0115On() ? [NEWS_0115] : []), ...(news0108On() ? [NEWS_0108] : []), ...(news0101On() ? [NEWS_0101] : []), ...(newsPairOn() ? [NEWS_PAIR] : []), ...(xevNewsOn() ? [NEWS_XEV] : []), ...(news1225On() ? [NEWS_1225] : []), ...(news1218On() ? [NEWS_1218] : []), NEWS_1212, ...(news1211On() ? [NEWS_1211] : []), ...(news1204On() ? [NEWS_1204] : []), ...(pressNewsOn() ? [NEWS_PRESS] : []), ...(xmasNewsOn() ? [NEWS_XMAS] : []), ...(news1122On() ? [NEWS_1122] : []), ...(news1120On() ? [NEWS_1120] : []), NEWS_TENTS, ...(this.payOn() ? [NEWS_PASS] : []), NEWS, ...NEWS_OLD];
   }
 
   /** page：0＝最新；往前翻看以前的更新 */

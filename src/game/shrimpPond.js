@@ -10,7 +10,7 @@ import { aquaOpen } from './aquatic.js';
  *     餌放久會不新鮮（剛掛上去最好，越久越少蝦理，不新鮮就要換）
  *   伺服器（server/handlers/shrimpPond.js）決定釣到什麼、多大：看餌的種類、新不新鮮（伺服器自己算掛上去多久）、池邊一起釣的人數
  */
-export const SHRIMP_FROM = '2027-01-15';
+export const SHRIMP_FROM = '2027-01-08'; // 作者 12/12 14:54：原本 1/15，提早到 1/8
 const tpDay = (now) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(now);
 /** 開了沒（本機測試：網址 ?shrimp=1、伺服器 SHRIMP_TEST=1） */
 export function shrimpOpen(now = new Date()) {
