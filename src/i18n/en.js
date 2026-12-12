@@ -6406,4 +6406,12 @@ export const EN = {
   "🪑 池邊 10 個位子都坐滿了，等一下有人離開再來": "🪑 All 10 seats at the pond are taken — come back when someone leaves",
   "🪑 這一邊坐滿了，池子另一邊還有位子": "🪑 This side is full — there are seats on the other side of the pond",
   "走近池邊的椅子再按 E": "Walk up to a chair by the pond and press E",
+  "👯 找一個朋友站在旁邊，兩個人一起做同一個動作試試看⋯⋯每一種動作都藏了東西！": "👯 Stand next to a friend and do the same action together… every action hides a surprise!",
+  "🛷 今晚 9 點聖誕老人的雪橇會飛過營火廣場，灑下小禮物盒（每人最多撿 3 個）": "🛷 Tonight at 9 PM, Santa's sleigh flies over the campfire plaza and drops little gift boxes (up to 3 per person)",
+  "⛄ 今天到祈福處旁邊的雪堆按 E，大家一起堆大雪人！每完成一段有參加的人 +10 🌰": "⛄ Today, press E at the snow pile by the wishing spot and build a giant snowman together! Everyone who helps gets +10 🌰 per stage",
+  "💝 聖誕交換禮物（早上 10 點～晚上 10 點）：每到整點，大聖誕樹下冒出一個大禮物，先拿到的 +20 🌰": "💝 Christmas gift exchange (10 AM–10 PM): every hour on the hour, a big gift appears under the Christmas tree — first to grab it gets +20 🌰",
+  "🎣 湖畔釣蝦場今天開張了！到湖畔岸上看看": "🎣 The lakeside shrimp pond opens today! Check it out on the lakeshore",
+  "🪑 家具新上架！小舖裡有紅框和 NEW 的就是新品": "🪑 New furniture is in! Items with a red frame and NEW in the shop are the new ones",
+  "1/8（五）起：湖畔釣蝦場": "From 1/8 (Fri): Lakeside shrimp pond",
+  "1/15（五）起：家具新上架": "From 1/15 (Fri): New furniture",
 };
