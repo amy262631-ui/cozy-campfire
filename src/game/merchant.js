@@ -12,6 +12,7 @@ import { taipeiDay, open1204 } from './dailySpecial.js';
 import { MIST_HUNT_SPOTS } from './miniSpots.js';
 import { ENTRANCE_POS } from './entrances.js';
 import { FISH } from '../fishing/fishData.js';
+import { AQUA_ITEMS, AQUA_FROM, aquaOpen, aquaItemOpen } from './aquatic.js';
 
 /** 🔒 作者 11/30：熊老闆要等以物易物＋限定擺飾做好再一起開 → 先關著（改成 true 才會出現） */
 export const MER_ON = !!globalThis.process?.env?.MER_ON; // 本機測試：提早開
@@ -35,7 +36,9 @@ const BUG_POOL = GATHER_ITEMS.filter((x) => x.type === 'bug' && x.rarity <= 2 &&
 const STONE_POOL = GATHER_ITEMS.filter((x) => x.type === 'stone' && x.rarity <= 2 && !isLimited(x) && !x.from);
 const SHELL_POOL = GATHER_ITEMS.filter((x) => x.type === 'shell' && x.rarity <= 2 && !isLimited(x) && !x.from);
 const TREASURE_POOL = GATHER_ITEMS.filter((x) => x.type === 'treasure' && x.rarity <= 2 && !isLimited(x) && !x.from);
-const DISH_POOL = DISHES.filter((d) => !d.month && !d.grill && !d.big && !['moon_soup', 'star_pudding', 'gold_tart', 'lions_mane_soup'].includes(d.id)); // 要稀有材料的不收
+// 🦐 12/18 水產：每天多收一種蜆仔／蝦子（★1～★2）
+const AQUA_POOL = AQUA_ITEMS.filter((x) => x.rarity <= 2 && !x.rare && x.type !== 'jelly'); // 水母是拿來看的，不收
+const DISH_POOL = DISHES.filter((d) => !d.month && !d.aq && !d.grill && !d.big && !['moon_soup', 'star_pudding', 'gold_tart', 'lions_mane_soup'].includes(d.id)); // 要稀有材料的不收
 /** 🐟 一般的魚（哪裡都釣得到、不是垃圾或魚王、★1～★3）；魚簍用魚的編號存 */
 const FISH_POOL = FISH.map((f, i) => i).filter((i) => {
   const f = FISH[i];
@@ -68,6 +71,7 @@ export function merchantWants(day = taipeiDay().key) {
     { id: d.id, kind: 'dish', icon: d.icon, zh: d.zh, price: DISH_PRICE },
     { id: 'egg', kind: 'egg', icon: '🥚', zh: '雞蛋', price: EGG_PRICE },
     ...[BUG_POOL[(h >>> 3) % BUG_POOL.length], STONE_POOL[(h >>> 11) % STONE_POOL.length], SHELL_POOL[(h >>> 19) % SHELL_POOL.length]].map((x) => ({ id: x.id, kind: 'gather', icon: x.icon, zh: x.zh, price: gatherPrice(x) })),
+    ...(day >= AQUA_FROM || aquaOpen() ? [AQUA_POOL.filter((x) => day >= x.from || aquaItemOpen(x))].map((p) => p[(h >>> 13) % p.length]).map((x) => ({ id: x.id, kind: 'gather', icon: x.icon, zh: x.zh, price: gatherPrice(x) })) : []),
     ...(h % 3 === 0 ? [TREASURE_POOL[(h >>> 7) % TREASURE_POOL.length]].map((x) => ({ id: x.id, kind: 'gather', icon: x.icon, zh: x.zh, price: TREASURE_PRICE })) : []), // 🏮 營火寶藏：大約 3 天收 1 次
   ];
 }

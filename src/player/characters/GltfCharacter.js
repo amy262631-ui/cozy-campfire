@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createCarriedStone } from '../../rooms/cairns.js';
 import { createRoastStick, createLogProp, createBlanket, createFishingRod, swapRodSkin, twinkleRod } from '../props.js';
-import { createFishMesh, fishScale, applyHoldOffset, disposeFishMesh } from '../../fishing/fishModel.js';
+import { createCatchMesh, fishScale, applyHoldOffset, disposeFishMesh } from '../../fishing/fishModel.js';
 import { buildAccessory } from '../accessories.js';
 
 const TARGET_HEIGHT = 1.2; // 統一縮放到約 1.2m，與營火、長椅比例一致
@@ -168,10 +168,10 @@ export class GltfCharacter {
     }
   }
 
-  setHeldFish(index, size, shiny = false) {
+  setHeldFish(index, size, shiny = false, trash) {
     for (const c of this.heldFish.children) disposeFishMesh(c); // 施工區 19：舊的魚釋放顯存
     this.heldFish.clear();
-    const mesh = createFishMesh(index, shiny);
+    const mesh = createCatchMesh(index, shiny, trash); // ✨ 異色魚；♻️ 垃圾舉的是袋子裡那一件
     const sc = Math.max(0.42, fishScale(size) * 1.5);
     mesh.scale.setScalar(sc);
     applyHoldOffset(mesh, sc); // 翻車魚等大魚往上舉，不擋臉

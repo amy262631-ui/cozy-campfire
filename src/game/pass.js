@@ -76,6 +76,7 @@ export const PASS_HAIR_OLD_PRICE = 300;
 /** 月票本月限定家具（原本禮盒的家具）：{ 'YYYY-MM': { 家具 id: 松果 } } */
 export const PASS_MONTH_FURN = {
   '2026-12': { box12_lux: 120, box12_globe: 50, box12_train: 50, box12_fire: 50 }, // 作者 11/20：豪華聖誕樹 120（兩種月票都能買）、其他 50
+  '2027-01': { ny_kadomatsu: 120, ny_kagami: 150, ny_rack: 180, ny_roundtable: 320 }, // 🧧 新年：門松、鏡餅小燈、春聯燈籠架、團圓大圓桌（作者規劃）
 };
 /** 💇 作者 11/20：12 月的髮型（假髮、髮夾）、限定家具都跟 11/27 聖誕更新一起提早開賣（11 月贊助的假髮該有的都有了） */
 export const PASS_LOOK_EARLY = { '2026-12': '2026-11-27' };
@@ -90,5 +91,5 @@ export const passMonthLooks = (outfits, ym) => {
   return outfits
     .filter((o) => (o.src === 'sponsor' || o.src === 'pass') && o.month && (o.month === ym || (o.slot === 'hair' && o.month < ym)))
     .sort((a, b) => (a.month === b.month ? 0 : a.month > b.month ? -1 : 1))
-    .map((o) => ({ ...o, price: o.slot === 'hair' && o.month < ym ? PASS_HAIR_OLD_PRICE : PASS_LOOK_PRICE[o.slot] ?? 50 }));
+    .map((o) => ({ ...o, price: o.slot === 'hair' && o.month < ym ? PASS_HAIR_OLD_PRICE : o.price ?? PASS_LOOK_PRICE[o.slot] ?? 50 })); // 📎 2027/1 起髮夾可以各自定價（o.price）
 };

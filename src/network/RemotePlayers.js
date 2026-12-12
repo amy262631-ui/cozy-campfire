@@ -29,7 +29,7 @@ const SNAP_DIST = 4; // 一次跳太遠（例如重連）就直接瞬移
 
 /** 遠端玩家的動作狀態 → 角色姿勢 */
 const POSE_OF = {
-  addWood: 'throw', roast: 'roast', eat: 'eat', ride: 'ride', blanket: 'blanket', stargaze: 'lookUp', fish: 'roast', reel: 'reel', showFish: 'showOff',
+  addWood: 'throw', roast: 'roast', eat: 'eat', ride: 'ride', blanket: 'blanket', stargaze: 'lookUp', fish: 'roast', reel: 'reel', showFish: 'showOff', shrimp: 'roast', octo: 'reel', // 🎣 1/15 釣蝦、🐙 1/8 拉章魚壺
   wave: 'wave', salute: 'salute', bye: 'bye', pray: 'pray', wish: 'pray', dance: 'dance', clap: 'clap', jump: 'jump', heart: 'heart', bow: 'bow', think: 'think', cry: 'cry', // 表情動作
   pick: 'pick', catch: 'catch', plant: 'plant', water: 'water', // 採摘、揮網、種菜、澆水
   sofa: 'sit', sleep: 'sleep', // 🛋️ 坐沙發、躺床
@@ -196,6 +196,7 @@ class RemotePlayer {
       this.state = t.a;
       this.stateTime = 0;
       if (this.eg) RemotePlayers.onEmote?.(this, t.a); // 🥚 有解鎖彩蛋的人跳舞、鞠躬：播特效
+      RemotePlayers.onState?.(this, t.a); // 👯 12/12 雙人動作彩蛋（social/pairEmotes.js）
     }
     this.stateTime += dt;
 
@@ -205,7 +206,7 @@ class RemotePlayer {
     c.setPose(onBoat && (t.a === 'idle' || t.a === 'walk' || t.a === 'run') ? 'sit' : (POSE_OF[t.a] ?? locomotion));
     c.setProp('stick', t.a === 'roast');
     c.setProp('blanket', t.a === 'blanket');
-    c.setProp('rod', t.a === 'fish' || t.a === 'reel');
+    c.setProp('rod', t.a === 'fish' || t.a === 'reel' || t.a === 'shrimp');
     c.setProp?.('bike', t.a === 'ride'); // 🚲 騎門口的腳踏車
     // 舉著魚：坐著炫耀（showFish），或舉著魚到處走（走路、站著時也帶著魚的代碼）
     const holdsFish = !!t.e && t.e !== STONE_FLAG;

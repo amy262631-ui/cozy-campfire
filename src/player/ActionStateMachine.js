@@ -223,8 +223,8 @@ export class ActionStateMachine {
     } else if (state === 'blanket') {
       c.setProp('blanket', true);
       this._zzzTimer = 0.6;
-    } else if (state === 'fish') {
-      c.setProp('rod', true);
+    } else if (state === 'fish' || state === 'shrimp') {
+      c.setProp('rod', true); // 🎣 1/15 釣蝦也拿竿子
     } else if (state === 'stargaze') {
       this._meteorSeen = false;
       this.cameraRig.lookUp = true;
@@ -433,6 +433,25 @@ export class ActionStateMachine {
         }
         break;
 
+      case 'shrimp': {
+        // 🎣 1/15 坐在釣蝦池邊（room.shrimpSpot 由 ui/ShrimpGame.js 設：池邊的位置、面向池子）
+        const sp = this.room?.shrimpSpot;
+        r.locked = true;
+        r.pose = 'roast';
+        if (sp) {
+          r.faceAngle = sp.face;
+          const k = 1 - Math.exp(-5 * dt);
+          p.x += (sp.x - p.x) * k;
+          p.z += (sp.z - p.z) * k;
+        }
+        break;
+      }
+      case 'octo':
+        // 🐙🦑 1/8 船上拉章魚壺、夜釣（ui/OctopusGame.js；room.octoPose：拉的那一下 'reel'，平常 'roast'）
+        r.locked = true;
+        r.pose = this.room?.octoPose ?? 'reel';
+        if (this.room?.octoFace != null) r.faceAngle = this.room.octoFace;
+        break;
       case 'fish': {
         // 坐到碼頭盡頭、面向湖心
         const spot = this.room?.fishSpot;

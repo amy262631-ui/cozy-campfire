@@ -3,7 +3,7 @@ import { paintCols } from '../game/rods.js';
 import * as THREE from 'three';
 import { FISH, rollFish, rollSize, packFish, SHINY_CHANCE, canShiny } from './fishData.js';
 import { todaySpecial, SHINY_DAY_MULT } from '../game/dailySpecial.js';
-import { createFishMesh, fishScale } from './fishModel.js';
+import { createCatchMesh, fishScale } from './fishModel.js';
 import { haptic } from '../fx/haptics.js';
 import { t } from '../i18n/i18n.js';
 import { compactScreen } from '../ui/HUD.js';
@@ -401,7 +401,7 @@ export class FishingGame {
     this.served = 'pending';
     Promise.resolve(this.roll()).then((res) => {
       if (id !== this.rollId) return;
-      if (res?.ok) this.served = { index: res.fish, size: res.size, shiny: !!res.shiny };
+      if (res?.ok) this.served = { index: res.fish, size: res.size, shiny: !!res.shiny, trash: res.trash };
       else if (res?.reason === 'tooFast')
         setTimeout(() => {
           if (id === this.rollId && this.phase === 'wait') this.#requestRoll();
@@ -415,7 +415,7 @@ export class FishingGame {
     const today = todaySpecial();
     const index = got ? got.index : rollFish({ place: this.spot?.place, boost: today.fish, ...(this.context?.() ?? {}) });
     const shiny = got ? !!got.shiny : canShiny(FISH[index]) && Math.random() < SHINY_CHANCE * (today.shiny ? SHINY_DAY_MULT : 1); // ✨ 異色魚（連線時伺服器決定）
-    this.fish = { index, size: got ? got.size : rollSize(index), perfect: false, shiny };
+    this.fish = { index, size: got ? got.size : rollSize(index), perfect: false, shiny, trash: FISH[index].junk ? got?.trash : undefined }; // ♻️ 垃圾：伺服器說的那一件
     this.served = null;
     this.rollId++;
     this.window = FISH[index].window * 1.35; // 不再跳「！」，只能看浮標沉下去，所以時間放寬一點
@@ -496,7 +496,7 @@ export class FishingGame {
     this.ui.showReel(false);
     this.#go('caught');
     // 魚從浮標的位置跳出水面，飛到手上
-    const mesh = createFishMesh(this.fish.index, this.fish.shiny);
+    const mesh = createCatchMesh(this.fish.index, this.fish.shiny, this.fish.trash);
     mesh.scale.setScalar(fishScale(this.fish.size));
     mesh.position.copy(this.bobber.position);
     this.group.add(mesh);
@@ -679,12 +679,12 @@ export class FishingGame {
         }
         if (u >= 1) {
           this.#clearFlying();
-          c?.setHeldFish?.(this.fish.index, this.fish.size, this.fish.shiny);
+          c?.setHeldFish?.(this.fish.index, this.fish.size, this.fish.shiny, this.fish.trash);
           c?.setProp?.('rod', false);
           c?.setProp?.('fish', true);
           this.#go('show');
           if (this.session) this.session.n += 1;
-          this.onCatch?.(this.fish.index, this.fish.size, this.fish.perfect, this.fish.shiny);
+          this.onCatch?.(this.fish.index, this.fish.size, this.fish.perfect, this.fish.shiny, this.fish.trash);
           const f = FISH[this.fish.index];
           this.audio?.sfx?.(f.junk ? 'junk' : f.rarity >= 4 ? 'legend' : 'catch');
           this.#shake(f.rarity >= 4 ? 0.12 : 0.04);

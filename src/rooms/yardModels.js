@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { buildFurniture } from '../game/furniture.js';
+import { nyText } from '../game/furnitureNY27.js';
 
 /**
  * 🚙 門口擺設的 3D 模型（原尺寸；營地裡會跟帳篷一起縮小）。
@@ -525,6 +526,43 @@ export function buildYard(id) {
       break;
     }
     // ---- 🐉 古風門口（作者 11/19） ----
+    case 'ny_couplet': {
+      // 🧨 喜氣門框春聯組（2027/1 新年，作者規劃）：紅木小門框，兩邊直的春聯「福星高照」「萬事如意」、上面橫批「新年快樂」，
+      //   門框上掛一串鞭炮、兩顆小燈籠；人可以從中間走過去
+      const wd = mat(0x7a1e16);
+      for (const x of [-0.72, 0.72]) {
+        box(0.12, 2.0, 0.12, wd, x, 1.0);
+        box(0.22, 0.1, 0.22, mat(0x3a120c), x, 0.05);
+      }
+      box(1.66, 0.14, 0.16, wd, 0, 2.04);
+      const roof = box(2.2, 0.05, 0.4, mat(0x2a2a2a), 0, 2.16);
+      roof.rotation.x = 0.04;
+      for (const x of [-1.1, 1.1]) add(new THREE.ConeGeometry(0.05, 0.16, 6), mat(0x2a2a2a), x, 2.2, 0).rotation.z = x > 0 ? -0.9 : 0.9;
+      const lines = [['福星高照', -0.55], ['萬事如意', 0.55]];
+      for (const [txt, x] of lines) {
+        const p = nyText(txt, { w: 0.2, h: 1.1, vertical: true, font: 'bold 50px serif' });
+        p.position.set(x, 1.12, 0.075);
+        g.add(p);
+      }
+      const top = nyText('新年快樂', { w: 0.9, h: 0.2, font: 'bold 50px serif' });
+      top.position.set(0, 1.8, 0.09);
+      g.add(top);
+      // 鞭炮串（右邊柱子垂下來）
+      for (let k = 0; k < 7; k++) {
+        const fc = add(new THREE.CylinderGeometry(0.025, 0.025, 0.1, 8), mat(0xd8302a), 0.82 + (k % 2 ? 0.035 : -0.035), 1.85 - k * 0.09, 0.08);
+        fc.rotation.z = k % 2 ? 0.5 : -0.5;
+      }
+      box(0.012, 0.7, 0.012, mat(0xe8c25a), 0.82, 1.6, 0.08);
+      for (const x of [-0.98, 0.98]) {
+        // 燈籠掛在門框外側的屋簷下（不要擋到橫批）
+        box(0.01, 0.12, 0.01, mat(0x2a2a2a), x, 2.06, 0.1);
+        const l = add(new THREE.SphereGeometry(0.11, 12, 8), glowMat(0xe8402a), x, 1.9, 0.1);
+        l.scale.y = 0.85;
+        for (const y of [1.99, 1.81]) cyl(0.05, 0.025, mat(0xe8c25a), x, y, 0.1, 10);
+      }
+      g.userData.glow = { x: 0, y: 1.8, z: 0.2, color: 0xff7050 };
+      break;
+    }
     case 'cn_redlanterns': {
       // 一對紅燈籠：木架掛兩顆，下面有金色穗子
       const wd = mat(0x5a2418);

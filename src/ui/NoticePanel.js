@@ -14,7 +14,15 @@ const NOTE_COOLDOWN = 20000;
  *   要加新的置頂：往這個陣列加一筆（html 可以放連結；新的放最前面）
  */
 const PRESS_URL = 'https://metamoa.com/moazine/mistforest';
+/** 👥 作者 12/12：玩家自己開的臉書社團「迷霧森林攻略」，大家點連結就能去加入；感謝開社團、管社團的兩位玩家（名字照作者寫的，不翻譯） */
+const FB_GROUP_URL = 'https://www.facebook.com/groups/1334695775452948';
+const FB_THANKS = ['A.K.A.宇宙sama', '9999999萬月光麻糬'];
 const PINNED = () => [
+  {
+    icon: '👥',
+    title: t('玩家開的臉書社團「迷霧森林攻略」'),
+    html: `<span class="np-desc">${t('營地的玩家自己開了一個臉書社團，大家在裡面分享攻略、心得和截圖。想認識其他營友的話，歡迎加入！')}<br>${t('🙏 謝謝 {a}（主要管理員）和 {b} 幫大家開社團、整理攻略！', { a: `<b>${esc(FB_THANKS[0])}</b>`, b: `<b>${esc(FB_THANKS[1])}</b>` })}<br></span><a href="${FB_GROUP_URL}" target="_blank" rel="noopener">${t('👉 去臉書社團加入')}</a>`,
+  },
   {
     icon: '📰',
     title: t('營地被韓國雜誌報導了！'),
@@ -61,7 +69,7 @@ export class NoticePanel {
           <div class="notice-title">${t('📌 營火告示牌')}</div>
           <div class="notice-tabs">
             <button type="button" data-tab="notes" class="on">${t('💬 留言板')}</button>
-            ${PINNED().length ? `<button type="button" data-tab="press">${t('📰 營地報導')}</button>` : ''}
+            ${PINNED().length ? `<button type="button" data-tab="press">${t('📌 社團・報導')}</button>` : ''}
           </div>
 
           <div class="notice-page" data-page="notes">

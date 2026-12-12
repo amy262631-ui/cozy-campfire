@@ -1,5 +1,6 @@
 import { FISH, isDexFish, DEX_TOTAL } from '../fishing/fishData.js';
 import { gatherDexItems } from './gathering.js';
+import { AQUA_ITEMS, aquaItemOpen } from './aquatic.js';
 import { RP_TITLES } from './redpack.js';
 
 /**
@@ -27,6 +28,7 @@ export const TITLE_CATS = [
   { id: 'play', zh: '🛝 玩樂' },
   { id: 'social', zh: '💬 交流' },
   { id: 'fun', zh: '😆 好玩的' },
+  { id: 'aqua', zh: '🦐 水產' },
   { id: 'rp', zh: '🧧 撒松果' },
   { id: 'grant', zh: '🏅 作者頒發' },
 ];
@@ -44,10 +46,10 @@ export const TITLES = [
   { id: 'meteor', hint: "流星落進湖裡的那一刻，有人剛好拉起了竿⋯", icon: '🌠', zh: '流星劍魚王殺手', cat: 'fish', how: '釣到流星劍魚王', prog: (f) => [f.meteor, 1] },
   { id: 'shiny', hint: "顏色不一樣的魚，收集多了會發生什麼事？", icon: '✨', zh: '異色收藏家', cat: 'fish', how: '異色圖鑑收集 10 種', prog: (f) => [f.shinyN, 10] },
   // 🔮 作者 12/7 09:51：營火旁一起跳舞（彩虹營火）、一起拜拜（魔法陣）有份的次數；推上去之後才開始算
-  { id: 'rite0', hint: '第一次看到營火變色的人，眼睛都會亮起來。', icon: '🙏', zh: '營火教見習生', cat: 'fire', how: '一起在營火旁跳出彩虹營火、或拜出魔法陣 {n} 次', howN: 3, prog: (f) => [f.rite, 3] },
-  { id: 'rite1', hint: '營火旁總有一群人，一起跳舞、一起雙手合十⋯', icon: '🔮', zh: '營火教信徒', cat: 'fire', how: '一起在營火旁跳出彩虹營火、或拜出魔法陣 {n} 次', howN: 10, prog: (f) => [f.rite, 10] },
-  { id: 'rite2', hint: '據說營火教的大祭司，一聲令下營火就會變色。', icon: '🕯️', zh: '營火教大祭司', cat: 'fire', how: '一起在營火旁跳出彩虹營火、或拜出魔法陣 {n} 次', howN: 50, prog: (f) => [f.rite, 50] },
-  { id: 'rite3', hint: '營火教的最高位，至今還沒有人見過他的真面目⋯', icon: '🔥', zh: '營火教教主', cat: 'fire', how: '一起在營火旁跳出彩虹營火、或拜出魔法陣 {n} 次', howN: 150, prog: (f) => [f.rite, 150] },
+  { id: 'rite0', hint: '第一次看到營火變色的人，眼睛都會亮起來。', icon: '🙏', zh: '營火教見習生', cat: 'fire', how: '一起在營火旁跳出彩虹營火、或拜出魔法陣 {n} 次', howN: 10, prog: (f) => [f.rite, 10] }, // 12/11 作者：3 次太容易 → 調高（已經拿到的人保留，hasTitle 看 tSeen）
+  { id: 'rite1', hint: '營火旁總有一群人，一起跳舞、一起雙手合十⋯', icon: '🔮', zh: '營火教信徒', cat: 'fire', how: '一起在營火旁跳出彩虹營火、或拜出魔法陣 {n} 次', howN: 30, prog: (f) => [f.rite, 30] },
+  { id: 'rite2', hint: '據說營火教的大祭司，一聲令下營火就會變色。', icon: '🕯️', zh: '營火教大祭司', cat: 'fire', how: '一起在營火旁跳出彩虹營火、或拜出魔法陣 {n} 次', howN: 100, prog: (f) => [f.rite, 100] },
+  { id: 'rite3', hint: '營火教的最高位，至今還沒有人見過他的真面目⋯', icon: '🔥', zh: '營火教教主', cat: 'fire', how: '一起在營火旁跳出彩虹營火、或拜出魔法陣 {n} 次', howN: 300, prog: (f) => [f.rite, 300] },
   { id: 'roast', hint: "營火旁那根竹籤，已經被烤得發亮了。", icon: '🍡', zh: '烤棉花糖職人', cat: 'fire', how: '在營火烤 300 支棉花糖', prog: (f) => [f.roast, 300] },
   { id: 'dance', hint: "營火記得每一個在它面前跳舞的人。", icon: '💃', zh: '營火舞王', cat: 'fire', how: '跳舞 50 次', prog: (f) => [f.dance, 50] },
   { id: 'forest', hint: "迷霧森林裡的每一朵蘑菇，都認得你的腳步聲。", icon: '🧭', zh: '森林探險家', cat: 'gather', how: '採集圖鑑全部收集', prog: (f) => [f.gN, f.gAll] },
@@ -63,8 +65,8 @@ export const TITLES = [
   // 🎲 作者 12/7 09:31「遊戲常勝軍也可以有」：推上去之後才開始算
   { id: 'bg1', hint: "營火桌遊的贏家，臉上總是掛著同一種笑。", icon: '🎲', zh: '桌遊常勝軍', cat: 'game', how: '營火桌遊贏 {n} 局', howN: 30, prog: (f) => [f.bgWin, 30] },
   { id: 'bg2', hint: "傳說有人在營火桌遊裡，幾乎沒輸過⋯", icon: '♟️', zh: '桌遊之神', cat: 'game', how: '營火桌遊贏 {n} 局', howN: 150, prog: (f) => [f.bgWin, 150] },
-  { id: 'mini1', hint: "晚上的活動結束時，大家都在看第一名是誰。", icon: '🥇', zh: '活動冠軍', cat: 'game', how: '晚上的小活動（釣魚大賽、燈籠賽跑、划船競速）拿 {n} 次第 1 名', howN: 3, prog: (f) => [f.miniWin, 3] },
-  { id: 'mini2', hint: "每次頒獎，好像都會聽到同一個名字。", icon: '🏆', zh: '營地常勝軍', cat: 'game', how: '晚上的小活動（釣魚大賽、燈籠賽跑、划船競速）拿 {n} 次第 1 名', howN: 20, prog: (f) => [f.miniWin, 20] },
+  { id: 'mini1', hint: "晚上的活動結束時，大家都在看第一名是誰。", icon: '🥇', zh: '活動冠軍', cat: 'game', how: '晚上的小活動（釣魚大賽、燈籠賽跑、划船競速）拿 {n} 次第 1 名', howN: 10, prog: (f) => [f.miniWin, 10] }, // 12/11 作者：3 次太容易 → 調高（已經拿到的人保留，hasTitle 看 tSeen）
+  { id: 'mini2', hint: "每次頒獎，好像都會聽到同一個名字。", icon: '🏆', zh: '營地常勝軍', cat: 'game', how: '晚上的小活動（釣魚大賽、燈籠賽跑、划船競速）拿 {n} 次第 1 名', howN: 50, prog: (f) => [f.miniWin, 50] },
   // 🐮 作者 12/7 09:47「單日拜訪超過 10 座不同玩家的帳篷且都留言，社牛相關」：推上去之後才開始算
   { id: 'social1', hint: "一天之內，有人敲遍了整座營地的門。", icon: '🐮', zh: '營地社牛', cat: 'fun', how: '一天在 10 個不同玩家的帳篷留言（留言本、門口郵筒都算）', prog: (f) => [f.social, 1] },
   { id: 'social2', hint: "營地每一本留言本裡，都找得到同一個名字。", icon: '📣', zh: '社牛之王', cat: 'fun', how: '有 {n} 天，一天在 10 個不同玩家的帳篷留言', howN: 5, prog: (f) => [f.social, 5] },
@@ -88,9 +90,29 @@ export const TITLES = [
   { id: 'dineOut2', hint: "營地的每一張餐桌，都認得這個人的叉子。", icon: '🐷', zh: '營地吃貨', cat: 'food', how: "去朋友帳篷吃料理 {n} 次", howN: 30, prog: (f) => [f.dineOut, 30] },
   { id: 'dineHost1', hint: "有些帳篷的餐桌，永遠擺著熱騰騰的料理。", icon: '🏠', zh: '好客主人', cat: 'food', how: "你餐桌上的料理被朋友吃了 {n} 次", howN: 10, prog: (f) => [f.dineHost, 10] },
   { id: 'dineHost2', hint: "聽說營地有一間不收錢的食堂⋯", icon: '🍱', zh: '營地食堂老闆', cat: 'food', how: "你餐桌上的料理被朋友吃了 {n} 次", howN: 30, prog: (f) => [f.dineHost, 30] },
-  { id: 'dark1', hint: "「這個很好吃喔，你吃吃看～」（微笑）", icon: '😈', zh: '壞心腸主人', cat: 'food', how: "請朋友吃了 {n} 次黑暗料理", howN: 3, prog: (f) => [f.darkHost, 3] },
-  { id: 'dark2', hint: "有一間帳篷，大家吃完都會冒煙⋯", icon: '💀', zh: '黑暗料理大魔王', cat: 'food', how: "請朋友吃了 {n} 次黑暗料理", howN: 10, prog: (f) => [f.darkHost, 10] },
-  { id: 'darkEat', hint: "明知道冒著紫煙，還是一口吞下去的人。", icon: '🤢', zh: '勇者的胃', cat: 'food', how: "在朋友家吃到 {n} 次黑暗料理", howN: 3, prog: (f) => [f.darkEat, 3] },
+  { id: 'dark1', hint: "「這個很好吃喔，你吃吃看～」（微笑）", icon: '😈', zh: '壞心腸主人', cat: 'food', how: "請朋友吃了 {n} 次黑暗料理", howN: 10, prog: (f) => [f.darkHost, 10] }, // 12/11 作者：3 次太容易 → 調高（已經拿到的人保留，hasTitle 看 tSeen）
+  { id: 'dark2', hint: "有一間帳篷，大家吃完都會冒煙⋯", icon: '💀', zh: '黑暗料理大魔王', cat: 'food', how: "請朋友吃了 {n} 次黑暗料理", howN: 30, prog: (f) => [f.darkHost, 30] },
+  { id: 'darkEat', hint: "明知道冒著紫煙，還是一口吞下去的人。", icon: '🤢', zh: '勇者的胃', cat: 'food', how: "在朋友家吃到 {n} 次黑暗料理", howN: 10, prog: (f) => [f.darkEat, 10] }, // 12/11 作者：3 次太容易 → 調高（已經拿到的人保留，hasTitle 看 tSeen）
+  // 😆 12/11 作者「多增加冷門或是詼諧的設計」：✅ 以前的紀錄就算；🆕 推上去之後才開始算
+  { id: 'darkEat2', hint: '紫煙對他來說，只是調味料。', icon: '🦾', zh: '鐵胃', cat: 'food', how: '在朋友家吃到 {n} 次黑暗料理', howN: 30, prog: (f) => [f.darkEat, 30] },
+  { id: 'darkCook', hint: '鍋子冒紫煙的時候，大家都知道是誰在煮。', icon: '🧪', zh: '黑暗料理研究家', cat: 'food', how: '自己煮出 {n} 次黑暗料理', howN: 30, prog: (f) => [f.darkCook, 30] },
+  { id: 'cry', hint: '營火旁常常傳來嗚嗚嗚的聲音⋯', icon: '😭', zh: '營地愛哭鬼', cat: 'fun', how: '做「哭哭」表情 {n} 次', howN: 100, prog: (f) => [f.cry, 100] },
+  { id: 'wave', hint: '有個人的手，好像從來沒放下來過。', icon: '👋', zh: '營地招財貓', cat: 'fun', how: '做「打招呼」表情 {n} 次', howN: 200, prog: (f) => [f.wave, 200] },
+  { id: 'bow', hint: '見到松鼠也要鞠躬的人。', icon: '🙇', zh: '禮貌過頭的人', cat: 'fun', how: '做「鞠躬」表情 {n} 次', howN: 150, prog: (f) => [f.bow, 150] },
+  { id: 'think', hint: '盯著營火，思考人生的意義⋯', icon: '🤔', zh: '營火哲學家', cat: 'fun', how: '做「想一想」表情 {n} 次', howN: 100, prog: (f) => [f.think, 100] },
+  { id: 'burnt2', hint: '焦黑也是一種顏色。', icon: '🔥', zh: '焦炭藝術家', cat: 'fun', how: '把棉花糖烤焦 {n} 次', howN: 30, prog: (f) => [f.burnt, 30] },
+  { id: 'poop3', hint: '貓頭鷹開會時，會討論同一顆頭。', icon: '🧲', zh: '鳥屎磁鐵', cat: 'fun', how: '晚上在營火廣場被貓頭鷹滴到 {n} 次', howN: 30, prog: (f) => [f.poop, 30] },
+  { id: 'boot', hint: '湖底到底住了幾個只穿一隻鞋的人？', icon: '🥾', zh: '單腳鞋收藏家', cat: 'fun', how: '釣到舊皮鞋 {n} 次', howN: 10, prog: (f) => [f.boot, 10] },
+  { id: 'banana', hint: '營地沒有人滑倒，都要謝謝某個人。', icon: '🍌', zh: '香蕉皮剋星', cat: 'eco', how: '撿起香蕉皮 {n} 次', howN: 20, prog: (f) => [f.banana, 20] },
+  { id: 'fish1', hint: '那條小魚，好像故意一直被同一個人釣起來。', icon: '🐟', zh: '小魚的老朋友', cat: 'fish', how: '同一種 ★1 魚釣起 {n} 次', howN: 100, prog: (f) => [f.fish1, 100] },
+  { id: 'miss1', hint: '竿子一直甩，魚簍一直空空的。', icon: '🎣', zh: '空軍司令', cat: 'fun', how: '甩竿卻沒釣到魚 {n} 次', howN: 50, prog: (f) => [f.miss, 50] },
+  { id: 'miss2', hint: '湖裡的魚都認得這根釣竿，而且都在笑。', icon: '🫡', zh: '空軍總司令', cat: 'fun', how: '甩竿卻沒釣到魚 {n} 次', howN: 200, prog: (f) => [f.miss, 200] },
+  { id: 'night', hint: '大家都睡了，營火旁還坐著一個人。', icon: '🌙', zh: '夜貓子', cat: 'camp', how: '半夜 2～5 點待在營地累積 {n} 小時', howN: 10, prog: (f) => [Math.floor(f.night / 60), 10] },
+  { id: 'hen', hint: '小肥雞看到某個人，會自己跑過來。', icon: '🐔', zh: '雞舍常客', cat: 'play', how: '餵小肥雞 {n} 次', howN: 200, prog: (f) => [f.henFeed, 200] },
+  // 🎁 12/11 作者「送禮次數設計進去」：送禮物、送料理都算；同一個人一天只算一次（互送刷不了）
+  { id: 'gift1', hint: '口袋裡的東西，總是想分給別人。', icon: '🎁', zh: '送禮小天使', cat: 'social', how: '送禮物或料理給朋友 {n} 次（同一個人一天算一次）', howN: 20, prog: (f) => [f.gift, 20] },
+  { id: 'gift2', hint: '營地裡有個人，一年四季都在當聖誕老人。', icon: '🎅', zh: '營地聖誕老人', cat: 'social', how: '送禮物或料理給朋友 {n} 次（同一個人一天算一次）', howN: 100, prog: (f) => [f.gift, 100] },
+  { id: 'giftGot', hint: '這個人的背包，常常塞滿別人送的東西。', icon: '💝', zh: '被寵愛的人', cat: 'social', how: '收到朋友送的禮物或料理 {n} 次（同一個人一天算一次）', howN: 30, prog: (f) => [f.giftGot, 30] },
   { id: 'trash1', hint: "湖邊越來越乾淨了，是誰在默默撿垃圾？", icon: '♻️', zh: '淨灘隊長', cat: 'eco', how: "撿起 {n} 個垃圾（地上撿、釣到的都算）", howN: 100, prog: (f) => [f.trash, 100] },
   { id: 'trash2', hint: "森林裡的動物們，私底下都在感謝某個人。", icon: '🌍', zh: '地球守護者', cat: 'eco', how: "撿起 {n} 個垃圾（地上撿、釣到的都算）", howN: 300, prog: (f) => [f.trash, 300] },
   { id: 'water1', hint: "早上醒來，菜園已經被誰澆好水了。", icon: '🌻', zh: '澆水小天使', cat: 'eco', how: "幫別人的菜園澆水 {n} 格", howN: 20, prog: (f) => [f.water, 20] },
@@ -106,6 +128,44 @@ export const TITLES = [
   { id: 'bounce1', hint: "帳篷裡傳來「蹦～蹦～」的聲音。", icon: '🤸', zh: '彈跳小將', cat: 'play', how: "在彈簧床上跳 {n} 次", howN: 10, prog: (f) => [f.bounce, 10] },
   { id: 'bounce2', hint: "據說有人跳得太高，頭差點撞到帳篷頂。", icon: '🦘', zh: '彈跳床之王', cat: 'play', how: "在彈簧床上跳 {n} 次", howN: 30, prog: (f) => [f.bounce, 30] },
   ...RP_TITLES.map((r) => ({ id: `rp${r.k}`, hint: RP_HINTS[r.k], icon: r.zh.split(' ')[0], zh: r.zh.split(' ').slice(1).join(' '), cat: 'rp', rp: r.k, how: '累積撒 {n} 顆松果', howN: r.at.toLocaleString('en-US'), prog: (f) => [f.rpTot, r.at] })),
+  // ---- 🦐 12/12 水產（作者「水產相關的稱號：抓滿幾隻、全圖鑑、夜間撈到極光水母」）----
+  { id: 'clam1', hint: "湖邊的沙子裡，好像有什麼在吐泡泡。", icon: '🐚', zh: '摸蜆仔新手', cat: 'aqua', how: "摸蜆仔 {n} 次", howN: 10, prog: (f) => [f.clam, 10] },
+  { id: 'clam2', hint: "褲管捲起來，就再也放不下來了。", icon: '🪣', zh: '蜆仔摸不完', cat: 'aqua', how: "摸蜆仔 {n} 次", howN: 100, prog: (f) => [f.clam, 100] },
+  { id: 'clamParty', hint: "一個人摸蜆仔很安靜，三個人摸蜆仔很吵。", icon: '👥', zh: '揪團摸蜆隊', cat: 'aqua', how: "跟 2 個以上的人一起摸蜆仔 {n} 次", howN: 10, prog: (f) => [f.clamP, 10] },
+  { id: 'goldclam', hint: "大家都說是運氣，只有你知道是人多的關係。", icon: '✨', zh: '黃金手指', cat: 'aqua', how: '摸到黃金蜆', has: (f) => !!f.gd.aq_goldclam, prog: (f) => [f.gd.aq_goldclam ? 1 : 0, 1] },
+  { id: 'cage1', hint: "放下去，走開，回來。這就是全部的技巧。", icon: '🪤', zh: '耐心等待的人', cat: 'aqua', how: "收水底籠子 {n} 次", howN: 10, prog: (f) => [f.cage, 10] },
+  { id: 'cage2', hint: "碼頭的木樁上，綁的都是你的籠子。", icon: '⚓', zh: '籠子大亨', cat: 'aqua', how: "收水底籠子 {n} 次", howN: 50, prog: (f) => [f.cage, 50] },
+  { id: 'rainbow', hint: "籠子打開的那一刻，裡面亮了一下。", icon: '🌈', zh: '彩虹獵人', cat: 'aqua', how: '抓到彩虹蝦', has: (f) => !!f.gd.aq_rainbowshrimp, prog: (f) => [f.gd.aq_rainbowshrimp ? 1 : 0, 1] },
+  { id: 'night1', hint: "天黑以後，湖邊才熱鬧起來。", icon: '🔦', zh: '夜貓撈客', cat: 'aqua', how: "夜間照水撈到 {n} 隻", howN: 10, prog: (f) => [f.nwc, 10] },
+  { id: 'night2', hint: "月亮下山了，你還在湖邊。", icon: '🌙', zh: '湖畔守夜人', cat: 'aqua', how: "夜間照水撈到 {n} 隻", howN: 50, prog: (f) => [f.nwc, 50] },
+  { id: 'aurora', hint: "那天晚上，湖面上有一小片極光。", icon: '🌌', zh: '極光見證者', cat: 'aqua', how: '撈到極光水母', has: (f) => !!f.gd.aq_aurorajelly, prog: (f) => [f.gd.aq_aurorajelly ? 1 : 0, 1] },
+  { id: 'slowhand', hint: "明明就在眼前，伸手的時候已經不見了。", icon: '🐢', zh: '手慢了一步', cat: 'aqua', how: "想撈的螃蟹、水母被別人先撈走 {n} 次", howN: 10, prog: (f) => [f.nwGone, 10] },
+  { id: 'torch', hint: "開、關、開、關⋯⋯湖邊的燈一閃一閃。", icon: '💡', zh: '人體燈塔', cat: 'aqua', how: "在湖畔打開手電筒 {n} 次", howN: 50, prog: (f) => [f.torch, 50] },
+  { id: 'aquaAll', hint: "蜆仔、蝦子、螃蟹、水母，牠們都認得你了。", icon: '🦐', zh: '水中生物博士', cat: 'aqua', how: '水中生物圖鑑全部收集', prog: (f) => [f.aqN, f.aqAll] },
+  // ---- 🎣 1/15 釣蝦場（作者 12/12：常辦比賽、常做蝦料理也要有，搞笑）----
+  { id: 'sCatch1', hint: "老闆已經記得你喜歡坐哪張椅子。", icon: '🎣', zh: '釣蝦場常客', cat: 'aqua', how: "在釣蝦場釣到 {n} 隻蝦", howN: 50, prog: (f) => [f.sCatch, 50] },
+  { id: 'sCatch2', hint: "池子裡的蝦，晚上會偷偷討論你。", icon: '🦐', zh: '蝦界傳說', cat: 'aqua', how: "在釣蝦場釣到 {n} 隻蝦", howN: 300, prog: (f) => [f.sCatch, 300] },
+  { id: 'sKing', hint: "那一週，池子裡最大的那隻是你的。", icon: '👑', zh: '釣蝦王', cat: 'aqua', how: '拿到一次釣蝦場的週冠軍（這週釣到最大的一隻）', has: (f) => f.sKing > 0, prog: (f) => [Math.min(1, f.sKing), 1] },
+  { id: 'smHost1', hint: "「要不要來比一場？」是你的口頭禪。", icon: '🏁', zh: '揪團釣蝦', cat: 'aqua', how: "在釣蝦場開比賽 {n} 次", howN: 10, prog: (f) => [f.smHost, 10] },
+  { id: 'smHost2', hint: "大家都以為這座釣蝦場是你開的。", icon: '🎤', zh: '釣蝦場老闆', cat: 'aqua', how: "在釣蝦場開比賽 {n} 次", howN: 50, prog: (f) => [f.smHost, 50] },
+  { id: 'smJoin', hint: "報名表上，永遠有你的名字。", icon: '🎟️', zh: '比賽常客', cat: 'aqua', how: "參加釣蝦比賽 {n} 次", howN: 20, prog: (f) => [f.smJoin, 20] },
+  { id: 'smWin', hint: "其他人看到你坐下來，默默換了一張椅子。", icon: '🥇', zh: '池邊霸主', cat: 'aqua', how: "釣蝦比賽拿第一 {n} 次（2 個人以上的比賽）", howN: 5, prog: (f) => [f.smWin, 5] },
+  { id: 'sCook1', hint: "洗了三次手，還是聞得到胡椒。", icon: '🧄', zh: '滿手胡椒味', cat: 'aqua', how: "煮蝦料理 {n} 次（鹽烤溪蝦、蝦仁炒蛋、鹽烤泰國蝦、胡椒蝦）", howN: 30, prog: (f) => [f.sCook, 30] },
+  { id: 'sCook2', hint: "營火旁的人都說，你一走過來就聞到蝦味。", icon: '🍤', zh: '蝦料理狂熱者', cat: 'aqua', how: "煮蝦料理 {n} 次（鹽烤溪蝦、蝦仁炒蛋、鹽烤泰國蝦、胡椒蝦）", howN: 100, prog: (f) => [f.sCook, 100] },
+  { id: 'sGrill', hint: "炭火一點，大家就自動圍過來了。", icon: '🔥', zh: '烤蝦師傅', cat: 'aqua', how: "在烤蝦爐烤 {n} 次鹽烤泰國蝦", howN: 30, prog: (f) => [f.sGrill, 30] },
+  { id: 'sEarly', hint: "浮標才動一下，手就先拉了。", icon: '😅', zh: '太心急了', cat: 'aqua', how: "釣蝦太早拉、把蝦嚇跑 {n} 次", howN: 30, prog: (f) => [f.sEarly, 30] },
+  { id: 'sakura', hint: "拿去量了一下：4 公分。", icon: '🌸', zh: '這也算一隻', cat: 'aqua', how: '釣到櫻花蝦', has: (f) => !!f.gd.sp_sakura, prog: (f) => [f.gd.sp_sakura ? 1 : 0, 1] },
+  { id: 'giant', hint: "拉起來的那一刻，整個池邊都安靜了。", icon: '🦞', zh: '竿子都彎了', cat: 'aqua', how: '釣到巨無霸泰國蝦', has: (f) => !!f.gd.sp_giant, prog: (f) => [f.gd.sp_giant ? 1 : 0, 1] },
+  // 🐙🦑 1/8 章魚壺、夜釣
+  { id: 'octo1', hint: "繩子一拉，壺裡有東西在跟你拔河。", icon: '🐙', zh: '章魚拔河手', cat: 'aqua', how: "從章魚壺拉上章魚 {n} 隻", howN: 10, prog: (f) => [f.octo, 10] },
+  { id: 'octo2', hint: "湖中間那幾顆浮標，每一顆你都拉過。", icon: '🏺', zh: '八爪大師', cat: 'aqua', how: "從章魚壺拉上章魚 {n} 隻", howN: 100, prog: (f) => [f.octo, 100] },
+  { id: 'octoPf', hint: "一下、一下、又一下，章魚根本來不及反應。", icon: '🥁', zh: '節奏感滿分', cat: 'aqua', how: '拉章魚壺全部「完美」一次', has: (f) => f.octoPf > 0, prog: (f) => [Math.min(f.octoPf, 1), 1] },
+  { id: 'octoInk', hint: "洗了三次臉，鏡子裡還是一個熊貓。", icon: '🖤', zh: '一臉墨汁', cat: 'aqua', how: "被章魚、小管噴墨 {n} 次", howN: 20, prog: (f) => [f.octoInk, 20] },
+  { id: 'squid1', hint: "集魚燈一亮，你的船就出現了。", icon: '🦑', zh: '夜釣小管客', cat: 'aqua', how: "晚上夜釣到 {n} 隻", howN: 20, prog: (f) => [f.squid, 20] },
+  { id: 'squid2', hint: "天快亮了，船上的桶子還是滿的。", icon: '🌃', zh: '湖上不夜城', cat: 'aqua', how: "晚上夜釣到 {n} 隻", howN: 150, prog: (f) => [f.squid, 150] },
+  { id: 'dumbo', hint: "牠拍了拍耳朵，好像在跟你打招呼。", icon: '🐘', zh: '小飛象來了', cat: 'aqua', how: '拉到小飛象章魚', has: (f) => !!f.gd.oc_dumbo, prog: (f) => [f.gd.oc_dumbo ? 1 : 0, 1] },
+  { id: 'kraken', hint: "拉上來的那一刻，船斜了一邊。", icon: '🌊', zh: '船都歪了', cat: 'aqua', how: '釣到大王魷魚', has: (f) => !!f.gd.sq_giant, prog: (f) => [f.gd.sq_giant ? 1 : 0, 1] },
+  { id: 'takoCook', hint: "翻、翻、翻，竹籤比筷子還順手。", icon: '🍡', zh: '章魚燒職人', cat: 'aqua', how: "煮章魚、小管料理 {n} 次", howN: 30, prog: (f) => [f.ocCook, 30] },
   { id: 'detective', icon: '🔍', zh: '營地偵探', cat: 'grant', grant: true, how: '作者頒發：謝謝你幫營地抓蟲' },
 ];
 /** 🐮 社牛：一天在幾個不同玩家的帳篷留言才算一天 */
@@ -137,12 +197,12 @@ export const tTitle = (x, key, tf, lang = '') => (x?.custom ? x.tr?.[String(lang
  * 「最高級」的順序（作者 12/7 08:57：12/11 第一次上線，還沒戴的自動戴上最高級的那個，之後自己換）
  *   越難拿越前面；作者頒發的最前面
  */
-export const TITLE_RANK = ['detective', 'rp3', 'dex', 'forest', 'kings', 'meteor', 'rite3', 'stay3', 'zz3', 'trash2', 'wood2', 'chef2', 'rite2', 'mini2', 'dark2', 'bg2', 'host2', 'rp2', 'ride2', 'shiny', 'stay2', 'zz2', 'mini1', 'host1', 'social2', 'dineHost2', 'stone2', 'water2', 'rite1', 'bg1', 'trash1', 'wood1', 'chef1', 'dineOut2', 'msg2', 'bath2', 'swing2', 'bounce2', 'dark1', 'roast', 'dance', 'ride1', 'social1', 'poop2', 'junk2', 'eggs', 'rp1', 'stay1', 'zz1', 'rite0', 'dineHost1', 'water1', 'stone1', 'dineOut1', 'darkEat', 'msg1', 'bath1', 'swing1', 'bounce1', 'poop1', 'junk1', 'burnt'];
+export const TITLE_RANK = ['detective', 'rp3', 'dex', 'forest', 'kings', 'meteor', 'rite3', 'stay3', 'zz3', 'gift2', 'trash2', 'wood2', 'chef2', 'rite2', 'mini2', 'dark2', 'bg2', 'host2', 'rp2', 'ride2', 'shiny', 'stay2', 'zz2', 'mini1', 'host1', 'fish1', 'night', 'hen', 'gift1', 'giftGot', 'darkCook', 'banana', 'social2', 'dineHost2', 'stone2', 'water2', 'rite1', 'bg1', 'trash1', 'wood1', 'chef1', 'dineOut2', 'msg2', 'bath2', 'swing2', 'bounce2', 'dark1', 'roast', 'dance', 'ride1', 'social1', 'poop3', 'poop2', 'junk2', 'miss2', 'darkEat2', 'eggs', 'rp1', 'stay1', 'zz1', 'rite0', 'dineHost1', 'water1', 'stone1', 'dineOut1', 'darkEat', 'msg1', 'bath1', 'swing1', 'bounce1', 'poop1', 'junk1', 'burnt2', 'burnt', 'boot', 'miss1', 'cry', 'wave', 'bow', 'think'];
 /**
  * 😆 開玩笑的稱號（作者 12/7 13:58「會不會太難聽」）：自己想戴可以戴，但第一次上線「自動戴上」不會挑這些，
  *   免得有人一上線頭上就是「黑炭大廚」「壞心腸主人」
  */
-export const TEASE = new Set(['burnt', 'poop1', 'poop2', 'junk1', 'junk2', 'dark1', 'dark2', 'darkEat', 'dineOut1', 'dineOut2', 'zz1', 'zz2', 'zz3', 'ride1', 'ride2']);
+export const TEASE = new Set(['burnt', 'burnt2', 'poop3', 'boot', 'miss1', 'miss2', 'cry', 'darkEat2', 'darkCook', 'poop1', 'poop2', 'junk1', 'junk2', 'dark1', 'dark2', 'darkEat', 'dineOut1', 'dineOut2', 'zz1', 'zz2', 'zz3', 'ride1', 'ride2']);
 export const bestTitle = (own) => TITLE_RANK.find((id) => own.includes(id) && !TEASE.has(id)) ?? '';
 export const GRANT_TITLES = TITLES.filter((x) => x.grant || x.grantable);
 /** 稱號櫃「n／總共」的總共：作者頒發、隱藏的不算 */
@@ -189,12 +249,52 @@ export function factsOf(w) {
     swing: w?.cnt?.swing ?? 0,
     bounce: w?.cnt?.bounce ?? 0,
     rpTot: w?.rp?.tot ?? 0,
+    // 😆 12/11 新稱號
+    cry: w?.emo?.cry ?? 0,
+    wave: w?.emo?.wave ?? 0,
+    bow: w?.emo?.bow ?? 0,
+    think: w?.emo?.think ?? 0,
+    boot: w?.tdex?.old_boot ?? 0,
+    banana: w?.tdex?.banana_peel ?? 0,
+    fish1: Object.entries(w?.fc ?? {}).reduce((a, [k, n]) => (FISH[k] && !FISH[k].junk && FISH[k].rarity === 1 ? Math.max(a, n) : a), 0),
+    darkCook: w?.cnt?.dark ?? 0, // 11/19 起就有記
+    miss: w?.cnt?.miss ?? 0,
+    night: w?.cnt?.night ?? 0,
+    henFeed: w?.cnt?.feed ?? 0,
+    gift: w?.cnt?.gift ?? 0,
+    giftGot: w?.cnt?.giftGot ?? 0,
+    // 🦐 12/12 水產稱號（12/18 起才有得算）
+    clam: w?.cnt?.clam ?? 0,
+    clamP: w?.cnt?.clamP ?? 0,
+    cage: w?.cnt?.cage ?? 0,
+    nwc: w?.cnt?.nwc ?? 0,
+    nwGone: w?.cnt?.nwGone ?? 0,
+    torch: w?.cnt?.torch ?? 0,
+    aqN: AQUA_ITEMS.filter((x) => gd[x.id]).length,
+    aqAll: AQUA_ITEMS.filter((x) => aquaItemOpen(x)).length, // 開放了的才算（12/25 螃蟹水母、1/15 釣蝦場）
+    // 🎣 1/15 釣蝦場
+    sCatch: w?.cnt?.sCatch ?? 0,
+    sKing: w?.cnt?.sKing ?? 0,
+    smHost: w?.cnt?.smHost ?? 0,
+    smJoin: w?.cnt?.smJoin ?? 0,
+    smWin: w?.cnt?.smWin ?? 0,
+    sEarly: w?.cnt?.sEarly ?? 0,
+    sCook: ['salt_shrimp', 'shrimp_egg', 'grill_tshrimp', 'pepper_shrimp'].reduce((a, k) => a + (w?.cooked?.[k] ?? 0), 0),
+    sGrill: w?.cooked?.grill_tshrimp ?? 0,
+    // 🐙🦑 1/8 章魚壺、夜釣
+    octo: w?.cnt?.octo ?? 0,
+    octoPf: w?.cnt?.octoPf ?? 0,
+    octoInk: w?.cnt?.octoInk ?? 0,
+    squid: w?.cnt?.squid ?? 0,
+    ocCook: ['takoyaki', 'sanbei_octo', 'grill_tentacle', 'sanbei_squid', 'squid_rings', 'squid_noodle'].reduce((a, k) => a + (w?.cooked?.[k] ?? 0), 0),
+    gd,
+    seen: w?.tSeen ?? [], // 已經拿到、通知過的（12/11 門檻調高：拿到的人保留）
     tg: w?.tg ?? [],
   };
 }
 
 /** 這個稱號拿到了沒 */
-export const hasTitle = (x, f) => (x.has ? x.has(f) : x.grant ? f.tg.includes(x.id) : (() => {
+export const hasTitle = (x, f) => (x.has ? x.has(f) : x.grant ? f.tg.includes(x.id) : f.seen?.includes(x.id) ? true : (() => {
   const [n, need] = x.prog(f);
   return need > 0 && n >= need;
 })());

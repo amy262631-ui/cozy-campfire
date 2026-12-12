@@ -1,4 +1,5 @@
 import { buildExtraOutfit, animateNY } from './outfitNY.js';
+import { buildCnyOutfit, addKoiCharm, tangPattern, addTangTrim } from './outfitCNY.js';
 import * as THREE from 'three';
 import { mergeStatic } from '../scene/mergeStatic.js';
 import { OUTFIT_BY_ID } from '../game/outfits.js';
@@ -430,6 +431,7 @@ export function buildOutfit(id, opts = {}) {
         sphere(0.008 * S, mat(0xf08a3c), sx, sy + 0.07 * S, sz + 0.055);
         sphere(0.016 * S, mat(hatC), sx, sy + 0.035 * S, sz + 0.04, 1.6, 0.8, 0.6);
       }
+      if (o.koi) addKoiCharm(add, sphere, mat); // 🧣 12/11 紅包錦鯉圍巾：吊一條小錦鯉＋小紅包（outfitCNY.js）
       const ring = add(new THREE.TorusGeometry(0.25, 0.085, 10, 28), m1, 0, 0.535, 0.03);
       ring.rotation.x = Math.PI / 2 - 0.12;
       ring.scale.set(1.18, 1, 1);
@@ -833,7 +835,8 @@ export function buildOutfit(id, opts = {}) {
         const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
         g2.fillStyle = hex(o.c1);
         g2.fillRect(0, 0, 512, 256);
-        if (o.deco === 'berry') {
+        if (o.deco === 'tang') tangPattern(g2, o.c1, o.c2); // 👘 12/11 賀年唐裝：紅底金團花（outfitCNY.js）
+        else if (o.deco === 'berry') {
           // 🍓 白色小圓點（交錯排）
           g2.fillStyle = hex(o.c2);
           for (let y = 14, r = 0; y < 256; y += 28, r++) for (let x = (r % 2) * 14 + 7; x < 512; x += 28) {
@@ -919,7 +922,11 @@ export function buildOutfit(id, opts = {}) {
         // 作者 11/29：跟圍巾一起穿時，圍巾垂下來那段在右邊（x＋）、脖子那圈蓋到胸口上面 → 裝飾都放左邊、往下一點
         const nk = !!opts?.neck;
         const freeSide = nk ? 1 : -1;
-        if (o.deco === 'santa') {
+        if (o.deco === 'tang') {
+          // 👘 12/11 賀年唐裝：立領＋前面一排金色盤扣（outfitCNY.js）
+          const cz = (y) => { const k = (y - 0.36) / (R * 0.88); return R * Math.sqrt(Math.max(0, 1 - k * k)) * SZ; };
+          addTangTrim(add, sphere, mat, o.c2, cz);
+        } else if (o.deco === 'santa') {
           // 🎅 聖誕老人外套：前面一條白毛邊、下擺一圈白毛、黑腰帶＋金扣、脖子一圈白毛領
           const fur = new THREE.MeshStandardMaterial({ color: o.c2, roughness: 1 });
           const cz = (y) => { const k = (y - 0.36) / (R * 0.88); return R * Math.sqrt(Math.max(0, 1 - k * k)); };
@@ -1120,7 +1127,7 @@ export function buildOutfit(id, opts = {}) {
     }
     default:
       // 🎆 12/6 跨年：2027 彈簧髮箍等新造型放在 outfitNY.js（這個檔已經很大，規範 14）
-      if (!buildExtraOutfit(o, g, { add, sphere, cyl, m1, m2 })) return null;
+      if (!buildExtraOutfit(o, g, { add, sphere, cyl, m1, m2 }) && !buildCnyOutfit(o, g, { add, sphere, cyl, m1, m2 })) return null; // 🦁 12/11 新年造型在 outfitCNY.js
   }
   // ⚡ 作者 11/29「這批新東西要注意卡頓」：鞋子、魚簍、漁夫帽零件多（登山靴一隻 15 塊），同一種材質合成一塊
   if (['boots', 'creel', 'bucket', 'beard'].includes(o.kind)) mergeStatic(g);

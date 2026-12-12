@@ -2,6 +2,13 @@ import * as THREE from 'three';
 import { makeResolver, makeSign, lowpoly, shadowAll } from './shared.js';
 import { seededRandom } from '../scene/textures.js';
 import { createGatherLayer } from './gatherLayer.js';
+import { createCageLayer } from './cageLayer.js';
+import { createNightWaterLayer } from './nightWaterLayer.js';
+import { wadeOn, bedY, wadeY, WADE_AREA, createWadeFx } from './lakeWade.js';
+import { createShrimpPondLayer } from './shrimpPondLayer.js';
+import { createOctoLayer } from './octoLayer.js';
+import { buildSeasonDecor } from './seasonDecor.js';
+import { shrimpOpen, POND } from '../game/shrimpPond.js';
 import { pickHint, pickPrompt, createTrashLayer } from './trashLayer.js';
 import { FOG_COLOR } from '../scene/World.js';
 import { createFishMesh, fishScale } from '../fishing/fishModel.js';
@@ -89,7 +96,9 @@ function createWater() {
  */
 export function createLakeRoom() {
   const group = new THREE.Group();
-  const snowfall = buildSnowfall(); // 🌨️ 聖誕期間飄雪（作者 11/16）
+  // 🎣 作者 12/12「不要讓雪穿透鐵皮」：釣蝦場棚子底下不下雪、不飄楓葉（棚子比池子各邊大 0.45，高 2.1）
+  const PONDROOF = [{ x0: POND.x - POND.w / 2 - 0.45, x1: POND.x + POND.w / 2 + 0.45, z0: POND.z - POND.d / 2 - 0.45, z1: POND.z + POND.d / 2 + 0.45, y: 2.1, on: shrimpOpen }];
+  const snowfall = buildSnowfall(undefined, PONDROOF); // 🌨️ 聖誕期間飄雪（作者 11/16）
   group.add(snowfall.obj);
   group.name = 'lake_dock';
   const rand = seededRandom(31);
@@ -104,7 +113,8 @@ export function createLakeRoom() {
   group.add(water);
 
   // 岸邊草地（往後延伸、微微往上）
-  const shoreGeo = new THREE.PlaneGeometry(60, 26, 40, 16).toNonIndexed();
+  const wade = wadeOn(); // 🌊 12/12 淺灘（12/18 開）：岸邊變成走得進去的淺水
+  const shoreGeo = new THREE.PlaneGeometry(60, 26, 40, wade ? 32 : 16).toNonIndexed();
   shoreGeo.rotateX(-Math.PI / 2);
   const sp = shoreGeo.attributes.position;
   const colors = new Float32Array(sp.count * 3);
@@ -117,7 +127,7 @@ export function createLakeRoom() {
     const z = sp.getZ(i) + 13; // 平面中心往後移
     sp.setZ(i, z);
     const y = Math.sin(x * 0.7 + z * 0.3) * 0.05 + Math.max(0, z - 10) * 0.18;
-    sp.setY(i, z < 1.2 ? WATER_Y + 0.1 + (z - 0) * 0.25 : y);
+    sp.setY(i, wade ? (z < 1.6 ? bedY(z) : y) : z < 1.2 ? WATER_Y + 0.1 + (z - 0) * 0.25 : y);
   }
   for (let i = 0; i < sp.count; i += 3) {
     const z = (sp.getZ(i) + sp.getZ(i + 1) + sp.getZ(i + 2)) / 3;
@@ -152,9 +162,13 @@ export function createLakeRoom() {
   group.add(dock);
 
   // 🎄 作者 11/18：湖畔釣魚區也有聖誕風：碼頭兩邊一串小燈、岸邊幾棵小聖誕樹
+  /** 🎣 作者 12/12「那邊太擠，清出樹木」：釣蝦場開了以後，岸上右後方那一塊不放石頭、小聖誕樹 */
+  const pondClear = (x, z) => shrimpOpen() && x > 1.0 && x < 9.4 && z > 3.9 && z < 8.7;
+  const decoStrings = [-1, 1].map((side) => ({ x0: side * 0.8, z0: 2.5, x1: side * 0.8, z1: DOCK_END + 0.1, y: 0.07, n: 22 }));
+  const decoSpots = [{ x: -2.4, z: 3.6, s: 1 }, { x: 2.6, z: 4.2, s: 0.9 }, { x: -4.6, z: 5.4, s: 1.1 }, { x: 4.8, z: 5.8, s: 1 }].filter((p) => !pondClear(p.x, p.z));
   const xmasDeco = buildXmasExtras({
-    strings: [-1, 1].map((side) => ({ x0: side * 0.8, z0: 2.5, x1: side * 0.8, z1: DOCK_END + 0.1, y: 0.07, n: 22 })),
-    trees: [{ x: -2.4, z: 3.6, s: 1 }, { x: 2.6, z: 4.2, s: 0.9 }, { x: -4.6, z: 5.4, s: 1.1 }, { x: 4.8, z: 5.8, s: 1 }],
+    strings: decoStrings,
+    trees: decoSpots,
     y: (x, z) => Math.sin(x * 0.7 + z * 0.3) * 0.05 + Math.max(0, z - 10) * 0.18,
   });
   group.add(xmasDeco.group);
@@ -190,6 +204,7 @@ export function createLakeRoom() {
     const x = (rand() < 0.5 ? -1 : 1) * (2.4 + rand() * 6);
     const z = 2.5 + rand() * 5;
     const s = 0.2 + rand() * 0.35;
+    if (pondClear(x, z)) continue; // 🎣 1/15 釣蝦場那一塊清空（亂數照樣抽，其他石頭的位置不變）
     const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), rockMat);
     rock.position.set(x, s * 0.3, z);
     rock.castShadow = true;
@@ -215,6 +230,25 @@ export function createLakeRoom() {
     tree.scale.setScalar(s);
     group.add(tree);
   }
+
+  // 🍁 作者 12/12「碼頭楓樹要考慮釣蝦池位置」：燈籠柱、楓樹、落葉一律不進釣蝦場（含樹冠 1.3 公尺），原本在那塊的兩棵挪到左岸和右邊更外面
+  const inPond = (x, z, m = 0) => x > 1.0 - m && x < 9.4 + m && z > 3.9 - m && z < 8.7 + m;
+  const SEASON_SPOTS = [{ x: -2.4, z: 3.6, s: 1 }, { x: -4.6, z: 5.4, s: 1.1 }, { x: -7.2, z: 6.6, s: 1.1 }, { x: -6.2, z: 3.3, s: 0.9 }, { x: -3.2, z: 7.6, s: 1 }, { x: 11.4, z: 4.4, s: 0.9 }].filter((p) => !inPond(p.x, p.z, 1.3));
+  // 🧧🍁 作者 12/12：1/1～元宵 碼頭兩邊換成一串紅燈籠、聖誕樹的位置放燈籠柱；元宵後楓樹、落葉、飄楓葉、松樹變紅橘色
+  const season = buildSeasonDecor({
+    spots: SEASON_SPOTS,
+    strings: decoStrings,
+    recolor: [{ mat: pineMat, color: 0xa8481e }],
+    y: (x, z) => Math.sin(x * 0.7 + z * 0.3) * 0.05 + Math.max(0, z - 10) * 0.18,
+    leafArea: (rnd) => {
+      const x = (rnd() - 0.5) * 18;
+      const z = 1.9 + rnd() * 6.5;
+      return Math.abs(x) < 1 || inPond(x, z, 0.3) ? null : { x, z };
+    },
+    shelters: PONDROOF,
+    seed: 31,
+  });
+  group.add(season.group);
 
   const sign = makeSign(t('🌲 回到營火'), { height: 0.24 });
   sign.position.set(0, 1.6, 7.9);
@@ -266,12 +300,49 @@ export function createLakeRoom() {
   shadowAll(dock);
   // ---------- 🐚 岸邊的石頭、貝殼（走近自動撿，每個人各自的） ----------
   const gather = createGatherLayer(group, 'lake_dock', seededRandom(2026));
+  const cages = createCageLayer(group, WATER_Y); // 🪤 12/11 水底籠子
+  const nightWater = createNightWaterLayer(group, WATER_Y); // 🔦 12/11 夜間照水（12/25 開）
+  const octo = createOctoLayer(group, WATER_Y); // 🐙🦑 12/12 湖中間的章魚壺、晚上的集魚燈光（1/8 開）
+  /** 🔦 旁邊有螃蟹水母、又比垃圾和採集點近 → 先撈牠（作者 12/11「不要跟垃圾混在一起」：按 E 撈最近的那個） */
+  /** 🔦 手電筒還沒開、伸手範圍裡有東西（又比垃圾、採集點近） */
+  const darkFirst = (actions) => {
+    if (nightWater.torchOn) return null;
+    const p = actions.player.position;
+    const o = nightWater.nearDark(p);
+    if (!o) return null;
+    const d = Math.hypot(p.x - o.obj.position.x, p.z - o.obj.position.z);
+    const tb = trash.near(p);
+    const gs = gather.spotNear(actions);
+    return (tb && Math.hypot(p.x - tb.x, p.z - tb.z) < d) || (gs && Math.hypot(p.x - gs.x, p.z - gs.z) < d) ? null : o;
+  };
+  const torchToggle = (actions, v) => {
+    const on = nightWater.toggleTorch(v);
+    actions.onTorch?.(on);
+    return true;
+  };
+  const nwFirst = (actions) => {
+    const p = actions.player.position;
+    const nw = nightWater.near(p);
+    if (!nw) return null;
+    const d = Math.hypot(p.x - nw.obj.position.x, p.z - nw.obj.position.z);
+    const tb = trash.near(p);
+    const gs = gather.spotNear(actions);
+    return (tb && Math.hypot(p.x - tb.x, p.z - tb.z) < d) || (gs && Math.hypot(p.x - gs.x, p.z - gs.z) < d) ? null : nw;
+  };
   const trash = createTrashLayer(group);
+  // 🎣 1/15 釣蝦場（岸上右後方；擋路的圓先加進去）
+  const shrimpPond = createShrimpPondLayer(group);
+  if (shrimpPond) colliders.push(...shrimpPond.colliders), occluders.push(...shrimpPond.occluders);
   // 可活動區域：岸邊（矩形）＋碼頭（細長矩形）
   const landResolve = makeResolver(colliders, [
     { type: 'rect', minX: -9, maxX: 9, minZ: 1.6, maxZ: 8.6 },
     { type: 'rect', minX: -0.72, maxX: 0.72, minZ: DOCK_END, maxZ: 2.6 },
+    ...(wade ? [WADE_AREA] : []), // 🌊 淺灘
   ]);
+  const wadeFx = wade ? createWadeFx(group, WATER_Y) : null;
+  const _wl = [];
+  const _wp = []; // 水花用的小物件池（每幀不 new）
+  const wp = (i, id, x, z, y) => Object.assign((_wp[i] ??= {}), { id, x, z, y });
 
   /**
    * 這個位置能不能釣魚？可以的話回傳面向水面的方向。
@@ -283,6 +354,7 @@ export function createLakeRoom() {
       if (pos.z < DOCK_END + 1.6) return { dir: [0, -1], face: Math.PI };
       return pos.x >= 0 ? { dir: [1, 0], face: Math.PI / 2 } : { dir: [-1, 0], face: -Math.PI / 2 };
     }
+    if (wade && wadeY(pos.x, pos.z) < WATER_Y - 0.02) return null; // 🌊 站在水裡不能坐下釣魚（岸邊沙坡上可以）
     if (pos.z <= 2.9 && Math.abs(pos.x) > 0.9) return { dir: [0, -1], face: Math.PI };
     return null;
   }
@@ -311,7 +383,11 @@ export function createLakeRoom() {
         return;
       }
       landResolve(pos, r);
+      if (wade) pos.y = wadeY(pos.x, pos.z); // 🌊 走進淺灘：跟著湖底往下沉，水淹到小腿
     },
+    /** 🌊 別人的角色高度（main 的 setRemoteHeight 用） */
+    heightAt: wade ? (x, z) => wadeY(x, z) : undefined,
+    remotes: null, // main 給：別人在水裡走也有水花
     fishSpot: null, // 坐下時記錄（ActionStateMachine 用來固定位置與面向）
     fishing: null, // 由 main.js 放入 FishingGame
 
@@ -325,9 +401,13 @@ export function createLakeRoom() {
         actions.stop(); // E＝收竿
         return true;
       }
+      if (actions.state === 'octo') return actions.onOctoKey?.(name) ?? true; // 🐙🦑 正在拉章魚／夜釣：F＝拉、E＝放手（ui/OctopusGame.js）
       if (this.boat && actions.state === 'free') {
         // 🚣 比賽船：專心划，不能釣魚
         if (this.boat.race && name === 'roast') return true;
+        // 🐙 章魚壺旁邊、🦑 集魚燈光裡：F 先拉章魚／夜釣
+        const oc = name === 'roast' && this.octoAt(actions.player.position);
+        if (oc && (oc.squid != null || oc.st !== 0)) return actions.onOcto?.(oc), true; // 壺空的：照常甩竿
         // ⛵ 在船上：F 甩竿（在哪裡都能釣）、E 下船
         if (name === 'roast') {
           // 往船的旁邊甩（左邊座位往左、其他往右），浮標才不會掉在船裡
@@ -368,12 +448,33 @@ export function createLakeRoom() {
       }
       // 🗑️ 作者 11/27：租船看板旁邊的垃圾撿不到（一直跳租船）→ 旁邊有垃圾、可以撿的石頭貝殼，先撿
       if (name === 'interact') {
+        const sk = shrimpPond?.near(actions.player.position);
+        if (sk) {
+          actions.onShrimp?.(sk); // 🎣 餌料攤、告示牌、烤蝦爐、池邊（ui/ShrimpGame.js）
+          return true;
+        }
+        const nw0 = nwFirst(actions);
+        if (nw0) {
+          actions.onNightCatch?.(nw0);
+          return true;
+        }
+        if (darkFirst(actions)) return torchToggle(actions, true); // 🔦 附近有東西但還沒照到 → 先打開手電筒
         const tb = trash.near(actions.player.position);
         if (tb) {
           actions.onTrash?.(tb);
           return true;
         }
         if (gather.spotNear(actions) && gather.tryPick(actions)) return true;
+        const nw = nightWater.near(actions.player.position);
+        if (nw) {
+          actions.onNightCatch?.(nw);
+          return true;
+        }
+        const cs = cages.near(actions.player.position);
+        if (cs != null) {
+          actions.onCage?.(cs);
+          return true;
+        }
       }
       if (name === 'interact' && nearBoatSign(actions.player.position)) {
         actions.onBoatSign?.();
@@ -393,6 +494,7 @@ export function createLakeRoom() {
           return true;
         }
         if (gather.tryPick(actions)) return true;
+        if (nightWater.canTorch) return torchToggle(actions); // 🔦 晚上：E 開關手電筒
         actions.hud.toast(t('水邊按 F 釣魚 🎣　發光的石頭、貝殼按 E 撿 🐚'));
         return true;
       }
@@ -401,36 +503,66 @@ export function createLakeRoom() {
 
     gather,
     trash,
+    cages,
+    nightWater,
+    shrimpPond,
+    shrimpSpot: null, // 🎣 坐在池邊的位置（ui/ShrimpGame.js 設）
+    octo,
+    /** 🐙🦑 船上：旁邊的章魚壺（{ pot, st }，壺空的時候 F 照常釣魚）或集魚燈光（{ squid: k }）；比賽船不行 */
+    octoAt(pos) {
+      if (!this.boat || this.boat.race) return null;
+      const p = octo.near(pos);
+      if (p) return { pot: p.i, st: p.st };
+      const k = octo.nearSchool(pos);
+      return k != null ? { squid: k } : null;
+    },
 
     prompt(actions) {
       if (this.boat?.race) return t('🚣 划船競速中：依序繞浮標　<kbd>E</kbd> 下船（放棄）');
+      const oc = this.boat && this.octoAt(actions.player.position);
+      if (oc) return oc.pot != null ? (oc.st === 2 ? t('🐙 有人正在拉這個章魚壺　<kbd>E</kbd> 下船') : oc.st === 1 ? t('<kbd>F</kbd> 🐙 拉章魚壺　<kbd>E</kbd> 下船') : t('🐙 壺裡空空的，晚點再來　<kbd>F</kbd> 🎣 甩竿　<kbd>E</kbd> 下船')) : t('<kbd>F</kbd> 🦑 夜釣小管　<kbd>E</kbd> 下船');
       if (this.boat) return t('<kbd>F</kbd> 🎣 甩竿釣魚　<kbd>E</kbd> 下船');
+      if (shrimpPond?.near(actions.player.position)) return shrimpPond.prompt(actions.player.position);
+      if (nwFirst(actions)) return nightWater.prompt(actions.player.position);
+      if (darkFirst(actions)) return t('<kbd>E</kbd> 🔦 打開手電筒（那邊好像有東西）');
       if (trash.near(actions.player.position)) return pickPrompt(trash.near(actions.player.position).item);
       if (gather.spotNear(actions)) return gather.prompt(actions);
+      if (nightWater.near(actions.player.position)) return nightWater.prompt(actions.player.position);
+      if (cages.near(actions.player.position) != null) return cages.prompt(actions.player.position);
       if (nearBoatSign(actions.player.position)) return t('<kbd>E</kbd> ⛵ 租船');
       if (boatOpen()) {
         const b = boats.boardable(actions.player.position);
         if (b) return t('<kbd>E</kbd> ⛵ 坐上 {name} 的船', { name: b.on });
       }
       if (trash.near(actions.player.position)) return pickPrompt(trash.near(actions.player.position).item);
-      return gather.prompt(actions) ?? (fishingSpot(actions.player.position) ? t('<kbd>F</kbd> 坐下釣魚') : null);
+      const fp = fishingSpot(actions.player.position) ? t('<kbd>F</kbd> 坐下釣魚') : null;
+      const tp = nightWater.canTorch ? (nightWater.torchOn ? t('<kbd>E</kbd> 🔦 關掉手電筒') : t('<kbd>E</kbd> 🔦 打開手電筒')) : null;
+      return gather.prompt(actions) ?? ([tp, fp].filter(Boolean).join('　') || null);
     },
 
     /** 手機的互動按鈕：岸邊的石頭、貝殼旁邊變「撿起來」 */
     interactHint(actions) {
       if (this.boat) return ['⛵', t('下船')];
+      if (shrimpPond?.near(actions.player.position)) return shrimpPond.hint(actions.player.position);
+      if (nwFirst(actions)) return [nwFirst(actions).type === 'crab' ? '🦀' : '🪼', t('撈起來')];
+      if (darkFirst(actions)) return ['🔦', t('開燈')];
       if (trash.near(actions.player.position)) return pickHint(trash.near(actions.player.position).item);
       if (gather.spotNear(actions)) return ['🧺', t('撿起來')];
+      if (nightWater.near(actions.player.position)) return [nightWater.near(actions.player.position).type === 'crab' ? '🦀' : '🪼', t('撈起來')];
+      if (cages.near(actions.player.position) != null) return ['🪤', t('籠子')];
       if (nearBoatSign(actions.player.position)) return ['⛵', t('租船')];
       if (boatOpen() && boats.boardable(actions.player.position)) return ['⛵', t('上船')];
       if (trash.near(actions.player.position)) return pickHint(trash.near(actions.player.position).item);
-      return gather.spotNear(actions) ? ['🧺', t('撿起來')] : null;
+      return gather.spotNear(actions) ? ['🧺', t('撿起來')] : nightWater.canTorch ? ['🔦', nightWater.torchOn ? t('關燈') : t('開燈')] : null;
     },
 
     /** 手機的 F 按鈕：舉魚時變成「繼續」 */
     roastHint(actions) {
       if (actions.state === 'fish') return this.fishing?.phase === 'show' ? ['🎣', t('繼續')] : ['🎣', t('拉竿')];
       if (this.boat?.race) return false; // 🚣 比賽中不能釣：F 按鈕變淡
+      if (actions.state === 'octo') return false; // 🐙🦑 用面板上的大按鈕
+      const oc = this.boat && actions.state === 'free' && this.octoAt(actions.player.position);
+      if (oc && (oc.pot == null || oc.st === 1)) return oc.pot != null ? ['🐙', t('拉章魚')] : ['🦑', t('夜釣')];
       if (this.boat && actions.state === 'free') return ['🎣', t('釣魚')];
       return null;
     },
@@ -438,6 +570,8 @@ export function createLakeRoom() {
     /** 由 RoomManager 每幀呼叫 */
     update(dt, t, _camera, actions) {
       snowfall.update(dt, t, _camera?.position);
+      season.update(dt, t, _camera?.position, actions?.state === 'shrimp');
+      octo.update(dt, t, actions?.player?.position);
       xmasDeco.update(dt, t);
       water.material.uniforms.uTime.value = t;
       boats.update(dt, t);
@@ -447,6 +581,16 @@ export function createLakeRoom() {
         boatSignGroup.visible = boatOpen();
       }
       gather.update(dt, t, actions);
+      cages.update(dt, t);
+      shrimpPond?.update(dt, t);
+      nightWater.update(dt, t, actions?.player);
+      if (wadeFx && actions?.player) {
+        // 🌊 水花：自己＋別人（陣列重複用）
+        _wl.length = 0;
+        _wl.push(wp(0, '', actions.player.position.x, actions.player.position.z, actions.player.position.y));
+        if (this.remotes) for (const [id, rp] of this.remotes.players) if (!rp.npc && rp.pos.z < 2) _wl.push(wp(_wl.length, id, rp.pos.x, rp.pos.z, wadeY(rp.pos.x, rp.pos.z)));
+        wadeFx.update(dt, _wl);
+      }
       lanterns.forEach((l, i) => (l.intensity = 3.2 * (0.92 + Math.sin(t * 2.7 + i) * 0.05)));
 
       // 釣魚：離開釣魚狀態（移動、換房間）就收竿

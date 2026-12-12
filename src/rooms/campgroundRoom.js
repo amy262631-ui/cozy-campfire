@@ -14,7 +14,8 @@ import { pickHint, pickPrompt, createTrashLayer } from './trashLayer.js';
 import { buildYard, yardRadius } from './yardModels.js';
 import { buildSign } from './signModels.js';
 import { buildSnowfall, xmasTree } from './xmasDecor.js';
-import { isXmas } from '../game/season.js';
+import { isXmasDecor } from '../game/season.js';
+import { buildSeasonDecor } from './seasonDecor.js';
 import { YARD_USES, YARD_BY_ID } from '../game/yardCatalog.js';
 const YARD_ICON = Object.fromEntries(Object.entries(YARD_BY_ID).map(([k, v]) => [k, v.icon]));
 const YARD_NAME = Object.fromEntries(Object.entries(YARD_BY_ID).map(([k, v]) => [k, v.zh]));
@@ -37,6 +38,26 @@ const yardScale = (id) => YARD_SCALE_OF[id] ?? 0.8;
 const BIG_SPOT = { x: -3.6, z: -0.5 };
 /** 🪑 兩邊各坐一個人的小擺設（小圓桌、火盆木樁）：放在第 1 格時轉 90 度（人坐前後），旁邊第 2 格也有人坐時才不會背靠背撞在一起（作者 11/22） */
 const SIDE_SEATS = new Set(['bistro', 'firestool']);
+/**
+ * 🚶 12/12 作者回報「門口擺設有時候無法通行」：三個小擺設的位置只隔 1.8～2.1 公尺，鞦韆（半徑 1.08）、小圓桌（0.76）擺在一起時
+ *   兩個圈中間剩不到 0.2 公尺，角色（直徑 0.7）過不去，還會被夾在鞦韆、郵筒、帳篷中間出不來。
+ *   → 任兩個門口擺設之間至少留 PASS 寬：太擠就把兩個圈一起縮小（最小 MIN_R；模型不動，只是碰撞圈）
+ *   帳篷不算：旁邊的吉普車、露營車本來就貼著帳篷，縮了會走進車子裡
+ */
+const PASS = 0.8;
+const MIN_R = 0.3;
+function roomBetween(cols) {
+  for (let pass = 0; pass < 3; pass++)
+    for (let i = 0; i < cols.length; i++)
+      for (let j = i + 1; j < cols.length; j++) {
+        const [a, b] = [cols[i], cols[j]];
+        const over = a.r + b.r + PASS - Math.hypot(a.x - b.x, a.z - b.z);
+        if (over <= 0) continue;
+        const k = over / (a.r + b.r);
+        a.r = Math.max(MIN_R, a.r * (1 - k));
+        b.r = Math.max(MIN_R, b.r * (1 - k));
+      }
+}
 const SMALL_SPOTS = [
   { x: -1.45, z: 4.45, ry: 0 },
   { x: -3.3, z: 4.25, ry: 0.2 },
@@ -308,14 +329,13 @@ export function createCampgroundRoom() {
     colliders.push({ x: p.x, z: p.z, r: 0.35 });
   }
   group.add(instanced(new THREE.CylinderGeometry(0.15, 0.22, 1, 6), lowpoly(0x4a3322), trees.map((tr) => ({ x: tr.x, z: tr.z, y: 0.5 }))));
-  group.add(
-    instanced(
+  const treeTops = instanced(
       new THREE.ConeGeometry(1, 1, 7),
       lowpoly(0xffffff),
       trees.map((tr) => ({ x: tr.x, z: tr.z, y: 1 + tr.h / 2, sx: 1 + tr.h * 0.16, sz: 1 + tr.h * 0.16, sy: tr.h, ry: tr.h })),
       (_, i) => [0x1f3a2a, 0x23402c, 0x1b3326][i % 3],
-    ),
-  );
+    );
+  group.add(treeTops); // 🍁 秋天變紅橘色（seasonDecor）
 
   // ---- 矮樹叢 ----
   const bush = (p, s) => ({ ...p, y: s * 0.45, s, sy: s * 0.72, ry: rand() * 6 });
@@ -477,6 +497,26 @@ export function createCampgroundRoom() {
       colliders.push({ x, z: ENTRY_Z - 0.7, r: 0.45 * sc });
     }
   }
+  // 🧧🍁 作者 12/12：1/1～元宵 路燈柱、入口拱門掛紅燈籠，聖誕樹的位置放燈籠柱；元宵後楓樹、落葉、飄楓葉、樹變紅橘色
+  const season = buildSeasonDecor({
+    spots: [{ x: -5.4, z: ENTRY_Z - 0.7, s: 1.1 }, { x: -6.6, z: ENTRY_Z - 0.7, s: 0.85 }],
+    hangs: [
+      ...posts.map((p) => {
+        const a = Math.atan2(p.x - LOOP_CENTER.x, p.z - LOOP_CENTER.z);
+        return { x: p.x + Math.sin(a) * 0.12, y: POST_H - 0.45, z: p.z + Math.cos(a) * 0.12, s: 0.75 };
+      }),
+      { x: -0.55, y: 2.25, z: ENTRY_Z - 1.05, s: 1.3 },
+      { x: 0.55, y: 2.25, z: ENTRY_Z - 1.05, s: 1.3 },
+    ],
+    recolor: [{ inst: treeTops }],
+    leafArea: (rnd) => {
+      const x = (rnd() - 0.5) * (BOUNDS.maxX - BOUNDS.minX);
+      const z = BOUNDS.minZ + rnd() * (BOUNDS.maxZ - BOUNDS.minZ);
+      return { x: (BOUNDS.maxX + BOUNDS.minX) / 2 + x, z };
+    },
+    seed: 53,
+  });
+  group.add(season.group);
   let xmasOn = null;
   let xmasCheck = 0;
   let xmasBlink = 0;
@@ -486,7 +526,7 @@ export function createCampgroundRoom() {
     xmasCheck -= dt;
     if (xmasCheck < 0) {
       xmasCheck = 60;
-      const on = isXmas();
+      const on = isXmasDecor(); // 作者 12/12：聖誕裝飾 12/31 拿掉
       if (on !== xmasOn) {
         xmasOn = on;
         xmasG.visible = on;
@@ -970,6 +1010,14 @@ export function createCampgroundRoom() {
       g.add(a);
       if (a.userData.tick) ticks.push(a);
     }
+    // 🧨 12/11 喜氣門框春聯組（2027/1 新年）：跟燈串拱門一樣立在門前的小路上；兩個都擺的話春聯門框在外面一點
+    if ((tent.dc ?? []).includes('ny_couplet')) {
+      const a = buildYard('ny_couplet');
+      a.traverse((o) => o.isMesh && (o.userData.ownGeo = true));
+      a.scale.setScalar(1.1);
+      a.position.set(0, 0, front + ((tent.dc ?? []).includes('xm_doorarch') ? 1.25 : 0.55));
+      g.add(a);
+    }
     // 💚 門上聖誕花圈：每種帳篷的門不一樣，從前面打一條線找到門的表面再掛上去
     if ((tent.dc ?? []).includes('xm_doorwreath')) {
       g.updateMatrixWorld(true);
@@ -1146,6 +1194,7 @@ export function createCampgroundRoom() {
       treeSwings.add(pivot);
       const sw = toWorld(B.x * SCALE, B.z * SCALE);
       pivot.userData.rest = sw; // 坐的位置（不盪的時候）：認出別人是不是坐在這個鞦韆上
+      pivot.userData.reach = L * Math.sin(0.62) + 0.5; // 🪢 12/12 作者「別人坐鞦韆沒動」：用力盪時人會離座位 1 公尺多，原本只認 0.8 公尺內 → 照繩子長度算
       yards.push({ id: 'th_swing', icon: '🪢', name: t('樹屋鞦韆'), obj: pivot, treeSwing: pivot, seats: [{ x: 0, y: -L + 0.06, z: 0, face: 0, swing: true, anchor }], col: { x: sw.x, z: sw.z, r: 0.35 } });
       const T = TREEHOUSE_SPOTS.table;
       const tw = toWorld(T.x * SCALE, T.z * SCALE);
@@ -1154,7 +1203,9 @@ export function createCampgroundRoom() {
       g.add(balc);
       yards.push({ id: 'th_table', icon: '☕', name: t('樹屋陽台的小桌椅'), obj: balc, seats: TREEHOUSE_SPOTS.chairs, col: { x: tw.x, z: tw.z, r: 0.45 } });
     }
-    return { g, gg, door: sp.door, out: sp.out, collider: { x: p.x, z: p.z, r: front * 0.92 }, yards, coop, coopCol: coop ? { x: coop.x, z: coop.z, r: 0.95 } : null };
+    const collider = { x: p.x, z: p.z, r: front * 0.92 };
+    roomBetween(yards.map((y) => y.col)); // 🚶 12/12 作者「門口擺設有時候無法通行」
+    return { g, gg, door: sp.door, out: sp.out, collider, yards, coop, coopCol: coop ? { x: coop.x, z: coop.z, r: 0.95 } : null };
   }
 
   function setTents(list = []) {
@@ -1519,7 +1570,7 @@ export function createCampgroundRoom() {
     remoteSpot(x, z, d) {
       for (const sw of treeSwings) {
         const r = sw.userData.rest;
-        if (!r || Math.hypot(x - r.x, z - r.z) > 0.8) continue;
+        if (!r || Math.hypot(x - r.x, z - r.z) > (sw.userData.reach ?? 0.8)) continue;
         sw.userData.remoteLevel = Math.min(3, Math.max(1, Math.round((d || 0.5) * 2)));
         sw.userData.remoteAt = clockNow;
         const a = sw.children.find((o) => !o.isMesh);
@@ -1584,6 +1635,7 @@ export function createCampgroundRoom() {
     },
     update(dt, time, camera) {
       snowfall.update(dt, time, camera?.position);
+      season.update(dt, time, camera?.position);
       updateXmas(dt, time);
       clockNow = time;
       if (lastActions?.state === 'ride') rodeBike = true;

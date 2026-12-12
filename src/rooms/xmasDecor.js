@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { lowpoly } from './shared.js';
-import { isXmas } from '../game/season.js';
+import { isXmasDecor, isSnowSeason } from '../game/season.js';
 import { mergeStatic } from '../scene/mergeStatic.js';
 
 /**
@@ -130,7 +130,7 @@ export function xmasTree(s = 1, ph = 0, { sock = false, gifts = false } = {}) {
 }
 
 /**
- * 🎄 湖畔碼頭、迷霧森林的聖誕裝飾（作者 11/18）：聖誕期間（isXmas）才出現，自己每分鐘看一次日期。
+ * 🎄 湖畔碼頭、迷霧森林的聖誕裝飾（作者 11/18）：聖誕裝飾期間（isXmasDecor：11/27～12/31，作者 12/12）才出現，自己每分鐘看一次日期。
  *   trees：小聖誕樹的位置 [{x,z,s}]
  *   glowTrees：大樹 [{x,z,s}]（迷霧森林的錐形樹）→ 樹枝下掛暖黃小燈球、樹幹綁紅緞帶
  *   strings：燈串 [{x0,z0,x1,z1,y,n}]（直的一條，例如碼頭兩邊）
@@ -190,7 +190,7 @@ export function buildXmasExtras({ trees = [], glowTrees = [], strings = [], y = 
   });
   const packed = packBulbs(g, bulbs);
   mergeStatic(g, (o) => glows.includes(o), { keepShadow: true });
-  let on = isXmas();
+  let on = isXmasDecor();
   g.visible = on;
   let check = 0;
   return {
@@ -199,7 +199,7 @@ export function buildXmasExtras({ trees = [], glowTrees = [], strings = [], y = 
       check -= dt;
       if (check < 0) {
         check = 60;
-        on = isXmas();
+        on = isXmasDecor();
         g.visible = on;
       }
       if (!on) return;
@@ -312,9 +312,11 @@ export function buildXmasDecor(spots = []) {
 
 /**
  * 🌨️ 只有飄雪（作者 11/16：營地也要飄雪）：帳篷營地、湖畔、迷霧森林用。
- * 聖誕期間（isXmas）才看得到；跟著鏡頭的一小團，看起來整個地方都在下雪。
+ * 作者 12/12：下雪季（11/27～元宵 2/20）都看得到（聖誕裝飾 12/31 拿掉、雪留著）；跟著鏡頭的一小團，看起來整個地方都在下雪。
  */
-export function buildSnowfall() {
+/** on：什麼時候下（預設＝下雪季 11/27～元宵；迷霧森林以外都一樣，營火廣場用自己的條件） */
+/** shelters：[{x0,x1,z0,z1,y,on?}] 有屋頂的地方（例如釣蝦場的鐵皮棚），雪碰到屋頂就消失，不會穿過去 */
+export function buildSnowfall(on0 = isSnowSeason, shelters = []) {
   const FLAKES = 450;
   const pos = new Float32Array(FLAKES * 3);
   for (let i = 0; i < FLAKES; i++) {
@@ -326,7 +328,7 @@ export function buildSnowfall() {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const flakes = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.12, map: flakeTex(), transparent: true, opacity: 0.9, depthWrite: false }));
   flakes.frustumCulled = false;
-  let on = isXmas();
+  let on = on0();
   flakes.visible = on;
   let check = 0;
   return {
@@ -335,14 +337,14 @@ export function buildSnowfall() {
       check -= dt;
       if (check < 0) {
         check = 60; // 每分鐘看一次日期（12/1、1/7 不用重新整理也會換）
-        on = isXmas();
+        on = on0();
         flakes.visible = on;
       }
       if (!on) return;
       const a = geo.attributes.position;
       for (let i = 0; i < FLAKES; i++) {
         let y = a.getY(i) - dt * (0.6 + (i % 5) * 0.12);
-        if (y < 0) y += 12;
+        if (y < 0 || (center && underRoof(shelters, a.getX(i) + center.x, y, a.getZ(i) + center.z))) y += 12 - Math.max(0, y);
         a.setY(i, y);
         a.setX(i, a.getX(i) + Math.sin(time * 0.7 + i) * dt * 0.15);
       }
@@ -350,4 +352,10 @@ export function buildSnowfall() {
       if (center) flakes.position.set(center.x, 0, center.z);
     },
   };
+}
+
+/** 這一點是不是在屋頂底下（雪、楓葉落到屋頂就收掉） */
+export function underRoof(list, x, y, z) {
+  for (const r of list) if (y < r.y && x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && (!r.on || r.on())) return true;
+  return false;
 }

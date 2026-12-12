@@ -5,6 +5,8 @@
  */
 import { RESERVED, materialOf } from './materials.js';
 import { potDish, potName } from './potCooking.js';
+import { monthOn } from './season.js';
+import { aquaItemOpen } from './aquatic.js';
 
 export const DISHES = [
   { id: 'roast_corn', icon: '🌽', zh: '烤玉米', need: [{ id: 'corn', n: 1 }] },
@@ -42,7 +44,28 @@ export const DISHES = [
   // ---- 🗓️ 每月限定（month：那個月才煮得出來；不算進全收集）----
   { id: 'popcorn', icon: '🍿', zh: '爆米花', need: [{ id: 'corn', n: 2 }], month: 11 }, // 11 月：露營電影夜
   { id: 'gingerbread', icon: '🍪', zh: '薑餅人', need: [{ type: 'fruit', n: 2 }, { id: 'sweetpotato', n: 1 }], month: 12 }, // 🎄 12 月（作者 11/16）
+  // ---- 🦐 12/18 水產（aq：12/18 開；跟每月限定一樣不算進全收集、標本櫃、熊老闆收料理）----
+  { id: 'salt_shrimp', icon: '🍤', zh: '鹽烤溪蝦', need: [{ type: 'shrimp', n: 2 }], aq: true },
+  { id: 'clam_soup', icon: '🥣', zh: '蜆仔湯', need: [{ type: 'clam', n: 3 }], aq: true },
+  { id: 'garlic_clam', icon: '🧄', zh: '蒜炒蜆仔', need: [{ type: 'clam', n: 2 }, { id: 'garlic', n: 1 }], aq: true },
+  { id: 'shrimp_egg', icon: '🍳', zh: '蝦仁炒蛋', need: [{ type: 'shrimp', n: 2 }, { id: 'egg', n: 1 }], aq: true },
+  { id: 'steam_crab', icon: '🦀', zh: '清蒸溪蟹', need: [{ type: 'crab', n: 2 }], aq: true, from: '2026-12-25' }, // 🔦 12/25 夜間照水
+  // ---- 🎣 1/15 釣蝦場 ----
+  { id: 'grill_tshrimp', icon: '🍢', zh: '鹽烤泰國蝦', need: [{ type: 'pondshrimp', n: 1 }], aq: true, from: '2027-01-15', pond: true }, // 只在釣蝦場的烤蝦爐烤
+  { id: 'pepper_shrimp', icon: '🧂', zh: '胡椒蝦', need: [{ type: 'pondshrimp', n: 2 }, { id: 'garlic', n: 1 }], aq: true, from: '2027-01-15', pondOk: true }, // 台式熱炒風味：營火、烤蝦爐都能煮
+  { id: 'crab_corn_soup', icon: '🌽', zh: '蟹肉玉米濃湯', need: [{ type: 'crab', n: 1 }, { id: 'corn', n: 1 }, { id: 'potato', n: 1 }], aq: true, from: '2026-12-25' },
+  // ---- 🐙🦑 1/8 章魚壺、夜釣 ----
+  { id: 'takoyaki', icon: '🐙', zh: '章魚燒', need: [{ type: 'octo', n: 1 }, { id: 'egg', n: 1 }, { id: 'onion', n: 1 }], aq: true, from: '2027-01-08' },
+  { id: 'sanbei_octo', icon: '🍲', zh: '三杯章魚', need: [{ type: 'octo', n: 1 }, { id: 'garlic', n: 1 }, { id: 'chili', n: 1 }], aq: true, from: '2027-01-08' },
+  { id: 'grill_tentacle', icon: '🍢', zh: '烤章魚腳', need: [{ type: 'octo', n: 1 }], aq: true, from: '2027-01-08' },
+  { id: 'sanbei_squid', icon: '🦑', zh: '三杯小管', need: [{ type: 'squid', n: 2 }, { id: 'garlic', n: 1 }], aq: true, from: '2027-01-08' },
+  { id: 'squid_rings', icon: '⭕', zh: '炸魷魚圈', need: [{ type: 'squid', n: 1 }, { id: 'egg', n: 1 }], aq: true, from: '2027-01-08' },
+  { id: 'squid_noodle', icon: '🍜', zh: '透抽米粉', need: [{ id: 'sq_neritic', n: 1 }, { id: 'onion', n: 1 }, { id: 'cabbage', n: 1 }], aq: true, from: '2027-01-08' },
 ];
+/** 現在煮得出來嗎（每月限定看月份、水產看 12/18） */
+export const dishOn = (d) => (!d.month || monthOn(d.month)) && (!d.aq || aquaItemOpen(d));
+/** 限定料理（不算進全收集） */
+export const dishLimited = (d) => !!(d.month || d.aq);
 const BASE_BY_ID = Object.fromEntries(DISHES.map((d) => [d.id, d]));
 /** 🍳 自由料理鍋煮出來的料理（id 是 p. 開頭）也查得到 */
 export const DISH_BY_ID = new Proxy(BASE_BY_ID, { get: (o, k) => (typeof k === 'string' ? o[k] ?? potDish(k) ?? undefined : o[k]) });
@@ -112,6 +135,20 @@ const BASE_FX = {
   big_pot: ['idle', 2],
   popcorn: ['speed', 1],
   gingerbread: ['gather', 1],
+  salt_shrimp: ['speed', 1],
+  clam_soup: ['fish', 1],
+  garlic_clam: ['fish', 2],
+  shrimp_egg: ['gather', 2],
+  steam_crab: ['fish', 1],
+  crab_corn_soup: ['idle', 2],
+  grill_tshrimp: ['speed', 2],
+  pepper_shrimp: ['gather', 2],
+  takoyaki: ['idle', 2],
+  sanbei_octo: ['fish', 2],
+  grill_tentacle: ['speed', 1],
+  sanbei_squid: ['fish', 1],
+  squid_rings: ['speed', 2],
+  squid_noodle: ['gather', 2],
 };
 export const DISH_FX = new Proxy(BASE_FX, { get: (o, k) => (typeof k === 'string' ? o[k] ?? potDish(k)?.fx ?? undefined : o[k]) });
 /** 現在的效果（沒有或過期回傳 null）：{ k, lv, until, v, ...BUFFS[k] } */

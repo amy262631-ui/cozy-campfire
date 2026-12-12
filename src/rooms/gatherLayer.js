@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { GATHER_SPOTS, GATHER_R, BUG_WANDER, BUG_CATCH_R, isNight } from '../game/gathering.js';
 import { t } from '../i18n/i18n.js';
 import { makeRadialTexture } from '../scene/textures.js';
+import { buildClamSpot } from './aquaModels.js';
+import { wadeOn, bedY } from './lakeWade.js';
+import { aquaOpen } from '../game/aquatic.js';
 import { mergeStatic } from '../scene/mergeStatic.js';
 
 /** 螢火蟲光暈：圓形漸層（沒有貼圖的 Sprite 會變成四方形） */
@@ -227,7 +230,7 @@ function buildBugSpot(rand) {
   return { group: g, ripe, bug: { wings, glow, halo, wingMat, phase: rand() * 6, speed: 0.35 + rand() * 0.25, r: 0.8 + rand() * (BUG_WANDER - 0.8) } };
 }
 
-const BUILDERS = { mush: buildMushSpot, fruit: buildFruitSpot, flower: buildFlowerSpot, bug: buildBugSpot, stone: buildStoneSpot, shell: buildShellSpot };
+const BUILDERS = { mush: buildMushSpot, fruit: buildFruitSpot, flower: buildFlowerSpot, bug: buildBugSpot, stone: buildStoneSpot, shell: buildShellSpot, clam: buildClamSpot }; // 🐚 12/11 摸蜆仔（aquaModels.js）
 
 /** 造景用（不能採）：跟採集點長得一樣，但沒有發光的圈圈 */
 export function buildDecor(type, rand) {
@@ -249,9 +252,11 @@ export function createGatherLayer(group, roomId, rand) {
   const spots = [];
   GATHER_SPOTS.forEach((sp, i) => {
     if (sp.room !== roomId) return;
+    if (sp.type === 'clam' && !aquaOpen()) return; // 🐚 12/18 才有
     const b = BUILDERS[sp.type](rand);
     mergeSpot(b);
-    b.group.position.set(sp.x, 0, sp.z);
+    const gy = sp.type === 'clam' && wadeOn() ? bedY(sp.z) : 0; // 🌊 12/12 淺灘：岸邊變成斜坡，蜆仔點貼著濕沙
+    b.group.position.set(sp.x, gy, sp.z);
     if (!b.bug) b.group.rotation.y = rand() * Math.PI * 2;
     group.add(b.group);
     let sparkle = null;
@@ -259,7 +264,7 @@ export function createGatherLayer(group, roomId, rand) {
       // 可以採的時候：地上一圈淡淡的光
       sparkle = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.42, 24), new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
       sparkle.rotation.x = -Math.PI / 2;
-      sparkle.position.set(sp.x, 0.03, sp.z);
+      sparkle.position.set(sp.x, gy + 0.03, sp.z);
       group.add(sparkle);
     }
     spots.push({ ...sp, i, ...b, sparkle, readyAt: 0, pos: new THREE.Vector3(sp.x, 1.2, sp.z) });
@@ -398,7 +403,7 @@ export function createGatherLayer(group, roomId, rand) {
       const p = actions.player.position;
       const bug = online && bugNear(p, BUG_CATCH_R + 0.6);
       if (bug) return hasNet ? t('<kbd>E</kbd> 🦋 用捕蟲網捕捉') : t('🦋 要有捕蟲網才能捕（按 <kbd>E</kbd> 看看）');
-      if (online && spotNear(p)) return t('<kbd>E</kbd> 🧺 採摘');
+      if (online && spotNear(p)) return spotNear(p).type === 'clam' ? t('<kbd>E</kbd> 🐚 摸蜆仔') : t('<kbd>E</kbd> 🧺 採摘');
       let best = null;
       let bd = 1.8;
       for (const s of spots) {
@@ -413,7 +418,7 @@ export function createGatherLayer(group, roomId, rand) {
       if (!online) return t('連上伺服器才能採集喔');
       if (!ready(best)) {
         const h = Math.max(1, Math.ceil((best.readyAt - now()) / 3600000));
-        return t('🌱 這裡剛採過，大約 {h} 小時後長回來', { h });
+        return best.type === 'clam' ? t('🐚 這裡剛摸過，等泡泡再冒出來（大約 {h} 小時）', { h }) : t('🌱 這裡剛採過，大約 {h} 小時後長回來', { h });
       }
       return null;
     },

@@ -44,7 +44,7 @@ const MORE2 = { from: MUSEUM_DISH_FROM };
 /** 🍳 料理展示：營火料理（每月限定的不算）＋自由料理鍋的一般／隱藏食譜（求生、家常、黑暗料理不算）。捐 1 份那道料理（哪種魚、什麼口味都可以） */
 const later = (a, b) => (a && b ? (a > b ? a : b) : a || b);
 const MUSEUM_DISH = [
-  ...DISHES.filter((d) => !d.month).map((d) => ({ id: `dish_${d.id}`, dish: d.id, type: 'dish', icon: d.icon, zh: d.zh, rarity: d.need?.length >= 3 ? 2 : 1, ...MORE2 })),
+  ...DISHES.filter((d) => !d.month && !d.aq).map((d) => ({ id: `dish_${d.id}`, dish: d.id, type: 'dish', icon: d.icon, zh: d.zh, rarity: d.need?.length >= 3 ? 2 : 1, ...MORE2 })),
   ...POT_RECIPES.filter((r) => !r.basic && r.kind !== 'survival').map((r) => ({ id: `pdish_${r.id}`, pot: r.id, type: 'dish', icon: r.icon, zh: r.zh, fishT: r.need.includes('F'), rarity: r.kind ? 3 : 2, from: later(MUSEUM_DISH_FROM, r.from) })),
 ];
 /** 💀 黑暗料理展（作者 11/30）：捐 1 份那道黑暗料理，跟標本牆一起 12/4 開 */
@@ -70,7 +70,7 @@ const MUSEUM_LEGEND = LEGENDS.map((L) => ({ id: `legend_${L.id}`, legend: L.id, 
 export const dishFits = (it, dishId) => (it.dish ? dishId === it.dish : !!it.pot && (dishId === `p.${it.pot}` || dishId.startsWith(`p.${it.pot}.`) || dishId.startsWith(`p.${it.pot}~`)));
 
 const ALL_CATS = [
-  ...GATHER_TYPES.map((x) => ({ id: x.id, icon: x.icon, zh: x.zh })),
+  ...GATHER_TYPES.filter((x) => !x.aq).map((x) => ({ id: x.id, icon: x.icon, zh: x.zh })), // 🦐 12/11 水中生物先不放標本櫃（不改到總格數）
   { id: 'fish', icon: '🎣', zh: '魚拓' },
   { id: 'veg', icon: '🥕', zh: '菜園蔬菜', ...MORE },
   { id: 'shiny', icon: '✨', zh: '異色魚拓', ...MORE },
@@ -81,7 +81,7 @@ const ALL_CATS = [
   { id: 'bfish', icon: '⛵', zh: '河畔・船釣魚拓', from: MUSEUM_1211 },
   { id: 'craft', icon: '🔨', zh: '手作展', from: MUSEUM_1211 },
 ];
-const ALL_ITEMS = [...GATHER_ITEMS.map((x) => ({ ...x })), ...MUSEUM_FISH, ...MUSEUM_VEG, ...MUSEUM_SHINY, ...MUSEUM_TRASH, ...MUSEUM_DISH, ...MUSEUM_DARK, ...MUSEUM_LEGEND, ...MUSEUM_BFISH, ...MUSEUM_CRAFT];
+const ALL_ITEMS = [...GATHER_ITEMS.filter((x) => !x.aq).map((x) => ({ ...x })), ...MUSEUM_FISH, ...MUSEUM_VEG, ...MUSEUM_SHINY, ...MUSEUM_TRASH, ...MUSEUM_DISH, ...MUSEUM_DARK, ...MUSEUM_LEGEND, ...MUSEUM_BFISH, ...MUSEUM_CRAFT];
 /** 現在打開的分類、格子（11/22 前不含新的三類） */
 export const museumCats = () => ALL_CATS.filter((x) => isOpen(x));
 export const museumItems = () => ALL_ITEMS.filter((x) => isOpen(x));

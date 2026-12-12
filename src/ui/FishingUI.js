@@ -2,6 +2,7 @@ import { FISH, stars, dexGain, DEX_BONUS, DEX_TOTAL, isDexFish, SHINY_TOTAL, SHI
 import { monthOn } from '../game/season.js';
 import { shinyLook } from '../fishing/fishModel.js';
 import { t } from '../i18n/i18n.js';
+import { TRASH_BY_ID } from '../game/trash.js';
 import { isOpen } from '../game/dailySpecial.js';
 import { rodTier, ROD_TIER_NAME } from '../game/rods.js';
 /** 👑 皇冠 12/4 跟新釣竿一起開 */
@@ -162,8 +163,9 @@ export class FishingUI {
     return { newRecord, firstTime, crown, newCrown };
   }
 
-  showCard(index, size, { newRecord, firstTime, rank, shiny, crown, newCrown } = {}) {
+  showCard(index, size, { newRecord, firstTime, rank, shiny, crown, newCrown, trash } = {}) {
     const f = FISH[index];
+    const tr = f.junk ? TRASH_BY_ID[trash] : null; // ♻️ 12/11：垃圾顯示放進袋子的那一件
     const badges = [];
     if (crown && crownsOpen()) badges.push('<b class="badge crown">' + (newCrown ? t('👑 拿到皇冠！') : t('👑 皇冠尺寸')) + '</b>');
     if (shiny) badges.push('<b class="badge shiny">' + t('✨ 異色') + '</b>');
@@ -175,10 +177,10 @@ export class FishingUI {
     this.el.card.innerHTML = `
       <div class="fish-card-row">
         <span class="fish-card-title">${title}</span>
-        <span class="fish-card-name">${f.name}</span>
+        <span class="fish-card-name">${tr ? `${tr.icon} ${t(tr.zh)}` : f.name}</span>
         ${f.rarity ? `<span class="fish-card-stars">${stars(f.rarity)}</span>` : ''}
       </div>
-      <div class="fish-card-size">${f.junk ? t('順手帶走，讓湖更乾淨 ♻️') : t('{size} 公分', { size })}${f.note ? `<small>・${f.note}</small>` : ''}</div>
+      <div class="fish-card-size">${f.junk ? t('順手帶走，讓湖更乾淨 ♻️') : t('{size} 公分', { size })}${f.note && (!tr || trash === 'glass_bottle') ? `<small>・${f.note}</small>` : ''}</div>
       ${badges.length ? `<div class="fish-card-badges">${badges.join('')}</div>` : ''}
       <div class="fish-card-coin" hidden></div>
     `;
@@ -255,7 +257,7 @@ export class FishingUI {
   extraTabs = [];
 
   #tabsHtml(cur) {
-    const tabs = [{ id: 'fish', label: t('🐟 魚') }, ...this.extraTabs];
+    const tabs = [{ id: 'fish', label: t('🐟 魚') }, ...this.extraTabs.filter((x) => !x.hidden?.())]; // 🦐 hidden：還沒開的頁先藏起來
     return `<div class="dex-tabs">${tabs.map((x) => `<button type="button" data-tab="${x.id}" class="${x.id === cur ? 'on' : ''}">${x.label}</button>`).join('')}</div>`;
   }
 

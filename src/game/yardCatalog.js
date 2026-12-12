@@ -22,6 +22,8 @@ export const YARD_ITEMS = [
   // ---- 🎄 門口聖誕裝飾（作者 11/16；slot: 'door'＝另外一格，不佔大型、小型的位置，可以同時擺；12/1～1/15 才賣，買了永久）----
   { id: 'xm_doorarch', icon: '💡', zh: '門口燈串拱門', price: 80, note: '立在進家門的小路上，大家走進你家都會穿過它，燈會慢慢變亮變暗', slot: 'door', season: 'xmas', pass: 1 },
   { id: 'xm_doorwreath', icon: '💚', zh: '門上聖誕花圈', price: 30, note: '掛在帳篷門上的綠葉花圈，有紅莓果和紅蝴蝶結', slot: 'door', season: 'xmas' },
+  // 🧨 2027/1 新年（1/1～2/20 才賣，買了永久；立在進門的小路上，跟燈串拱門一樣走得過去）
+  { id: 'ny_couplet', icon: '🧨', zh: '喜氣門框春聯組', price: 120, note: '紅木門框貼著春聯和橫批「新年快樂」，掛著鞭炮和小燈籠，走進家門都會穿過它', slot: 'door', season: 'cny' },
   // ---- 🏮 日系風（作者 11/19）：小型 2、大型 2（小鳥居月票限定）----
   { id: 'jp_lantern', icon: '🏮', zh: '石燈籠', price: 60, note: '一層一層的石頭燈籠，晚上裡面亮著暖暖的光', style: 'jp', from: '2026-11-27' },
   { id: 'jp_fence', icon: '🎋', zh: '竹籬笆', price: 50, note: '一排用麻繩綁起來的竹子籬笆', style: 'jp', from: '2026-11-27' },

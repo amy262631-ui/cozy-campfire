@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { makeResolver, lowpoly, shadowAll } from './shared.js';
 import { disposeFurniture, buildFurniture, FURNITURE_BY_ID, markShared } from '../game/furniture.js';
-import { CATALOG_BY_ID, stackAt, stackY, stackOffset, gridOf, GRID_BASE, LOFT_Z, loftRows, isLoftCell, hasLoft, moveStack, DINE_SLOTS } from '../game/furnitureCatalog.js';
+import { CATALOG_BY_ID, stackAt, stackY, stackOffset, gridOf, GRID_BASE, LOFT_Z, loftRows, isLoftCell, hasLoft, moveStack, DINE_SLOTS, canAddTo, roomFor } from '../game/furnitureCatalog.js';
 import { DISH_BY_ID } from '../game/cooking.js';
 import { styleOf, tentTexture } from '../game/tentStyles.js';
 import { FLOOR_BY_ID, WALL_BY_ID, floorTexture, tinted } from '../game/homeDeco.js';
@@ -64,6 +64,7 @@ export function gadgetKind(id) {
   if (id === 'pass_starlamp') return 'starlamp';
   if (id === 'pass_coffee') return 'coffee';
   if (id === 'ny_firework') return 'nyfire'; // 🎆 按 E 噴小火花
+  if (id === 'mer_lucky' || id === 'mer_fuku' || id === 'mer_kuji' || id === 'mer_mochi' || id === 'ny_rack') return id; // 🐻 招財熊老闆系列、🧧 福氣春聯燈籠架（main.js merJanGadget）
   if (id === 'pass_photowall') return 'photo';
   if (id === 'fish_mount') return 'mount'; // 🐟 魚拓標本牆：按 E 做標本
   if (id === 'pass_jelly') return null; // 🪼 水母燈一直亮著
@@ -105,19 +106,23 @@ function dishSpriteMat(icon) {
   return m;
 }
 /** 一般帳篷放大幾倍：讓牆到最外圈格子的距離維持 6×6 時的樣子（圓形帳看四個角） */
+/** 🧱 12/11 作者「20×20 外面還有一圈不能擺」：牆離最外圈格子多遠（原本固定跟 6×6 一樣，長方形帳篷差不多 1 公尺） */
+const WALL_GAP = 0.2;
 function fitScale(sh, g) {
   const half = (g * CELL) / 2;
   const half0 = (GRID_BASE * CELL) / 2;
+  // 帳篷不會比原本 6×6 的小（小帳篷樣子不變），變大時牆貼著格子走、只留 WALL_GAP
   if (sh.loft) {
     // 雙層：左牆離格子 1 格多一點（跟 6×6 一樣）、樓梯內側剛好在最右排格子邊上（6×6 時也重疊 0.1）
+    // 12/11：二樓的排數（loftRows）是照這個比例算的，牆先不往內收
     const m = sh.W - half0;
     const over = half0 - CABIN.stairX0;
     const k = Math.max((half + sh.D - half0) / sh.D, (2 * half + m - over) / (sh.W + CABIN.stairX0));
     return { k, x: half - over - CABIN.stairX0 * k };
   }
-  if (sh.kind === 'rect') return { k: Math.max((half + sh.W - half0) / sh.W, (half + sh.D - half0) / sh.D), x: 0 };
-  const R = sh.R;
-  return { k: (half * Math.SQRT2 + R - half0 * Math.SQRT2) / R, x: 0 };
+  if (sh.kind === 'rect') return { k: Math.max(1, (half + WALL_GAP) / sh.W, (half + WALL_GAP) / sh.D), x: 0 };
+  // 圓形帳篷：四個角離牆 WALL_GAP（圓形的四邊還是會有弧形的空地，格子是方的）
+  return { k: Math.max(1, (half * Math.SQRT2 + WALL_GAP) / sh.R), x: 0 };
 }
 export function createHomeRoom() {
   const group = new THREE.Group();
@@ -752,8 +757,9 @@ export function createHomeRoom() {
           for (const [dx, dz] of f.chairs) {
             const wx = c.x + dx * ca + dz * sa;
             const wz = c.z - dx * sa + dz * ca;
-            const tx = c.x + dx * ca; // 椅子正前方的桌子那一點（面向它）
-            const tz = c.z - dx * sa;
+            const fx = f.round ?? dx; // 🍲 圓桌（round＝桌子中心 x）：圍一圈的圓凳都面向桌子中心
+            const tx = c.x + fx * ca; // 椅子正前方的桌子那一點（面向它）
+            const tz = c.z - fx * sa;
             seats.push({ x: wx, z: wz, y: y0, a: Math.atan2(tx - wx, tz - wz), sleep: false, loft: isLoftCell(z), dine: { x, z } });
           }
         }
@@ -902,6 +908,7 @@ export function createHomeRoom() {
     selBox = null;
   }
   /** 拖曳時的半透明影子：材質是複製的，用完釋放（幾何跟家具共用，不能丟） */
+  let stamp = null; // 🖐️ 從背包拿出來、還沒放下的家具影子
   function disposeGhost(ghost) {
     ghost.traverse((o) => {
       if (!o.material) return;
@@ -1094,6 +1101,75 @@ export function createHomeRoom() {
       for (const m of drag.hidden) m.visible = true;
       drag = null;
       selector.material.color.set(0xffd28a);
+    },
+    /**
+     * 🖐️ 12/11 從背包放家具（作者：想像時下遊戲那樣布置）：選好的家具變成半透明的影子跟著滑鼠／手指，
+     * 綠＝放得下、紅＝放不下；點一下就放，可以一直放（BuildStamp.js 管按鍵和點擊）
+     */
+    stampStart(i, c = 0, r = 0) {
+      this.stampEnd();
+      const model = buildFurniture(i, { rack: home.rack, color: c });
+      const orig = [];
+      model.traverse((o) => {
+        if (o.isLight) o.visible = false;
+        if (!o.material) return;
+        orig.push([o, o.material]);
+        o.material = (Array.isArray(o.material) ? o.material : [o.material]).map((mt) => {
+          const k = mt.clone();
+          k.transparent = true;
+          k.opacity = Math.min(k.opacity ?? 1, 0.55);
+          k.depthWrite = false;
+          return k;
+        });
+        if (o.material.length === 1) o.material = o.material[0];
+        o.castShadow = false;
+      });
+      model.visible = false; // 還沒指到格子先藏著
+      group.add(model);
+      stamp = { i, c, r, model, orig, cell: null, ok: false };
+      model.rotation.y = r * (Math.PI / 2);
+    },
+    /** 影子移到那一格；回傳放不放得下 */
+    stampTo(cell) {
+      if (!stamp) return false;
+      if (!cell) {
+        stamp.model.visible = false;
+        stamp.cell = null;
+        selector.visible = false;
+        return false;
+      }
+      const stack = stackAt(home.items, cell.x, cell.z);
+      const ok = canAddTo(stack, stamp.i) && roomFor(home, stamp.i);
+      const p = cellPos(cell.x, cell.z);
+      const y = stackOffset([...stack, { i: stamp.i }], stack.length).y;
+      stamp.model.position.set(p.x, p.y + y + (ok ? 0.06 : 0.03), p.z);
+      stamp.model.visible = true;
+      selector.visible = true;
+      selector.material.color.set(ok ? 0x8fe39a : 0xff8a7a);
+      selector.position.set(p.x, p.y + 0.035, p.z);
+      stamp.cell = { x: cell.x, z: cell.z };
+      stamp.ok = ok;
+      return ok;
+    },
+    stampRotate() {
+      if (!stamp) return 0;
+      stamp.r = (stamp.r + 1) % 4;
+      stamp.model.rotation.y = stamp.r * (Math.PI / 2);
+      if (stamp.cell) this.stampTo(stamp.cell); // 重新算顏色
+      return stamp.r;
+    },
+    get stamping() {
+      return stamp ? { i: stamp.i, c: stamp.c, r: stamp.r, cell: stamp.cell, ok: stamp.ok } : null;
+    },
+    stampEnd() {
+      if (!stamp) return;
+      group.remove(stamp.model);
+      disposeGhost(stamp.model); // 半透明的複製材質
+      for (const [o, m] of stamp.orig) o.material = m; // 換回原本的，照一般家具的方式釋放（共用的不動）
+      disposeFurniture(stamp.model);
+      stamp = null;
+      selector.material.color.set(0xffd28a);
+      selector.visible = !!selTop;
     },
     /** 🆕 從背包放新家具：離中間最近的空格（布置二樓就找二樓） */
     /** 某一格的中心（世界座標，布置時鏡頭移過去用） */

@@ -13,7 +13,9 @@ import { ENTRANCE_GEO } from '../game/entrances.js';
 import { POND_CLEARINGS, POND } from '../game/pondShape.js';
 import { buildWishTree, WISH_TREE_CLEARING } from './wishTree.js';
 import { buildXmasDecor } from './xmasDecor.js';
-import { isXmas } from '../game/season.js';
+import { isXmasDecor, isSnowSeason } from '../game/season.js';
+import { buildSeasonDecor } from './seasonDecor.js';
+import { buildSnowfall } from './xmasDecor.js';
 import { buildShop, nearShop, SHOP_FRONT, SHOP_CLEARING } from './shop.js';
 import { buildCampExtras, createTreasures, EXTRA_CLEARINGS } from './campExtras.js';
 import { buildFireSeats, SEAT_LIFT } from './fireSeats.js';
@@ -605,11 +607,26 @@ export function createForestRoom() {
   const xmas = buildXmasDecor(xmasSpots);
   group.add(xmas.group);
   const xmasCheck = () => {
-    const on = isXmas();
+    const on = isXmasDecor(); // 作者 12/12：聖誕裝飾 12/31 拿掉（活動、造型照原本日期）
     xmas.group.visible = on;
     if (wishTree.xmas !== on) wishTree.setXmas(on);
   };
   xmasCheck();
+  // 🌨️ 作者 12/12：聖誕裝飾拿掉以後還是下雪（到元宵）；聖誕裝飾裡本來就有一團雪，那段時間不要重複
+  const snow2 = buildSnowfall(() => isSnowSeason() && !isXmasDecor());
+  group.add(snow2.obj);
+  // 🧧🍁 1/1～元宵：聖誕樹的位置換成紅燈籠柱；元宵後：楓樹、落葉、飄楓葉、樹變紅橘色
+  const season = buildSeasonDecor({
+    spots: xmasSpots,
+    hangs: [],
+    recolor: world.occluders.slice(1).filter((m) => m.isInstancedMesh).map((inst) => ({ inst })),
+    leafArea: (rnd) => {
+      const a = rnd() * Math.PI * 2;
+      const r = 2.6 + rnd() * 10;
+      return { x: Math.sin(a) * r, z: Math.cos(a) * r };
+    },
+  });
+  group.add(season.group);
   setInterval(xmasCheck, 10 * 60 * 1000); // 跨日（12/1、1/7）不用重新整理也會換
 
   // ---------- 🎄 12/24～27 聖誕 4 天活動：樹下自己的禮物盒、大家一起堆的大雪人（main.js 照伺服器的資料 set） ----------
@@ -923,6 +940,8 @@ export function createForestRoom() {
       cairnGarden.update(dt, t);
       wishTree.update(dt, t);
       if (xmas.group.visible) xmas.update(dt, t, camera?.position);
+      snow2.update(dt, t, camera?.position);
+      season.update(dt, t, camera?.position);
       mini.update(dt, t);
       pond.update(dt, t);
       river.update(dt, t, (id) => this.riverPos?.(id) ?? null);

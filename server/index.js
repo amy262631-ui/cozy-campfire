@@ -29,11 +29,14 @@ import { EGG_N, EGG_BITS } from '../src/game/emoteEggs.js';
 import { createNewYear } from './handlers/newYear.js';
 import { createHomeLayouts } from './handlers/homeLayouts.js';
 import { merchantWants, merBag, MER_CAP, MER_NEAR, merOn, MER_TRADES, MER_TRADE_BY_ID, merTradeToday, merMonthly, merPool, MER_BONUS, merJobToday } from '../src/game/merchant.js';
+import { merWeekOn, merWeekKey, merNews, merOldShelf, merOldLeft, MER_SETS, OLD_PER_WEEK } from '../src/game/merWeekly.js';
+/** 🐻 熊老闆用哪一天算（本機測試：MER_DAY_TEST=2027-01-08；Render 不要設） */
+const merDay = () => process.env.MER_DAY_TEST || dayKey();
 import geoip from 'geoip-country';
 import { FISH, DEX_BONUS, dexGain, catchGain, FISH_MAX_CM, rollFish, rollSize, DEX_TOTAL, SHINY_CHANCE, SHINY_DEX_GAIN, SHINY_BONUS, SHINY_TOTAL, canShiny, isLimitedFish, isDexFish, isRodFish, crownCount } from '../src/fishing/fishData.js';
 import { BOAT_RACE, raceGrid, raceTouch, makeBoatRoute, raceCpsOf } from '../src/game/boatRace.js';
 import { RACE_LANTERNS, makeRaceRoute, HUNT_SPOTS, HUNT_COUNT, HUNT_GAIN, TOUCH_R, spotFree, HUNT_MIST, MIST_HUNT_SPOTS, huntShowTimes } from '../src/game/miniSpots.js';
-import { OUTFITS, OUTFIT_BY_ID, outfitCode, dailyOutfit, weeklyOutfit, nextDateOutfit, sponsorOutfits, XMAS_OUTFITS, XMAS_STREAK, FISH_OUTFIT_OLD_PRICE } from '../src/game/outfits.js';
+import { OUTFITS, OUTFIT_BY_ID, outfitCode, dailyOutfit, weeklyOutfit, nextDateOutfit, sponsorOutfits, XMAS_OUTFITS, XMAS_STREAK, CNY_OUTFITS, FISH_OUTFIT_OLD_PRICE } from '../src/game/outfits.js';
 import { todaySpecial, SHINY_DAY_MULT, isOpen, open1204, openNext, open1211 } from '../src/game/dailySpecial.js';
 import { FLOOR_BY_ID, WALL_BY_ID, DECO_COLOR_BY_ID } from '../src/game/homeDeco.js';
 import { NB_FD as NB_FD0, NB_DAYS, NB_GIFTS, nbNextDay } from '../src/game/newbie.js';
@@ -41,6 +44,8 @@ const NB_FD = process.env.NB_FD_TEST || NB_FD0; // 本機測試可以改（Rende
 /** 🍀 稀有魚保底（作者 12/2）：連續這麼多條沒有 ★4 以上，下一條保證 ★4 以上（釣魚大賽中不保底） */
 const PITY_N = 30;
 import { GATHER_SPOTS, GATHER_ITEMS, isLimited, gatherDexItems, regrowMs, GATHER_FIRST_GAIN, GATHER_DEX_BONUS, gatherItemAt, isNight, GATHER_R, NET_PRICE, BUG_WANDER, BUG_CATCH_R } from '../src/game/gathering.js';
+import { shrimpOpen } from '../src/game/shrimpPond.js';
+import { aquaOpen, clamPick, clamRegrowMs, CLAM_TOGETHER_R, CAGE_SPOTS, CAGE_NEAR, aqTankFish, NW_GAP } from '../src/game/aquatic.js';
 import { SOURCES, cleanSource, sourceFrom } from '../src/game/sources.js';
 import { ANNOUNCE_TPL, ANNOUNCE_MAX, ANNOUNCE_LATE_MS } from '../src/game/announce.js';
 import { GATHER_BY_ID, treasureTime, TREASURE_MAX, taipeiMonth } from '../src/game/gathering.js';
@@ -48,12 +53,12 @@ import { giftInfo, basketCat, GIFT_DAILY_CAP, GIFT_MIN_DAYS, GIFT_SEND_MAX, GIFT
 import { CROP_BY_ID, GARDEN_MAX, gardenMax, GARDEN_EXPAND, gardenSlotsOf, WATER_MAX, CROP_FIRST_GAIN, readyAtOf, stageOf } from '../src/game/garden.js';
 import { canMake, takeMaterials, materialOf } from '../src/game/materials.js';
 import { RECIPE_BY_ID } from '../src/game/crafting.js';
-import { DISH_BY_ID, dishFirstGain, BUFF_MS, DISH_FX, activeBuff, homeCanCook } from '../src/game/cooking.js';
+import { DISH_BY_ID, dishFirstGain, BUFF_MS, DISH_FX, activeBuff, homeCanCook, dishOn } from '../src/game/cooking.js';
 import { HEN_FROM, COOP_PRICE, HEN_PRICE, HEN_MAX, FEED_PER_DAY, GOLD_EGG, HEN_COLORS, fatOf, fatNext, eggsOf, eggIn, canFeed, henMigrate, feedWait, layOnFeed, layMorning, morningPending } from '../src/game/hens.js';
 import { LEGENDS, LEGEND_BY_ID, LEGEND_GAIN, legendHour, taipeiHour } from '../src/game/legendRules.js';
 import { OWL_HOURS, OWL_STAY_MS, OWL_EVERY_MS, OWL_POOP_MS, OWL_NEAR } from '../src/game/owl.js';
 import { RIVER_FROM, COOP_GAIN, COOP_MIN_TAPS, COOP_SEC, SKIP_PER_DAY, SKIP_GOOD, skipBounces, DUCK_PER_DAY, DUCK_MS, DUCK_FIRST_GAIN } from '../src/game/river.js';
-import { BOATS, BOAT_FROM, BOAT_MS, BOAT_MAX, BOAT_SLOTS, FEED_PRICE, FEED_MS, BOAT_LUCK, DOCK_END, keepOnLake, seatAt, OWN_BOAT_PRICE, OWN_BOAT_MS, OWN_NAME_MAX, BOAT_COLORS, MOOR_SLOTS, OWN_SAIL_MAX } from '../src/game/boats.js';
+import { BOATS, BOAT_FROM, BOAT_MS, BOAT_MAX, BOAT_SLOTS, FEED_PRICE, FEED_MS, BOAT_LUCK, DOCK_END, keepOnLake, seatAt, OWN_BOAT_PRICE, OWN_BOAT_MS, OWN_NAME_MAX, BOAT_COLORS, MOOR_SLOTS, OWN_SAIL_MAX, BOAT_COLLECT_FROM } from '../src/game/boats.js';
 import { SOOTY_AT, potResult, parseToken, SEASON_BY_ID, SEASON_PRICE, SEASON_USES, SEASON_CAP, SEASON_MAX, POT_MAX, FISH_KEEP_CAP, POT_BY_ID } from '../src/game/potCooking.js';
 import { MUSEUM_BY_ID, DONATE_PER_DAY, dishFits, museumItems, museumCats, museumCountable, MUSEUM_ALL_PC } from '../src/game/museum.js';
 import { ROD_SHOP_BY_ID, rodPerk, rodTier, paintSkin, okColor, PAINT_DEFAULT, isPaintRod, paintColsOf } from '../src/game/rods.js';
@@ -65,7 +70,7 @@ import { BOARD_ON, BOARD_GAMES, BOARD_MIN, BOARD_MAX as BG_MAX, BOARD_WIN, BOARD
 import crypto from 'node:crypto';
 import { SHOP, hashPassword, checkPassword, validateCredentials, newHome, available, validCell, TENT_STYLES, TENT_SHAPES, homeId, GIFTS, GIFT_FURNITURE, CATALOG_BY_ID, gridOf, expandPrice, expandHome, maxItems, ownMax, stackAt, stackCheck, moveStack, hasLoft } from './homes.js';
 import { cleanNameText, AUTHOR_MARK } from '../src/game/nameRules.js';
-import { hasColors, ALL_COLORS, fishFits, LOGIN_GIFTS, isLoftCell, ITEMS_CAP, ALL_ITEMS_CAP, roomFor, MOUNT_PRICE, MOUNT_WALLS_MAX } from '../src/game/furnitureCatalog.js';
+import { hasColors, ALL_COLORS, fishFits, LOGIN_GIFTS, isLoftCell, ITEMS_CAP, ALL_ITEMS_CAP, roomFor, MOUNT_PRICE, MOUNT_WALLS_MAX, fixWallSides } from '../src/game/furnitureCatalog.js';
 import { YARD_BY_ID, hasYard, isBigYard, isDoorYard, normYard, YARD_SMALL_MAX } from '../src/game/yardCatalog.js';
 import { SIGN_BY_ID } from '../src/game/signCatalog.js';
 import { HOLIDAYS, HOL_TASK_GAIN, HOL_STEP_GAIN, HOL_GOLD_GAIN, holidayNow, nextHoliday, holGoal, taipeiHM } from '../src/game/holiday.js';
@@ -74,6 +79,10 @@ import { RP, RP_OUTFIT, splitPack, rpTitle } from '../src/game/redpack.js';
 import { grantTitleList, TITLE_BY_ID, SOCIAL_N } from '../src/game/titles.js';
 import { createCustomTitles } from './handlers/customTitles.js';
 import { createWeekPick } from './handlers/weekPick.js'; // 🎁 12/9 每週任務做完自己挑
+import { createAquaCage } from './handlers/aquaCage.js'; // 🪤 12/11 水底籠子
+import { createNightWater } from './handlers/nightWater.js'; // 🔦 12/11 夜間照水（12/25 開）
+import { createOctopus } from './handlers/octopus.js'; // 🐙 12/12 湖中間的章魚壺（1/8 開）
+import { createShrimpPond } from './handlers/shrimpPond.js'; // 🎣 12/12 釣蝦場（1/15 開）
 import { createStaffChat, STAFF_NAME } from './handlers/staffChat.js'; // 💬 12/9 後台跟線上玩家說話 // ✏️ 12/8 作者自己做稱號
 import { createRpThanks } from './handlers/rpThanks.js';
 import { createCampHome } from './handlers/campHome.js'; // 🏕️ 搬家價格、🏷️ 帳篷取名（12/8）
@@ -81,8 +90,10 @@ import { createTitles } from './handlers/titles.js';
 import { XEV_BOX_GAIN, XEV_GIFTS, XEV_ROD, XEV_STREAK, boxDays, SLEIGH_DROP, SNOWMAN, SNOWMAN_POS, xevIndex, boxOn, boxStreak, boxDaysLeft, snowmanOn, snowStage } from '../src/game/xmasEvent.js';
 import { DAILY_BY_ID, WEEKLY_BY_ID, CAT_TROPHY, MAKEUP_ORDER, STAMP_ALL_PC, DAILY_DUP_PC, WEEKLY_DUP_PC, TROPHY_DUP_PC, WEEK_TROPHY_TIERS, DAILY_GAIN, STAMP_MONTH, STAMP_DAILY, STAMP_WEEKLY, WEEKLY_PLANT_AT, WEEKLY_BAIT_AT, CAT_TROPHY_AT, dailyOf, dailySwapTo, weeklyOf, weekKey } from '../src/game/quests.js';
 import { SPIRIT_STAGE_AT, SPIRIT_XP, SPIRIT_DAY_CAP, SPIRIT_FEED_DAY, SPIRIT_FEED_XP, SPIRIT_FAV_XP, SPIRIT_CHANGE_PRICE, SPIRIT_KINDS, SPIRIT_FAV, SPIRIT_EGG_PRICE, SPIRIT_FIRST_PRICE, SPIRIT_EGG_MS, SPIRIT_MAX, SPIRIT_ACT_KIND, SPIRIT_NIGHT_STAR, SPIRIT_PLAY_DAY, SPIRIT_ACCS, SPIRIT_ACC_BY_ID, spiritStage, autoKind, spiritCode } from '../src/game/spiritRules.js';
-import { isXmasDay as isXmasDay0, isXmasShopDay as isXmasShopDay0, monthOn } from '../src/game/season.js';
+import { isXmasDay as isXmasDay0, isXmasShopDay as isXmasShopDay0, monthOn, seasonShopDay } from '../src/game/season.js';
 const isXmasDay = (k) => process.env.XMAS_TEST === '1' || isXmasDay0(k);
+/** 🧧 新年家具 1/1～2/20 才賣（本機測試：CNY_TEST=1；Render 不要設） */
+const cnyShopDay = (k) => process.env.CNY_TEST === '1' || seasonShopDay('cny', k);
 const isXmasShopDay = (k) => process.env.XMAS_TEST === '1' || isXmasShopDay0(k); // 🛒 聖誕商品賣到 1/15 // 本機測試用：XMAS_TEST=1 假裝現在是聖誕期間（Render 不要設）
 import { translate, translateStats } from './translate.js';
 import { FUR_TOTAL, BASE_FUR, PREMIUM_FUR, TAIL_BY_ID, EAR_BY_ID, SPECIES_TAIL, SPECIES_EARS } from '../src/game/looks.js';
@@ -116,11 +127,12 @@ const WOOD_COOLDOWN_MS = 1500;
 const FUR_COUNT = FUR_TOTAL; // 毛色數量（5 種一般＋特殊毛色）
 const SPECIES_COUNT = 6; // 狐狸、貓、熊、兔、熊貓、柴犬
 const ACTION_STATES = new Set([
-  'idle', 'walk', 'run', 'addWood', 'roast', 'eat', 'ride', 'blanket', 'stargaze', 'fish', 'reel', 'showFish',
+  'idle', 'walk', 'run', 'addWood', 'roast', 'eat', 'ride', 'blanket', 'stargaze', 'fish', 'reel', 'showFish', 'octo', // 🐙 拉章魚壺
   'wave', 'salute', 'bye', 'pray', 'wish', 'dance', 'clap', 'jump', 'heart', 'bow', 'think', 'cry', // 表情動作（11/30 多 7 個）
   'pick', 'catch', 'plant', 'water', // 採摘、揮網捕蟲、種菜、澆水
   'sofa', 'sleep', 'bounce', 'piano', // 🛋️ 坐沙發、躺床、🛏️ 彈簧床、🎹 彈鋼琴
   'boat', // ⛵ 坐在船上
+  'shrimp', // 🎣 1/15 坐在釣蝦池邊
 ]);
 const EMOJIS = new Set(['😊', '😂', '🥰', '👍', '❤️', '🎉', '😴', '🥺', '😮', '🔥', '✨', '🍡', '🎵', '🌠', '🍵', '☕']); // 🎵 彈吉他／鋼琴、🌠 看到流星、🍵☕ 喝茶（家具小功能用，表情面板不顯示）
 const MAX_WISHES = 40;
@@ -194,6 +206,8 @@ const STACK_COOLDOWN_MS = 2000;
 // 魚：索引 0~9（8、9 是垃圾，不列入排行），尺寸上限
 const FISH_COUNT = FISH.length;
 const JUNK = new Set(FISH.flatMap((f, i) => (f.junk ? [i] : [])));
+/** ♻️ 釣到垃圾放進袋子的是哪一件：🥾 舊靴子 → 舊皮鞋、🍾 漂流瓶 → 玻璃瓶（信也是從這裡來），其他照湖裡的垃圾隨機（輪胎、手機⋯只有釣魚拿得到） */
+const junkTrashId = (f) => (f.junk === 'boot' ? 'old_boot' : f.junk === 'bottle' && f.glass ? 'glass_bottle' : pickTrash('lake').id);
 
 // ---------- 分流與房間資料 ----------
 /** 所有分流共用：繪馬、告示牌留言、釣魚排行 */
@@ -657,11 +671,15 @@ const TRASH_EVERY = [Number(process.env.TRASH_MIN_SEC) || 150, Number(process.en
 let trashSeq = 0;
 const TRASH_PLACES = Object.keys(TRASH_MAX);
 const PLACE_OF_ROOM = Object.fromEntries(TRASH_PLACES.map((p) => [TRASH_ROOM[p], p]));
-function trashSpot(place) {
+function trashSpot(place, c) {
   const r = Math.random;
   if (place === 'shore') {
-    const side = r() < 0.5 ? -1 : 1;
-    return { x: side * (1.4 + r() * 7), z: 1.9 + r() * 1.7 };
+    // 🔦 12/11 作者「淺灘的動物不要跟垃圾混在一起」：離晚上冒出來的螃蟹、水母 2 公尺以上（試幾次）
+    for (let i = 0; i < 8; i++) {
+      const side = r() < 0.5 ? -1 : 1;
+      const p = { x: side * (1.4 + r() * 7), z: 1.9 + r() * 1.7 };
+      if (i === 7 || !(c?.nw ?? []).some((q) => Math.hypot(q.x - p.x, q.z - p.z) < NW_GAP.trash)) return p;
+    }
   }
   if (place === 'camp') {
     const path = r() < 0.8 ? CAMP_LAYOUT.loop : CAMP_LAYOUT.entry;
@@ -698,11 +716,11 @@ function tickTrash() {
       const clean = H?.id === 'clean';
       const max = TRASH_MAX[place] + (clean ? 3 : 0);
       if (clean && burst) {
-        for (let i = junk; i < max + 3; i++) list.push({ k: ++trashSeq, ...trashSpot(place), item: pickTrash(place).id });
+        for (let i = junk; i < max + 3; i++) list.push({ k: ++trashSeq, ...trashSpot(place, c), item: pickTrash(place).id });
         changed = true;
       } else if (!c.nextTrash[place]) c.nextTrash[place] = now + Math.random() * 60000;
       else if (junk < max && now >= c.nextTrash[place]) {
-        list.push({ k: ++trashSeq, ...trashSpot(place), item: pickTrash(place).id });
+        list.push({ k: ++trashSeq, ...trashSpot(place, c), item: pickTrash(place).id });
         c.nextTrash[place] = now + (TRASH_EVERY[0] + Math.random() * (TRASH_EVERY[1] - TRASH_EVERY[0])) * 1000 * (clean ? 0.3 : 1);
         changed = true;
       }
@@ -1780,6 +1798,16 @@ let tree = Array.isArray(savedTree) ? savedTree.filter((x) => x && ORNAMENT_PRIC
 const STATS_TZ = process.env.STATS_TZ || 'Asia/Taipei';
 const STATS_DAYS = 90;
 const dayKey = (d = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: STATS_TZ }).format(d);
+/**
+ * 📰 作者 12/12「更新日期不能偵測我當天上船為主嗎」：沒有日期開關的公告，第一次跑到這一版的那天（台北）就是公告日期
+ *   記在 camp.json 的 newsDay（{ 公告 id: 'YYYY-MM-DD' }），之後再推維修也不會變；登入時送給前端顯示
+ */
+const AUTO_DATE_NEWS = ['2026-12-13'];
+campMeta.newsDay ??= {};
+if (AUTO_DATE_NEWS.some((id) => !campMeta.newsDay[id])) {
+  for (const id of AUTO_DATE_NEWS) campMeta.newsDay[id] ??= dayKey();
+  saveCamp();
+}
 const WK_SHOW = 10; // 排行顯示前幾名
 /** 換週：上週前 3 名這週名字前 🏆、第 1 名送 🏅 週冠軍金牌（不給松果） */
 function wkRoll() {
@@ -2147,6 +2175,23 @@ function authorTopUp(w, vid) {
   if (!w || !isAuthorW(w, vid) || (w.pc ?? 0) >= AUTHOR_PC_FLOOR) return false;
   w.pc = AUTHOR_PC_FLOOR;
   return true;
+}
+/**
+ * 🪄 12/11 作者「新假髮時間到再打開，但我作者能先拿到」：作者帳號登入時，下個月的贊助假髮（還沒賣的）直接放進衣櫃。
+ *   一般玩家照原本：那個月才上架（passMonthLooks）
+ */
+function authorEarlyWigs(w, vid) {
+  if (!w || !isAuthorW(w, vid)) return false;
+  const [y, m] = dayKey().slice(0, 7).split('-').map(Number);
+  const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+  w.outfits ??= [];
+  let got = false;
+  for (const o of OUTFITS) {
+    if (o.slot !== 'hair' || o.src !== 'sponsor' || o.month !== next || w.outfits.includes(o.id)) continue;
+    w.outfits.push(o.id);
+    got = true;
+  }
+  return got;
 }
 /** 小營火升級星空的差價：(150−60)×剩下天數÷30，四捨五入，最少 NT$10 */
 const upgradePrice = (w, now = Date.now()) => {
@@ -3728,6 +3773,11 @@ const staffThreads = asObject(await storage.load('staffchat.json')); // 💬 12/
 const staffChat = createStaffChat({ io, players, keyOk, escH, staffNav, socketsOf, homeId, nameOfVid, findVid, ROOM_DEFS, chatLog, logChat, saveJson, threads: staffThreads, pushBadge, staffName: () => (campMeta.author && players[campMeta.author] ? `${AUTHOR_MARK} ${nameOfVid(campMeta.author)}` : STAFF_NAME) }); // 12/9 作者：用遊戲裡的名字（T）
 app.get('/admin/chat', (q, s) => staffChat.page(q, s)), app.post('/api/staffChat', express.json(), (q, s) => staffChat.api(q, s));
 const weekPick = createWeekPick({ players, saveJson, grantOutfit, giveTo, MAKEUP_ORDER, WEEKLY_DUP_PC });
+const aquaCage = createAquaCage({ players, saveJson, discover, passTier, isAuthorW, giveTo }); // 🪤 12/11 水底籠子
+const nightWater = createNightWater({ channels, io, key, players, saveJson, discover, giveTo }); // 🔦 12/11 夜間照水
+setInterval(nightWater.tick, 5000);
+const octo = createOctopus({ channels, io, key, players, saveJson, discover, giveTo }); // 🐙 12/12 章魚壺
+setInterval(octo.tick, 5000);
 const ctTitles = createCustomTitles({ io, players, totals, saveJson, translate, keyOk, escH, staffNav, socketsOf, titles, findVid, findByName, homeId, nameOfVid, logGrant: (vid, what, note) => {
   // 🎁 12/9 自訂稱號頁一次頒發：一樣記在補償紀錄
   grants.push({ at: Date.now(), hid: homeId(vid), name: nameOfVid(vid), what, note });
@@ -3736,6 +3786,15 @@ const ctTitles = createCustomTitles({ io, players, totals, saveJson, translate, 
 } });
 app.get('/admin/titles', (q, s) => ctTitles.page(q, s)), app.post('/api/titleDef', express.json(), (q, s) => ctTitles.api(q, s));
 /** 🔮 12/7 作者「喜歡在營火跳舞＋拜拜看彩色營火、魔法陣，給個教派愛好者之類的稱號」：一起觸發的人各 +1（推上去之後才開始算） */
+/** 🎣 12/12 釣蝦場用：幫某個玩家的稱號計數 +1（週冠軍、比賽贏了：不一定是自己） */
+const cntUp = (vid, k) => {
+  const w = vid && players[vid];
+  if (!w) return;
+  (w.cnt ??= {})[k] = (w.cnt[k] ?? 0) + 1;
+  saveJson('players.json', players);
+  titleCheckVid(vid);
+};
+const shrimp = createShrimpPond({ players, saveJson, campMeta, saveCamp, discover, giveTo, cntUp, io, key, channels }); // 🎣 12/12 釣蝦場（1/15 開）
 const riteDone = (sids) => {
   for (const sid of new Set(sids)) {
     const vid = io.sockets.sockets.get(sid)?.data.vid;
@@ -4195,7 +4254,7 @@ io.on('connection', (socket) => {
       } else if (b && b.o === socket.id) boatEnd(rkey, b, 'owner');
       else if (b) boatDropRider(rkey, b, socket.id, 'leave'), io.to(rkey).emit('boats', { list: boatList(rkey) });
     }
-    room.players.delete(socket.id);
+    room.players.delete(socket.id), player && ((player.torch = false), (player.sseat = null)), roomId === 'lake_dock' && octo.drop(chan, socket.id); // 🔦 換地方：手電筒關掉；🎣 釣蝦的位子讓出來；🐙 放開章魚壺
     socket.leave(rkey);
     io.to(rkey).emit('playerLeft', to ? { id: socket.id, to } : { id: socket.id });
     if (roomId === 'home' && room.players.size === 0) homeRooms.delete(homeOwner);
@@ -4403,7 +4462,7 @@ io.on('connection', (socket) => {
     const firstVisit = !!myVid && !players[myVid]; // 第一次來（瀏覽器裡還沒有任何紀錄）
     if (session && firstVisit) session.newbie = true; // 統計：新旅人留不留得住
     wal = wallet(myVid);
-    if (authorTopUp(wal, myVid)) saveJson('players.json', players); // 🪄 作者帳號：登入時松果補滿 10,000
+    if (authorTopUp(wal, myVid) | authorEarlyWigs(wal, myVid)) saveJson('players.json', players); // 🪄 作者帳號：登入時松果補滿 10,000、下個月的假髮先拿到
     if (wal) player.ot = wearCodes(wal);
     if (wal?.rod === XEV_ROD) [wal.rod, wal.rodX] = ['', true];
     // 🛷 這次更新前就湊齊整套的人：補送雪橇紀念擺飾
@@ -4533,6 +4592,20 @@ io.on('connection', (socket) => {
           xmas = { n: wal.xs % XMAS_STREAK || XMAS_STREAK, need: XMAS_STREAK, got, next: left[0]?.id ?? null, left: left.length };
           saveJson('players.json', players);
         }
+        // 🦁 12/11 新年（1/1～2/20）：連續上線每滿 3 天送 1 款過年造型（跟聖誕一樣；斷一天重算，送過的不收回）
+        let cny = null;
+        if (cnyShopDay(d)) {
+          wal.cs = wal.csd === yesterday ? (wal.cs ?? 0) + 1 : 1;
+          wal.csd = d;
+          let got = null;
+          if (wal.cs % XMAS_STREAK === 0) {
+            const next = CNY_OUTFITS.find((o) => !(wal.outfits ?? []).includes(o.id));
+            if (next) got = grantOutfit(myVid, next.id, 'cny');
+          }
+          const left = CNY_OUTFITS.filter((o) => !(wal.outfits ?? []).includes(o.id));
+          if (got || left.length) cny = { n: wal.cs % XMAS_STREAK || XMAS_STREAK, need: XMAS_STREAK, got, next: left[0]?.id ?? null, left: left.length };
+          saveJson('players.json', players);
+        }
         // 🌱 新手 7 天禮（作者 12/2）：來的第幾天（不用連續）
         let nb = null;
         if (open1204() && wal.fd && wal.fd >= NB_FD && (wal.nbd ?? 0) < NB_DAYS) {
@@ -4553,7 +4626,7 @@ io.on('connection', (socket) => {
           nb = { d: wal.nbd, got: got ? wal.nbd : null, next: nd, inDays: nd ? nd - wal.nbd : null };
           saveJson('players.json', players);
         }
-        daily = { nb, gain, streak: wal.streak, ld: wal.ld, gift, xmas, next: LOGIN_GIFTS.find((id) => !(homes[myVid]?.gifts ?? []).includes(id)) ?? null, tmr: dailyOutfit(tomorrow).id };
+        daily = { nb, gain, streak: wal.streak, ld: wal.ld, gift, xmas, cny, next: LOGIN_GIFTS.find((id) => !(homes[myVid]?.gifts ?? []).includes(id)) ?? null, tmr: dailyOutfit(tomorrow).id };
       }
       // 🌱 12/5 施工區 12：老玩家回溯補領「新手 7 天禮」（每個帳號只做一次，wal.nbBack 記下來）
       //   原本只給 11/28 以後才來的人 → 更早來的老玩家拿不到。來營地已經過了幾天（第一次來那天算第 1 天，沒有紀錄的當作超過 7 天）
@@ -4615,6 +4688,12 @@ io.on('connection', (socket) => {
             if (wal.cnt.zz % 60 === 0) titles.check(socket, wal);
           }
           if (wal.cnt.min % 60 === 0) titles.check(socket, wal);
+          // 🌙 12/11 夜貓子：半夜 2～5 點（台北）待在營地的分鐘
+          const nh = taipeiHour();
+          if (nh >= 2 && nh < 5) {
+            wal.cnt.night = (wal.cnt.night ?? 0) + 1;
+            if (wal.cnt.night % 60 === 0) titles.check(socket, wal);
+          }
         }
         const ib = activeBuff(wal.buff);
         player.sitLeft = Math.max(0, (ib?.k === 'idle' ? ib.v : SIT_EVERY_MIN) - minutes); // 🌰 松果進度：下一次還要幾分鐘
@@ -4653,6 +4732,7 @@ io.on('connection', (socket) => {
       id: socket.id,
       name: player.name, // 隨機名字撞名時，伺服器換過的名字
       reward: player.rw,
+      newsDay: campMeta.newsDay, // 📰 公告日期＝推上去那天
       wallet: wal ? { pc: wal.pc, streak: wal.streak, daily, author: isAuthorW(wal, myVid) || undefined, eg: eggBits(wal) || undefined, nb: open1204() && wal.fd >= NB_FD && wal.nbd ? { d: wal.nbd, next: nbNextDay(wal.nbd) } : null, age: walletAge(wal), dex: dexView(wal), shiny: wal.shiny ?? {}, look: wal.look ?? null, outfit: outfitView(wal), basket: wal.bk ?? {}, gdex: gdexOf(wal), ...trashView(wal), dishes: wal.dish ?? {}, cooked: Object.keys(wal.cooked ?? {}), buff: activeBuff(wal.buff) ? wal.buff : null, net: !!wal.net, pass: passView(wal), xev: xevView(wal) } : null,
       myHome: publicHome(homes[player.vid]),
       plotNote, // 🏕️ 「你的帳篷有了固定門牌／搬到 X 區 N 號了」
@@ -4724,7 +4804,7 @@ io.on('connection', (socket) => {
     if (!wal) return;
     wal.emo ??= {};
     wal.emo[a] = (wal.emo[a] ?? 0) + 1;
-    if (a === 'dance' && wal.emo[a] === EGG_N) titles.check(socket, wal); // 🏅 營火舞王
+    if ((a === 'dance' && wal.emo[a] === EGG_N) || ([100, 150, 200].includes(wal.emo[a]) && ['cry', 'wave', 'bow', 'think'].includes(a))) titles.check(socket, wal); // 🏅 營火舞王；12/11 愛哭鬼、招財貓、禮貌過頭、哲學家
     if (wal.emo[a] >= EGG_N && !wal.eggFx?.[a]) {
       wal.eggFx = { ...(wal.eggFx ?? {}), [a]: 1 };
       player.eg = eggBits(wal);
@@ -5163,6 +5243,7 @@ io.on('connection', (socket) => {
       normYard((h.yard ??= { own: [], on: null, sm: [] }));
       if (h.yard.own.includes(yardId)) return ack?.({ ok: false, reason: 'owned' });
       if (y.season === 'xmas' && !isXmasShopDay(dayKey())) return ack?.({ ok: false, reason: 'season' }); // 🎄 12/1～1/15 才賣
+      if (y.season === 'cny' && !cnyShopDay(dayKey())) return ack?.({ ok: false, reason: 'season' }); // 🧧 1/1～2/20 才賣
       if (!isOpen(y)) return ack?.({ ok: false, reason: 'later' }); // 🏮 風格系列 12/1 才開
       if (y.pass && !PASS_ON) return ack?.({ ok: false, reason: 'off' });
       if (y.pass && buyRank(wal, player?.vid) < y.pass) return ack?.({ ok: false, reason: 'needPass' });
@@ -5228,6 +5309,7 @@ io.on('connection', (socket) => {
     if (id !== 'tent' && !h.tent) return ack?.({ ok: false, reason: 'noTent' });
     if (id !== 'tent' && (h.inv[id] ?? 0) >= ownMax(h, CATALOG_BY_ID[id])) return ack?.({ ok: false, reason: 'tooMany' });
     if (CATALOG_BY_ID[id]?.season === 'xmas' && !isXmasShopDay(dayKey())) return ack?.({ ok: false, reason: 'season' }); // 🎄 聖誕家具 12/1～1/15 才賣
+    if (CATALOG_BY_ID[id]?.season === 'cny' && !cnyShopDay(dayKey())) return ack?.({ ok: false, reason: 'season' }); // 🧧 新年家具 1/1～2/20 才賣
     if (!isOpen(CATALOG_BY_ID[id])) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 精靈家具 11/20 才開
     // 🎨 買的時候選的配色（0＝原色）
     const color = hasColors(CATALOG_BY_ID[id]) ? Math.floor(num(data.c, 0, ALL_COLORS.length - 1, 0)) : 0;
@@ -5371,6 +5453,7 @@ io.on('connection', (socket) => {
         if (c) it.c = c;
         const fi = raw.fish == null ? -1 : Math.floor(num(raw.fish, -1, FISH_COUNT - 1, -1));
         if (fi >= 0 && f.fish && !JUNK.has(fi) && fi in (wal?.dex ?? {}) && fishFits(f, FISH[fi])) it.fish = fi;
+        else if (aqTankFish(f, raw.fish, wal?.gdex)) it.fish = raw.fish; // 🦐 蝦蟹缸
         h2.items.push(it);
       }
       h.items = h2.items;
@@ -5400,17 +5483,24 @@ io.on('connection', (socket) => {
       const it = { i, x, z, r: Math.floor(num(data.r, 0, 3, 0)), l: chk.l };
       if (c) it.c = c;
       h.items.push(it);
+      fixWallSides(h.items, x, z); // 🧱 同一格第二片牆：不跟第一片貼同一邊
     } else if (data.op === 'fish') {
       // 🐠 大魚缸：放一條自己釣過的魚（-1＝拿出來）
       if (!target || !CATALOG_BY_ID[target.i]?.fish) return ack?.({ ok: false, reason: 'empty' });
-      const f = Math.floor(num(data.fish, -1, FISH_COUNT - 1, -1));
+      // 🦐 12/11 蝦蟹缸：放的是抓過的蝦、蜆（'aq_xxx'；-1＝拿出來）
+      const aq = CATALOG_BY_ID[target.i].aq && (String(data.fish) === '-1' ? -1 : aqTankFish(CATALOG_BY_ID[target.i], String(data.fish), wal?.gdex));
+      if (CATALOG_BY_ID[target.i].aq && !aq) return ack?.({ ok: false, reason: 'notCaught' });
+      const f = aq ? -1 : Math.floor(num(data.fish, -1, FISH_COUNT - 1, -1));
       if (f >= 0 && (JUNK.has(f) || !(f in (wal?.dex ?? {})))) return ack?.({ ok: false, reason: 'notCaught' });
       if (f >= 0 && !fishFits(CATALOG_BY_ID[target.i], FISH[f])) return ack?.({ ok: false, reason: 'tooBig' });
-      if (f < 0) delete target.fish;
+      if (typeof aq === 'string') target.fish = aq;
+      else if (f < 0) delete target.fish;
       else target.fish = f;
     } else if (data.op === 'rotate') {
       if (!target) return ack?.({ ok: false, reason: 'empty' });
       target.r = ((target.r ?? 0) + 1) % 4;
+      // 🧱 同一格兩片牆：轉到另一片那一邊就再轉一次（不重疊）
+      if (CATALOG_BY_ID[target.i]?.kind === 'wall' && stack.some((o) => o !== target && CATALOG_BY_ID[o.i]?.kind === 'wall' && (o.r ?? 0) === target.r)) target.r = (target.r + 1) % 4;
     } else if (data.op === 'move') {
       // ✋ 直接搬家：這一層連同上面疊的，一起搬到另一格的最上面
       const tx = Number(data.tx);
@@ -5419,6 +5509,7 @@ io.on('connection', (socket) => {
       if (!target) return ack?.({ ok: false, reason: 'empty' });
       const why = moveStack(h.items, x, z, lv, tx, tz);
       if (why) return ack?.({ ok: false, reason: why });
+      fixWallSides(h.items, tx, tz);
     } else if (data.op === 'remove') {
       if (!target) return ack?.({ ok: false, reason: 'empty' });
       // 收起某一層：疊在它上面的也一起收回背包
@@ -5941,6 +6032,7 @@ io.on('connection', (socket) => {
     saveJson('players.json', players);
     bump('trash');
     chal('trash');
+    titles.check(socket, wal); // 🏅 淨灘隊長、地球守護者、12/11 香蕉皮剋星（原本撿了要等下次登入才跳）
     io.to(trashKeys(chan, roomId)).emit('trash', { room: roomId, list: publicTrash(chan, place), by: player.name, byId: socket.id, item: tr.item });
     ack?.({ ok: true, id: tr.item, ...r, ...trashView(wal) });
   });
@@ -6170,14 +6262,19 @@ io.on('connection', (socket) => {
     const now = Date.now();
     wal.gat ??= {};
     if ((wal.gat[i] ?? 0) > now) return ack?.({ ok: false, reason: 'notYet', readyAt: wal.gat[i] });
-    const item = gatherItemAt(spot.type, isNight(), Math.random, undefined, todaySpecial().gather); // 📅 今天特別多的那種
-    wal.gat[i] = now + Math.round(regrowMs());
+    // 🐚 12/11 摸蜆仔（12/18 開）：附近一起摸的人越多，黃金蜆越容易出現；泡泡冒回來比較快
+    const isClam = spot.type === 'clam';
+    if (isClam && !aquaOpen()) return ack?.({ ok: false, reason: 'later' });
+    let together = 1;
+    if (isClam) for (const p of room?.players.values() ?? []) if (p.id !== socket.id && Math.hypot(p.x - player.x, p.z - player.z) < CLAM_TOGETHER_R) together++;
+    const item = isClam ? clamPick(together) : gatherItemAt(spot.type, isNight(), Math.random, undefined, todaySpecial().gather); // 📅 今天特別多的那種
+    wal.gat[i] = now + Math.round(isClam ? clamRegrowMs() : regrowMs());
     wal.bk ??= {};
     // 🧺 吃了「採集達人」的料理：有機會多拿一個
     const gb = activeBuff(wal.buff);
     const extra = gb?.k === 'gather' && Math.random() < gb.v ? 1 : 0;
+    const first = discover(wal, item.id); // 12/11：先記圖鑑再放進籃子（反過來的話，從沒採過東西的新玩家第一次採到不算「第一次」）
     wal.bk[item.id] = (wal.bk[item.id] ?? 0) + 1 + extra;
-    const first = discover(wal, item.id);
     let gain = 0;
     let bonus = 0;
     if (first) {
@@ -6199,7 +6296,8 @@ io.on('connection', (socket) => {
     }
     if (first) chal('dexNew');
     spiritGain(item.type === 'mush' || roomId === 'mist_forest' ? 'mushGather' : 'gather'); // 🍄 採蘑菇、在迷霧森林採集算蘑菇
-    ack?.({ ok: true, id: item.id, count: wal.bk[item.id], first, gain, bonus, extra, readyAt: wal.gat[i], now });
+    if (isClam) bump('clams'), tcount('clam'), together >= 3 && tcount('clamP'); // 🏅 12/12 水產稱號
+    ack?.({ ok: true, id: item.id, count: wal.bk[item.id], first, gain, bonus, extra, readyAt: wal.gat[i], now, together: isClam ? together : undefined });
   });
   socket.on('giftInfo', (data, ack) => {
     if (!wal || !player?.vid) return ack?.({ ok: false });
@@ -6350,12 +6448,14 @@ io.on('connection', (socket) => {
     // 🍳 11/14：自己帳篷裡有瓦斯爐／灶台（stove）或小烤箱（oven）也能煮
     const at = data.at === 'oven' ? 'oven' : data.at === 'stove' ? 'stove' : null;
     const atHome = !!at && roomId === 'home' && homeOwner === player.vid && (homes[player.vid]?.items ?? []).some((it) => CATALOG_BY_ID[it.i]?.cook === at);
-    if (roomId !== 'forest_main' && !atGrill && !atHome) return ack?.({ ok: false, reason: 'notHere' });
+    const atShrimp = data.at === 'pond' && roomId === 'lake_dock' && shrimp.nearGrill(player); // 🎣 釣蝦場的烤蝦爐
+    if (roomId !== 'forest_main' && !atGrill && !atHome && !atShrimp) return ack?.({ ok: false, reason: 'notHere' });
     const d = DISH_BY_ID[String(data.id ?? '')];
     if (!d) return ack?.({ ok: false, reason: 'unknown' });
     if (atHome && !homeCanCook(d, at)) return ack?.({ ok: false, reason: at === 'oven' ? 'oven' : 'grill' });
     if (d.grill && !atGrill) return ack?.({ ok: false, reason: 'grill' });
-    if (d.month && !monthOn(d.month)) return ack?.({ ok: false, reason: 'season' }); // 🗓️ 每月限定
+    if ((d.pond && !atShrimp) || (atShrimp && !d.pond && !d.pondOk)) return ack?.({ ok: false, reason: 'pond' }); // 🎣 烤蝦爐只烤蝦
+    if (!dishOn(d)) return ack?.({ ok: false, reason: 'season' }); // 🗓️ 每月限定、🦐 12/18 水產
     wal.bk ??= {};
     if (!canMake(wal.bk, d.need)) return ack?.({ ok: false, reason: 'need' });
     // 🍲 作者 11/27：一次煮好幾份（n＝1～10，材料不夠就煮到夠的為止）；大菜一次只煮一份（會分給旁邊的人）
@@ -6559,6 +6659,7 @@ io.on('connection', (socket) => {
         wal.cnt ??= {};
         wal.cnt.dark = (wal.cnt.dark ?? 0) + 1;
         if (wal.cnt.dark >= SOOTY_AT) grantOutfit(player.vid, 'sooty', 'cook');
+        if (wal.cnt.dark === 30) titles.check(socket, wal); // 🧪 12/11 黑暗料理研究家
       }
       bump('cooks');
       if (items.length >= 3) chal('cook3');
@@ -6634,6 +6735,7 @@ io.on('connection', (socket) => {
     toWal.dish[d.id] = (toWal.dish[d.id] ?? 0) + 1;
     saveJson('players.json', players);
     bump('dishGifts');
+    giftTally(to.vid);
     toSock.emit('dishGift', { from: player.name, fromId: socket.id, dish: d.id, dishes: toWal.dish });
     ack?.({ ok: true, ...dishView() });
   });
@@ -7070,6 +7172,7 @@ io.on('connection', (socket) => {
     saveJson('players.json', players);
     saveJson('homes.json', homes);
     chal('henfeed'); // 📒
+    henTally();
     ack?.({ ...henInfo(player.vid), basket: wal.bk, up: fatOf(hen.fed) > before ? fatOf(hen.fed) : 0 });
   });
   // 🌾 作者 11/30「一個按鍵餵小雞」：現在能吃的每一隻都餵一次（用採集籃裡最多的蔬菜、果實）
@@ -7100,6 +7203,7 @@ io.on('connection', (socket) => {
       fed++;
       if (fatOf(hen.fed) > before) up = Math.max(up, fatOf(hen.fed));
       chal('henfeed'); // 📒
+      henTally();
     }
     if (!fed) return ack?.({ ok: false, reason: Object.keys(wal.bk ?? {}).some((k) => wal.bk[k] > 0 && canFeed(materialOf(k))) ? 'none' : 'noFood' });
     saveJson('players.json', players);
@@ -7554,6 +7658,154 @@ io.on('connection', (socket) => {
   });
   socket.on('rpThank', (data, ack) => (open1211() ? rpTx.thank(socket, player, data, ack) : ack?.({ ok: false })));
   socket.on('titleInfo', (_d, ack) => titles.info(socket, wal, ack)); // 🏅 12/7 稱號櫃
+  // 🪤 12/11 水底籠子（handlers/aquaCage.js）：站在碼頭上靠近放籠點才能放、收
+  const cageNear = (s) => !!player && roomId === 'lake_dock' && !!CAGE_SPOTS[s] && Math.hypot(player.x - CAGE_SPOTS[s].x, player.z - CAGE_SPOTS[s].z) < CAGE_NEAR + 1.5;
+  let lastCage = 0;
+  const cageGap = () => {
+    const now = Date.now();
+    if (now - lastCage < 800) return true;
+    lastCage = now;
+    return false;
+  };
+  // 🔦 12/11 夜間照水（handlers/nightWater.js）：晚上湖畔冒出來的螃蟹、水母，先到先撈
+  socket.on('nightWaterInfo', (_d, ack) => ack?.(chan ? { ok: true, ...nightWater.view(chan) } : { ok: false }));
+  socket.on('torch', (data = {}, ack) => {
+    if (player && roomId === 'lake_dock' && rkey && nightWater.torch(player, data.on)) socket.to(rkey).emit('nightTorch', { id: socket.id, on: player.torch }), player.torch && tcount('torch', 1, 30);
+    ack?.({ ok: true });
+  });
+  socket.on('nightCatch', (data = {}, ack) => {
+    if (!wal || !player || roomId !== 'lake_dock' || cageGap()) return ack?.({ ok: false, reason: 'far' });
+    const r = nightWater.pick(chan, wal, player.vid, player, Number(data.k));
+    if (r.err) return r.err === 'gone' && tcount('nwGone', 1, 10), ack?.({ ok: false, reason: r.err }); // 🏅 手慢了一步
+    bump('nightCatch'), tcount('nwc');
+    chal('gather');
+    ack?.({ ok: true, ...r, gdex: gdexOf(wal), pc: wal.pc });
+  });
+  // 🐙 12/12 湖中間的章魚壺（handlers/octopus.js；1/8 開）：坐在船上靠近浮標才能拉
+  socket.on('octoInfo', (_d, ack) => ack?.(chan ? { ok: true, ...octo.view(chan) } : { ok: false }));
+  socket.on('octoStart', (data = {}, ack) => {
+    if (!wal || !player || roomId !== 'lake_dock' || !chan || cageGap()) return ack?.({ ok: false, reason: 'far' });
+    const b = boatNow();
+    if (!b || b.race) return ack?.({ ok: false, reason: 'boat' });
+    const r = octo.start(chan, socket.id, player, Number(data.i));
+    ack?.(r.err ? { ok: false, reason: r.err } : { ok: true, ...r });
+  });
+  socket.on('octoEnd', (data = {}, ack) => {
+    if (!wal || !player || roomId !== 'lake_dock' || !chan) return ack?.({ ok: false });
+    const r = octo.end(chan, wal, player.vid, socket.id, data);
+    if (r.err) return ack?.({ ok: false, reason: r.err });
+    if (r.ink) tcount('octoInk', 1, 10); // 一天最多算 10 次（故意放手刷不起來）
+    if (r.caught) bump('octoCatch'), tcount('octo'), data.pf && tcount('octoPf'), chal('gather');
+    ack?.({ ok: true, ...r, gdex: gdexOf(wal), pc: wal.pc });
+  });
+  // 🦑 夜釣：船划進集魚燈光裡
+  socket.on('squidStart', (_d, ack) => {
+    if (!wal || !player || roomId !== 'lake_dock' || !chan || cageGap()) return ack?.({ ok: false, reason: 'far' });
+    const b = boatNow();
+    if (!b || b.race) return ack?.({ ok: false, reason: 'boat' });
+    const r = octo.sqStart(chan, socket.id, player);
+    ack?.(r.err ? { ok: false, reason: r.err } : { ok: true, ...r });
+  });
+  socket.on('squidEnd', (data = {}, ack) => {
+    if (!wal || !player || roomId !== 'lake_dock' || !chan) return ack?.({ ok: false });
+    const r = octo.sqEnd(chan, wal, player.vid, socket.id, data);
+    if (r.err) return ack?.({ ok: false, reason: r.err });
+    if (r.ink) tcount('octoInk', 1, 10); // 一天最多算 10 次（故意放手刷不起來）
+    if (r.caught) bump('squidCatch'), tcount('squid'), chal('gather');
+    ack?.({ ok: true, ...r, gdex: gdexOf(wal), pc: wal.pc });
+  });
+  // 🎣 12/12 釣蝦場（handlers/shrimpPond.js；1/15 開）
+  const sGap = () => {
+    const now = Date.now();
+    if (now - (socket.data.sAt ?? 0) < 600) return true;
+    socket.data.sAt = now;
+    return false;
+  };
+  const atPond = () => !!player && !!wal && roomId === 'lake_dock' && !!chan;
+  socket.on('shrimpInfo', (_d, ack) => ack?.(wal ? { ok: true, open: shrimpOpen(), bait: wal.sbait ?? {}, best: wal.sbest ?? {}, hang: wal.shang ?? null, now: Date.now(), board: shrimp.board(), match: roomId === 'lake_dock' ? shrimp.matchView(chan) : null } : { ok: false }));
+  socket.on('shrimpSit', (_d, ack) => {
+    if (!atPond() || sGap()) return ack?.({ ok: false, reason: 'far' });
+    const r = shrimp.sit(room, player);
+    ack?.(r.err ? { ok: false, reason: r.err } : { ok: true, s: r.s });
+  });
+  socket.on('shrimpStand', (_d, ack) => (player && shrimp.stand(player), ack?.({ ok: true })));
+  // 🎣 別人看得到你的浮標（作者 12/12）：位置、往下沉多少，轉給同一區湖畔的人（一秒最多 6 次）
+  socket.on('shrimpFloat', (data = {}, ack) => {
+    ack?.({ ok: true });
+    if (!atPond() || player.sseat == null) return;
+    const now = Date.now();
+    if (now - (socket.data.sfAt ?? 0) < 160 && data.h) return;
+    socket.data.sfAt = now;
+    const c01 = (v) => Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * 100) / 100;
+    socket.to(rkey).emit('shrimpFloat', { id: socket.id, s: player.sseat, h: data.h ? 1 : 0, x: c01(data.x), y: c01(data.y), d: c01(data.d) });
+  });
+  socket.on('shrimpBait', (data = {}, ack) => {
+    if (!wal || sGap()) return ack?.({ ok: false, reason: 'tooFast' });
+    const err = shrimp.buyBait(wal, String(data.b ?? ''));
+    if (err) return ack?.({ ok: false, reason: err, pc: wal.pc });
+    ack?.({ ok: true, bait: wal.sbait, pc: wal.pc });
+  });
+  socket.on('shrimpHang', (data = {}, ack) => {
+    if (!atPond() || sGap()) return ack?.({ ok: false, reason: 'far' });
+    const err = shrimp.hang(wal, player, String(data.b ?? ''));
+    if (err) return ack?.({ ok: false, reason: err, bait: wal.sbait ?? {} });
+    ack?.({ ok: true, bait: wal.sbait ?? {}, basket: wal.bk, at: wal.shang.at, now: Date.now() });
+  });
+  socket.on('shrimpHook', (_d, ack) => {
+    if (!atPond() || sGap()) return ack?.({ ok: false, reason: 'far' });
+    const r = shrimp.hook(chan, wal, player, player.vid, room);
+    if (r.err) return ack?.({ ok: false, reason: r.err });
+    bump('shrimpCatch'), tcount('sCatch'), chal('gather');
+    ack?.({ ok: true, ...r, basket: wal.bk, gdex: gdexOf(wal), pc: wal.pc, best: wal.sbest });
+  });
+  socket.on('shrimpMiss', (data = {}, ack) => {
+    if (!wal) return ack?.({ ok: false });
+    shrimp.miss(wal);
+    if (data.why === 'early') tcount('sEarly', 1, 20); // 🏅 太心急了
+    ack?.({ ok: true });
+  });
+  socket.on('shrimpMatchStart', (_d, ack) => {
+    if (!atPond() || sGap()) return ack?.({ ok: false, reason: 'far' });
+    const err = shrimp.startMatch(chan, player);
+    if (err) return ack?.({ ok: false, reason: err, match: shrimp.matchView(chan) });
+    tcount('smHost');
+    socket.to(rkey).emit('shrimpMatchCall', { nm: player.name }); // 「XXX 開了一場釣蝦比賽」
+    ack?.({ ok: true, match: shrimp.matchView(chan) });
+  });
+  socket.on('shrimpMatchJoin', (_d, ack) => {
+    if (!atPond() || sGap()) return ack?.({ ok: false, reason: 'far' });
+    const err = shrimp.joinMatch(chan, player);
+    if (err) return ack?.({ ok: false, reason: err, match: shrimp.matchView(chan) });
+    tcount('smJoin');
+    ack?.({ ok: true, match: shrimp.matchView(chan) });
+  });
+  socket.on('cageInfo', (_d, ack) => ack?.(wal ? aquaCage.info(wal, player?.vid) : { ok: false }));
+  socket.on('cageBuy', (_d, ack) => {
+    if (!wal || cageGap()) return ack?.({ ok: false, reason: 'tooFast' });
+    const err = aquaCage.buy(wal);
+    if (err) return ack?.({ ok: false, reason: err, pc: wal.pc });
+    authorTopUp(wal, player?.vid);
+    ack?.({ ...aquaCage.info(wal, player?.vid), pc: wal.pc });
+  });
+  socket.on('cagePut', (data = {}, ack) => {
+    const s = Math.floor(Number(data.s));
+    if (!wal || cageGap()) return ack?.({ ok: false, reason: 'tooFast' });
+    if (!cageNear(s)) return ack?.({ ok: false, reason: 'far' });
+    const err = aquaCage.put(wal, player.vid, s, String(data.b ?? ''));
+    if (err) return ack?.({ ...aquaCage.info(wal, player.vid), ok: false, reason: err });
+    bump('cagePut');
+    ack?.({ ...aquaCage.info(wal, player.vid), basket: wal.bk ?? {}, fk: wal.fk ?? {} });
+  });
+  socket.on('cageTake', (data = {}, ack) => {
+    const s = Math.floor(Number(data.s));
+    if (!wal || cageGap()) return ack?.({ ok: false, reason: 'tooFast' });
+    if (!cageNear(s)) return ack?.({ ok: false, reason: 'far' });
+    const r = aquaCage.take(wal, player.vid, s);
+    if (r.err) return ack?.({ ...aquaCage.info(wal, player.vid), ok: false, reason: r.err, readyAt: r.readyAt });
+    bump('cageTake'), tcount('cage');
+    chal('gather');
+    ack?.({ ...aquaCage.info(wal, player.vid), got: r.got, first: r.first, basket: wal.bk, gdex: gdexOf(wal), pc: wal.pc });
+  });
   socket.on('titleWear', (data, ack) => titles.wear(socket, { player, wal, rkey }, data, ack)); // 💌 12/7 謝謝金主（handlers/rpThanks.js）
   socket.on('rpTap', (data = {}) => {
     const pack = rpPacks.get(rkey);
@@ -7585,32 +7837,56 @@ io.on('connection', (socket) => {
   };
   socket.on('boatInfo', (_d, ack) => {
     const now = Date.now();
-    ack?.({ ok: true, cred: boatCred(), myBoat: wal?.myBoat ?? null, moor: chan ? moorList(chan) : [], open: isOpen({ from: BOAT_FROM }), list: boatList(rkey ?? ''), mine: boatNow()?.id ?? null, feedLeft: Math.max(0, (wal?.feedUntil ?? 0) - now), bait: wal?.bait ?? 0, full: rentCount(boatRooms.get(rkey)) >= BOAT_MAX, ownFull: ownCount(boatRooms.get(rkey)) >= OWN_SAIL_MAX });
+    ack?.({ ok: true, cred: boatCred(), myBoat: wal?.myBoat ?? null, boats: myBoats(), more: boatCollectOK(), moor: chan ? moorList(chan) : [], open: isOpen({ from: BOAT_FROM }), list: boatList(rkey ?? ''), mine: boatNow()?.id ?? null, feedLeft: Math.max(0, (wal?.feedUntil ?? 0) - now), bait: wal?.bait ?? 0, full: rentCount(boatRooms.get(rkey)) >= BOAT_MAX, ownFull: ownCount(boatRooms.get(rkey)) >= OWN_SAIL_MAX });
   });
   let lastBoat = 0;
   // 🛥️ 自己的船（作者 11/29）：買（選船、顏色、名字）、改名字和顏色（免費）
+  // 🛥️ 作者 12/6：三種船都可以各買一艘（收集）。wal.boats＝{ 船種: { c, nm } } 全部擁有的；wal.myBoat＝現在選的那艘（停在岸邊、開出去的那艘）
+  //   舊資料只有 myBoat：第一次用到時搬進 boats
   const boatNm = (raw) => cleanNameText(raw).slice(0, OWN_NAME_MAX);
+  const myBoats = () => {
+    if (!wal) return {};
+    if (!wal.boats) wal.boats = wal.myBoat ? { [wal.myBoat.k]: { c: wal.myBoat.c ?? 0, nm: wal.myBoat.nm ?? '' } } : {};
+    return wal.boats;
+  };
+  const pickBoat = (k) => {
+    const b = myBoats()[k];
+    if (b) wal.myBoat = { k, c: b.c ?? 0, nm: b.nm ?? '' };
+    return !!b;
+  };
+  // 🛥️ 12/11 作者：船收集（第二、三艘）跟 1 月新年包一起 1/1 開；作者帳號先能買
+  const boatCollectOK = () => isOpen({ from: BOAT_COLLECT_FROM }) || isAuthorW(wal, player?.vid);
   socket.on('myBoatBuy', (data = {}, ack) => {
     if (!open1204()) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 12/4 才開
     if (!player || !wal || !player.vid) return ack?.({ ok: false, reason: 'noWallet' });
     const k = BOATS[String(data.k ?? '')];
     const price = OWN_BOAT_PRICE[k?.id];
     if (!k || !price) return ack?.({ ok: false, reason: 'unknown' });
-    if (wal.myBoat) return ack?.({ ok: false, reason: 'have' });
+    if (myBoats()[k.id]) return ack?.({ ok: false, reason: 'have' }); // 同一種船只能買一艘
+    if (Object.keys(myBoats()).length && !boatCollectOK()) return ack?.({ ok: false, reason: 'have' }); // 1/1 前照舊：一個人一艘
     if (wal.pc < price) return ack?.({ ok: false, reason: 'poor', pc: wal.pc });
     const c = BOAT_COLORS.some((x) => x.id === Number(data.c)) ? Number(data.c) : 0;
     wal.pc -= price;
-    wal.myBoat = { k: k.id, c, nm: boatNm(data.nm) };
+    wal.boats[k.id] = { c, nm: boatNm(data.nm) };
+    if (!boatNow()?.mine) pickBoat(k.id); // 新買的那艘變成現在選的（正在划自己的船時先不換）
     bump(`myboat_${k.id}`);
     saveJson('players.json', players);
     socket.emit('wallet', { pc: wal.pc, delta: -price, reason: 'myboat' });
     console.log(`[買船] ${player.name} ${k.zh}「${wal.myBoat.nm}」 -${price}`);
-    ack?.({ ok: true, pc: wal.pc, myBoat: wal.myBoat });
+    ack?.({ ok: true, pc: wal.pc, myBoat: wal.myBoat, boats: wal.boats });
   });
   socket.on('myBoatEdit', (data = {}, ack) => {
     if (!wal?.myBoat) return ack?.({ ok: false });
-    if (data.c != null && BOAT_COLORS.some((x) => x.id === Number(data.c))) wal.myBoat.c = Number(data.c);
-    if (data.nm != null) wal.myBoat.nm = boatNm(data.nm);
+    const ek = myBoats()[data.k] ? data.k : wal.myBoat.k; // 改哪一艘（沒說就是現在選的）
+    const eb = wal.boats[ek];
+    if (data.c != null && BOAT_COLORS.some((x) => x.id === Number(data.c))) eb.c = Number(data.c);
+    if (data.nm != null) eb.nm = boatNm(data.nm);
+    if (ek !== wal.myBoat.k) {
+      saveJson('players.json', players);
+      return ack?.({ ok: true, myBoat: wal.myBoat, boats: wal.boats });
+    }
+    wal.myBoat.c = eb.c;
+    wal.myBoat.nm = eb.nm;
     saveJson('players.json', players);
     const b = boatNow(); // 正在划：船上的名字、顏色一起換
     if (b?.mine && b.o === socket.id) {
@@ -7618,13 +7894,14 @@ io.on('connection', (socket) => {
       b.nm = wal.myBoat.nm;
       boatSync();
     }
-    ack?.({ ok: true, myBoat: wal.myBoat });
+    ack?.({ ok: true, myBoat: wal.myBoat, boats: wal.boats });
   });
   socket.on('boatRent', (data = {}, ack) => {
     if (!player || !wal || !player.vid) return ack?.({ ok: false, reason: 'noWallet' });
     if (roomId !== 'lake_dock') return ack?.({ ok: false, reason: 'place' });
     if (!isOpen({ from: BOAT_FROM })) return ack?.({ ok: false, reason: 'later' });
     const mine = !!data.mine && !!wal.myBoat; // 🛥️ 開自己的船：免費、30 分鐘
+    if (mine && data.k && !boatNow() && !pickBoat(String(data.k))) return ack?.({ ok: false, reason: 'unknown' }); // 有好幾艘：開哪一艘
     const k = BOATS[mine ? wal.myBoat.k : String(data.k ?? '')];
     if (!k) return ack?.({ ok: false, reason: 'unknown' });
     if (boatNow()) return ack?.({ ok: false, reason: 'already' });
@@ -7982,6 +8259,12 @@ io.on('connection', (socket) => {
     const now = Date.now();
     if (now - lastRoll < FISH_ROLL_GAP) return ack?.({ ok: false, reason: 'tooFast', wait: FISH_ROLL_GAP - (now - lastRoll) });
     lastRoll = now;
+    // 🎣 12/11 空軍司令：上一竿要了魚卻沒釣起來（太早拉、線斷、收竿）
+    if (hooked && wal) {
+      wal.cnt ??= {};
+      wal.cnt.miss = (wal.cnt.miss ?? 0) + 1;
+      if (wal.cnt.miss === 50 || wal.cnt.miss === 200) titles.check(socket, wal);
+    }
     const place = roomId === 'lake_dock' ? 'lake' : 'pond';
     const m = miniNow();
     const fb = activeBuff(wal?.buff);
@@ -8005,7 +8288,9 @@ io.on('connection', (socket) => {
     const perk = rodPerk(wal?.rod, m?.kind === 'fish'); // 🎣 好釣竿的小加成（釣魚大賽中沒有）
     const shiny = canShiny(FISH[fish]) && Math.random() < (Number(process.env.SHINY_TEST) || SHINY_CHANCE * (today.shiny ? SHINY_DAY_MULT : 1) * (perk?.shiny ?? 1)); // ✨ 異色魚（本機測試：SHINY_TEST=1 每條都是異色；Render 不要設）
     hooked = { fish, size: rollSize(fish, lure === 'deep' ? DEEP_SIZE_POW : 1.6), at: now, shiny, fast: feed, boat: onBoat, quick: perk?.wait ?? 0, pity: pity && FISH[fish].rarity >= 4 }; // fast：🐟 撒了魚飼料，上鉤比較快；boat：📒 船上釣的
-    ack?.({ ok: true, fish, size: hooked.size, shiny });
+    // ♻️ 12/11 玩家回報「釣到顯示玻璃瓶、袋子裡是別的」：垃圾在這裡就決定是哪一件，卡片、舉著的模型、垃圾袋都用同一件
+    if (FISH[fish].junk) hooked.trash = junkTrashId(FISH[fish]);
+    ack?.({ ok: true, fish, size: hooked.size, shiny, trash: hooked.trash });
   });
   // 釣到魚：全場公告＋湖畔排行（只收湖畔房間；一定要先有伺服器給的魚，而且要過了最少的時間）
   socket.on('catch', (data = {}) => {
@@ -8037,6 +8322,7 @@ io.on('connection', (socket) => {
       wal.pity = FISH[fish].rarity >= 4 && !FISH[fish].junk ? 0 : (wal.pity ?? 0) + 1;
       if (wasPity) socket.emit('pity', { fish, n: PITY_N });
     }
+    const junkTrash = hooked.trash; // ♻️ 拋竿時決定好的那件垃圾
     hooked = null; // 同一竿只能領一次
     // 👑 每條魚的全營地最大紀錄（作者 12/1：湖畔排行看板「👑 每條魚」；只算伺服器發的魚，不算 dexSync 補的）
     let fishRec = false;
@@ -8102,7 +8388,7 @@ io.on('connection', (socket) => {
     // ♻️ 釣到垃圾：順手放進垃圾袋（湖裡會釣到的種類很多，不只漂流瓶和罐頭）
     if (JUNK.has(fish) && wal) {
       (wal.cnt ??= {}).junk = (wal.cnt.junk ?? 0) + 1; // 🏅 12/7 作者：岸邊、船上釣起垃圾幾次（好笑稱號；推上去之後才開始算；catch 最後會檢查稱號）
-      const id = FISH[fish].junk === 'boot' ? 'old_boot' : pickTrash('lake').id; // 🥾 舊靴子 → 垃圾袋裡的「舊皮鞋」（可以煮求生料理）
+      const id = TRASH_BY_ID[junkTrash] ? junkTrash : junkTrashId(FISH[fish]); // 跟畫面上顯示的同一件（12/11 修：原本這裡另外抽一次，所以對不起來）
       const r = gotTrash(wal, player.vid, id);
       if (r.gain) award(r.gain, 'trash');
       socket.emit('trashGot', { id, ...r, ...trashView(wal) });
@@ -8233,8 +8519,23 @@ io.on('connection', (socket) => {
     const pool = merPool();
     // 📋 每日委託：今天那款（和本月限定）都換過了才出現
     const job = merJobToday();
-    const jobOpen = !!got[today] && (!mon || !!got[mon.id]);
+    let jobOpen = !!got[today] && (!mon || !!got[mon.id]);
+    // 🐻 1/1 起：本週新貨＋舊貨架（merWeekly.js）
+    const md = merDay();
+    let week = null;
+    if (merWeekOn(md)) {
+      const news = merNews(md);
+      const left = merOldLeft(wal, md);
+      week = {
+        wk: merWeekKey(md), oldMax: OLD_PER_WEEK, oldLeft: left,
+        news: news.map((x) => ({ id: x.id, got: !!got[x.id], ok: !got[x.id] && can(x) })),
+        old: merOldShelf(md).map((x) => ({ id: x.id, got: !!got[x.id], ok: !got[x.id] && left > 0 && can(x) })),
+        sets: MER_SETS.map((st) => ({ id: st.id, got: !!got[st.id], n: st.of.filter((id) => got[id]).length, of: st.of.length })),
+      };
+      jobOpen = news.every((x) => got[x.id]); // 這週新貨換過了（這週沒有新貨就一直開著）
+    }
     return {
+      week,
       ok: true, wants, sold, cap: MER_CAP, pc: wal?.pc ?? 0, basket: wal?.bk ?? {}, fishN, dishN, today,
       trades: pool.map((x) => ({ id: x.id, got: !!got[x.id], ok: x.id === today && !got[x.id] && can(x) })),
       monthly: mon ? { id: mon.id, got: !!got[mon.id], ok: !got[mon.id] && can(mon) } : null,
@@ -8283,10 +8584,10 @@ io.on('connection', (socket) => {
     const d = dayKey();
     if (wal.mer?.d !== d) wal.mer = { d, pc: 0 };
     const room = Math.floor((MER_CAP - wal.mer.pc) / w.price);
-    if (room <= 0) return ack?.({ ok: false, reason: 'cap', ...merView() });
+    if (room <= 0) return ack?.({ ...merView(), ok: false, reason: 'cap' });
     const [bag, k] = merBag(w, wal);
     const n = Math.min(Math.max(1, Math.floor(Number(data.n) || 1)), bag[k] ?? 0, room);
-    if (n <= 0) return ack?.({ ok: false, reason: 'none', ...merView() });
+    if (n <= 0) return ack?.({ ...merView(), ok: false, reason: 'none' });
     bag[k] -= n;
     if (!bag[k]) delete bag[k];
     const gain = n * w.price;
@@ -8305,24 +8606,34 @@ io.on('connection', (socket) => {
     wal.bk ??= {};
     wal.fk ??= {};
     wal.dish ??= {};
-    const isMon = merMonthly()?.id === x.id;
-    if (x.id !== merTradeToday().id && !isMon) return ack?.({ ok: false, reason: 'notToday', ...merView() }); // 每天只擺 1 款（本月限定整個月都能換）
-    if (wal.merGot?.[x.id]) return ack?.({ ok: false, reason: 'got', ...merView() }); // 同一款每人 1 個
-    if (!merEnough(x)) return ack?.({ ok: false, reason: 'need', ...merView() });
+    const md = merDay();
+    const weekly = merWeekOn(md);
+    const isNew = weekly && merNews(md).some((y) => y.id === x.id);
+    const isOld = weekly && !isNew && merOldShelf(md).some((y) => y.id === x.id);
+    const isMon = !weekly && merMonthly()?.id === x.id;
+    if (weekly ? !isNew && !isOld : x.id !== merTradeToday().id && !isMon) return ack?.({ ...merView(), ok: false, reason: 'notToday' }); // 1/1 前：每天只擺 1 款（本月限定整個月都能換）
+    if (wal.merGot?.[x.id]) return ack?.({ ...merView(), ok: false, reason: 'got' }); // 同一款每人 1 個
+    if (isOld && merOldLeft(wal, md) <= 0) return ack?.({ ...merView(), ok: false, reason: 'oldFull' }); // 舊貨每週最多 2 款
+    if (!merEnough(x)) return ack?.({ ...merView(), ok: false, reason: 'need' });
     merTake(x);
     (wal.merGot ??= {})[x.id] = 1;
     h.inv[x.id] = (h.inv[x.id] ?? 0) + 1;
-    // 🏅 基本 5 款都換到 → 送隱藏的金招牌
+    if (isOld) {
+      const wk = merWeekKey(md);
+      wal.merOld = { w: wk, n: (wal.merOld?.w === wk ? wal.merOld.n : 0) + 1 };
+    }
+    // 🏅 收齊一組送隱藏獎勵：基本 5 款 → 金招牌；🏮 招財熊老闆 4 件 → 金燈籠
     let bonus = null;
-    if (!wal.merGot[MER_BONUS] && MER_TRADES.every((t) => wal.merGot[t.id])) {
-      wal.merGot[MER_BONUS] = 1;
-      h.inv[MER_BONUS] = (h.inv[MER_BONUS] ?? 0) + 1;
-      bonus = MER_BONUS;
+    for (const st of MER_SETS) {
+      if (wal.merGot[st.id] || !st.of.every((id) => wal.merGot[id])) continue;
+      wal.merGot[st.id] = 1;
+      h.inv[st.id] = (h.inv[st.id] ?? 0) + 1;
+      bonus = st.id;
     }
     saveJson('players.json', players);
     saveJson('homes.json', homes);
     bump('merTrade');
-    console.log(`[熊老闆交換] ${player.name} 換到 ${x.id}${bonus ? ' ＋金招牌' : ''}`);
+    console.log(`[熊老闆交換] ${player.name} 換到 ${x.id}${isOld ? '（舊貨）' : ''}${bonus ? ` ＋${bonus}` : ''}`);
     ack?.({ ...merView(), traded: x.id, bonusGot: bonus, home: publicHome(h), basket: wal.bk, fk: wal.fk, dishes: wal.dish });
   });
   // 📋 熊老闆的委託（作者 12/2）：每天 1 次，送 1 包魚餌（背包滿了就不能交）
@@ -8333,12 +8644,12 @@ io.on('connection', (socket) => {
     wal.fk ??= {};
     wal.dish ??= {};
     const v = merView();
-    if (!v.job) return ack?.({ ok: false, reason: 'notYet', ...v });
-    if (v.job.done) return ack?.({ ok: false, reason: 'done', ...v });
+    if (!v.job) return ack?.({ ...v, ok: false, reason: 'notYet' });
+    if (v.job.done) return ack?.({ ...v, ok: false, reason: 'done' });
     const job = merJobToday();
-    if (!merEnough(job)) return ack?.({ ok: false, reason: 'need', ...v });
+    if (!merEnough(job)) return ack?.({ ...v, ok: false, reason: 'need' });
     const have = wal.lures?.[job.lure] ?? 0;
-    if (have >= LURE_BAG_MAX) return ack?.({ ok: false, reason: 'bagFull', ...v });
+    if (have >= LURE_BAG_MAX) return ack?.({ ...v, ok: false, reason: 'bagFull' });
     merTake(job);
     wal.lures = { ...(wal.lures ?? {}), [job.lure]: have + 1 };
     wal.merJob = dayKey();
@@ -8631,6 +8942,27 @@ io.on('connection', (socket) => {
     return live.length ? live.includes(mine) : players[to]?.nk === mine;
   };
   let lastGift = 0;
+  /** 🎁 12/11 送禮稱號：送禮物、送料理都算；同一個人一天只算一次（互送刷不了） */
+  const giftTally = (to) => {
+    const tw = players[to];
+    if (!wal || !tw || to === player?.vid) return;
+    const d = dayKey();
+    if (wal.gday?.d !== d) wal.gday = { d, v: [] };
+    if (wal.gday.v.includes(to)) return;
+    if (wal.gday.v.length < 50) wal.gday.v.push(to);
+    wal.cnt ??= {};
+    wal.cnt.gift = (wal.cnt.gift ?? 0) + 1;
+    tw.cnt ??= {};
+    tw.cnt.giftGot = (tw.cnt.giftGot ?? 0) + 1;
+    titles.check(socket, wal);
+    titleCheckVid(to);
+  };
+  /** 🐔 12/11 雞舍常客：餵一次 +1 */
+  const henTally = () => {
+    wal.cnt ??= {};
+    wal.cnt.feed = (wal.cnt.feed ?? 0) + 1;
+    if (wal.cnt.feed === 200) titles.check(socket, wal);
+  };
   socket.on('giftSend', (data = {}, ack) => {
     const me = meVid();
     const to = targetVid(data);
@@ -8706,6 +9038,7 @@ io.on('connection', (socket) => {
     }
     pushBadge(to);
     chal('gift', 1, { who: to }); // 📒 送朋友禮物
+    giftTally(to);
     ack?.({ ok: true, left: GIFT_DAILY_CAP - tw.grc.v, basket: wal.bk ?? {}, dishes: wal.dish ?? {}, home: cat === 'furn' ? publicHome(h) : null });
   });
 

@@ -1,4 +1,6 @@
 import { seasonMonths } from './season.js';
+import { POND_SHRIMP } from './pondShrimpData.js';
+import { OCTO, SQUID, OCTO_FROM } from './octopus.js';
 /**
  * 採集（前端、伺服器共用的資料）：迷霧森林 50 種＋湖邊石頭貝殼 24 種＋營火寶藏 16 種（11/14 加 8 種）。
  *
@@ -17,6 +19,15 @@ export const GATHER_TYPES = [
   { id: 'stone', icon: '🪨', zh: '湖邊的石頭', lake: true },
   { id: 'shell', icon: '🐚', zh: '貝殼和漂流木', lake: true },
   { id: 'treasure', icon: '✨', zh: '營火寶藏' },
+  // 🦐 12/11 水中生物（12/18 開，aquatic.js）：放採集籃，料理、熊老闆照舊；圖鑑另外一頁，不算採集圖鑑
+  { id: 'clam', icon: '🐚', zh: '淺水裡的蜆仔', lake: true, aq: true },
+  { id: 'shrimp', icon: '🦐', zh: '水底籠子抓的', lake: true, aq: true },
+  // 🔦 12/25 夜間照水（晚上湖畔冒出發光的螃蟹、水母，先到先抓；aquatic.js）
+  { id: 'crab', icon: '🦀', zh: '晚上岸邊的螃蟹', lake: true, aq: true },
+  { id: 'jelly', icon: '🪼', zh: '晚上水裡的水母', lake: true, aq: true },
+  { id: 'pondshrimp', icon: '🎣', zh: '釣蝦場釣的', lake: true, aq: true }, // 🎣 1/15 釣蝦場（shrimpPond.js）
+  { id: 'octo', icon: '🐙', zh: '湖中間章魚壺的', lake: true, aq: true }, // 🐙 1/8 章魚壺（octopus.js）
+  { id: 'squid', icon: '🦑', zh: '晚上夜釣的', lake: true, aq: true }, // 🦑 1/8 夜釣小管（octopus.js）
 ];
 
 /** rarity：1 常見、2 少見、3 稀有（越稀有越難遇到，第一次採到送越多松果） */
@@ -149,6 +160,27 @@ export const GATHER_ITEMS = [
   { id: 'frost_flower', type: 'flower', icon: '🌨️', zh: '雪花草', rarity: 2, color: 0xbfe8ff, months: [12, 1, 2], hint: '冬天限定：冰藍色，會微微發亮' },
   { id: 'winter_firefly', type: 'bug', icon: '✨', zh: '冬螢', rarity: 2, color: 0x9fd8ff, night: true, months: [12, 1, 2], hint: '冬天限定：只有晚上，冷冷的藍光' },
   { id: 'ice_crystal', type: 'stone', icon: '🧊', zh: '冰晶石', rarity: 2, color: 0xd8f4ff, months: [12, 1, 2], hint: '冬天限定：透明得像一塊冰' },
+  // ---- 🦐 12/11 水中生物第一批（12/18 開；aq＝水中生物圖鑑，不算採集圖鑑）----
+  { id: 'aq_clam', type: 'clam', icon: '🐚', zh: '蜆仔', rarity: 1, color: 0x5a5040, aq: true, from: '2026-12-18', hint: '淺水的沙裡一摸就有' },
+  { id: 'aq_bigclam', type: 'clam', icon: '🐚', zh: '大粒蜆', rarity: 2, color: 0x4a4436, aq: true, from: '2026-12-18', hint: '比一般的大一圈，煮湯很鮮' },
+  { id: 'aq_hamaguri', type: 'clam', icon: '🐚', zh: '文蛤', rarity: 2, color: 0xd8c8a8, aq: true, from: '2026-12-18', hint: '殼上有咖啡色的花紋' },
+  { id: 'aq_goldclam', type: 'clam', icon: '✨', zh: '黃金蜆', rarity: 3, color: 0xf2c14e, aq: true, from: '2026-12-18', hint: '很少見；大家一起摸比較容易遇到' },
+  { id: 'aq_rivershrimp', type: 'shrimp', icon: '🦐', zh: '溪蝦', rarity: 1, color: 0x9a9a7a, aq: true, from: '2026-12-18', hint: '小小一隻，透明帶點灰' },
+  { id: 'aq_grassshrimp', type: 'shrimp', icon: '🦐', zh: '草蝦', rarity: 2, color: 0x5a6a4a, aq: true, from: '2026-12-18', hint: '身上有一條一條的花紋' },
+  { id: 'aq_crayfish', type: 'shrimp', icon: '🦞', zh: '小龍蝦', rarity: 2, color: 0xc8402a, aq: true, from: '2026-12-18', hint: '兩隻大鉗子，紅通通的' },
+  { id: 'aq_glassshrimp', type: 'shrimp', icon: '🦐', zh: '玻璃蝦', rarity: 3, color: 0xd8f0ff, aq: true, from: '2026-12-18', hint: '整隻透明，看得到裡面' },
+  { id: 'aq_rainbowshrimp', type: 'shrimp', icon: '🌈', zh: '彩虹蝦', rarity: 3, color: 0xff8ab0, aq: true, rare: true, from: '2026-12-18', hint: '非常少見，身上會變顏色' },
+  // ---- 🔦 12/11 水中生物第二批：夜間照水（12/25 開，晚上 6 點～早上 6 點）----
+  { id: 'aq_rivercrab', type: 'crab', icon: '🦀', zh: '溪蟹', rarity: 1, color: 0x9a5a34, aq: true, from: '2026-12-25', hint: '晚上在岸邊沙地橫著走' },
+  { id: 'aq_mittencrab', type: 'crab', icon: '🦀', zh: '毛蟹', rarity: 2, color: 0x6a5a3a, aq: true, from: '2026-12-25', hint: '兩隻鉗子上長了一團毛' },
+  { id: 'aq_mooncrab', type: 'crab', icon: '🌙', zh: '月光蟹', rarity: 3, color: 0xa8d8ff, aq: true, from: '2026-12-25', hint: '殼會發出淡淡的藍光；人多比較常出來' },
+  { id: 'aq_peachjelly', type: 'jelly', icon: '🪼', zh: '桃花水母', rarity: 1, color: 0xffc8dc, aq: true, from: '2026-12-25', hint: '小小一朵，像飄在水裡的桃花' },
+  { id: 'aq_starjelly', type: 'jelly', icon: '🪼', zh: '星點水母', rarity: 2, color: 0xa8e0ff, aq: true, from: '2026-12-25', hint: '身上有一點一點的光' },
+  { id: 'aq_aurorajelly', type: 'jelly', icon: '🌌', zh: '極光水母', rarity: 3, color: 0x8affd0, aq: true, rare: true, from: '2026-12-25', hint: '非常少見，會慢慢變換顏色' },
+  // ---- 🎣 釣蝦場（1/15；資料在 pondShrimpData.js，這裡只是放進採集籃、圖鑑；加在最後面＝原本的順序不變）----
+  ...POND_SHRIMP.map((x) => ({ id: x.id, type: 'pondshrimp', icon: x.icon, zh: x.zh, rarity: x.rarity, color: x.color, aq: true, rare: x.rare, from: '2027-01-15', hint: x.hint, pond: true })),
+  ...OCTO.map((x) => ({ id: x.id, type: 'octo', icon: x.icon, zh: x.zh, rarity: x.rarity, color: x.color, aq: true, rare: x.rare, from: OCTO_FROM, hint: x.hint })), // 🐙 1/8 湖中間的章魚壺
+  ...SQUID.map((x) => ({ id: x.id, type: 'squid', icon: x.icon, zh: x.zh, rarity: x.rarity, color: x.color, aq: true, rare: x.rare, from: OCTO_FROM, hint: x.hint })), // 🦑 1/8 夜釣
 ];
 /** 🗓️ 每月限定的東西（不算進全收集） */
 export const isLimited = (x) => !!(x?.month || x?.months);
@@ -169,7 +201,7 @@ export const inSeason = (x, month) => {
   return (!x.month || ms.includes(x.month)) && (!x.months || x.months.some((m) => ms.includes(m)));
 };
 /** 算進全收集的（不含限定、還沒開放的） */
-export const gatherDexItems = () => GATHER_ITEMS.filter((x) => !isLimited(x) && gatherOpen(x));
+export const gatherDexItems = () => GATHER_ITEMS.filter((x) => !isLimited(x) && gatherOpen(x) && !x.aq); // 🦐 水中生物另外一本圖鑑（aquatic.js）
 /** 台北時間現在是幾月（1～12） */
 export function taipeiMonth(now = new Date()) {
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', month: 'numeric' }).format(now));
@@ -226,7 +258,9 @@ const LAKE_SPOTS = [
   [-7.4, 4.0, 'shell'], [-2.9, 4.1, 'stone'], [2.9, 4.0, 'shell'], [7.4, 4.1, 'stone'],
 ].map(([x, z, type]) => ({ type, x, z, room: 'lake_dock' }));
 /** 所有採集點：前面是迷霧森林，後面是湖邊（room 標示在哪裡） */
-export const GATHER_SPOTS = [...makeSpots().map((s) => ({ ...s, room: 'mist_forest' })), ...LAKE_SPOTS];
+/** 🐚 12/11 摸蜆仔：湖畔水邊（站在岸上 z 1.6 伸手摸得到；避開中間的碼頭）。只能往後加 */
+const CLAM_SPOTS = [[-8.6, 1.35], [-6.0, 1.3], [-3.4, 1.35], [-1.6, 1.3], [1.6, 1.3], [3.4, 1.35], [6.0, 1.3], [8.6, 1.35]].map(([x, z]) => ({ type: 'clam', x, z, room: 'lake_dock' }));
+export const GATHER_SPOTS = [...makeSpots().map((s) => ({ ...s, room: 'mist_forest' })), ...LAKE_SPOTS, ...CLAM_SPOTS];
 
 /** ✨ 營火寶藏時間（台北時間 20:00～22:00） */
 export const TREASURE_FROM = 20;

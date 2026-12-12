@@ -225,6 +225,7 @@ export class BuildPanel {
         return;
       }
       const nb = e.target.closest('[data-new]');
+      if (nb && !this.busy && this.onStamp) return this.onStamp(nb.dataset.new, Number(nb.dataset.c) || 0); // 🖐️ 12/11：拿起來，點地板放（BuildStamp.js）
       if (nb && !this.busy) {
         const cell = this.freeCell?.();
         if (!cell) return this.onFull?.();
@@ -257,7 +258,7 @@ export class BuildPanel {
       const extra = {};
       if (b.dataset.c) extra.c = Number(b.dataset.c);
       if (b.dataset.fish != null) {
-        extra.fish = Number(b.dataset.fish);
+        extra.fish = /^-?\d+$/.test(b.dataset.fish) ? Number(b.dataset.fish) : b.dataset.fish; // 🦐 蝦蟹缸是 'aq_xxx'
         this.fishPick = null;
       }
       await this.onEdit?.(b.dataset.op, { ...this.cell, i: b.dataset.i, l: b.dataset.l != null ? Number(b.dataset.l) : undefined, ...extra });
@@ -351,6 +352,17 @@ export class BuildPanel {
   }
 
   /** 背包裡還沒擺出來的家具（同一件家具不同配色分開列） */
+  /** 🦐 12/11 蝦蟹缸：選一種抓過的蝦、蜆（getAqua 由 main 給：抓過的水中生物） */
+  #aquaPick() {
+    const list = this.getAqua?.() ?? [];
+    this.title.textContent = t('🦐 放哪一種進去？');
+    this.body.innerHTML =
+      (list.length
+        ? list.map((x) => `<button type="button" class="build-item" data-op="fish" data-l="${this.fishPick}" data-fish="${x.id}"><span>${x.icon}</span>${t(x.zh)}<small>${'★'.repeat(x.rarity)}</small></button>`).join('')
+        : `<div class="build-tip">${t('還沒有抓過蝦、蜆。湖畔碼頭摸蜆仔、放水底籠子就抓得到')}</div>`) +
+      `<button type="button" class="build-act" data-op="fish" data-l="${this.fishPick}" data-fish="-1">${t('拿出來')}</button>`;
+  }
+
   #avail(home) {
     const avail = [];
     for (const f of ALL_FURNITURE) {
@@ -508,7 +520,7 @@ export class BuildPanel {
       this.body.innerHTML =
         (total
           ? `<div class="build-tip">${t('點住家具拖到別格；點一下家具可以轉向、收起；點遠處的格子，畫面會移過去')}</div>` +
-            (bag ? `<div class="build-tip build-sub bag-head"><span>${t('🎒 背包（點一下就擺出來）')}</span><button type="button" class="build-auto-mini" data-autopick="1">${t('✨ 一鍵布置')}</button></div>${bag}` : '') +
+            (bag ? `<div class="build-tip build-sub bag-head"><span>${(this.onStamp ? t('🎒 背包（點一下拿起來，再點地板放下）') : t('🎒 背包（點一下就擺出來）'))}</span><button type="button" class="build-auto-mini" data-autopick="1">${t('✨ 一鍵布置')}</button></div>${bag}` : '') +
             `<div class="lay-row">${open1211() ? this.lays?.entryHtml() ?? '' : ''}${(home.items ?? []).length ? `<button type="button" class="build-act build-clear" data-clearall="1">${hasLoft(home) ? t('📦 這一樓全部收起') : t('📦 全部收起')}</button>` : ''}</div>`
           : `<div class="build-tip">${t('背包是空的，按上面的「🛒 買家具」挑幾件吧')}</div>`) +
         `<div class="build-styles"><span class="build-styles-label">${t('📐 地板 {n}×{n}', { n: g })}</span>${
@@ -539,6 +551,7 @@ export class BuildPanel {
     // 🐠 大魚缸：選一條自己釣過的魚放進去
     if (this.fishPick != null && stack[this.fishPick] && CATALOG_BY_ID[stack[this.fishPick].i]?.fish) {
       const tank = CATALOG_BY_ID[stack[this.fishPick].i];
+      if (tank.aq) return this.#aquaPick();
       const caught = (this.getCaught?.() ?? []).filter((i) => fishFits(tank, FISH[i]));
       this.title.textContent = t('🐠 放哪一條魚進去？');
       this.body.innerHTML =
@@ -563,7 +576,7 @@ export class BuildPanel {
           <span class="bl-name">${f.icon} ${f.name}</span>
           <button type="button" class="build-act" data-op="move" data-l="${lv}">${t('✋ 移動')}</button>
           <button type="button" class="build-act" data-op="rotate" data-l="${lv}">${t('🔄 轉向')}</button>
-          ${CATALOG_BY_ID[it.i]?.fish ? `<button type="button" class="build-act" data-op="fishpick" data-l="${lv}">${t('🐠 放魚')}</button>` : ''}
+          ${CATALOG_BY_ID[it.i]?.fish ? `<button type="button" class="build-act" data-op="fishpick" data-l="${lv}">${CATALOG_BY_ID[it.i].aq ? t('🦐 放蝦蜆') : t('🐠 放魚')}</button>` : ''}
           <button type="button" class="build-act" data-op="remove" data-l="${lv}" ${above ? `title="${t('上面的東西也會一起收回')}"` : ''}>${t('📦 收起')}${above ? ' ⤴' : ''}</button>
         </div>`;
       })

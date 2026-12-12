@@ -1,7 +1,7 @@
 import { FURNITURE_BY_ID, TENT_PRICE } from './furniture.js';
 import { TENT_STYLE_BY_ID } from './tentStyles.js';
 import { TENT_SHAPE_BY_ID } from './tentShapes.js';
-import { canStackOn, stackAt, gridOf, expandPrice, maxItems, ownMax, CATALOG_BY_ID, MAX_STACK, moveStack, roomFor } from './furnitureCatalog.js';
+import { canAddTo, fixWallSides, stackAt, gridOf, expandPrice, maxItems, ownMax, CATALOG_BY_ID, MAX_STACK, moveStack, roomFor } from './furnitureCatalog.js';
 
 /**
  * 試玩版（沒有伺服器，例如放在 Claude 的預覽頁）：
@@ -111,13 +111,15 @@ export function createDemoHome() {
         const left = (home.inv[i] ?? 0) - home.items.filter((it) => it.i === i).length;
         const below = stack[stack.length - 1]?.i ?? null;
         if (stack.length >= MAX_STACK) return { ok: false, reason: 'stackFull' };
-        if (!canStackOn(below, i)) return { ok: false, reason: below ? 'noStack' : 'taken' };
+        if (!canAddTo(stack, i)) return { ok: false, reason: below ? 'noStack' : 'taken' };
         if (left <= 0) return { ok: false, reason: 'none' };
         if (!roomFor(home, i)) return { ok: false, reason: 'tooMany' }; // 地墊、隔間牆、家具分開算
         home.items.push({ i, x, z, r: 0, l: stack.length });
+        fixWallSides(home.items, x, z);
       } else if (data.op === 'rotate') {
         if (!target) return { ok: false, reason: 'empty' };
         target.r = ((target.r ?? 0) + 1) % 4;
+        if (CATALOG_BY_ID[target.i]?.kind === 'wall' && stack.some((o) => o !== target && CATALOG_BY_ID[o.i]?.kind === 'wall' && (o.r ?? 0) === target.r)) target.r = (target.r + 1) % 4;
       } else if (data.op === 'move') {
         const tx = Number(data.tx);
         const tz = Number(data.tz);
@@ -125,6 +127,7 @@ export function createDemoHome() {
         if (!target) return { ok: false, reason: 'empty' };
         const why = moveStack(home.items, x, z, lv, tx, tz);
         if (why) return { ok: false, reason: why };
+        fixWallSides(home.items, tx, tz);
       } else if (data.op === 'remove') {
         if (!target) return { ok: false, reason: 'empty' };
         const drop = new Set(stack.slice(lv));

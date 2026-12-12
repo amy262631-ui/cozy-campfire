@@ -9180,6 +9180,16 @@ button.mer-other.on { outline: 2px solid #ffd27a; }
 .dm-gift { background: transparent; }
 .dm-send { background: linear-gradient(180deg, #ffb46b, #f08a3c); color: #3a2214; font-size: 17px; }
 .dm-send:active, .dm-gift:active { transform: scale(0.92); }
+/* 😊 12/12 密頻表情符號（ui/dmEmoji.js） */
+.dm-emo.on { background: rgba(255, 220, 160, 0.18); }
+.dm-emo-pane { margin-top: 8px; max-height: 168px; overflow-y: auto; padding: 6px; border-radius: 14px; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 220, 160, 0.18); }
+.dm-emo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 2px 0; }
+.dm-emo-row + .dm-emo-row { border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.dm-emo-row small { width: 100%; color: rgba(245, 230, 211, 0.55); font-size: 11px; padding: 0 4px; }
+.dm-emo-row button { width: 36px; height: 36px; border: none; border-radius: 10px; background: transparent; font-size: 22px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.dm-emo-row button:hover, .dm-emo-row button:active { background: rgba(255, 255, 255, 0.12); }
+/* 作者 12/12「手機應該就是鍵盤內建吧」：手機（觸控＋窄螢幕）不放 😊，用鍵盤自己的表情；平板、電腦照放 */
+@media (pointer: coarse) and (max-width: 767px) { .dm-emo, .dm-emo-pane { display: none !important; } }
 #dm-back { white-space: nowrap; flex: none; }
 
 /* 👫 12/9 好友清單一行一行（像聊天 App 的好友列表，顏色照遊戲暖色；src/ui/dmView.js friendRowHtml） */
@@ -9224,3 +9234,83 @@ body.touch .bait-btn.ride-again small { font-size: 12px; }
 @keyframes nudgePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
 @media (prefers-reduced-motion: reduce) { .nudge-dot::after { animation: none; } }
 
+
+/* 🖐️ 12/11 布置：拿著家具時上面那一條（BuildStamp.js） */
+.stamp-bar { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 46; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; max-width: min(560px, 94vw); padding: 6px 8px 6px 14px; border-radius: 18px; background: rgba(30, 22, 18, 0.92); border: 1.5px solid #8fe39a; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); color: #fff3e0; pointer-events: auto; }
+.stamp-bar[hidden] { display: none; }
+.stamp-bar .sb-what { font-weight: 800; white-space: nowrap; }
+.stamp-bar .sb-what b { color: #8fe39a; margin-left: 2px; }
+.stamp-bar .sb-tip { font-size: 12px; opacity: 0.8; }
+.stamp-bar button { min-height: 44px; min-width: 44px; padding: 4px 12px; border: none; border-radius: 12px; background: rgba(255, 245, 230, 0.12); color: inherit; font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.stamp-bar button:active { transform: scale(0.95); }
+.stamp-bar kbd { font: 11px/1 inherit; padding: 2px 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.16); }
+body.touch .stamp-bar kbd { display: none; }
+body:not(.touch) .stamp-bar { top: auto; bottom: 22px; } /* 電腦：放在下面，不壓到上面的按鈕 */
+@media (max-width: 767px) { .stamp-bar { top: 56px; } .stamp-bar .sb-tip { flex-basis: 100%; text-align: center; order: 3; } }
+
+/* 🎣 1/15 釣蝦（ui/ShrimpGame.js）：下面一塊從上面看的池子，3D 畫面還看得到 */
+.sg { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 60; width: min(96vw, 440px); pointer-events: auto; }
+.sg-card { background: rgba(28, 22, 18, 0.92); border: 2px solid rgba(255, 196, 107, 0.45); border-radius: 18px; padding: 10px 12px 12px; color: #fff4e2; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); }
+.sg-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.sg-head b { font-size: 16px; white-space: nowrap; }
+.sg-match { flex: 1; display: flex; align-items: center; gap: 6px; font-size: 12px; overflow: hidden; white-space: nowrap; }
+.sg-mt { font-weight: 800; color: #ffd98a; }
+.sg-ml { overflow: hidden; text-overflow: ellipsis; }
+.sg-mbtn { margin-left: auto; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255, 196, 107, 0.6); background: rgba(255, 196, 107, 0.15); color: inherit; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.sg-x { width: 30px; height: 30px; border-radius: 50%; border: none; background: rgba(255, 255, 255, 0.12); color: inherit; font-size: 15px; cursor: pointer; }
+.sg-baits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+.sg-bait { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 2px; border-radius: 12px; border: 2px solid transparent; background: rgba(255, 255, 255, 0.08); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.sg-bait i { font-style: normal; font-size: 18px; }
+.sg-bait small { opacity: 0.75; }
+.sg-bait.on { border-color: #ffc24a; background: rgba(255, 196, 107, 0.2); }
+.sg-bait.off { opacity: 0.45; }
+.sg-cv { display: block; width: 100%; aspect-ratio: 360 / 200; border-radius: 12px; touch-action: none; cursor: crosshair; }
+.sg-fresh { height: 6px; margin-top: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.sg-fresh i { display: block; height: 100%; width: 0; transition: width 0.3s; }
+.sg-msg { min-height: 20px; margin: 6px 2px; font-size: 13px; text-align: center; }
+.sg-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sg-btns button { padding: 10px 6px; border-radius: 14px; border: none; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
+.sg-hang { background: rgba(255, 255, 255, 0.14); color: inherit; }
+.sg-pull { background: linear-gradient(#ffcf5a, #f29a2a); color: #3a2010; }
+@media (max-width: 767px) { .sg { bottom: 8px; } .sg-card { padding: 8px 9px 10px; } .sg-btns button { padding: 12px 6px; } }
+
+/* 🐙🦑 12/12 拉章魚壺、夜釣（ui/OctopusGame.js；1/8 開） */
+.oc { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 60; width: min(96vw, 400px); pointer-events: auto; user-select: none; -webkit-user-select: none; touch-action: none; }
+/* 寬螢幕：面板放右下角，中間留給船邊被拉上來的章魚 */
+@media (min-width: 760px) { .oc { left: auto; right: 16px; transform: none; bottom: 84px; width: 320px; } }
+.oc-card { background: rgba(22, 24, 34, 0.92); border: 2px solid rgba(150, 200, 255, 0.4); border-radius: 18px; padding: 10px 12px 12px; color: #f2f6ff; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); }
+.oc-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.oc-head b { font-size: 16px; white-space: nowrap; }
+.oc-sub { flex: 1; font-size: 12px; color: #ffd98a; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.oc-pot { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.oc-pot[hidden], .oc-sq[hidden] { display: none; }
+.oc-beat { position: relative; width: 118px; height: 118px; flex: none; }
+.oc-target { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; transform: translate(-50%, -50%); border-radius: 50%; border: 4px solid #ffcf6a; background: radial-gradient(circle, rgba(255, 207, 106, 0.35), rgba(255, 207, 106, 0.05)); box-shadow: 0 0 14px rgba(255, 207, 106, 0.55); }
+.oc-ring { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid #9ad8ff; will-change: transform; }
+.oc-judge { position: absolute; left: 50%; top: 2px; transform: translateX(-50%); font-weight: 800; font-size: 15px; white-space: nowrap; opacity: 0; transition: opacity 0.15s; text-shadow: 0 2px 4px #000; }
+.oc-judge.show { opacity: 1; }
+.oc-judge.perfect { color: #ffe27a; }
+.oc-judge.good { color: #9af0b0; }
+.oc-judge.early, .oc-judge.late { color: #ff9a8a; }
+.oc-side { display: flex; align-items: center; gap: 10px; }
+.oc-prog { position: relative; width: 24px; height: 104px; border-radius: 13px; background: linear-gradient(0deg, #12304a, #2a6a9a); overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.2); }
+.oc-prog i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(0deg, rgba(255, 150, 110, 0.55), rgba(255, 210, 140, 0.75)); transition: height 0.2s; }
+.oc-prog span { position: absolute; left: 50%; transform: translateX(-50%); font-size: 18px; transition: bottom 0.2s; }
+.oc-inks { display: flex; flex-direction: column; gap: 6px; }
+.oc-inks i { width: 14px; height: 14px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.3); }
+.oc-inks i.on { background: #14101a; border-color: #8a7aa8; }
+.oc-dist { text-align: center; font-weight: 800; font-size: 18px; margin: 4px 0 8px; }
+.oc-ten { position: relative; height: 22px; border-radius: 11px; background: linear-gradient(90deg, #3a4a6a 0%, #3a4a6a 30%, #2f8a5a 30%, #2f8a5a 78%, #c8402a 78%, #e8503a 100%); border: 1px solid rgba(255, 255, 255, 0.25); }
+.oc-green { position: absolute; left: 30%; width: 48%; top: -3px; bottom: -3px; border: 2px solid rgba(160, 255, 190, 0.6); border-radius: 6px; }
+.oc-needle { position: absolute; top: -6px; bottom: -6px; width: 6px; margin-left: -3px; border-radius: 3px; background: #fff; box-shadow: 0 0 6px #fff; }
+.oc-needle.hot { background: #ffcf6a; box-shadow: 0 0 8px #ff6a4a; }
+.oc-warn { position: absolute; right: -6px; top: -28px; font-size: 26px; font-weight: 900; color: #ff6a4a; opacity: 0; text-shadow: 0 2px 6px #000; }
+.oc-warn.on { opacity: 1; animation: oc-shake 0.18s infinite; }
+@keyframes oc-shake { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+.oc-msg { font-size: 12px; text-align: center; color: rgba(242, 246, 255, 0.75); margin: 8px 0; min-height: 16px; }
+.oc-btn { display: block; width: 100%; height: 52px; border: none; border-radius: 16px; font-size: 19px; font-weight: 800; color: #2a1608; background: linear-gradient(180deg, #ffcf6a, #f08a3c); cursor: pointer; touch-action: none; }
+.oc-btn:active, .oc-btn.on { transform: scale(0.97); background: linear-gradient(180deg, #9ad8ff, #4a9ae8); color: #08223a; }
+.oc-inkfx { position: fixed; inset: 0; z-index: 59; pointer-events: none; background: radial-gradient(circle at 50% 55%, rgba(14, 10, 22, 0.92) 0 22%, rgba(14, 10, 22, 0.7) 32%, transparent 60%); opacity: 0; }
+.oc-inkfx.go { animation: oc-ink 2.6s ease-out forwards; }
+@keyframes oc-ink { 0% { opacity: 0; transform: scale(0.4); } 10% { opacity: 1; transform: scale(1.15); } 60% { opacity: 0.85; } 100% { opacity: 0; transform: scale(1.3); } }
+@media (max-width: 480px) { .oc-beat { width: 100px; height: 100px; } .oc-prog { height: 92px; } .oc-btn { height: 56px; } .oc-msg { margin: 4px 0 6px; } }

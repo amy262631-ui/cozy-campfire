@@ -167,3 +167,5 @@ export const setFriendView = (v) => {
     /* */
   }
 };
+
+export { dmEmojiBtn, bindDmEmoji } from './dmEmoji.js'; // 😊 12/12 密頻表情符號

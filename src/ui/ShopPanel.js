@@ -14,7 +14,7 @@ import { YARD_ITEMS, normYard, isBigYard, isDoorYard, YARD_SMALL_MAX } from '../
 import { SIGNS } from '../game/signCatalog.js';
 import { TENT_NAME_MAX, TENT_NAME_PRICE, tentNamePrice } from '../game/tentName.js'; // 🏷️ 12/8 帳篷取名
 import { addCloseX } from './CloseX.js';
-import { isXmasShop as isXmas } from '../game/season.js'; // 🛒 聖誕商品 12/1～1/15
+import { isXmasShop as isXmas, seasonShop } from '../game/season.js'; // 🛒 聖誕商品 12/1～1/15
 import { isOpen, open1204, openNext } from '../game/dailySpecial.js';
 import { FLOOR_OPTS, WALL_OPTS, DECO_COLORS, floorTexture, tinted } from '../game/homeDeco.js';
 import { haveOf, specLabel } from '../game/materials.js';
@@ -479,7 +479,7 @@ export class ShopPanel {
       ${this.#rodCards(coins)}
       <div class="shop-sec-title">${t('🛥️ 自己的船')}</div>
       <div class="shop-hint">${t('買一艘永久的船（🌰 2,000 起），取名字、選顏色；到湖畔租船看板「開我的船」免費出發')}</div>
-      <button type="button" class="shop-buy-tent" data-myboat>${this.myBoatName?.() ? t('🛥️ 我的船「{nm}」・改名字、顏色', { nm: this.myBoatName() }) : t('🛥️ 看看自己的船')}</button>` : ''}`;
+      <button type="button" class="shop-buy-tent" data-myboat>${this.myBoatName?.() ? (this.myBoatAll?.() ? t('🛥️ 我的船「{nm}」・改名字、顏色', { nm: this.myBoatName() }) : t('🛥️ 再買一艘不一樣的船（三種都能收集）')) : t('🛥️ 看看自己的船')}</button>` : ''}`;
   }
 
   /** 👒 造型（作者 12/4「造型販售獨立一個分頁，不要在釣魚裡；要有預覽圖」） */
@@ -613,8 +613,8 @@ export class ShopPanel {
         <div class="yard-list">${YARD_ITEMS.filter((y) => isBigYard(y.id) && (isOpen(y) || own.includes(y.id))).map(row).join('')}</div>
         <div class="yard-sec">${t('🪑 小型擺設（最多 3 個，現在 {n} 個）', { n: yd.sm.length })}</div>
         <div class="yard-list">${YARD_ITEMS.filter((y) => !isBigYard(y.id) && !isDoorYard(y.id) && (isOpen(y) || own.includes(y.id))).map(row).join('')}</div>
-        ${isXmas() || yd.dc.length || YARD_ITEMS.some((y) => isDoorYard(y.id) && own.includes(y.id)) ? `<div class="yard-sec">${t('🎄 門口聖誕裝飾（不佔格子，可以一起擺）')}</div>
-        <div class="yard-list">${YARD_ITEMS.filter((y) => isDoorYard(y.id) && (isXmas() || own.includes(y.id))).map(row).join('')}</div>` : ''}
+        ${isXmas() || seasonShop('cny') || yd.dc.length || YARD_ITEMS.some((y) => isDoorYard(y.id) && own.includes(y.id)) ? `<div class="yard-sec">${seasonShop('cny') ? (isXmas() ? t('🎉 門口節慶裝飾（不佔格子，可以一起擺）') : t('🧨 門口新年裝飾（不佔格子，可以一起擺）')) : t('🎄 門口聖誕裝飾（不佔格子，可以一起擺）')}</div>
+        <div class="yard-list">${YARD_ITEMS.filter((y) => isDoorYard(y.id) && ((y.season === 'cny' ? seasonShop('cny') : isXmas()) || own.includes(y.id))).map(row).join('')}</div>` : ''}
         <div class="yard-sec">${t('🏷️ 幫帳篷取名（名牌上看得到，下面一樣寫主人是你）')}</div>
         <div class="tname-row"><input id="tname-in" type="text" maxlength="${TENT_NAME_MAX}" placeholder="${t('例如：小熊的森林小屋')}" value="${esc(home.tn ?? '')}"><button type="button" data-tname="set">${tentNamePrice(home) ? `${t('改名')} 🌰 ${tentNamePrice(home)}` : t('取名（第一次免費）')}</button>${home.tn ? `<button type="button" class="ghost" data-tname="clear">${t('拿掉名字')}</button>` : ''}</div>
         <div class="shop-sub">${t('最多 {n} 個字；第一次免費，之後每次改名 {p} 顆松果', { n: TENT_NAME_MAX, p: TENT_NAME_PRICE })}</div>
@@ -707,14 +707,14 @@ export class ShopPanel {
     }
     const cats = `<div class="shop-cats">
       <button type="button" data-cat="all" class="${this.cat === 'all' ? 'on' : ''}">${t('全部')}</button>
-      ${CATS.filter((c) => (c.id !== 'spirit' || FURNITURE.some((f) => f.cat === 'spirit' && isOpen(f))) && (c.id !== 'xmas' || isXmas()) && (!['jp', 'eu', 'cn'].includes(c.id) || FURNITURE.some((f) => f.cat === c.id && isOpen(f)))).map((c) => `<button type="button" data-cat="${c.id}" class="${this.cat === c.id ? 'on' : ''}">${c.icon} ${c.name}</button>`).join('')}
+      ${CATS.filter((c) => (c.id !== 'spirit' || FURNITURE.some((f) => f.cat === 'spirit' && isOpen(f))) && (c.id !== 'xmas' || isXmas()) && (c.id !== 'cny' || seasonShop('cny')) && (!['jp', 'eu', 'cn'].includes(c.id) || FURNITURE.some((f) => f.cat === c.id && isOpen(f)))).map((c) => `<button type="button" data-cat="${c.id}" class="${this.cat === c.id ? 'on' : ''}">${c.icon} ${c.name}</button>`).join('')}
     </div>`;
     const isPass = this.tab === 'pass';
-    const pool = FURNITURE.filter((f) => !!f.pass === isPass && (!f.season || isXmas()) && isOpen(f)); // 🗓️ 精靈家具 11/20 才開 // 🎫 月票家具只在「月票」分頁；🎄 聖誕家具 12/1～1/15 才賣
+    const pool = FURNITURE.filter((f) => !!f.pass === isPass && (!f.season || (f.season === 'xmas' ? isXmas() : seasonShop(f.season))) && isOpen(f)); // 🧧 12/11：新年家具 1/1～2/20 // 🗓️ 精靈家具 11/20 才開 // 🎫 月票家具只在「月票」分頁；🎄 聖誕家具 12/1～1/15 才賣
     const list = isPass || this.cat === 'all' ? pool : pool.filter((f) => inCat(f, this.cat)); // 聖誕家具在「🎄 聖誕」和原本那一類都找得到
     const rank = this.passRank?.() ?? 0;
     // 🐟 魚缸：卡片上直接標能放幾星的魚（不用點開就看得到）
-    const tag = (f) => (f.fish ? (f.fish >= 6 ? t('👑 魚王也行') : t('⭐{n} 以下', { n: f.fish })) : f.kind === 'small' ? t('可放桌上') : f.kind === 'mat' ? t('可墊底') : f.top ? t('上面可放') : '');
+    const tag = (f) => (f.aq ? t('🦐 放蝦、蜆') : f.fish ? (f.fish >= 6 ? t('👑 魚王也行') : t('⭐{n} 以下', { n: f.fish })) : f.kind === 'small' ? t('可放桌上') : f.kind === 'mat' ? t('可墊底') : f.top ? t('上面可放') : '');
     // 🎨 作者 11/22：上面那排顏色按鈕拿掉，改成點家具後在「要買這個嗎？」視窗裡選（固定顏色的家具就沒有顏色按鈕）
     const colors = '';
     // 🎁 星空月票：每月免費挑 1 件月票家具（free＝現在可以拿；freeNext＝下次可以拿的時間）

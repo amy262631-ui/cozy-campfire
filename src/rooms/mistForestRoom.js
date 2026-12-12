@@ -7,6 +7,7 @@ import { GATHER_SPOTS, MIST_R } from '../game/gathering.js';
 import { createGatherLayer, buildDecor } from './gatherLayer.js';
 import { t } from '../i18n/i18n.js';
 import { buildSnowfall, buildXmasExtras } from './xmasDecor.js';
+import { buildSeasonDecor } from './seasonDecor.js';
 
 const MIST_COLOR = 0x1c2a33;
 
@@ -99,6 +100,18 @@ export function createMistForestRoom() {
   }
   const xmasDeco = buildXmasExtras({ trees: xmasTrees, glowTrees: trees.filter((tr) => tr.inner) });
   group.add(xmasDeco.group);
+  // 🧧🍁 作者 12/12：1/1～元宵 紅燈籠柱；元宵後楓樹、落葉、飄楓葉、大樹變暗紅橘色（迷霧裡顏色深一點）
+  const season = buildSeasonDecor({
+    spots: xmasTrees,
+    recolor: [{ mat: leafMesh.material, color: 0x7a3a1e }],
+    leafArea: (rnd) => {
+      const a = rnd() * Math.PI * 2;
+      const r = 3.4 + rnd() * 9;
+      return { x: Math.sin(a) * r, z: Math.cos(a) * r };
+    },
+    seed: 77,
+  });
+  group.add(season.group);
 
   // ⚡ 效能（11/27）：不會動的造景（樹墩、蘑菇圈、造景蘑菇野花、蕨類）先放進這一包，最後合成幾塊
   //   分成 6 塊扇形，各自合，鏡頭看不到的那幾塊就不用畫
@@ -217,6 +230,7 @@ export function createMistForestRoom() {
     update(dt, time, _camera, actions) {
       snowfall.update(dt, time, _camera?.position);
       xmasDeco.update(dt, time);
+      season.update(dt, time, _camera?.position);
       for (let i = 0; i < MOTE_N; i++) {
         const u = motes[i];
         moteM4.makeTranslation(u.x + Math.sin(time * 0.3 + u.p) * 0.6, u.y + Math.sin(time * 0.7 + u.p) * 0.25, u.z + Math.cos(time * 0.25 + u.p) * 0.6);

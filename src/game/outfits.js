@@ -76,13 +76,13 @@ export const OUTFITS = [
   // ---- 💇 贊助限定假髮：每個月一款女生、一款男生（誰都可以挑），那個月贊助 NT$100 以上二選一（month＝哪個月的） ----
   { id: 'wig_curly', slot: 'hair', kind: 'hair', hair: 'cloudcurl', sex: 'f', c1: 0xc68a5a, c2: 0xf3a6c0, icon: '☁️', zh: 'QQ 雲朵捲', src: 'sponsor', month: '2026-11' },
   { id: 'wig_twin', slot: 'hair', kind: 'hair', hair: 'twin', sex: 'f', c1: 0xf2cf6b, c2: 0xd2453c, icon: '🎀', zh: '聖誕雙馬尾', src: 'sponsor', month: '2026-12' },
-  { id: 'wig_bun', slot: 'hair', kind: 'hair', hair: 'bun', sex: 'f', c1: 0x4a3428, c2: 0xd2453c, icon: '🍡', zh: '新年包包頭', src: 'sponsor', month: '2027-01' },
+  { id: 'wig_bun', slot: 'hair', kind: 'hair', hair: 'bun', sex: 'f', c1: 0x9a6a4a, c2: 0xd2453c, icon: '🍡', zh: '新年包包頭', src: 'sponsor', month: '2027-01' }, // 作者 12/6：髮色淡一點（奶茶棕）
   { id: 'wig_wavy', slot: 'hair', kind: 'hair', hair: 'wavy', sex: 'f', c1: 0xe58a9a, c2: 0xfff3e2, icon: '🌊', zh: '粉紅波浪長髮', src: 'sponsor', month: '2027-02' },
   { id: 'wig_bob', slot: 'hair', kind: 'hair', hair: 'bob', sex: 'f', c1: 0x8a5634, c2: 0xf2c14e, icon: '💇', zh: '齊瀏海妹妹頭', src: 'sponsor', month: '2027-03' },
   { id: 'wig_pony', slot: 'hair', kind: 'hair', hair: 'pony', sex: 'f', c1: 0xa58ad8, c2: 0xffe08a, icon: '🎐', zh: '薰衣草高馬尾', src: 'sponsor', month: '2027-04' },
   { id: 'wig_cloudshort', slot: 'hair', kind: 'hair', hair: 'cloudshort', sex: 'm', c1: 0x8a5a3a, c2: 0x8a5a3a, icon: '⛅', zh: '雲朵微捲短髮', src: 'sponsor', month: '2026-11' },
   { id: 'wig_spiky', slot: 'hair', kind: 'hair', hair: 'spiky', sex: 'm', c1: 0xe0a050, c2: 0xe0a050, icon: '⚡', zh: '軟軟刺刺頭', src: 'sponsor', month: '2026-12' },
-  { id: 'wig_manbun', slot: 'hair', kind: 'hair', hair: 'manbun', sex: 'm', c1: 0x3a2c28, c2: 0x8a5a3a, icon: '🥢', zh: '小揪揪', src: 'sponsor', month: '2027-01' },
+  { id: 'wig_manbun', slot: 'hair', kind: 'hair', hair: 'idol', sex: 'm', c1: 0xc99446, c2: 0x9c6a2c, icon: '✨', zh: '金髮韓系蓬鬆旁分', src: 'sponsor', month: '2027-01' }, // 作者 12/6：小揪揪看起來只是短髮 → 改照片的金髮韓系頭（id 不改）
   { id: 'wig_quiff', slot: 'hair', kind: 'hair', hair: 'quiff', sex: 'm', c1: 0x5a6478, c2: 0x5a6478, icon: '😎', zh: '側分油頭', src: 'sponsor', month: '2027-02' },
   { id: 'wig_bowl', slot: 'hair', kind: 'hair', hair: 'bowl', sex: 'm', c1: 0x7a4a2a, c2: 0x7a4a2a, icon: '🍉', zh: '西瓜頭', src: 'sponsor', month: '2027-03' },
   { id: 'wig_fluffy', slot: 'hair', kind: 'hair', hair: 'fluffy', sex: 'm', c1: 0x4a3a6a, c2: 0x4a3a6a, icon: '🌬️', zh: '蓬鬆短髮', src: 'sponsor', month: '2027-04' },
@@ -102,6 +102,15 @@ export const OUTFITS = [
   { id: 'clip_snow', slot: 'clip', kind: 'clip', clip: 'snow', icon: '❄️', zh: '雪花髮夾', src: 'pass', month: '2026-12' },
   { id: 'clip_deer', slot: 'clip', kind: 'clip', clip: 'deer', icon: '🦌', zh: '羊毛氈小麋鹿夾', src: 'pass', month: '2026-12' },
   { id: 'clip_flower', slot: 'clip', kind: 'clip', clip: 'flower', icon: '🌸', zh: '花朵髮夾', src: 'pass', month: '2026-12' },
+  // 📎 2027/1 月票髮夾（作者 12/6 定案；模型在 player/clipJan.js；price＝這款自己的價錢）
+  { id: 'clip_tassel', slot: 'clip', kind: 'clip', clip: 'tassel', icon: '🎀', zh: '雙色流蘇飄帶髮夾', src: 'pass', month: '2027-01', price: 60 },
+  // 作者 12/6：飄帶、和風髮飾多出幾種顏色（id 只能往後加）
+  { id: 'clip_tassel_pink', slot: 'clip', kind: 'clip', clip: 'tassel', c1: 0xf08aaa, c2: 0xfff3ee, icon: '🎀', zh: '雙色流蘇飄帶髮夾（粉白）', src: 'pass', month: '2027-01', price: 60 },
+  { id: 'clip_tassel_blue', slot: 'clip', kind: 'clip', clip: 'tassel', c1: 0x3a6fd8, c2: 0xd8e0ea, icon: '🎀', zh: '雙色流蘇飄帶髮夾（藍銀）', src: 'pass', month: '2027-01', price: 60 },
+  { id: 'clip_curler', slot: 'clip', kind: 'clip', clip: 'curler', icon: '🌀', zh: '韓系空氣瀏海髮捲', src: 'pass', month: '2027-01', price: 60 },
+  { id: 'clip_kimono', slot: 'clip', kind: 'clip', clip: 'kimono', icon: '🌺', zh: '成人式華麗和風髮飾', src: 'pass', month: '2027-01', price: 80 },
+  { id: 'clip_kimono_sakura', slot: 'clip', kind: 'clip', clip: 'kimono', c1: 0xf6a7c1, c2: 0xe0587e, icon: '🌸', zh: '成人式華麗和風髮飾（櫻粉）', src: 'pass', month: '2027-01', price: 80 },
+  { id: 'clip_kimono_fuji', slot: 'clip', kind: 'clip', clip: 'kimono', c1: 0xfaf4f0, c2: 0x6a3a9a, icon: '🤍', zh: '成人式華麗和風髮飾（白花藤紫）', src: 'pass', month: '2027-01', price: 80 },
   // 🖤 5 月男生假髮（作者 11/21 參考圖：韓系中分）
   { id: 'wig_curtain', slot: 'hair', kind: 'hair', hair: 'curtain', sex: 'm', c1: 0x23202a, c2: 0x23202a, icon: '🖤', zh: '韓系中分瀏海', src: 'sponsor', month: '2027-05' },
   // 🔥 營火翅膀（作者 11/21：營火之約第 7 款）
@@ -150,6 +159,11 @@ export const OUTFITS = [
   { id: 'nb_beanie', slot: 'head', kind: 'beanie', c1: 0x7cc47a, c2: 0xe8ffd8, icon: '🌱', zh: '新芽毛線帽', src: 'newbie' },
   // 🎆 2027 跨年（作者 12/6；newYear.js）：心願大樹下免費領，模型在 outfitNY.js
   { id: 'ny_2027', slot: 'head', kind: 'ny2027', c1: 0xe8cf9a, c2: 0xffd24a, icon: '🎆', zh: '2027 立體彈簧髮箍', src: 'ny' },
+  // 🦁 2027/1 新年：連續上線每滿 3 天送 1 款（1/1～2/20，跟聖誕一樣；作者規劃、12/11 做；模型在 outfitCNY.js）⚠️ 只能加在最後（線上同步代號照順序）
+  { id: 'cny_lion', slot: 'head', kind: 'liondance', c1: 0xd8302a, c2: 0xf2c14e, icon: '🦁', zh: '小舞獅頭套', src: 'cny' },
+  { id: 'cny_scarf', slot: 'neck', kind: 'scarf', koi: true, stripe: true, c1: 0xfffaf2, c2: 0xf2702a, icon: '🧣', zh: '紅包錦鯉圍巾', src: 'cny' }, // 作者 12/11：紅色太像聖誕 → 白底橘條紋（錦鯉的顏色）
+  { id: 'cny_lantern', slot: 'clip', kind: 'clip', clip: 'lantern', icon: '🏮', zh: '迷你燈籠髮夾', src: 'cny' },
+  { id: 'cny_tang', slot: 'coat', kind: 'vest', deco: 'tang', c1: 0xc8302a, c2: 0xe8b84a, icon: '👘', zh: '賀年唐裝小外套', src: 'cny' },
 ];
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish');
 
@@ -160,6 +174,7 @@ export const outfitOfCode = (n) => OUTFITS[n - 1] ?? null;
 
 import { isXmasDay } from './season.js';
 export const XMAS_OUTFITS = OUTFITS.filter((o) => o.src === 'xmas');
+export const CNY_OUTFITS = OUTFITS.filter((o) => o.src === 'cny'); // 🦁 2027/1 新年：連續上線每 3 天送 1 款
 export const DAILY_OUTFITS = OUTFITS.filter((o) => o.src === 'daily');
 export const WEEKLY_OUTFITS = OUTFITS.filter((o) => o.src === 'weekly');
 export const DATE_OUTFITS = OUTFITS.filter((o) => o.src === 'date');

@@ -27,7 +27,8 @@ export const FURNITURE_CATS = [
   { id: 'deco', icon: '🍰', zh: '小物' },
   { id: 'fish', icon: '🐟', zh: '魚缸' },
   { id: 'spirit', icon: '✨', zh: '小精靈' }, // 11/16 作者：精靈家具
-  { id: 'xmas', icon: '🎄', zh: '聖誕' }, // 11/16 作者：聖誕家具自己一類（聖誕期間才在小舖出現）；cat2＝也放在原本那一類（椅子在「坐臥」也找得到）
+  { id: 'xmas', icon: '🎄', zh: '聖誕' },
+  { id: 'cny', icon: '🧧', zh: '新年' }, // 12/11：2027/1 新年家具（1/1～2/20 才在小舖出現；cat2 也放在原本那一類） // 11/16 作者：聖誕家具自己一類（聖誕期間才在小舖出現）；cat2＝也放在原本那一類（椅子在「坐臥」也找得到）
   // 11/19 作者：風格系列（style、cat2＝原本那一類；12/1 才開，from: '2026-11-27'）
   { id: 'jp', icon: '🏮', zh: '日系' },
   { id: 'eu', icon: '🏰', zh: '歐風' },
@@ -58,10 +59,19 @@ export const PASS_COLORS = [
 /** 全部配色（id＝陣列位置；5～7 是月票限定，買的時候要有月票） */
 export const ALL_COLORS = [...FURNITURE_COLORS, ...PASS_COLORS];
 /** 這種魚放得進這個魚缸嗎（魚王算 6 星） */
-export const fishFits = (tank, fish) => !!tank?.fish && !!fish && !fish.junk && (fish.legend ? 6 : fish.rarity) <= tank.fish;
+export const fishFits = (tank, fish) => !!tank?.fish && !tank.aq && !!fish && !fish.junk && (fish.legend ? 6 : fish.rarity) <= tank.fish;
 /** 這件家具算不算這個分類（cat 或 cat2） */
 export const inCat = (f, cat) => !!f && (f.cat === cat || f.cat2 === cat);
 export const hasColors = (f) => !!f && !f.gift && !f.craft && !f.quest && f.color !== false;
+
+/** 🍲 團圓大圓桌：6 張圓凳的位置（相對格子中心；桌子中心在 x 0.4，兩格寬）＋盤子位置（模型在 furnitureNY27.js） */
+export const ROUND_CX = 0.4;
+const ROUND_SEAT_R = 0.74;
+export const ROUND_CHAIRS = Array.from({ length: 6 }, (_, k) => {
+  const a = (k / 6) * Math.PI * 2 + Math.PI / 6;
+  return [+(ROUND_CX + Math.cos(a) * ROUND_SEAT_R).toFixed(3), +(Math.sin(a) * ROUND_SEAT_R).toFixed(3)];
+});
+export const ROUND_SLOTS = ROUND_CHAIRS.map(([x, z]) => [+(ROUND_CX + (x - ROUND_CX) * 0.42).toFixed(3), +(z * 0.42).toFixed(3)]);
 
 export const FURNITURE_CATALOG = [
   // ---- 地墊 ----
@@ -142,6 +152,16 @@ export const FURNITURE_CATALOG = [
   { id: 'tank_l', icon: '🐋', zh: '巨型水族箱', price: 120, cat: 'fish', color: false, fish: 6, top: 1.3, same: true },
   // 11/07 魚缸改版：更多形狀、尺寸（都只放 1 條魚）
   { id: 'tank_jar', icon: '🫙', zh: '玻璃罐小魚缸', price: 12, cat: 'fish', kind: 'small', color: false, fish: 1 },
+  // 🦐 12/12 水產家具（12/25 開賣，跟夜間照水一起；模型在 furnitureAqua.js）
+  { id: 'aq_jellylamp', icon: '🪼', zh: '水母玻璃球燈', price: 24, cat: 'light', color: false, from: '2026-12-25' },
+  { id: 'aq_crabstool', icon: '🦀', zh: '螃蟹小凳', price: 14, cat: 'sit', color: false, top: 0.32, seat: 0.3, from: '2026-12-25' },
+  { id: 'aq_bucket', icon: '🪣', zh: '蜆仔小水桶', price: 8, cat: 'deco', kind: 'small', color: false, from: '2026-12-25' },
+  { id: 'aq_trapdeco', icon: '🪤', zh: '舊籠子擺飾', price: 12, cat: 'deco', color: false, from: '2026-12-25' },
+  // 🐙🦑 1/8 章魚壺、夜釣一起開賣
+  { id: 'aq_octolamp', icon: '🐙', zh: '章魚燈', price: 26, cat: 'light', color: false, from: '2027-01-08' },
+  { id: 'aq_octopot', icon: '🏺', zh: '章魚壺擺飾', price: 12, cat: 'deco', color: false, from: '2027-01-08' },
+  { id: 'aq_squidlamp', icon: '💡', zh: '集魚燈', price: 22, cat: 'light', color: false, from: '2027-01-08' },
+  { id: 'aq_tank', icon: '🦐', zh: '蝦蟹缸', price: 35, cat: 'fish', color: false, fish: 1, aq: true, from: '2026-12-18', top: 0.62 }, // 🦐 12/18：放一種抓過的蝦、蜆（it.fish＝'aq_xxx'）
   { id: 'tank_cube', icon: '🧊', zh: '方形桌上缸', price: 22, cat: 'fish', kind: 'small', color: false, fish: 2 },
   { id: 'tank_wood', icon: '🪵', zh: '木框復古缸', price: 40, cat: 'fish', color: false, fish: 3 },
   { id: 'tank_plant', icon: '🌿', zh: '水草造景缸', price: 55, cat: 'fish', color: false, fish: 4 },
@@ -189,6 +209,22 @@ export const FURNITURE_CATALOG = [
   { id: 'mer_parasol', icon: '⛱️', zh: '條紋遮陽傘', cat: 'deco', mer: true },
   { id: 'mer_sign', icon: '🏅', zh: '熊老闆的金招牌', cat: 'deco', mer: true }, // 🏅 5 款都換到送的隱藏獎勵（作者 12/2）
   { id: 'mer_snowman', icon: '⛄', zh: '戴貝雷帽的小雪人', cat: 'deco', kind: 'small', mer: true }, // 🗓️ 12 月限定（每月一款，作者 12/2）
+  // 🧧 2027/1 新年家具（作者規劃、12/11 做；模型在 furnitureNY27.js）
+  //   月票限定（PASS_MONTH_FURN['2027-01']，box／gift 跟 12 月月票家具一樣）
+  { id: 'ny_kadomatsu', icon: '🎍', zh: '迷你門松擺飾', cat: 'cny', cat2: 'deco', kind: 'small', box: 1, gift: 'box', color: false },
+  { id: 'ny_kagami', icon: '🍊', zh: '雙層鏡餅小燈', cat: 'cny', cat2: 'light', kind: 'small', box: 1, gift: 'box', color: false },
+  { id: 'ny_rack', icon: '🧧', zh: '福氣春聯燈籠架', cat: 'cny', cat2: 'deco', box: 1, gift: 'box', color: false },
+  { id: 'ny_roundtable', icon: '🍲', zh: '團圓紅木大圓桌', cat: 'cny', cat2: 'kitchen', box: 1, gift: 'box', color: false, dine: 6, wide: 0.8, chairs: ROUND_CHAIRS, chairY: 0.26, round: ROUND_CX }, // 6 張圓凳面向桌子中心（round＝桌子中心 x）
+  //   一般新年家具（season: 'cny'＝1/1～2/20 才賣，買了永久）
+  { id: 'ny_lantern', icon: '🏮', zh: '大紅喜氣燈籠', price: 60, cat: 'cny', cat2: 'light', season: 'cny', color: false },
+  { id: 'ny_kumquat', icon: '🍊', zh: '大吉大利金桔盆栽', price: 90, cat: 'cny', cat2: 'plant', season: 'cny', color: false },
+  { id: 'ny_ingot', icon: '🧧', zh: '招財元寶抱枕堆', price: 100, cat: 'cny', cat2: 'sit', season: 'cny', color: false, seat: 0.14, walk: true },
+  // 🐻 招財熊老闆系列（作者 12/11：1 月本週新貨，1/1、1/8、1/15、1/22 各 1 件；模型在 furnitureMerJan.js）
+  { id: 'mer_lucky', icon: '🐻', zh: '招財熊老闆', cat: 'deco', kind: 'small', mer: true },
+  { id: 'mer_fuku', icon: '🧧', zh: '熊老闆的福袋小攤', cat: 'deco', mer: true },
+  { id: 'mer_mochi', icon: '🍡', zh: '熊掌年糕蒸籠', cat: 'kitchen', kind: 'small', mer: true },
+  { id: 'mer_kuji', icon: '🎋', zh: '熊老闆的開運籤筒', cat: 'deco', kind: 'small', mer: true },
+  { id: 'mer_lantern', icon: '🏮', zh: '招財熊老闆金燈籠', cat: 'light', mer: true }, // 🏮 收齊招財熊老闆 4 件的隱藏獎勵
   // ---- 🎁 分享禮物（小舖買不到） ----
   { id: 'postcard', icon: '📮', zh: '營火明信片牆', cat: 'deco', gift: 'share' },
   { id: 'foxlamp', icon: '🏮', zh: '狐狸提燈', cat: 'light', kind: 'small', gift: 'ref1' },
@@ -335,6 +371,7 @@ export const MOUNT_WALLS_MAX = 2;
 export const DINE_SLOTS = {
   k_dtable_s: [[-0.08, 0], [0.08, 0]],
   k_dtable_l: [[-0.06, -0.06], [0.06, 0.06], [0.74, -0.06], [0.86, 0.06]],
+  ny_roundtable: ROUND_SLOTS, // 🍲 6 份，每張圓凳前面一份
 };
 /** 🌅 早安卡第 7 天大禮的小家具（照順序一輪送一件，全部拿完就只送松果） */
 export const LOGIN_GIFTS = ['login_lantern', 'login_terrarium', 'login_candle', 'login_foxpillow'];
@@ -376,7 +413,24 @@ export function canAddTo(stack, id) {
   const si = stack.findIndex((it) => CATALOG_BY_ID[it.i]?.shelf);
   if (si >= 0) return f.kind === 'small' && stack.length < si + 1 + CATALOG_BY_ID[stack[si].i].shelf;
   if (stack.length >= MAX_STACK) return false;
+  // 🧱 12/11 作者（想做迷宮）：同一格可以放兩片牆（貼在不同的邊，做轉角）
+  if (f.kind === 'wall' && CATALOG_BY_ID[stack.at(-1)?.i]?.kind === 'wall') return wallsIn(stack).length < WALLS_PER_CELL;
   return canStackOn(stack.at(-1)?.i ?? null, id);
+}
+/** 一格最多幾片牆（兩片＝轉角） */
+export const WALLS_PER_CELL = 2;
+const wallsIn = (stack) => stack.filter((it) => CATALOG_BY_ID[it.i]?.kind === 'wall');
+/**
+ * 🧱 同一格兩片牆不要貼在同一邊：上面那片如果跟下面撞在同一邊，轉到下一個空的邊（先轉 90° 剛好變轉角）。
+ * 放牆、搬家之後叫一次（上面那片讓開）；有改回傳 true。
+ */
+export function fixWallSides(items, x, z) {
+  const ws = wallsIn(stackAt(items, x, z));
+  if (ws.length < 2) return false;
+  const [a, b] = ws;
+  if ((a.r ?? 0) % 4 !== (b.r ?? 0) % 4) return false;
+  b.r = ((a.r ?? 0) + 1) % 4;
+  return true;
 }
 /** 第 level 層放在哪（相對格子中心）：一般往上疊；展示櫃裡的東西排在架子上 */
 export function stackOffset(stack, level) {
@@ -446,12 +500,12 @@ export const maxItems = (grid, loft = false) => Math.min(ITEMS_CAP, grid * grid 
 /**
  * 🟫🧱 作者 12/2「地墊、隔間牆也吃掉家具的額度」→ 三種各算各的：
  *   地墊（kind mat）：最多地板格數（有二樓再加二樓），剛好鋪滿
- *   隔間牆（kind wall）：最多邊長 × 4（有二樓再加邊長 × 2）
+ *   隔間牆（kind wall）：12/11 起跟地墊一樣最多格子數（原本邊長 × 4，迷宮不夠用）
  *   其他家具、小東西：照原本 maxItems
  */
 export const capKind = (f) => (f?.kind === 'mat' ? 'mat' : f?.kind === 'wall' ? 'wall' : 'main');
 export const capOf = (grid, loft, kind) =>
-  kind === 'mat' ? grid * grid + (loft ? grid * loftRows(grid) : 0) : kind === 'wall' ? grid * 4 + (loft ? grid * 2 : 0) : maxItems(grid, loft);
+  kind === 'mat' || kind === 'wall' ? grid * grid + (loft ? grid * loftRows(grid) : 0) : maxItems(grid, loft); // 🧱 12/11 迷宮：牆原本只有邊長 × 4（20×20 才 80 片）→ 跟地墊一樣，格子數
 export const countKind = (items, kind) => (items ?? []).filter((it) => capKind(CATALOG_BY_ID[it.i]) === kind).length;
 /** 這間帳篷還放不放得下這一種（照它是地墊、隔間牆還是一般家具分開算） */
 export const roomFor = (home, id) => {
@@ -465,6 +519,6 @@ export const ownMax = (home, f) => {
 /** 不管帳篷多大，最多擺幾件（太多手機會卡） */
 export const ITEMS_CAP = 260;
 /** 地墊、隔間牆、家具加起來最多幾件（一次整層送上來時檢查用） */
-export const ALL_ITEMS_CAP = 1000;
+export const ALL_ITEMS_CAP = 1200; // 12/11：牆變多（家具 260＋地墊、牆各最多 400 多）
 /** 每一格最多疊幾層（地墊＋家具＋小東西） */
 export const MAX_STACK = 3;
