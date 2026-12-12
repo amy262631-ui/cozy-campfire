@@ -1,6 +1,7 @@
 import { ROD_SHOP, rodPerkLines, PAINT_RODS } from '../game/rods.js';
 import { LURES } from '../game/lures.js';
 import { FISH_OUTFITS } from '../game/outfits.js';
+import { newMark, markSeen } from './newBadge.js';
 import { t } from '../i18n/i18n.js';
 import { FURNITURE, FURNITURE_BY_ID, TENT_PRICE, CATS } from '../game/furniture.js';
 import { gridOf, expandPrice, EXPAND_PRICES, GRID_MAX, hasColors, inCat, ownMax, hasLoft } from '../game/furnitureCatalog.js';
@@ -69,6 +70,14 @@ export class ShopPanel {
       this.onGoHome?.();
     });
     this.body.addEventListener('click', async (e) => {
+      // 🆕 作者 12/12：新品點過就不再有紅框、NEW
+      const nw = e.target.closest('[data-newid]');
+      if (nw) {
+        markSeen(nw.dataset.newid);
+        nw.classList.remove('is-new');
+        nw.querySelector('.si-new')?.remove();
+        nw.removeAttribute('data-newid');
+      }
       const tab = e.target.closest('[data-tab]');
       if (tab) {
         this.tab = tab.dataset.tab;
@@ -398,7 +407,8 @@ export class ShopPanel {
       const on = wear[o.slot] === o.id;
       const poor = !has && (coins == null || coins < o.price);
       const pic = this.outfitPic?.(o);
-      return `<button type="button" class="shop-item rod-item wear-item${on ? ' on' : ''}${has ? ' owned' : ''}" data-fwear="${o.id}" ${on || poor ? 'disabled' : ''}>${pic ? `<img class="rod-pic wear-pic" src="${pic}" alt="">` : `<i class="dex-emoji">${o.icon}</i>`}<b>${t(o.zh)}</b><em>${on ? t('穿著中') : has ? t('點一下穿上') : `🌰 ${o.price}`}</em></button>`;
+      const nm = newMark(o); // 🆕 新品紅框＋NEW
+      return `<button type="button" class="shop-item rod-item wear-item${on ? ' on' : ''}${has ? ' owned' : ''}${nm.cls}"${nm.attr} data-fwear="${o.id}" ${on || poor ? 'disabled' : ''}>${nm.tag}${pic ? `<img class="rod-pic wear-pic" src="${pic}" alt="">` : `<i class="dex-emoji">${o.icon}</i>`}<b>${t(o.zh)}</b><em>${on ? t('穿著中') : has ? t('點一下穿上') : `🌰 ${o.price}`}</em></button>`;
     };
     // 👟 作者 11/29：鞋子多了好幾款 → 分類：衣服、鞋子、帽子＋魚簍
     const groups = [
@@ -772,9 +782,10 @@ export class ShopPanel {
           const tg = tag(f);
           const canColor = tintable(f);
           const locked = f.pass && rank < f.pass;
+          const nm = newMark(f); // 🆕 新品紅框＋NEW
           return `
-          <button type="button" class="shop-item${f.pass ? ' pass-item' : ''}" ${locked ? `data-needpass="${f.id}" data-pkind="furn"` : `data-buy="${f.id}"`} ${!locked && !(freeNow && f.pass) && (coins == null || coins < f.price || owned >= (f.kind === 'wall' ? 80 : 20)) ? 'disabled' : ''}>
-            <span class="si-icon">${f.icon}</span>
+          <button type="button" class="shop-item${f.pass ? ' pass-item' : ''}${nm.cls}"${nm.attr} ${locked ? `data-needpass="${f.id}" data-pkind="furn"` : `data-buy="${f.id}"`} ${!locked && !(freeNow && f.pass) && (coins == null || coins < f.price || owned >= (f.kind === 'wall' ? 80 : 20)) ? 'disabled' : ''}>
+            ${nm.tag}<span class="si-icon">${f.icon}</span>
             <span class="si-name">${f.name}</span>
             <span class="si-price">🌰 ${f.price}</span>
             ${tg ? `<span class="si-tag${f.fish ? ' fish' : ''}">${tg}</span>` : ''}

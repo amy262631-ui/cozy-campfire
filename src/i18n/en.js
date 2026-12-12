@@ -4,6 +4,13 @@
  * 只有選這個語言的玩家才會下載這個檔（src/i18n/i18n.js loadDict）。
  */
 export const EN = {
+  // 🆕 12/12 新上架公告（只寫「家具／造型新上架」）
+  "🪑 家具新上架": "🪑 New furniture in the Shop",
+  "家具新上架": "New furniture",
+  "小舖有新家具（一般、月票都有），有紅框和 NEW 的就是新品": "New furniture has arrived in the Shop (regular and Pass). Items with a red frame and NEW are the new ones",
+  "👒 造型新上架": "👒 New outfits in the Shop",
+  "造型新上架": "New outfits",
+  "釣魚小舖有新造型（帽子、衣服、鞋子），有紅框和 NEW 的就是新品": "New outfits in the fishing shop (hats, clothes, shoes). Items with a red frame and NEW are the new ones",
   // 🚣 12/12 划船競速：請不要租船
   "🚣 船主要去參加划船競速，大家先回碼頭上": "🚣 The boat owner is joining the boat race — everyone back to the dock",
   "⚠️ 有報名的人如果還坐在船上，出發前 5 秒會自動下船、換坐比賽船；比賽中不能釣魚，按 E 下船＝放棄": "⚠️ If you signed up but are still in a boat, you'll be taken off it 5 seconds before the start and put in a race boat; no fishing during the race, press E to get off = give up",
@@ -17,18 +24,10 @@ export const EN = {
   "編織圓地墊": "Woven Round Rug",
   "洗手台": "Wash Basin",
   "小黃鴨浴巾架": "Rubber Duck Towel Rack",
-  "粉彩小物、編織地墊": "Pastel pieces & woven rug",
-  "波浪邊框鏡、雲朵小邊桌（上面可以放小東西）、編織圓地墊": "Wavy frame mirror, cloud side table (you can put small items on it), woven round rug",
-  "月票浴室小物": "Pass bathroom pieces",
-  "洗手台、小黃鴨浴巾架，跟泡泡浴缸湊成一間浴室": "A wash basin and a rubber duck towel rack — pair them with the bubble bathtub for a full bathroom",
   "露營折疊椅": "Folding Camp Chair",
   "行軍床": "Camp Cot",
   "露營燈串": "Camp String Lights",
-  "露營風家具": "Camping furniture",
-  "小舖「🪑 家具」新貨：露營折疊椅、行軍床、露營燈串，把帳篷布置成真正的露營風": "New in Shop \"🪑 Furniture\": a folding camp chair, a camp cot and camp string lights — give your tent a real camping vibe",
   "呼～": "Ahh~",
-  "♨️ 冬天就是要窩在暖桌裡": "♨️ Winter means snuggling under the kotatsu",
-  "小舖「🎫 月票」新家具：4 個人一起縮進棉被、圍著冒煙的小火鍋，坐久了會舒服得「呼～」一聲。可以擺 4 份料理請客，買的時候選棉被顏色": "New in the Shop \"🎫 Pass\" tab: up to 4 friends tuck into the quilt around a steaming little hot pot — stay a while and you'll let out a cozy \"Ahh~\". Holds 4 dishes to treat guests; pick the quilt color when you buy it",
   "暖桌（被爐）": "Kotatsu",
   // 🐙🦑 12/12 章魚壺、夜釣（1/8 開）
   "章魚燒": "Takoyaki",
