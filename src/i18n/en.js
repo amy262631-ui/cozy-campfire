@@ -5,6 +5,11 @@
  */
 export const EN = {
   // ♨️ 1/15 暖桌
+  "露營折疊椅": "Folding Camp Chair",
+  "行軍床": "Camp Cot",
+  "露營燈串": "Camp String Lights",
+  "露營風家具": "Camping furniture",
+  "小舖「🪑 家具」新貨：露營折疊椅、行軍床、露營燈串，把帳篷布置成真正的露營風": "New in Shop \"🪑 Furniture\": a folding camp chair, a camp cot and camp string lights — give your tent a real camping vibe",
   "呼～": "Ahh~",
   "♨️ 冬天就是要窩在暖桌裡": "♨️ Winter means snuggling under the kotatsu",
   "小舖「🎫 月票」新家具：4 個人一起縮進棉被、圍著冒煙的小火鍋，坐久了會舒服得「呼～」一聲。可以擺 4 份料理請客，買的時候選棉被顏色": "New in the Shop \"🎫 Pass\" tab: up to 4 friends tuck into the quilt around a steaming little hot pot — stay a while and you'll let out a cozy \"Ahh~\". Holds 4 dishes to treat guests; pick the quilt color when you buy it",

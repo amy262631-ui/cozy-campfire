@@ -238,6 +238,10 @@ export const FURNITURE_CATALOG = [
   { id: 'login_terrarium', icon: '🪴', zh: '玻璃小花園', cat: 'plant', kind: 'small', gift: 'login' },
   { id: 'login_candle', icon: '🕯️', zh: '香氛蠟燭罐', cat: 'light', kind: 'small', gift: 'login' },
   { id: 'login_foxpillow', icon: '🦊', zh: '狐狸抱枕', cat: 'toy', gift: 'login' },
+  // ---- 🏕️ 1/15（五）一般家具：露營風（作者 12/12；模型在 furnitureJan15.js） ----
+  { id: 'jan_campchair', icon: '🪑', zh: '露營折疊椅', price: 18, cat: 'sit', from: '2027-01-15', seat: 0.28 },
+  { id: 'jan_cot', icon: '🏕️', zh: '行軍床', price: 28, cat: 'sit', from: '2027-01-15', top: 0.29, seat: 0.3, sleep: true, long: 0.6 }, // 跟睡鋪一樣往後多佔半格
+  { id: 'jan_lights', icon: '💡', zh: '露營燈串', price: 15, cat: 'light', from: '2027-01-15', walk: true }, // 燈：按 E 開關；兩根細桿，人走得過去
   // ---- 🎫 月票家具（11/09 定案）：pass: 1＝兩種月票都能買（2＝只有星空）；買了永久保留，不能送人 ----
   { id: 'pass_eggchair', icon: '🪺', zh: '吊籃椅', price: 40, cat: 'sit', seat: 0.5, pass: 1 },
   { id: 'pass_cloudrug', icon: '☁️', zh: '雲朵地毯', price: 35, cat: 'rug', kind: 'mat', top: 0.06, walk: true, pass: 1 },
