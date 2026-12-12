@@ -30,7 +30,7 @@ import { buildYard } from '../../rooms/yardModels.js';
  */
 
 const UP_Y = new THREE.Vector3(0, 1, 0);
-const SIT_POSES = new Set(['sit', 'roast', 'blanket', 'lookUp', 'reel', 'sleep', 'eat', 'ride', 'piano']);
+const SIT_POSES = new Set(['sit', 'roast', 'blanket', 'lookUp', 'reel', 'sleep', 'eat', 'ride', 'piano', 'kotatsu']); // ♨️ 1/15 暖桌
 
 // 兩隻腳（像小人一樣站著，手是另外兩顆小丸子）
 const FEET_STAND = [[-0.13, 0.07, 0.04], [0.13, 0.07, 0.04]];
@@ -1191,6 +1191,17 @@ export class ProceduralFox {
         headRX = -0.1;
         eyesOpen = 0.12;
         scaleY = 1 + Math.sin(t * 1.0) * 0.03;
+        tailWag = Math.sin(t * 0.5) * 0.08;
+      } else if (P === 'kotatsu') {
+        // ♨️ 1/15 縮在暖桌裡：肩膀縮起來、兩手伸進棉被（往前往下）、頭微低、瞇眼，慢慢呼吸
+        armsT[0].set(-0.13, 0.34, 0.34);
+        armsT[1].set(0.13, 0.34, 0.34);
+        torsoY = -0.05;
+        torsoRX = 0.14;
+        headRX = 0.12;
+        headRZ = Math.sin(t * 0.6) * 0.06;
+        scaleY = 1 + Math.sin(t * 1.0) * 0.03;
+        eyesOpen = 0.12;
         tailWag = Math.sin(t * 0.5) * 0.08;
       } else if (P === 'lookUp') {
         // 🌌 看星星＝坐著抬頭（作者 11/14：原本身體往後仰太多，從上面看像躺著）→ 身體幾乎坐直，只有頭抬起來

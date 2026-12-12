@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createLogProp } from './props.js';
 import { EMOTES, EMOTE_IDS } from '../social/emotes.js';
 import { t } from '../i18n/i18n.js';
+import { spawnHuu, huuWait } from '../fx/huuBubble.js';
 
 const INTERACT_DIST = 2.9; // 離營火中心多近可以互動
 const ROAST_DIST = 1.9; // 烤棉花糖時自動站到的位置
@@ -130,6 +131,8 @@ export class ActionStateMachine {
   rest(kind, faceAngle) {
     if (this.state !== 'free') this.#exit(true);
     this.dineSeat = null;
+    this.kotatsu = false; // ♨️ 坐暖桌時 homeRoom 坐下後再設成 true
+    this._huuT = 2.5;
     this.state = kind;
     this.t = 0;
     this.restFace = faceAngle;
@@ -422,8 +425,12 @@ export class ActionStateMachine {
       case 'sofa':
       case 'sleep':
         r.locked = true;
-        r.pose = this.state === 'sleep' ? 'sleep' : 'sit';
+        r.pose = this.state === 'sleep' ? 'sleep' : this.kotatsu ? 'kotatsu' : 'sit'; // ♨️ 暖桌：縮在棉被裡
         r.faceAngle = this.restFace;
+        if (this.kotatsu && this.state === 'sofa' && (this._huuT -= dt) <= 0) {
+          this._huuT = huuWait();
+          spawnHuu(this.zzz, this.character.getHeadWorldPosition((this._zv ??= new THREE.Vector3())));
+        }
         if (this.state === 'sleep') {
           this._zzzTimer -= dt;
           if (this._zzzTimer <= 0) {

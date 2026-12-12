@@ -26,6 +26,7 @@ const POSE_FALLBACK = {
   walk: ['walk', 'run', 'idle'],
   run: ['run', 'walk', 'idle'],
   sit: ['sit', 'idle'],
+  kotatsu: ['sit', 'idle'], // ♨️ 1/15 暖桌（自訂模型沒有縮起來的動作，用坐著）
   roast: ['sit', 'idle'],
   reel: ['sit', 'idle'],
   showOff: ['idle'],

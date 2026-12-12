@@ -73,17 +73,17 @@ export function buildKotatsu(id, g, { box, cyl, ball, add, mat, torus, shared })
 
   // ---- 棉被：桌面底下往四邊垂到地上，四個角鼓鼓的 ----
   const QH = 0.33; // 棉被高（地面 0.02 到 0.35）
-  add(squareFrustum(0.335, 0.39, QH), quilt, 0, 0.02 + QH / 2, 0);
-  box(0.67, 0.012, 0.67, quilt, 0, 0.346, 0); // 被面（桌面沒蓋到的那一圈）
+  add(squareFrustum(0.37, 0.43, QH), quilt, 0, 0.02 + QH / 2, 0);
+  box(0.74, 0.012, 0.74, quilt, 0, 0.346, 0); // 被面（桌面沒蓋到的那一圈）
   const pat = asanohaMat(shared);
-  if (pat) add(squareFrustum(0.3365, 0.3915, QH), pat, 0, 0.02 + QH / 2, 0); // 白色麻葉紋（貼在棉被外面）
+  if (pat) add(squareFrustum(0.3715, 0.4315, QH), pat, 0, 0.02 + QH / 2, 0); // 白色麻葉紋（貼在棉被外面）
 
   // ---- 桌面 ----
-  box(0.66, 0.04, 0.66, wood, 0, 0.36, 0).userData.tableTop = true; // 桌面上緣 0.38（catalog dineY 0.385）
-  box(0.62, 0.025, 0.62, woodDk, 0, 0.33, 0); // 桌框（夾著棉被）
+  box(0.72, 0.04, 0.72, wood, 0, 0.36, 0).userData.tableTop = true; // 桌面上緣 0.38（catalog dineY 0.385）
+  box(0.68, 0.025, 0.68, woodDk, 0, 0.33, 0); // 桌框（夾著棉被）
 
-  // ---- 四邊的和室座墊（座位在 ±0.5） ----
-  for (const [x, z] of [[0, 0.5], [0, -0.5], [0.5, 0], [-0.5, 0]]) {
+  // ---- 四邊的和室座墊（座位在 ±0.54：人坐下去腳伸進棉被；再近四個人的頭會碰在一起） ----
+  for (const [x, z] of [[0, 0.56], [0, -0.56], [0.56, 0], [-0.56, 0]]) {
     box(0.3, 0.06, 0.3, cushion, x, 0.03, z);
     box(0.26, 0.012, 0.26, cushion, x, 0.066, z); // 中間微微鼓起
   }

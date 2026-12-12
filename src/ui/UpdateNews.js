@@ -166,6 +166,16 @@ export const NEWS_0115 = {
   ],
 };
 
+/** ♨️ 2027/1/15（五）0 點：暖桌（被爐）月票家具（作者 12/12；同一天的一般家具之後加在這則） */
+export const news0115kOn = () => isOpen({ from: '2027-01-15' });
+export const NEWS_0115K = {
+  id: '2027-01-15',
+  title: () => t('♨️ 冬天就是要窩在暖桌裡'),
+  items: () => [
+    { pic: '♨️', title: t('暖桌（被爐）'), text: t('小舖「🎫 月票」新家具：4 個人一起縮進棉被、圍著冒煙的小火鍋，坐久了會舒服得「呼～」一聲。可以擺 4 份料理請客，買的時候選棉被顏色') },
+  ],
+};
+
 /** 🔦 水產第二批「夜間照水」（handlers/nightWater.js）：作者 12/12 14:54 從 12/25 改成跟 12/13 那包一起開；日期照 AUTO_DATE_NEWS 抓推上去那天 */
 export const news1225On = () => isOpen({ from: '2026-12-13' });
 export const NEWS_1225 = {
@@ -379,6 +389,7 @@ export class UpdateNews {
 
   /** 現在要顯示的公告 */
   get news() {
+    if (news0115kOn()) return NEWS_0115K; // ♨️ 1/15 暖桌
     if (news0115On()) return NEWS_0115; // 🎣 1/8 釣蝦場
     if (news0108On()) return NEWS_0108; // 🐙🦑 1/1 章魚壺、夜釣
     if (news0101On()) return NEWS_0101; // 🧧 1/1 起
@@ -459,7 +470,7 @@ export class UpdateNews {
 
   /** 全部的公告（新的在前面）：月票開了才有月票那份 */
   get pages() {
-    return [...(news0115On() ? [NEWS_0115] : []), ...(news0108On() ? [NEWS_0108] : []), ...(news0101On() ? [NEWS_0101] : []), ...(newsPairOn() ? [NEWS_PAIR] : []), ...(xevNewsOn() ? [NEWS_XEV] : []), ...(news1225On() ? [NEWS_1225] : []), ...(news1218On() ? [NEWS_1218] : []), NEWS_1212, ...(news1211On() ? [NEWS_1211] : []), ...(news1204On() ? [NEWS_1204] : []), ...(pressNewsOn() ? [NEWS_PRESS] : []), ...(xmasNewsOn() ? [NEWS_XMAS] : []), ...(news1122On() ? [NEWS_1122] : []), ...(news1120On() ? [NEWS_1120] : []), NEWS_TENTS, ...(this.payOn() ? [NEWS_PASS] : []), NEWS, ...NEWS_OLD];
+    return [...(news0115kOn() ? [NEWS_0115K] : []), ...(news0115On() ? [NEWS_0115] : []), ...(news0108On() ? [NEWS_0108] : []), ...(news0101On() ? [NEWS_0101] : []), ...(newsPairOn() ? [NEWS_PAIR] : []), ...(xevNewsOn() ? [NEWS_XEV] : []), ...(news1225On() ? [NEWS_1225] : []), ...(news1218On() ? [NEWS_1218] : []), NEWS_1212, ...(news1211On() ? [NEWS_1211] : []), ...(news1204On() ? [NEWS_1204] : []), ...(pressNewsOn() ? [NEWS_PRESS] : []), ...(xmasNewsOn() ? [NEWS_XMAS] : []), ...(news1122On() ? [NEWS_1122] : []), ...(news1120On() ? [NEWS_1120] : []), NEWS_TENTS, ...(this.payOn() ? [NEWS_PASS] : []), NEWS, ...NEWS_OLD];
   }
 
   /** page：0＝最新；往前翻看以前的更新 */

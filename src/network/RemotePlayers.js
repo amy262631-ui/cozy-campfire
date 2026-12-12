@@ -2,6 +2,7 @@ import { AUTHOR_MARK } from '../game/nameRules.js';
 import { fireSeatY } from '../rooms/fireSeats.js';
 import * as THREE from 'three';
 import { t } from '../i18n/i18n.js';
+import { spawnHuu, huuWait } from '../fx/huuBubble.js';
 import { STONE_FLAG } from '../rooms/cairns.js';
 import { ProceduralFox } from '../player/characters/ProceduralFox.js';
 import { lerpAngle } from '../player/Player.js';
@@ -203,7 +204,13 @@ class RemotePlayer {
     const c = this.character;
     const locomotion = this.speed < 0.3 ? 'idle' : t.a === 'run' ? 'run' : 'walk';
     const onBoat = boatFn?.(this.id) ?? null; // ⛵ 在船上：坐在船的座位上（位置跟著船，不跟著他自己送的）
-    c.setPose(onBoat && (t.a === 'idle' || t.a === 'walk' || t.a === 'run') ? 'sit' : (POSE_OF[t.a] ?? locomotion));
+    const kot = t.a === 'sofa' && !onBoat && !!heightFn?.kotatsu?.(this.pos.x, this.pos.z, this._y ?? 0); // ♨️ 1/15 坐在暖桌：縮在棉被裡、偶爾「呼～」
+    c.setPose(onBoat && (t.a === 'idle' || t.a === 'walk' || t.a === 'run') ? 'sit' : kot ? 'kotatsu' : (POSE_OF[t.a] ?? locomotion));
+    if (!kot) this._huuT = 3;
+    else if ((this._huuT = (this._huuT ?? 3) - dt) <= 0) {
+      this._huuT = huuWait();
+      spawnHuu(zzz, c.getHeadWorldPosition((this._hv ??= new THREE.Vector3())));
+    }
     c.setProp('stick', t.a === 'roast');
     c.setProp('blanket', t.a === 'blanket');
     c.setProp('rod', t.a === 'fish' || t.a === 'reel' || t.a === 'shrimp');

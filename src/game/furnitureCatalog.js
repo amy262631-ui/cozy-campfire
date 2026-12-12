@@ -327,7 +327,7 @@ export const FURNITURE_CATALOG = [
   { id: 'pass_jelly', icon: '🪼', zh: '水母燈', price: 50, cat: 'light', pass: 1, from: '2026-11-27' },
   { id: 'pass_photowall', icon: '📷', zh: '照片網牆', price: 40, cat: 'deco', wide: 0.8, pass: 1, from: '2026-11-27', backWall: true }, // backWall：只擋格子後面那條（作者 11/30 空氣牆）
   // ♨️ 1/15（五）暖桌（被爐）：作者 12/12 定案（照一般家具選顏色＝棉被底色；4 人坐、4 份料理；坐進去縮在棉被裡、偶爾冒「呼～」）
-  { id: 'pass_kotatsu', icon: '♨️', zh: '暖桌（被爐）', price: 90, cat: 'jp', cat2: 'table', style: 'jp', pass: 1, from: '2027-01-15', dine: 4, chairs: [[0, 0.5], [0, -0.5], [0.5, 0], [-0.5, 0]], chairY: 0.09, round: 0, dineY: 0.385, kotatsu: true },
+  { id: 'pass_kotatsu', icon: '♨️', zh: '暖桌（被爐）', price: 90, cat: 'jp', cat2: 'table', style: 'jp', pass: 1, from: '2027-01-15', dine: 4, chairs: [[0, 0.54], [0, -0.54], [0.54, 0], [-0.54, 0]], chairY: 0.05, round: 0, dineY: 0.385, kotatsu: true },
   { id: 'pass_bouncebed', icon: '🛏️', zh: '彈簧床', price: 80, cat: 'toy', seat: 0.3, bounce: true, pass: 1, from: '2026-11-27' }, // 站上去一直彈，大家都看得到
   // ---- 📒 任務獎勵（作者 11/22：小舖買不到，quest: 1；獎盃櫃在小舖賣） ----
   { id: 'q_plant', icon: '🪴', zh: '每週小盆栽', cat: 'plant', kind: 'small', quest: 1, trophy: true },
@@ -374,7 +374,7 @@ export const DINE_SLOTS = {
   k_dtable_s: [[-0.08, 0], [0.08, 0]],
   k_dtable_l: [[-0.06, -0.06], [0.06, 0.06], [0.74, -0.06], [0.86, 0.06]],
   ny_roundtable: ROUND_SLOTS, // 🍲 6 份，每張圓凳前面一份
-  pass_kotatsu: [[0, 0.21], [0, -0.21], [0.21, 0], [-0.21, 0]], // ♨️ 4 份，每個座墊前面一份（中間是火鍋）
+  pass_kotatsu: [[0, 0.24], [0, -0.24], [0.24, 0], [-0.24, 0]], // ♨️ 4 份，每個座墊前面一份（中間是火鍋）
 };
 /** 🌅 早安卡第 7 天大禮的小家具（照順序一輪送一件，全部拿完就只送松果） */
 export const LOGIN_GIFTS = ['login_lantern', 'login_terrarium', 'login_candle', 'login_foxpillow'];

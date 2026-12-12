@@ -586,7 +586,7 @@ export function createHomeRoom() {
    * 🪑 別人坐在／躺在／站在家具上時的高度（作者 11/30「喝茶後人物掉落」「彈簧床人物高低不同」）：
    *   伺服器只傳平面位置 → 找最近的座位，用跟自己這邊一樣的家具高度
    */
-  heightAt.seat = (x, z, baseY = 0) => {
+  const seatNear = (x, z, baseY = 0) => {
     let best = null;
     let bd = 0.45;
     for (const q of seats) {
@@ -596,8 +596,11 @@ export function createHomeRoom() {
         best = q;
       }
     }
-    return best ? best.y : null;
+    return best;
   };
+  heightAt.seat = (x, z, baseY = 0) => seatNear(x, z, baseY)?.y ?? null;
+  /** ♨️ 別人坐的是不是暖桌（RemotePlayers 換成縮在棉被裡的姿勢） */
+  heightAt.kotatsu = (x, z, baseY = 0) => !!seatNear(x, z, baseY)?.kotatsu;
   buildShape('bell');
 
   let home = { items: [] };
@@ -760,7 +763,7 @@ export function createHomeRoom() {
             const fx = f.round ?? dx; // 🍲 圓桌（round＝桌子中心 x）：圍一圈的圓凳都面向桌子中心
             const tx = c.x + fx * ca; // 椅子正前方的桌子那一點（面向它）
             const tz = c.z - fx * sa;
-            seats.push({ x: wx, z: wz, y: y0, a: Math.atan2(tx - wx, tz - wz), sleep: false, loft: isLoftCell(z), dine: { x, z } });
+            seats.push({ x: wx, z: wz, y: y0, a: Math.atan2(tx - wx, tz - wz), sleep: false, loft: isLoftCell(z), dine: { x, z }, kotatsu: !!f.kotatsu }); // ♨️ 暖桌：坐下縮進棉被
           }
         }
         if (f?.seat == null) return;
@@ -1353,6 +1356,7 @@ export function createHomeRoom() {
           }
           actions.rest(kind, s.a);
           actions.dineSeat = s.dine ?? null; // 🍽️ 坐在餐桌的椅子上：按 E 吃桌上的料理
+          actions.kotatsu = !!s.kotatsu; // ♨️ 1/15 暖桌：縮在棉被裡（ActionStateMachine 換姿勢、冒「呼～」）
           if (s.vanity) actions.onVanity?.(); // 🪞 坐到化妝台前：打開換造型
           if (s.bath) actions.onBath?.(); // 🛁 泡澡
           if (s.bath || s.bounce || s.swing) actions.onFun?.(s.bath ? 'bath' : s.bounce ? 'bounce' : 'swing'); // 🛝 12/7 稱號（泡澡、彈簧床、鞦韆）

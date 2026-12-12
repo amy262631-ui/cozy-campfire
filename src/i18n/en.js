@@ -5,6 +5,9 @@
  */
 export const EN = {
   // ♨️ 1/15 暖桌
+  "呼～": "Ahh~",
+  "♨️ 冬天就是要窩在暖桌裡": "♨️ Winter means snuggling under the kotatsu",
+  "小舖「🎫 月票」新家具：4 個人一起縮進棉被、圍著冒煙的小火鍋，坐久了會舒服得「呼～」一聲。可以擺 4 份料理請客，買的時候選棉被顏色": "New in the Shop \"🎫 Pass\" tab: up to 4 friends tuck into the quilt around a steaming little hot pot — stay a while and you'll let out a cozy \"Ahh~\". Holds 4 dishes to treat guests; pick the quilt color when you buy it",
   "暖桌（被爐）": "Kotatsu",
   // 🐙🦑 12/12 章魚壺、夜釣（1/8 開）
   "章魚燒": "Takoyaki",
