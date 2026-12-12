@@ -9,8 +9,42 @@ import * as THREE from 'three';
  */
 export const JAN15_IDS = ['jan_campchair', 'jan_cot', 'jan_lights', 'jan_wavymirror', 'jan_cloudtable', 'jan_wovenrug', 'pass_sink', 'pass_towel'];
 
+/**
+ * 🪞 鏡面（作者 12/12 選 B）：一張固定的「帳篷裡面」反射貼圖（上面米白天花板、中間奶油色木牆和兩扇亮窗、下面木地板），
+ *   金屬＋很光滑 → 鏡面會隨角度映出淡淡的房間；照不出角色（即時反射太吃手機效能）。整個遊戲共用一份。
+ */
+let _mirror = null;
+function mirrorMat(shared) {
+  if (_mirror || typeof document === 'undefined') return _mirror;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const x = c.getContext('2d');
+  const sky = x.createLinearGradient(0, 0, 0, 128);
+  sky.addColorStop(0, '#fbf3e4'); // 天花板
+  sky.addColorStop(0.38, '#e8d6b8'); // 牆
+  sky.addColorStop(0.6, '#d2b68e');
+  sky.addColorStop(0.62, '#8a6440'); // 地板
+  sky.addColorStop(1, '#5e4228');
+  x.fillStyle = sky;
+  x.fillRect(0, 0, 256, 128);
+  x.fillStyle = 'rgba(120, 84, 50, 0.18)'; // 木牆的直紋
+  for (let i = 0; i < 256; i += 11) x.fillRect(i, 40, 2, 38);
+  x.fillStyle = '#fffaf0'; // 兩扇亮亮的窗
+  for (const wx of [40, 168]) x.fillRect(wx, 46, 30, 22);
+  x.fillStyle = 'rgba(255, 220, 160, 0.5)'; // 一盞暖色的燈
+  x.beginPath();
+  x.arc(118, 30, 9, 0, Math.PI * 2);
+  x.fill();
+  const tex = shared(new THREE.CanvasTexture(c));
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _mirror = shared(new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.06, envMap: tex, envMapIntensity: 1.1 }));
+  return _mirror;
+}
+
 /** 做模型；不是這個檔的就回 false（furniture.js 照順序問下去） */
-export function buildJan15(id, g, { box, cyl, ball, add, mat, glow }) {
+export function buildJan15(id, g, { box, cyl, ball, add, mat, glow, shared }) {
   switch (id) {
     case 'jan_campchair': {
       // 🪑 露營折疊椅：黑色 X 型鋁腳、墨綠帆布椅面和椅背（微微下凹）、右手扶手有杯架（座高 0.28）
@@ -97,7 +131,7 @@ export function buildJan15(id, g, { box, cyl, ball, add, mat, glow }) {
       const CY = 0.66;
       const RX = 0.22;
       const RY = 0.42;
-      const glassM = mat(0xd6dde0, { metalness: 0.1, roughness: 0.25, emissive: 0x2a3238, flatShading: false }); // 沒有環境貼圖，金屬感會變黑 → 用淡淡自發光的亮灰
+      const glassM = mirrorMat(shared) ?? mat(0xd6dde0); // 🪞 固定的房間反射貼圖（共用）
       const face = cyl(1, 1, 0.02, glassM, 0, CY, 0.0, 28);
       face.rotation.x = Math.PI / 2;
       face.scale.set(RX, 1, RY);
@@ -110,7 +144,7 @@ export function buildJan15(id, g, { box, cyl, ball, add, mat, glow }) {
       }
       // 反光：兩條斜斜的亮線
       for (const [x, y, w] of [[-0.07, CY + 0.12, 0.05], [-0.01, CY + 0.18, 0.025]]) {
-        const sh = box(w, 0.36, 0.004, mat(0xffffff, { transparent: true, opacity: 0.55 }), x, y, 0.013);
+        const sh = box(w, 0.36, 0.004, mat(0xffffff, { transparent: true, opacity: 0.3 }), x, y, 0.013);
         sh.rotation.z = -0.5;
       }
       for (const sx of [-1, 1]) {
@@ -163,7 +197,7 @@ export function buildJan15(id, g, { box, cyl, ball, add, mat, glow }) {
       spout.rotation.x = Math.PI / 2;
       box(0.5, 0.36, 0.03, wood, 0, 0.74, -0.175); // 後面的木板
       cyl(0.13, 0.13, 0.02, white, 0, 0.8, -0.155, 22).rotation.x = Math.PI / 2; // 鏡框
-      cyl(0.11, 0.11, 0.02, mat(0xd6dde0, { metalness: 0.1, roughness: 0.25, emissive: 0x2a3238, flatShading: false }), 0, 0.8, -0.148, 22).rotation.x = Math.PI / 2; // 鏡面
+      cyl(0.11, 0.11, 0.02, mirrorMat(shared) ?? mat(0xd6dde0), 0, 0.8, -0.148, 22).rotation.x = Math.PI / 2; // 鏡面（共用的房間反射）
       cyl(0.03, 0.026, 0.07, white, 0.19, 0.595, 0.05, 10); // 牙刷杯
       for (const [dx, c] of [[-0.008, 0xff8aa0], [0.01, 0x8ac8ff]]) {
         const br = cyl(0.005, 0.005, 0.12, mat(c, { transparent: true, opacity: 1 }), 0.19 + dx, 0.66, 0.05, 6); // 牙刷（不換色）
