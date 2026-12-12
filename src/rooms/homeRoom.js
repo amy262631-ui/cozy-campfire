@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makeResolver, lowpoly, shadowAll } from './shared.js';
 import { disposeFurniture, buildFurniture, FURNITURE_BY_ID, markShared } from '../game/furniture.js';
+import { KOTATSU_SEATS } from '../game/furnitureKotatsu.js';
 import { CATALOG_BY_ID, stackAt, stackY, stackOffset, gridOf, GRID_BASE, LOFT_Z, loftRows, isLoftCell, hasLoft, moveStack, DINE_SLOTS, canAddTo, roomFor } from '../game/furnitureCatalog.js';
 import { DISH_BY_ID } from '../game/cooking.js';
 import { styleOf, tentTexture } from '../game/tentStyles.js';
@@ -1446,6 +1447,17 @@ export function createHomeRoom() {
       }
       // 🛏️ 彈簧床：有人在上面跳，網面跟著彈（大家都看得到：occupied 也算別人）
       for (const m of tickers) if (m.userData.item === 'pass_bouncebed') m.userData.bounce = !!this.occupied?.(m.position.x, m.position.z, 0.3);
+      // ♨️ 暖桌：哪一邊有人坐（自己、別人都算），那一邊棉被底下透出暖光
+      for (const m of tickers) {
+        const w = m.userData.warm;
+        if (!w) continue;
+        const ca = Math.cos(m.rotation.y);
+        const sa = Math.sin(m.rotation.y);
+        for (let i = 0; i < KOTATSU_SEATS.length; i++) {
+          const [dx, dz] = KOTATSU_SEATS[i];
+          w[i] = !!this.occupied?.(m.position.x + dx * ca + dz * sa, m.position.z - dx * sa + dz * ca, 0.25);
+        }
+      }
       // 🪑 小搖椅：有人坐著就前後搖
       for (const m of rockingChairs) {
         const want = this.occupied?.(m.position.x, m.position.z, 0.35) ? 0.12 : 0;
