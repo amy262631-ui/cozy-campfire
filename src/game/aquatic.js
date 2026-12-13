@@ -51,6 +51,21 @@ export const aquaItemOpen = (x, now = new Date()) =>
 
 /** 水中生物（圖鑑頁、蝦蟹缸用） */
 export const AQUA_ITEMS = GATHER_ITEMS.filter((x) => x.aq);
+/**
+ * 🪼 12/13 撈水母（作者 12/13「更有特色」）：照到水母按 E → 撈網小遊戲（ui/JellyNet.js）
+ *   水母在浮沉條上一上一下，浮到亮的那一段按「撈」；照稀有度要撈中幾次、多快、亮的那段多寬
+ *   沒撈中 JELLY_MISS 次、或連點 → 水母散掉消失；同一隻同時只有一個人撈（伺服器 hold）
+ *   ★3 極光水母：亮的那段每次換位置，撈到全營地公告
+ */
+export const JELLY_NET = {
+  1: { need: 1, period: 2.2, w: 0.26 },
+  2: { need: 2, period: 1.7, w: 0.2 },
+  3: { need: 3, period: 1.4, w: 0.16, move: true },
+};
+export const jellyNet = (id) => JELLY_NET[AQUA_BY_ID[id]?.rarity] ?? JELLY_NET[1];
+export const JELLY_MISS = 3;
+export const JELLY_HOLD_MS = 25000; // 撈一隻最多多久（伺服器幫你留著，別人不能撈）
+export const JELLY_MIN_MS = 600; // 每撈中一次至少要這麼久（伺服器擋太快的）
 export const AQUA_BY_ID = Object.fromEntries(AQUA_ITEMS.map((x) => [x.id, x]));
 
 // ---------- 🐚 摸蜆仔 ----------

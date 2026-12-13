@@ -9335,3 +9335,23 @@ body:not(.touch) .stamp-bar { top: auto; bottom: 22px; } /* 電腦：放在下�
   letter-spacing: 0.3px;
   z-index: 1;
 }
+
+/* 🪼 12/13 撈水母小遊戲（ui/JellyNet.js；外框共用 .oc 章魚面板） */
+.jn .oc-card { border-color: rgba(160, 220, 255, 0.5); }
+.jn-body { display: flex; align-items: center; justify-content: center; gap: 22px; }
+.jn-bar { position: relative; width: 46px; height: 150px; border-radius: 23px; background: linear-gradient(180deg, rgba(60, 110, 170, 0.35), rgba(10, 24, 48, 0.85)); border: 2px solid rgba(160, 220, 255, 0.35); overflow: hidden; }
+.jn-zone { position: absolute; left: 0; right: 0; background: rgba(255, 240, 170, 0.35); box-shadow: 0 0 14px rgba(255, 236, 150, 0.8) inset; border-radius: 8px; transition: bottom 0.25s; }
+.jn-jelly { position: absolute; left: 50%; transform: translateX(-50%); font-size: 26px; line-height: 28px; filter: drop-shadow(0 0 4px rgba(140, 210, 255, 0.6)); }
+.jn-jelly.lit { filter: drop-shadow(0 0 10px #fff3b0) brightness(1.25); }
+.jn-side { position: relative; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; min-width: 110px; }
+.jn-hits, .jn-miss { display: flex; gap: 6px; align-items: center; }
+.jn-hits small, .jn-miss small { width: 32px; font-size: 12px; color: #c8d6ee; }
+.jn-h, .jn-m { width: 16px; height: 16px; border-radius: 50%; background: rgba(255, 255, 255, 0.15); }
+.jn-h.on { background: #9ae6ff; box-shadow: 0 0 8px #9ae6ff; }
+.jn-m.on { background: #ffb36a; }
+.jn .oc-judge { position: static; transform: none; min-height: 20px; }
+.jn .oc-judge.miss { color: #ff9a8a; }
+.jn-win { animation: jn-win 0.9s ease-out; }
+@keyframes jn-win { 0% { box-shadow: 0 0 0 0 rgba(160, 230, 255, 0.9); } 100% { box-shadow: 0 0 0 26px rgba(160, 230, 255, 0); } }
+.big-catch.jn-rare b { color: #9affd8; }
+@media (max-width: 480px) { .jn-bar { height: 124px; } }
