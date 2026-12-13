@@ -28,6 +28,8 @@ import { fixSleigh } from './handlers/sleighFix.js';
 import { EGG_N, EGG_BITS } from '../src/game/emoteEggs.js';
 import { createNewYear } from './handlers/newYear.js';
 import { createHomeLayouts } from './handlers/homeLayouts.js';
+import { makeMaze } from '../src/game/maze.js'; // 🌀 12/13 作者的迷宮配置（/api/maze）
+import { packItems, LAYOUT_SLOTS } from '../src/game/homeLayouts.js';
 import { merchantWants, merBag, MER_CAP, MER_NEAR, merOn, MER_TRADES, MER_TRADE_BY_ID, merTradeToday, merMonthly, merPool, MER_BONUS, merJobToday } from '../src/game/merchant.js';
 import { merWeekOn, merWeekKey, merNews, merOldShelf, merOldLeft, MER_SETS, OLD_PER_WEEK } from '../src/game/merWeekly.js';
 /** 🐻 熊老闆用哪一天算（本機測試：MER_DAY_TEST=2027-01-08；Render 不要設） */
@@ -3169,6 +3171,34 @@ app.post('/api/warn', express.json(), (req, res) => {
   res.json({ ok: true, ...playerCard(vid) });
 });
 
+/**
+ * 🌀 12/13 作者：幫某個帳篷產生「只有一條路」的迷宮配置，存進他的配置存檔第 slot 格（src/game/maze.js）
+ *   { q: 玩家編號或名字, slot: 1～3, seed?: 從哪個種子開始試 } → 他進自己帳篷按「我的配置 → 套用」就整間換好
+ *   需要：原木隔間牆、大餐桌、終點地墊（背包不夠的，套用時會跳過；回傳要買幾件）
+ */
+app.post('/api/maze', express.json(), (req, res) => {
+  if (!keyOk(req)) return res.status(403).json({ ok: false, reason: '密碼不對' });
+  const q = String(req.body?.q ?? '').trim();
+  // 帳號、公開代號、玩家編號都可以；名字要剛好只對到一個人
+  const byName = findByName(q).filter((x) => x.exact);
+  const vid = findVid(q) ?? (players[q] ? q : null) ?? (byName.length === 1 ? byName[0].vid : null);
+  const h = vid && homes[vid];
+  if (!h?.tent) return res.json({ ok: false, reason: byName.length > 1 ? '這個名字有好幾個人，請用玩家編號' : '找不到這個玩家的帳篷' });
+  const slot = Math.floor(num(req.body?.slot, 1, LAYOUT_SLOTS, 1)) - 1;
+  const g = gridOf(h);
+  const m = makeMaze(g, { tries: 300, from: Math.floor(num(req.body?.seed, 1, 1e6, 1)) });
+  if (!m) return res.json({ ok: false, reason: '這個大小做不出迷宮' });
+  const d = h.deco ?? {};
+  h.lays ??= [];
+  h.lays[slot] = { n: '🌀 迷宮', t: Date.now(), sh: h.shape ?? 'bell', g, items: packItems(m.items), deco: { f: d.f ?? '', w: d.w ?? '', fc: d.fc ?? '', wc: d.wc ?? '' } };
+  saveJson('homes.json', homes);
+  const need = {};
+  for (const it of m.items) need[it.i] = (need[it.i] ?? 0) + 1;
+  const short = Object.entries(need).map(([i, n]) => ({ i, name: CATALOG_BY_ID[i]?.zh ?? i, n, have: h.inv?.[i] ?? 0 })).filter((x) => x.have < x.n);
+  console.log(`[管理] 🌀 迷宮配置 → ${nameOfVid(vid)} 第 ${slot + 1} 格（${g}×${g}、牆 ${m.walls} 片、正確的路 ${m.path} 步、種子 ${m.seed}）`);
+  res.json({ ok: true, name: nameOfVid(vid), slot: slot + 1, grid: g, walls: m.walls, path: m.path, deadEnds: m.deadEnds, seed: m.seed, short });
+});
+
 /** 📢 全營地公告（作者 11/23）：{ tpl } 套版，或 { text } 自己打字。所有人畫面上方跳出來、聊天紀錄也有；10 分鐘內才進來的人進來時也看得到 */
 let lastAnnounce = null;
 const announces = []; // 最近 30 則（記憶體，伺服器重開清空）
@@ -3405,6 +3435,7 @@ app.get('/admin', (req, res) => {
 <body>${staffNav(req, 'admin')}<h2>🛠️ 營地管理</h2><p class="hint">可以用名字、「玩家編號」或「帳號名稱」找人（名字大家會改，同名的會列出來讓你選；編號不會變，最準）。玩家用遊戲裡「✉️ 聯絡作者」寄信時會自動附上玩家編號；編號也顯示在「🔥 約朋友」和「👫 好友」視窗裡。</p>
 <div class="tabs">${[['on', `🟢 現在在線（${onRows.length}）`], ['chat', `💬 聊天（${Math.min(chatLog.length, 600)}）`], ['notes', `📝 留言板・繪馬・🍾 漂流瓶${bottles.some((b) => b.hidden && b.rep?.length) ? `（🚩${bottles.filter((b) => b.hidden && b.rep?.length).length}）` : ''}`], ['mail', `✉️ 來信${support.filter((x) => !x.re).length ? `（${support.filter((x) => !x.re).length} 則沒回）` : ''}`], ['inv', '👫 邀請紀錄'], ['shout', '📣 大聲公'], ['ban', `⛔ 停權／禁言${banRows ? `（${banRows.split('<tr>').length - 1}）` : ''}`], ['grant', '🎁 補償紀錄'], ['money', '💸 退款・自己人']].map(([k, v]) => `<button type="button" data-tab="${k}">${v}</button>`).join('')}</div>
 <div class="box"><b>🔍 查玩家</b><br><input id="q" placeholder="名字、玩家編號 或 帳號名稱" size="28"> <button id="find">查詢</button><div id="card"></div></div>
+<div class="box"><b>🌀 迷宮配置</b> <small>（幫一頂帳篷產生「只有一條路」的原木牆迷宮，存進他的「💾 我的配置」那一格；他進帳篷按套用就整間換好。原本那一格會被蓋掉）</small><br><input id="mzq" size="16" placeholder="玩家編號或名字"> 存到第 <select id="mzs"><option>1</option><option>2</option><option selected>3</option></select> 格 種子 <input id="mzseed" size="5" value="1"> <button id="mzgo">🌀 產生</button> <span id="mzres"></span></div>
 <div class="box"><b>📢 全營地公告</b> <small>（所有分流、所有地方的人畫面上方跳出 15 秒，聊天紀錄也有；之後 10 分鐘內才進來的人也看得到。套版會照玩家的語言顯示，自己打的字會自動翻譯給外國玩家）</small><br>${Object.entries(ANNOUNCE_TPL).map(([k, v]) => `<button type="button" data-atpl="${k}" style="margin:3px 4px 3px 0">${escH(v)}</button>`).join('')}<br><input id="atext" maxlength="${ANNOUNCE_MAX}" size="56" placeholder="點上面的套版，或自己打字（最多 ${ANNOUNCE_MAX} 字）"> <button id="asend">📢 發公告</button> <span id="ares"></span>${announces.length ? `<div style="margin-top:6px;font-size:13px;color:#bba">最近發過：${announces.slice(-5).reverse().map((a) => `<br>${new Date(a.at).toLocaleString('zh-TW', { timeZone: STATS_TZ, hour12: false })}　${escH(a.tpl ? ANNOUNCE_TPL[a.tpl] : a.text)}`).join('')}</div>` : ''}</div>
 <div class="box" id="gbox" hidden><b>🎁 發補償／收回：<span id="gname"></span></b><br>
 <select id="gtype"><option value="outfit">👒 造型</option><option value="pc">🌰 松果</option><option value="furn">🪑 家具</option><option value="rod">🎣 聖誕釣竿</option><option value="title">🏅 稱號（作者頒發）</option></select>
@@ -3437,6 +3468,15 @@ app.get('/admin', (req, res) => {
     b.addEventListener('click', function () { aTpl = b.dataset.atpl; $('atext').value = b.textContent; $('atext').focus(); });
   });
   $('atext').addEventListener('input', function () { aTpl = ''; });
+  $('mzgo').addEventListener('click', function () {
+    var q = $('mzq').value.trim();
+    if (!q) return alert('先填玩家編號或名字');
+    if (!confirm('要把迷宮存進 ' + q + ' 的第 ' + $('mzs').value + ' 格配置嗎？那一格原本的配置會被蓋掉')) return;
+    fetch('/api/maze' + K, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q, slot: Number($('mzs').value), seed: Number($('mzseed').value) || 1 }) }).then(function (r) { return r.json(); }).then(function (r) {
+      if (!r.ok) return alert(r.reason);
+      $('mzres').textContent = '✅ 存進 ' + r.name + ' 第 ' + r.slot + ' 格：' + r.grid + '×' + r.grid + '、牆 ' + r.walls + ' 片、正確的路 ' + r.path + ' 步、死路 ' + r.deadEnds + ' 條（種子 ' + r.seed + '）' + (r.short.length ? '。還要買：' + r.short.map(function (x) { return x.name + ' ' + (x.n - x.have) + ' 件'; }).join('、') : '。背包都夠了');
+    });
+  });
   $('asend').addEventListener('click', function () {
     var tx = $('atext').value.trim();
     if (!tx) return alert('選一個套版，或自己打字');

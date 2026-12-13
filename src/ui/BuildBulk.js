@@ -37,6 +37,7 @@ export function createBuildBulk({ homeRoom, buildPanel, camera, dom, hud, inHome
   };
 
   function draw() {
+    bar.classList.remove('idle');
     const show = active() && !stampOn();
     bar.hidden = !show;
     if (!show) return;
@@ -56,6 +57,7 @@ export function createBuildBulk({ homeRoom, buildPanel, camera, dom, hud, inHome
       return;
     }
     bar.innerHTML = `<button type="button" data-bb="copy">📋 ${t('複製一塊')}</button>`;
+    bar.classList.add('idle');
   }
 
   function preview() {

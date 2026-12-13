@@ -6,6 +6,7 @@ import { buildJan15 } from './furnitureJan15.js';
 import { buildAquaTank } from './furnitureAqua.js';
 import { buildGoal } from './furnitureGoal.js'; // 🏁 12/13 終點地墊
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildOutfit } from '../player/outfit3d.js';
 import { OUTFIT_BY_ID } from './outfits.js';
 import { t } from '../i18n/i18n.js';
@@ -151,6 +152,23 @@ const glow = (color) => {
 const glass = (color, opacity = 0.35) => mat(color, { transparent: true, opacity, roughness: 0.2, flatShading: false, depthWrite: false });
 
 /** 做一件家具的模型（中心在格子正中央、底部貼地） */
+/** ⚡ 12/13：同一個材質的直接子物件合成一塊（不會動的簡單家具用，例如原木隔間牆） */
+function mergeByMat(g) {
+  const by = new Map();
+  for (const o of [...g.children]) {
+    if (!o.isMesh || Array.isArray(o.material)) continue;
+    o.updateMatrix();
+    const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrix);
+    o.geometry.dispose();
+    g.remove(o);
+    (by.get(o.material) ?? by.set(o.material, []).get(o.material)).push(geo);
+  }
+  for (const [m, list] of by) {
+    const merged = list.length === 1 ? list[0] : mergeGeometries(list, false);
+    if (merged !== list[0]) for (const x of list) x.dispose();
+    g.add(new THREE.Mesh(merged, m));
+  }
+}
 export function buildFurniture(id, opts = {}) {
   const g = new THREE.Group();
   const box = (w, h, d, m, x = 0, y = h / 2, z = 0) => {
@@ -2032,9 +2050,11 @@ export function buildFurniture(id, opts = {}) {
     case 'wall_log': {
       const E = -0.37;
       for (let k = 0; k < 7; k++) {
-        const log = cyl(0.085, 0.085, 0.82, mat(k % 2 ? 0x9a6a40 : 0x8a5c36), 0, 0.09 + k * 0.165, E, 8);
+        // ⚡ 12/13 作者 20×20 迷宮要 360 片：原木 8 邊 → 6 邊（看起來差不多，三角形少四分之一）
+        const log = cyl(0.085, 0.085, 0.82, mat(k % 2 ? 0x9a6a40 : 0x8a5c36), 0, 0.09 + k * 0.165, E, 6);
         log.rotation.z = Math.PI / 2;
       }
+      mergeByMat(g); // ⚡ 7 根木頭合成 2 塊（一種顏色一塊）：布置模式一片牆從畫 7 次變 2 次
       break;
     }
     case 'wall_plank': {

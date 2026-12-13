@@ -9369,3 +9369,7 @@ body:not(.touch) .stamp-bar { top: auto; bottom: 22px; } /* 電腦：放在下�
 .cbuy-qty button.on { background: #f3b45a; border-color: #f3b45a; color: #2a1608; }
 .cbuy-total { width: 100%; text-align: center; font-size: 13px; color: #ffd98a; min-height: 16px; }
 .stamp-bar button.on { background: #f3b45a; color: #2a1608; }
+/* 📋 12/13 沒在複製的時候：只有一顆小按鈕，靠右放在上面按鈕列下面（不擋松果、去哪裡） */
+body .bulk-bar.idle { left: auto; right: 10px; top: 118px; bottom: auto; transform: none; padding: 4px; }
+@media (min-width: 760px) { body .bulk-bar.idle { top: auto; right: auto; left: 16px; bottom: 16px; } }
+.bb-miss { color: #ff9a8a !important; }
