@@ -23,6 +23,18 @@ export function whenText(sec) {
   return TPE_DAY.format(at) === TPE_DAY.format(new Date()) ? hm : t('明日 {hm}', { hm });
 }
 
+/**
+ * 🐛 12/13 作者 iPad「下一場 12:31」（實際 12:30）：iPad 休眠時倒數停了、或 iPad 時鐘快一點 → 用「現在＋剩幾秒」算會多一分鐘
+ *   伺服器有給開始的幾點幾分（hour、minute）→ 直接顯示；剩的秒數只拿來判斷是不是明天
+ */
+function miniWhen(m) {
+  if (m?.hour == null || m?.minute == null) return whenText(m?.startsIn ?? 0);
+  const hm = `${String(m.hour).padStart(2, '0')}:${String(m.minute).padStart(2, '0')}`;
+  const [h, mi] = TPE_HM.format(new Date()).split(':').map(Number);
+  const leftToday = 86400 - (h * 3600 + mi * 60);
+  return (m.startsIn ?? 0) < leftToday - 60 ? hm : t('明日 {hm}', { hm });
+}
+
 export class HUD {
   constructor(root = document.getElementById('ui')) {
     root.insertAdjacentHTML(
@@ -369,7 +381,7 @@ export class HUD {
       } else if (m.startsIn > 2 * 3600) {
         el.hidden = true; // 白天：離晚上的活動還很久，手機不佔位置
       } else {
-        el.textContent = t('下一場 {time} {name}', { name: NAME[m.kind] ?? '', time: whenText(m.startsIn) });
+        el.textContent = t('下一場 {time} {name}', { name: NAME[m.kind] ?? '', time: miniWhen(m) });
       }
       this._miWant = !el.hidden;
       this.#mergeLines();
@@ -398,11 +410,11 @@ export class HUD {
       el.textContent = (RULE[m.kind] ?? '') + lead;
     } else if (m.startsIn > 2 * 3600) {
       // 作者 11/29「下午還在講中午」：先說下一場是什麼、幾點，再補晚上的時間表
-      const next = m.kind ? t('⏭️ 下一場 {name}：{time}', { name: NAME[m.kind] ?? '', time: whenText(m.startsIn) }) : '';
+      const next = m.kind ? t('⏭️ 下一場 {name}：{time}', { name: NAME[m.kind] ?? '', time: miniWhen(m) }) : '';
       el.textContent = [next, t('🌙 每晚 19:00～23:00，每半小時一場小活動（09:30、21:30 營火時間有魚王）')].filter(Boolean).join('；');
     } else {
       const mins = Math.max(1, Math.ceil(m.startsIn / 60));
-      el.textContent = t('下一場 {name}：{time}（{m} 分鐘後）', { name: NAME[m.kind] ?? '', time: whenText(m.startsIn), m: mins });
+      el.textContent = t('下一場 {name}：{time}（{m} 分鐘後）', { name: NAME[m.kind] ?? '', time: miniWhen(m), m: mins });
     }
   }
 
