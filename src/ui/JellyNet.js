@@ -100,6 +100,10 @@ export function createJellyNet({ audio, actions, lake, player }) {
     $('#jn-jelly').style.bottom = `calc(${p * 100}% - 14px)`;
     $('#jn-jelly').classList.toggle('lit', p >= G.lo && p <= G.lo + G.cfg.w);
     G.o.netUp = (p - 0.5) * 0.3;
+    if (G.step) {
+      player.position.x += (G.step.x - player.position.x) * 0.15;
+      player.position.z += (G.step.z - player.position.z) * 0.15;
+    }
     G.raf = requestAnimationFrame(loop);
   }
 
@@ -136,7 +140,13 @@ export function createJellyNet({ audio, actions, lake, player }) {
       // 手機的 E、F 按鈕也是撈
       G.prevKey = actions.onOctoKey;
       actions.onOctoKey = (name) => ((name === 'roast' || name === 'interact') && press(), true);
-      lake.octoFace = Math.atan2(o.obj.position.x - player.position.x, o.obj.position.z - player.position.z);
+      // 作者 12/13：側身撈。鏡頭在背後、水母在正前方會被自己擋住 → 往旁邊跨一步（0.8 公尺，loop 裡慢慢移），
+      //   再轉 90 度側身對著水母，水母就在身體旁邊看得到
+      const dx = o.obj.position.x - player.position.x;
+      const dz = o.obj.position.z - player.position.z;
+      const d = Math.hypot(dx, dz) || 1;
+      G.step = { x: player.position.x + (dz / d) * 0.8, z: player.position.z - (dx / d) * 0.8 };
+      lake.octoFace = Math.atan2(o.obj.position.x - G.step.x, o.obj.position.z - G.step.z) + Math.PI / 2;
       lake.octoPose = 'roast';
       actions.start('octo');
       cancelAnimationFrame(G.raf);

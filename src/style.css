@@ -9337,7 +9337,7 @@ body:not(.touch) .stamp-bar { top: auto; bottom: 22px; } /* 電腦：放在下�
 }
 
 /* 🪼 12/13 撈水母小遊戲（ui/JellyNet.js；外框共用 .oc 章魚面板） */
-.jn .oc-card { border-color: rgba(160, 220, 255, 0.5); }
+.jn .oc-card { border-color: rgba(160, 220, 255, 0.5); background: rgb(22, 24, 34); } /* 不透明：後面的按鈕不會透出來 */
 .jn-body { display: flex; align-items: center; justify-content: center; gap: 22px; }
 .jn-bar { position: relative; width: 46px; height: 150px; border-radius: 23px; background: linear-gradient(180deg, rgba(60, 110, 170, 0.35), rgba(10, 24, 48, 0.85)); border: 2px solid rgba(160, 220, 255, 0.35); overflow: hidden; }
 .jn-zone { position: absolute; left: 0; right: 0; background: rgba(255, 240, 170, 0.35); box-shadow: 0 0 14px rgba(255, 236, 150, 0.8) inset; border-radius: 8px; transition: bottom 0.25s; }
