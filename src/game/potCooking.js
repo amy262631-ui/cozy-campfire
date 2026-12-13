@@ -163,6 +163,18 @@ export const POT_RECIPES = [
   { id: 'chopstick_skewer', icon: '🥢', zh: '免洗筷蘑菇串', need: ['t:chopsticks', '@mush'], kind: 'survival', fx: ['speed', 1] },
   { id: 'toothpaste_soup', icon: '🪥', zh: '薄荷牙膏口味濃湯', need: ['t:toothbrush', '*'], kind: 'survival', fx: ['burnt', 1] },
   { id: 'dorm_noodle', icon: '🍜', zh: '宿舍加料泡麵', need: ['t:noodle_bowl', '@veg'], kind: 'survival', fx: ['speed', 1] },
+  // ---- 🦐 12/13 水中生物（作者 12/13：自由料理也要能煮；桃花水母不能吃，鍋子裡不出現）----
+  { id: 'shrimp_friedrice', icon: '🍚', zh: '鮮蝦炒飯', need: ['@shrimp', 'rice', 'egg'], fx: ['gather', 2], from: '2026-12-13' },
+  { id: 'clam_steamegg', icon: '🥣', zh: '蜆仔蒸蛋', need: ['@clam', 'egg'], fx: ['idle', 1], from: '2026-12-13' },
+  { id: 'tomato_shrimp', icon: '🍅', zh: '番茄燉蝦', need: ['@shrimp', 'tomato', 'onion'], fx: ['speed', 2], from: '2026-12-13' },
+  { id: 'sea_shroom_pot', icon: '🍲', zh: '海味菇菇鍋', need: ['@shrimp', '@clam', '@mush', 'cabbage'], fx: ['fish', 2], from: '2026-12-13' },
+  { id: 'scallion_crab', icon: '🦀', zh: '蔥爆溪蟹', need: ['@crab', 'scallion', 'garlic'], fx: ['speed', 2], from: '2026-12-13' },
+  { id: 'crab_onigiri', icon: '🍙', zh: '蟹肉飯糰', need: ['@crab', 'rice'], fx: ['idle', 1], from: '2026-12-13' },
+  { id: 'jelly_jelly', icon: '🍮', zh: '水母果凍', need: ['@jelly', '@fruit'], fx: ['speed', 1], from: '2026-12-13' },
+  { id: 'rainbow_tempura', icon: '🌈', zh: '彩虹蝦天婦羅', need: ['aq_rainbowshrimp', 'egg', 'potato'], kind: 'hidden', hint: '非常少見的蝦＋蛋＋馬鈴薯', fx: ['fish', 2], from: '2026-12-13' },
+  { id: 'goldclam_congee', icon: '✨', zh: '黃金蜆仔粥', need: ['aq_goldclam', 'rice', 'scallion'], kind: 'hidden', hint: '金色的蜆＋米＋青蔥', fx: ['gather', 2], from: '2026-12-13' },
+  { id: 'mooncrab_bake', icon: '🌙', zh: '月光蟹黃燒', need: ['aq_mooncrab', 'pumpkin'], kind: 'hidden', hint: '會發光的螃蟹＋橘色的大瓜', fx: ['idle', 2], from: '2026-12-13' },
+  { id: 'homesea', icon: '🐚', zh: '家常海味煮', basic: ['clam', 'shrimp', 'crab', 'jelly', 'octo', 'squid', 'pondshrimp', 'veg', 'mush', 'egg'], need: [], fx: ['gather', 1], from: '2026-12-13' },
 ];
 export const POT_BY_ID = Object.fromEntries(POT_RECIPES.map((r) => [r.id, r]));
 
@@ -180,7 +192,11 @@ export const DARK = [
   { id: 'coal', icon: '⚫', zh: '黑到發亮的焦炭' },
   { id: 'potion', icon: '🧪', zh: '不明液體' },
   { id: 'scream', icon: '😱', zh: '會尖叫的濃湯' },
+  { id: 'fruitsea', icon: '🫠', zh: '水果蝦湯' }, // 🦐 12/13 水中生物＋水果（水母除外，水母配水果是果凍）
 ];
+/** 🦐 自由料理能放的水中生物種類（桃花水母不能吃） */
+export const POT_AQ_TYPES = ['clam', 'shrimp', 'crab', 'jelly', 'pondshrimp', 'octo', 'squid'];
+export const POT_AQ_NO = new Set(['aq_peachjelly']);
 export const DARK_BY_ID = Object.fromEntries(DARK.map((d) => [d.id, d]));
 
 /** 把 token 變成材料資料：{ k: 'm'|'f'|'t', id, type, rarity } */
@@ -194,6 +210,7 @@ export function parseToken(tok) {
   if (k === 't') return TRASH_BY_ID[id] ? { k, id, type: 'trash', rarity: TRASH_BY_ID[id].rarity } : null;
   if (k === 'm') {
     const m = materialOf(id);
+    if (POT_AQ_NO.has(id)) return null; // 🪼 桃花水母不能吃
     return m ? { k, id, type: m.type, rarity: m.rarity ?? 1 } : null;
   }
   return null;
@@ -242,6 +259,7 @@ function darkOf(items) {
   if (has('stone')) return 'stone';
   if (has('shell')) return 'shell';
   if (fish >= 3) return 'fishpile';
+  if (has('fruit') && items.some((x) => POT_AQ_TYPES.includes(x.type) && x.type !== 'jelly') && isOpen({ from: '2026-12-13' })) return 'fruitsea';
   if (fish && has('fruit')) return 'fruitfish';
   if (fish && has('flower')) return 'flowerfish';
   const key = items.map((x) => `${x.k}${x.id}`).sort().join(',');

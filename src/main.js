@@ -132,7 +132,7 @@ import { RECIPES } from './game/crafting.js';
 import { LegendShow } from './rooms/legendShow.js';
 import { HEN_COLORS, HEN_MAX, COOP_PRICE, FEED_PER_DAY, HEN_FROM, canFeed } from './game/hens.js';
 import { LEGENDS, LEGEND_BY_ID } from './game/legendRules.js';
-import { SOOTY_AT, SEASONINGS, SEASON_BY_ID, SEASON_PRICE, SEASON_USES, SEASON_MAX, POT_MAX, POT_RECIPES, DARK, FLAVORS, FLAVOR_TOTAL, unlockHave, unlockLabel, potResult } from './game/potCooking.js';
+import { SOOTY_AT, SEASONINGS, SEASON_BY_ID, SEASON_PRICE, SEASON_USES, SEASON_MAX, POT_MAX, POT_RECIPES, DARK, FLAVORS, FLAVOR_TOTAL, unlockHave, unlockLabel, potResult, POT_AQ_TYPES, POT_AQ_NO } from './game/potCooking.js';
 import { initAwayNews, replyBoxHtml, bindReplyBox } from './ui/AwayNews.js';
 import { DISHES, DISH_BY_ID, dishName, myDishes as ownedDishes, activeBuff, DISH_FX, BUFFS, BUFF_MS, homeCanCook, dishOn, dishLimited } from './game/cooking.js';
 import { museumItems, museumCats, MUSEUM_BY_ID, dishFits } from './game/museum.js';
@@ -2025,6 +2025,7 @@ async function init() {
     ...(isOpen({ from: HEN_FROM }) ? [['egg', t('🥚 雞蛋')]] : []),
     ['fish', t('🐟 魚')],
     ['weird', t('🥾 怪東西')],
+    ...(isOpen({ from: '2026-12-13' }) ? [['aqua', t('🦐 水中生物')]] : []),
     ['sea', t('🧂 調味料')],
   ];
   const potItems = () => {
@@ -2034,6 +2035,7 @@ async function init() {
         ...Object.keys(pot?.tbag ?? {}).map((id) => `t:${id}`),
         ...Object.keys(pot?.basket ?? {}).filter((id) => ['bug', 'stone', 'shell', 'treasure', 'trash'].includes(materialOf(id)?.type)).map((id) => `m:${id}`),
       ];
+    if (potCat === 'aqua') return Object.keys(pot?.basket ?? {}).filter((id) => POT_AQ_TYPES.includes(materialOf(id)?.type) && !POT_AQ_NO.has(id)).map((id) => `m:${id}`); // 🦐 桃花水母不能吃
     return Object.keys(pot?.basket ?? {}).filter((id) => materialOf(id)?.type === potCat).map((id) => `m:${id}`);
   };
   const specText = (sp) =>
