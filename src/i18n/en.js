@@ -6227,7 +6227,7 @@ export const EN = {
   // 👥 12/12 玩家臉書社團
   "玩家開的臉書社團「迷霧森林攻略」": "Player-run Facebook group \"Misty Forest Guide\"",
   "營地的玩家自己開了一個臉書社團，大家在裡面分享攻略、心得和截圖。想認識其他營友的話，歡迎加入！": "Campers started their own Facebook group to share tips, stories and screenshots. Come join if you'd like to meet other campers!",
-  "🙏 謝謝 {a}（主要管理員）和 {b} 幫大家開社團、整理攻略！": "🙏 Thank you {a} (main admin) and {b} for starting the group and putting the guides together!",
+  "🙏 謝謝兩位管理員 {a} 和 {b} 幫大家開社團、整理攻略！": "🙏 Thank you to our two admins, {a} and {b}, for starting the group and putting the guides together!",
   "👉 去臉書社團加入": "👉 Join the Facebook group",
   "📌 社團・報導": "📌 Group & Press",
   // 👯 12/12 雙人動作彩蛋
