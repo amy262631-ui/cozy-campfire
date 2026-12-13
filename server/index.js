@@ -8084,6 +8084,8 @@ io.on('connection', (socket) => {
   socket.data.braceGo = (i, br, e) => {
     if (!socket.connected || !player) return 'off';
     if (roomId !== 'lake_dock' || !rkey) return 'place';
+    // 🚣 12/13 log：出發前 5 秒請下船之後，又在最後幾秒開了自己的船（02:34:56 請下船、02:35:00 開船）→ 出發時再請一次
+    if (boatNow()) socket.data.braceKick?.();
     if (boatNow()) return 'inBoat';
     const st = raceGrid(i);
     const map = boatRooms.get(rkey) ?? new Map();
