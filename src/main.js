@@ -6129,7 +6129,7 @@ async function init() {
           btns = plansOf(T)
             .map((P) => `<button type="button" class="pay-plan" data-plan="${P.id}"><b>${P.months === 1 ? t('1 個月') : t('3 個月')}　NT$ ${P.price}</b>${P.save ? `<small>${t('省 {s} 元・先送 {n} 🌰', { s: P.save, n: P.first })}</small>` : `<small>${t('先送 {n} 🌰', { n: P.first })}</small>`}</button>`)
             .join('');
-        if (cur?.id === 'ember' && T.id === 'star' && passState.upgrade) btns += `<button type="button" class="pay-plan" data-up="1"><b>${t('⬆️ 升級星空　NT$ {p}', { p: passState.upgrade })}</b><small>${t('剩下的天數不變')}</small></button>`;
+        if (cur?.id === 'ember' && T.id === 'star' && passState.upgrade) btns += `<button type="button" class="pay-plan" data-up="1"><b>${t('⬆️ 升級星空　NT$ {p}', { p: passState.upgrade })}</b><small>${t('剩 {d} 天・補 {n} 🌰・天數不變', { d: Math.ceil(Math.max(0, passState.until - Date.now()) / 86400000), n: passState.upGain ?? 100 })}</small></button>`;
         return `<div class="pass-tier pass-${T.id}${cur?.id === T.id ? ' on' : ''}">
           <div class="pass-tier-name">${T.icon} ${t(T.zh)}</div>
           <ul class="pass-list">
@@ -6222,7 +6222,7 @@ async function init() {
             name: up ? t('升級成星空月票') : t('{name}月票 {m}', { name: t(T.zh), m: P.months === 1 ? t('1 個月') : t('3 個月（90 天）') }),
             price: up ? passState.upgrade : P.price,
             lines: up
-              ? [t('🌰 補送 {n} 顆松果', { n: PASS_TIERS.star.first - PASS_TIERS.ember.first }), t('📅 剩下的天數不變（到 {date}）', { date: fmtDate(passState.until) }), t('🔁 一次付清，不會自動續扣')]
+              ? [t('📋 升級規則：差價＝(150－60)×剩下天數÷30（最少 NT$10）；你剩 {d} 天 → NT$ {p}', { d: Math.ceil(Math.max(0, passState.until - Date.now()) / 86400000), p: passState.upgrade }), t('🌰 補送 {n} 顆松果（100 顆照剩下的天數算，最少 10 顆）', { n: passState.upGain ?? PASS_TIERS.star.first - PASS_TIERS.ember.first }), passState.upFree === false ? t('🎁 剩不到 15 天：這次升級不多送免費月票家具（下次買 1 個月／3 個月就恢復）') : t('🎁 剩 15 天以上：免費月票家具多 1 件'), t('💡 快到期的話，直接買星空 1 個月比較划算'), t('📅 剩下的天數不變（到 {date}）', { date: fmtDate(passState.until) }), t('🔁 一次付清，不會自動續扣')]
               : [t('🌰 付款後先送 {n} 顆松果', { n: P.first }), t('📅 用到 {date}', { date: fmtDate(until) }), t('🔁 一次付清，不會自動續扣')],
             back: () => openPass('pass'),
             onPay: () => net.request('passOrder', { plan: up ? null : P.id, upgrade: up, age: true }),

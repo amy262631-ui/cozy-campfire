@@ -6481,4 +6481,10 @@ export const EN = {
   "🏁 走到終點了！": "🏁 You made it to the finish!",
   "🎉 走出 {name} 的迷宮了！": "🎉 You made it through {name}'s maze!",
   "🏁 {name} 走到終點了！": "🏁 {name} reached the finish!",
+  "剩 {d} 天・補 {n} 🌰・天數不變": "{d} days left · +{n} 🌰 · same end date",
+  "📋 升級規則：差價＝(150－60)×剩下天數÷30（最少 NT$10）；你剩 {d} 天 → NT$ {p}": "📋 Upgrade rule: price = (150 − 60) × days left ÷ 30 (min NT$10); you have {d} days left → NT$ {p}",
+  "🌰 補送 {n} 顆松果（100 顆照剩下的天數算，最少 10 顆）": "🌰 +{n} pinecones (100, prorated by days left; at least 10)",
+  "🎁 剩不到 15 天：這次升級不多送免費月票家具（下次買 1 個月／3 個月就恢復）": "🎁 Under 15 days left: no extra free pass furniture this time (it comes back when you buy 1 or 3 months)",
+  "🎁 剩 15 天以上：免費月票家具多 1 件": "🎁 15+ days left: +1 free pass furniture",
+  "💡 快到期的話，直接買星空 1 個月比較划算": "💡 If your pass is about to end, buying Starry Sky for 1 month is the better deal",
 };

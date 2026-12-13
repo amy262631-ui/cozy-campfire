@@ -2219,23 +2219,27 @@ function authorEarlyWigs(w, vid) {
   return got;
 }
 /** 小營火升級星空的差價：(150−60)×剩下天數÷30，四捨五入，最少 NT$10 */
-const upgradePrice = (w, now = Date.now()) => {
-  const days = Math.ceil(Math.max(0, (w?.pass?.until ?? 0) - now) / 86400000);
-  return Math.max(10, Math.round(((PASS_TIERS.star.price - PASS_TIERS.ember.price) * days) / 30));
-};
+const upLeftDays = (w, now = Date.now()) => Math.ceil(Math.max(0, (w?.pass?.until ?? 0) - now) / 86400000);
+const upgradePrice = (w, now = Date.now()) => Math.max(10, Math.round(((PASS_TIERS.star.price - PASS_TIERS.ember.price) * upLeftDays(w, now)) / 30));
+/**
+ * 💡 12/13 作者：升級原本固定補 100 🌰＋免費家具名額 1→2，快到期才升級（最低 NT$10）太划算
+ *   → 補的松果照剩下天數算（最少 10）；剩 UP_FREE_DAYS 天以上才多一件免費月票家具（不到的這段星空只有 1 件，下次照常買就恢復）
+ */
+const UP_FREE_DAYS = 15;
+const upgradeGain = (w, now = Date.now()) => Math.max(10, Math.round(((PASS_TIERS.star.first - PASS_TIERS.ember.first) * Math.min(30, upLeftDays(w, now))) / 30));
 /** 🎁 星空月票：每 30 天可以免費挑 1 件月票家具（第一次買星空就能拿；拿了之後 30 天再給一次） */
 const FREE_FURN_MS = 30 * 86400000;
 /** 🎁 每 30 天免費挑幾件月票家具（作者 11/29：小營火也有 1 件、星空改 2 件——沒空上線的人一買就拿得到東西） */
 const FREE_QUOTA = { ember: 1, star: 2 };
 /** 最近 30 天用掉的免費名額（舊存檔只有 freeAt＝一次） */
 const freeUsed = (w, now = Date.now()) => (w?.pass?.freeLog ?? (w?.pass?.freeAt ? [w.pass.freeAt] : [])).filter((x) => x + FREE_FURN_MS > now);
-const freeLeft = (w, now = Date.now()) => { const tier = passTier(w); return tier ? Math.max(0, (FREE_QUOTA[tier.id] ?? 0) - freeUsed(w, now).length) : 0; };
+const freeLeft = (w, now = Date.now()) => { const tier = passTier(w); return tier ? Math.max(0, (FREE_QUOTA[tier.id] ?? 0) - (tier.id === 'star' && w.pass?.upNoFree ? 1 : 0) - freeUsed(w, now).length) : 0; };
 /** 下一個名額什麼時候回來（還有名額＝0） */
 const freeFurnAt = (w, now = Date.now()) => (freeLeft(w, now) > 0 ? 0 : Math.min(...freeUsed(w, now).map((x) => x + FREE_FURN_MS), Infinity) || 0);
 const freeFurnOk = (w, now = Date.now()) => freeLeft(w, now) > 0;
 const passView = (w) => {
   const tier = passTier(w);
-  return { until: w?.pass?.until ?? 0, active: !!tier, tier: tier?.id ?? null, today: w?.pd === dayKey(), upgrade: tier?.id === 'ember' ? upgradePrice(w) : null, freeOk: freeFurnOk(w), freeNext: freeFurnAt(w), freeLeft: freeLeft(w), freeQuota: tier ? FREE_QUOTA[tier.id] ?? 0 : 0 };
+  return { until: w?.pass?.until ?? 0, active: !!tier, tier: tier?.id ?? null, today: w?.pd === dayKey(), upgrade: tier?.id === 'ember' ? upgradePrice(w) : null, upGain: tier?.id === 'ember' ? upgradeGain(w) : null, upFree: tier?.id === 'ember' ? upLeftDays(w) >= UP_FREE_DAYS : null, freeOk: freeFurnOk(w), freeNext: freeFurnAt(w), freeLeft: freeLeft(w), freeQuota: tier ? FREE_QUOTA[tier.id] ?? 0 : 0 };
 };
 /** 綠界設定：Render 的環境變數；沒設定時用綠界公開的測試帳號（不會真的扣錢） */
 const ECPAY = {
@@ -2413,12 +2417,14 @@ function activatePass(vid, order) {
   let gain;
   if (order?.upgrade && cur?.id === 'ember') {
     // ⬆️ 小營火升級星空：剩下的天數不變，改成星空的待遇；買的當天的松果補差額
+    gain = upgradeGain(w, now); // 💡 照剩下天數算
+    if (upLeftDays(w, now) < UP_FREE_DAYS) w.pass.upNoFree = true; // 💡 剩不到 15 天：不多給免費月票家具
     w.pass.tier = 'star';
-    gain = PASS_TIERS.star.first - PASS_TIERS.ember.first;
   } else {
     // 1 個月／3 個月：天數疊加在剩下的天數上（舊訂單沒有 plan，照月票本身的 30 天）
     const plan = PASS_PLANS[order?.plan];
     w.pass.until = Math.max(now, w.pass.until ?? 0) + (plan?.days ?? tier.days) * 86400000;
+    delete w.pass.upNoFree; // 正常買 1／3 個月：免費家具名額恢復
     // 兩種混著買：用比較好的那一種
     w.pass.tier = cur && cur.rank > tier.rank ? cur.id : tier.id;
     gain = plan?.first ?? tier.first;
