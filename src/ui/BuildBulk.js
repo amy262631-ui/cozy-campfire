@@ -36,9 +36,10 @@ export function createBuildBulk({ homeRoom, buildPanel, camera, dom, hud, inHome
     }).filter((x) => x.n > 0);
   };
 
+  const modalOpen = () => !!document.querySelector('.fish-modal.show');
   function draw() {
     bar.classList.remove('idle');
-    const show = active() && !stampOn();
+    const show = active() && !stampOn() && !(mode === '' && modalOpen()); // 沒在複製時，開了視窗（擺料理、背包⋯）就先收起來
     bar.hidden = !show;
     if (!show) return;
     if (mode === 'select') {
@@ -218,7 +219,7 @@ export function createBuildBulk({ homeRoom, buildPanel, camera, dom, hud, inHome
   setInterval(() => {
     const want = active() && !stampOn();
     if (!want && mode) end();
-    if (bar.hidden === want) draw();
+    if (bar.hidden === (want && !(mode === '' && modalOpen()))) draw();
   }, 300);
 
   return {

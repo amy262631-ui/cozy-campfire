@@ -9505,12 +9505,14 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       furnPop.querySelector('[data-fop="stack"]').hidden = !(has && Object.keys(inv).some((id) => left(id) > 0 && canAddTo(st, id)));
     }
     furnPop.querySelector('[data-fop="buy"]').hidden = !(has && canRebuy(CATALOG_BY_ID[stackAt(homeRoom.home.items, cell.x, cell.z)[layer]?.i]));
+    // 🍽️ 12/13 作者（迷宮裡的餐桌走過去很遠）：自己家的餐桌，布置時點一下就能擺料理、收回來
+    furnPop.querySelector('[data-fop="dine"]').hidden = !(has && homeRoom.mine && stackAt(homeRoom.home.items, cell.x, cell.z).some((it) => CATALOG_BY_ID[it.i]?.dine));
   }
   // 🔘 選到家具：頭上浮一排小按鈕（轉向、移動、收起），跟著家具走
   const furnPop = document.createElement('div');
   furnPop.className = 'furn-pop';
   furnPop.hidden = true;
-  furnPop.innerHTML = `<button type="button" data-fop="rotate">🔄<small>${t('轉向')}</small></button><button type="button" data-fop="move">✋<small>${t('移動')}</small></button><button type="button" data-fop="remove">📦<small>${t('收起')}</small></button><button type="button" data-fop="fish" hidden>🐠<small>${t('放魚')}</small></button><button type="button" data-fop="stack" hidden>⬆️<small>${t('放上去')}</small></button><button type="button" data-fop="buy" hidden>🛒<small>${t('再買')}</small></button><button type="button" data-fop="close" class="fp-x">✕</button>`;
+  furnPop.innerHTML = `<button type="button" data-fop="rotate">🔄<small>${t('轉向')}</small></button><button type="button" data-fop="move">✋<small>${t('移動')}</small></button><button type="button" data-fop="remove">📦<small>${t('收起')}</small></button><button type="button" data-fop="fish" hidden>🐠<small>${t('放魚')}</small></button><button type="button" data-fop="stack" hidden>⬆️<small>${t('放上去')}</small></button><button type="button" data-fop="dine" hidden>🍽️<small>${t('擺料理')}</small></button><button type="button" data-fop="buy" hidden>🛒<small>${t('再買')}</small></button><button type="button" data-fop="close" class="fp-x">✕</button>`;
   document.getElementById('ui').appendChild(furnPop);
   furnPop.addEventListener('pointerdown', (e) => e.stopPropagation());
   furnPop.addEventListener('click', async (e) => {
@@ -9520,6 +9522,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (op === 'close') return selectFurn(null);
     if (op === 'move') return hud.toast(t('✋ 按住家具直接拖到想放的地方'), 2500);
     if (op === 'buy') return rebuyFurn(stackAt(homeRoom.home?.items, furnSel.x, furnSel.z)[furnSel.layer]);
+    if (op === 'dine') {
+      const c = { x: furnSel.x, z: furnSel.z };
+      selectFurn(null); // 小按鈕收起來，不要壓在擺料理的視窗上
+      return openDine(c, true, false);
+    }
     if (op === 'stack') {
       buildPanel.cell = { x: furnSel.x, z: furnSel.z };
       buildPanel.fishPick = null;
@@ -10347,7 +10354,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
 
   // 方便在瀏覽器 console 除錯（開發模式或網址加 ?debug）
   if (import.meta.env.DEV || params.has('debug')) {
-    window.__cozy = { startBuild: () => startBuild(), buildStamp, buildBulk, eggFx, eggFx2, newYear, owlFx, _setEgg: (v) => (myEgg = v), guestPanel, redpack, rpFx, teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
+    window.__cozy = { startBuild: () => startBuild(), buildStamp, buildBulk, selectFurn: (c, l) => selectFurn(c, l), eggFx, eggFx2, newYear, owlFx, _setEgg: (v) => (myEgg = v), guestPanel, redpack, rpFx, teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
   }
 }
 

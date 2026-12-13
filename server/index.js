@@ -3174,7 +3174,7 @@ app.post('/api/warn', express.json(), (req, res) => {
 /**
  * 🌀 12/13 作者：幫某個帳篷產生「只有一條路」的迷宮配置，存進他的配置存檔第 slot 格（src/game/maze.js）
  *   { q: 玩家編號或名字, slot: 1～3, seed?: 從哪個種子開始試 } → 他進自己帳篷按「我的配置 → 套用」就整間換好
- *   需要：原木隔間牆、大餐桌、終點地墊（背包不夠的，套用時會跳過；回傳要買幾件）
+ *   需要：原木隔間牆、大餐桌、終點地墊、小餐桌 6 張（死路裡的假終點）；背包不夠的，套用時會跳過；回傳要買幾件
  */
 app.post('/api/maze', express.json(), (req, res) => {
   if (!keyOk(req)) return res.status(403).json({ ok: false, reason: '密碼不對' });
@@ -3196,7 +3196,7 @@ app.post('/api/maze', express.json(), (req, res) => {
   for (const it of m.items) need[it.i] = (need[it.i] ?? 0) + 1;
   const short = Object.entries(need).map(([i, n]) => ({ i, name: CATALOG_BY_ID[i]?.zh ?? i, n, have: h.inv?.[i] ?? 0 })).filter((x) => x.have < x.n);
   console.log(`[管理] 🌀 迷宮配置 → ${nameOfVid(vid)} 第 ${slot + 1} 格（${g}×${g}、牆 ${m.walls} 片、正確的路 ${m.path} 步、種子 ${m.seed}）`);
-  res.json({ ok: true, name: nameOfVid(vid), slot: slot + 1, grid: g, walls: m.walls, path: m.path, deadEnds: m.deadEnds, seed: m.seed, short });
+  res.json({ ok: true, name: nameOfVid(vid), slot: slot + 1, grid: g, walls: m.walls, path: m.path, deadEnds: m.deadEnds, decoys: m.decoys.length, seed: m.seed, short });
 });
 
 /** 📢 全營地公告（作者 11/23）：{ tpl } 套版，或 { text } 自己打字。所有人畫面上方跳出來、聊天紀錄也有；10 分鐘內才進來的人進來時也看得到 */
@@ -3474,7 +3474,7 @@ app.get('/admin', (req, res) => {
     if (!confirm('要把迷宮存進 ' + q + ' 的第 ' + $('mzs').value + ' 格配置嗎？那一格原本的配置會被蓋掉')) return;
     fetch('/api/maze' + K, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q, slot: Number($('mzs').value), seed: Number($('mzseed').value) || 1 }) }).then(function (r) { return r.json(); }).then(function (r) {
       if (!r.ok) return alert(r.reason);
-      $('mzres').textContent = '✅ 存進 ' + r.name + ' 第 ' + r.slot + ' 格：' + r.grid + '×' + r.grid + '、牆 ' + r.walls + ' 片、正確的路 ' + r.path + ' 步、死路 ' + r.deadEnds + ' 條（種子 ' + r.seed + '）' + (r.short.length ? '。還要買：' + r.short.map(function (x) { return x.name + ' ' + (x.n - x.have) + ' 件'; }).join('、') : '。背包都夠了');
+      $('mzres').textContent = '✅ 存進 ' + r.name + ' 第 ' + r.slot + ' 格：' + r.grid + '×' + r.grid + '、牆 ' + r.walls + ' 片、正確的路 ' + r.path + ' 步、死路 ' + r.deadEnds + ' 條、假餐桌 ' + r.decoys + ' 張（種子 ' + r.seed + '）' + (r.short.length ? '。還要買：' + r.short.map(function (x) { return x.name + ' ' + (x.n - x.have) + ' 件'; }).join('、') : '。背包都夠了');
     });
   });
   $('asend').addEventListener('click', function () {
