@@ -53,6 +53,8 @@ export function createCageLayer(group, waterY) {
         const d = Math.hypot(pos.x - p.x, pos.z - p.z);
         if (d < bd) [best, bd] = [p.s, d];
       }
+      // ⛵ 12/13 玩家反應：碼頭上籠子搶走「上船」→ 旁邊有船可以坐時，要貼著木樁（0.7 公尺內）才算籠子
+      if (best != null && bd > 0.7 && this.blocked?.(pos)) return null;
       return best;
     },
     prompt(pos) {

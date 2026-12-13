@@ -301,6 +301,7 @@ export function createLakeRoom() {
   // ---------- 🐚 岸邊的石頭、貝殼（走近自動撿，每個人各自的） ----------
   const gather = createGatherLayer(group, 'lake_dock', seededRandom(2026));
   const cages = createCageLayer(group, WATER_Y); // 🪤 12/11 水底籠子
+  cages.blocked = (p) => boatOpen() && !!boats.boardable(p); // ⛵ 有船可以坐時，籠子讓給上船
   const nightWater = createNightWaterLayer(group, WATER_Y); // 🔦 12/11 夜間照水（12/25 開）
   const octo = createOctoLayer(group, WATER_Y); // 🐙🦑 12/12 湖中間的章魚壺、晚上的集魚燈光（1/8 開）
   /** 🔦 旁邊有螃蟹水母、又比垃圾和採集點近 → 先撈牠（作者 12/11「不要跟垃圾混在一起」：按 E 撈最近的那個） */
