@@ -3890,7 +3890,7 @@ export function buildFurniture(id, opts = {}) {
     }
     case 'q_stonejar': {
       // 🪨 打水漂石頭罐（河畔同樂日）：玻璃罐裝滿扁石頭
-      cyl(0.08, 0.08, 0.2, mat(0xd8eef4, { transparent: true, opacity: 0.4 }), 0, 0.1, 0, 16);
+      cyl(0.08, 0.08, 0.2, glass(0xd8eef4, 0.4), 0, 0.1, 0, 16); // 🐛 12/13 玩家：某些角度透過罐子看到一樓 → 跟其他玻璃一樣不寫深度
       cyl(0.085, 0.085, 0.03, mat(0xb08446), 0, 0.215, 0, 16);
       const sc = [0x9aa8b0, 0xc8ccc8, 0x7a8890, 0xb8a898, 0xa0b0b8];
       for (let i = 0; i < 9; i++) ball(0.032, mat(sc[i % sc.length]), Math.cos(i * 2.4) * 0.035, 0.03 + i * 0.018, Math.sin(i * 2.4) * 0.035, 1.3, 0.45, 1).rotation.y = i;
