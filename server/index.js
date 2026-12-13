@@ -2415,22 +2415,36 @@ function activatePass(vid, order) {
   const cur = passTier(w);
   w.pass ??= {};
   let gain;
+  let lateUpMs = 0;
   if (order?.upgrade && cur?.id === 'ember') {
     // ⬆️ 小營火升級星空：剩下的天數不變，改成星空的待遇；買的當天的松果補差額
     gain = upgradeGain(w, now); // 💡 照剩下天數算
     if (upLeftDays(w, now) < UP_FREE_DAYS) w.pass.upNoFree = true; // 💡 剩不到 15 天：不多給免費月票家具
     w.pass.tier = 'star';
+  } else if (order?.upgrade) {
+    // 🔒 12/13 月票檢查：升級訂單用 ATM／超商拖到小營火過期才付 → 以前會被當成「星空 1 個月」（付 10 元拿 30 天）
+    //   → 只給下單那時候剩的天數（從現在起算），松果照天數
+    const days = Math.max(1, order.upDays ?? Math.round((order.amt * 30) / (PASS_TIERS.star.price - PASS_TIERS.ember.price)));
+    lateUpMs = days * 86400000;
+    w.pass.until = Math.max(now, w.pass.until ?? 0) + lateUpMs;
+    w.pass.tier = 'star';
+    if (days < UP_FREE_DAYS) w.pass.upNoFree = true;
+    gain = Math.max(10, Math.round(((PASS_TIERS.star.first - PASS_TIERS.ember.first) * Math.min(30, days)) / 30));
   } else {
     // 1 個月／3 個月：天數疊加在剩下的天數上（舊訂單沒有 plan，照月票本身的 30 天）
     const plan = PASS_PLANS[order?.plan];
-    w.pass.until = Math.max(now, w.pass.until ?? 0) + (plan?.days ?? tier.days) * 86400000;
+    let base = Math.max(now, w.pass.until ?? 0);
+    // 🔒 12/13 月票檢查：小營火還沒到期就買星空 → 以前剩下的小營火天數直接變星空（小營火 3 個月＋星空 1 個月＝120 天星空）
+    //   → 剩下的小營火照價值換成星空天數（60:150，1 天小營火＝0.4 天星空）
+    if (cur?.id === 'ember' && tier.id === 'star') base = now + Math.round(((base - now) * PASS_TIERS.ember.price) / PASS_TIERS.star.price);
+    w.pass.until = base + (plan?.days ?? tier.days) * 86400000;
     delete w.pass.upNoFree; // 正常買 1／3 個月：免費家具名額恢復
     // 兩種混著買：用比較好的那一種
     w.pass.tier = cur && cur.rank > tier.rank ? cur.id : tier.id;
     gain = plan?.first ?? tier.first;
   }
   w.pass.bought = (w.pass.bought ?? 0) + 1;
-  if (order) order.gave = { pc: gain, ms: order.upgrade && cur?.id === 'ember' ? 0 : (PASS_PLANS[order.plan]?.days ?? tier.days) * 86400000, up: !!(order.upgrade && cur?.id === 'ember') }; // 退款時照這個收回
+  if (order) order.gave = { pc: gain, ms: order.upgrade ? lateUpMs : (PASS_PLANS[order.plan]?.days ?? tier.days) * 86400000, up: !!(order.upgrade && cur?.id === 'ember') }; // 退款時照這個收回
   w.pd = dayKey(); // 今天已經用「先送的松果」領過了，今天不再加每日的份
   w.pc += gain;
   w.tot += gain;
@@ -3792,7 +3806,10 @@ app.post('/api/pay/notify', express.urlencoded({ extended: false }), (req, res) 
     return res.send('0|CheckMacValue Error');
   }
   const o = orders[b.MerchantTradeNo];
-  if (!o) return res.send('1|OK');
+  if (!o) {
+    if (b.RtnCode === '1') console.warn(`[月票] ⚠️ 收到付款成功、但找不到訂單（可能太舊被清掉）：${b.MerchantTradeNo} 金額 ${b.TradeAmt} 綠界 ${b.TradeNo} 玩家 ${b.CustomField1 ?? ''}，請手動補`);
+    return res.send('1|OK');
+  }
   if (b.RtnCode === '1' && o.status !== 'paid') {
     if (Number(b.TradeAmt) !== o.amt) {
       console.warn('[月票] 金額不符', b.MerchantTradeNo, b.TradeAmt);
@@ -6303,9 +6320,9 @@ io.on('connection', (socket) => {
     if (upgrade && cur?.id !== 'ember') return ack?.({ ok: false, reason: 'noUpgrade' });
     if (!upgrade && cur?.id === 'star' && tier.id === 'ember') return ack?.({ ok: false, reason: 'hasStar' }); // 星空期間不用再買小營火
     const amt = upgrade ? upgradePrice(wal, now) : plan.price;
-    orders[no] = { vid: player.vid, name: player.name, kind: 'pass', tier: tier.id, plan: upgrade ? null : plan.id, upgrade, amt, at: now, status: 'new', age: { at: now, acct: acctOfVid(player.vid) }, ...(socket.data.staff ? { self: 1 } : {}) };
+    orders[no] = { vid: player.vid, name: player.name, kind: 'pass', tier: tier.id, plan: upgrade ? null : plan.id, upgrade, ...(upgrade ? { upDays: upLeftDays(wal, now) } : {}), amt, at: now, status: 'new', age: { at: now, acct: acctOfVid(player.vid) }, ...(socket.data.staff ? { self: 1 } : {}) };
     // 太舊、沒付款的訂單清掉
-    for (const [k, o] of Object.entries(orders)) if (o.status === 'new' && now - o.at > 7 * 86400000) delete orders[k];
+    for (const [k, o] of Object.entries(orders)) if (o.status === 'new' && now - o.at > 14 * 86400000) delete orders[k]; // 12/13：超商代碼最長 7 天才付，留寬一點
     saveJson('orders.json', orders);
     const proto = socket.handshake.headers['x-forwarded-proto']?.split(',')[0] || 'http';
     ack?.({ ok: true, no, url: `${proto}://${socket.handshake.headers.host}/api/pay/go/${no}` });

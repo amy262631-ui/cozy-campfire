@@ -6488,4 +6488,5 @@ export const EN = {
   "🎁 剩 15 天以上：免費月票家具多 1 件": "🎁 15+ days left: +1 free pass furniture",
   "💡 快到期的話，直接買星空 1 個月比較划算": "💡 If your pass is about to end, buying Starry Sky for 1 month is the better deal",
   "🪼 你放開了網子，水母還在這裡": "🪼 You let go of the net — the jellyfish is still here",
+  "🔄 小營火剩 {a} 天 → 換成星空 {b} 天（照價值 60:150 換算），再加上這次的天數": "🔄 Your {a} Ember days left → {b} Starry Sky days (converted by value, 60:150), plus the days you buy now",
 };

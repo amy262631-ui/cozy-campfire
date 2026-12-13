@@ -6216,14 +6216,17 @@ async function init() {
           const up = b.dataset.up === '1';
           const P = PASS_PLANS[b.dataset.plan];
           const T = up ? PASS_TIERS.star : PASS_TIERS[P.tier];
-          const until = Math.max(Date.now(), passState.active ? passState.until : 0) + (up ? 0 : P.days * 86400000);
+          // 🔄 12/13：小營火還沒到期就買星空 → 剩下的小營火照價值換成星空天數（60:150）
+          const conv = !up && passState.active && passState.tier === 'ember' && T.id === 'star';
+          const left = passState.active ? Math.max(0, passState.until - Date.now()) : 0;
+          const until = Date.now() + (conv ? Math.round((left * PASS_TIERS.ember.price) / PASS_TIERS.star.price) : left) + (up ? 0 : P.days * 86400000);
           payConfirm({
             icon: T.icon,
             name: up ? t('升級成星空月票') : t('{name}月票 {m}', { name: t(T.zh), m: P.months === 1 ? t('1 個月') : t('3 個月（90 天）') }),
             price: up ? passState.upgrade : P.price,
             lines: up
               ? [t('📋 升級規則：差價＝(150－60)×剩下天數÷30（最少 NT$10）；你剩 {d} 天 → NT$ {p}', { d: Math.ceil(Math.max(0, passState.until - Date.now()) / 86400000), p: passState.upgrade }), t('🌰 補送 {n} 顆松果（100 顆照剩下的天數算，最少 10 顆）', { n: passState.upGain ?? PASS_TIERS.star.first - PASS_TIERS.ember.first }), passState.upFree === false ? t('🎁 剩不到 15 天：這次升級不多送免費月票家具（下次買 1 個月／3 個月就恢復）') : t('🎁 剩 15 天以上：免費月票家具多 1 件'), t('💡 快到期的話，直接買星空 1 個月比較划算'), t('📅 剩下的天數不變（到 {date}）', { date: fmtDate(passState.until) }), t('🔁 一次付清，不會自動續扣')]
-              : [t('🌰 付款後先送 {n} 顆松果', { n: P.first }), t('📅 用到 {date}', { date: fmtDate(until) }), t('🔁 一次付清，不會自動續扣')],
+              : [t('🌰 付款後先送 {n} 顆松果', { n: P.first }), ...(conv ? [t('🔄 小營火剩 {a} 天 → 換成星空 {b} 天（照價值 60:150 換算），再加上這次的天數', { a: Math.ceil(left / 86400000), b: Math.round((left * 0.4) / 86400000) })] : []), t('📅 用到 {date}', { date: fmtDate(until) }), t('🔁 一次付清，不會自動續扣')],
             back: () => openPass('pass'),
             onPay: () => net.request('passOrder', { plan: up ? null : P.id, upgrade: up, age: true }),
           });
