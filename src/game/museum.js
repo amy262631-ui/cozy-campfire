@@ -18,6 +18,7 @@ import { POT_RECIPES, DARK } from './potCooking.js';
 import { LEGENDS } from './legendRules.js';
 import { RECIPES } from './crafting.js';
 import { CATALOG_BY_ID } from './furnitureCatalog.js';
+import { AQUA_FROM } from './aquatic.js';
 
 /** 每個人每天能捐幾件 */
 export const DONATE_PER_DAY = 1;
@@ -45,6 +46,8 @@ const MORE2 = { from: MUSEUM_DISH_FROM };
 const later = (a, b) => (a && b ? (a > b ? a : b) : a || b);
 const MUSEUM_DISH = [
   ...DISHES.filter((d) => !d.month && !d.aq).map((d) => ({ id: `dish_${d.id}`, dish: d.id, type: 'dish', icon: d.icon, zh: d.zh, rarity: d.need?.length >= 3 ? 2 : 1, ...MORE2 })),
+  // 🦐 12/13 作者「有新的物品就一起新增」：水中生物料理也放，跟著那道菜開放的那天一起出現
+  ...DISHES.filter((d) => !d.month && d.aq).map((d) => ({ id: `dish_${d.id}`, dish: d.id, type: 'dish', icon: d.icon, zh: d.zh, rarity: d.need?.length >= 3 ? 2 : 1, from: later(MUSEUM_DISH_FROM, d.from ?? AQUA_FROM) })),
   ...POT_RECIPES.filter((r) => !r.basic && r.kind !== 'survival').map((r) => ({ id: `pdish_${r.id}`, pot: r.id, type: 'dish', icon: r.icon, zh: r.zh, fishT: r.need.includes('F'), rarity: r.kind ? 3 : 2, from: later(MUSEUM_DISH_FROM, r.from) })),
 ];
 /** 💀 黑暗料理展（作者 11/30）：捐 1 份那道黑暗料理，跟標本牆一起 12/4 開 */
@@ -60,6 +63,12 @@ const MUSEUM_BFISH = FISH.map((f, i) => ({ f, i }))
   .filter(({ f }) => !f.junk && (f.boat || f.fire) && !f.coop)
   .map(({ f, i }) => ({ id: `bfish_${i}`, fish: i, type: 'bfish', icon: fishIcon(f), name: f.name, rarity: 3, from: MUSEUM_1211 }));
 const MUSEUM_CRAFT = RECIPES.filter((r) => CATALOG_BY_ID[r.id]).map((r) => ({ id: `craft_${r.id}`, craft: r.id, type: 'craft', icon: CATALOG_BY_ID[r.id].icon ?? '🔨', zh: CATALOG_BY_ID[r.id].zh ?? r.id, rarity: (r.need?.length ?? 0) >= 4 ? 3 : 2, from: MUSEUM_1211 }));
+/**
+ * 🦐 12/13 作者「標本櫃自動打開，只要有新的物品就一起新增」：水中生物一個分類，
+ *   每一隻照自己開放的日子出現（蝦蜆蟹水母 12/13、章魚小管 1/1、釣蝦場 1/8⋯⋯之後加新的也會自己跟上）
+ *   捐 1 隻採集籃裡的（跟蘑菇、石頭一樣）
+ */
+const MUSEUM_AQUA = GATHER_ITEMS.filter((x) => x.aq).map((x) => ({ ...x, type: 'aqua', from: later(x.from, AQUA_FROM) }));
 /** 集滿判斷：傳說目擊牆不算（不能捐，要剛好遇到） */
 export const museumCountable = (x) => x.type !== 'legend';
 /** 全部集滿：每個捐過的人送紀念獎盃＋松果 */
@@ -80,8 +89,9 @@ const ALL_CATS = [
   { id: 'legend', icon: '🌟', zh: '傳說目擊牆', ...MORE2 },
   { id: 'bfish', icon: '⛵', zh: '河畔・船釣魚拓', from: MUSEUM_1211 },
   { id: 'craft', icon: '🔨', zh: '手作展', from: MUSEUM_1211 },
+  { id: 'aqua', icon: '🦐', zh: '水中生物', from: AQUA_FROM },
 ];
-const ALL_ITEMS = [...GATHER_ITEMS.filter((x) => !x.aq).map((x) => ({ ...x })), ...MUSEUM_FISH, ...MUSEUM_VEG, ...MUSEUM_SHINY, ...MUSEUM_TRASH, ...MUSEUM_DISH, ...MUSEUM_DARK, ...MUSEUM_LEGEND, ...MUSEUM_BFISH, ...MUSEUM_CRAFT];
+const ALL_ITEMS = [...GATHER_ITEMS.filter((x) => !x.aq).map((x) => ({ ...x })), ...MUSEUM_FISH, ...MUSEUM_VEG, ...MUSEUM_SHINY, ...MUSEUM_TRASH, ...MUSEUM_DISH, ...MUSEUM_DARK, ...MUSEUM_LEGEND, ...MUSEUM_BFISH, ...MUSEUM_CRAFT, ...MUSEUM_AQUA];
 /** 現在打開的分類、格子（11/22 前不含新的三類） */
 export const museumCats = () => ALL_CATS.filter((x) => isOpen(x));
 export const museumItems = () => ALL_ITEMS.filter((x) => isOpen(x));

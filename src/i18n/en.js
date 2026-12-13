@@ -6450,4 +6450,5 @@ export const EN = {
   "🪼 有人正在撈這隻水母": "🪼 Someone is scooping this jellyfish",
   "撈中": "Caught",
   "機會": "Tries",
+  "水中生物": "Water Critters",
 };
