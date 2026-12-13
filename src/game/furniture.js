@@ -3973,6 +3973,10 @@ export function buildFurniture(id, opts = {}) {
     if (o.isMesh) {
       o.castShadow = true;
       o.receiveShadow = true;
+      // 🐛 12/13 玩家「石頭罐某些角度罐體消失」：玻璃不寫深度，又跟半透明的二樓地板比誰先畫（照距離排，角度一變順序就換）
+      //   → 地板後畫就把玻璃蓋掉；不寫深度的玻璃一律晚一點畫（地板 0、二樓格線 5）
+      const m = o.material;
+      if (m && !Array.isArray(m) && m.transparent && m.depthWrite === false && !o.renderOrder) o.renderOrder = 3;
     }
   });
   fixCoplanar(g); // 🐛 12/10 玩家「家具表面閃爍」：兩塊貼在同一面的方塊搶著畫 → 小的那塊往外推 2 公釐

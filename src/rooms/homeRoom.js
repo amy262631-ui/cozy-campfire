@@ -223,7 +223,7 @@ export function createHomeRoom() {
     const b = tentBounds(sh.id);
     bounds[0] =
       b.type === 'rect'
-        ? { type: 'rect', minX: -sh.W * k + 0.3 + offX, maxX: sh.W * k - 0.3 + offX, minZ: -sh.D * k + 0.3, maxZ: sh.D * k + 0.2 }
+        ? { type: 'rect', minX: -sh.W * k + 0.2 + offX, maxX: sh.W * k - 0.2 + offX, minZ: -sh.D * k + 0.2, maxZ: sh.D * k + 0.2 } // 12/13 迷宮：最外圈的走道靠牆那邊 0.3 太多（貼牆那一格走不過）→ 0.2
         : { type: 'circle', r: sh.R * k - 0.35 };
     // 出口放在門外一點：要真的走出門才算，不會被擠一下就跑出去
     bounds[1].minZ = door - 1.0;
@@ -793,14 +793,16 @@ export function createHomeRoom() {
       const list = isLoftCell(z) ? colliders2 : colliders;
       const doorLane = !isLoftCell(z) && z === grid - 1 && Math.abs(c.x) < 0.85;
       if (doorLane) continue;
-      // 🧱 隔間牆：沿著格子那一邊放三個小圓，擋住穿越
+      // 🧱 隔間牆：沿著格子那一邊排一條很薄的小圓，擋住穿越
+      //   12/13 作者迷宮卡住：原本 3 顆半徑 0.13、往格子裡凸 → 一格寬的走道只剩 0.46，角色直徑 0.7 擠不過（轉角會卡死）
+      //   → 貼在格子最邊上（lz -0.4）、9 顆半徑 0.03：走道約 0.74，比角色寬；牆的樣子不變、一樣穿不過
       for (const it of stack) {
         const f = CATALOG_BY_ID[it.i];
         if (f?.kind !== 'wall' || f.walk) continue;
         const a = (it.r ?? 0) * (Math.PI / 2);
-        for (const lx of [-0.28, 0, 0.28]) {
-          const lz = -0.36;
-          list.push({ x: c.x + lx * Math.cos(a) + lz * Math.sin(a), z: c.z - lx * Math.sin(a) + lz * Math.cos(a), r: 0.13 });
+        for (let lx = -0.4; lx <= 0.4 + 1e-6; lx += 0.1) {
+          const lz = -0.4;
+          list.push({ x: c.x + lx * Math.cos(a) + lz * Math.sin(a), z: c.z - lx * Math.sin(a) + lz * Math.cos(a), r: 0.03 });
         }
       }
       // 📷 作者 11/30「照片網牆前面有空氣牆」：貼在格子後面的薄牆（照片網牆）→ 只擋後面那一條，前面可以走到牆邊
