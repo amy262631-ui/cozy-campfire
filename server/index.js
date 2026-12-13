@@ -1445,6 +1445,19 @@ function holMine(vid, H) {
   if (w.hq?.k !== H.key) w.hq = { k: H.key, n: {}, all: false };
   return w.hq;
 }
+/**
+ * 🪨 12/13 作者：河畔同樂日「打水漂 5 下」還沒做完，但今天 10 顆石頭在活動開始前就丟完了（半夜十石齊發）
+ *   → 活動時間內多給 HOL_SKIP_BONUS 顆；任務做完就不再加（已經在用加碼的人，剩下的照樣能丟完）
+ */
+const HOL_SKIP_BONUS = 3;
+function skipMax(vid) {
+  const H = holNow();
+  if (H?.id !== 'river' || !players[vid]) return SKIP_PER_DAY;
+  const q = HOLIDAYS.river.tasks.find((x) => x.ev === 'skip5');
+  const notDone = (holMine(vid, H).n[q.id] ?? 0) < q.n;
+  const inBonus = (players[vid].sk?.d === dayKey() ? players[vid].sk.n : 0) > SKIP_PER_DAY;
+  return SKIP_PER_DAY + (notDone || inBonus ? HOL_SKIP_BONUS : 0);
+}
 function holView(vid) {
   const H = holNow();
   if (!H) return { next: nextHoliday() };
@@ -8207,7 +8220,7 @@ io.on('connection', (socket) => {
   socket.on('skipInfo', (_d, ack) => {
     const d = dayKey();
     const sk = wal?.sk?.d === d ? wal.sk : { n: 0, best: 0 };
-    ack?.({ ok: true, open: isOpen({ from: RIVER_FROM }), left: Math.max(0, SKIP_PER_DAY - sk.n), best: sk.best, top: skipTop() });
+    ack?.({ ok: true, open: isOpen({ from: RIVER_FROM }), left: Math.max(0, (player?.vid ? skipMax(player.vid) : SKIP_PER_DAY) - sk.n), best: sk.best, top: skipTop() });
   });
   let lastSkip = 0;
   socket.on('skipThrow', (data = {}, ack) => {
@@ -8218,7 +8231,8 @@ io.on('connection', (socket) => {
     lastSkip = now;
     const d = dayKey();
     if (wal.sk?.d !== d) wal.sk = { d, n: 0, best: 0 };
-    if (wal.sk.n >= SKIP_PER_DAY) return ack?.({ ok: false, reason: 'none' });
+    const skMax = skipMax(player.vid); // 🪨 河畔同樂日：任務還沒做完多 3 顆
+    if (wal.sk.n >= skMax) return ack?.({ ok: false, reason: 'none' });
     wal.sk.n++;
     const b = skipBounces(num(data.p, 0, 1, 0));
     const pb = b > wal.sk.best;
@@ -8242,7 +8256,7 @@ io.on('connection', (socket) => {
     bump('skip');
     if (b >= 5) chal('skip5'); // 📒
     socket.to(rkey).emit('skip', { id: socket.id, b, x: +player.x.toFixed(2), z: +player.z.toFixed(2), ry: +player.ry.toFixed(3) });
-    ack?.({ ok: true, b, gain, left: SKIP_PER_DAY - wal.sk.n, best: wal.sk.best, pb, top: skipTop() });
+    ack?.({ ok: true, b, gain, left: Math.max(0, skipMax(player.vid) - wal.sk.n), best: wal.sk.best, pb, top: skipTop() });
   });
   // 🦆 迷你小鴨：餵一樣蔬菜或果實（採集籃扣 1 個），跟著走 3 分鐘；一天 3 次；第一次 +3
   socket.on('duckFeed', (_d, ack) => {

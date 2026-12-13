@@ -245,7 +245,9 @@ body.in-action .hint {
 }
 
 /* ---------- Toast ---------- */
+/* 🐛 12/13 玩家：熊老闆委託按了沒反應 → 其實有跳提示，但被交易視窗蓋住 → 提示永遠在視窗上面 */
 .toasts {
+  z-index: 30;
   position: absolute;
   top: 70px;
   left: 50%;
