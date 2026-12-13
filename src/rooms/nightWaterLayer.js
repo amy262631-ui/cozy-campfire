@@ -3,6 +3,7 @@ import { AQUA_BY_ID, NW_NEAR, nightDayOpen } from '../game/aquatic.js';
 import { buildAquaCreature, buildNightHalo } from './aquaModels.js';
 import { bedY } from './lakeWade.js';
 import { t } from '../i18n/i18n.js';
+import { makeSign } from './shared.js';
 
 /**
  * 🔦 夜間照水（12/11；12/25 開，規則在 game/aquatic.js、伺服器 handlers/nightWater.js）
@@ -14,6 +15,7 @@ import { t } from '../i18n/i18n.js';
  *      作者 12/12：旁邊的人看得到彼此的光，別人照到的也會亮起來（好看）；但要撈還是要自己的燈照到
  *      setTorches(ids)／setTorch(id, on)：別人的手電筒；remoteOf(id) → { pos, ry }（main 給）
  *   near(pos) → 照得到、最近的一隻 { k, id } 或 null；nearDark(pos) → 附近有但還沒照到
+ *   🪼 12/13 list 第 5 個＝有人正在撈（頭上「🪼 撈撈中」牌子，o.held）
  */
 const SCALE = 3.2; // 缸裡的小生物放大，湖邊看得清楚
 const WHITE = new THREE.Color(0xffffff);
@@ -67,7 +69,22 @@ export function createNightWaterLayer(group, waterY) {
     return false;
   };
 
+  /** 🪼 有人正在撈：頭上一塊「撈撈中」牌子 */
+  const setHeld = (o, h) => {
+    o.held = h;
+    if (h && !o.sign) {
+      o.sign = makeSign(t('🪼 撈撈中'), { height: 0.24 });
+      group.add(o.sign);
+    } else if (!h && o.sign) {
+      group.remove(o.sign);
+      o.sign.material?.map?.dispose();
+      o.sign.material?.dispose();
+      o.sign.geometry?.dispose();
+      o.sign = null;
+    }
+  };
   const drop = (o) => {
+    setHeld(o, false);
     group.remove(o.obj, o.halo);
     for (const m of [o.obj, o.halo])
       m.traverse((x) => {
@@ -99,9 +116,12 @@ export function createNightWaterLayer(group, waterY) {
       on = !!v?.on;
       if (v?.torches) this.setTorches(on ? v.torches : []);
       const keep = new Set();
-      for (const [k, id, x, z] of v?.list ?? []) {
+      for (const [k, id, x, z, h] of v?.list ?? []) {
         keep.add(k);
-        if (live.has(k)) continue;
+        if (live.has(k)) {
+          setHeld(live.get(k), !!h);
+          continue;
+        }
         const it = AQUA_BY_ID[id];
         if (!it) continue;
         const obj = buildAquaCreature(it);
@@ -115,6 +135,7 @@ export function createNightWaterLayer(group, waterY) {
         halo.position.set(x, jelly ? waterY + 0.02 : 0.08, z);
         group.add(obj, halo);
         live.set(k, { k, id, x, z, obj, halo, type: it.type, born: performance.now() / 1000, ph: Math.random() * 6 });
+        setHeld(live.get(k), !!h);
       }
       for (const o of [...live.values()]) if (!keep.has(o.k)) drop(o);
     },
@@ -151,7 +172,7 @@ export function createNightWaterLayer(group, waterY) {
     prompt(pos) {
       const o = this.near(pos);
       if (!o) return null;
-      return o.type === 'crab' ? t('<kbd>E</kbd> 🦀 抓螃蟹') : t('<kbd>E</kbd> 🪼 撈水母');
+      return o.type === 'crab' ? t('<kbd>E</kbd> 🦀 抓螃蟹') : o.held ? t('🪼 有人正在撈這隻水母') : t('<kbd>E</kbd> 🪼 撈水母');
     },
     update(dt, time, player) {
       me = player ?? null;
@@ -191,6 +212,8 @@ export function createNightWaterLayer(group, waterY) {
         }
         o.halo.position.x = o.obj.position.x;
         o.halo.position.z = o.obj.position.z;
+        if (o.sign) o.sign.position.set(o.obj.position.x, 1.1, o.obj.position.z);
+        if (o.netUp != null) o.obj.position.y += o.netUp; // 🪼 撈網小遊戲：水母跟著浮沉條一上一下（ui/JellyNet.js 設）
         // 沒照到：只剩一點點微光（看得出那邊有東西）；照到：整隻亮起來
         const l = litAny(o);
         o.k2 = (o.k2 ?? 0) + ((l ? 1 : 0) - (o.k2 ?? 0)) * Math.min(1, dt * 6);

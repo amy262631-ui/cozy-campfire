@@ -7696,11 +7696,18 @@ io.on('connection', (socket) => {
     if (player && roomId === 'lake_dock' && rkey && nightWater.torch(player, data.on)) socket.to(rkey).emit('nightTorch', { id: socket.id, on: player.torch }), player.torch && tcount('torch', 1, 30);
     ack?.({ ok: true });
   });
+  // 🪼 12/13 撈水母：先留住這隻（別人看到「撈撈中」），撈網小遊戲做完再 nightCatch { k, ok }
+  socket.on('jellyStart', (data = {}, ack) => {
+    if (!wal || !player || roomId !== 'lake_dock' || cageGap()) return ack?.({ ok: false, reason: 'far' });
+    const r = nightWater.hold(chan, player.vid, player, Number(data.k));
+    ack?.(r.err ? { ok: false, reason: r.err } : { ok: true, ...r });
+  });
   socket.on('nightCatch', (data = {}, ack) => {
     if (!wal || !player || roomId !== 'lake_dock' || cageGap()) return ack?.({ ok: false, reason: 'far' });
-    const r = nightWater.pick(chan, wal, player.vid, player, Number(data.k));
+    const r = nightWater.pick(chan, wal, player.vid, player, Number(data.k), data);
     if (r.err) return r.err === 'gone' && tcount('nwGone', 1, 10), ack?.({ ok: false, reason: r.err }); // 🏅 手慢了一步
     bump('nightCatch'), tcount('nwc');
+    if (r.rare) io.emit('rareJelly', { name: player.name, id: r.id }); // 🪼 12/13 撈到極光水母：全營地公告
     chal('gather');
     ack?.({ ok: true, ...r, gdex: gdexOf(wal), pc: wal.pc });
   });
