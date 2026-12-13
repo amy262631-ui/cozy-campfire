@@ -1,5 +1,6 @@
 import { t } from '../i18n/i18n.js';
 import { AQUA_BY_ID, JELLY_MISS, JELLY_HOLD_MS } from '../game/aquatic.js';
+import { haptic } from '../fx/haptics.js';
 
 /**
  * 🪼 撈水母小遊戲（12/13 作者「更有特色」；規則在 game/aquatic.js JELLY_NET、伺服器 handlers/nightWater.js hold）
@@ -8,6 +9,7 @@ import { AQUA_BY_ID, JELLY_MISS, JELLY_HOLD_MS } from '../game/aquatic.js';
  *   ★3 極光水母：亮的那一段每次換位置
  *   play(o, cfg) → Promise<'ok'|'miss'|'spam'|'time'|'quit'>（o＝nightWaterLayer 的那一隻）
  *   角色用 'octo' 動作狀態（站著不能動、面向水母；lake.octoPose／octoFace）
+ *   📳 12/13 作者：手機震動（撈中短震、沒撈中輕震、到手震兩下、散掉一長一短）；平板、舊 iPhone 不會震 → 面板跳一下／抖一下當回饋
  */
 const SPAM_GAP = 0.3; // 兩下間隔比這短＝連點，水母散掉
 const LIMIT = JELLY_HOLD_MS / 1000 - 6; // 留一點時間給伺服器
@@ -48,6 +50,13 @@ export function createJellyNet({ audio, actions, lake, player }) {
     $('#jn-hits').innerHTML = `<small>${t('撈中')}</small>` + dots(G.cfg.need, G.hits, 'jn-h');
     $('#jn-miss').innerHTML = `<small>${t('機會')}</small>` + dots(JELLY_MISS, JELLY_MISS - G.miss, 'jn-m');
   };
+  // 📳 面板動一下（平板、iPad 沒有震動馬達，靠這個）
+  const bump = (cls) => {
+    const c = el.querySelector('.oc-card');
+    c.classList.remove('jn-pop', 'jn-shake');
+    void c.offsetWidth;
+    c.classList.add(cls);
+  };
   const posAt = (s) => 0.5 - 0.5 * Math.cos((2 * Math.PI * s) / G.cfg.period); // 0＝最底、1＝最高
 
   function end(res) {
@@ -57,6 +66,8 @@ export function createJellyNet({ audio, actions, lake, player }) {
     actions.onOctoKey = G.prevKey;
     G.o.netUp = null;
     lake.octoPose = res === 'ok' ? 'reel' : 'roast';
+    if (res === 'ok') haptic([30, 60, 30]);
+    else if (res !== 'quit') haptic([80, 50, 20]), bump('jn-shake');
     el.querySelector('.oc-card').classList.toggle('jn-win', res === 'ok');
     setTimeout(() => {
       el.hidden = true;
@@ -77,6 +88,8 @@ export function createJellyNet({ audio, actions, lake, player }) {
       G.hits++;
       audio.sfx('splash');
       judge(t('撈中！'), 'perfect');
+      haptic(20);
+      bump('jn-pop');
       lake.octoPose = 'reel';
       setTimeout(() => G.on && (lake.octoPose = 'roast'), 250);
       if (G.hits >= G.cfg.need) return draw(), end('ok');
@@ -85,6 +98,8 @@ export function createJellyNet({ audio, actions, lake, player }) {
       G.miss++;
       audio.sfx('plop');
       judge(p < G.lo ? t('太低了⋯⋯') : t('太高了⋯⋯'), 'miss');
+      haptic(10);
+      bump('jn-shake');
       if (G.miss >= JELLY_MISS) return draw(), end('miss');
       $('#jn-msg').textContent = t('水母沉下去一點了，看準亮的那段再撈');
     }

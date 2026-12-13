@@ -9354,6 +9354,11 @@ body:not(.touch) .stamp-bar { top: auto; bottom: 22px; } /* 電腦：放在下�
 .jn .oc-judge { position: static; transform: none; min-height: 20px; }
 .jn .oc-judge.miss { color: #ff9a8a; }
 .jn-win { animation: jn-win 0.9s ease-out; }
+/* 📳 平板、iPad 沒有震動：撈中跳一下、沒撈中抖一下 */
+.jn-pop { animation: jn-pop 0.22s ease-out; }
+.jn-shake { animation: jn-shake 0.3s ease-in-out; }
+@keyframes jn-pop { 50% { transform: scale(1.03); } }
+@keyframes jn-shake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
 @keyframes jn-win { 0% { box-shadow: 0 0 0 0 rgba(160, 230, 255, 0.9); } 100% { box-shadow: 0 0 0 26px rgba(160, 230, 255, 0); } }
 .big-catch.jn-rare b { color: #9affd8; }
 @media (max-width: 480px) { .jn-bar { height: 124px; } }

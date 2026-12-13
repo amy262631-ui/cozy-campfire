@@ -2,6 +2,7 @@ import { t } from '../i18n/i18n.js';
 import { AQUA_BY_ID } from '../game/aquatic.js';
 import { OCTO_POTS, OCTO_LEAD, OCTO_PERFECT, OCTO_GOOD, OCTO_INK_AT, octoMaxBeats, octoBeatLen, SQ_REEL, SQ_GREEN, SQ_SLACK_SEC, octoOpen } from '../game/octopus.js';
 import { aquaToast } from './AquaDex.js';
+import { haptic } from '../fx/haptics.js'; // 📳 12/13 作者：拉章魚也震
 
 /**
  * 🐙🦑 拉章魚壺、夜釣小管（12/12；1/8 開；規則在 game/octopus.js、伺服器 handlers/octopus.js、3D 在 rooms/octoLayer.js）
@@ -108,8 +109,8 @@ export function setupOctopus({ net, hud, audio, actions, player, lake, found, se
     G.hold = false;
     const mode = G.mode;
     const sp = G.sp;
-    if (res === 'ok') layer.pull.caught();
-    else if (res === 'ink') layer.pull.ink(), showInk();
+    if (res === 'ok') layer.pull.caught(), haptic([30, 60, 30]);
+    else if (res === 'ink') layer.pull.ink(), showInk(), haptic([80, 50, 20]);
     else layer.pull.cancel();
     setPose(res === 'ok');
     setTimeout(() => {
@@ -153,6 +154,7 @@ export function setupOctopus({ net, hud, audio, actions, player, lake, found, se
     G.streak = 0;
     if (!perfect) G.pf = false;
     judge(perfect ? t('完美！') : t('不錯'), perfect ? 'perfect' : 'good');
+    haptic(perfect ? 25 : 15);
     audio.sfx(perfect ? 'hook' : 'tap');
     layer.pull.set(G.prog / G.r.need, 0.8);
     if (G.prog >= G.r.need) finish('ok');
@@ -163,6 +165,7 @@ export function setupOctopus({ net, hud, audio, actions, player, lake, found, se
     G.streak++;
     G.pf = false;
     judge(text, cls);
+    haptic(10);
     audio.sfx('splash');
     layer.pull.set(G.prog / G.r.need, 0.5);
     if (G.streak >= OCTO_INK_AT) return finish('ink');
