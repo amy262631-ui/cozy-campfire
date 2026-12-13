@@ -44,6 +44,7 @@ import { createHomeRoom } from './rooms/homeRoom.js';
 import { ShopPanel, tintable } from './ui/ShopPanel.js';
 import { BuildPanel } from './ui/BuildPanel.js';
 import { createBuildStamp } from './ui/BuildStamp.js';
+import { createBuildBulk } from './ui/BuildBulk.js';
 import { merJanGadget } from './ui/merJanGadget.js';
 import { merWeekHtml } from './ui/merWeekView.js';
 import { aquaDexTab, aquaToast } from './ui/AquaDex.js';
@@ -9448,6 +9449,22 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   buildPanel.onFull = () => hud.toast(t('帳篷裡沒有空格了，收起一些或擴建吧'));
   buildPanel.onPlaced = (cell) => (cell ? selectFurn(cell, furnSel?.layer ?? 0) : selectFurn(null));
   const buildStamp = createBuildStamp({ homeRoom, buildPanel, camera, dom: renderer.domElement, hud, inHome, unselect: () => selectFurn(null) }); // 🖐️ 12/11 拿起來、點地板放
+  // 📋 12/13 框選複製、整塊貼上（ui/BuildBulk.js）；🛒 背包不夠：一次補買
+  const buildBulk = createBuildBulk({
+    homeRoom, buildPanel, camera, dom: renderer.domElement, hud, inHome, unselect: () => selectFurn(null), stampOn: () => buildStamp.on,
+    buyMany: async (list) => {
+      const rows = list.filter((x) => (CATALOG_BY_ID[x.i]?.price ?? 0) > 0);
+      if (!rows.length) return hud.toast(t('這些是小舖買不到的，沒辦法補買')), false;
+      const total = rows.reduce((a, x) => a + CATALOG_BY_ID[x.i].price * x.n, 0);
+      const desc = rows.map((x) => `${FURNITURE_BY_ID[x.i]?.icon ?? ''} ${FURNITURE_BY_ID[x.i]?.name ?? x.i} ×${x.n}`).join('、');
+      if (!(await confirmBuy.ask({ icon: '🛒', name: t('補買不夠的家具'), price: total, desc, coins: pinecones }))) return false;
+      for (const [k, x] of rows.entries()) {
+        if (k) await new Promise((r) => setTimeout(r, 850)); // 伺服器同一個人 0.8 秒內只算一次購買
+        if (!(await buyItem(x.i, x.c, true, x.n))) return false;
+      }
+      return true;
+    },
+  });
   buildPanel.onStamp = (i, c) => (selectFurn(null), buildStamp.start(i, c));
   /** 選到的格子、第幾層（畫面上的外框、小按鈕跟著它） */
   // 🎥 布置時鏡頭跟著點的那一格走（作者 11/15：大帳篷布置邊邊的房間，畫面不會移過去）
@@ -9554,7 +9571,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       'pointerdown',
       (e) => {
         down = null;
-        if (!buildPanel.active || !inHome() || buildPanel.busy || buildStamp.on) return; // 🖐️ 拿著家具時交給 BuildStamp
+        if (!buildPanel.active || !inHome() || buildPanel.busy || buildStamp.on || buildBulk.on) return; // 🖐️ 拿著家具時交給 BuildStamp；📋 複製貼上時交給 BuildBulk
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         const cell = homeRoom.cellAtScreen(e.clientX, e.clientY, camera, dom);
         down = { x: e.clientX, y: e.clientY, id: e.pointerId, cell, dragging: false };
@@ -10328,7 +10345,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
 
   // 方便在瀏覽器 console 除錯（開發模式或網址加 ?debug）
   if (import.meta.env.DEV || params.has('debug')) {
-    window.__cozy = { eggFx, eggFx2, newYear, owlFx, _setEgg: (v) => (myEgg = v), guestPanel, redpack, rpFx, teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
+    window.__cozy = { startBuild: () => startBuild(), buildStamp, buildBulk, eggFx, eggFx2, newYear, owlFx, _setEgg: (v) => (myEgg = v), guestPanel, redpack, rpFx, teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
   }
 }
 

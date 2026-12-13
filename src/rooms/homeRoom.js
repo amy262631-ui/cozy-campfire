@@ -913,6 +913,7 @@ export function createHomeRoom() {
   }
   /** 拖曳時的半透明影子：材質是複製的，用完釋放（幾何跟家具共用，不能丟） */
   let stamp = null; // 🖐️ 從背包拿出來、還沒放下的家具影子
+  const bulk = { pool: [], tiles: null, used: 0 }; // 🖌️📋 12/13 一次放很多件的影子
   function disposeGhost(ghost) {
     ghost.traverse((o) => {
       if (!o.material) return;
@@ -1174,6 +1175,95 @@ export function createHomeRoom() {
       stamp = null;
       selector.material.color.set(0xffd28a);
       selector.visible = !!selTop;
+    },
+    /**
+     * 🖌️📋 12/13 一次放很多件（ui/BuildBulk.js、BuildStamp 連續畫）：一堆半透明影子＋地上綠／紅格
+     *   bulkShow(list)：list＝[{ i, c, r, x, z, ok }]；同樣的家具、顏色、方向的影子重複用（拖來拖去不一直 new）
+     *   bulkMarks(cells, color)：只畫地上的格子（框選範圍）；bulkClear()：全部收掉
+     */
+    bulkShow(list) {
+      bulk.used = 0;
+      const tiles = [];
+      const seen = new Map(); // 同一格已經疊了幾件影子
+      for (const g of list) {
+        const key = `${g.i}~${g.c ?? 0}`;
+        let m = bulk.pool.find((o) => !o.used && o.key === key);
+        if (!m) {
+          const model = buildFurniture(g.i, { rack: home.rack, color: g.c ?? 0 });
+          const orig = [];
+          model.traverse((o) => {
+            if (o.isLight) o.visible = false;
+            if (!o.material) return;
+            orig.push([o, o.material]);
+            o.material = (Array.isArray(o.material) ? o.material : [o.material]).map((mt) => {
+              const k = mt.clone();
+              k.transparent = true;
+              k.opacity = Math.min(k.opacity ?? 1, 0.5);
+              k.depthWrite = false;
+              return k;
+            });
+            if (o.material.length === 1) o.material = o.material[0];
+            o.castShadow = false;
+          });
+          group.add(model);
+          m = { key, model, orig };
+          bulk.pool.push(m);
+        }
+        m.used = true;
+        const ck = `${g.x},${g.z}`;
+        const stack = stackAt(home.items, g.x, g.z);
+        const before = seen.get(ck) ?? [];
+        const all = [...stack, ...before, { i: g.i }];
+        const p = cellPos(g.x, g.z);
+        const y = stackOffset(all, all.length - 1).y;
+        m.model.position.set(p.x, p.y + y + 0.04, p.z);
+        m.model.rotation.y = (g.r ?? 0) * (Math.PI / 2);
+        m.model.visible = true;
+        seen.set(ck, [...before, { i: g.i }]);
+        tiles.push({ x: g.x, z: g.z, ok: g.ok !== false });
+      }
+      for (const o of bulk.pool) {
+        if (!o.used) o.model.visible = false;
+        o.used = false;
+      }
+      this.bulkMarks(tiles);
+    },
+    bulkMarks(cells, color = null) {
+      const n = cells.length;
+      if (!bulk.tiles || bulk.tiles.count < n) {
+        if (bulk.tiles) group.remove(bulk.tiles), bulk.tiles.geometry.dispose(), bulk.tiles.material.dispose();
+        const cap = Math.max(64, n * 2);
+        bulk.tiles = new THREE.InstancedMesh(new THREE.PlaneGeometry(CELL * 0.92, CELL * 0.92).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.38, depthWrite: false }), cap);
+        bulk.tiles.renderOrder = 6;
+        bulk.tiles.frustumCulled = false;
+        group.add(bulk.tiles);
+      }
+      const t4 = new THREE.Matrix4();
+      const col = new THREE.Color();
+      cells.forEach((c, k) => {
+        const p = cellPos(c.x, c.z);
+        t4.makeTranslation(p.x, p.y + 0.036, p.z);
+        bulk.tiles.setMatrixAt(k, t4);
+        bulk.tiles.setColorAt(k, col.set(color ?? (c.ok === false ? 0xff8a7a : 0x8fe39a)));
+      });
+      bulk.tiles.count = n;
+      bulk.tiles.instanceMatrix.needsUpdate = true;
+      if (bulk.tiles.instanceColor) bulk.tiles.instanceColor.needsUpdate = true;
+      bulk.tiles.visible = n > 0;
+    },
+    bulkClear() {
+      for (const o of bulk.pool) {
+        group.remove(o.model);
+        disposeGhost(o.model);
+        for (const [x, m] of o.orig) x.material = m;
+        disposeFurniture(o.model);
+      }
+      bulk.pool = [];
+      if (bulk.tiles) bulk.tiles.visible = false;
+    },
+    /** 現在布置的是幾樓（1／2） */
+    get buildFloorNow() {
+      return buildFloor === 2 && !!loftShape ? 2 : 1;
     },
     /** 🆕 從背包放新家具：離中間最近的空格（布置二樓就找二樓） */
     /** 某一格的中心（世界座標，布置時鏡頭移過去用） */

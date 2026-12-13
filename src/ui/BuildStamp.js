@@ -1,5 +1,6 @@
 import { t } from '../i18n/i18n.js';
 import { FURNITURE_BY_ID } from '../game/furniture.js';
+import { simulate, cellsBetween } from './bulkPlace.js';
 
 /**
  * 🖐️ 12/11 布置：從背包拿家具出來放（作者：「布置的方式能不能更貼近時下遊戲」）
@@ -11,6 +12,10 @@ import { FURNITURE_BY_ID } from '../game/furniture.js';
  *   🔄 轉向（電腦按 R）、✕ 好了（電腦按 Esc）；背包用完自動結束
  *
  * 影子的畫法在 homeRoom（stampStart／stampTo／stampRotate／stampEnd），這裡只管點擊、按鍵和上面那條提示。
+ *
+ * 🖌️ 12/13 作者「隔間牆一片一片放太麻煩」：提示列多一顆「🖌️ 連續畫」
+ *   開著的時候：按住拖過去（滑鼠、手指都一樣），經過的格子都放一件（方向照現在轉的），放開才一次送出去（整間 setFloor，可以 ↩️ 復原）
+ *   開著的時候不轉鏡頭；關掉就跟原本一樣（點一下放一件、拖曳轉鏡頭）
  */
 export function createBuildStamp({ homeRoom, buildPanel, camera, dom, hud, inHome, unselect }) {
   const bar = document.createElement('div');
@@ -29,13 +34,16 @@ export function createBuildStamp({ homeRoom, buildPanel, camera, dom, hud, inHom
   };
 
   const on = () => !!homeRoom.stamping;
+  let paint = false; // 🖌️ 連續畫
+  let stroke = null; // 正在畫的那一筆：{ id, cells: [{x,z}], last }
   const draw = () => {
     const s = homeRoom.stamping;
     bar.hidden = !s;
     if (!s) return;
     const f = FURNITURE_BY_ID[s.i];
     bar.innerHTML = `<span class="sb-what">${f?.icon ?? ''} ${f?.name ?? ''} <b>×${Math.max(0, left(s.i, s.c))}</b></span>
-      <span class="sb-tip">${t('點地板放下，可以一直放')}</span>
+      <span class="sb-tip">${paint ? t('按住拖過去，一路放下去（放開才送出）') : t('點地板放下，可以一直放')}</span>
+      <button type="button" data-sb="paint" class="${paint ? 'on' : ''}">🖌️ ${t('連續畫')}<kbd>B</kbd></button>
       <button type="button" data-sb="rot">🔄 ${t('轉向')}<kbd>R</kbd></button>
       <button type="button" data-sb="end">✕ ${t('好了')}<kbd>Esc</kbd></button>`;
   };
@@ -43,6 +51,7 @@ export function createBuildStamp({ homeRoom, buildPanel, camera, dom, hud, inHom
     const b = e.target.closest('[data-sb]');
     if (!b) return;
     if (b.dataset.sb === 'rot') homeRoom.stampRotate();
+    else if (b.dataset.sb === 'paint') (paint = !paint), draw();
     else end();
   });
 
@@ -56,7 +65,44 @@ export function createBuildStamp({ homeRoom, buildPanel, camera, dom, hud, inHom
     draw();
   }
   function end() {
+    stroke = null;
+    homeRoom.bulkClear?.();
     homeRoom.stampEnd();
+    draw();
+  }
+
+  // 🖌️ 連續畫：一筆畫完才送出（中途只畫影子，綠＝放得下、紅＝放不下或背包不夠）
+  const strokeAdds = (st = stroke) => {
+    const s = homeRoom.stamping;
+    return st.cells.map((c) => ({ i: s.i, c: s.c, r: s.r, x: c.x, z: c.z }));
+  };
+  function strokeAdd(cell) {
+    if (!stroke || !cell) return;
+    const from = stroke.last;
+    const path = from ? cellsBetween(from, cell) : [cell];
+    for (const c of path) if (!stroke.cells.some((o) => o.x === c.x && o.z === c.z)) stroke.cells.push({ x: c.x, z: c.z });
+    stroke.last = { x: cell.x, z: cell.z };
+    homeRoom.bulkShow(simulate(homeRoom.home, strokeAdds()).marks);
+  }
+  async function strokeEnd() {
+    const st = stroke;
+    stroke = null;
+    if (!st?.cells.length || !homeRoom.stamping) return homeRoom.bulkClear?.();
+    const sim = simulate(homeRoom.home, strokeAdds(st));
+    homeRoom.bulkClear();
+    if (!sim.placed) return hud.toast(Object.keys(sim.need).length ? t('背包裡的不夠了，先去小舖買') : t('那些格子放不下，換個地方試試'));
+    buildPanel.busy = true;
+    const ok = await buildPanel.onEdit?.('setFloor', { floor: 0, items: sim.items });
+    buildPanel.busy = false;
+    unselect?.();
+    buildPanel.render();
+    if (ok) {
+      const miss = st.cells.length - sim.placed;
+      hud.toast(miss ? t('🖌️ 放了 {n} 件（{m} 格放不下）', { n: sim.placed, m: miss }) : t('🖌️ 放了 {n} 件', { n: sim.placed }), 2200);
+    }
+    if (!on()) return;
+    const s = homeRoom.stamping;
+    if (ok && left(s.i, s.c) <= 0) return end();
     draw();
   }
 
@@ -84,10 +130,39 @@ export function createBuildStamp({ homeRoom, buildPanel, camera, dom, hud, inHom
       down = null;
       if (!active()) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (paint && !buildPanel.busy) {
+        // 🖌️ 這一筆不轉鏡頭：攔下來
+        e.stopImmediatePropagation();
+        dom.setPointerCapture?.(e.pointerId);
+        stroke = { id: e.pointerId, cells: [], last: null };
+        strokeAdd(homeRoom.cellAtScreen(e.clientX, e.clientY, camera, dom, true));
+        return;
+      }
       down = { x: e.clientX, y: e.clientY, id: e.pointerId, at: performance.now() };
     },
     { capture: true },
   );
+  dom.addEventListener(
+    'pointermove',
+    (e) => {
+      if (!stroke || e.pointerId !== stroke.id) return;
+      e.stopImmediatePropagation();
+      strokeAdd(homeRoom.cellAtScreen(e.clientX, e.clientY, camera, dom, true));
+    },
+    { capture: true },
+  );
+  for (const ev of ['pointerup', 'pointercancel'])
+    dom.addEventListener(
+      ev,
+      (e) => {
+        if (!stroke || e.pointerId !== stroke.id) return;
+        e.stopImmediatePropagation();
+        if (dom.hasPointerCapture?.(e.pointerId)) dom.releasePointerCapture(e.pointerId);
+        if (ev === 'pointercancel') return (stroke = null), homeRoom.bulkClear();
+        strokeEnd();
+      },
+      { capture: true },
+    );
   dom.addEventListener('pointermove', (e) => {
     if (!active()) return;
     if (e.pointerType === 'mouse' && !e.buttons) homeRoom.stampTo(homeRoom.cellAtScreen(e.clientX, e.clientY, camera, dom)); // 滑鼠移過去就看得到放下來的樣子
@@ -102,6 +177,7 @@ export function createBuildStamp({ homeRoom, buildPanel, camera, dom, hud, inHom
   window.addEventListener('keydown', (e) => {
     if (!active() || e.target?.closest?.('input, textarea')) return;
     if (e.code === 'KeyR') homeRoom.stampRotate();
+    else if (e.code === 'KeyB') (paint = !paint), draw();
     else if (e.code === 'Escape') end();
   });
 

@@ -9368,3 +9368,4 @@ body:not(.touch) .stamp-bar { top: auto; bottom: 22px; } /* 電腦：放在下�
 .cbuy-qty button { min-width: 48px; height: 34px; padding: 0 10px; border-radius: 17px; border: 1.5px solid rgba(255, 220, 170, 0.35); background: rgba(255, 255, 255, 0.06); color: inherit; font-weight: 700; cursor: pointer; }
 .cbuy-qty button.on { background: #f3b45a; border-color: #f3b45a; color: #2a1608; }
 .cbuy-total { width: 100%; text-align: center; font-size: 13px; color: #ffd98a; min-height: 16px; }
+.stamp-bar button.on { background: #f3b45a; color: #2a1608; }
