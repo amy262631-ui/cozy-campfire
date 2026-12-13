@@ -375,6 +375,8 @@ export const FURNITURE_CATALOG = [
   { id: 'q_cabinet', icon: '🗄️', zh: '獎盃展示牆', price: 40, cat: 'table', shelf: 9, wide: 0.8, color: false }, // 一面牆的格子櫃：3×3 九格，擺獎盃、小東西
   // 🐟 魚拓標本牆（作者 11/29）：兩格寬的木板牆，掛 3 個標本（自己釣過最大的魚＋尺寸＋日期）；按 E 做標本（每個 🌰 MOUNT_PRICE）
   { id: 'fish_mount', icon: '🐟', zh: '魚拓標本牆', price: 400, cat: 'fish', wide: 0.8, color: false, mount: 3, from: '2026-12-04' },
+  // 🏁 12/13 作者：做迷宮用的終點地墊（大家都能買）；踩上去慶祝（main.js goalCheck），模型在 furnitureGoal.js
+  { id: 'goal_mat', icon: '🏁', zh: '終點地墊', price: 30, cat: 'rug', kind: 'mat', top: 0.024, walk: true, color: false, goal: true, from: '2026-12-13' },
 ];
 /** 🐟 做一個標本（或換成更大的）要幾顆松果；一個帳篷最多幾面標本牆 */
 export const MOUNT_PRICE = 200;

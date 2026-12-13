@@ -7265,6 +7265,13 @@ io.on('connection', (socket) => {
     ack?.({ ...henInfo(player.vid), got: { egg, gold }, basket: wal.bk });
   });
   // 拜訪別人的帳篷：按讚（再按一次收回）
+  // 🏁 12/13 終點地墊：走到了，跟同一間帳篷裡的人說一聲（10 秒內只算一次）
+  let goalAt = 0;
+  socket.on('goalReach', () => {
+    if (!player || roomId !== 'home' || !rkey || Date.now() - goalAt < 10000) return;
+    goalAt = Date.now();
+    socket.to(rkey).emit('goalReach', { id: socket.id, name: player.name });
+  });
   socket.on('homeLike', (data, ack) => {
     if (!player?.vid || roomId !== 'home' || !homeOwner || homeOwner === player.vid) return ack?.({ ok: false });
     const h = homes[homeOwner];

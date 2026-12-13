@@ -6477,4 +6477,8 @@ export const EN = {
   "📋 複製了 {n} 件，移到要放的地方": "📋 Copied {n} items — move them where you want",
   "這些是小舖買不到的，沒辦法補買": "These aren't sold in the shop, so they can't be bought",
   "補買不夠的家具": "Buy the missing furniture",
+  "終點地墊": "Finish Line Mat",
+  "🏁 走到終點了！": "🏁 You made it to the finish!",
+  "🎉 走出 {name} 的迷宮了！": "🎉 You made it through {name}'s maze!",
+  "🏁 {name} 走到終點了！": "🏁 {name} reached the finish!",
 };

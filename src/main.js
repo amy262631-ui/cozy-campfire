@@ -45,6 +45,7 @@ import { ShopPanel, tintable } from './ui/ShopPanel.js';
 import { BuildPanel } from './ui/BuildPanel.js';
 import { createBuildStamp } from './ui/BuildStamp.js';
 import { createBuildBulk } from './ui/BuildBulk.js';
+import { setupGoalMat } from './ui/goalMat.js';
 import { merJanGadget } from './ui/merJanGadget.js';
 import { merWeekHtml } from './ui/merWeekView.js';
 import { aquaDexTab, aquaToast } from './ui/AquaDex.js';
@@ -9449,6 +9450,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   buildPanel.onFull = () => hud.toast(t('帳篷裡沒有空格了，收起一些或擴建吧'));
   buildPanel.onPlaced = (cell) => (cell ? selectFurn(cell, furnSel?.layer ?? 0) : selectFurn(null));
   const buildStamp = createBuildStamp({ homeRoom, buildPanel, camera, dom: renderer.domElement, hud, inHome, unselect: () => selectFurn(null) }); // 🖐️ 12/11 拿起來、點地板放
+  setupGoalMat({ net, hud, audio, player, room: () => roomMgr?.current, homeRoom, eggFx, remotes }); // 🏁 12/13 終點地墊（ui/goalMat.js）
   // 📋 12/13 框選複製、整塊貼上（ui/BuildBulk.js）；🛒 背包不夠：一次補買
   const buildBulk = createBuildBulk({
     homeRoom, buildPanel, camera, dom: renderer.domElement, hud, inHome, unselect: () => selectFurn(null), stampOn: () => buildStamp.on,
