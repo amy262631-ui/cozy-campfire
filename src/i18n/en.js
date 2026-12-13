@@ -6487,4 +6487,5 @@ export const EN = {
   "🎁 剩不到 15 天：這次升級不多送免費月票家具（下次買 1 個月／3 個月就恢復）": "🎁 Under 15 days left: no extra free pass furniture this time (it comes back when you buy 1 or 3 months)",
   "🎁 剩 15 天以上：免費月票家具多 1 件": "🎁 15+ days left: +1 free pass furniture",
   "💡 快到期的話，直接買星空 1 個月比較划算": "💡 If your pass is about to end, buying Starry Sky for 1 month is the better deal",
+  "🪼 你放開了網子，水母還在這裡": "🪼 You let go of the net — the jellyfish is still here",
 };

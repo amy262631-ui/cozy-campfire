@@ -7,6 +7,7 @@
  *   view(c)                給前端的清單 { list: [[k, id, x, z]], on }
  *   pick(c, wal, vid, p, k, d) → { err } 或 { id, count, first, gain, rare }（🪼 水母要先 hold、d.ok 撈中才給；沒撈中就散掉）
  *   hold(c, vid, p, k)      🪼 12/13 開始撈水母：留給這個人 JELLY_HOLD_MS，別人看到「撈撈中」
+ *   let(c, vid, k)          🪼 撈到一半放棄：放開，水母留著給別人（走掉、斷線、時間到由 tick 放開）
  *   torch(p, on)            開關手電筒 → 回傳要不要廣播（只是畫面：別人看得到你的光，撈還是要自己開燈）
  */
 import { GATHER_SPOTS } from '../../src/game/gathering.js';
@@ -37,6 +38,9 @@ export function createNightWater({ channels, io, key, players, saveJson, discove
       if (!on || !n) continue;
       const keep = list.filter((x) => x.exp > now);
       if (keep.length !== list.length) (c.nw = keep), (changed = true);
+      // 🪼 12/13 作者：撈到一半的人走掉、斷線、時間到 → 放開，旁邊的人可以接手（「撈撈中」牌子也拿掉）
+      const here = new Set([...(c.rooms.get(ROOM)?.players.values() ?? [])].map((p) => p.vid));
+      for (const x of c.nw) if (x.hold && (x.hold.until <= now || !here.has(x.hold.vid))) delete x.hold, (changed = true);
       if (!c.nwNext) c.nwNext = now + 5000 + Math.random() * 10000; // 一進來不用等太久
       else if (c.nw.length < nwMax(n) && now >= c.nwNext) {
         const it = nwPick(n);
@@ -66,6 +70,15 @@ export function createNightWater({ channels, io, key, players, saveJson, discove
     x.exp = Math.max(x.exp, x.hold.until + 2000); // 撈到一半不會剛好游走
     send(c);
     return { id: x.id, ...jellyNet(x.id) };
+  }
+
+  /** 🪼 撈到一半按 ✕ 放棄：水母留著、放開給別人撈 */
+  function let_(c, vid, k) {
+    const x = c?.nw?.find((o) => o.k === k);
+    if (!x?.hold || x.hold.vid !== vid) return false;
+    delete x.hold;
+    send(c);
+    return true;
   }
 
   function pick(c, wal, vid, p, k, d = {}) {
@@ -104,5 +117,5 @@ export function createNightWater({ channels, io, key, players, saveJson, discove
     return true;
   }
 
-  return { tick, view, pick, hold, torch };
+  return { tick, view, pick, hold, let: let_, torch };
 }

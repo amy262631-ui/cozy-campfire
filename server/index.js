@@ -7758,6 +7758,9 @@ io.on('connection', (socket) => {
     const r = nightWater.hold(chan, player.vid, player, Number(data.k));
     ack?.(r.err ? { ok: false, reason: r.err } : { ok: true, ...r });
   });
+  socket.on('jellyLet', (data = {}) => {
+    if (player && roomId === 'lake_dock') nightWater.let(chan, player.vid, Number(data.k)); // 🪼 撈到一半放棄：給別人接手
+  });
   socket.on('nightCatch', (data = {}, ack) => {
     if (!wal || !player || roomId !== 'lake_dock' || cageGap()) return ack?.({ ok: false, reason: 'far' });
     const r = nightWater.pick(chan, wal, player.vid, player, Number(data.k), data);

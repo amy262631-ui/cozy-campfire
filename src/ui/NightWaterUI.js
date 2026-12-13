@@ -35,7 +35,6 @@ export function setupNightWater({ net, hud, audio, actions, player, layer, remot
     spam: '💫 撈太急了！水母散成一片光點不見了',
     miss: '🪼 三次都沒撈到，水母沉進湖底不見了',
     time: '🪼 水母慢慢沉下去，游走了',
-    quit: '🪼 水母慢慢沉下去，游走了',
   };
   // 🪼 撈水母：先留住，再玩撈網
   const catchJelly = async (o) => {
@@ -44,6 +43,12 @@ export function setupNightWater({ net, hud, audio, actions, player, layer, remot
     const s = await net.request('jellyStart', { k: o.k });
     if (!s?.ok) return (busy = false), hud.toast(failMsg(o, s?.reason));
     const res = await jn.play(o, s);
+    if (res === 'quit') {
+      // 🪼 12/13 作者：撈到一半放棄 → 水母留在原地，旁邊的人可以接手
+      net.socket?.emit('jellyLet', { k: o.k });
+      busy = false;
+      return hud.toast(t('🪼 你放開了網子，水母還在這裡'), 2400);
+    }
     const r = await net.request('nightCatch', { k: o.k, ok: res === 'ok' });
     busy = false;
     if (res !== 'ok') return audio.sfx('escape'), hud.toast(t(JELLY_LOST[res]), 2800);
