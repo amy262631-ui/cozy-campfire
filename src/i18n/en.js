@@ -6451,4 +6451,7 @@ export const EN = {
   "撈中": "Caught",
   "機會": "Tries",
   "水中生物": "Water Critters",
+  "×{n}＝🌰 {p}": "×{n} = 🌰 {p}",
+  "最多 ×{n}": "Max ×{n}",
+  "{icon} 買了{name} ×{n}，回帳篷按「🛠️ 布置」擺出來": "{icon} Bought {name} ×{n}. Go home and tap \"🛠️ Decorate\" to place them",
 };

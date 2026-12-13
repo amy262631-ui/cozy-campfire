@@ -62,7 +62,7 @@ import { ConfirmBuy } from './ui/ConfirmBuy.js';
 import { buildYard } from './rooms/yardModels.js';
 import { buildSign } from './rooms/signModels.js';
 import { SIGN_BY_ID } from './game/signCatalog.js';
-import { ALL_COLORS, CATALOG_BY_ID, gridOf, expandPrice, fishFits, stackAt, canAddTo, hasLoft, maxItems } from './game/furnitureCatalog.js';
+import { ALL_COLORS, CATALOG_BY_ID, gridOf, expandPrice, fishFits, stackAt, canAddTo, hasLoft, maxItems, ownMax } from './game/furnitureCatalog.js';
 import { YARD_BY_ID, YARD_USES } from './game/yardCatalog.js';
 import { FUR_PALETTES } from './player/characters/furPalettes.js';
 import { BASE_FUR, PREMIUM_FUR, TAILS, EARS, TAIL_BY_ID, EAR_BY_ID, SPECIES_TAIL, SPECIES_EARS } from './game/looks.js';
@@ -7933,8 +7933,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   };
 
   /** 在小舖買東西（布置面板的「擴建」也走這裡） */
-  const buyItem = async (id, c = 0, quiet = false) => {
-    const res = await homeReq('buy', c ? { id, c } : { id });
+  const buyItem = async (id, c = 0, quiet = false, n = 1) => {
+    const res = await homeReq('buy', { id, ...(c ? { c } : {}), ...(n > 1 ? { n } : {}) });
     if (res?.ok) {
       if (!net.online) setCoins(res.pc, res.delta ?? 0);
       setMyHome(res.home);
@@ -7956,7 +7956,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         const y = YARD_BY_ID[id.slice(5)];
         hud.toast(t('{icon} 「{name}」擺到你家門口了！去帳篷營地看看', { icon: y?.icon ?? '', name: t(y?.zh ?? '') }), 4500);
       }
-      else if (!quiet) hud.toast(t('{icon} 買了{name}，回帳篷按「🛠️ 布置」擺出來', { icon: FURNITURE_BY_ID[id]?.icon ?? '', name: FURNITURE_BY_ID[id]?.name ?? '' }));
+      else if (!quiet) hud.toast((res.n ?? 1) > 1 ? t('{icon} 買了{name} ×{n}，回帳篷按「🛠️ 布置」擺出來', { icon: FURNITURE_BY_ID[id]?.icon ?? '', name: FURNITURE_BY_ID[id]?.name ?? '', n: res.n }) : t('{icon} 買了{name}，回帳篷按「🛠️ 布置」擺出來', { icon: FURNITURE_BY_ID[id]?.icon ?? '', name: FURNITURE_BY_ID[id]?.name ?? '' }));
       return true;
     }
     const why = { later: t('🗓️ 11/20 才開賣喔'), poor: t('松果不夠喔 🌰'), owned: t('你已經有帳篷了'), noTent: t('先買帳篷，才能放家具 ⛺'), tooMany: t('這個已經買很多了'), tooFast: t('慢慢來 🙂'), maxed: t('已經是最大的帳篷了 🎉'), needPass: t('🎫 這是月票限定，有月票才能買'), off: t('🎫 月票商品還沒開放喔'), soon: t('🎄 11/27 才開賣喔'), season: t('🎄 聖誕家具只在 11/27～1/15 賣喔') };
@@ -8345,7 +8345,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       else if (res?.reason === 'coins') hud.toast(t('松果不夠喔'));
       else if (res) hud.toast(t('沒換成，再試一次吧'));
     },
-    onBuy: (id, c) => buyItem(id, c),
+    onBuy: (id, c) => {
+      const n = buyQty;
+      buyQty = 1;
+      return buyItem(id, c, false, n);
+    },
   });
   // 🎨 作者 11/22：顏色在確認視窗裡選；固定顏色的家具不出現顏色按鈕。回傳 false＝不買、數字＝選的顏色
   const colorChoices = (id) => {
@@ -8358,9 +8362,17 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     return ALL_COLORS.filter((c) => !c.pass || payOn).map((c) => ({ id: c.id, label: `${c.pass && rank < c.pass ? '🔒 ' : ''}${c.icon} ${t(c.zh)}`, nm: `${c.icon} ${t(c.zh)}${c.pass && rank < c.pass ? `・${t('🔥✨ 月票才可買')}` : ''}`, sw: sw(c), pass: !!c.pass, locked: !!(c.pass && rank < c.pass) }));
   };
   shopPanel.getBasket = () => basket; // 🧺 地板、牆壁花色可以用採集的東西換
+  // 🛒 12/13 作者：家具一次買很多件（隔間牆、地墊排迷宮）→ 確認視窗多一排數量
+  let buyQty = 1;
+  const qtyOf = (id) => {
+    const f = CATALOG_BY_ID[id];
+    if (!f || !FURNITURE_BY_ID[id] || !myHome?.tent) return null;
+    return { max: Math.max(1, ownMax(myHome, f) - (myHome.inv?.[id] ?? 0)) };
+  };
   shopPanel.onConfirm = async (id) => {
     const colors = colorChoices(id);
-    const ok = await confirmBuy.ask({ ...shopItemInfo(id, 0), coins: net.online || demo ? pinecones : null, colors, look: (c) => shopItemInfo(id, c), fixed: !!FURNITURE_BY_ID[id] && !colors });
+    const ok = await confirmBuy.ask({ ...shopItemInfo(id, 0), coins: net.online || demo ? pinecones : null, colors, look: (c) => shopItemInfo(id, c), fixed: !!FURNITURE_BY_ID[id] && !colors, qty: qtyOf(id) });
+    buyQty = ok ? confirmBuy.qty ?? 1 : 1;
     return ok ? (colors ? confirmBuy.color : 0) : false;
   };
   actions.onShop = () => shopPanel.open();

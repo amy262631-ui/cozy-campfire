@@ -5,6 +5,7 @@ import { t } from '../i18n/i18n.js';
  *   ask({ icon, name, price, img?, desc?, coins?, money? }) → Promise<boolean>（money：真錢的金額文字，例如「NT$ 60」）
  *   colors：[{ id, label, locked? }]＋look(c) → { name, img }：在視窗裡選顏色（作者 11/22：顏色改到這裡選，固定顏色的家具就沒有按鈕）；
  *   選好的顏色放在 this.color
+ *   🛒 12/13 qty：{ max } → 多一排 ×1／×10／×50／最多，選好的數量放在 this.qty（價格、松果夠不夠跟著變）
  */
 export class ConfirmBuy {
   constructor(root = document.getElementById('ui')) {
@@ -16,6 +17,8 @@ export class ConfirmBuy {
       if (e.target === this.el) this.#done(false);
       const b = e.target.closest('[data-cb]');
       if (b) this.#done(b.dataset.cb === 'yes');
+      const qb = e.target.closest('[data-cbq]');
+      if (qb) this.#setQty(Number(qb.dataset.cbq));
       const cc = e.target.closest('[data-cbc]');
       if (cc && !cc.disabled && this.look) {
         this.color = Number(cc.dataset.cbc);
@@ -42,10 +45,31 @@ export class ConfirmBuy {
     return !this.el.hidden;
   }
 
-  ask({ icon = '', name = '', price = 0, img = '', desc = '', coins = null, money = '', title = '', yes = '', colors = null, look = null, fixed = false }) {
+  #setQty(n) {
+    const q = this.q;
+    if (!q) return;
+    this.qty = Math.max(1, Math.min(n, q.max));
+    const total = q.price * this.qty;
+    const poor = q.coins != null && q.coins < total;
+    const pr = this.card.querySelector('.cbuy-total');
+    if (pr) pr.textContent = this.qty > 1 ? t('×{n}＝🌰 {p}', { n: this.qty, p: total }) : '';
+    const pe = this.card.querySelector('.cbuy-poor');
+    if (pe) (pe.hidden = !poor), (pe.textContent = poor ? t('松果還差 {n} 顆', { n: total - q.coins }) : '');
+    const yes = this.card.querySelector('.cbuy-yes');
+    if (yes) yes.disabled = poor;
+    for (const b of this.card.querySelectorAll('[data-cbq]')) b.classList.toggle('on', Number(b.dataset.cbq) === this.qty || (!!b.dataset.cbqmax && this.qty === q.max));
+  }
+
+  ask({ icon = '', name = '', price = 0, img = '', desc = '', coins = null, money = '', title = '', yes = '', colors = null, look = null, fixed = false, qty = null }) {
     this.#done(false); // 前一個還開著就當取消
     const poor = coins != null && coins < price;
     this.color = 0;
+    this.qty = 1;
+    this.q = qty && qty.max > 1 ? { max: qty.max, price, coins } : null;
+    // 🛒 數量（最多 = 還能買幾件；松果不夠的那幾個按鈕照樣按得到，會顯示還差多少）
+    const qtyRow = this.q
+      ? `<div class="cbuy-qty">${[1, 10, 50].filter((n) => n < this.q.max).map((n) => `<button type="button" data-cbq="${n}" class="${n === 1 ? 'on' : ''}">×${n}</button>`).join('')}<button type="button" data-cbq="${this.q.max}" data-cbqmax="1">${t('最多 ×{n}', { n: this.q.max })}</button><span class="cbuy-total"></span></div>`
+      : '';
     this.look = colors?.length ? look : null;
     // 🎨 作者 12/3「家具配色有點亂」：改成時下手遊的圓形色票（看得到真的顏色），選到的名字寫在下面；月票色右上角小 🎫，沒月票的蓋 🔒
     const swRow = colors?.length && colors.every((c) => c.sw)
@@ -62,8 +86,9 @@ export class ConfirmBuy {
       <div class="cbuy-name">${icon && img ? `${icon} ` : ''}${name}</div>
       ${colorRow}
       ${desc ? `<div class="cbuy-desc">${desc}</div>` : ''}
+      ${qtyRow}
       ${yes ? '' : `<div class="cbuy-price">${money ? `💳 ${money}` : `🌰 ${price}`}`}${yes ? '' : `${!money && coins != null ? `<small>${t('（你有 {n} 顆）', { n: coins })}</small>` : ''}</div>`}
-      ${poor ? `<div class="cbuy-poor">${t('松果還差 {n} 顆', { n: price - coins })}</div>` : ''}
+      <div class="cbuy-poor" ${poor ? '' : 'hidden'}>${poor ? t('松果還差 {n} 顆', { n: price - coins }) : ''}</div>
       <div class="cbuy-btns">
         <button type="button" data-cb="no" class="cbuy-no">${t('再想想')}</button>
         <button type="button" data-cb="yes" class="cbuy-yes" ${poor ? 'disabled' : ''}>${yes || (money ? t('前往付款') : t('確定購買'))}</button>

@@ -5331,6 +5331,8 @@ io.on('connection', (socket) => {
     if (id === 'tent' && h.tent) return ack?.({ ok: false, reason: 'owned' });
     if (id !== 'tent' && !h.tent) return ack?.({ ok: false, reason: 'noTent' });
     if (id !== 'tent' && (h.inv[id] ?? 0) >= ownMax(h, CATALOG_BY_ID[id])) return ack?.({ ok: false, reason: 'tooMany' });
+    // 🛒 12/13 作者「隔間牆一片一片買太麻煩」：家具一次買 n 件（最多買到上限；松果不夠就買到夠的數量）
+    const want = id === 'tent' ? 1 : Math.floor(num(data.n, 1, 400, 1));
     if (CATALOG_BY_ID[id]?.season === 'xmas' && !isXmasShopDay(dayKey())) return ack?.({ ok: false, reason: 'season' }); // 🎄 聖誕家具 12/1～1/15 才賣
     if (CATALOG_BY_ID[id]?.season === 'cny' && !cnyShopDay(dayKey())) return ack?.({ ok: false, reason: 'season' }); // 🧧 新年家具 1/1～2/20 才賣
     if (!isOpen(CATALOG_BY_ID[id])) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 精靈家具 11/20 才開
@@ -5341,8 +5343,9 @@ io.on('connection', (socket) => {
     if (needRank && !PASS_ON) return ack?.({ ok: false, reason: 'off' });
     if (needRank && buyRank(wal, player?.vid) < needRank) return ack?.({ ok: false, reason: 'needPass' });
     if (wal.pc < price) return ack?.({ ok: false, reason: 'poor', pc: wal.pc });
+    const n = id === 'tent' ? 1 : Math.max(1, Math.min(want, ownMax(h, CATALOG_BY_ID[id]) - (h.inv[id] ?? 0), Math.floor(wal.pc / price)));
     lastBuy = now;
-    wal.pc -= price;
+    wal.pc -= price * n;
     if (id === 'tent') {
       h.tent = true;
       h.name = player.name;
@@ -5350,19 +5353,19 @@ io.on('connection', (socket) => {
       assignPlot(player.vid); // 🏕️ 分一個固定營位（最前面的空位）
     }
     else {
-      h.inv[id] = (h.inv[id] ?? 0) + 1;
+      h.inv[id] = (h.inv[id] ?? 0) + n;
       if (color) {
         h.cinv ??= {};
-        h.cinv[`${id}~${color}`] = (h.cinv[`${id}~${color}`] ?? 0) + 1;
+        h.cinv[`${id}~${color}`] = (h.cinv[`${id}~${color}`] ?? 0) + n;
       }
     }
     saveJson('players.json', players);
     saveJson('homes.json', homes);
     bump('buys');
-    socket.emit('wallet', { pc: wal.pc, delta: -price, reason: 'buy' });
+    socket.emit('wallet', { pc: wal.pc, delta: -price * n, reason: 'buy' });
     // 🛠️ 作者 11/27「家具買了布置沒有，重進才有」：同一個帳號開著的其他畫面（另一台手機、平板、另一個分頁）也馬上更新背包
     if (id !== 'tent') io.to(`home:${player.vid}`).emit('homeUpdate', { owner: homeId(player.vid), home: publicHome(h) });
-    ack?.({ ok: true, pc: wal.pc, home: publicHome(h) });
+    ack?.({ ok: true, pc: wal.pc, home: publicHome(h), n });
   });
 
   // ---------- 布置自己的帳篷：放、轉、收起 ----------
