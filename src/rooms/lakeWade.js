@@ -15,7 +15,9 @@ import { aquaOpen } from '../game/aquatic.js';
  */
 export const wadeOn = () => aquaOpen();
 export const WADE_MIN_Z = 0.05; // 加上角色半徑大約走到 z 0.35（水深 25 公分左右）
-export const WADE_AREA = { type: 'rect', minX: -9, maxX: 9, minZ: WADE_MIN_Z, maxZ: 1.8 };
+// 🐛 12/13 玩家：岸上走不下去 → 岸邊（z ≥ 1.6）和淺灘（z ≤ 1.8）扣掉角色半徑以後中間有一段缺口（1.45～1.95），
+//   只能從碼頭繞下去 → 淺灘往岸上多蓋一段（到 2.6），兩塊重疊，哪裡都能直接走下去
+export const WADE_AREA = { type: 'rect', minX: -9, maxX: 9, minZ: WADE_MIN_Z, maxZ: 2.6 };
 
 const smooth = (a, b, v) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
