@@ -65,7 +65,7 @@ export const JELLY_NET = {
 export const jellyNet = (id) => JELLY_NET[AQUA_BY_ID[id]?.rarity] ?? JELLY_NET[1];
 export const JELLY_MISS = 3;
 export const JELLY_HOLD_MS = 25000; // 撈一隻最多多久（伺服器幫你留著，別人不能撈）
-export const JELLY_MIN_MS = 600; // 每撈中一次至少要這麼久（伺服器擋太快的）
+export const JELLY_MIN_MS = 300; // 每撈中一次至少要這麼久（伺服器擋太快的）；12/13 檢查：極光水母亮段會換位置，手快的人 3 下可能 1.2 秒內撈完 → 600 會誤判，改 300（前端連點間隔也是 0.3 秒）
 export const AQUA_BY_ID = Object.fromEntries(AQUA_ITEMS.map((x) => [x.id, x]));
 
 // ---------- 🐚 摸蜆仔 ----------
