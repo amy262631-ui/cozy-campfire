@@ -103,14 +103,14 @@ export const OUTFITS = [
   { id: 'clip_deer', slot: 'clip', kind: 'clip', clip: 'deer', icon: '🦌', zh: '羊毛氈小麋鹿夾', src: 'pass', month: '2026-12' },
   { id: 'clip_flower', slot: 'clip', kind: 'clip', clip: 'flower', icon: '🌸', zh: '花朵髮夾', src: 'pass', month: '2026-12' },
   // 📎 2027/1 月票髮夾（作者 12/6 定案；模型在 player/clipJan.js；price＝這款自己的價錢）
-  { id: 'clip_tassel', slot: 'clip', kind: 'clip', clip: 'tassel', icon: '🎀', zh: '雙色流蘇飄帶髮夾', src: 'pass', month: '2027-01', price: 60 },
+  { id: 'clip_tassel', slot: 'clip', kind: 'clip', clip: 'tassel', icon: '🎀', zh: '雙色流蘇飄帶髮夾', src: 'pass', month: '2027-01', price: 80 },
   // 作者 12/6：飄帶、和風髮飾多出幾種顏色（id 只能往後加）
-  { id: 'clip_tassel_pink', slot: 'clip', kind: 'clip', clip: 'tassel', c1: 0xf08aaa, c2: 0xfff3ee, icon: '🎀', zh: '雙色流蘇飄帶髮夾（粉白）', src: 'pass', month: '2027-01', price: 60 },
-  { id: 'clip_tassel_blue', slot: 'clip', kind: 'clip', clip: 'tassel', c1: 0x3a6fd8, c2: 0xd8e0ea, icon: '🎀', zh: '雙色流蘇飄帶髮夾（藍銀）', src: 'pass', month: '2027-01', price: 60 },
+  { id: 'clip_tassel_pink', slot: 'clip', kind: 'clip', clip: 'tassel', c1: 0xf08aaa, c2: 0xfff3ee, icon: '🎀', zh: '雙色流蘇飄帶髮夾（粉白）', src: 'pass', month: '2027-01', price: 80 },
+  { id: 'clip_tassel_blue', slot: 'clip', kind: 'clip', clip: 'tassel', c1: 0x3a6fd8, c2: 0xd8e0ea, icon: '🎀', zh: '雙色流蘇飄帶髮夾（藍銀）', src: 'pass', month: '2027-01', price: 80 },
   { id: 'clip_curler', slot: 'clip', kind: 'clip', clip: 'curler', icon: '🌀', zh: '韓系空氣瀏海髮捲', src: 'pass', month: '2027-01', price: 60 },
-  { id: 'clip_kimono', slot: 'clip', kind: 'clip', clip: 'kimono', icon: '🌺', zh: '成人式華麗和風髮飾', src: 'pass', month: '2027-01', price: 80 },
-  { id: 'clip_kimono_sakura', slot: 'clip', kind: 'clip', clip: 'kimono', c1: 0xf6a7c1, c2: 0xe0587e, icon: '🌸', zh: '成人式華麗和風髮飾（櫻粉）', src: 'pass', month: '2027-01', price: 80 },
-  { id: 'clip_kimono_fuji', slot: 'clip', kind: 'clip', clip: 'kimono', c1: 0xfaf4f0, c2: 0x6a3a9a, icon: '🤍', zh: '成人式華麗和風髮飾（白花藤紫）', src: 'pass', month: '2027-01', price: 80 },
+  { id: 'clip_kimono', slot: 'clip', kind: 'clip', clip: 'kimono', icon: '🌺', zh: '成人式華麗和風髮飾', src: 'pass', month: '2027-01', price: 100 },
+  { id: 'clip_kimono_sakura', slot: 'clip', kind: 'clip', clip: 'kimono', c1: 0xf6a7c1, c2: 0xe0587e, icon: '🌸', zh: '成人式華麗和風髮飾（櫻粉）', src: 'pass', month: '2027-01', price: 100 },
+  { id: 'clip_kimono_fuji', slot: 'clip', kind: 'clip', clip: 'kimono', c1: 0xfaf4f0, c2: 0x6a3a9a, icon: '🤍', zh: '成人式華麗和風髮飾（白花藤紫）', src: 'pass', month: '2027-01', price: 100 },
   // 🖤 5 月男生假髮（作者 11/21 參考圖：韓系中分）
   { id: 'wig_curtain', slot: 'hair', kind: 'hair', hair: 'curtain', sex: 'm', c1: 0x23202a, c2: 0x23202a, icon: '🖤', zh: '韓系中分瀏海', src: 'sponsor', month: '2027-05' },
   // 🔥 營火翅膀（作者 11/21：營火之約第 7 款）
@@ -165,12 +165,12 @@ export const OUTFITS = [
   { id: 'cny_lantern', slot: 'clip', kind: 'clip', clip: 'lantern', icon: '🏮', zh: '迷你燈籠髮夾', src: 'cny' },
   { id: 'cny_tang', slot: 'coat', kind: 'vest', deco: 'tang', c1: 0xc8302a, c2: 0xe8b84a, icon: '👘', zh: '賀年唐裝小外套', src: 'cny' },
   // 👘 2027/1 月票和風外套（作者 12/14：搭配和風髮飾、三色分開賣、和服不要袖子；男生款羽織也有三色；模型在 player/outfitJan.js）
-  { id: 'kimono_red', slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xc8302a, c2: 0xf2c14e, icon: '👘', zh: '和服小外套（紅金）', src: 'pass', month: '2027-01', price: 150 },
-  { id: 'kimono_sakura', slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xf6a7c1, c2: 0xe0587e, icon: '🌸', zh: '和服小外套（櫻粉）', src: 'pass', month: '2027-01', price: 150 },
-  { id: 'kimono_fuji', slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xfaf4f0, c2: 0x6a3a9a, icon: '🤍', zh: '和服小外套（白藤紫）', src: 'pass', month: '2027-01', price: 150 },
-  { id: 'haori_navy', slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x26324f, c2: 0xf2f0ea, icon: '🥋', zh: '羽織和風外套（深藍）', src: 'pass', month: '2027-01', price: 150 },
-  { id: 'haori_green', slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x2f4a3a, c2: 0xeadfc4, icon: '🍵', zh: '羽織和風外套（墨綠）', src: 'pass', month: '2027-01', price: 150 },
-  { id: 'haori_black', slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x2a2626, c2: 0xd2a650, icon: '🖤', zh: '羽織和風外套（黑金）', src: 'pass', month: '2027-01', price: 150 },
+  { id: 'kimono_red', slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xc8302a, c2: 0xf2c14e, icon: '👘', zh: '和服小外套（紅金）', src: 'pass', month: '2027-01', price: 200 },
+  { id: 'kimono_sakura', slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xf6a7c1, c2: 0xe0587e, icon: '🌸', zh: '和服小外套（櫻粉）', src: 'pass', month: '2027-01', price: 200 },
+  { id: 'kimono_fuji', slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xfaf4f0, c2: 0x6a3a9a, icon: '🤍', zh: '和服小外套（白藤紫）', src: 'pass', month: '2027-01', price: 200 },
+  { id: 'haori_navy', slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x26324f, c2: 0xf2f0ea, icon: '🥋', zh: '羽織和風外套（深藍）', src: 'pass', month: '2027-01', price: 200 },
+  { id: 'haori_green', slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x2f4a3a, c2: 0xeadfc4, icon: '🍵', zh: '羽織和風外套（墨綠）', src: 'pass', month: '2027-01', price: 200 },
+  { id: 'haori_black', slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x2a2626, c2: 0xd2a650, icon: '🖤', zh: '羽織和風外套（黑金）', src: 'pass', month: '2027-01', price: 200 },
 ];
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish');
 
