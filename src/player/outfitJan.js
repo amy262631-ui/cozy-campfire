@@ -72,10 +72,26 @@ export function addKimonoTrim(add, sphere, mat, o, R) {
     tail.rotation.z = s * 0.2;
   }
   // 兩邊垂下的寬袖（振袖）：從肩膀後面垂到腰下
+  // 12/14 作者：袖子形狀要像真的和服袖——扁扁的長方形袋子、下面兩角圓圓的，從手臂下面垂下來
+  const W = 0.26; // 前後寬
+  const H = 0.24; // 上下長
+  const r = 0.08; // 下面兩角的圓角
+  const shape = new THREE.Shape();
+  shape.moveTo(-W / 2, 0);
+  shape.lineTo(W / 2, 0);
+  shape.lineTo(W / 2, -H + r);
+  shape.quadraticCurveTo(W / 2, -H, W / 2 - r, -H);
+  shape.lineTo(-W / 2 + r, -H);
+  shape.quadraticCurveTo(-W / 2, -H, -W / 2, -H + r);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 8 });
+  geo.translate(0, 0, -0.0175);
+  geo.rotateY(Math.PI / 2); // 平面轉成「前後」方向，厚度在左右
   for (const s of [-1, 1]) {
-    const slv = sphere(0.13, base, s * 0.36, 0.3, -0.06, 0.32, 1.05, 0.85);
-    slv.rotation.z = s * 0.12;
-    sphere(0.012, band, s * 0.38, 0.17, -0.06, 2.4, 0.9, 7.5); // 袖口下緣一條滾邊
+    const slv = add(geo, base, s * 0.385, 0.46, -0.02);
+    slv.rotation.z = s * 0.1; // 下面微微往外飄
+    const cuff = add(new THREE.BoxGeometry(0.05, 0.018, W - r * 2 + 0.02), band, s * (0.385 + Math.sin(0.1) * H), 0.46 - H * Math.cos(0.1) - 0.004, -0.02);
+    cuff.rotation.z = s * 0.1;
   }
 }
 
