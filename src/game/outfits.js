@@ -172,9 +172,9 @@ export const OUTFITS = [
   { id: 'haori_green', slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x2f4a3a, c2: 0xeadfc4, icon: '🍵', zh: '羽織和風外套（墨綠）', src: 'pass', month: '2027-01', price: 400 },
   { id: 'haori_black', slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x2a2626, c2: 0xd2a650, icon: '🖤', zh: '羽織和風外套（黑金）', src: 'pass', month: '2027-01', price: 400 },
   // 👡 2027/1 月票和風鞋（作者 12/14：草履配和服、木屐配羽織，各 3 色、250 🌰；模型在 outfitJan.js）
-  { id: 'zori_red', slot: 'feet', kind: 'boots', st: 'zori', c1: 0xc8302a, c2: 0xf2e2b8, icon: '🩴', zh: '草履（紅）', src: 'pass', month: '2027-01', price: 250 },
-  { id: 'zori_sakura', slot: 'feet', kind: 'boots', st: 'zori', c1: 0xe0587e, c2: 0xfaf0ea, icon: '🩴', zh: '草履（櫻粉）', src: 'pass', month: '2027-01', price: 250 },
-  { id: 'zori_fuji', slot: 'feet', kind: 'boots', st: 'zori', c1: 0x6a3a9a, c2: 0xfaf4f0, icon: '🩴', zh: '草履（藤紫）', src: 'pass', month: '2027-01', price: 250 },
+  { id: 'zori_red', slot: 'feet', kind: 'boots', st: 'zori', c1: 0xc8302a, c2: 0xd8b47a, icon: '🩴', zh: '草履（紅）', src: 'pass', month: '2027-01', price: 250 },
+  { id: 'zori_sakura', slot: 'feet', kind: 'boots', st: 'zori', c1: 0xe0587e, c2: 0xd8b47a, icon: '🩴', zh: '草履（櫻粉）', src: 'pass', month: '2027-01', price: 250 },
+  { id: 'zori_fuji', slot: 'feet', kind: 'boots', st: 'zori', c1: 0x6a3a9a, c2: 0xd8b47a, icon: '🩴', zh: '草履（藤紫）', src: 'pass', month: '2027-01', price: 250 },
   { id: 'geta_navy', slot: 'feet', kind: 'boots', st: 'geta', c1: 0x26324f, c2: 0xe2c896, icon: '🩴', zh: '木屐（深藍帶）', src: 'pass', month: '2027-01', price: 250 },
   { id: 'geta_green', slot: 'feet', kind: 'boots', st: 'geta', c1: 0x2f4a3a, c2: 0xe2c896, icon: '🩴', zh: '木屐（墨綠帶）', src: 'pass', month: '2027-01', price: 250 },
   { id: 'geta_black', slot: 'feet', kind: 'boots', st: 'geta', c1: 0x2a2626, c2: 0xe2c896, icon: '🩴', zh: '木屐（黑帶）', src: 'pass', month: '2027-01', price: 250 },

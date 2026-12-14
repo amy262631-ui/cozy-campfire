@@ -142,14 +142,15 @@ export function buildJanShoe(o, add, mat) {
     add(sole, wood, 0, -0.068, 0.02);
     for (const z of [-0.08, 0.1]) add(new THREE.BoxGeometry(0.16, 0.03, 0.03), wood, 0, -0.085, z);
   } else {
-    // 草履：扁扁的橢圓鞋底（鞋底色 c2）＋一圈細邊（帶子色）
-    add(new THREE.CylinderGeometry(0.118, 0.12, 0.026, 20), mat(o.c2), 0, -0.058, 0.016, 1, 1, 1.32);
-    const rim = add(new THREE.TorusGeometry(0.119, 0.006, 4, 24), strap, 0, -0.046, 0.016);
+    // 草履（12/14 作者第二張參考圖）：厚厚的木頭底座＋上面一層編織草蓆（草色、一圈鼓鼓的邊）
+    add(new THREE.CylinderGeometry(0.118, 0.112, 0.036, 20), mat(0x9a7450), 0, -0.068, 0.016, 1, 1, 1.32); // 木頭底座
+    add(new THREE.CylinderGeometry(0.122, 0.12, 0.014, 20), mat(o.c2), 0, -0.045, 0.016, 1, 1, 1.32); // 草蓆面
+    const rim = add(new THREE.TorusGeometry(0.118, 0.01, 5, 24), mat(o.c2), 0, -0.04, 0.016);
     rim.rotation.x = Math.PI / 2;
     rim.scale.set(1, 1.32, 1); // 躺平後 y 方向＝前後
   }
   // 12/14 作者參考圖：V 字夾腳帶——從腳趾中間（前面）往兩邊斜斜繞到腳掌兩側中間，前面一根小柱子插進鞋底
-  const sy = geta ? -0.036 : -0.044; // 鞋底上緣
+  const sy = geta ? -0.036 : -0.038; // 鞋底上緣
   const tip = new THREE.Vector3(0, 0.05, 0.112); // V 字尖端（腳趾上面）
   for (const s of [-1, 1]) {
     const curve = new THREE.CatmullRomCurve3([
@@ -158,7 +159,7 @@ export function buildJanShoe(o, add, mat) {
       new THREE.Vector3(s * 0.112, 0.035, 0.02),
       new THREE.Vector3(s * 0.122, sy, -0.01),
     ]);
-    add(new THREE.TubeGeometry(curve, 12, 0.016, 6, false), strap, 0, 0, 0);
+    add(new THREE.TubeGeometry(curve, 12, geta ? 0.016 : 0.02, 6, false), strap, 0, 0, 0); // 草履的帶子寬一點
   }
   add(new THREE.CylinderGeometry(0.011, 0.011, tip.y - sy, 6), strap, 0, (tip.y + sy) / 2, tip.z); // 夾腳的小柱子
   add(new THREE.SphereGeometry(0.02, 8, 6), strap, tip.x, tip.y, tip.z);
