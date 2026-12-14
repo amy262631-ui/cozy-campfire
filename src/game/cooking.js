@@ -61,11 +61,17 @@ export const DISHES = [
   { id: 'sanbei_squid', icon: '🦑', zh: '三杯小管', need: [{ type: 'squid', n: 2 }, { id: 'garlic', n: 1 }], aq: true, from: '2027-01-01' },
   { id: 'squid_rings', icon: '⭕', zh: '炸魷魚圈', need: [{ type: 'squid', n: 1 }, { id: 'egg', n: 1 }], aq: true, from: '2027-01-01' },
   { id: 'squid_noodle', icon: '🍜', zh: '透抽米粉', need: [{ id: 'sq_neritic', n: 1 }, { id: 'onion', n: 1 }, { id: 'cabbage', n: 1 }], aq: true, from: '2027-01-01' },
+  // ---- 🦆 12/15 作者：鹹鴨蛋料理（duck：跟限定料理一樣不算進全收集；鹹鴨蛋要用醃缸醃） ----
+  { id: 'salt_pumpkin', icon: '🎃', zh: '鹹蛋炒南瓜', need: [{ id: 'pumpkin', n: 1 }, { id: 'salt_egg', n: 1 }], duck: true },
+  { id: 'gold_corn', icon: '🌽', zh: '金沙玉米', need: [{ id: 'corn', n: 2 }, { id: 'salt_egg', n: 1 }], duck: true },
+  { id: 'salt_rice', icon: '🍚', zh: '鹹蛋炒飯', need: [{ id: 'rice', n: 1 }, { id: 'scallion', n: 1 }, { id: 'salt_egg', n: 1 }], duck: true },
+  { id: 'gold_eggplant', icon: '🍆', zh: '金沙茄子', need: [{ id: 'eggplant', n: 1 }, { id: 'salt_egg', n: 1 }], duck: true },
+  { id: 'gold_shrimp', icon: '🦐', zh: '金沙蝦', need: [{ type: 'pondshrimp', n: 1 }, { id: 'salt_egg', n: 1 }], duck: true, aq: true, from: '2027-01-08', pondOk: true },
 ];
 /** 現在煮得出來嗎（每月限定看月份、水產看 12/18） */
 export const dishOn = (d) => (!d.month || monthOn(d.month)) && (!d.aq || aquaItemOpen(d));
 /** 限定料理（不算進全收集） */
-export const dishLimited = (d) => !!(d.month || d.aq);
+export const dishLimited = (d) => !!(d.month || d.aq || d.duck);
 const BASE_BY_ID = Object.fromEntries(DISHES.map((d) => [d.id, d]));
 /** 🍳 自由料理鍋煮出來的料理（id 是 p. 開頭）也查得到 */
 export const DISH_BY_ID = new Proxy(BASE_BY_ID, { get: (o, k) => (typeof k === 'string' ? o[k] ?? potDish(k) ?? undefined : o[k]) });
@@ -122,6 +128,11 @@ const BASE_FX = {
   carrot_cake: ['gather', 2],
   mush_soup: ['fish', 1],
   pumpkin_soup: ['fish', 1],
+  salt_pumpkin: ['fish', 2], // 🦆 12/15 鹹鴨蛋料理（要醃一天，效果給第 2 級）
+  gold_corn: ['speed', 2],
+  salt_rice: ['idle', 2],
+  gold_eggplant: ['gather', 2],
+  gold_shrimp: ['fish', 2],
   tomato_stew: ['fish', 1],
   mush_stirfry: ['fish', 1],
   cabbage_roll: ['fish', 1],

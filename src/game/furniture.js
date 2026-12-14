@@ -3568,6 +3568,31 @@ export function buildFurniture(id, opts = {}) {
       box(0.4, 0.08, 0.01, mat(0xc9a14a, { metalness: 0.4 }), X, 1.62, 0.185); // 金色小牌子
       break;
     }
+    case 'pickle_jar': {
+      // 🏺 醃鹹蛋陶缸（作者 12/15 藍圖）：圓胖深咖啡陶甕、上半一圈米白釉（往下流的釉痕）、圓木蓋壓鵝卵石、甕口麻繩＋紅紙「鹹蛋」
+      const clay = mat(0x6a3e24);
+      const glaze = mat(0xefe4cc);
+      ball(0.2, clay, 0, 0.2, 0, 1.1, 1.05, 1.1); // 胖甕身
+      cyl(0.13, 0.15, 0.05, clay, 0, 0.02, 0, 16); // 甕底
+      const sh = ball(0.2, glaze, 0, 0.215, 0, 1.115, 1.0, 1.115); // 上半一圈白釉（只露出上半）
+      sh.scale.y = 0.6;
+      sh.position.y = 0.3;
+      for (const a of [0.3, 1.5, 2.6, 3.7, 4.9, 5.8]) {
+        const drip = ball(0.03, glaze, Math.cos(a) * 0.205, 0.27, Math.sin(a) * 0.205, 1, 2.2, 0.7); // 流下來的釉痕
+        drip.rotation.y = -a;
+      }
+      cyl(0.14, 0.16, 0.04, clay, 0, 0.42, 0, 16); // 甕口
+      cyl(0.17, 0.17, 0.035, mat(0x9a6a3c), 0, 0.455, 0, 16); // 圓木蓋
+      ball(0.055, mat(0x8a8a86), 0.02, 0.49, 0.01, 1.2, 0.7, 1); // 壓蓋的鵝卵石
+      torus(0.15, 0.012, mat(0xc8a86a), 0, 0.41, 0).rotation.x = Math.PI / 2; // 麻繩
+      const tag = box(0.09, 0.12, 0.006, mat(0xd83a2a), 0.06, 0.33, 0.215); // 垂下來的紅紙
+      tag.rotation.z = -0.08;
+      if (opts.ready) {
+        // ✨ 醃好了：蓋子上一顆小黃星（會跟著 homeRoom 的 ready 重建）
+        const star = ball(0.035, mat(0xffe27a, { emissive: 0xffc83a, emissiveIntensity: 0.9 }), 0, 0.62, 0);
+      }
+      break;
+    }
     case 'fish_mount': {
       // 🐟 魚拓標本牆（作者 11/29；「太樸素」→ 改豪華）：深色胡桃木框＋墨綠絨布底板＋金邊；上面拱形招牌、兩支交叉的小釣竿；
       //   三塊金邊橢圓木牌，每塊上面一盞暖色小燈照著魚；下面黃銅名牌；左下角掛漁網和紅白浮球

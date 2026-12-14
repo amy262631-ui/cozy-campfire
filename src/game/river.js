@@ -28,3 +28,5 @@ export function skipBounces(p, rnd = Math.random()) {
 export const DUCK_PER_DAY = 3;
 export const DUCK_MS = 3 * 60 * 1000;
 export const DUCK_FIRST_GAIN = 3;
+/** 🥚 12/15 作者：餵完有機會下鴨蛋（每人每天最多 1 顆） */
+export const DUCK_EGG_CHANCE = 1 / 3;

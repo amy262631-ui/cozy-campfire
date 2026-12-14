@@ -16,6 +16,9 @@ export const MATERIAL_TYPES = [...GATHER_TYPES, { id: 'veg', icon: '🥕', zh: '
 export const EGGS = [
   { id: 'egg', icon: '🥚', zh: '雞蛋', type: 'egg', rarity: 1 },
   { id: 'gold_egg', icon: '🌟', zh: '金蛋', type: 'egg', rarity: 3 },
+  // 🦆 12/15 作者：餵小鴨偶爾下鴨蛋；放進醃缸 24 小時變鹹鴨蛋（pickle.js）
+  { id: 'duck_egg', icon: '🪺', zh: '鴨蛋', type: 'egg', rarity: 2 },
+  { id: 'salt_egg', icon: '🧂', zh: '鹹鴨蛋', type: 'egg', rarity: 2 },
 ];
 const EGG_BY_ID = Object.fromEntries(EGGS.map((x) => [x.id, x]));
 export const MATERIAL_TYPE_BY_ID = Object.fromEntries(MATERIAL_TYPES.map((x) => [x.id, x]));

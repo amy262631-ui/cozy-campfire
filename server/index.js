@@ -59,7 +59,8 @@ import { DISH_BY_ID, dishFirstGain, BUFF_MS, DISH_FX, activeBuff, homeCanCook, d
 import { HEN_FROM, COOP_PRICE, HEN_PRICE, HEN_MAX, FEED_PER_DAY, GOLD_EGG, HEN_COLORS, fatOf, fatNext, eggsOf, eggIn, canFeed, henMigrate, feedWait, layOnFeed, layMorning, morningPending } from '../src/game/hens.js';
 import { LEGENDS, LEGEND_BY_ID, LEGEND_GAIN, legendHour, taipeiHour } from '../src/game/legendRules.js';
 import { OWL_HOURS, OWL_STAY_MS, OWL_EVERY_MS, OWL_POOP_MS, OWL_NEAR } from '../src/game/owl.js';
-import { RIVER_FROM, COOP_GAIN, COOP_MIN_TAPS, COOP_SEC, SKIP_PER_DAY, SKIP_GOOD, skipBounces, DUCK_PER_DAY, DUCK_MS, DUCK_FIRST_GAIN } from '../src/game/river.js';
+import { RIVER_FROM, COOP_GAIN, COOP_MIN_TAPS, COOP_SEC, SKIP_PER_DAY, SKIP_GOOD, skipBounces, DUCK_PER_DAY, DUCK_MS, DUCK_FIRST_GAIN, DUCK_EGG_CHANCE } from '../src/game/river.js';
+import { pickleCap, pickleState, PICKLE_MS } from '../src/game/pickle.js';
 import { BOATS, BOAT_FROM, BOAT_MS, BOAT_MAX, BOAT_SLOTS, FEED_PRICE, FEED_MS, BOAT_LUCK, DOCK_END, keepOnLake, seatAt, OWN_BOAT_PRICE, OWN_BOAT_MS, OWN_NAME_MAX, BOAT_COLORS, MOOR_SLOTS, OWN_SAIL_MAX, BOAT_COLLECT_FROM } from '../src/game/boats.js';
 import { SOOTY_AT, potResult, parseToken, SEASON_BY_ID, SEASON_PRICE, SEASON_USES, SEASON_CAP, SEASON_MAX, POT_MAX, FISH_KEEP_CAP, POT_BY_ID } from '../src/game/potCooking.js';
 import { MUSEUM_BY_ID, DONATE_PER_DAY, dishFits, museumItems, museumCats, museumCountable, MUSEUM_ALL_PC } from '../src/game/museum.js';
@@ -458,6 +459,7 @@ const publicHome = (h) =>
         gifts: h.gifts ?? [],
         rack: h.rack ?? [],
         mounts: h.mounts ?? [], // 🐟 魚拓標本 [{ f, s, d }]
+        pk: pickleState(h.pickle ?? []).ready, // 🏺 醃好幾顆鹹鴨蛋（陶缸上冒 ✨）
         cinv: h.cinv ?? {},
         yard: (() => { const y = normYard(h.yard ?? { own: [] }); return { own: y.own, on: y.on, sm: y.sm, dc: y.dc }; })(),
         plot: h.plot ?? null, // 🏕️ 固定營位 { z, n }
@@ -5864,6 +5866,30 @@ io.on('connection', (socket) => {
     console.log(`[做標本] ${player.name} ${FISH[f].name} ${size}cm`);
     ack?.({ ok: true, pc: wal.pc, mounts: h.mounts });
   });
+  // 🏺 醃鹹蛋陶缸（作者 12/15）：按一下＝先收醃好的鹹鴨蛋，再把採集籃的鴨蛋放進去（放得下多少放多少）
+  socket.on('pickle', (_d, ack) => {
+    const h = player?.vid ? homes[player.vid] : null;
+    if (!wal || !h) return ack?.({ ok: false, reason: 'noWallet' });
+    const cap = pickleCap(h);
+    if (!cap) return ack?.({ ok: false, reason: 'noJar' });
+    const now = Date.now();
+    const list = (h.pickle ?? []).filter((t) => Number.isFinite(t));
+    const { ready } = pickleState(list, now);
+    let left = list.filter((t) => now - t < PICKLE_MS);
+    const room = Math.max(0, cap - left.length);
+    const put = Math.min(room, wal.bk?.duck_egg ?? 0);
+    wal.bk = { ...(wal.bk ?? {}) };
+    if (ready) wal.bk.salt_egg = (wal.bk.salt_egg ?? 0) + ready;
+    if (put) wal.bk.duck_egg -= put;
+    left = [...left, ...Array(put).fill(now)];
+    h.pickle = left;
+    if (ready || put) {
+      saveJson('players.json', players);
+      saveJson('homes.json', homes);
+      io.to(`home:${player.vid}`).emit('homeUpdate', { owner: homeId(player.vid), home: publicHome(h) });
+    }
+    ack?.({ ok: true, got: ready, put, cap, ...pickleState(left, now), basket: wal.bk });
+  });
   // 🪱 特殊魚餌（作者 11/29）：買了放背包（wal.lures），釣魚時掛上（wal.lure＝{ k, until }）
   const lureView = () => ({ lures: wal?.lures ?? {}, lure: wal?.lure && wal.lure.until > Date.now() ? { k: wal.lure.k, left: wal.lure.until - Date.now() } : null });
   socket.on('lureInfo', (_d, ack) => ack?.(wal ? { ok: true, ...lureView() } : { ok: false }));
@@ -8362,11 +8388,19 @@ io.on('connection', (socket) => {
     player.dk = now + DUCK_MS;
     let gain = 0;
     if (!wal.duckFirst) (wal.duckFirst = 1), (gain = DUCK_FIRST_GAIN), award(gain, 'duck');
+    // 🥚 12/15 作者：餵完偶爾下一顆鴨蛋（每人每天最多 1 顆）
+    let egg = false;
+    if (!wal.dk.e && Math.random() < DUCK_EGG_CHANCE) {
+      wal.dk.e = 1;
+      wal.bk = { ...(wal.bk ?? {}), duck_egg: (wal.bk?.duck_egg ?? 0) + 1 };
+      egg = true;
+      bump('duckEgg');
+    }
     saveJson('players.json', players);
     bump('duck');
     chal('duck'); // 📒
     io.to(rkey).emit('duck', { id: socket.id, until: player.dk });
-    ack?.({ ok: true, item: pick[0], until: player.dk, left: DUCK_PER_DAY - wal.dk.n, gain, basket: wal.bk });
+    ack?.({ ok: true, item: pick[0], until: player.dk, left: DUCK_PER_DAY - wal.dk.n, gain, egg, basket: wal.bk });
   });
 
   // 🎣 魚由伺服器決定：浮標落水時前端來要一條魚（記下魚種、尺寸、時間），拉起來成功時才照這條算

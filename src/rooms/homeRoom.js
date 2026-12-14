@@ -44,6 +44,7 @@ const GADGET_HINT = {
   chime: ['🎐', '搖一搖', '搖一下風鈴'],
   lamp: ['💡', '開關燈', '開燈／關燈'],
   glowtree: ['🌳', '換燈色', '換小樹燈的顏色'],
+  pickle: ['🏺', '醃鹹蛋', '放鴨蛋、拿鹹鴨蛋'], // 🏺 12/15
   xmtree: ['🎄', '換燈色', '換聖誕樹燈的顏色'],
   snowglobe: ['❄️', '搖一搖', '搖一搖水晶球'],
   feed: ['🐟', '餵魚', '餵魚'],
@@ -68,6 +69,7 @@ export function gadgetKind(id) {
   if (id === 'mer_lucky' || id === 'mer_fuku' || id === 'mer_kuji' || id === 'mer_mochi' || id === 'ny_rack') return id; // 🐻 招財熊老闆系列、🧧 福氣春聯燈籠架（main.js merJanGadget）
   if (id === 'pass_photowall') return 'photo';
   if (id === 'fish_mount') return 'mount'; // 🐟 魚拓標本牆：按 E 做標本
+  if (id === 'pickle_jar') return 'pickle'; // 🏺 12/15 醃鹹蛋陶缸
   if (id === 'pass_jelly') return null; // 🪼 水母燈一直亮著
   if (id === 'pass_glowtree') return 'glowtree';
   if (id === 'box12_lux') return 'xmtree'; // 🌟 豪華聖誕樹：換燈色
@@ -712,8 +714,9 @@ export function createHomeRoom() {
       const c = cellPos(x, z);
       stack.forEach((it, lv) => {
         const mts = it.i === 'fish_mount' ? mountsFor(it) : null;
-        const rk = `${it.i}|${it.c ?? 0}|${it.fish ?? ''}|${rackSig}${mts ? `|${JSON.stringify(mts)}` : ''}`;
-        const m = reuse.get(rk)?.pop() ?? buildFurniture(it.i, { rack: home.rack, color: it.c, fish: it.fish, mounts: mts });
+        const pk = it.i === 'pickle_jar' && home.pk > 0 ? 1 : 0; // 🏺 醃好了 → 陶缸上冒 ✨
+        const rk = `${it.i}|${it.c ?? 0}|${it.fish ?? ''}|${rackSig}${mts ? `|${JSON.stringify(mts)}` : ''}${pk ? '|pk' : ''}`;
+        const m = reuse.get(rk)?.pop() ?? buildFurniture(it.i, { rack: home.rack, color: it.c, fish: it.fish, mounts: mts, ready: pk });
         m.userData.reuseKey = rk;
         m.visible = true;
         m.userData.upHidden = m.userData.underHidden = false;

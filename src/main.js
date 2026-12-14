@@ -2583,7 +2583,7 @@ async function init() {
         ...GATHER_TYPES.map((ty) => [`${ty.icon} ${t(ty.zh)}`, GATHER_ITEMS.filter((x) => x.type === ty.id && basket[x.id] > 0)]),
         [t('🥕 蔬菜'), CROPS.filter((c) => basket[c.id] > 0)],
         [t('♻️ 回收材料'), TRASH.filter((x) => basket[x.id] > 0)],
-        [t('🥚 雞蛋'), EGGS.filter((x) => basket[x.id] > 0)],
+        [t('🥚 蛋'), EGGS.filter((x) => basket[x.id] > 0)],
       ].filter(([, list]) => list.length);
       for (const [, list] of groups)
         for (const x of list) {
@@ -5571,6 +5571,7 @@ async function init() {
       const m = materialOf(r.item);
       audio.sfx('ding');
       hud.toast(t('🦆 小鴨吃了 {icon}{name}，跟著你走 3 分鐘！（今天還能餵 {n} 次）', { icon: m?.icon ?? '', name: m ? t(m.zh) : '', n: r.left }) + (r.gain ? ` +${r.gain} 🌰` : ''), 4500);
+      if (r.egg) setTimeout(() => (audio.sfx('bell'), hud.toast(t('🪺 小鴨在岸邊留下了一顆鴨蛋！放進醃缸醃一天會變鹹鴨蛋'), 5000)), 1600); // 🥚 12/15
     } else hud.toast(r?.reason === 'noFood' ? t('🦆 採集籃裡沒有蔬菜或果實，去菜園或迷霧森林找一些吧') : r?.reason === 'full' ? t('🦆 今天餵 3 次了，小鴨吃飽了，明天再來') : r?.reason === 'already' ? t('🦆 小鴨已經跟著你囉') : r?.reason === 'later' ? t('11/27 才開放喔') : t('現在餵不了，等一下再試'));
   };
   // 🪨 打水漂
@@ -9222,6 +9223,22 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       return hud.toast(t('☕ 煮了一杯香香的咖啡，暖呼呼的'));
     }
     if (id === 'mount') return openMount(mine);
+    if (id === 'pickle') {
+      // 🏺 12/15 作者：按一下＝先收醃好的鹹鴨蛋，再把鴨蛋放進去
+      if (!mine) return hud.toast(t('🏺 主人醃的鹹鴨蛋，香香的'));
+      if (!net.online) return hud.toast(t('還沒連上伺服器，等一下再試'));
+      const r = await net.request('pickle', {});
+      if (!r?.ok) return hud.toast(t('現在打不開，等一下再試'));
+      if (r.basket) basket = r.basket;
+      const hrs = (ms) => Math.max(1, Math.ceil(ms / 3600e3));
+      const bits = [];
+      if (r.got) bits.push(t('🧂 拿到 {n} 顆鹹鴨蛋！', { n: r.got }));
+      if (r.put) bits.push(t('🪺 放進 {n} 顆鴨蛋', { n: r.put }));
+      if (r.wait?.length) bits.push(t('醃缸裡 {n}／{cap} 顆，最快 {h} 小時後醃好', { n: r.wait.length, cap: r.cap, h: hrs(r.wait[0]) }));
+      else if (!r.got && !r.put) bits.push(t('醃缸是空的。餵營火河畔的小鴨，偶爾會撿到鴨蛋'));
+      if (r.got || r.put) audio.sfx('ding');
+      return hud.toast(bits.join('　'), 5500);
+    }
     if (id === 'photo') {
       audio.sfx('tap');
       popEmoji('📸');

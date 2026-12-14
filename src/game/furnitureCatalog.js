@@ -377,6 +377,8 @@ export const FURNITURE_CATALOG = [
   { id: 'fish_mount', icon: '🐟', zh: '魚拓標本牆', price: 400, cat: 'fish', wide: 0.8, color: false, mount: 3, from: '2026-12-04' },
   // 🏁 12/13 作者：做迷宮用的終點地墊（大家都能買）；踩上去慶祝（main.js goalCheck），模型在 furnitureGoal.js
   { id: 'goal_mat', icon: '🏁', zh: '終點地墊', price: 30, cat: 'rug', kind: 'mat', top: 0.024, walk: true, color: false, goal: true, from: '2026-12-13' },
+  // 🏺 12/15 作者：醃缸（松果買、一次醃 6 顆）：按 E 放鴨蛋、24 小時後拿鹹鴨蛋（server pickle、main.js openPickle）
+  { id: 'pickle_jar', icon: '🏺', zh: '醃鹹蛋陶缸', price: 60, cat: 'kitchen', color: false, pickle: 6 },
 ];
 /** 🐟 做一個標本（或換成更大的）要幾顆松果；一個帳篷最多幾面標本牆 */
 export const MOUNT_PRICE = 200;
