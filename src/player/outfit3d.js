@@ -1,6 +1,6 @@
 import { buildExtraOutfit, animateNY } from './outfitNY.js';
 import { buildCnyOutfit, addKoiCharm, tangPattern, addTangTrim } from './outfitCNY.js';
-import { kimonoPattern, addKimonoTrim, haoriPattern, addHaoriTrim } from './outfitJan.js';
+import { kimonoPattern, addKimonoTrim, haoriPattern, addHaoriTrim, buildJanShoe } from './outfitJan.js';
 import * as THREE from 'three';
 import { mergeStatic } from '../scene/mergeStatic.js';
 import { OUTFIT_BY_ID } from '../game/outfits.js';
@@ -1028,6 +1028,7 @@ export function buildOutfit(id, opts = {}) {
     }
     case 'boots': {
       // 👟 作者 11/29：鞋子多幾款（st）：帆布鞋、登山靴、毛毛雪靴、紳士小皮鞋、青蛙雨鞋
+      if (buildJanShoe(o, add, mat)) break; // 👡 2027/1 月票草履、木屐（outfitJan.js）
       if (o.st === 'sneaker') {
         const body = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 0.85 });
         add(new THREE.SphereGeometry(0.11, 18, 12), body, 0, 0.0, 0.005, 1.02, 0.66, 1.3);

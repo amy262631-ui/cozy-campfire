@@ -6495,4 +6495,10 @@ export const EN = {
   "羽織和風外套（深藍）": "Haori Jacket (Navy)",
   "羽織和風外套（墨綠）": "Haori Jacket (Forest Green)",
   "羽織和風外套（黑金）": "Haori Jacket (Black & Gold)",
+  "草履（紅）": "Zori Sandals (Red)",
+  "草履（櫻粉）": "Zori Sandals (Sakura Pink)",
+  "草履（藤紫）": "Zori Sandals (Wisteria)",
+  "木屐（深藍帶）": "Geta Clogs (Navy Strap)",
+  "木屐（墨綠帶）": "Geta Clogs (Green Strap)",
+  "木屐（黑帶）": "Geta Clogs (Black Strap)",
 };

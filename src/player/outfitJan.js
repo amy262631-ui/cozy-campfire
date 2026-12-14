@@ -114,3 +114,28 @@ export function addHaoriTrim(add, sphere, mat, o, cz) {
   sphere(0.022, cord, 0, y, cz(y) + 0.03);
   sphere(0.026, cord, 0, y - 0.05, cz(y - 0.05) + 0.03, 0.9, 1.4, 0.9);
 }
+
+/** 👡 2027/1 月票和風鞋（作者 12/14）：feet，kind 'boots'＋st 'zori'（草履，配和服）／'geta'（木屐，配羽織）。原點＝腳掌中心，跟其他鞋子一樣 */
+export function buildJanShoe(o, add, mat) {
+  if (o.st !== 'zori' && o.st !== 'geta') return false;
+  const strap = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 0.6 });
+  const geta = o.st === 'geta';
+  if (geta) {
+    // 木屐：木頭色長方鞋底＋底下兩塊木齒
+    const wood = mat(o.c2);
+    add(new THREE.BoxGeometry(0.2, 0.024, 0.3), wood, 0, -0.05, 0.015);
+    for (const z of [-0.08, 0.1]) add(new THREE.BoxGeometry(0.19, 0.03, 0.035), wood, 0, -0.077, z);
+  } else {
+    // 草履：扁扁的橢圓鞋底（鞋底色 c2）＋一圈細邊（帶子色）
+    add(new THREE.CylinderGeometry(0.118, 0.12, 0.026, 20), mat(o.c2), 0, -0.058, 0.016, 1, 1, 1.32);
+    const rim = add(new THREE.TorusGeometry(0.119, 0.006, 4, 24), strap, 0, -0.046, 0.016);
+    rim.rotation.x = Math.PI / 2;
+    rim.scale.set(1, 1.32, 1); // 躺平後 y 方向＝前後
+  }
+  // 鞋帶：一條拱形帶子跨過腳掌（往前傾，像 V 字夾腳帶），前面腳趾那邊一顆小結
+  const arch = add(new THREE.TorusGeometry(0.122, 0.017, 6, 20, Math.PI), strap, 0, geta ? -0.04 : -0.046, 0.01);
+  arch.rotation.x = -0.4;
+  arch.scale.set(1, 1.25, 1);
+  add(new THREE.SphereGeometry(0.022, 8, 6), strap, 0, geta ? -0.028 : -0.034, 0.135);
+  return true;
+}
