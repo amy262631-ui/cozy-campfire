@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 /**
  * 👘 2027/1 月票和風外套（作者 12/14：搭配「成人式華麗和風髮飾」；三色分開賣、男生款羽織也要有配色）
- *   kimono：振袖小外套（coat，vest＋gent 交領＋deco 'kimono'）：底色＋散落小花＋白色半襟＋腰帶（貼圖），背後蝴蝶結、兩邊垂下的寬袖（3D）
+ *   kimono：和服小外套（coat，vest＋gent 交領＋deco 'kimono'）：底色＋散落小花＋白色半襟＋腰帶（貼圖），背後蝴蝶結（3D；作者 12/14 不要袖子）
  *   haori ：羽織外套（coat，vest 前面開＋deco 'haori'）：素色＋下擺深色帶＋胸前兩顆白家紋（貼圖），胸前白色羽織繩＋小流蘇球（3D）
  * 貼圖座標跟背心挖洞圖一樣：x＝繞身體一圈（128＝正前方、384＝正後方），y＝從領口（0）到下擺（256）
  */
@@ -12,7 +12,7 @@ const T3 = 2.27;
 const py = (th) => ((th - T0) / (T3 - T0)) * 256;
 const px = (ph) => (ph / (Math.PI * 2)) * 512;
 
-/** 振袖：底色 c1、腰帶 c2 */
+/** 和服：底色 c1、腰帶 c2 */
 export function kimonoPattern(g2, c1, c2, open = 0.32) {
   g2.fillStyle = hex(c1);
   g2.fillRect(0, 0, 512, 256);
@@ -56,9 +56,8 @@ export function kimonoPattern(g2, c1, c2, open = 0.32) {
   g2.fillRect(0, 244, 512, 12);
 }
 
-/** 振袖 3D：背後蝴蝶結、兩邊垂下的寬袖 */
+/** 和服 3D：背後蝴蝶結（作者 12/14：不要袖子） */
 export function addKimonoTrim(add, sphere, mat, o, R) {
-  const base = mat(o.c1);
   const band = mat(o.c2);
   const waist = 0.36 + R * Math.cos(1.62) * 0.88;
   // 背後的太鼓蝴蝶結
@@ -71,28 +70,7 @@ export function addKimonoTrim(add, sphere, mat, o, R) {
     const tail = sphere(0.05, band, s * 0.04, waist - 0.07, -R - 0.02, 0.8, 1.6, 0.4);
     tail.rotation.z = s * 0.2;
   }
-  // 兩邊垂下的寬袖（振袖）：從肩膀後面垂到腰下
-  // 12/14 作者：袖子形狀要像真的和服袖——扁扁的長方形袋子、下面兩角圓圓的，從手臂下面垂下來
-  const W = 0.26; // 前後寬
-  const H = 0.24; // 上下長
-  const r = 0.08; // 下面兩角的圓角
-  const shape = new THREE.Shape();
-  shape.moveTo(-W / 2, 0);
-  shape.lineTo(W / 2, 0);
-  shape.lineTo(W / 2, -H + r);
-  shape.quadraticCurveTo(W / 2, -H, W / 2 - r, -H);
-  shape.lineTo(-W / 2 + r, -H);
-  shape.quadraticCurveTo(-W / 2, -H, -W / 2, -H + r);
-  shape.closePath();
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 8 });
-  geo.translate(0, 0, -0.0175);
-  geo.rotateY(Math.PI / 2); // 平面轉成「前後」方向，厚度在左右
-  for (const s of [-1, 1]) {
-    const slv = add(geo, base, s * 0.385, 0.46, -0.02);
-    slv.rotation.z = s * 0.1; // 下面微微往外飄
-    const cuff = add(new THREE.BoxGeometry(0.05, 0.018, W - r * 2 + 0.02), band, s * (0.385 + Math.sin(0.1) * H), 0.46 - H * Math.cos(0.1) - 0.004, -0.02);
-    cuff.rotation.z = s * 0.1;
-  }
+  // 12/14 作者：不要袖子，意思到就好
 }
 
 /** 羽織：底色 c1、家紋和繩子 c2 */

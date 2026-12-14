@@ -837,7 +837,7 @@ export function buildOutfit(id, opts = {}) {
         g2.fillStyle = hex(o.c1);
         g2.fillRect(0, 0, 512, 256);
         if (o.deco === 'tang') tangPattern(g2, o.c1, o.c2); // 👘 12/11 賀年唐裝：紅底金團花（outfitCNY.js）
-        else if (o.deco === 'kimono') kimonoPattern(g2, o.c1, o.c2, open); // 👘 2027/1 月票振袖（outfitJan.js）
+        else if (o.deco === 'kimono') kimonoPattern(g2, o.c1, o.c2, open); // 👘 2027/1 月票和服小外套（outfitJan.js）
         else if (o.deco === 'haori') haoriPattern(g2, o.c1, o.c2); // 👘 2027/1 月票羽織
         else if (o.deco === 'berry') {
           // 🍓 白色小圓點（交錯排）
@@ -926,7 +926,7 @@ export function buildOutfit(id, opts = {}) {
         const nk = !!opts?.neck;
         const freeSide = nk ? 1 : -1;
         if (o.deco === 'kimono') {
-          addKimonoTrim(add, sphere, mat, o, R); // 👘 2027/1 振袖：背後蝴蝶結、寬袖（outfitJan.js）
+          addKimonoTrim(add, sphere, mat, o, R); // 👘 2027/1 和服：背後蝴蝶結（outfitJan.js）
         } else if (o.deco === 'haori') {
           const cz = (y) => { const k = (y - 0.36) / (R * 0.88); return R * Math.sqrt(Math.max(0, 1 - k * k)) * SZ; };
           addHaoriTrim(add, sphere, mat, o, cz); // 👘 2027/1 羽織：胸前羽織繩
