@@ -1,59 +1,83 @@
 import * as THREE from 'three';
+import { mergeStatic } from '../scene/mergeStatic.js';
 
 /**
  * 🦁 2027/1 新年造型（連續上線每滿 3 天送 1 款；作者規劃、12/11 做；outfit3d.js 已經很大，規範 14 另開新檔）
- *   cny_lion     小舞獅頭套（head，kind 'liondance'）：紅金獅頭戴在頭上，大眼睛、金色獨角、白金鬃毛一圈、嘴巴、鈴鐺
+ *   cny_lion     小舞獅頭套（head，kind 'liondance'）：12/14 改成毛帽款——紅帽白毛邊、頭頂 Q 版獅臉、三角耳、兩邊綁帶毛球會晃
  *   cny_scarf    紅包錦鯉圍巾（neck，scarf＋koi）：紅圍巾垂下來那段吊一條小錦鯉＋一個小紅包（addKoiCharm）
  *   cny_lantern  迷你燈籠髮夾（clip 'lantern'）：小紅燈籠＋金蓋、金穗子，微微發光（buildCnyClip）
  *   cny_tang     賀年唐裝小外套（coat，vest＋deco 'tang'）：花樣和立領、盤扣在 outfit3d 背心那段（tangPattern／addTangTrim）
  */
 
-/** head：小舞獅頭套。原點＝頭頂，y 往上（跟聖誕帽一樣） */
+/** head：小舞獅頭套（12/14 作者改版：毛帽款，臉露出來、獅臉在頭頂、兩邊綁帶毛球會晃）。原點、高度照毛線帽 beanie */
 export function buildCnyOutfit(o, g, { add, sphere, m1, m2 }) {
   if (o.kind !== 'liondance') return false;
   const red = m1;
   const gold = m2;
   const white = new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 1 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x1a1210, roughness: 0.4 });
-  // 獅頭：一顆扁扁的大紅圓殼蓋在頭上
-  const shell = add(new THREE.SphereGeometry(0.4, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), red, 0, 0.08, 0);
-  shell.scale.set(1.12, 0.95, 1.12);
-  // 前面額頭一塊金色、兩隻大眼睛（白底黑眼珠、金色眼皮）
-  sphere(0.17, gold, 0, 0.3, 0.24, 1.3, 0.55, 0.6);
+  // 紅色毛帽包住頭頂（跟毛線帽一樣大小）
+  const cap = add(new THREE.SphereGeometry(0.36, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), red, 0, 0.12, 0);
+  cap.scale.set(1.12, 0.92, 1.12);
+  // 額頭一圈蓬蓬白毛邊（底下一圈＋一顆顆小毛球）
+  add(new THREE.TorusGeometry(0.37, 0.055, 8, 28), white, 0, 0.13, 0).rotation.x = Math.PI / 2;
+  g.children[g.children.length - 1].scale.set(1.12, 1.12, 1);
+  for (let k = 0; k < 18; k++) {
+    const a = (k / 18) * Math.PI * 2;
+    sphere(0.06, white, Math.sin(a) * 0.415, 0.14 + (k % 2) * 0.02, Math.cos(a) * 0.37, 1, 0.85, 1);
+  }
+  // 頭頂的 Q 版獅臉（朝前）：金色額頭、兩顆大眼睛、白毛眉毛、金鼻子、紅嘴
+  sphere(0.13, gold, 0, 0.42, 0.12, 1.5, 0.45, 1);
   for (const sx of [-1, 1]) {
-    sphere(0.085, white, sx * 0.13, 0.25, 0.33, 1, 1, 0.6);
-    sphere(0.045, dark, sx * 0.13, 0.25, 0.375, 1, 1, 0.5);
-    sphere(0.015, white, sx * 0.13 + 0.015, 0.27, 0.395);
-    const lid = add(new THREE.SphereGeometry(0.09, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), gold, sx * 0.13, 0.27, 0.33);
-    lid.scale.set(1.05, 0.55, 0.65);
-    // 白色毛毛眉毛
-    for (let k = 0; k < 3; k++) sphere(0.03, white, sx * (0.07 + k * 0.05), 0.36 - k * 0.01, 0.31, 1, 0.8, 0.8);
+    const ex = sx * 0.13;
+    sphere(0.075, white, ex, 0.36, 0.27, 1, 1, 0.55);
+    const ring = add(new THREE.TorusGeometry(0.068, 0.016, 8, 20), gold, ex, 0.36, 0.3);
+    ring.rotation.x = -0.5;
+    sphere(0.036, dark, ex, 0.355, 0.31, 1, 1, 0.5);
+    sphere(0.012, white, ex + 0.014, 0.372, 0.325);
+    // 白毛眉毛：眼睛上面一排小毛球
+    for (let k = 0; k < 3; k++) sphere(0.028, white, ex + sx * (k - 1) * 0.04, 0.44 - Math.abs(k - 1) * 0.012, 0.22, 1, 0.8, 0.8);
   }
-  // 金色獨角＋紅色小球
-  const horn = add(new THREE.ConeGeometry(0.045, 0.14, 10), gold, 0, 0.48, 0.12);
-  horn.rotation.x = 0.35;
-  sphere(0.03, red, 0, 0.55, 0.15);
-  // 鼻子、嘴巴（前面下緣一條紅色的大嘴唇＋白牙）
-  sphere(0.06, gold, 0, 0.16, 0.39, 1.3, 0.7, 0.7);
-  const lip = add(new THREE.TorusGeometry(0.16, 0.03, 8, 20, Math.PI), red, 0, 0.1, 0.33);
-  lip.rotation.set(0.25, 0, Math.PI);
-  for (const sx of [-0.06, 0, 0.06]) add(new THREE.BoxGeometry(0.03, 0.03, 0.02), white, sx, 0.08, 0.38);
-  // 一圈白金鬃毛（下緣）
-  for (let k = 0; k < 22; k++) {
-    const a = (k / 22) * Math.PI * 2;
-    const m = k % 3 === 0 ? gold : white;
-    sphere(0.06, m, Math.sin(a) * 0.44, 0.08, Math.cos(a) * 0.44, 1, 0.9, 1);
-  }
-  // 兩邊小耳朵（金邊紅耳）＋後面一撮毛
+  sphere(0.038, gold, 0, 0.3, 0.32, 1.3, 0.8, 0.8);
+  const lip = add(new THREE.TorusGeometry(0.05, 0.012, 6, 14, Math.PI), dark, 0, 0.265, 0.31);
+  lip.rotation.set(-0.5, 0, Math.PI);
+  // 頭頂金色小角＋紅球
+  sphere(0.035, gold, 0, 0.5, 0.06);
+  sphere(0.028, red, 0, 0.54, 0.06);
+  // 兩邊三角小耳朵（紅色、內側白毛）
   for (const sx of [-1, 1]) {
-    const ear = sphere(0.07, red, sx * 0.33, 0.32, -0.02, 0.6, 1.1, 0.9);
-    ear.rotation.z = sx * -0.4;
-    sphere(0.04, gold, sx * 0.35, 0.31, 0.02, 0.5, 0.9, 0.5);
+    const ear = add(new THREE.ConeGeometry(0.075, 0.13, 3), red, sx * 0.25, 0.46, 0.02);
+    ear.rotation.set(0, 0, sx * -0.45);
+    sphere(0.04, white, sx * 0.24, 0.45, 0.06, 1, 1.1, 0.6);
   }
-  sphere(0.08, white, 0, 0.32, -0.36, 1.2, 0.8, 0.8);
-  // 下巴一顆金鈴鐺
-  sphere(0.03, gold, 0, 0.02, 0.42);
-  g.userData.hatTop = 0.6;
+  // 兩邊垂下的綁帶＋白毛球（會晃：兩節彈簧，跟髮夾流蘇同一套 animateClip）
+  const cordMat = new THREE.MeshStandardMaterial({ color: 0xfff3e6, roughness: 0.9 });
+  const swing = [];
+  const SEG = 0.24;
+  for (const sx of [-1, 1]) {
+    const root = new THREE.Group();
+    root.position.set(sx * 0.41, 0.1, 0.02);
+    g.add(root);
+    let parent = root;
+    for (let i = 0; i < 2; i++) {
+      const j = new THREE.Group();
+      if (i) j.position.y = -SEG;
+      parent.add(j);
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, SEG, 5), cordMat);
+      cord.position.y = -SEG / 2;
+      j.add(cord);
+      swing.push({ j, k: 0.7, i, n: 2, ph: sx });
+      parent = j;
+    }
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), white);
+    ball.position.y = -SEG;
+    parent.add(ball);
+    root.traverse((x) => (x.userData.dyn = true)); // mergeStatic 不要合併（不然不會晃）
+  }
+  // ⚡ 不會動的零件同材質合成一塊（只剩綁帶分開）
+  mergeStatic(g, (x) => !!x.userData.dyn);
+  g.userData.swing = swing;
+  g.userData.hatTop = 0.58;
   return true;
 }
 

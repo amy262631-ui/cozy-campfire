@@ -1124,6 +1124,7 @@ export class ProceduralFox {
     if (this.outfit?.back) animateOutfit(this.outfit.back, t);
     if (this.outfit?.head?.userData.ny) animateOutfit(this.outfit.head, t); // 🎆 2027 髮箍
     if (this.outfit?.clip?.userData.swing) animateClip(this.outfit.clip, dt); // 🎀 髮夾的緞帶、流蘇跟著甩
+    if (this.outfit?.head?.userData.swing) animateClip(this.outfit.head, dt); // 🦁 舞獅毛帽的綁帶毛球跟著晃
     const k = 1 - Math.exp(-12 * dt);
     const P = this.pose;
     const moving = (P === 'walk' || P === 'run') && speed > 0.3;
