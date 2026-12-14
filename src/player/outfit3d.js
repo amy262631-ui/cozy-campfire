@@ -1,5 +1,6 @@
 import { buildExtraOutfit, animateNY } from './outfitNY.js';
 import { buildCnyOutfit, addKoiCharm, tangPattern, addTangTrim } from './outfitCNY.js';
+import { kimonoPattern, addKimonoTrim, haoriPattern, addHaoriTrim } from './outfitJan.js';
 import * as THREE from 'three';
 import { mergeStatic } from '../scene/mergeStatic.js';
 import { OUTFIT_BY_ID } from '../game/outfits.js';
@@ -836,6 +837,8 @@ export function buildOutfit(id, opts = {}) {
         g2.fillStyle = hex(o.c1);
         g2.fillRect(0, 0, 512, 256);
         if (o.deco === 'tang') tangPattern(g2, o.c1, o.c2); // 👘 12/11 賀年唐裝：紅底金團花（outfitCNY.js）
+        else if (o.deco === 'kimono') kimonoPattern(g2, o.c1, o.c2, open); // 👘 2027/1 月票振袖（outfitJan.js）
+        else if (o.deco === 'haori') haoriPattern(g2, o.c1, o.c2); // 👘 2027/1 月票羽織
         else if (o.deco === 'berry') {
           // 🍓 白色小圓點（交錯排）
           g2.fillStyle = hex(o.c2);
@@ -922,7 +925,12 @@ export function buildOutfit(id, opts = {}) {
         // 作者 11/29：跟圍巾一起穿時，圍巾垂下來那段在右邊（x＋）、脖子那圈蓋到胸口上面 → 裝飾都放左邊、往下一點
         const nk = !!opts?.neck;
         const freeSide = nk ? 1 : -1;
-        if (o.deco === 'tang') {
+        if (o.deco === 'kimono') {
+          addKimonoTrim(add, sphere, mat, o, R); // 👘 2027/1 振袖：背後蝴蝶結、寬袖（outfitJan.js）
+        } else if (o.deco === 'haori') {
+          const cz = (y) => { const k = (y - 0.36) / (R * 0.88); return R * Math.sqrt(Math.max(0, 1 - k * k)) * SZ; };
+          addHaoriTrim(add, sphere, mat, o, cz); // 👘 2027/1 羽織：胸前羽織繩
+        } else if (o.deco === 'tang') {
           // 👘 12/11 賀年唐裝：立領＋前面一排金色盤扣（outfitCNY.js）
           const cz = (y) => { const k = (y - 0.36) / (R * 0.88); return R * Math.sqrt(Math.max(0, 1 - k * k)) * SZ; };
           addTangTrim(add, sphere, mat, o.c2, cz);

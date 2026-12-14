@@ -164,6 +164,13 @@ export const OUTFITS = [
   { id: 'cny_scarf', slot: 'neck', kind: 'scarf', koi: true, stripe: true, c1: 0xfffaf2, c2: 0xf2702a, icon: '🧣', zh: '紅包錦鯉圍巾', src: 'cny' }, // 作者 12/11：紅色太像聖誕 → 白底橘條紋（錦鯉的顏色）
   { id: 'cny_lantern', slot: 'clip', kind: 'clip', clip: 'lantern', icon: '🏮', zh: '迷你燈籠髮夾', src: 'cny' },
   { id: 'cny_tang', slot: 'coat', kind: 'vest', deco: 'tang', c1: 0xc8302a, c2: 0xe8b84a, icon: '👘', zh: '賀年唐裝小外套', src: 'cny' },
+  // 👘 2027/1 月票和風外套（作者 12/14：搭配和風髮飾、三色分開賣；男生款羽織也有三色；模型在 player/outfitJan.js）
+  { id: 'kimono_red', slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xc8302a, c2: 0xf2c14e, icon: '👘', zh: '振袖和服小外套（紅金）', src: 'pass', month: '2027-01', price: 150 },
+  { id: 'kimono_sakura', slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xf6a7c1, c2: 0xe0587e, icon: '🌸', zh: '振袖和服小外套（櫻粉）', src: 'pass', month: '2027-01', price: 150 },
+  { id: 'kimono_fuji', slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xfaf4f0, c2: 0x6a3a9a, icon: '🤍', zh: '振袖和服小外套（白藤紫）', src: 'pass', month: '2027-01', price: 150 },
+  { id: 'haori_navy', slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x26324f, c2: 0xf2f0ea, icon: '🥋', zh: '羽織和風外套（深藍）', src: 'pass', month: '2027-01', price: 150 },
+  { id: 'haori_green', slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x2f4a3a, c2: 0xeadfc4, icon: '🍵', zh: '羽織和風外套（墨綠）', src: 'pass', month: '2027-01', price: 150 },
+  { id: 'haori_black', slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x2a2626, c2: 0xd2a650, icon: '🖤', zh: '羽織和風外套（黑金）', src: 'pass', month: '2027-01', price: 150 },
 ];
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish');
 
