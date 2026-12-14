@@ -123,8 +123,24 @@ export function buildJanShoe(o, add, mat) {
   if (geta) {
     // 木屐：木頭色長方鞋底＋底下兩塊木齒
     const wood = mat(o.c2);
-    add(new THREE.BoxGeometry(0.2, 0.024, 0.3), wood, 0, -0.05, 0.015);
-    for (const z of [-0.08, 0.1]) add(new THREE.BoxGeometry(0.19, 0.03, 0.035), wood, 0, -0.077, z);
+    // 圓角長方形鞋底（淺色木頭，厚一點）
+    const sh = new THREE.Shape();
+    const w = 0.1;
+    const l = 0.16;
+    const rr = 0.035;
+    sh.moveTo(-w + rr, -l);
+    sh.lineTo(w - rr, -l);
+    sh.quadraticCurveTo(w, -l, w, -l + rr);
+    sh.lineTo(w, l - rr);
+    sh.quadraticCurveTo(w, l, w - rr, l);
+    sh.lineTo(-w + rr, l);
+    sh.quadraticCurveTo(-w, l, -w, l - rr);
+    sh.lineTo(-w, -l + rr);
+    sh.quadraticCurveTo(-w, -l, -w + rr, -l);
+    const sole = new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1, curveSegments: 4 });
+    sole.rotateX(-Math.PI / 2);
+    add(sole, wood, 0, -0.068, 0.02);
+    for (const z of [-0.08, 0.1]) add(new THREE.BoxGeometry(0.16, 0.03, 0.03), wood, 0, -0.085, z);
   } else {
     // 草履：扁扁的橢圓鞋底（鞋底色 c2）＋一圈細邊（帶子色）
     add(new THREE.CylinderGeometry(0.118, 0.12, 0.026, 20), mat(o.c2), 0, -0.058, 0.016, 1, 1, 1.32);
@@ -132,10 +148,19 @@ export function buildJanShoe(o, add, mat) {
     rim.rotation.x = Math.PI / 2;
     rim.scale.set(1, 1.32, 1); // 躺平後 y 方向＝前後
   }
-  // 鞋帶：一條拱形帶子跨過腳掌（往前傾，像 V 字夾腳帶），前面腳趾那邊一顆小結
-  const arch = add(new THREE.TorusGeometry(0.122, 0.017, 6, 20, Math.PI), strap, 0, geta ? -0.04 : -0.046, 0.01);
-  arch.rotation.x = -0.4;
-  arch.scale.set(1, 1.25, 1);
-  add(new THREE.SphereGeometry(0.022, 8, 6), strap, 0, geta ? -0.028 : -0.034, 0.135);
+  // 12/14 作者參考圖：V 字夾腳帶——從腳趾中間（前面）往兩邊斜斜繞到腳掌兩側中間，前面一根小柱子插進鞋底
+  const sy = geta ? -0.036 : -0.044; // 鞋底上緣
+  const tip = new THREE.Vector3(0, 0.05, 0.112); // V 字尖端（腳趾上面）
+  for (const s of [-1, 1]) {
+    const curve = new THREE.CatmullRomCurve3([
+      tip,
+      new THREE.Vector3(s * 0.065, 0.066, 0.075),
+      new THREE.Vector3(s * 0.112, 0.035, 0.02),
+      new THREE.Vector3(s * 0.122, sy, -0.01),
+    ]);
+    add(new THREE.TubeGeometry(curve, 12, 0.016, 6, false), strap, 0, 0, 0);
+  }
+  add(new THREE.CylinderGeometry(0.011, 0.011, tip.y - sy, 6), strap, 0, (tip.y + sy) / 2, tip.z); // 夾腳的小柱子
+  add(new THREE.SphereGeometry(0.02, 8, 6), strap, tip.x, tip.y, tip.z);
   return true;
 }
