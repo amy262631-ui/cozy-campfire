@@ -3840,7 +3840,7 @@ const io = new Server(httpServer, {
   pingInterval: 25000,
   pingTimeout: 20000,
   // 省流量：WebSocket 訊息先壓縮再送（位置更新很多是重複的字，壓縮效果好）
-  perMessageDeflate: { threshold: 0, zlibDeflateOptions: { level: 6, memLevel: 7 } },
+  perMessageDeflate: { threshold: 1024, zlibDeflateOptions: { level: 6, memLevel: 7 } },
 });
 /** 網頁切到背景的玩家放在這個房間：不送別人的走動（掛機只算松果，不傳畫面資料） */
 const BG = 'bg';
