@@ -269,6 +269,7 @@ export class FishingUI {
   }
 
   #bindTabs() {
+    requestAnimationFrame(() => hscrollArrows(this.el.modalBody));
     const on = this.el.modalBody.querySelector('.dex-icons .on'); // 📱 選到的圖示捲進畫面（一排滑動時不會被切一半）
     if (on) on.parentElement.scrollLeft = Math.max(0, on.offsetLeft - on.parentElement.clientWidth / 2 + on.clientWidth / 2);
     for (const b of this.el.modalBody.querySelectorAll('.dex-tabs [data-tab]')) {
@@ -287,6 +288,7 @@ export class FishingUI {
       this.#bindTabs();
       extra.bind?.(this.el.modalBody);
       this.el.modal.classList.add('show');
+      hscrollArrows(this.el.modalBody);
       return;
     }
     this._tab = 'fish';
@@ -486,4 +488,39 @@ export class FishingUI {
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+/**
+ * ◀ ▶ 12/15 作者：電腦版分類一排滑不動（沒有觸控）→ 一排放不下的時候，左右各一顆小三角形，點了往左右捲
+ *   套用在：上方圖鑑圖示、料理篩選、自由料理材料分類
+ */
+export function hscrollArrows(root) {
+  for (const row of root.querySelectorAll('.dex-icons, .fx-filter, .pot-cats')) {
+    if (row.parentElement?.classList.contains('hs-wrap')) continue;
+    const wrap = document.createElement('div');
+    wrap.className = 'hs-wrap';
+    row.before(wrap);
+    wrap.append(row);
+    const mk = (dir) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `hs-arrow ${dir < 0 ? 'l' : 'r'}`;
+      b.textContent = dir < 0 ? '◀' : '▶';
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        row.scrollBy({ left: dir * row.clientWidth * 0.7, behavior: 'smooth' });
+      });
+      return b;
+    };
+    const L = mk(-1);
+    const R = mk(1);
+    wrap.append(L, R);
+    const upd = () => {
+      const max = row.scrollWidth - row.clientWidth;
+      L.hidden = row.scrollLeft <= 2;
+      R.hidden = max <= 2 || row.scrollLeft >= max - 2;
+    };
+    row.addEventListener('scroll', upd, { passive: true });
+    requestAnimationFrame(upd);
+  }
 }

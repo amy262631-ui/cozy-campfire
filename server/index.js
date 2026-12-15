@@ -804,7 +804,10 @@ function gotTrash(w, vid, id) {
 const trashView = (w) => ({ tbag: w?.tbag ?? {}, tdex: w?.tdex ?? {} });
 /** 帳篷的房間（每個帳篷一間，所有分流共用）：主人 vid → { players, npcs } */
 const homeRoom = (owner) => {
-  if (!homeRooms.has(owner)) homeRooms.set(owner, { players: new Map(), npcs: new Map(), song: 0 });
+  if (!homeRooms.has(owner)) {
+    homeRooms.set(owner, { players: new Map(), npcs: new Map(), song: 0 });
+    diag5.home++; // 🔎 記憶體偵查
+  }
   return homeRooms.get(owner);
 };
 /** 存檔：統計和錢包更新很頻繁，等 10 秒合併成一次；其他 2 秒 */
@@ -2472,6 +2475,14 @@ function activatePass(vid, order) {
 
 // ---------- HTTP ----------
 const app = express();
+// 🔎 12/15 記憶體偵查：每 5 分鐘數一次「打開網頁、API、新連線、開帳篷房、翻譯」各幾次，印在 [記憶體] 那行後面，對照哪一項會讓記憶體漲
+const diag5 = { page: 0, api: 0, conn: 0, poll: 0, home: 0 };
+let diagTr = { call: 0, fail: 0 };
+app.use((req, res, next) => {
+  if (req.path === '/' || req.path === '/index.html') diag5.page++;
+  else if (req.path.startsWith('/api') || req.path.startsWith('/stats') || req.path.startsWith('/admin')) diag5.api++;
+  next();
+});
 // 省流量（11/07）：網頁、程式、資料先壓縮再送（遊戲主程式 1.4 MB → 約 0.55 MB）
 app.use(compression());
 /** 伺服器這次醒來的時間：Render 免費方案沒人叫醒會睡著，醒來就重新算（看定時叫醒有沒有效） */
@@ -4167,6 +4178,8 @@ function bgLeave(rkey, sid) {
 }
 
 io.on('connection', (socket) => {
+  diag5.conn++; // 🔎 記憶體偵查
+  if (socket.conn?.transport?.name === 'polling') diag5.poll++;
   ctTitles.onConnect(socket); // ✏️ 自訂稱號先送過去
   let player = null;
   let chan = null; // 目前的分流
@@ -9561,6 +9574,11 @@ setInterval(() => {
     .map(([k, n]) => `${String(players[k]?.nm ?? k).slice(0, 8)}:${n}`)
     .join(' ');
   console.log(`[記憶體] rss ${mb(m.rss)}MB heap ${mb(m.heapUsed)}/${mb(m.heapTotal)}MB 外部 ${mb(m.external)}MB 緩衝 ${mb(m.arrayBuffers)}MB 在線 ${io.engine.clientsCount} 帳篷 ${homeRooms.size}${tops ? `（${tops}）` : ''}`); // 12/15：外部、緩衝大＝存檔暫存；都小但 rss 大＝開機讀檔沒還
+  const ts = translateStats();
+  const tr = { call: (ts.call ?? 0) - diagTr.call, fail: (ts.fail ?? 0) - diagTr.fail };
+  diagTr = { call: ts.call ?? 0, fail: ts.fail ?? 0 };
+  console.log(`[記憶體] 這 5 分鐘：打開網頁 ${diag5.page}、API ${diag5.api}、新連線 ${diag5.conn}（輪詢 ${diag5.poll}）、開帳篷房 ${diag5.home}、翻譯 ${Math.max(0, tr.call)}（失敗 ${Math.max(0, tr.fail)}）`);
+  Object.keys(diag5).forEach((k) => (diag5[k] = 0));
   if (m.rss > 400e6) console.log('[記憶體] ⚠️ 快到 512MB 上限了');
 }, 300000).unref();
 
