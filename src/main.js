@@ -2095,9 +2095,9 @@ async function init() {
     const slots = [0, 1, 2, 3]
       .map((i) => {
         const tok = potSel[i];
-        if (!tok) return `<div class="pot-slot">＋</div>`;
+        if (!tok) return `<div class="pot-slot ps-${i}">＋</div>`;
         const x = tokInfo(tok);
-        return `<button type="button" class="pot-slot f" data-potout="${i}"><i>${x.icon}</i><small>${escapeHtml(x.name)}</small></button>`;
+        return `<button type="button" class="pot-slot f ps-${i}" data-potout="${i}"><i>${x.icon}</i><small>${escapeHtml(x.name)}</small></button>`;
       })
       .join('');
     const seaChips = Object.entries(potSea)
@@ -2124,12 +2124,13 @@ async function init() {
             .join('')}</div>`
         : `<div class="dex-note">${potCat === 'fish' ? t('保冷箱裡還沒有魚。從現在開始釣到的魚，都會放進保冷箱喔 🧊') : potCat === 'weird' ? t('還沒有怪東西。釣魚偶爾會釣到舊皮鞋、破襪子⋯⋯') : t('這一類還沒有材料')}</div>`;
     }
-    return `<div class="pot-box"><div class="dex-note">${t('放 1～4 樣材料，想加調味料也可以。煮出什麼？試試看就知道！')}</div>
-      <div class="pot-slots">${slots}</div><div class="pot-seas">${seaChips || `<small>${t('（還沒加調味料）')}</small>`}</div></div>
-      <div class="pot-cats">${POT_CATS.map(([id, label]) => `<button type="button" class="${potCat === id ? 'on' : ''}" data-potcat="${id}">${label}</button>`).join('')}</div>
+    // 🍳 12/15 新版自由料理（作者：時下手遊樣式）：中間一口大鍋、4 格材料在鍋子四角；材料盤一格一格；開煮固定在最下面
+    return `<div class="pot-stage${potSel.length ? ' hot' : ''}"><div class="ps-steam">♨ ♨</div><div class="ps-pot"></div><div class="ps-fire">🔥</div>${slots}</div>
+      <div class="pot-seas"><button type="button" class="pot-sea add${potCat === 'sea' ? ' on' : ''}" data-potcat="sea">${t('🧂 調味料')}</button>${seaChips || `<small>${t('（還沒加調味料）')}</small>`}</div>
+      <div class="pot-cats">${POT_CATS.filter(([id]) => id !== 'sea').map(([id, label]) => `<button type="button" class="${potCat === id ? 'on' : ''}" data-potcat="${id}">${label}</button>`).join('')}</div>
       ${list}
-      <button type="button" class="shop-buy-tent pot-go" data-potgo ${potSel.length && here && net.online ? '' : 'disabled'}>${t('🔥 開煮！')}</button>
-      <div class="dex-note">${here ? t('魚、材料、調味料用了會扣掉') : t('到中央營火的料理鍋、自家門口的烤肉爐，或帳篷裡的爐子旁邊才能煮')}</div>`;
+      <div class="pot-bar"><small>${here ? t('放 1～4 樣材料，煮出什麼試試看！用了會扣掉') : t('到中央營火的料理鍋、自家門口的烤肉爐，或帳篷裡的爐子旁邊才能煮')}</small>
+      <button type="button" class="cs-go pot-go" data-potgo ${potSel.length && here && net.online ? '' : 'disabled'}>${t('🔥 開煮！')}</button></div>`;
   }
   // 🍳 作者 11/25：料理圖鑑裡煮過的料理 ① 顯示吃了的效果（口味版本變強也寫） ② 「🍳 再煮一次」自動挑材料
   const fxVal = (k, lv) => {
