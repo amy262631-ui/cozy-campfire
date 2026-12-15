@@ -1,4 +1,5 @@
-import { MusicPlayer, SONGS, XMAS_SONG_OF } from './music.js';
+import { MusicPlayer, SONGS, XMAS_SONG_OF, CNY_SONG } from './music.js';
+import { isCnyDecor } from '../game/season.js';
 
 /** 🎄 11/27～12/31（台北時間；網址 ?xmas=1 也算）：營地背景音樂換成聖誕歌（作者 11/16；11/19 改從 11/27 開始） */
 const xmasMusic = () => {
@@ -551,11 +552,14 @@ export class AudioEngine {
     const s = this.preset?.song;
     if (s == null) return;
     // 🎄 聖誕期間：地點的歌換成聖誕歌（新的輕快歌也換成鈴兒響叮噹）
-    this.setSong(xmasMusic() ? (XMAS_SONG_OF[s] ?? (s >= 5 ? 3 : s)) : s);
+    if (xmasMusic()) return this.setSong(XMAS_SONG_OF[s] ?? (s >= 5 ? 3 : s));
+    // 🧧 12/15 作者：過年（新年造景 1/1～2/20）熱鬧的地點換成喜慶的「營地新春」（安靜的地方照舊）
+    if (isCnyDecor() && s >= 5) return this.setSong(CNY_SONG);
+    this.setSong(s);
   }
   /** 隨機挑一首（不是現在這首；聖誕歌只在聖誕期間） */
   #randomSong(cur) {
-    const pool = SONGS.map((s, i) => i).filter((i) => i !== cur && SONGS[i].instrument !== 'file' && (xmasMusic() || !SONGS[i].xmas));
+    const pool = SONGS.map((s, i) => i).filter((i) => i !== cur && SONGS[i].instrument !== 'file' && (xmasMusic() || !SONGS[i].xmas) && (isCnyDecor() || !SONGS[i].cny));
     return pool[Math.floor(Math.random() * pool.length)] ?? 0;
   }
 

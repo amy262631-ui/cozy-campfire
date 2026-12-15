@@ -163,6 +163,50 @@ export class Band {
     o.frequency.exponentialRampToValueAtTime(55, time + 0.3);
     this.#noise(time, 0.1, 'lowpass', 700, 0.7, vel * 0.5, 0.06);
   }
+  /** 🎺 嗩吶（新春）：亮亮的簧片聲＋顫音 */
+  suona(m, time, vel, len) {
+    const ctx = this.ctx;
+    const f = midiToFreq(m);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = f * 3;
+    bp.Q.value = 0.8;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(vel, time + 0.02);
+    g.gain.setValueAtTime(vel * 0.9, time + len * 0.8);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + len + 0.08);
+    bp.connect(g);
+    g.connect(this.out);
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 6.2;
+    const lg = ctx.createGain();
+    lg.gain.setValueAtTime(0, time);
+    lg.gain.linearRampToValueAtTime(f * 0.01, time + 0.12);
+    lfo.connect(lg);
+    lfo.start(time);
+    lfo.stop(time + len + 0.15);
+    for (const type of ['sawtooth', 'square']) {
+      const o = this.#osc(type, f, time, len + 0.1, bp);
+      lg.connect(o.frequency);
+      o.frequency.setValueAtTime(f * 0.97, time);
+      o.frequency.linearRampToValueAtTime(f, time + 0.04); // 吹進去那一下的小滑音
+    }
+  }
+  /** 🥁 鑼：低低長長的「哐～」 */
+  gong(time, vel) {
+    for (const [f, a] of [[180, 1], [267, 0.6], [361, 0.4], [455, 0.25]]) this.#osc('sine', f, time, 2.2, this.#env(time, vel * a, 0.01, 2));
+    this.#noise(time, 0.3, 'bandpass', 1200, 0.6, vel * 0.3, 0.25);
+  }
+  /** 🥁 鈸：短短的「鏘」 */
+  bo(time, vel) {
+    this.#noise(time, 0.35, 'highpass', 3800, 0.5, vel, 0.28);
+  }
+  /** 🪵 木魚、梆子：「叩」 */
+  wood(time, vel) {
+    this.#osc('sine', 920, time, 0.08, this.#env(time, vel, 0.001, 0.06));
+    this.#osc('sine', 1840, time, 0.05, this.#env(time, vel * 0.3, 0.001, 0.03));
+  }
   /** 🔔 鉦（祭典的小金屬鐘）：「鏘」 */
   kane(time, vel) {
     for (const [f, a] of [[1720, 1], [2630, 0.6], [4100, 0.3]]) this.#osc('sine', f, time, 0.3, this.#env(time, vel * a, 0.001, 0.22));
@@ -186,6 +230,7 @@ export class Band {
       else if (lead === 'flute') this.whistle(mel, t, 0.065 * V * vary(), Math.min(len, 1.2), 0.3);
       else if (lead === 'fue') this.whistle(mel, t, 0.06 * V * vary(), Math.min(len, 0.8), 1.6);
       else if (lead === 'elead') this.eguitar([mel], t, 0.09 * V, Math.min(len, 0.7) + 0.1);
+      else if (lead === 'suona') this.suona(mel, t, 0.05 * V * vary(), Math.min(len, 0.8));
     }
     // 伴奏
     const c = song.comp;
@@ -217,6 +262,10 @@ export class Band {
     if (hit(d.taiko, step)) this.taiko(t, 0.42 * dv);
     if (soft(d.taiko, step)) this.taiko(t, 0.2 * dv);
     if (hit(d.kane, step)) this.kane(t, 0.035 * dv);
+    if (hit(d.bo, step)) this.bo(t, 0.05 * dv);
+    if (soft(d.bo, step)) this.bo(t, 0.022 * dv);
+    if (hit(d.wood, step)) this.wood(t, 0.06 * dv);
+    if (song.gongEvery && step === 0 && bar % song.gongEvery === 0) this.gong(t, 0.09 * dv);
     if (song.crashEvery && step === 0 && bar % song.crashEvery === 0) this.crash(t, 0.05 * dv);
   }
 }

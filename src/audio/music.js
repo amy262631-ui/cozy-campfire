@@ -326,7 +326,46 @@ SONGS.push(
   },
 );
 
-// 錄音檔歌曲接在內建曲子後面（索引 10 起）
+/** 🧧 12/15 作者：過年限定的喜慶歌（索引 10）。新年造景期間（season.js CNY_FROM～CNY_TO）地點的歌換成這首 */
+SONGS.push({
+  name: t('營地新春'),
+  desc: t('嗩吶＋鑼鼓'),
+  cny: true,
+  instrument: 'band',
+  bpm: 120,
+  steps: 8,
+  swing: 0,
+  lead: 'suona',
+  comp: { inst: 'shami', rhythm: 'x.x.x.x.', vel: 0.05 },
+  bassLine: { rhythm: 'x...x...', vel: 0.14, fifth: true },
+  drums: { taiko: 'x...x.x.', bo: '..x...xo', wood: '.x.x.x.x' },
+  gongEvery: 4,
+  // C → C → F → G → C → Am → F → G（五聲音階，熱鬧的年節味）
+  chords: [
+    [60, 64, 67],
+    [60, 64, 67],
+    [60, 65, 69],
+    [62, 67, 71],
+    [60, 64, 67],
+    [60, 64, 69],
+    [60, 65, 69],
+    [62, 67, 71],
+  ],
+  bass: [48, 48, 41, 43, 48, 45, 41, 43],
+  melody: [
+    [72, null, 74, 76, 79, null, 76, 74],
+    [72, 74, 76, null, 74, null, 72, null],
+    [69, null, 72, 74, 76, null, 74, 72],
+    [74, null, 76, 74, 72, null, 69, null],
+    [79, null, 81, 79, 76, null, 79, null],
+    [81, null, 84, 81, 79, null, 76, null],
+    [76, 79, 81, null, 79, 76, 74, null],
+    [74, null, 76, 74, 72, null, null, null],
+  ],
+});
+export const CNY_SONG = SONGS.length - 1;
+
+// 錄音檔歌曲接在內建曲子後面（索引 11 起）
 for (const f of FILE_SONGS) SONGS.push({ ...f, instrument: 'file' });
 
 const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);

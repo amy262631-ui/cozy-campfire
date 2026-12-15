@@ -6554,4 +6554,8 @@ export const EN = {
   "👆 從這裡換成你喜歡的歌": "👆 Pick your favorite song here",
   "🎵 有新歌！點這裡換音樂": "🎵 New songs! Tap to change music",
   "選一首歌，這裡的大家都會聽到": "Pick a song — everyone here will hear it",
+  "營地新春": "Camp New Year",
+  "嗩吶＋鑼鼓": "Suona, gongs & drums",
+  "🔌 連線中斷，重新連上後再撿": "🔌 Disconnected — pick it up after reconnecting",
+  "🍽️ 你和主人在同一個網路，這次不算主人的每週任務「來吃料理」（防止分身刷任務）": "🍽️ You and the host are on the same network, so this doesn't count toward their weekly “guests eat” task (to prevent alt accounts)",
 };

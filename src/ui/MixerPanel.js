@@ -1,5 +1,6 @@
 import { CHANNELS } from '../audio/AudioEngine.js';
 import { SONGS } from '../audio/music.js';
+import { isCnyDecor } from '../game/season.js';
 
 /** 🎵 12/15 作者：新歌上架後「聲音」按鈕亮燈教一次怎麼換歌，換過一次就不再顯示 */
 const TIP_KEY = 'cozy-music-tip-done';
@@ -44,7 +45,7 @@ export class MixerPanel {
             <select id="mixer-mode">
               <option value="place">${t('📍 跟著地點')}</option>
               <option value="shuffle">${t('🔀 隨機輪播')}</option>
-              ${SONGS.map((s, i) => (s.xmas || s.instrument === 'file' ? '' : `<option value="${i}">🎶 ${s.name}（${s.desc ?? ''}）</option>`)).join('')}
+              ${SONGS.map((s, i) => (s.xmas || s.instrument === 'file' || (s.cny && !isCnyDecor()) ? '' : `<option value="${i}">🎶 ${s.name}（${s.desc ?? ''}）</option>`)).join('')}
             </select>
           </label>
           <label class="mixer-own" id="mixer-own-row"><input type="checkbox" id="mixer-own" /> ${t('在樹屋、帳篷也聽我自己選的')}</label>
@@ -98,11 +99,8 @@ export class MixerPanel {
     // 💡 新歌教學：還沒換過歌 → 🎧 按鈕亮燈＋小泡泡（換過一次就不再出現）
     this.toggleBtn = this.el.querySelector('#mixer-toggle');
     this.tip2 = this.el.querySelector('#mixer-tip2');
-    if (!tipDone()) {
-      this.toggleBtn.classList.add('tip-glow');
-      this.toggleBtn.insertAdjacentHTML('beforeend', `<span class="mixer-bubble">${t('🎵 有新歌！點這裡換音樂')}</span>`);
-      this.tip2.hidden = false;
-    }
+    // 作者 12/15：新手小任務做完才亮（main.js 定時呼叫 allowTip）
+    this.tipShown = false;
     this.muteBtn.addEventListener('click', () => {
       audio.start();
       audio.setMuted(!audio.muted);
@@ -113,6 +111,15 @@ export class MixerPanel {
 
     audio.onChange(() => this.refresh());
     this.refresh();
+  }
+
+  /** 💡 可以亮燈教學了（新手小任務做完）→ 還沒換過歌就亮 */
+  allowTip(ok) {
+    if (!ok || this.tipShown || tipDone()) return;
+    this.tipShown = true;
+    this.toggleBtn.classList.add('tip-glow');
+    this.toggleBtn.insertAdjacentHTML('beforeend', `<span class="mixer-bubble">${t('🎵 有新歌！點這裡換音樂')}</span>`);
+    this.tip2.hidden = false;
   }
 
   #tipDone() {

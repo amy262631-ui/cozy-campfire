@@ -5721,8 +5721,16 @@ io.on('connection', (socket) => {
       if (dark) ow.cnt.darkHost = (ow.cnt.darkHost ?? 0) + 1;
       titleCheckVid(homeOwner);
     }
-    if (homeOwner !== player.vid) questEv(homeOwner, 'guest', 1, { who: player.vid, net: socketsOf(homeOwner)[0]?.data.netKey }); // 📒 主人：有人來吃（作者 11/22：原本拿吃的人自己的網路比對，永遠算「同網路」→ 一直不會加）
-    ack?.({ ok: true, dish, buff: wal.buff ?? null });
+    let noQuest = false;
+    if (homeOwner !== player.vid) {
+      const ownNet = socketsOf(homeOwner)[0]?.data.netKey;
+      questEv(homeOwner, 'guest', 1, { who: player.vid, net: ownNet }); // 📒 主人：有人來吃（作者 11/22：原本拿吃的人自己的網路比對，永遠算「同網路」→ 一直不會加）
+      // 🍽️ 12/15 作者：同網路照樣不算（防分身），但吃完要跳提醒 → 主人這週有「來吃料理」的任務、而且跟吃的人同網路
+      const wq = weekState(homeOwner);
+      const hasGuestQ = wq.ids.some((id) => WEEKLY_BY_ID[id]?.ev === 'guest' && (wq.n[id] ?? 0) < WEEKLY_BY_ID[id].n);
+      noQuest = !!(hasGuestQ && ownNet && socketsOf(player.vid).some((s) => s.data.netKey === ownNet));
+    }
+    ack?.({ ok: true, dish, buff: wal.buff ?? null, noQuest });
   });
   // 🐾 買動物外型：kind＝fur（特殊毛色索引）／tail／ear
   socket.on('lookInfo', (data, ack) => ack?.(wal ? { ok: true, looks: wal.looks ?? {} } : { ok: false }));

@@ -348,6 +348,7 @@ async function init() {
     window.addEventListener(ev, unlockAudio, { capture: true, passive: true });
   }
   const mixer = new MixerPanel(audio);
+  setInterval(() => ritual && mixer.allowTip(!ritual.kidMode), 4000); // 🎵 12/15 作者：新手小任務做完才亮「有新歌」
   new LanguagePicker();
   const pomodoro = new PomodoroPanel({ audio, hud });
 
@@ -6327,8 +6328,10 @@ async function init() {
   actions.onTreasure = async (tr) => {
     const face = Math.atan2(tr.x - player.position.x, tr.z - player.position.z);
     if (!actions.perform('pick', 1.25, face)) return;
+    if (!net.online) return hud.toast(t('🔌 連線中斷，重新連上後再撿')); // 12/15 作者：斷線時不要說「再靠近一點」
     const res = await net.request('treasure', { k: tr.k });
-    if (!res?.ok) return hud.toast(res?.reason === 'gone' ? t('哎呀，被別人先撿走了') : t('再靠近一點'));
+    if (!res) return hud.toast(t('🔌 連線中斷，重新連上後再撿'));
+    if (!res.ok) return hud.toast(res.reason === 'gone' ? t('哎呀，被別人先撿走了') : t('再靠近一點'));
     basket[res.id] = res.count;
     gdex.add(res.id);
     const it = GATHER_BY_ID[res.id];
@@ -9125,7 +9128,10 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       actions.eatDish(d?.color ?? 0xe8a050);
       audio.sfx('bell');
       if (r.buff) setBuff(r.buff);
-      return hud.toast(t('😋 吃了一份{icon} {name}，好好吃！', { icon: d?.icon ?? '', name: dishName(d, t) }), 4000);
+      hud.toast(t('😋 吃了一份{icon} {name}，好好吃！', { icon: d?.icon ?? '', name: dishName(d, t) }), 4000);
+      // 🍽️ 12/15 作者：同一個網路吃，不算主人的每週任務（防分身）→ 跳提醒
+      if (r.noQuest) setTimeout(() => hud.toast(t('🍽️ 你和主人在同一個網路，這次不算主人的每週任務「來吃料理」（防止分身刷任務）'), 6000), 2500);
+      return;
     }
     hud.toast(r?.reason === 'took' ? t('今天已經在這裡吃過一份了，明天再來 😊') : t('餐桌上沒有料理了'));
   }
