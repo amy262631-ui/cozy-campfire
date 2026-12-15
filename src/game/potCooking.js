@@ -110,6 +110,7 @@ export const POT_RECIPES = [
   // ---- 🥚 雞蛋、🌾 稻米、🧄 大蒜、🌿 青蔥（11/27 跟小肥雞一起開）----
   { id: 'tomato_egg', icon: '🍳', zh: '番茄炒蛋', need: ['egg', 'tomato'], fx: ['speed', 1], from: '2026-11-22' },
   { id: 'tamagoyaki', icon: '🥚', zh: '玉子燒', need: ['egg', 'egg'], fx: ['idle', 1], from: '2026-11-22' },
+  { id: 'fried_egg', icon: '🍳', zh: '荷包蛋', need: ['egg'], fx: ['speed', 1], from: '2026-12-16' }, // 12/16 作者：只放一顆蛋不要變成炒時蔬
   { id: 'egg_soup', icon: '🥣', zh: '蛋花湯', need: ['egg', 'cabbage'], fx: ['gather', 1], from: '2026-11-22' },
   { id: 'omelet', icon: '🍳', zh: '歐姆蛋', need: ['egg', 'tomato', 'onion'], fx: ['speed', 2], from: '2026-11-22' },
   { id: 'pudding', icon: '🍮', zh: '雞蛋布丁', need: ['egg', '@fruit'], fx: ['idle', 1], from: '2026-11-22' },

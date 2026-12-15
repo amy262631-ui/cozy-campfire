@@ -6593,4 +6593,5 @@ export const EN = {
   "煮！": "Cook!",
   "✅ 可以煮 {n}": "✅ Can cook {n}",
   "沒有這種料理": "No dishes like that",
+  "荷包蛋": "Fried Egg",
 };
