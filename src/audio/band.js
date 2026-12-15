@@ -207,6 +207,13 @@ export class Band {
     this.#osc('sine', 920, time, 0.08, this.#env(time, vel, 0.001, 0.06));
     this.#osc('sine', 1840, time, 0.05, this.#env(time, vel * 0.3, 0.001, 0.03));
   }
+  /** 🧨 鞭炮：一串劈哩啪啦（小小聲） */
+  firecracker(time, vel) {
+    for (let i = 0; i < 14; i++) {
+      const dt = i * 0.045 + Math.random() * 0.02;
+      this.#noise(time + dt, 0.05, 'bandpass', 1500 + Math.random() * 2500, 1.5, vel * (0.6 + Math.random() * 0.4), 0.03);
+    }
+  }
   /** 🔔 鉦（祭典的小金屬鐘）：「鏘」 */
   kane(time, vel) {
     for (const [f, a] of [[1720, 1], [2630, 0.6], [4100, 0.3]]) this.#osc('sine', f, time, 0.3, this.#env(time, vel * a, 0.001, 0.22));
@@ -217,8 +224,11 @@ export class Band {
    * @param song 歌曲資料（band 欄位見 music.js）
    */
   step(song, step, bar, chord, barIdx, t, eighth, vary) {
-    const d = song.drums ?? {};
+    // 副歌（barIdx ≥ song.chorusAt）：換一組比較熱鬧的鼓、旋律加一層低八度的笛子
+    const chorus = song.chorusAt != null && barIdx >= song.chorusAt;
+    const d = (chorus && song.drumsB) || song.drums || {};
     const mel = song.melody[barIdx]?.[step];
+    if (song.firecracker && barIdx === 0 && step === 0) this.firecracker(t, 0.05 * (song.drumVol ?? 1));
     const lead = song.lead;
     const V = song.vol ?? 1;
     // 旋律
@@ -231,6 +241,7 @@ export class Band {
       else if (lead === 'fue') this.whistle(mel, t, 0.06 * V * vary(), Math.min(len, 0.8), 1.6);
       else if (lead === 'elead') this.eguitar([mel], t, 0.09 * V, Math.min(len, 0.7) + 0.1);
       else if (lead === 'suona') this.suona(mel, t, 0.05 * V * vary(), Math.min(len, 0.8));
+      if (chorus && song.double) this.whistle(mel - 12, t, 0.04 * V, Math.min(len, 0.8), 0.4); // 副歌加厚
     }
     // 伴奏
     const c = song.comp;
