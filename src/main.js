@@ -1982,6 +1982,10 @@ async function init() {
   };
   // ---------- 🍳 自由料理鍋（11/19 作者：進階玩法；原本的食譜保留給新手）----------
   let cookView = 'menu'; // menu＝原本的食譜、pot＝自由料理鍋、book＝料理圖鑑
+  let cookSel = null; // 🃏 12/15 新版食譜：選中的那張圖卡
+  let cookOnly = false; // ✅ 只看可以煮的
+  let myDishOpen = false; // 🍱 我的料理抽屜開著嗎
+  let cookSheetOf = () => '';
   // 🏷️ 作者 11/30「料理用效果分類比較快」：我的料理、食譜都可以只看某一種效果
   let dishFx = 'all';
   const fxOk = (id) => dishFx === 'all' || (dishFx === 'none' ? !DISH_FX[id] : DISH_FX[id]?.[0] === dishFx);
@@ -2377,26 +2381,56 @@ async function init() {
       const homeAt = homeCookAt();
       const here = atPot() || grill || !!homeAt;
       const mine = ownedDishes(dishes).filter((d) => fxOk(d.id));
+      // 🍱 我的料理：收進一個可以打開的小抽屜（12/15 新版料理介面：食譜圖卡為主）
       const myDishes = mine.length
-        ? mine
+        ? `<details class="my-dish"${myDishOpen ? ' open' : ''}><summary>${t('🍱 我的料理（{n} 份）', { n: mine.reduce((a, d) => a + (dishes[d.id] || 0), 0) })}</summary>${mine
             .map(
               (d) => `<div class="craft-row"><i class="dex-emoji">${d.icon}</i><div class="craft-info"><b>${dishName(d, t)} ×${dishes[d.id]}</b>${fxTag(d.id)}</div>
                 <button type="button" class="mini-btn" data-eat="${d.id}">${t('😋 吃')}</button>
                 ${giftSelHtml(d.id)}</div>`,
             )
-            .join('')
-        : `<div class="dex-note">${dishFx === 'all' ? t('還沒有料理，煮一道吧！') : t('沒有這種效果的料理')}</div>`;
-      // 🗓️ 每月限定的料理：那個月才出現在食譜（煮過的一直看得到）
-      const recipes = DISHES.filter((d) => (dishOn(d) || cooked.has(d.id)) && fxOk(d.id)).map((d) => {
-        const season = dishOn(d);
-        const ok = canMake(basket, d.need) && (homeAt ? homeCanCook(d, homeAt) : !d.grill || grill) && season;
+            .join('')}</details>`
+        : '';
+      // 📖 食譜圖卡（12/15 作者：改成時下手遊樣式）：能煮的排前面、沒煮過的是剪影；點一張，下面滑出詳細＋煮
+      const can = (d) => canMake(basket, d.need) && (homeAt ? homeCanCook(d, homeAt) : !d.grill || grill) && dishOn(d);
+      const list = DISHES.filter((d) => (dishOn(d) || cooked.has(d.id)) && fxOk(d.id) && (!cookOnly || can(d)));
+      const rank = (d) => (can(d) ? 0 : cooked.has(d.id) ? 1 : 2);
+      list.sort((a, b) => rank(a) - rank(b));
+      if (!list.some((d) => d.id === cookSel)) cookSel = list[0]?.id ?? null;
+      const nOk = DISHES.filter((d) => (dishOn(d) || cooked.has(d.id)) && can(d)).length;
+      const cards = list
+        .map((d) => {
+          const known = cooked.has(d.id);
+          const icons = d.need.map((sp) => `<em class="${haveOf(basket, sp) >= sp.n ? '' : 'miss'}">${specLabel(sp, t).split(' ')[0]}</em>`).join('');
+          return `<button type="button" class="dish-card${can(d) ? ' ok' : ''}${known ? '' : ' lock'}${d.id === cookSel ? ' sel' : ''}" data-pick="${d.id}">${can(d) ? `<span class="dc-badge">${t('可煮')}</span>` : ''}<i class="dc-ic">${d.icon}</i><b class="dc-nm">${known ? dishName(d, t) : '？？？'}</b><span class="dc-mt">${icons}</span></button>`;
+        })
+        .join('');
+      cookSheetOf = (id) => {
+        const d = DISH_BY_ID[id];
+        if (!d) return '';
+        const known = cooked.has(d.id);
+        const ok = can(d) && here;
+        const max = ok && !d.big ? menuTimes(d.need) : 1;
         const tag = d.grill ? `<small class="grill-tag">${t('🍖 門口烤肉爐限定')}</small>` : homeAt === 'oven' && !homeCanCook(d, 'oven') ? `<small class="grill-tag">${t('🥧 烤箱做不了，用瓦斯爐或灶台')}</small>` : d.month ? `<small class="grill-tag">${t('🗓️ {m} 月限定', { m: d.month })}</small>` : '';
-        return `<div class="craft-row ${cooked.has(d.id) ? '' : 'new-dish'}"><i class="dex-emoji">${cooked.has(d.id) ? d.icon : '❔'}</i><div class="craft-info"><b>${cooked.has(d.id) ? dishName(d, t) : t('？？？（還沒煮過）')}</b>${tag}${cooked.has(d.id) ? fxTag(d.id) : ''}<div class="needs">${needHtml(d.need)}</div></div>${ok && here && !d.big ? qtySel(`data-cookn="${d.id}"`, menuTimes(d.need)) : ''}<button type="button" class="mini-btn" data-cook="${d.id}" ${ok && here && net.online ? '' : 'disabled'}>${t('煮')}</button></div>`;
-      }).join('');
-      return `${cookTabs()}<div class="dex-note">${homeAt === 'oven' ? t('🥧 在小烤箱旁邊：可以烤甜點、烤地瓜、烤玉米') : homeAt ? t('🍳 在家裡的爐子旁邊，可以開始煮了！') : grill ? t('🍖 在自家門口的烤肉爐旁邊，可以開始煮了！（烤肉爐限定的料理也能做）') : here ? t('🔥 在料理鍋旁邊，可以開始煮了！') : t('到中央營火旁的「🍲 營火料理」鍋子才能煮（自家門口有烤肉爐的話，在家也能煮）。蔬菜在帳篷前的小菜園種。')}</div>
-        ${fxChips()}
-        <div class="dex-note">${t('🍱 我的料理')}</div>${myDishes}
-        <div class="dex-note">${t('📖 食譜（第一次煮出新料理送松果）')}</div>${recipes}`;
+        const needs = d.need
+          .map((sp) => {
+            const have = haveOf(basket, sp);
+            const lab = specLabel(sp, t);
+            const sp1 = lab.indexOf(' ');
+            return `<span class="cs-need ${have >= sp.n ? 'ok' : 'no'}"><b>${lab.slice(0, sp1)}</b>${lab.slice(sp1 + 1)} <i>${have}／${sp.n}</i></span>`;
+          })
+          .join('');
+        const why = !here ? t('到營火旁的料理鍋才能煮') : !net.online ? t('連線中斷，重新連上後再煮') : !ok ? t('材料還不夠') : '';
+        return `<div class="cs-row"><i class="cs-big">${known ? d.icon : '❔'}</i><div><b class="cs-nm">${known ? dishName(d, t) : t('？？？（還沒煮過）')}</b>${tag}${known ? fxTag(d.id) : `<small class="fx-tag">${t('第一次煮出來送松果')}</small>`}${dishes[d.id] ? `<small class="cs-sub">${t('背包裡 {n} 份', { n: dishes[d.id] })}</small>` : ''}</div></div>
+          <div class="cs-needs">${needs}</div>
+          <div class="cs-act">${max > 1 ? `<div class="cs-step"><button type="button" data-step="-1">－</button><span>1</span><button type="button" data-step="1">＋</button></div>` : ''}<input type="hidden" data-cookn="${d.id}" value="1" data-max="${max}"><button type="button" class="cs-go" data-cook="${d.id}" ${ok && net.online ? '' : 'disabled'}>${ok ? t('煮！') : why}</button></div>`;
+      };
+      const okChip = `<button type="button" class="mini-btn${cookOnly ? '' : ' ghost'}" data-cookonly>${t('✅ 可以煮 {n}', { n: nOk })}</button>`;
+      return `${cookTabs()}<div class="dex-note"><div class="dex-note">${homeAt === 'oven' ? t('🥧 在小烤箱旁邊：可以烤甜點、烤地瓜、烤玉米') : homeAt ? t('🍳 在家裡的爐子旁邊，可以開始煮了！') : grill ? t('🍖 在自家門口的烤肉爐旁邊，可以開始煮了！（烤肉爐限定的料理也能做）') : here ? t('🔥 在料理鍋旁邊，可以開始煮了！') : t('到中央營火旁的「🍲 營火料理」鍋子才能煮（自家門口有烤肉爐的話，在家也能煮）。蔬菜在帳篷前的小菜園種。')}</div>
+        <div class="fx-filter">${okChip}</div>${fxChips()}
+        ${myDishes}
+        <div class="dish-grid">${cards || `<div class="dex-note">${t('沒有這種料理')}</div>`}</div>
+        <div class="cook-sheet">${cookSel ? cookSheetOf(cookSel) : ''}</div>`;
     },
     bind: (body) => {
       for (const b of body.querySelectorAll('[data-cookview]'))
@@ -2413,6 +2447,40 @@ async function init() {
         bindGift(body); // 🎁 自由料理鍋煮好的也能直接送（11/28）
         return;
       }
+      body.querySelector('.my-dish')?.addEventListener('toggle', (e) => (myDishOpen = e.currentTarget.open));
+      body.querySelector('[data-cookonly]')?.addEventListener('click', () => {
+        cookOnly = !cookOnly;
+        fishingUI.openCreel('cook');
+      });
+      // 🃏 點圖卡：只換下面的詳細面板（不整個重畫，捲動位置不會跑掉）
+      const sheet = body.querySelector('.cook-sheet');
+      const bindSheet = () => {
+        const inp = sheet.querySelector('[data-cookn]');
+        for (const sb of sheet.querySelectorAll('[data-step]'))
+          sb.addEventListener('click', () => {
+            const v = Math.max(1, Math.min(Number(inp.dataset.max) || 1, Number(inp.value) + Number(sb.dataset.step)));
+            inp.value = v;
+            sheet.querySelector('.cs-step span').textContent = v;
+            const go = sheet.querySelector('.cs-go');
+            if (!go.disabled) go.textContent = v > 1 ? `${t('煮！')} ×${v}` : t('煮！');
+          });
+        bindCookBtns(sheet);
+      };
+      for (const c of body.querySelectorAll('[data-pick]'))
+        c.addEventListener('click', () => {
+          cookSel = c.dataset.pick;
+          for (const x of body.querySelectorAll('[data-pick]')) x.classList.toggle('sel', x === c);
+          sheet.innerHTML = cookSheetOf(cookSel);
+          bindSheet();
+          audio.sfx('tap');
+        });
+      if (sheet) bindSheet();
+      bindEat(body);
+      bindGift(body);
+      bindFxChips(body);
+    },
+  });
+  function bindCookBtns(body) {
       for (const b of body.querySelectorAll('[data-cook]')) {
         b.addEventListener('click', async () => {
           b.disabled = true;
@@ -2432,11 +2500,7 @@ async function init() {
           fishingUI.openCreel('cook');
         });
       }
-      bindEat(body);
-      bindGift(body);
-      bindFxChips(body);
-    },
-  });
+  }
   /** 🎁 料理視窗裡的「送給⋯」（每一頁都可以送） */
   function bindGift(body) {
       for (const sel of body.querySelectorAll('[data-gift]')) {

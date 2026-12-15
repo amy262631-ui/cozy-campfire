@@ -6584,4 +6584,13 @@ export const EN = {
   "🔧 營地整理一下，大約 30 秒後會自動連回來，進度都有存好": "🔧 The camp is tidying up — you will reconnect automatically in about 30 seconds. Your progress is saved.",
   "🍳 穿著煮料理，會拿平底鍋翻炒冒熱氣；帽子＋外套＋圍裙一整套，頭上還會冒 👨‍🍳✨": "🍳 Cook while wearing these and you will toss a steaming pan; wear the full set (hat + jacket + apron) for an extra 👨‍🍳✨",
   "已經有 {n}／3 件": "you have {n}/3",
+  "🍱 我的料理（{n} 份）": "🍱 My dishes ({n})",
+  "可煮": "Ready",
+  "第一次煮出來送松果": "First time cooking it gives pinecones",
+  "背包裡 {n} 份": "{n} in your bag",
+  "材料還不夠": "Not enough ingredients",
+  "連線中斷，重新連上後再煮": "Disconnected — cook after reconnecting",
+  "煮！": "Cook!",
+  "✅ 可以煮 {n}": "✅ Can cook {n}",
+  "沒有這種料理": "No dishes like that",
 };
