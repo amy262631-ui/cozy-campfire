@@ -2026,7 +2026,7 @@ async function init() {
     ['fruit', t('🍓 果實')],
     ['mush', t('🍄 蘑菇')],
     ['flower', t('🌼 花')],
-    ...(isOpen({ from: HEN_FROM }) ? [['egg', t('🥚 雞蛋')]] : []),
+    ...(isOpen({ from: HEN_FROM }) ? [['egg', t('🥚 蛋')]] : []),
     ['fish', t('🐟 魚')],
     ['weird', t('🥾 怪東西')],
     ...(isOpen({ from: '2026-12-13' }) ? [['aqua', t('🦐 水中生物')]] : []),
@@ -5580,6 +5580,9 @@ async function init() {
     if (!(await confirmBuy.ask({ title: t('🦆 要餵小鴨嗎？'), icon: '🦆', name: t('餵小鴨'), desc: t('會用掉採集籃的 {icon}{name} ×1（你有 {n} 個）。一次 1 隻小鴨跟著你走 3 分鐘，一天最多餵 3 次', { icon: fm.icon, name: t(fm.zh), n: pick[1] }), yes: t('🦆 餵牠') }))) return;
     const r = await net.request('duckFeed', {});
     if (r?.ok) {
+      try {
+        localStorage.setItem('cozy-duck-fed', '1'); // 🪺 12/15 河邊「有驚喜」提示只到第一次餵
+      } catch {}
       myDuckUntil = r.until;
       river.setDuck(net.id, r.until, player.position);
       if (r.basket) basket = r.basket;

@@ -174,6 +174,10 @@ export const POT_RECIPES = [
   { id: 'rainbow_tempura', icon: '🌈', zh: '彩虹蝦天婦羅', need: ['aq_rainbowshrimp', 'egg', 'potato'], kind: 'hidden', hint: '非常少見的蝦＋蛋＋馬鈴薯', fx: ['fish', 2], from: '2026-12-13' },
   { id: 'goldclam_congee', icon: '✨', zh: '黃金蜆仔粥', need: ['aq_goldclam', 'rice', 'scallion'], kind: 'hidden', hint: '金色的蜆＋米＋青蔥', fx: ['gather', 2], from: '2026-12-13' },
   { id: 'mooncrab_bake', icon: '🌙', zh: '月光蟹黃燒', need: ['aq_mooncrab', 'pumpkin'], kind: 'hidden', hint: '會發光的螃蟹＋橘色的大瓜', fx: ['idle', 2], from: '2026-12-13' },
+  // ---- 🪺 12/15 鴨蛋、鹹鴨蛋（作者 12/15）----
+  { id: 'salt_sweetpotato', icon: '🍠', zh: '金沙地瓜', need: ['sweetpotato', 'salt_egg'], kind: 'hidden', hint: '鹹香的蛋＋甜甜的根', fx: ['idle', 2], from: '2026-12-15' },
+  { id: 'salt_cabbage', icon: '🥬', zh: '鹹蛋炒高麗菜', need: ['cabbage', 'salt_egg'], kind: 'hidden', hint: '鹹香的蛋＋一顆大大的葉菜', fx: ['gather', 2], from: '2026-12-15' },
+  { id: 'three_egg', icon: '🥚', zh: '三色蛋', need: ['egg', 'duck_egg', 'salt_egg'], strict: true, kind: 'hidden', hint: '三種不一樣的蛋', fx: ['speed', 2], from: '2026-12-15' },
   { id: 'homesea', icon: '🐚', zh: '家常海味煮', basic: ['clam', 'shrimp', 'crab', 'jelly', 'octo', 'squid', 'pondshrimp', 'veg', 'mush', 'egg'], need: [], fx: ['gather', 1], from: '2026-12-13' },
 ];
 export const POT_BY_ID = Object.fromEntries(POT_RECIPES.map((r) => [r.id, r]));
@@ -217,12 +221,13 @@ export function parseToken(tok) {
 }
 
 /** 一格 need 能不能放這樣材料；回傳分數（越指定分數越高，0 = 不行） */
-function slotScore(spec, it) {
+function slotScore(spec, it, strict) {
   if (spec === '*') return 1; // 任意一樣
   if (spec === 'F' || spec === 'f*') return it.k === 'f' ? 1 : 0;
   if (spec[0] === 'f' && /^f\d+$/.test(spec)) return it.k === 'f' && it.id === Number(spec.slice(1)) ? 3 : 0;
   if (spec.startsWith('t:')) return it.k === 't' && it.id === spec.slice(2) ? 3 : 0;
   if (spec[0] === '@') return it.k === 'm' && it.type === spec.slice(1) ? 1 : 0;
+  if (spec === 'egg' && !strict && it.k === 'm' && it.id === 'duck_egg') return 2; // 🪺 12/15 作者：鴨蛋也算蛋（鹹鴨蛋不算）
   return it.k === 'm' && it.id === spec ? 3 : 0;
 }
 /** 材料剛好放滿這個食譜嗎（每格一樣、不多不少）；回傳 { score, fish } 或 null */
@@ -238,7 +243,7 @@ function fit(recipe, items) {
     }
     for (let i = 0; i < items.length; i++) {
       if (used[i]) continue;
-      const s = slotScore(need[si], items[i]);
+      const s = slotScore(need[si], items[i], recipe.strict);
       if (!s) continue;
       used[i] = true;
       go(si + 1, score + s, need[si] === 'F' ? items[i].id : fish);

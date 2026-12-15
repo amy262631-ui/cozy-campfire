@@ -6558,4 +6558,12 @@ export const EN = {
   "嗩吶＋鑼鼓": "Suona, gongs & drums",
   "🔌 連線中斷，重新連上後再撿": "🔌 Disconnected — pick it up after reconnecting",
   "🍽️ 你和主人在同一個網路，這次不算主人的每週任務「來吃料理」（防止分身刷任務）": "🍽️ You and the host are on the same network, so this doesn't count toward their weekly “guests eat” task (to prevent alt accounts)",
+  "金沙地瓜": "Golden Salted-Egg Sweet Potato",
+  "鹹蛋炒高麗菜": "Salted Egg Cabbage Stir-fry",
+  "三色蛋": "Three-Egg Terrine",
+  "鹹香的蛋＋甜甜的根": "A salty egg + a sweet root",
+  "鹹香的蛋＋一顆大大的葉菜": "A salty egg + a big leafy vegetable",
+  "三種不一樣的蛋": "Three different kinds of eggs",
+  "餵小鴨・有驚喜": "Feed duckling · surprise!",
+  "<kbd>F</kbd> 釣魚　<kbd>E</kbd> 🦆 餵小鴨（偶爾會留下 🪺 鴨蛋喔）": "<kbd>F</kbd> Fish　<kbd>E</kbd> 🦆 Feed duckling (it may leave a 🪺 duck egg!)",
 };

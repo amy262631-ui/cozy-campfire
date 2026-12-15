@@ -23,6 +23,15 @@ import { pickHint, pickPrompt, createTrashLayer } from './trashLayer.js';
 import { createXevBox, createSnowman } from './xmasEvent3d.js';
 import { createNyBox } from './nyBox.js';
 import { EMOTE_IDS } from '../social/emotes.js';
+/** 🪺 12/15：還沒餵過小鴨的人，河邊的按鈕會提示「有驚喜」，餵過一次就不再顯示 */
+const DUCK_FED_KEY = 'cozy-duck-fed';
+function duckNew() {
+  try {
+    return !localStorage.getItem(DUCK_FED_KEY);
+  } catch {
+    return false;
+  }
+}
 import { t } from '../i18n/i18n.js';
 
 /** 三個子房間入口在森林裡的方位（角度＝從營火看出去的方向） */
@@ -880,7 +889,7 @@ export function createForestRoom() {
       if (river.aiming) return ['🪨', t('不丟了')];
       if (river.nearSign(p0)) return ['🏆', t('排行')];
       if (!carrying && river.nearPile(p0)) return ['🪨', t('撿扁石頭')];
-      if (!carrying && river.nearBank(p0)) return ['🦆', t('餵小鴨')];
+      if (!carrying && river.nearBank(p0)) return ['🦆', duckNew() ? t('餵小鴨・有驚喜') : t('餵小鴨')];
       if (nearShrine(actions)) return ['⛩️', t('祈福')];
       if (nearBoard(actions)) return ['📌', t('告示牌')];
       const pos = actions.player.position;
@@ -902,6 +911,7 @@ export function createForestRoom() {
       if (river.aiming) return t('<kbd>F</kbd> 🪨 丟！（看準綠色）　<kbd>E</kbd> 不丟了');
       if (river.nearSign(p0)) return t('<kbd>E</kbd> 🏆 看排行（打水漂、釣魚）');
       if (!carrying && river.nearPile(p0)) return t('<kbd>E</kbd> 🪨 撿扁石頭打水漂');
+      if (!carrying && river.nearBank(p0) && pond.spotAt(p0) && duckNew()) return t('<kbd>F</kbd> 釣魚　<kbd>E</kbd> 🦆 餵小鴨（偶爾會留下 🪺 鴨蛋喔）');
       if (!carrying && river.nearBank(p0) && pond.spotAt(p0)) return actions.compact ? t('<kbd>F</kbd> 釣魚　<kbd>E</kbd> 🦆 餵小鴨') : t('<kbd>F</kbd> 坐下釣魚　<kbd>E</kbd> 🦆 餵小鴨');
       if (!carrying && xevBox.near(p0)) return t('<kbd>E</kbd> 🎁 拆開給你的聖誕禮物');
       if (!carrying && nyBox.near(p0)) return actions.nySpark ? t('<kbd>E</kbd> 🎇 把仙女棒收起來') : t('<kbd>E</kbd> 🎇 拿一支仙女棒（走路、跳舞會拖出金色火花）');
