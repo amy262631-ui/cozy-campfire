@@ -9525,6 +9525,22 @@ setInterval(() => {
 // 🏕️ 固定營位：第一次啟動新版時搬遷（要等玩家、月票資料都載入好）
 migrateCamp();
 
+// 📊 12/15 作者：Render 免費方案看不到記憶體圖，12/14 21:36 超過 512MB 被重開 → 自己每 5 分鐘記一次（Render → Logs 搜「[記憶體]」）
+//   rss＝整個程式用多少；heap＝JS 資料用多少；在線人數；人最多的 3 個帳篷房間；超過 400MB 多記一行警告
+setInterval(() => {
+  const m = process.memoryUsage();
+  const mb = (n) => Math.round(n / 1e6);
+  const tops = [...homeRooms.entries()]
+    .map(([k, r]) => [k, r.players.size])
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([k, n]) => `${String(players[k]?.nm ?? k).slice(0, 8)}:${n}`)
+    .join(' ');
+  console.log(`[記憶體] rss ${mb(m.rss)}MB heap ${mb(m.heapUsed)}MB 在線 ${io.engine.clientsCount} 帳篷 ${homeRooms.size}${tops ? `（${tops}）` : ''}`);
+  if (m.rss > 400e6) console.log('[記憶體] ⚠️ 快到 512MB 上限了');
+}, 300000).unref();
+
 httpServer.listen(PORT, () => {
   console.log(`🔥 營地伺服器已啟動：http://localhost:${PORT}`);
 });
