@@ -122,6 +122,7 @@ export async function load(file) {
 }
 
 const timers = {};
+const sizeLogAt = {};
 /** 還沒寫出去的資料（伺服器要關機時要先寫完） */
 const pending = new Map();
 
@@ -132,10 +133,17 @@ async function write(file) {
   delete timers[file];
   if (typeof data === 'function') data = data(); // 💰 11/30：要寫的時候才算內容（玩家資料瘦身：只寫最近有來的人）
   if (data === undefined) return;
-  writeLocal(file, data);
-  if (!remote) return;
+  // 12/15 記憶體：接了 Upstash 就不寫本機檔（Render 的硬碟重新部署就清空，寫了也沒用，還多轉一次整包文字）
+  if (!remote) return writeLocal(file, data);
   try {
-    await redis(['SET', PREFIX + file, await pack(data)]);
+    const t0 = Date.now();
+    const body = await pack(data);
+    await redis(['SET', PREFIX + file, body]);
+    // 📏 大檔每 10 分鐘記一次：存了多大、花多久（抓記憶體一直長的原因）
+    if (body.length > 200e3 && Date.now() - (sizeLogAt[file] ?? 0) > 600e3) {
+      sizeLogAt[file] = Date.now();
+      console.log(`[存檔大小] ${file} ${(body.length / 1e6).toFixed(2)}MB（壓縮後）${Date.now() - t0}ms`);
+    }
     status.ok = true;
     status.lastSave = new Date().toISOString();
   } catch (err) {

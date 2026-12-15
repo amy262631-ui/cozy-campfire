@@ -811,8 +811,15 @@ const homeRoom = (owner) => {
 // ⚡ 省流量（作者 11/27：Render 流量超過免費額度，其中約 3GB 是存檔送到 Upstash）：
 //   大檔（玩家錢包、統計）最多 3 分鐘存一次（原本 2 分鐘）；帳篷布置連續擺家具時 20 秒沒動才存（原本 8 秒）
 //   重新部署、關機前一定會先存完（storage.flush），不會因為這樣掉資料
+// 🧯 12/15：記憶體快滿（rss 超過 440MB）時，玩家資料改成 15 秒存一次 → 萬一被主機強制關掉，最多只掉 15 秒（不主動重開，作者 12/15）
+let memHigh = false;
+setInterval(() => {
+  const hi = process.memoryUsage.rss() > 440e6;
+  if (hi !== memHigh) console.log(hi ? '[記憶體] ⚠️ 超過 440MB：玩家存檔改成 15 秒一次' : '[記憶體] 回到 440MB 以下：存檔恢復正常');
+  memHigh = hi;
+}, 30000).unref();
 const saveJson = (file, data) =>
-  file === 'stats.json' || file === 'players.json' ? storage.save(file, ARCH[file] ? () => archSplit(file, data) : data, 45000, 180000) : file === 'homes.json' ? storage.save(file, data, 20000, 120000) : storage.save(file, data, 8000);
+  file === 'stats.json' || file === 'players.json' ? storage.save(file, ARCH[file] ? () => archSplit(file, data) : data, memHigh ? 15000 : 45000, memHigh ? 15000 : 180000) : file === 'homes.json' ? storage.save(file, data, 20000, 120000) : storage.save(file, data, 8000);
 
 // 🛷 12/6：兩件家具同一個 id（雪橇擺飾／雪橇椅）→ 雪橇椅改新 id，舊存檔開機時換過去（handlers/sleighFix.js）
 {
@@ -9401,6 +9408,9 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
     if (closing) return;
     closing = true;
     console.log(`[關機] 收到 ${sig}，存檔中⋯`);
+    try {
+      io.emit('announce', { tpl: 'restart', text: '', at: Date.now() }); // 🔧 12/15：斷線前先跟大家說一聲（不記成 lastAnnounce，晚進來的人不會看到）
+    } catch {}
     try {
       await storage.flush();
       console.log('[關機] 存檔完成，掰掰 👋');

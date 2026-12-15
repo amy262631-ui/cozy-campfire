@@ -6581,4 +6581,5 @@ export const EN = {
   "星級主廚": "Star Chef",
   "有人說，穿對衣服煮菜會比較好吃。": "Some say food tastes better when you dress the part.",
   "穿整套廚師服（帽子、外套、圍裙）煮料理 {n} 次": "Cook {n} times wearing the full chef set (hat, jacket, apron)",
+  "🔧 營地整理一下，大約 30 秒後會自動連回來，進度都有存好": "🔧 The camp is tidying up — you will reconnect automatically in about 30 seconds. Your progress is saved.",
 };

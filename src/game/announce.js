@@ -10,6 +10,7 @@ export const ANNOUNCE_TPL = {
   sorry: '🙏 剛剛連線不穩，造成不便很抱歉，謝謝大家的耐心',
   date: '🔥 營火之約快開始了，大家到營火旁集合吧',
   thanks: '💛 謝謝大家來營地玩，有建議可以按「✉️ 聯絡作者」告訴我',
+  restart: '🔧 營地整理一下，大約 30 秒後會自動連回來，進度都有存好', // 12/15 伺服器重開前自動發（不在後台選單也沒關係）
 };
 export const ANNOUNCE_MAX = 80; // 自己打字最多幾個字
 export const ANNOUNCE_SHOW_MS = 15000; // 畫面上停幾秒
