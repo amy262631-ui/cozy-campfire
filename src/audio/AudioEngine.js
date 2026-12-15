@@ -441,6 +441,15 @@ export class AudioEngine {
     }
 
     this.music.schedule(now, until, this.#effective('music') > 0.001);
+    // 🔀 隨機輪播：一首放兩輪就換下一首
+    const m = this.music;
+    if (this.songMode === 'shuffle' && !(this._shared && !this.prefs.songOwn) && m?.active && m.pendingSong == null) {
+      const s = SONGS[m.song];
+      if (s?.chords && m.bar >= s.chords.length * 2) {
+        this._shuf = this.#randomSong(m.song);
+        this.setSong(this._shuf);
+      }
+    }
   }
 
   // ---------- 音量 ----------
@@ -503,8 +512,51 @@ export class AudioEngine {
   setRoomPreset(preset, { focusMode = false } = {}) {
     this.preset = { ...preset };
     this.focusMuted = focusMode;
-    if (preset.song != null) this.setSong(xmasMusic() ? (XMAS_SONG_OF[preset.song] ?? preset.song) : preset.song);
+    this._shared = preset.song == null; // 樹屋、帳篷：歌由點唱機決定（setSharedSong）
+    this._sharedSong = undefined;
+    this.#applySong();
     this.#applyGains(1.2);
+  }
+
+  /**
+   * 🎵 12/15 作者：玩家自己選歌。prefs.songMode：'place'（跟著地點，預設）／'shuffle'（隨機輪播）／數字（指定一首）
+   *   prefs.songOwn：在樹屋、帳篷也聽自己選的（不聽點唱機）
+   */
+  get songMode() {
+    return this.prefs.songMode ?? 'place';
+  }
+  setSongMode(mode, own = this.prefs.songOwn) {
+    this.prefs.songMode = mode;
+    this.prefs.songOwn = !!own;
+    this._shuf = undefined;
+    this.#savePrefs();
+    this.#applySong();
+  }
+  /** 樹屋點唱機、帳篷唱盤點的歌（-1＝停止） */
+  setSharedSong(i) {
+    this._shared = true;
+    this._sharedSong = i;
+    this.#applySong();
+  }
+  /** 現在的地點／點唱機／玩家設定 → 該播哪一首 */
+  #applySong() {
+    const mode = this.songMode;
+    const useShared = this._shared && (mode === 'place' || !this.prefs.songOwn);
+    if (useShared) {
+      if (this._sharedSong !== undefined) this.setSong(this._sharedSong);
+      return;
+    }
+    if (mode === 'shuffle') return this.setSong((this._shuf ??= this.#randomSong(-1)));
+    if (typeof mode === 'number' && SONGS[mode]) return this.setSong(mode);
+    const s = this.preset?.song;
+    if (s == null) return;
+    // 🎄 聖誕期間：地點的歌換成聖誕歌（新的輕快歌也換成鈴兒響叮噹）
+    this.setSong(xmasMusic() ? (XMAS_SONG_OF[s] ?? (s >= 5 ? 3 : s)) : s);
+  }
+  /** 隨機挑一首（不是現在這首；聖誕歌只在聖誕期間） */
+  #randomSong(cur) {
+    const pool = SONGS.map((s, i) => i).filter((i) => i !== cur && SONGS[i].instrument !== 'file' && (xmasMusic() || !SONGS[i].xmas));
+    return pool[Math.floor(Math.random() * pool.length)] ?? 0;
   }
 
   /**

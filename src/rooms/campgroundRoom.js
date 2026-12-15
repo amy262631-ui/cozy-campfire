@@ -1563,7 +1563,7 @@ export function createCampgroundRoom() {
     spawn: { x: 0, z: ENTRY_Z - 2.6, ry: Math.PI },
     returnSpawn,
     cameraDistance: 8,
-    audio: { fire: 0.15, wind: 0.9, ambient: 1, water: 0, music: 0.5, song: 0 },
+    audio: { fire: 0.15, wind: 0.9, ambient: 1, water: 0, music: 0.5, song: 6 },
     resolveCollision,
     heightAt,
     /** 🪢 別人坐在樹屋鞦韆、門口雙人鞦韆椅上：回傳他現在該在的位置（跟著鞦韆盪）；d＝他選的段數 ÷ 2 */

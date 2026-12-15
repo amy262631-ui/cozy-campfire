@@ -373,7 +373,7 @@ export function createLakeRoom() {
     /** 每日任務「湖邊釣魚」的指引位置：碼頭盡頭 */
     dockEnd: { x: 0, z: DOCK_END + 0.8 },
     cameraDistance: 6,
-    audio: { fire: 0, wind: 0.6, ambient: 0.8, water: 1, music: 0.45, song: 1 },
+    audio: { fire: 0, wind: 0.6, ambient: 0.8, water: 1, music: 0.45, song: 7 },
     /** ⛵ 坐在船上：main.js 設 { owner, ry() }；船主的位置交給 boats.steer（湖面上、碰到別的船推開） */
     boat: null,
     boats,

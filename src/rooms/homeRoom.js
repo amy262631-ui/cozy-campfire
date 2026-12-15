@@ -1001,7 +1001,7 @@ export function createHomeRoom() {
     },
     cameraDistance: 4.6,
     noStargaze: true,
-    audio: { fire: 0.1, wind: 0.35, ambient: 0.4, water: 0, music: 0.6, song: 1 },
+    audio: { fire: 0.1, wind: 0.35, ambient: 0.4, water: 0, music: 0.6, song: null },
     resolveCollision,
     cellPos: (x, z) => cellPos(x, z), // 測試用：格子的位置
     heightAt,

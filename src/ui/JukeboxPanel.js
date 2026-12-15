@@ -14,7 +14,7 @@ export class JukeboxPanel {
       <div class="jukebox" id="jukebox">
         <div class="jukebox-card">
           <div class="jukebox-title">${t('🎵 森林點唱機')}</div>
-          <div class="jukebox-sub">${t('選一首歌，樹屋裡的大家都會聽到')}</div>
+          <div class="jukebox-sub">${t('選一首歌，這裡的大家都會聽到')}</div>
           <div class="jukebox-list">
             ${SONGS.map(
               (s, i) => `

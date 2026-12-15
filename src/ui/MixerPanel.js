@@ -1,4 +1,15 @@
 import { CHANNELS } from '../audio/AudioEngine.js';
+import { SONGS } from '../audio/music.js';
+
+/** 🎵 12/15 作者：新歌上架後「聲音」按鈕亮燈教一次怎麼換歌，換過一次就不再顯示 */
+const TIP_KEY = 'cozy-music-tip-done';
+const tipDone = () => {
+  try {
+    return !!localStorage.getItem(TIP_KEY);
+  } catch {
+    return true;
+  }
+};
 import { t } from '../i18n/i18n.js';
 
 /**
@@ -28,6 +39,16 @@ export class MixerPanel {
             <input type="range" min="0" max="100" step="1" data-key="sfx" />
           </label>
           <div class="mixer-song" id="mixer-song"></div>
+          <label class="mixer-pick" id="mixer-pick">
+            <span>${t('🎵 選歌')}</span>
+            <select id="mixer-mode">
+              <option value="place">${t('📍 跟著地點')}</option>
+              <option value="shuffle">${t('🔀 隨機輪播')}</option>
+              ${SONGS.map((s, i) => (s.xmas || s.instrument === 'file' ? '' : `<option value="${i}">🎶 ${s.name}（${s.desc ?? ''}）</option>`)).join('')}
+            </select>
+          </label>
+          <label class="mixer-own" id="mixer-own-row"><input type="checkbox" id="mixer-own" /> ${t('在樹屋、帳篷也聽我自己選的')}</label>
+          <div class="mixer-tip" id="mixer-tip2" hidden>${t('👆 從這裡換成你喜歡的歌')}</div>
           <button class="mixer-mute" id="mixer-mute" type="button"></button>
           <button class="mixer-test" id="mixer-test" type="button">${t('🔔 測試聲音')}</button>
           ${/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? `<div class="mixer-status">${t('📱 iPhone 側邊靜音鍵打開時，遊戲不會有聲音')}</div>` : ''}
@@ -60,6 +81,28 @@ export class MixerPanel {
       });
       s.addEventListener('change', () => s.blur()); // 放開後把鍵盤還給遊戲
     }
+    // 🎵 選歌
+    this.modeSel = this.el.querySelector('#mixer-mode');
+    this.ownBox = this.el.querySelector('#mixer-own');
+    const applyMode = () => {
+      audio.start();
+      const v = this.modeSel.value;
+      const mode = v === 'place' || v === 'shuffle' ? v : Number(v);
+      if (mode !== 'place' && audio.prefs.music === 0) audio.setVolume('music', 0.45); // 選了歌＝想聽：背景音樂原本關著就打開
+      audio.setSongMode(mode, this.ownBox.checked);
+      this.#tipDone();
+      this.modeSel.blur();
+    };
+    this.modeSel.addEventListener('change', applyMode);
+    this.ownBox.addEventListener('change', applyMode);
+    // 💡 新歌教學：還沒換過歌 → 🎧 按鈕亮燈＋小泡泡（換過一次就不再出現）
+    this.toggleBtn = this.el.querySelector('#mixer-toggle');
+    this.tip2 = this.el.querySelector('#mixer-tip2');
+    if (!tipDone()) {
+      this.toggleBtn.classList.add('tip-glow');
+      this.toggleBtn.insertAdjacentHTML('beforeend', `<span class="mixer-bubble">${t('🎵 有新歌！點這裡換音樂')}</span>`);
+      this.tip2.hidden = false;
+    }
     this.muteBtn.addEventListener('click', () => {
       audio.start();
       audio.setMuted(!audio.muted);
@@ -70,6 +113,17 @@ export class MixerPanel {
 
     audio.onChange(() => this.refresh());
     this.refresh();
+  }
+
+  #tipDone() {
+    try {
+      localStorage.setItem(TIP_KEY, '1');
+    } catch {
+      /* 無痕模式存不了就算了 */
+    }
+    this.toggleBtn.classList.remove('tip-glow');
+    this.toggleBtn.querySelector('.mixer-bubble')?.remove();
+    this.tip2.hidden = true;
   }
 
   setNote(text) {
@@ -89,5 +143,9 @@ export class MixerPanel {
         ? t('正在播放：{song}', { song: a.songName })
         : t('背景音樂已關閉（往右拉就會播放）');
     this.statusEl.textContent = a.statusText;
+    const mode = a.songMode;
+    if (document.activeElement !== this.modeSel) this.modeSel.value = String(mode);
+    this.ownBox.checked = !!a.prefs.songOwn;
+    this.el.querySelector('#mixer-own-row').style.display = mode === 'place' ? 'none' : '';
   }
 }

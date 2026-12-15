@@ -394,9 +394,9 @@ async function init() {
         audio.setVolume('music', 0.45);
         hud.toast(t('🎵 背景音樂已打開，可以在右上角「聲音」調整'));
       }
-      if (net.online) net.setSong(i); // 伺服器會廣播給樹屋裡的每個人（包括自己）
+      if (net.online) net.setSong(i); // 伺服器會廣播給樹屋／帳篷裡的每個人（包括自己）
       else {
-        audio.setSong(i);
+        audio.setSharedSong(i);
         hud.toast(i < 0 ? t('🔇 音樂停止了') : t('🎵 點播了「{song}」', { song: SONGS[i].name }));
       }
     },
@@ -6686,7 +6686,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     riverBoardSync();
     for (const p of res.players) names.set(p.id, p.name);
     campfire.fuel = res.fuel;
-    if (res.room === 'treehouse_music') audio.setSong(res.song);
+    if (res.room === 'treehouse_music') audio.setSharedSong(res.song);
     if (res.board) fishingUI.setBoard(res.board, true);
     if (res.wishes) applyWishes(res.wishes);
     if (res.notes) applyNotes(res.notes);
@@ -6727,6 +6727,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       stopBuild();
       shownHomeOwner = res.owner;
       homeRoom.setHome(res.home, !!res.mine);
+      audio.setSharedSong(res.home?.song ?? 1); // 📀 12/15 這頂帳篷點的歌（還沒點過＝星空搖籃曲）
       buildPanel.showTools(homeRoom.mine, res.home?.open !== false);
     }
     applySnapshot(res);
@@ -6997,8 +6998,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     campfire.fuel += (fuel - campfire.fuel) * 0.5; // 輕微校正，避免火勢跳動
   });
   net.on('song', ({ song, name }) => {
-    if (roomMgr?.current.id !== 'treehouse_music') return;
-    audio.setSong(song);
+    if (!['treehouse_music', 'home'].includes(roomMgr?.current.id)) return; // 📀 12/15 帳篷也能點歌
+    audio.setSharedSong(song);
     hud.toast(song < 0 ? t('🔇 {name} 把音樂停了', { name }) : t('🎵 {name} 點播了「{song}」', { name, song: SONGS[song]?.name ?? '' }));
   });
   // 伺服器的拒絕原因用代碼判斷，再顯示成目前語言
@@ -7237,6 +7238,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (room.id === 'home') {
       shownHomeOwner = res?.owner ?? null;
       homeRoom.setHome(res?.home ?? myHome, res ? !!res.mine : true);
+      audio.setSharedSong((res?.home ?? myHome)?.song ?? 1); // 📀 12/15 這頂帳篷點的歌（還沒點過＝星空搖籃曲）
       // 🚪 作者 12/2：照這間的形狀放到門口裡面一步，被家具擋住就找最近的空位（以前只改前後，雙層小屋會站到家具中間卡住）
       {
         const sp = homeRoom.freeSpawn();
@@ -9309,11 +9311,9 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       return hud.toast(t('💧 澆了水，葉子晃了晃 🌱'));
     }
     if (id === 'radio') {
-      const i = audio.songIndex;
-      const n = i + 1 >= SONGS.length ? -1 : i + 1;
-      audio.setSong(n);
+      // 📀 12/15 作者：「就跟樹屋功能相同」→ 打開點唱機歌單，帳篷裡的大家一起聽（來作客的也能點）
       audio.sfx('needle');
-      hud.toast(n < 0 ? t('📻 關掉收音機了') : t('📻 收音機播著「{song}」', { song: SONGS[n].name }));
+      jukebox.open(audio.songIndex);
     } else if (id === 'guitar') {
       audio.sfx('strum');
       bubbles.show('self', '🎵', { emoji: true });

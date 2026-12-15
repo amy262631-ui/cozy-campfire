@@ -9382,3 +9382,14 @@ body .bulk-bar.idle { left: auto; right: 10px; top: 118px; bottom: auto; transfo
 .bb-reply { font-size: 14px; margin-top: 4px; padding: 4px 8px; background: #f3ead8; border-radius: 8px; }
 .bb-del { margin-left: auto; }
 .bb-back { margin-top: 10px; width: 100%; }
+
+/* 🎵 12/15 選歌＋新歌教學亮燈 */
+.mixer-pick { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; }
+.mixer-pick select { flex: 1; min-width: 0; font-size: 16px; padding: 4px 6px; border-radius: 8px; }
+.mixer-own { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 2px 0 6px; }
+.mixer-tip { font-size: 13px; color: #c0392b; font-weight: 700; margin: 0 0 6px; }
+.mixer-toggle.tip-glow { position: relative; animation: tipGlow 1.4s ease-in-out infinite; }
+@keyframes tipGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 196, 64, 0.9); } 50% { box-shadow: 0 0 0 8px rgba(255, 196, 64, 0); } }
+.mixer-bubble { position: absolute; top: calc(100% + 8px); right: 0; white-space: nowrap; background: #fff6d8; color: #5a3a10; font-size: 13px; font-weight: 700; padding: 5px 9px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); pointer-events: none; }
+.mixer.open .mixer-bubble { display: none; }
+@media (prefers-reduced-motion: reduce) { .mixer-toggle.tip-glow { animation: none; outline: 3px solid #ffc440; } }

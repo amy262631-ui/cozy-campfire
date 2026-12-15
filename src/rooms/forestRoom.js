@@ -658,7 +658,7 @@ export function createForestRoom() {
     entrances,
     returnSpawn,
     cameraDistance: 7,
-    audio: { fire: 1, wind: 1, ambient: 1, water: 0, music: 0.55, song: 0 },
+    audio: { fire: 1, wind: 1, ambient: 1, water: 0, music: 0.55, song: 5 },
     resolveCollision(pos, r) {
       const s = seatedOn();
       if (s) {

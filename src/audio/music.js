@@ -1,4 +1,5 @@
 import { t } from '../i18n/i18n.js';
+import { Band } from './band.js';
 
 /**
  * 背景音樂：三首內建曲子即時合成（不需要音檔），各用不同樂器、都很柔和：
@@ -84,6 +85,7 @@ export const XMAS_SONG_OF = { 0: 3, 1: 4 };
 SONGS.push(
   {
     name: t('鈴兒響叮噹'),
+    xmas: true,
     desc: t('拇指琴＋雪橇鈴'),
     instrument: 'kalimba',
     jingle: true,
@@ -114,6 +116,7 @@ SONGS.push(
   },
   {
     name: t('平安夜'),
+    xmas: true,
     desc: t('音樂盒＋雪橇鈴'),
     instrument: 'musicbox',
     jingle: true,
@@ -143,7 +146,187 @@ SONGS.push(
   },
 );
 
-// 錄音檔歌曲接在內建曲子後面（索引 5 起）
+/**
+ * 🎸 12/15 作者：「音樂太想睡覺」→ 5 首輕快的（索引 5～9，接在聖誕歌後面；索引不能改，存檔／樹屋點歌用位置）
+ *   instrument 'band'：樂器在 band.js。lead＝旋律樂器；comp＝伴奏（rhythm 8 格：x 重、o 輕、. 不彈）；
+ *   bassLine＝貝斯（fifth：後半小節彈五度）；drums＝各種鼓的 8 格節奏；crashEvery＝幾小節敲一次銅鈸；swing＝搖擺感
+ */
+SONGS.push(
+  {
+    name: t('營地早晨'),
+    desc: t('烏克麗麗＋拍手'),
+    instrument: 'band',
+    bpm: 108,
+    steps: 8,
+    swing: 0.08,
+    lead: 'marimba',
+    comp: { inst: 'uke', rhythm: 'x.xo.xox', vel: 0.05 },
+    bassLine: { rhythm: 'x...x...', vel: 0.16, fifth: true },
+    drums: { kick: 'x...x...', clap: '..x...x.', shaker: 'oxoxoxox' },
+    // C → G → Am → F → C → G → F → C
+    chords: [
+      [60, 64, 67, 72],
+      [62, 67, 71, 74],
+      [60, 64, 69, 72],
+      [60, 65, 69, 72],
+      [60, 64, 67, 72],
+      [62, 67, 71, 74],
+      [60, 65, 69, 72],
+      [60, 64, 67, 72],
+    ],
+    bass: [48, 43, 45, 41, 48, 43, 41, 48],
+    melody: [
+      [72, null, 76, 79, 76, null, 74, 72],
+      [74, null, 71, 74, 79, null, null, null],
+      [76, null, 72, 76, 81, null, 79, 76],
+      [77, null, 76, 74, 72, null, null, null],
+      [72, 74, 76, null, 79, null, 81, 79],
+      [79, null, 76, 74, 74, null, 71, null],
+      [72, null, 74, 76, 77, null, 76, 74],
+      [72, null, null, null, 67, null, 72, null],
+    ],
+  },
+  {
+    name: t('釣魚小跳步'),
+    desc: t('口哨＋小鼓'),
+    instrument: 'band',
+    bpm: 116,
+    steps: 8,
+    swing: 0.2,
+    lead: 'whistle',
+    comp: { inst: 'chop', rhythm: '.x.x.x.x', vel: 0.05 },
+    bassLine: { rhythm: 'x...x...', vel: 0.17, fifth: true, len: 0.22 },
+    drums: { kick: 'x...x...', snare: '..x...xo', hat: 'xoxoxoxo' },
+    // G → Em → C → D → G → Em → Am → D
+    chords: [
+      [62, 67, 71, 74],
+      [64, 67, 71, 76],
+      [64, 67, 72, 76],
+      [62, 66, 69, 74],
+      [62, 67, 71, 74],
+      [64, 67, 71, 76],
+      [64, 69, 72, 76],
+      [62, 66, 69, 74],
+    ],
+    bass: [43, 40, 48, 50, 43, 40, 45, 50],
+    melody: [
+      [79, null, 83, null, 86, 83, 81, 79],
+      [76, null, 79, null, 83, null, null, null],
+      [76, 79, 84, null, 83, 81, 79, 76],
+      [78, null, 81, null, 74, null, null, null],
+      [79, null, 83, 86, 88, null, 86, 83],
+      [83, null, 79, null, 76, null, 79, null],
+      [81, null, 84, 83, 81, null, 79, 78],
+      [81, null, 78, null, 74, null, null, null],
+    ],
+  },
+  {
+    name: t('湖畔微風'),
+    desc: t('尼龍吉他＋沙鈴'),
+    instrument: 'band',
+    bpm: 96,
+    steps: 8,
+    swing: 0,
+    lead: 'flute',
+    comp: { inst: 'nylon', rhythm: 'x..x..x.', vel: 0.045 },
+    bassLine: { rhythm: 'x..o.x..', vel: 0.15, fifth: true, len: 0.5 },
+    drums: { shaker: 'xoxoxoxo', kick: 'x.......' },
+    drumVol: 0.8,
+    // Dmaj7 → Bm7 → Em7 → A7 → Gmaj7 → F#m7 → Em7 → A7（巴薩諾瓦）
+    chords: [
+      [54, 57, 61, 62],
+      [54, 57, 59, 62],
+      [52, 55, 59, 62],
+      [52, 55, 57, 61],
+      [54, 55, 59, 62],
+      [52, 54, 57, 61],
+      [52, 55, 59, 62],
+      [52, 55, 57, 61],
+    ],
+    bass: [38, 35, 40, 33, 43, 42, 40, 33],
+    melody: [
+      [78, null, null, 81, null, 78, 76, null],
+      [74, null, null, null, 71, null, 74, 76],
+      [79, null, null, 78, 76, null, 74, null],
+      [73, null, 76, null, 81, null, null, null],
+      [83, null, null, 81, 79, null, 78, null],
+      [81, null, 78, null, 76, null, 73, null],
+      [74, null, 76, 78, 79, null, 76, null],
+      [76, null, null, null, 73, null, 69, null],
+    ],
+  },
+  {
+    name: t('營地祭典'),
+    desc: t('笛子＋三味線＋太鼓'),
+    instrument: 'band',
+    bpm: 104,
+    steps: 8,
+    swing: 0.06,
+    lead: 'fue',
+    comp: { inst: 'shami', rhythm: 'x.x.x.x.', vel: 0.06 },
+    drums: { taiko: 'x..x.xo.', kane: '..x...x.' },
+    // D → D → G → A → D → G → A → D（五聲音階的祭典調）
+    chords: [
+      [62, 69, 74],
+      [62, 69, 74],
+      [62, 67, 74],
+      [64, 69, 76],
+      [62, 69, 74],
+      [62, 67, 74],
+      [64, 69, 76],
+      [62, 69, 74],
+    ],
+    melody: [
+      [86, null, 88, 86, 83, null, 81, null],
+      [83, 86, 88, null, 90, null, 88, null],
+      [86, null, 83, null, 81, 83, 86, null],
+      [88, null, null, null, 81, null, null, null],
+      [90, null, 88, 90, 93, null, 90, 88],
+      [86, null, 88, 86, 83, null, 81, null],
+      [81, 83, 86, null, 88, null, 86, 83],
+      [86, null, null, null, null, null, null, null],
+    ],
+  },
+  {
+    name: t('營火搖滾'),
+    desc: t('電吉他＋爵士鼓'),
+    instrument: 'band',
+    bpm: 132,
+    steps: 8,
+    swing: 0,
+    vol: 0.8,
+    lead: 'elead',
+    comp: { inst: 'power', rhythm: 'xoxoxoxo', vel: 0.05 },
+    bassLine: { rhythm: 'xxxxxxxx', vel: 0.14, len: 0.16 },
+    drums: { kick: 'x...x.x.', snare: '..x...x.', hat: 'xxxxxxxx' },
+    drumVol: 0.9,
+    crashEvery: 4,
+    // E → B → C#m → A（強力和弦）
+    chords: [
+      [40, 47, 52],
+      [47, 54, 59],
+      [49, 56, 61],
+      [45, 52, 57],
+      [40, 47, 52],
+      [47, 54, 59],
+      [49, 56, 61],
+      [45, 52, 57],
+    ],
+    bass: [40, 35, 37, 45, 40, 35, 37, 45],
+    melody: [
+      [76, null, 76, 78, 80, null, 78, 76],
+      [78, null, null, null, 83, null, 80, null],
+      [80, null, 83, null, 85, null, 83, 80],
+      [81, null, 80, null, 78, null, null, null],
+      [88, null, 85, 83, 85, null, 83, 80],
+      [83, null, 80, null, 78, null, 76, 78],
+      [80, null, 80, 83, 85, null, 88, null],
+      [85, null, 83, null, 80, null, 78, null],
+    ],
+  },
+);
+
+// 錄音檔歌曲接在內建曲子後面（索引 10 起）
 for (const f of FILE_SONGS) SONGS.push({ ...f, instrument: 'file' });
 
 const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -169,6 +352,15 @@ export class MusicPlayer {
     lp.Q.value = 0.2;
     this.bus.connect(lp);
     lp.connect(destination);
+    // 🎸 12/15 輕快的新歌：亮一點（低通開到 7000），音量另外調
+    this.brightBus = ctx.createGain();
+    this.brightBus.gain.value = 0.5; // 跟原本 3 首差不多大聲（實測平均音量對齊）
+    const lp2 = ctx.createBiquadFilter();
+    lp2.type = 'lowpass';
+    lp2.frequency.value = 7000;
+    this.brightBus.connect(lp2);
+    lp2.connect(destination);
+    this.band = new Band(ctx, this.brightBus);
   }
 
   /** 舊介面保留：合成樂器不需要預先準備 */
@@ -338,7 +530,7 @@ export class MusicPlayer {
       const eighth = 60 / song.bpm / 2;
       const barIdx = this.bar % song.chords.length;
       const chord = song.chords[barIdx];
-      const swing = this.step % 2 === 1 ? eighth * 0.12 : 0;
+      const swing = this.step % 2 === 1 ? eighth * (song.swing ?? 0.12) : 0;
       const t = this.nextTime + swing;
       const mel = song.melody[barIdx]?.[this.step];
       const vary = () => 0.85 + Math.random() * 0.25;
@@ -347,6 +539,8 @@ export class MusicPlayer {
       if (song.jingle && this.step % 2 === 0) this.#jingle(t, (song.instrument === 'musicbox' ? 0.05 : 0.08) * (this.step % 4 === 0 ? 1 : 0.6) * vary());
       if (song.instrument === 'file') {
         // 錄音檔由 AudioEngine 播放，這裡不排音
+      } else if (song.instrument === 'band') {
+        this.band.step(song, this.step, this.bar, chord, barIdx, t, eighth, vary); // 🎸 12/15 band.js
       } else if (song.instrument === 'kalimba') {
         this.#kalimba(chord[song.pattern[this.step % song.pattern.length]] + 12, t, 0.07 * vary());
         if (this.step === 0) this.#kalimba(chord[0], t, 0.1);

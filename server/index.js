@@ -460,6 +460,7 @@ const publicHome = (h) =>
         rack: h.rack ?? [],
         mounts: h.mounts ?? [], // 🐟 魚拓標本 [{ f, s, d }]
         pk: pickleState(h.pickle ?? []).ready, // 🏺 醃好幾顆鹹鴨蛋（陶缸上冒 ✨）
+        song: h.song ?? null, // 📀 帳篷點的歌（null＝還沒點過 → 預設星空搖籃曲）
         cinv: h.cinv ?? {},
         yard: (() => { const y = normYard(h.yard ?? { own: [] }); return { own: y.own, on: y.on, sm: y.sm, dc: y.dc }; })(),
         plot: h.plot ?? null, // 🏕️ 固定營位 { z, n }
@@ -5017,10 +5018,20 @@ io.on('connection', (socket) => {
   });
 
   // 樹屋點唱機：換歌，同房間的人一起聽
+  // 📀 12/15 作者：帳篷裡的收音機、唱片機、喇叭跟樹屋一樣——誰都能點（來作客的也可以），存在帳篷資料、下次進來還是那首
+  let lastSong = 0;
   socket.on('setSong', (index) => {
-    if (!player || roomId !== 'treehouse_music') return;
+    if (!player) return;
+    const h = roomId === 'home' ? homes[homeOwner] : null;
+    if (roomId !== 'treehouse_music' && !h) return;
+    const now = Date.now();
+    if (now - lastSong < 3000) return; // 防一直亂切
+    lastSong = now;
     const song = Math.floor(num(index, -1, SONG_COUNT - 1)); // -1 = 停止音樂
-    room.song = song;
+    if (h) {
+      h.song = song;
+      saveJson('homes.json', homes);
+    } else room.song = song;
     io.to(rkey).emit('song', { song, by: player.id, name: player.name });
   });
 
