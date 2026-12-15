@@ -30,15 +30,36 @@ export function chefPattern(g2) {
   }
 }
 
-/** 🥼 廚師服：雙排扣（兩排各 3 顆）＋脖子一條紅色小領巾 */
+/** 🥼 廚師外套：立領、雙排黑扣（兩排各 3 顆）、紅色小領巾、左胸口袋插一支溫度計 */
 export function addChefTrim(add, sphere, mat, o, cz) {
-  const btn = mat(o.btn ?? 0xe8e2d4);
-  for (const x of [-0.06, 0.06]) for (const yy of [0.44, 0.34, 0.24]) sphere(0.016, btn, x, yy, cz(yy) + 0.004, 1, 1, 0.5);
+  const btn = mat(o.btn ?? 0x1c1c1c);
+  for (const x of [-0.065, 0.065]) for (const yy of [0.44, 0.33, 0.22]) sphere(0.017, btn, x, yy, cz(yy) + 0.004, 1, 1, 0.5);
+  const white = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 0.85, side: THREE.DoubleSide });
+  add(new THREE.CylinderGeometry(0.17, 0.2, 0.08, 28, 1, true), white, 0, 0.6, 0.01).scale.set(1.05, 1, 1.05); // 立領
   const sc = mat(o.c2);
-  const tie = add(new THREE.TorusGeometry(0.17, 0.028, 8, 28), sc, 0, 0.6, 0.01, 1.05, 1, 1);
-  tie.rotation.x = Math.PI / 2 - 0.25;
-  const knot = add(new THREE.ConeGeometry(0.05, 0.08, 4), sc, 0, 0.53, cz(0.53) + 0.02);
+  const knot = add(new THREE.ConeGeometry(0.045, 0.07, 4), sc, 0, 0.54, cz(0.54) + 0.02);
   knot.rotation.x = Math.PI;
+  sphere(0.025, sc, 0, 0.575, cz(0.575) + 0.012, 1.3, 1, 0.6);
+  const px = 0.16;
+  const pz = cz(0.45) * 0.93;
+  const pk = add(new THREE.BoxGeometry(0.08, 0.05, 0.012), mat(0xeeeae2), px, 0.45, pz);
+  pk.rotation.y = 0.45;
+  add(new THREE.CylinderGeometry(0.008, 0.008, 0.08, 8), mat(0x9aa2ac), px + 0.012, 0.49, pz - 0.004); // 溫度計
+  sphere(0.014, mat(0xd8453c), px + 0.012, 0.535, pz - 0.004);
+}
+
+/** 👨‍🍳 廚師外套的袖子：套在手上（手是一顆小圓球，半徑 0.08）；露出一點點手掌，袖口反摺一圈 */
+export function buildSleeve(o) {
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 0.85, side: THREE.DoubleSide });
+  const sl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 10, 0, Math.PI * 2, 0, 2.05), m);
+  sl.castShadow = true;
+  g.add(sl);
+  const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.081, 0.014, 6, 20), m);
+  cuff.position.y = 0.09 * Math.cos(2.05);
+  cuff.rotation.x = Math.PI / 2;
+  g.add(cuff);
+  return g;
 }
 
 /** 🧥 羽絨背心：立領＋中間一條拉鍊＋拉鍊頭 */
@@ -84,7 +105,7 @@ export function buildApron(add, sphere, mat, o) {
   tex.repeat.set(3, 2);
   const cloth = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, side: THREE.DoubleSide });
   const R = 0.355;
-  const SZ = 1.06; // 穿在背心外面：往前鼓一點
+  const SZ = 1.1; // 穿在衣服外面：往前鼓一點（蓋住廚師服的扣子）
   const front = Math.PI / 2;
   add(new THREE.SphereGeometry(R, 32, 12, front - 0.95, 1.9, 1.42, 0.9), cloth, 0, 0.36, 0, 1.03, 0.88, SZ).renderOrder = 2; // 下面一大片
   add(new THREE.SphereGeometry(R, 20, 8, front - 0.52, 1.04, 0.92, 0.55), cloth, 0, 0.36, 0, 1.03, 0.88, SZ).renderOrder = 2; // 胸前
@@ -95,7 +116,7 @@ export function buildApron(add, sphere, mat, o) {
   const strap = add(new THREE.TorusGeometry(0.18, 0.013, 6, 28), trim, 0, 0.6, 0.01, 1.05, 1, 1);
   strap.rotation.x = Math.PI / 2 - 0.3;
   // 腰帶：身體橫切面前後不對稱（前面穿了衣服比較鼓）→ 圓圈往前挪一點，後面才貼得住
-  const belt = add(new THREE.TorusGeometry(0.348, 0.011, 6, 40), trim, 0, 0.4, 0.022, 1, 1, 1);
+  const belt = add(new THREE.TorusGeometry(0.352, 0.011, 6, 40), trim, 0, 0.4, 0.03, 1, 1, 1.02);
   belt.rotation.x = Math.PI / 2;
   const bz = -0.335;
   for (const s of [-1, 1]) {

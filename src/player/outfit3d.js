@@ -792,7 +792,7 @@ export function buildOutfit(id, opts = {}) {
       const T0 = 0.62;
       const T1 = 1.05; // 袖口上緣
       const T2 = 1.9; // 袖口下緣
-      const T3 = life ? 2.2 : 2.27; // 下擺
+      const T3 = life ? 2.2 : o.deco === 'chef' ? 2.55 : 2.27; // 下擺（👨‍🍳 廚師外套長一點，蓋到大腿）
       const AW = 0.34; // 袖口寬（左右）
       const armR = Math.PI - 0.33;
       const armL = 0.33;
@@ -805,7 +805,7 @@ export function buildOutfit(id, opts = {}) {
       c2.fillStyle = '#fff';
       c2.fillRect(0, 0, cv.width, cv.height);
       c2.fillStyle = '#000';
-      for (const a of [armR, armL, armL + Math.PI * 2]) {
+      for (const a of o.sleeve ? [] : [armR, armL, armL + Math.PI * 2]) { // 👨‍🍳 有袖子的外套不挖袖口（手上另外套袖子）
         c2.beginPath();
         c2.ellipse(px(a), py((T1 + T2) / 2), px(AW), (py(T2) - py(T1)) / 2, 0, 0, Math.PI * 2);
         c2.fill();

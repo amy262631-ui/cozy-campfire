@@ -181,7 +181,7 @@ export const OUTFITS = [
   { id: 'geta_black', slot: 'feet', kind: 'boots', st: 'geta', c1: 0x2a2626, c2: 0xe2c896, icon: '🩴', zh: '木屐（黑帶）', src: 'pass', month: '2027-01', price: 250 },
   // ---- 👨‍🍳 2027/1 營地廚師套裝（作者 12/15；小舖「👒 造型」1/1 開賣，穿著煮料理有動作）＋🧥 羽絨背心（1/7 冬天）----
   { id: 'chef_hat', slot: 'head', kind: 'chefhat', c1: 0xfbfaf6, c2: 0xe9e5dc, icon: '👨‍🍳', zh: '廚師帽', src: 'fish', set: 'chef', from: '2027-01-01', price: 300 },
-  { id: 'chef_coat', slot: 'coat', kind: 'vest', gent: true, deco: 'chef', c1: 0xfbfaf6, c2: 0xd8453c, btn: 0xe8e2d4, icon: '🥼', zh: '廚師服', src: 'fish', set: 'chef', from: '2027-01-01', price: 500 },
+  { id: 'chef_coat', slot: 'coat', kind: 'vest', gent: true, deco: 'chef', sleeve: true, c1: 0xfbfaf6, c2: 0xd8453c, btn: 0x1c1c1c, icon: '🥼', zh: '廚師服', src: 'fish', set: 'chef', from: '2027-01-01', price: 600 }, // 作者 12/15：一身白色長版外套＋長袖、黑扣
   { id: 'apron_tea', slot: 'apron', kind: 'apron', c1: 0xc9a27e, c2: 0x8a6a48, icon: '🍳', zh: '圍裙（奶茶）', src: 'fish', set: 'chef', from: '2027-01-01', price: 250 },
   { id: 'apron_check', slot: 'apron', kind: 'apron', deco: 'check', c1: 0xd0503c, c2: 0xfaf7f0, icon: '🍳', zh: '圍裙（紅格紋）', src: 'fish', set: 'chef', from: '2027-01-01', price: 250 },
   { id: 'apron_pink', slot: 'apron', kind: 'apron', c1: 0xf6b8c8, c2: 0xfaf7f0, icon: '🍳', zh: '圍裙（粉紅）', src: 'fish', set: 'chef', from: '2027-01-01', price: 250 },

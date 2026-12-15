@@ -13,6 +13,7 @@ import { buildClip, clipFit } from '../clip3d.js';
 import { animateClip } from '../clipJan.js';
 import { mergeStatic } from '../../scene/mergeStatic.js';
 import { createCatchMesh, fishScale, applyHoldOffset, disposeFishMesh } from '../../fishing/fishModel.js';
+import { buildSleeve } from '../outfitChef.js'; // 👨‍🍳 2027/1 廚師服袖子
 import { buildYard } from '../../rooms/yardModels.js';
 
 /**
@@ -914,6 +915,17 @@ export class ProceduralFox {
       if (g) mergeOutfit(g);
       this.outfit[slot] = g;
       if (g) (slot === 'head' || slot === 'hair' ? this.head : this.torso).add(g);
+    }
+    // 👨‍🍳 有袖子的外套（2027/1 廚師服）：兩隻手各套一節袖子
+    for (const b of this.outfit.sleeves ?? []) b.parent?.remove(b);
+    this.outfit.sleeves = [];
+    const coatO = OUTFIT_BY_ID[wear.coat];
+    if (coatO?.sleeve) {
+      for (const a of this.arms ?? []) {
+        const b = buildSleeve(coatO);
+        a.add(b);
+        this.outfit.sleeves.push(b);
+      }
     }
     // 🥾 鞋子（作者 11/29）：兩隻腳各套一隻（腳是壓扁的球，套進去時把壓扁抵銷掉）
     for (const b of this.outfit.feetMeshes ?? []) b.parent?.remove(b);
