@@ -422,7 +422,13 @@ export class ShopPanel {
     const sec = groups
       .map(([title, fit]) => {
         const list = FISH_OUTFITS.filter((o) => fit(o) && (isOpen(o) || owned.includes(o.id)));
-        return list.length ? `<div class="shop-sub-title">${title}</div><div class="shop-grid rod-grid">${list.map(card).join('')}</div>` : '';
+        // 👨‍🍳 12/15 作者：讓玩家知道「買整套有特效」→ 廚師區標題下一行說明＋自己集到幾件
+        let tip = '';
+        if (list[0]?.set === 'chef') {
+          const n = ['chef_hat', 'chef_coat'].filter((id) => owned.includes(id)).length + (owned.some((id) => id.startsWith('apron_')) ? 1 : 0);
+          tip = `<div class="dex-note">${t('🍳 穿著煮料理，會拿平底鍋翻炒冒熱氣；帽子＋外套＋圍裙一整套，頭上還會冒 👨‍🍳✨')}${n ? `（${t('已經有 {n}／3 件', { n })}）` : ''}</div>`;
+        }
+        return list.length ? `<div class="shop-sub-title">${title}</div>${tip}<div class="shop-grid rod-grid">${list.map(card).join('')}</div>` : '';
       })
       .join('');
     return `<div class="shop-sec-title">${t('👒 造型')}</div>

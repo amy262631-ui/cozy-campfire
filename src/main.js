@@ -3810,13 +3810,47 @@ async function init() {
       setTimeout(() => c?.setBurnt?.(false), BUFF_MS);
     }
   });
+  // 👨‍🍳 自己的翻炒：看得到自己（角色那一點沒有被視窗蓋住）才播
+  let chefPending = null;
+  let chefTimer = 0;
+  const seeMe = () => {
+    const v = player.mesh.position.clone();
+    v.y += 0.7;
+    v.project(camera);
+    if (v.z > 1) return false;
+    const el = document.elementFromPoint(((v.x + 1) / 2) * window.innerWidth, ((1 - v.y) / 2) * window.innerHeight);
+    return el === renderer.domElement;
+  };
+  const chefWatch = () => {
+    if (chefTimer) return;
+    chefTimer = setInterval(() => {
+      if (!chefPending || Date.now() > chefPending.until) {
+        chefPending = null;
+        clearInterval(chefTimer);
+        chefTimer = 0;
+        return;
+      }
+      if (!seeMe()) return;
+      const p = chefPending;
+      chefPending = null;
+      setTimeout(p.play, 250); // 視窗剛關，等一下下再開始
+    }, 300);
+  };
   net.on('cooked', ({ id, name, dish, n = 1, chef = 0 }) => {
     const d = DISH_BY_ID[dish];
     // 👨‍🍳 2027/1 穿廚師造型煮料理：拿平底鍋翻炒、冒熱氣；穿整套頭上多一個 👨‍🍳✨
     if (chef > 0) {
-      const ch = id === net.id ? player?.character : remotes.get(id)?.character;
-      ch?.chefStir?.();
-      if (chef === 2) setTimeout(() => bubbles.show(id === net.id ? 'self' : id, '👨‍🍳✨', { emoji: true }), 900);
+      const play = () => {
+        const ch = id === net.id ? player?.character : remotes.get(id)?.character;
+        ch?.chefStir?.();
+        if (chef === 2) setTimeout(() => bubbles.show(id === net.id ? 'self' : id, '👨‍🍳✨', { emoji: true }), 900);
+      };
+      // 作者 12/15（選 A）：自己煮的時候料理視窗擋住角色 → 等視窗關掉、看得到自己才翻炒（連煮好幾道只播一次，1 分鐘內有效）
+      if (id !== net.id) play();
+      else {
+        chefPending = { play, until: Date.now() + 60000 };
+        chefWatch();
+      }
     }
     // 作者 11/22：畫面中間太多別人的消息 → 別人煮了什麼改放左下聊天紀錄（小小一行），不跳在畫面中間
     // 作者 11/23：聊天紀錄不放了，改跑在上方的即時動態（跟釣魚同一條）
