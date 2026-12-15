@@ -8830,6 +8830,8 @@ io.on('connection', (socket) => {
     ack?.({ ok: true });
   });
   socket.on('bottleReply', (data, ack) => away.bottleReply(socket, player, wal, data, ack)); // ✉️ 12/5 漂流瓶回信 → handlers/away.js
+  socket.on('myBottles', (_d, ack) => ack?.(away.myBottles(player, wal))); // 📜 12/15 我的漂流瓶
+  socket.on('bottleKeep', (data, ack) => ack?.(away.keep(player, wal, data))); // 📜 收藏撿到的信
   // 🚩 檢舉：2 個人檢舉就先收起來，等作者看
   socket.on('bottleReport', (data = {}, ack) => {
     const b = bottles.find((x) => x.k === Number(data.k));

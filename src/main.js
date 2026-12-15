@@ -136,6 +136,7 @@ import { HEN_COLORS, HEN_MAX, COOP_PRICE, FEED_PER_DAY, HEN_FROM, canFeed } from
 import { LEGENDS, LEGEND_BY_ID } from './game/legendRules.js';
 import { SOOTY_AT, SEASONINGS, SEASON_BY_ID, SEASON_PRICE, SEASON_USES, SEASON_MAX, POT_MAX, POT_RECIPES, DARK, FLAVORS, FLAVOR_TOTAL, unlockHave, unlockLabel, potResult, POT_AQ_TYPES, POT_AQ_NO } from './game/potCooking.js';
 import { initAwayNews, replyBoxHtml, bindReplyBox } from './ui/AwayNews.js';
+import { openBottleBook } from './ui/BottleBook.js'; // 📜 12/15 我的漂流瓶
 import { DISHES, DISH_BY_ID, dishName, myDishes as ownedDishes, activeBuff, DISH_FX, BUFFS, BUFF_MS, homeCanCook, dishOn, dishLimited } from './game/cooking.js';
 import { museumItems, museumCats, MUSEUM_BY_ID, dishFits } from './game/museum.js';
 import { autoLayout } from './game/autoLayout.js';
@@ -2551,6 +2552,9 @@ async function init() {
     }
   }
   let bagFish = null; // 🐟 背包「魚」分頁：伺服器給的保冷箱 { fk, rel }
+  let bottleNew = false; // 📜 12/15 有新的漂流瓶回信（背包分頁亮 🔴）
+  net.on('bottleReply', () => (bottleNew = true));
+  net.on('awayNews', (v) => v?.reply?.length && (bottleNew = true));
   /** 🎒 背包（11/07 作者：吃料理不用再進圖鑑或造型）：🍱 料理、🧺 採集籃、👒 造型 */
   function openBag(tab = 'dish') {
     if (!net.online) return hud.toast(t('連上伺服器才能打開背包'));
@@ -2561,6 +2565,7 @@ async function init() {
       ['furn', t('🪑 家具')],
       ['look', t('👕 衣櫃')],
       ...(open1211() ? [['title', t('🏅 稱號')]] : []), // 🏅 12/7 稱號櫃（12/11 開）
+      ['bottle', t('📜 漂流瓶') + (bottleNew ? ' 🔴' : '')], // 📜 12/15 我的漂流瓶（有新回信亮紅點）
     ];
     // 11/09 作者：背包改成一般遊戲那種「格子＋縮圖」：大圖示、右下角數量、下面小字名稱；點一格看說明（料理可以吃）
     const cell = (icon, name, n, key) => `<button type="button" class="inv-cell" data-inv="${key}"><i>${icon}</i><em>${n}</em><small>${name}</small></button>`;
@@ -2689,6 +2694,7 @@ async function init() {
           b.addEventListener('click', async () => {
             if (b.dataset.bag === 'look') return modal.close(), openWardrobe();
             if (b.dataset.bag === 'title') return titlePanel.open(); // 🏅 稱號櫃
+            if (b.dataset.bag === 'bottle') return (bottleNew = false), openBottleBook({ modal, request: (e, d) => net.request(e, d), toast: (m) => hud.toast(m), back: () => openBag('dish') });
             if (b.dataset.bag === 'fish') {
               const r = await net.request('potInfo', {});
               if (r?.ok) bagFish = { fk: r.fk ?? {}, rel: r.rel ?? { tot: 0, g: 0 } };
@@ -5007,7 +5013,7 @@ async function init() {
     modal.open(
       t('🍾 瓶子裡有一封信！'),
       `<div class="btl-paper">${escapeHtml(text)}<small>—— ${escapeHtml(name)}</small><div class="btl-tr" id="btl-tr" hidden></div></div>
-       <div class="btl-row"><button type="button" class="mini-btn" id="btl-heart" ${hearted ? 'disabled' : ''}>${hearted ? t('💗 已經送過了') : t('💗 回一顆愛心')}</button><button type="button" class="mini-btn" id="btl-rep">${t('🚩 檢舉')}</button></div>
+       <div class="btl-row"><button type="button" class="mini-btn" id="btl-heart" ${hearted ? 'disabled' : ''}>${hearted ? t('💗 已經送過了') : t('💗 回一顆愛心')}</button><button type="button" class="mini-btn" id="btl-keep">${t('📌 收藏')}</button><button type="button" class="mini-btn" id="btl-rep">${t('🚩 檢舉')}</button></div>
        ${replyBoxHtml({ name, replied })}
        <div class="dex-note">${replied ? '' : `${t('✉️ 回信只有寫信的人看得到')}<br>`}${t('想寫信給別人？釣魚時按旁邊的「🍾 寫信」')}</div>`,
       (body) => {
@@ -5036,6 +5042,14 @@ async function init() {
           if (r?.ok) hud.toast(t('💗 送出愛心了！{name} 會收到', { name }));
         });
         bindReplyBox(body, { k, name, net, hud }); // ✉️ 12/5 回信 → ui/AwayNews.js
+        body.querySelector('#btl-keep')?.addEventListener('click', async (e) => {
+          // 📜 12/15 收藏這封信 → 背包「📜 漂流瓶」
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          const r = await net.request('bottleKeep', { k });
+          if (r?.ok) (btn.textContent = t('📌 已收藏')), hud.toast(t('📌 收藏好了！在 🎒 背包 →「📜 漂流瓶」看得到'));
+          else (btn.disabled = false), hud.toast(r?.reason === 'full' ? t('收藏滿 30 封了，先拿掉幾封吧') : t('沒收藏成，再試一次吧'));
+        });
         body.querySelector('#btl-rep')?.addEventListener('click', async (e) => {
           if (!confirm(t('確定要檢舉這封信嗎？'))) return;
           e.currentTarget.disabled = true;

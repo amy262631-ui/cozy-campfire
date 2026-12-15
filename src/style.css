@@ -9373,3 +9373,12 @@ body:not(.touch) .stamp-bar { top: auto; bottom: 22px; } /* 電腦：放在下�
 body .bulk-bar.idle { left: auto; right: 10px; top: 118px; bottom: auto; transform: none; padding: 4px; }
 @media (min-width: 760px) { body .bulk-bar.idle { top: auto; right: auto; left: 16px; bottom: 16px; } }
 .bb-miss { color: #ff9a8a !important; }
+
+/* 📜 12/15 我的漂流瓶 */
+.bb-h { margin: 12px 0 6px; font-size: 15px; }
+.bb-card { background: #fffaf0; border: 1px solid #ead9b8; border-radius: 10px; padding: 8px 10px; margin: 6px 0; color: #4a3a28; }
+.bb-text { font-size: 15px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+.bb-meta { font-size: 13px; color: #8a7458; margin-top: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bb-reply { font-size: 14px; margin-top: 4px; padding: 4px 8px; background: #f3ead8; border-radius: 8px; }
+.bb-del { margin-left: auto; }
+.bb-back { margin-top: 10px; width: 100%; }

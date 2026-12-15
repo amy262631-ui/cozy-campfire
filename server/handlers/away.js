@@ -18,6 +18,8 @@ export const AWAY_DAYS = 30;
 export const REPLY_LEN = 40;
 export const REPLY_DAY = 5;
 const REPLY_GAP = 10000;
+/** 📜 最多收藏幾封別人的信 */
+const KEEP_MAX = 30;
 
 /**
  * @param {object} api
@@ -97,10 +99,45 @@ export function createAway(api) {
     api.saveBottles();
     api.saveJson('players.json', players);
     const orig = b.text.slice(0, 16);
+    if (players[b.v]) players[b.v].bnew = 1; // 📜 背包「漂流瓶」分頁亮紅點
     for (const s2 of api.socketsOf(b.v)) s2.emit('bottleReply', { name: player.name, text: orig, reply: text });
     log(b.v, 'reply', player.vid, text, orig);
     ack?.({ ok: true });
   }
 
-  return { log, view, deliver, bottleReply };
+  /**
+   * 📜 我的漂流瓶（作者 12/15）：自己丟過的信（愛心數、回信）＋收藏的別人的信
+   *   回信內容本來就記在 b.rps（最多 20 則）；收藏存在 wal.bkp（複製一份，原本的瓶子被清掉也還在，最多 KEEP_MAX）
+   */
+  function myBottles(player, wal) {
+    if (!player?.vid || !wal) return { ok: false };
+    const mine = bottles
+      .filter((b) => b.v === player.vid)
+      .slice(-30)
+      .reverse()
+      .map((b) => ({ k: b.k, text: b.text, at: b.at, hearts: (b.hv ?? []).length, read: b.read ?? 0, rps: (b.rps ?? []).map((r) => ({ n: api.nameOfVid(r.v) || '?', t: r.t, at: r.at })) }));
+    const kept = wal.bkp ?? [];
+    delete wal.bnew;
+    return { ok: true, mine, kept };
+  }
+  /** 收藏撿到的信（op: 'del' 拿掉） */
+  function keep(player, wal, data = {}) {
+    if (!player?.vid || !wal) return { ok: false };
+    const k = Number(data.k);
+    wal.bkp ??= [];
+    if (data.op === 'del') {
+      wal.bkp = wal.bkp.filter((x) => x.k !== k);
+      api.saveJson('players.json', players);
+      return { ok: true, kept: wal.bkp };
+    }
+    const b = bottles.find((x) => x.k === k);
+    if (!b || b.v === player.vid || !(b.rv ?? []).includes(player.vid)) return { ok: false };
+    if (wal.bkp.some((x) => x.k === k)) return { ok: true, kept: wal.bkp };
+    if (wal.bkp.length >= KEEP_MAX) return { ok: false, reason: 'full' };
+    wal.bkp.push({ k, text: b.text, name: api.nameOfVid(b.v) || b.name || '', at: b.at });
+    api.saveJson('players.json', players);
+    return { ok: true, kept: wal.bkp };
+  }
+
+  return { log, view, deliver, bottleReply, myBottles, keep };
 }
