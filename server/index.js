@@ -9537,7 +9537,7 @@ setInterval(() => {
     .slice(0, 3)
     .map(([k, n]) => `${String(players[k]?.nm ?? k).slice(0, 8)}:${n}`)
     .join(' ');
-  console.log(`[記憶體] rss ${mb(m.rss)}MB heap ${mb(m.heapUsed)}MB 在線 ${io.engine.clientsCount} 帳篷 ${homeRooms.size}${tops ? `（${tops}）` : ''}`);
+  console.log(`[記憶體] rss ${mb(m.rss)}MB heap ${mb(m.heapUsed)}/${mb(m.heapTotal)}MB 外部 ${mb(m.external)}MB 緩衝 ${mb(m.arrayBuffers)}MB 在線 ${io.engine.clientsCount} 帳篷 ${homeRooms.size}${tops ? `（${tops}）` : ''}`); // 12/15：外部、緩衝大＝存檔暫存；都小但 rss 大＝開機讀檔沒還
   if (m.rss > 400e6) console.log('[記憶體] ⚠️ 快到 512MB 上限了');
 }, 300000).unref();
 
