@@ -193,6 +193,13 @@ export const OUTFITS = [
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish');
 
 export const OUTFIT_BY_ID = Object.fromEntries(OUTFITS.map((o) => [o.id, o]));
+/** 👨‍🍳 2027/1 廚師套裝穿了幾件：0 沒穿、1 有穿任一件、2 全套（帽子＋外套＋任一條圍裙） */
+export const chefLook = (wear = {}) => {
+  const hat = wear.head === 'chef_hat';
+  const coat = wear.coat === 'chef_coat';
+  const apron = OUTFIT_BY_ID[wear.apron]?.set === 'chef';
+  return hat && coat && apron ? 2 : hat || coat || apron ? 1 : 0;
+};
 /** 線上同步用的代號：第幾個 +1（0＝沒穿） */
 export const outfitCode = (id) => (OUTFIT_BY_ID[id] ? OUTFITS.indexOf(OUTFIT_BY_ID[id]) + 1 : 0);
 export const outfitOfCode = (n) => OUTFITS[n - 1] ?? null;

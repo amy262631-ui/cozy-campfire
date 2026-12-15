@@ -13,7 +13,7 @@ import { buildClip, clipFit } from '../clip3d.js';
 import { animateClip } from '../clipJan.js';
 import { mergeStatic } from '../../scene/mergeStatic.js';
 import { createCatchMesh, fishScale, applyHoldOffset, disposeFishMesh } from '../../fishing/fishModel.js';
-import { buildSleeve } from '../outfitChef.js'; // 👨‍🍳 2027/1 廚師服袖子
+import { buildSleeve, makeStir } from '../outfitChef.js'; // 👨‍🍳 2027/1 廚師服袖子
 import { buildYard } from '../../rooms/yardModels.js';
 
 /**
@@ -1121,10 +1121,16 @@ export class ProceduralFox {
     if (!(this._hopT > 0.1)) this._hopT = 0.35;
   }
 
+  /** 🍳 穿廚師造型煮料理：拿平底鍋翻炒、冒熱氣（outfitChef.js） */
+  chefStir() {
+    if (!this._stir) this._stir = makeStir(this);
+  }
+
   update(dt, t, speed) {
     this.poseTime += dt;
     twinkleRod(this.rod, t);
     this.sparks?.update(dt);
+    if (this._stir && !this._stir.update(dt)) this._stir = null; // 🍳 廚師翻炒
     if (this.burnt) {
       for (const p of this.burnt.puffs) {
         const f = (t * 0.45 + p.userData.ph) % 1;

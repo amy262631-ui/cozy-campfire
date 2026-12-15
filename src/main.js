@@ -3810,8 +3810,14 @@ async function init() {
       setTimeout(() => c?.setBurnt?.(false), BUFF_MS);
     }
   });
-  net.on('cooked', ({ id, name, dish, n = 1 }) => {
+  net.on('cooked', ({ id, name, dish, n = 1, chef = 0 }) => {
     const d = DISH_BY_ID[dish];
+    // 👨‍🍳 2027/1 穿廚師造型煮料理：拿平底鍋翻炒、冒熱氣；穿整套頭上多一個 👨‍🍳✨
+    if (chef > 0) {
+      const ch = id === net.id ? player?.character : remotes.get(id)?.character;
+      ch?.chefStir?.();
+      if (chef === 2) setTimeout(() => bubbles.show(id === net.id ? 'self' : id, '👨‍🍳✨', { emoji: true }), 900);
+    }
     // 作者 11/22：畫面中間太多別人的消息 → 別人煮了什麼改放左下聊天紀錄（小小一行），不跳在畫面中間
     // 作者 11/23：聊天紀錄不放了，改跑在上方的即時動態（跟釣魚同一條）
     if (d && id !== net.id) lakeNews.push({ kind: 'cook', name, text: t('🍲 {name} 煮了一道{icon} {dish}', { name, icon: d.icon, dish: dishName(d, t) }) + (n > 1 ? ` ×${n}` : '') });

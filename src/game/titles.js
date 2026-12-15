@@ -86,6 +86,7 @@ export const TITLES = [
   { id: 'wood2', hint: "有些人的口袋裡，好像永遠都有一根木頭。", icon: '🔥', zh: '不滅的營火', cat: 'fire', how: "在營火添柴 {n} 次", howN: 500, prog: (f) => [f.wood, 500] },
   { id: 'chef1', hint: "營地裡飄著香味的時候，通常是同一個人在煮。", icon: '🍳', zh: '營地主廚', cat: 'food', how: "煮料理 {n} 次（烤肉架、大鍋都算）", howN: 50, prog: (f) => [f.chef, 50] },
   { id: 'chef2', hint: "據說營地大廚閉著眼睛也能煮出一桌菜。", icon: '👨‍🍳', zh: '營地大廚', cat: 'food', how: "煮料理 {n} 次（烤肉架、大鍋都算）", howN: 200, prog: (f) => [f.chef, 200] },
+  { id: 'chefstar', hint: "有人說，穿對衣服煮菜會比較好吃。", icon: '🎩', zh: '星級主廚', cat: 'food', how: "穿整套廚師服（帽子、外套、圍裙）煮料理 {n} 次", howN: 30, prog: (f) => [f.chefSet, 30] }, // 👨‍🍳 2027/1 作者 12/15
   { id: 'dineOut1', hint: "朋友家的餐桌一擺上菜，總有人剛好路過。", icon: '🍽️', zh: '蹭飯高手', cat: 'food', how: "去朋友帳篷吃料理 {n} 次", howN: 10, prog: (f) => [f.dineOut, 10] },
   { id: 'dineOut2', hint: "營地的每一張餐桌，都認得這個人的叉子。", icon: '🐷', zh: '營地吃貨', cat: 'food', how: "去朋友帳篷吃料理 {n} 次", howN: 30, prog: (f) => [f.dineOut, 30] },
   { id: 'dineHost1', hint: "有些帳篷的餐桌，永遠擺著熱騰騰的料理。", icon: '🏠', zh: '好客主人', cat: 'food', how: "你餐桌上的料理被朋友吃了 {n} 次", howN: 10, prog: (f) => [f.dineHost, 10] },
@@ -197,7 +198,7 @@ export const tTitle = (x, key, tf, lang = '') => (x?.custom ? x.tr?.[String(lang
  * 「最高級」的順序（作者 12/7 08:57：12/11 第一次上線，還沒戴的自動戴上最高級的那個，之後自己換）
  *   越難拿越前面；作者頒發的最前面
  */
-export const TITLE_RANK = ['detective', 'rp3', 'dex', 'forest', 'kings', 'meteor', 'rite3', 'stay3', 'zz3', 'gift2', 'trash2', 'wood2', 'chef2', 'rite2', 'mini2', 'dark2', 'bg2', 'host2', 'rp2', 'ride2', 'shiny', 'stay2', 'zz2', 'mini1', 'host1', 'fish1', 'night', 'hen', 'gift1', 'giftGot', 'darkCook', 'banana', 'social2', 'dineHost2', 'stone2', 'water2', 'rite1', 'bg1', 'trash1', 'wood1', 'chef1', 'dineOut2', 'msg2', 'bath2', 'swing2', 'bounce2', 'dark1', 'roast', 'dance', 'ride1', 'social1', 'poop3', 'poop2', 'junk2', 'miss2', 'darkEat2', 'eggs', 'rp1', 'stay1', 'zz1', 'rite0', 'dineHost1', 'water1', 'stone1', 'dineOut1', 'darkEat', 'msg1', 'bath1', 'swing1', 'bounce1', 'poop1', 'junk1', 'burnt2', 'burnt', 'boot', 'miss1', 'cry', 'wave', 'bow', 'think'];
+export const TITLE_RANK = ['detective', 'rp3', 'dex', 'forest', 'kings', 'meteor', 'rite3', 'stay3', 'zz3', 'gift2', 'trash2', 'wood2', 'chefstar', 'chef2', 'rite2', 'mini2', 'dark2', 'bg2', 'host2', 'rp2', 'ride2', 'shiny', 'stay2', 'zz2', 'mini1', 'host1', 'fish1', 'night', 'hen', 'gift1', 'giftGot', 'darkCook', 'banana', 'social2', 'dineHost2', 'stone2', 'water2', 'rite1', 'bg1', 'trash1', 'wood1', 'chef1', 'dineOut2', 'msg2', 'bath2', 'swing2', 'bounce2', 'dark1', 'roast', 'dance', 'ride1', 'social1', 'poop3', 'poop2', 'junk2', 'miss2', 'darkEat2', 'eggs', 'rp1', 'stay1', 'zz1', 'rite0', 'dineHost1', 'water1', 'stone1', 'dineOut1', 'darkEat', 'msg1', 'bath1', 'swing1', 'bounce1', 'poop1', 'junk1', 'burnt2', 'burnt', 'boot', 'miss1', 'cry', 'wave', 'bow', 'think'];
 /**
  * 😆 開玩笑的稱號（作者 12/7 13:58「會不會太難聽」）：自己想戴可以戴，但第一次上線「自動戴上」不會挑這些，
  *   免得有人一上線頭上就是「黑炭大廚」「壞心腸主人」
@@ -237,6 +238,7 @@ export function factsOf(w) {
     rite: w?.cnt?.rite ?? 0,
     wood: w?.cnt?.wood ?? 0,
     chef: Object.values(w?.cooked ?? {}).reduce((a, b) => a + (b || 0), 0), // 以前煮的都算
+    chefSet: w?.cnt?.chefSet ?? 0, // 🎩 穿整套廚師服煮的次數（2027/1）
     dineOut: w?.cnt?.dineOut ?? 0,
     dineHost: w?.cnt?.dineHost ?? 0,
     darkHost: w?.cnt?.darkHost ?? 0,

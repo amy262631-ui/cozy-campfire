@@ -38,7 +38,7 @@ import geoip from 'geoip-country';
 import { FISH, DEX_BONUS, dexGain, catchGain, FISH_MAX_CM, rollFish, rollSize, DEX_TOTAL, SHINY_CHANCE, SHINY_DEX_GAIN, SHINY_BONUS, SHINY_TOTAL, canShiny, isLimitedFish, isDexFish, isRodFish, crownCount } from '../src/fishing/fishData.js';
 import { BOAT_RACE, raceGrid, raceTouch, makeBoatRoute, raceCpsOf } from '../src/game/boatRace.js';
 import { RACE_LANTERNS, makeRaceRoute, HUNT_SPOTS, HUNT_COUNT, HUNT_GAIN, TOUCH_R, spotFree, HUNT_MIST, MIST_HUNT_SPOTS, huntShowTimes } from '../src/game/miniSpots.js';
-import { OUTFITS, OUTFIT_BY_ID, outfitCode, dailyOutfit, weeklyOutfit, nextDateOutfit, sponsorOutfits, XMAS_OUTFITS, XMAS_STREAK, CNY_OUTFITS, FISH_OUTFIT_OLD_PRICE } from '../src/game/outfits.js';
+import { OUTFITS, OUTFIT_BY_ID, outfitCode, dailyOutfit, weeklyOutfit, nextDateOutfit, sponsorOutfits, XMAS_OUTFITS, XMAS_STREAK, CNY_OUTFITS, FISH_OUTFIT_OLD_PRICE, chefLook } from '../src/game/outfits.js';
 import { todaySpecial, SHINY_DAY_MULT, isOpen, open1204, openNext, open1211 } from '../src/game/dailySpecial.js';
 import { FLOOR_BY_ID, WALL_BY_ID, DECO_COLOR_BY_ID } from '../src/game/homeDeco.js';
 import { NB_FD as NB_FD0, NB_DAYS, NB_GIFTS, nbNextDay } from '../src/game/newbie.js';
@@ -6617,7 +6617,13 @@ io.on('connection', (socket) => {
     if (gain) award(gain, 'cook');
     saveJson('players.json', players);
     chal('cookKind', 1, { who: `dish:${d.id}` }); // 📒 煮不同的料理
-    io.to(rkey).emit('cooked', { id: socket.id, name: player.name, dish: d.id, n: made });
+    if (chefLook(wal.wear) === 2 && made > 0) {
+      // 🎩 2027/1 穿整套廚師服煮料理 → 隱藏稱號「星級主廚」
+      wal.cnt ??= {};
+      wal.cnt.chefSet = (wal.cnt.chefSet ?? 0) + made;
+      titles.check(socket, wal);
+    }
+    io.to(rkey).emit('cooked', { id: socket.id, name: player.name, dish: d.id, n: made, chef: chefLook(wal.wear) });
     // 🍲 大菜（營火大鍋菜、營火麻辣鍋）：附近 6 公尺內的每個人都分到一份
     let shared = 0;
     if (d.big) {
@@ -6811,7 +6817,13 @@ io.on('connection', (socket) => {
     if (gain) award(gain, 'cook');
     saveJson('players.json', players);
     if (!r.dark) chal('cookKind', 1, { who: `dish:${r.id}` }); // 📒 煮不同的料理
-    io.to(rkey).emit('cooked', { id: socket.id, name: player.name, dish: r.id, n: made });
+    if (chefLook(wal.wear) === 2 && made > 0) {
+      // 🎩 2027/1 穿整套廚師服煮料理 → 隱藏稱號「星級主廚」
+      wal.cnt ??= {};
+      wal.cnt.chefSet = (wal.cnt.chefSet ?? 0) + made;
+      titles.check(socket, wal);
+    }
+    io.to(rkey).emit('cooked', { id: socket.id, name: player.name, dish: r.id, n: made, chef: chefLook(wal.wear) });
     if (r.recipe && POT_BY_ID[r.recipe.id] && (kind === 'hidden' || kind === 'unlock') && firstKind) console.log(`[料理] ${player.name} 第一次煮出隱藏食譜 ${r.recipe.zh}`);
     ack?.({ ok: true, dish: r.id, first: firstDish, firstKind, gain, made, locked: r.locked?.id ?? null, ...potView() });
   });

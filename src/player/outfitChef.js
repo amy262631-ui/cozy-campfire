@@ -126,3 +126,62 @@ export function buildApron(add, sphere, mat, o) {
   }
   sphere(0.018, trim, 0, 0.4, bz - 0.01);
 }
+
+/**
+ * 🍳 穿廚師造型煮料理（作者 12/15 選 A）：手上拿平底鍋翻炒 2.6 秒、鍋子冒熱氣、跳兩下
+ *   fox：ProceduralFox；回傳 { update(dt) → false 表示做完了 }
+ */
+export function makeStir(fox) {
+  const hand = fox.arms?.[1];
+  if (!hand) return null;
+  const pan = new THREE.Group();
+  const iron = new THREE.MeshStandardMaterial({ color: 0x2a2a2e, roughness: 0.5, metalness: 0.3 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.035, 20), iron);
+  body.position.set(0, 0.02, 0.12);
+  pan.add(body);
+  const food = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 6), new THREE.MeshStandardMaterial({ color: 0xe8b04a, roughness: 0.8 }));
+  food.scale.set(1.3, 0.35, 1.3);
+  food.position.set(0, 0.045, 0.12);
+  pan.add(food);
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 8), new THREE.MeshStandardMaterial({ color: 0x7a5534 }));
+  handle.rotation.x = Math.PI / 2;
+  handle.position.set(0, 0.02, 0.01);
+  pan.add(handle);
+  // 放在身體（手的那一層）上、肚子前面，跟著手那一邊；不要擋到臉
+  const body0 = hand.parent;
+  pan.position.set(hand.position.x * 0.5, 0.3, 0.44);
+  body0.add(pan);
+  const steamM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false });
+  const puffs = [];
+  let t = 0;
+  let nextPuff = 0;
+  const DUR = 2.6;
+  return {
+    update(dt) {
+      t += dt;
+      // 翻炒：鍋子往上一甩、料跳起來
+      const k = Math.sin(t * 9);
+      pan.rotation.x = -0.25 + Math.max(0, k) * 0.45;
+      food.position.y = 0.045 + Math.max(0, Math.sin(t * 9 - 0.6)) * 0.09;
+      if (t > 0.4 && t < 0.5) fox.hop?.();
+      if (t > 1.6 && t < 1.7) fox.hop?.();
+      if (t >= nextPuff && t < DUR - 0.4) {
+        nextPuff = t + 0.22;
+        const s = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), steamM.clone());
+        s.position.set((Math.random() - 0.5) * 0.08, 0.08, 0.12 + (Math.random() - 0.5) * 0.08);
+        s.userData.v = 0.35 + Math.random() * 0.2;
+        pan.add(s);
+        puffs.push(s);
+      }
+      for (const s of puffs) {
+        s.position.y += s.userData.v * dt;
+        s.scale.multiplyScalar(1 + dt * 1.2);
+        s.material.opacity = Math.max(0, s.material.opacity - dt * 0.7);
+      }
+      if (t < DUR) return true;
+      body0.remove(pan);
+      for (const s of puffs) s.material.dispose();
+      return false;
+    },
+  };
+}

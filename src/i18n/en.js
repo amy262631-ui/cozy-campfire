@@ -6578,4 +6578,7 @@ export const EN = {
   "👨‍🍳 廚師套裝": "👨‍🍳 Chef Set",
   "🧥 冬天": "🧥 Winter",
   "羽絨背心（粉紅）": "Down Vest (Pink)",
+  "星級主廚": "Star Chef",
+  "有人說，穿對衣服煮菜會比較好吃。": "Some say food tastes better when you dress the part.",
+  "穿整套廚師服（帽子、外套、圍裙）煮料理 {n} 次": "Cook {n} times wearing the full chef set (hat, jacket, apron)",
 };
