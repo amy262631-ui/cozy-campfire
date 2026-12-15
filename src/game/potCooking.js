@@ -111,6 +111,15 @@ export const POT_RECIPES = [
   { id: 'tomato_egg', icon: '🍳', zh: '番茄炒蛋', need: ['egg', 'tomato'], fx: ['speed', 1], from: '2026-11-22' },
   { id: 'tamagoyaki', icon: '🥚', zh: '玉子燒', need: ['egg', 'egg'], fx: ['idle', 1], from: '2026-11-22' },
   { id: 'fried_egg', icon: '🍳', zh: '荷包蛋', need: ['egg'], fx: ['speed', 1], from: '2026-12-16' }, // 12/16 作者：只放一顆蛋不要變成炒時蔬
+  // 12/16 作者：名字跟材料對不上的組合（原本都掉進「家常炒時蔬」）→ 各自一道；效果跟家常炒時蔬一樣。alias＝同一道料理的另一種放法（不另外算圖鑑）
+  { id: 'salt_side', icon: '🧂', zh: '鹹蛋小菜', need: ['salt_egg'], fx: ['speed', 1], from: '2026-12-16' },
+  { id: 'salt_side2', alias: 'salt_side', need: ['salt_egg', 'salt_egg'], from: '2026-12-16' },
+  { id: 'salt_steam', icon: '🥚', zh: '鹹蛋蒸蛋', need: ['egg', 'salt_egg'], fx: ['speed', 1], from: '2026-12-16' },
+  { id: 'white_rice', icon: '🍚', zh: '白飯', need: ['rice', 'rice'], fx: ['speed', 1], from: '2026-12-16' },
+  { id: 'egg_rice', icon: '🍳', zh: '雞蛋拌飯', need: ['egg', 'rice'], fx: ['speed', 1], from: '2026-12-16' },
+  { id: 'salt_congee', icon: '🥣', zh: '鹹蛋粥', need: ['salt_egg', 'rice'], fx: ['speed', 1], from: '2026-12-16' },
+  { id: 'wild_mush', icon: '🍄', zh: '炒野菇', need: ['@mush'], fx: ['speed', 1], from: '2026-12-16' },
+  { id: 'wild_mush2', alias: 'wild_mush', need: ['@mush', '@mush'], from: '2026-12-16' },
   { id: 'egg_soup', icon: '🥣', zh: '蛋花湯', need: ['egg', 'cabbage'], fx: ['gather', 1], from: '2026-11-22' },
   { id: 'omelet', icon: '🍳', zh: '歐姆蛋', need: ['egg', 'tomato', 'onion'], fx: ['speed', 2], from: '2026-11-22' },
   { id: 'pudding', icon: '🍮', zh: '雞蛋布丁', need: ['egg', '@fruit'], fx: ['idle', 1], from: '2026-11-22' },
@@ -312,8 +321,9 @@ export function potResult(tokens, sea, w) {
     return { id: `p.d_${d}`, dark: d, locked };
   }
   const fl = flavorOf(sea);
-  const base = best.fish != null ? `p.${best.r.id}.${best.fish}` : `p.${best.r.id}`;
-  return { id: fl ? `${base}~${fl}` : base, recipe: best.r };
+  const R = best.r.alias ? POT_BY_ID[best.r.alias] : best.r; // 同一道料理的另一種放法
+  const base = best.fish != null ? `p.${R.id}.${best.fish}` : `p.${R.id}`;
+  return { id: fl ? `${base}~${fl}` : base, recipe: R };
 }
 
 /** 料理 id → 料理資料（跟 cooking.js 的 DISHES 長得一樣：{ id, icon, zh, ... }） */

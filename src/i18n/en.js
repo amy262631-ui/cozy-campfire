@@ -6594,4 +6594,10 @@ export const EN = {
   "✅ 可以煮 {n}": "✅ Can cook {n}",
   "沒有這種料理": "No dishes like that",
   "荷包蛋": "Fried Egg",
+  "鹹蛋小菜": "Salted Egg Side Dish",
+  "鹹蛋蒸蛋": "Steamed Egg with Salted Egg",
+  "白飯": "Steamed Rice",
+  "雞蛋拌飯": "Egg Rice",
+  "鹹蛋粥": "Salted Egg Congee",
+  "炒野菇": "Stir-fried Wild Mushrooms",
 };

@@ -48,7 +48,7 @@ const MUSEUM_DISH = [
   ...DISHES.filter((d) => !d.month && !d.aq).map((d) => ({ id: `dish_${d.id}`, dish: d.id, type: 'dish', icon: d.icon, zh: d.zh, rarity: d.need?.length >= 3 ? 2 : 1, ...MORE2 })),
   // 🦐 12/13 作者「有新的物品就一起新增」：水中生物料理也放，跟著那道菜開放的那天一起出現
   ...DISHES.filter((d) => !d.month && d.aq).map((d) => ({ id: `dish_${d.id}`, dish: d.id, type: 'dish', icon: d.icon, zh: d.zh, rarity: d.need?.length >= 3 ? 2 : 1, from: later(MUSEUM_DISH_FROM, d.from ?? AQUA_FROM) })),
-  ...POT_RECIPES.filter((r) => !r.basic && r.kind !== 'survival').map((r) => ({ id: `pdish_${r.id}`, pot: r.id, type: 'dish', icon: r.icon, zh: r.zh, fishT: r.need.includes('F'), rarity: r.kind ? 3 : 2, from: later(MUSEUM_DISH_FROM, r.from) })),
+  ...POT_RECIPES.filter((r) => !r.basic && !r.alias && r.kind !== 'survival').map((r) => ({ id: `pdish_${r.id}`, pot: r.id, type: 'dish', icon: r.icon, zh: r.zh, fishT: r.need.includes('F'), rarity: r.kind ? 3 : 2, from: later(MUSEUM_DISH_FROM, r.from) })),
 ];
 /** 💀 黑暗料理展（作者 11/30）：捐 1 份那道黑暗料理，跟標本牆一起 12/4 開 */
 export const MUSEUM_DARK_FROM = '2026-12-04';

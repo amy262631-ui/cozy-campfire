@@ -2284,7 +2284,7 @@ async function init() {
           return `<div class="craft-row lock"><i class="dex-emoji">❔</i><div class="craft-info"><b>${t('？？？（還沒煮過）')}</b>${r.basic ? `<small>${t('隨便放幾樣正常的食材就會煮出來')}</small>` : `<div class="needs">${r.need.map((sp) => `<span class="need">${specText(sp)}</span>`).join('')}</div>`}</div></div>`;
         })
         .join('');
-    const OPEN = POT_RECIPES.filter((r) => isOpen(r)); // 🗓️ 還沒開的食譜不列
+    const OPEN = POT_RECIPES.filter((r) => isOpen(r) && !r.alias); // 🗓️ 還沒開的食譜不列
     const normal = OPEN.filter((r) => !r.kind);
     const secret = OPEN.filter((r) => r.kind === 'hidden' || r.kind === 'unlock');
     const surv = OPEN.filter((r) => r.kind === 'survival');
