@@ -6577,4 +6577,5 @@ export const EN = {
   "羽絨背心（焦糖）": "Down Vest (Caramel)",
   "👨‍🍳 廚師套裝": "👨‍🍳 Chef Set",
   "🧥 冬天": "🧥 Winter",
+  "羽絨背心（粉紅）": "Down Vest (Pink)",
 };
