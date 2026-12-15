@@ -9251,7 +9251,26 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (r.wait?.length) bits.push(t('醃缸裡 {n}／{cap} 顆，最快 {h} 小時後醃好', { n: r.wait.length, cap: r.cap, h: hrs(r.wait[0]) }));
       else if (!r.got && !r.put) bits.push(t('醃缸是空的。餵營火河畔的小鴨，偶爾會撿到鴨蛋'));
       if (r.got || r.put) audio.sfx('ding');
-      return hud.toast(bits.join('　'), 5500);
+      hud.toast(bits.join('　'), 5500);
+      // 🧂 12/15 作者：醃蛋要用鹽 → 鹽不夠時問要不要買一包（5 🌰、用 5 次）再醃
+      if (r.noSalt)
+        modal.open(
+          t('🧂 醃鹹蛋要用鹽'),
+          `<p>${t('每醃 1 顆鴨蛋用掉 1 次鹽。你還有 {e} 顆鴨蛋沒放進去，鹽剩 {s} 次。', { e: r.eggs, s: r.salt })}</p><p>${t('🧂 鹽一包 {p} 🌰，可以用 {n} 次（自由料理也能用）', { p: SEASON_PRICE, n: SEASON_USES })}</p>
+           <div class="btl-row"><button type="button" class="mini-btn" id="pk-buy">${t('買一包並醃蛋（{p} 🌰）', { p: SEASON_PRICE })}</button><button type="button" class="mini-btn" id="pk-no">${t('先不用')}</button></div>`,
+          (body) => {
+            body.querySelector('#pk-no').addEventListener('click', () => modal.close());
+            body.querySelector('#pk-buy').addEventListener('click', async (e) => {
+              const btn = e.currentTarget;
+              btn.disabled = true;
+              const b = await net.request('buySeason', { id: 'salt' });
+              if (!b?.ok) return (btn.disabled = false), hud.toast(b?.reason === 'poor' ? t('松果不夠') : t('沒買成，再試一次吧'));
+              modal.close();
+              actions.onGadget('pickle', true);
+            });
+          },
+        );
+      return;
     }
     if (id === 'photo') {
       audio.sfx('tap');

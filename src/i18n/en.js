@@ -6533,4 +6533,8 @@ export const EN = {
   "撿到喜歡的信，按「📌 收藏」就會放在這裡": "Find a letter you like and tap “📌 Keep” to save it here",
   "拿掉": "Remove",
   "← 回背包": "← Back to bag",
+  "🧂 醃鹹蛋要用鹽": "🧂 Salting eggs needs salt",
+  "每醃 1 顆鴨蛋用掉 1 次鹽。你還有 {e} 顆鴨蛋沒放進去，鹽剩 {s} 次。": "Each duck egg uses 1 salt. You have {e} duck eggs left to put in and {s} salt uses.",
+  "🧂 鹽一包 {p} 🌰，可以用 {n} 次（自由料理也能用）": "🧂 A pack of salt costs {p} 🌰 and has {n} uses (also for free cooking)",
+  "買一包並醃蛋（{p} 🌰）": "Buy a pack & salt eggs ({p} 🌰)",
 };

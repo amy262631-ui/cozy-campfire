@@ -5877,7 +5877,12 @@ io.on('connection', (socket) => {
     const { ready } = pickleState(list, now);
     let left = list.filter((t) => now - t < PICKLE_MS);
     const room = Math.max(0, cap - left.length);
-    const put = Math.min(room, wal.bk?.duck_egg ?? 0);
+    // 🧂 12/15 作者：醃蛋要用鹽（自由料理的調味料，一包 5 🌰 用 5 次）→ 每放 1 顆用掉 1 次
+    const salt = wal.sea?.salt ?? 0;
+    const eggs = wal.bk?.duck_egg ?? 0;
+    const put = Math.min(room, eggs, salt);
+    const noSalt = room > 0 && eggs > 0 && salt < Math.min(room, eggs);
+    if (put) wal.sea.salt -= put;
     wal.bk = { ...(wal.bk ?? {}) };
     if (ready) wal.bk.salt_egg = (wal.bk.salt_egg ?? 0) + ready;
     if (put) wal.bk.duck_egg -= put;
@@ -5888,7 +5893,7 @@ io.on('connection', (socket) => {
       saveJson('homes.json', homes);
       io.to(`home:${player.vid}`).emit('homeUpdate', { owner: homeId(player.vid), home: publicHome(h) });
     }
-    ack?.({ ok: true, got: ready, put, cap, ...pickleState(left, now), basket: wal.bk });
+    ack?.({ ok: true, got: ready, put, cap, noSalt, salt: wal.sea?.salt ?? 0, eggs: wal.bk.duck_egg ?? 0, ...pickleState(left, now), basket: wal.bk });
   });
   // 🪱 特殊魚餌（作者 11/29）：買了放背包（wal.lures），釣魚時掛上（wal.lure＝{ k, until }）
   const lureView = () => ({ lures: wal?.lures ?? {}, lure: wal?.lure && wal.lure.until > Date.now() ? { k: wal.lure.k, left: wal.lure.until - Date.now() } : null });
