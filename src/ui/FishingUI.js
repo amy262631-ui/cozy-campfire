@@ -258,10 +258,19 @@ export class FishingUI {
 
   #tabsHtml(cur) {
     const tabs = [{ id: 'fish', label: t('🐟 魚') }, ...this.extraTabs.filter((x) => !x.hidden?.())]; // 🦐 hidden：還沒開的頁先藏起來
-    return `<div class="dex-tabs">${tabs.map((x) => `<button type="button" data-tab="${x.id}" class="${x.id === cur ? 'on' : ''}">${x.label}</button>`).join('')}</div>`;
+    // 📱 12/15 作者：時下手遊樣式 → 一排可以左右滑的大圖示（下面小字），＋收集進度條（從標題的「n／total」算）
+    const icon = (lab) => {
+      const i = lab.indexOf(' ');
+      return i > 0 ? `<i>${lab.slice(0, i)}</i><small>${lab.slice(i + 1)}</small>` : `<small>${lab}</small>`;
+    };
+    const m = String(this.el.modalTitle.textContent).match(/(\d+)\s*[／/]\s*(\d+)/);
+    const bar = m && +m[2] > 0 ? `<div class="dex-prog"><i style="width:${Math.min(100, (100 * m[1]) / m[2]).toFixed(1)}%"></i></div>` : '';
+    return `${bar}<div class="dex-tabs dex-icons">${tabs.map((x) => `<button type="button" data-tab="${x.id}" class="${x.id === cur ? 'on' : ''}">${icon(x.label)}</button>`).join('')}</div>`;
   }
 
   #bindTabs() {
+    const on = this.el.modalBody.querySelector('.dex-icons .on'); // 📱 選到的圖示捲進畫面（一排滑動時不會被切一半）
+    if (on) on.parentElement.scrollLeft = Math.max(0, on.offsetLeft - on.parentElement.clientWidth / 2 + on.clientWidth / 2);
     for (const b of this.el.modalBody.querySelectorAll('.dex-tabs [data-tab]')) {
       b.addEventListener('click', () => this.openCreel(b.dataset.tab));
     }

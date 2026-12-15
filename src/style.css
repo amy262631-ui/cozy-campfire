@@ -9465,3 +9465,35 @@ body .bulk-bar.idle { left: auto; right: 10px; top: 118px; bottom: auto; transfo
   background: linear-gradient(#4b3524, #36261a); border-top: 2px solid #c89a5b; display: flex; flex-direction: column; gap: 6px; }
 .pot-bar small { font-size: 11px; opacity: 0.8; text-align: center; }
 .pot-bar .pot-go { width: 100%; }
+
+/* 📱 12/15 圖鑑整體改成時下手遊樣式（作者）：上方一排可滑的大圖示、收集進度條、卡片有厚度 */
+.dex-prog { height: 7px; border-radius: 9px; background: #00000055; margin: -2px 0 8px; overflow: hidden; }
+.dex-prog i { display: block; height: 100%; background: linear-gradient(90deg, #f5b14a, #ffd77e); border-radius: 9px; }
+.dex-tabs.dex-icons { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px 10px; padding: 2px; }
+.dex-tabs.dex-icons::-webkit-scrollbar { display: none; }
+.dex-tabs.dex-icons button { flex: none; width: 54px; padding: 5px 0 3px; border-radius: 14px; border: 2px solid transparent; background: #00000040;
+  display: flex; flex-direction: column; align-items: center; gap: 1px; font-weight: 400; }
+.dex-tabs.dex-icons button i { font-style: normal; font-size: 22px; line-height: 26px; }
+.dex-tabs.dex-icons button small { font-size: 10px; opacity: 0.85; white-space: nowrap; max-width: 52px; overflow: hidden; text-overflow: ellipsis; }
+.dex-tabs.dex-icons button.on { background: #f0a74433; border-color: #f0a744; }
+.dex-tabs.dex-icons button.on small { opacity: 1; font-weight: 700; color: #ffd77e; }
+/* 料理的「一般食譜／自由料理／自由圖鑑」→ 分段按鈕 */
+.pot-tabs { flex-wrap: nowrap; background: #00000050; border-radius: 14px; padding: 3px; gap: 2px; }
+.pot-tabs button { flex: 1; border-radius: 11px; background: none; padding: 7px 2px; font-size: 12.5px; white-space: nowrap; }
+.pot-tabs button.on { background: linear-gradient(#ffcb6b, #f09a3a); color: #3a2210; }
+/* 篩選小標籤：一排左右滑 */
+.fx-filter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 6px 0 4px; }
+.fx-filter::-webkit-scrollbar { display: none; }
+.fx-filter .mini-btn { flex: none; border-radius: 99px; }
+/* 圖鑑卡片：有厚度、圓一點 */
+.dex-grid { gap: 8px; }
+.dex-card { border-radius: 16px; padding: 9px 4px 7px; background: linear-gradient(#5a4130, #47321f); border: 2px solid #7a5a3c; box-shadow: 0 3px 0 #00000055; }
+.dex-card.unknown { opacity: 0.55; background: linear-gradient(#3e2e22, #33261c); }
+.dex-card.unknown .dex-emoji { filter: brightness(0) opacity(0.55); }
+.dex-card.rarity-3 { border-color: #7aa7ff; }
+.dex-card.rarity-4, .dex-card.rarity-5 { border-color: #ffd27a; box-shadow: 0 0 0 2px #ffd27a33, 0 3px 0 #00000055; }
+.dex-card .dex-emoji { filter: drop-shadow(0 3px 2px #0007); }
+/* 清單列（手作、傳說、我的料理⋯）：也變成有厚度的卡片 */
+.craft-row { border-radius: 16px; background: linear-gradient(#4e3828, #3f2d1f); border: 2px solid #6a4e35; box-shadow: 0 3px 0 #00000045; }
+.craft-row.lock { opacity: 0.6; }
+.craft-row .dex-emoji { flex: none; width: 46px; height: 46px; border-radius: 14px; background: #00000040; display: grid; place-items: center; font-size: 28px; }
