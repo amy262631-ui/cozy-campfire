@@ -894,7 +894,7 @@ export class ProceduralFox {
   setOutfit(wear = {}) {
     this._wear = wear;
     if (this._tempHead) wear = { ...wear, head: this._tempHead };
-    const key = `${wear.head ?? ''}|${wear.back ?? ''}|${wear.neck ?? ''}|${wear.hair ?? ''}|${wear.clip ?? ''}|${wear.face ?? ''}|${wear.coat ?? ''}|${wear.feet ?? ''}`;
+    const key = `${wear.head ?? ''}|${wear.back ?? ''}|${wear.neck ?? ''}|${wear.hair ?? ''}|${wear.clip ?? ''}|${wear.face ?? ''}|${wear.coat ?? ''}|${wear.feet ?? ''}|${wear.apron ?? ''}`;
     if (this._outfitKey === key) return;
     this._outfitKey = key;
     const faceO = OUTFIT_BY_ID[wear.face];
@@ -907,7 +907,7 @@ export class ProceduralFox {
     this.outfit.beard = beard;
     // 💇 頭髮會看同時戴了什麼：戴帽子就收起頭頂的丸子、刺刺；背背包、圍圍巾就把長髮收短一點
     const fit = { hat: !!wear.head, back: !!wear.back, neck: !!wear.neck };
-    for (const slot of ['head', 'back', 'neck', 'hair', 'coat']) {
+    for (const slot of ['head', 'back', 'neck', 'hair', 'coat', 'apron']) {
       const old = this.outfit[slot];
       if (old) old.parent?.remove(old);
       const g = wear[slot] ? buildOutfit(wear[slot], slot === 'hair' || slot === 'coat' ? fit : undefined) : null; // 🦺 背心也看有沒有圍圍巾（裝飾讓開）

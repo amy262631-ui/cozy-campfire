@@ -411,14 +411,17 @@ export class ShopPanel {
       return `<button type="button" class="shop-item rod-item wear-item${on ? ' on' : ''}${has ? ' owned' : ''}${nm.cls}"${nm.attr} data-fwear="${o.id}" ${on || poor ? 'disabled' : ''}>${nm.tag}${pic ? `<img class="rod-pic wear-pic" src="${pic}" alt="">` : `<i class="dex-emoji">${o.icon}</i>`}<b>${t(o.zh)}</b><em>${on ? t('穿著中') : has ? t('點一下穿上') : `🌰 ${o.price}`}</em></button>`;
     };
     // 👟 作者 11/29：鞋子多了好幾款 → 分類：衣服、鞋子、帽子＋魚簍
+    // 👨‍🍳 2027/1：廚師套裝、🧥 冬天各一區（set），時間到才出現（買過的照樣看得到）
     const groups = [
-      [t('🦺 衣服'), ['coat']],
-      [t('👟 鞋子'), ['feet']],
-      [t('👒 帽子・🧺 魚簍'), ['head', 'back']],
+      [t('👨‍🍳 廚師套裝'), (o) => o.set === 'chef'],
+      [t('🧥 冬天'), (o) => o.set === 'winter'],
+      [t('🦺 衣服'), (o) => !o.set && o.slot === 'coat'],
+      [t('👟 鞋子'), (o) => !o.set && o.slot === 'feet'],
+      [t('👒 帽子・🧺 魚簍'), (o) => !o.set && (o.slot === 'head' || o.slot === 'back')],
     ];
     const sec = groups
-      .map(([title, slots]) => {
-        const list = FISH_OUTFITS.filter((o) => slots.includes(o.slot));
+      .map(([title, fit]) => {
+        const list = FISH_OUTFITS.filter((o) => fit(o) && (isOpen(o) || owned.includes(o.id)));
         return list.length ? `<div class="shop-sub-title">${title}</div><div class="shop-grid rod-grid">${list.map(card).join('')}</div>` : '';
       })
       .join('');

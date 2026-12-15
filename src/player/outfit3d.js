@@ -4,6 +4,7 @@ import { kimonoPattern, addKimonoTrim, haoriPattern, addHaoriTrim, buildJanShoe 
 import * as THREE from 'three';
 import { mergeStatic } from '../scene/mergeStatic.js';
 import { OUTFIT_BY_ID } from '../game/outfits.js';
+import { downPattern, chefPattern, addChefTrim, addDownTrim, buildChefHat, buildApron } from './outfitChef.js'; // 👨‍🍳 2027/1 廚師套裝、🧥 羽絨背心
 import { buildHair } from './hair3d.js';
 
 /**
@@ -239,6 +240,12 @@ export function buildOutfit(id, opts = {}) {
       break;
 
     // ---------------- 頭 ----------------
+    case 'chefhat':
+      buildChefHat(add, sphere, m1, m2, g); // 👨‍🍳 2027/1
+      break;
+    case 'apron':
+      buildApron(add, sphere, mat, o); // 🍳 2027/1 圍裙
+      break;
     case 'beanie': {
       dome(0.36, m1, 0.12, 0.85, 1.12);
       torus(0.37, 0.05, m2, 0.13, 1).scale.set(1.12, 1, 1);
@@ -777,7 +784,7 @@ export function buildOutfit(id, opts = {}) {
     case 'lifejacket': {
       // 套在身體外面的一層殼（身體：半徑 0.34、中心 y 0.36、縮放 1.02／0.88／0.95）；前面開口露出肚子
       const life = o.kind === 'lifejacket';
-      const R = life ? 0.364 : 0.35;
+      const R = life ? 0.364 : o.deco === 'down' ? 0.366 : 0.35; // 🧥 羽絨背心蓬一點
       const open = life ? 0.3 : 0.32;
       // 作者 11/29：要背心的感覺、手要露出來、袖口要圓的 → 一整片殼，用一張「挖洞圖」把 V 領和兩個橢圓袖口挖掉
       const F0 = Math.PI / 2 + open; // 前面開口的右邊
@@ -836,7 +843,9 @@ export function buildOutfit(id, opts = {}) {
         const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
         g2.fillStyle = hex(o.c1);
         g2.fillRect(0, 0, 512, 256);
-        if (o.deco === 'tang') tangPattern(g2, o.c1, o.c2); // 👘 12/11 賀年唐裝：紅底金團花（outfitCNY.js）
+        if (o.deco === 'down') downPattern(g2, o.c1, o.c2);
+        else if (o.deco === 'chef') chefPattern(g2);
+        else if (o.deco === 'tang') tangPattern(g2, o.c1, o.c2); // 👘 12/11 賀年唐裝：紅底金團花（outfitCNY.js）
         else if (o.deco === 'kimono') kimonoPattern(g2, o.c1, o.c2, open); // 👘 2027/1 月票和服小外套（outfitJan.js）
         else if (o.deco === 'haori') haoriPattern(g2, o.c1, o.c2); // 👘 2027/1 月票羽織
         else if (o.deco === 'berry') {
@@ -925,7 +934,12 @@ export function buildOutfit(id, opts = {}) {
         // 作者 11/29：跟圍巾一起穿時，圍巾垂下來那段在右邊（x＋）、脖子那圈蓋到胸口上面 → 裝飾都放左邊、往下一點
         const nk = !!opts?.neck;
         const freeSide = nk ? 1 : -1;
-        if (o.deco === 'kimono') {
+        if (o.deco === 'chef' || o.deco === 'down') {
+          // 👨‍🍳 廚師服、🧥 羽絨背心（outfitChef.js）
+          const cz = (y) => { const k = (y - 0.36) / (R * 0.88); return R * Math.sqrt(Math.max(0, 1 - k * k)) * SZ; };
+          if (o.deco === 'chef') addChefTrim(add, sphere, mat, o, cz);
+          else addDownTrim(add, mat, o, cz);
+        } else if (o.deco === 'kimono') {
           addKimonoTrim(add, sphere, mat, o, R); // 👘 2027/1 和服：背後蝴蝶結（outfitJan.js）
         } else if (o.deco === 'haori') {
           const cz = (y) => { const k = (y - 0.36) / (R * 0.88); return R * Math.sqrt(Math.max(0, 1 - k * k)) * SZ; };

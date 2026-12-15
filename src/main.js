@@ -1333,7 +1333,7 @@ async function init() {
         .map((o) => {
           const has = owned.has(o.id);
           const worn = look.wear?.[o.slot] === o.id;
-          const tag = o.src === 'fish' ? t('🎣 釣客造型') : o.src === 'weekly' ? t('每週限定') : o.src === 'date' ? t('營火之約') : o.src === 'eco' ? t('淨灘小隊') : o.src === 'sponsor' && o.month < '2026-12' ? t('{m} 贊助限定', { m: o.month }) : o.src === 'sponsor' || o.src === 'pass' ? t('{m} 月票限定', { m: o.month }) : o.src === 'xmas' ? t('聖誕限定') : o.src === 'cny' ? t('🧧 新年限定') : o.src === 'sleigh' ? t('🛷 聖誕老人送的') : o.src === 'cook' ? t('煮失敗紀念') : o.src === 'redpack' ? t('🧧 撒松果') : o.src === 'week' ? t('🏆 週冠軍') : o.src === 'newbie' ? t('🌱 新手禮') : o.id === look.daily ? t('今天的') : t('每日');
+          const tag = o.src === 'fish' ? (o.set === 'chef' ? t('👨‍🍳 廚師套裝') : o.set === 'winter' ? t('🧥 冬天') : t('🎣 釣客造型')) : o.src === 'weekly' ? t('每週限定') : o.src === 'date' ? t('營火之約') : o.src === 'eco' ? t('淨灘小隊') : o.src === 'sponsor' && o.month < '2026-12' ? t('{m} 贊助限定', { m: o.month }) : o.src === 'sponsor' || o.src === 'pass' ? t('{m} 月票限定', { m: o.month }) : o.src === 'xmas' ? t('聖誕限定') : o.src === 'cny' ? t('🧧 新年限定') : o.src === 'sleigh' ? t('🛷 聖誕老人送的') : o.src === 'cook' ? t('煮失敗紀念') : o.src === 'redpack' ? t('🧧 撒松果') : o.src === 'week' ? t('🏆 週冠軍') : o.src === 'newbie' ? t('🌱 新手禮') : o.id === look.daily ? t('今天的') : t('每日');
           return has
             ? `<div class="dex-card outfit${worn ? ' worn' : ''}" data-id="${o.id}"><i class="dex-emoji">${o.icon}</i><b>${t(o.zh)}</b><small>${lookCat(o)}・${tag}</small><em>${!wardrobe ? t('👕 點一下去衣櫃試穿') : worn ? t('穿著中・點一下脫掉') : t('點一下穿上')}</em></div>`
             : `<div class="dex-card unknown" title="${HOW[howOf(o)][0]}"><i class="dex-emoji">${o.icon}</i><b>${t('？？？')}</b><small>${lookCat(o)}・${tag}</small><em>${HOW[howOf(o)][1]}</em></div>`;
@@ -1396,7 +1396,7 @@ async function init() {
   // ---------- 🐾 動物外型：特殊毛色、尾巴、耳朵（用松果買，買過的隨時換） ----------
   let myLooks = {};
   const slotTabs = () =>
-    `<div class="outfit-slot-tabs">${OUTFIT_SLOTS.filter((sl) => (sl.id !== 'coat' && sl.id !== 'feet') || OUTFITS.some((o) => o.slot === sl.id && showOutfit(o))).filter((sl) => (sl.id !== 'hair' && sl.id !== 'clip') || (payOn && (sl.id !== 'clip' || isOpen({ from: '2026-11-27' }))) || look.outfits.some((id) => OUTFIT_BY_ID[id]?.slot === sl.id)).map((sl) => `<button type="button" data-slot="${sl.id}" class="${sl.id === lookSlot ? 'on' : ''}">${sl.icon} ${t(sl.zh)}</button>`).join('')}<button type="button" data-slot="body" class="${lookSlot === 'body' ? 'on' : ''}">${t('🐾 外型')}</button>${true ? `<button type="button" data-slot="rod" class="${lookSlot === 'rod' ? 'on' : ''}">${t('🎣 釣竿')}</button>` : ''}</div>`;
+    `<div class="outfit-slot-tabs">${OUTFIT_SLOTS.filter((sl) => (sl.id !== 'coat' && sl.id !== 'feet' && sl.id !== 'apron') || OUTFITS.some((o) => o.slot === sl.id && showOutfit(o))).filter((sl) => (sl.id !== 'hair' && sl.id !== 'clip') || (payOn && (sl.id !== 'clip' || isOpen({ from: '2026-11-27' }))) || look.outfits.some((id) => OUTFIT_BY_ID[id]?.slot === sl.id)).map((sl) => `<button type="button" data-slot="${sl.id}" class="${sl.id === lookSlot ? 'on' : ''}">${sl.icon} ${t(sl.zh)}</button>`).join('')}<button type="button" data-slot="body" class="${lookSlot === 'body' ? 'on' : ''}">${t('🐾 外型')}</button>${true ? `<button type="button" data-slot="rod" class="${lookSlot === 'rod' ? 'on' : ''}">${t('🎣 釣竿')}</button>` : ''}</div>`;
   // ---------- 🎣 釣竿皮膚（作者 11/24：像皮膚，可以切原本也能切聖誕；聖誕竿＝12/24～27 四天都拿到聖誕樹下的禮物才送，不賣） ----------
   const ROD_SKINS = [
     { id: '', icon: '🎣', zh: '原本的木頭釣竿' },
@@ -6033,7 +6033,8 @@ async function init() {
       sc.add(c.root);
       const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
       // 👟 鞋子看腳、其他看上半身（作者 12/4：小舖造型要有預覽圖）
-      const lookY = slot === 'feet' ? 0.45 : slot === 'coat' ? 0.7 : 0.85;
+      const ht = c.outfit?.head?.userData?.hatTop ?? 0; // 👨‍🍳 高帽子（廚師帽）鏡頭往上一點，帽頂才不會被切掉
+      const lookY = slot === 'feet' ? 0.45 : slot === 'coat' || slot === 'apron' ? 0.7 : slot === 'head' && ht > 0.62 ? 0.85 + (ht - 0.62) * 1.1 : 0.85;
       cam.position.set(Math.sin(yaw) * 2.5, lookY + 0.45, Math.cos(yaw) * 2.5);
       cam.lookAt(0, lookY, 0);
       r.render(sc, cam);

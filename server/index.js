@@ -1363,7 +1363,7 @@ setInterval(() => {
 }, 5000);
 
 // ---------- 👒 造型收集 ----------
-const OUTFIT_SLOTS = ['head', 'back', 'neck', 'hair', 'clip', 'face', 'coat', 'feet']; // 🦺🥾 衣服、鞋子（作者 11/29 釣客造型） // 📎 髮夾（12 月起，月票本月造型）；💄 臉妝（任務本）
+const OUTFIT_SLOTS = ['head', 'back', 'neck', 'hair', 'clip', 'face', 'coat', 'feet', 'apron']; // 🍳 圍裙（2027/1 廚師套裝）; // 🦺🥾 衣服、鞋子（作者 11/29 釣客造型） // 📎 髮夾（12 月起，月票本月造型）；💄 臉妝（任務本）
 /** 身上穿的造型 → 線上同步用的代號 [頭, 背, 脖子]（0＝沒穿） */
 const wearCodes = (w) => OUTFIT_SLOTS.map((k) => outfitCode(w?.wear?.[k]));
 // ---------- 📒 任務本（作者 11/22；規則在 src/game/quests.js） ----------
@@ -5840,6 +5840,7 @@ io.on('connection', (socket) => {
     if (!player || !wal || !player.vid) return ack?.({ ok: false, reason: 'noWallet' });
     const o = OUTFIT_BY_ID[String(data.id ?? '')];
     if (!o || o.src !== 'fish' || !(o.price > 0)) return ack?.({ ok: false, reason: 'unknown' });
+    if (!isOpen(o)) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 廚師套裝 1/1、羽絨背心 1/7
     if (wal.outfits?.includes(o.id)) return ack?.({ ok: false, reason: 'have' });
     if (wal.pc < o.price) return ack?.({ ok: false, reason: 'poor', pc: wal.pc });
     wal.pc -= o.price;

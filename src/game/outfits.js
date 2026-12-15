@@ -20,6 +20,7 @@ export const OUTFIT_SLOTS = [
   { id: 'face', icon: '😊', zh: '臉部造型' }, // 💄 任務本集章送的臉妝（作者 11/22；畫在臉上，什麼都能一起戴）
   { id: 'coat', icon: '🦺', zh: '衣服' }, // 🦺 釣客造型（作者 11/29）：背心、救生衣，穿在身上
   { id: 'feet', icon: '🥾', zh: '鞋子' }, // 🥾 釣客造型（作者 11/29）：膠鞋
+  { id: 'apron', icon: '🍳', zh: '圍裙' }, // 🍳 2027/1 廚師套裝（作者 12/15）：穿在衣服外面
 ];
 
 export const OUTFITS = [
@@ -178,6 +179,15 @@ export const OUTFITS = [
   { id: 'geta_navy', slot: 'feet', kind: 'boots', st: 'geta', c1: 0x26324f, c2: 0xe2c896, icon: '🩴', zh: '木屐（深藍帶）', src: 'pass', month: '2027-01', price: 250 },
   { id: 'geta_green', slot: 'feet', kind: 'boots', st: 'geta', c1: 0x2f4a3a, c2: 0xe2c896, icon: '🩴', zh: '木屐（墨綠帶）', src: 'pass', month: '2027-01', price: 250 },
   { id: 'geta_black', slot: 'feet', kind: 'boots', st: 'geta', c1: 0x2a2626, c2: 0xe2c896, icon: '🩴', zh: '木屐（黑帶）', src: 'pass', month: '2027-01', price: 250 },
+  // ---- 👨‍🍳 2027/1 營地廚師套裝（作者 12/15；小舖「👒 造型」1/1 開賣，穿著煮料理有動作）＋🧥 羽絨背心（1/7 冬天）----
+  { id: 'chef_hat', slot: 'head', kind: 'chefhat', c1: 0xfbfaf6, c2: 0xe9e5dc, icon: '👨‍🍳', zh: '廚師帽', src: 'fish', set: 'chef', from: '2027-01-01', price: 300 },
+  { id: 'chef_coat', slot: 'coat', kind: 'vest', gent: true, deco: 'chef', c1: 0xfbfaf6, c2: 0xd8453c, btn: 0xe8e2d4, icon: '🥼', zh: '廚師服', src: 'fish', set: 'chef', from: '2027-01-01', price: 500 },
+  { id: 'apron_tea', slot: 'apron', kind: 'apron', c1: 0xc9a27e, c2: 0x8a6a48, icon: '🍳', zh: '圍裙（奶茶）', src: 'fish', set: 'chef', from: '2027-01-01', price: 250 },
+  { id: 'apron_check', slot: 'apron', kind: 'apron', deco: 'check', c1: 0xd0503c, c2: 0xfaf7f0, icon: '🍳', zh: '圍裙（紅格紋）', src: 'fish', set: 'chef', from: '2027-01-01', price: 250 },
+  { id: 'apron_pink', slot: 'apron', kind: 'apron', c1: 0xf6b8c8, c2: 0xfaf7f0, icon: '🍳', zh: '圍裙（粉紅）', src: 'fish', set: 'chef', from: '2027-01-01', price: 250 },
+  { id: 'down_cream', slot: 'coat', kind: 'vest', gent: true, deco: 'down', c1: 0xf4ecdc, c2: 0xd8cbb2, icon: '🧥', zh: '羽絨背心（奶油白）', src: 'fish', set: 'winter', from: '2027-01-07', price: 450 },
+  { id: 'down_blue', slot: 'coat', kind: 'vest', gent: true, deco: 'down', c1: 0x9db6cf, c2: 0x6f8aa8, icon: '🧥', zh: '羽絨背心（霧藍）', src: 'fish', set: 'winter', from: '2027-01-07', price: 450 },
+  { id: 'down_caramel', slot: 'coat', kind: 'vest', gent: true, deco: 'down', c1: 0xc8894a, c2: 0x9a6532, icon: '🧥', zh: '羽絨背心（焦糖）', src: 'fish', set: 'winter', from: '2027-01-07', price: 450 },
 ];
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish');
 
