@@ -3209,7 +3209,27 @@ async function init() {
   // ---------- ✨ 小精靈（作者 11/11：跟在肩膀旁邊飄、玩遊戲會長大） ----------
   const mySpirit = new SpiritFollower(scene);
   // 🎮 跟小精靈玩的小遊戲
-  const spiritGames = new SpiritGames({ scene, player, spirit: mySpirit, actions, audio, root: document.getElementById('ui'), roomHeight: (x, z) => roomMgr.current?.heightAt?.(x, z) ?? player.position.y });
+  const spiritGames = new SpiritGames({
+    scene,
+    player,
+    spirit: mySpirit,
+    actions,
+    audio,
+    root: document.getElementById('ui'),
+    roomHeight: (x, z) => roomMgr.current?.heightAt?.(x, z) ?? player.position.y,
+    // 🧱 12/16：這一點站不站得到（拿房間的碰撞推一下，沒被推開、高度跟玩家差不多才算）
+    canStand: (x, z) => {
+      const room = roomMgr.current;
+      if (!room?.resolveCollision) return true;
+      const p = player.position.clone();
+      p.x = x;
+      p.z = z;
+      room.resolveCollision(p, 0.35);
+      if (Math.hypot(p.x - x, p.z - z) > 0.05) return false;
+      const h = room.heightAt?.(x, z);
+      return h == null || Math.abs(h - player.position.y) < 0.45;
+    },
+  });
   const startSpiritGame = () => {
     const sp = spiritSt;
     if (!sp || sp.none) return;

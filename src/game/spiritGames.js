@@ -107,10 +107,33 @@ export class SpiritGames {
   #ground(x, z) {
     return this.ctx.roomHeight?.(x, z) ?? this.#me.y ?? 0;
   }
+  /**
+   * 在玩家身邊挑一個點（12/16 作者：小帳篷裡火花、泡泡冒到牆外、家具裡，根本撿不到）
+   *   → 要站得到（不在家具、樹、牆外、水裡，跟玩家同高），而且從玩家直直走過去一路都沒被擋；挑不到就縮短距離
+   */
   #ring(min, max) {
+    const can = this.ctx.canStand;
+    const me = this.#me;
+    for (let i = 0; i < 30; i++) {
+      const k = i < 12 ? 1 : i < 22 ? 0.6 : 0.35;
+      const a = Math.random() * Math.PI * 2;
+      const r = rand(min * k, max * k);
+      const x = me.x + Math.cos(a) * r;
+      const z = me.z + Math.sin(a) * r;
+      if (!can || this.#reach(x, z)) return { x, z };
+    }
+    // 真的挑不到（很擠的帳篷）：放在腳邊附近
     const a = Math.random() * Math.PI * 2;
-    const r = rand(min, max);
-    return { x: this.#me.x + Math.cos(a) * r, z: this.#me.z + Math.sin(a) * r };
+    return { x: me.x + Math.cos(a) * 0.9, z: me.z + Math.sin(a) * 0.9 };
+  }
+  /** 從玩家直直走到 (x, z)，每 0.3 公尺檢查一次站不站得到 */
+  #reach(x, z) {
+    const can = this.ctx.canStand;
+    const me = this.#me;
+    const d = Math.hypot(x - me.x, z - me.z);
+    const n = Math.max(1, Math.ceil(d / 0.3));
+    for (let i = 1; i <= n; i++) if (!can(me.x + ((x - me.x) * i) / n, me.z + ((z - me.z) * i) / n)) return false;
+    return true;
   }
 
   // ---------- ✨ 小光點：一起跳舞（照提示按動作，玩家和小光點一起做） ----------
@@ -215,14 +238,24 @@ export class SpiritGames {
       g.position.set(p.x, this.#ground(p.x, p.z) + 0.35, p.z);
       this.group.add(g);
       cur = g;
+      age = 0;
       this.ctx.spirit.react('happy', 0.6, { hop: true });
     };
+    let age = 0;
     spawn();
     let tt = 0;
     return {
       update: (dt) => {
         tt += dt;
         if (!cur) return;
+        // 🛟 保險：8 秒沒撿到就換個地方（萬一還是被什麼擋住）
+        age += dt;
+        if (age > 8) {
+          this.group.remove(cur);
+          cur = null;
+          spawn();
+          return;
+        }
         cur.rotation.y += dt * 3;
         cur.children[1].scale.setScalar(1 + Math.sin(tt * 8) * 0.15);
         if (Math.hypot(cur.position.x - this.#me.x, cur.position.z - this.#me.z) < 0.75) {
