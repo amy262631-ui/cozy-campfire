@@ -6607,4 +6607,6 @@ export const EN = {
   "今天還能撒 {n} 顆": "{n} left today",
   "🎁 拆禮物": "🎁 Open gift",
   "🎄 大聖誕樹下有你今天的禮物，還沒拆喔！": "🎄 Your gift for today is under the big Christmas tree — you have not opened it yet!",
+  "做標本": "Mount fish",
+  "把釣過的魚做成標本": "Turn a fish you caught into a trophy",
 };

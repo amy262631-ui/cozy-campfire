@@ -55,7 +55,10 @@ const GADGET_HINT = {
   coffee: ['☕', '煮咖啡', '煮一杯咖啡'],
   photo: ['📸', '拍照', '在照片牆前拍一張'],
   nyfire: ['🎆', '點火', '點燃迷你煙火'], // 🎆 12/6 跨年：迷你桌面煙火筒
+  mount: ['🐟', '做標本', '把釣過的魚做成標本'], // 🐛 12/17 漏了這行 → 走近魚拓標本牆每一格都出錯，人整個卡住
 };
+/** 保險：以後有家具漏了提示，也只顯示「✨ 互動」，不會卡死 */
+const gadgetHint = (id) => GADGET_HINT[id] ?? ['✨', '互動', '互動'];
 /** 家具 id → 小互動種類（沒有就是不能互動） */
 export function gadgetKind(id) {
   if (['radio', 'guitar', 'telescope', 'fridge'].includes(id)) return id;
@@ -1476,14 +1479,14 @@ export function createHomeRoom() {
       if (actions?.state === 'piano') return ['🎹', t('再彈一段')];
       if (actions?.state === 'sofa') return null; // 坐著、旁邊沒有茶具：不顯示按鈕
       const u = nearUse();
-      if (u?.gadget) return [GADGET_HINT[u.gadget.id][0], t(GADGET_HINT[u.gadget.id][1])];
+      if (u?.gadget) return [gadgetHint(u.gadget.id)[0], t(gadgetHint(u.gadget.id)[1])];
       const s = u?.seat;
       if (s) return s.piano ? ['🎹', t('彈鋼琴')] : s.bounce ? ['🤸', t('跳上去')] : s.bath ? ['🛁', t('泡澡')] : s.vanity ? ['🪞', t('化妝')] : s.sleep ? ['🛏️', t('躺下')] : ['🛋️', t('坐下')];
       return mine ? ['🛠️', t('布置')] : null;
     },
     prompt() {
       const u = nearUse();
-      if (u?.gadget) return t('<kbd>E</kbd> {icon} {name}', { icon: GADGET_HINT[u.gadget.id][0], name: t(GADGET_HINT[u.gadget.id][2]) });
+      if (u?.gadget) return t('<kbd>E</kbd> {icon} {name}', { icon: gadgetHint(u.gadget.id)[0], name: t(gadgetHint(u.gadget.id)[2]) });
       const s = u?.seat;
       if (s) return s.piano ? t('<kbd>E</kbd> 🎹 坐下來彈鋼琴') : s.bounce ? t('<kbd>E</kbd> 🤸 跳上彈簧床') : s.bath ? t('<kbd>E</kbd> 🛁 泡個澡') : s.vanity ? t('<kbd>E</kbd> 🪞 坐下來換造型') : s.sleep ? t('<kbd>E</kbd> 躺下睡一下') : t('<kbd>E</kbd> 坐下');
       // 📱 手機右下角已經有「🛠️ 布置」圓按鈕（作者 12/1：布置出現三次太多）→ 手機不再顯示這行
