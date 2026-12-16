@@ -2477,6 +2477,13 @@ function activatePass(vid, order) {
 const app = express();
 // 🔎 12/15 記憶體偵查：每 5 分鐘數一次「打開網頁、API、新連線、開帳篷房、翻譯」各幾次，印在 [記憶體] 那行後面，對照哪一項會讓記憶體漲
 const diag5 = { page: 0, api: 0, conn: 0, poll: 0, home: 0 };
+const MEM_ALLOC = (() => {
+  try {
+    return fs.readFileSync('/proc/self/maps', 'utf8').includes('jemalloc') ? 'jemalloc' : '系統預設';
+  } catch {
+    return '不明';
+  }
+})();
 let diagTr = { call: 0, fail: 0 };
 app.use((req, res, next) => {
   if (req.path === '/' || req.path === '/index.html') diag5.page++;
@@ -9577,6 +9584,12 @@ setInterval(() => {
   const ts = translateStats();
   const tr = { call: (ts.call ?? 0) - diagTr.call, fail: (ts.fail ?? 0) - diagTr.fail };
   diagTr = { call: ts.call ?? 0, fail: ts.fail ?? 0 };
+  // 🔎 12/16：rss 拆開看 → 匿名（真的在用的）／檔案（程式檔載進來占著的，可以丟掉）＋用的是哪種記憶體管理
+  try {
+    const st = fs.readFileSync('/proc/self/status', 'utf8');
+    const kb = (k) => Math.round(Number(st.match(new RegExp(`${k}:\\s+(\\d+)`))?.[1] ?? 0) / 1024);
+    console.log(`[記憶體] 拆開：真的在用 ${kb('RssAnon')}MB、程式檔 ${kb('RssFile')}MB、共用 ${kb('RssShmem')}MB、開機以來最高 ${kb('VmHWM')}MB｜${MEM_ALLOC}`);
+  } catch {}
   console.log(`[記憶體] 這 5 分鐘：打開網頁 ${diag5.page}、API ${diag5.api}、新連線 ${diag5.conn}（輪詢 ${diag5.poll}）、開帳篷房 ${diag5.home}、翻譯 ${Math.max(0, tr.call)}（失敗 ${Math.max(0, tr.fail)}）`);
   Object.keys(diag5).forEach((k) => (diag5[k] = 0));
   if (m.rss > 400e6) console.log('[記憶體] ⚠️ 快到 512MB 上限了');
