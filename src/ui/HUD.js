@@ -532,5 +532,6 @@ export class HUD {
     // 最多同時 3 則
     const max = compactScreen() ? 2 : 3;
     while (this.el.toasts.children.length > max) this.el.toasts.firstChild.remove();
+    return el; // 12/16：讓呼叫的地方可以加按鈕（例：鴨蛋「看一下」）
   }
 }

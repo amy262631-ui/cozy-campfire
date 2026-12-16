@@ -2662,7 +2662,7 @@ async function init() {
           info[x.id] = `<b>${x.icon} ${t(x.zh)} ×${basket[x.id]}</b>${x.hint ? `<small class="fx-tag">${t(x.hint)}</small>` : ''}${gc && giftInfo(gc, x.id) ? `<button type="button" class="mini-btn" data-giftfr="${gc}|${x.id}">${t('🎁 送朋友')}</button>` : ''}<button type="button" class="mini-btn bin-btn" data-bin="bk|${x.id}|${basket[x.id]}">${t('🗑️ 丟掉')}</button>`;
         }
       html = groups.length
-        ? groups.map(([title, list]) => `<div class="dex-note">${title}</div><div class="inv-grid">${list.map((x) => cell(x.icon, t(x.zh), basket[x.id], x.id)).join('')}</div>`).join('')
+        ? groups.map(([title, list]) => `<div class="dex-note"${title === t('🥚 蛋') ? ' data-bkegg' : ''}>${title}</div><div class="inv-grid">${list.map((x) => cell(x.icon, t(x.zh), basket[x.id], x.id)).join('')}</div>`).join('')
         : `<div class="dex-note">${t('採集籃是空的。去迷霧森林、湖邊採採看吧 🍄')}</div>`;
       html += `<div class="dex-note">${t('採集籃的東西可以煮料理（「🍲 營火料理」鍋子）、做家具（「📖 圖鑑 → 🔨 手作」）')}</div>`;
     } else if (tab === 'fish') {
@@ -5694,7 +5694,24 @@ async function init() {
       const m = materialOf(r.item);
       audio.sfx('ding');
       hud.toast(t('🦆 小鴨吃了 {icon}{name}，跟著你走 3 分鐘！（今天還能餵 {n} 次）', { icon: m?.icon ?? '', name: m ? t(m.zh) : '', n: r.left }) + (r.gain ? ` +${r.gain} 🌰` : ''), 4500);
-      if (r.egg) setTimeout(() => (audio.sfx('bell'), hud.toast(t('🪺 小鴨在岸邊留下了一顆鴨蛋！放進醃缸醃一天會變鹹鴨蛋'), 5000)), 1600); // 🥚 12/15
+      // 🥚 12/15；12/16 玩家以為蛋在岸邊找不到 → 寫清楚放在哪裡，＋「看一下」直接打開採集籃
+      if (r.egg)
+        setTimeout(() => {
+          audio.sfx('bell');
+          const el = hud.toast(t('🪺 小鴨送你一顆鴨蛋！已經放進「🎒 背包 → 🧺 採集籃」最下面的 🥚 蛋，拿去醃缸醃一天會變鹹鴨蛋'), 7000);
+          if (!el) return;
+          el.classList.add('wrap');
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'toast-btn';
+          b.textContent = t('看一下');
+          b.addEventListener('click', () => {
+            el.remove();
+            openBag('basket');
+            setTimeout(() => document.querySelector('[data-bkegg]')?.scrollIntoView({ block: 'center' }), 300);
+          });
+          el.append(b);
+        }, 1600);
     } else hud.toast(r?.reason === 'noFood' ? t('🦆 採集籃裡沒有蔬菜或果實，去菜園或迷霧森林找一些吧') : r?.reason === 'full' ? t('🦆 今天餵 3 次了，小鴨吃飽了，明天再來') : r?.reason === 'already' ? t('🦆 小鴨已經跟著你囉') : r?.reason === 'later' ? t('11/27 才開放喔') : t('現在餵不了，等一下再試'));
   };
   // 🪨 打水漂

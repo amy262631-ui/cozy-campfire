@@ -9516,3 +9516,7 @@ body .bulk-bar.idle { left: auto; right: 10px; top: 118px; bottom: auto; transfo
 .cs-go { height: 38px; font-size: 16px; }
 /* 自由料理材料盤：數量放右上角，不要壓到名字 */
 .inv-grid .inv-cell em { top: 3px; bottom: auto; right: 4px; padding: 0 5px; border-radius: 8px; background: rgba(0, 0, 0, 0.5); text-shadow: none; }
+
+/* 12/16 可以換行、帶按鈕的提示（鴨蛋「看一下」） */
+.toast.wrap { white-space: normal; max-width: min(92vw, 460px); border-radius: 16px; text-align: center; pointer-events: auto; line-height: 1.45; }
+.toast-btn { margin: 6px auto 0; display: block; padding: 4px 14px; border-radius: 99px; border: 0; background: #ffcf6e; color: #3a1d08; font: inherit; font-weight: 700; cursor: pointer; }

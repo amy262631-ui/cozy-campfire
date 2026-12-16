@@ -6600,4 +6600,6 @@ export const EN = {
   "雞蛋拌飯": "Egg Rice",
   "鹹蛋粥": "Salted Egg Congee",
   "炒野菇": "Stir-fried Wild Mushrooms",
+  "🪺 小鴨送你一顆鴨蛋！已經放進「🎒 背包 → 🧺 採集籃」最下面的 🥚 蛋，拿去醃缸醃一天會變鹹鴨蛋": "🪺 The duckling gave you a duck egg! It is in 🎒 Bag → 🧺 Basket, at the bottom under 🥚 Eggs. Pickle it in a crock for a day to make a salted egg",
+  "看一下": "Show me",
 };
