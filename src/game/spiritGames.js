@@ -122,7 +122,19 @@ export class SpiritGames {
       const z = me.z + Math.sin(a) * r;
       if (!can || this.#reach(x, z)) return { x, z };
     }
-    // 真的挑不到（很擠的帳篷）：放在腳邊附近
+    // 真的挑不到（很擠的帳篷）：16 個方向一路往外試，挑走得到的最遠那一點（躲貓貓才不會躲在腳邊一下就找到）
+    let best = null;
+    let bestD = 0;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + Math.random() * 0.3;
+      for (let r = 0.6; r <= max; r += 0.3) {
+        const x = me.x + Math.cos(a) * r;
+        const z = me.z + Math.sin(a) * r;
+        if (!can(x, z)) break;
+        if (r > bestD) (bestD = r), (best = { x, z });
+      }
+    }
+    if (best) return best;
     const a = Math.random() * Math.PI * 2;
     return { x: me.x + Math.cos(a) * 0.9, z: me.z + Math.sin(a) * 0.9 };
   }
