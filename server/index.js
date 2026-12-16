@@ -7777,9 +7777,11 @@ io.on('connection', (socket) => {
   const rpOthers = () => Math.max(0, (io.sockets.adapter.rooms.get(rkey)?.size ?? 1) - 1);
   const rpGotToday = (w) => (w?.rpGot?.d === dayKey() ? w.rpGot.n : 0);
   const rpDoneToday = (w) => (w?.rp?.d === dayKey() ? w.rp.dn ?? 1 : 0); // 今天撒了幾次（舊資料沒有 dn＝1 次）
+  const rpSumToday = (w) => (w?.rp?.d === dayKey() ? w.rp.ds ?? 0 : 0); // 🧧 12/16 今天撒了幾顆（每天最多 RP.dayMax）
+  const rpLeftToday = (w) => Math.max(0, RP.dayMax - rpSumToday(w));
   socket.on('rpInfo', (_d, ack) => {
     if (!wal) return ack?.({ ok: false });
-    ack?.({ ok: true, open: open1204(), room: rpRoomOk(), others: rpRoomOk() ? rpOthers() : 0, chan: chan ? rpChanSockets(chan.ch).length - 1 : 0, used: rpDoneToday(wal) >= RP.perDay, today: rpDoneToday(wal) > 0, left: RP.perDay - rpDoneToday(wal), tot: wal.rp?.tot ?? 0, age: walletAge(wal), acc: hasAccount(), pc: wal.pc, busy: rpPacks.has(rkey), got: rpGotToday(wal), until: wal.rp?.until ?? 0, ...(open1211() ? { ty: wal.rp?.ty ?? 0, wk: rpTx.week() } : {}) });
+    ack?.({ ok: true, open: open1204(), room: rpRoomOk(), others: rpRoomOk() ? rpOthers() : 0, chan: chan ? rpChanSockets(chan.ch).length - 1 : 0, used: rpLeftToday(wal) < RP.min, today: rpDoneToday(wal) > 0, left: rpLeftToday(wal), tot: wal.rp?.tot ?? 0, age: walletAge(wal), acc: hasAccount(), pc: wal.pc, busy: rpPacks.has(rkey), got: rpGotToday(wal), until: wal.rp?.until ?? 0, ...(open1211() ? { ty: wal.rp?.ty ?? 0, wk: rpTx.week() } : {}) });
   });
   socket.on('rpStart', (data = {}, ack) => {
     if (!open1204()) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 作者 12/1：跟 12/4 新功能一起開
@@ -7787,18 +7789,19 @@ io.on('connection', (socket) => {
     if (!rpRoomOk()) return ack?.({ ok: false, reason: 'room' });
     if (!hasAccount()) return ack?.({ ok: false, reason: 'account' });
     if (walletAge(wal) < RP.ageMin) return ack?.({ ok: false, reason: 'age' });
-    if (rpDoneToday(wal) >= RP.perDay) return ack?.({ ok: false, reason: 'used' }); // 作者 12/2：每天最多 3 次
+    if (rpLeftToday(wal) < RP.min) return ack?.({ ok: false, reason: 'used' }); // 作者 12/16：每天最多撒 900 顆（不限次數）
     if (rpPacks.has(rkey)) return ack?.({ ok: false, reason: 'busy' });
     if (rpOthers() < RP.needOthers) return ack?.({ ok: false, reason: 'few' });
     const n = Math.floor(Number(data.n));
     if (!Number.isFinite(n) || n < RP.min || n > RP.max) return ack?.({ ok: false, reason: 'num' });
+    if (n > rpLeftToday(wal)) return ack?.({ ok: false, reason: 'over', left: rpLeftToday(wal) });
     if (wal.pc < n) return ack?.({ ok: false, reason: 'poor', pc: wal.pc });
     const now = Date.now();
     wal.pc -= n;
     const showAt = now + RP.gatherMs; // 1 分鐘集合
     const start = showAt + RP.showMs + RP.countdownMs;
     const end = start + RP.grabMs;
-    wal.rp = { d: dayKey(), dn: rpDoneToday(wal) + 1, tot: (wal.rp?.tot ?? 0) + n, until: end + RP.crownMs };
+    wal.rp = { d: dayKey(), dn: rpDoneToday(wal) + 1, ds: rpSumToday(wal) + n, tot: (wal.rp?.tot ?? 0) + n, until: end + RP.crownMs };
     socket.emit('wallet', { pc: wal.pc, delta: -n, reason: 'redpack' });
     const room = rkey;
     const pack = { id: `${now.toString(36)}${socket.id.slice(0, 4)}`, by: socket.id, vid: player.vid, name: player.name, n, ch: chan.ch, room, showAt, start, end, taps: new Map(), tt: open1211() ? rpTitle(wal.rp.tot)?.k : undefined }; // tt：🧧 12/7 稱號（12/11 開）
@@ -7855,6 +7858,7 @@ io.on('connection', (socket) => {
       if (!given && wb) {
         refund = n;
         wb.pc += n;
+        if (wb.rp?.d === dayKey()) wb.rp.ds = Math.max(0, (wb.rp.ds ?? n) - n); // 🧧 12/16 退回的不算進今天的 900
         for (const s2 of socketsOf(pack.vid)) s2.emit('wallet', { pc: wb.pc, delta: n, reason: 'redpackBack' });
       }
       rpTx.done(pack, list.filter((x) => (got.get(x.k) ?? 0) > 0).map((x) => x.vid)); // 💌 12/7 搶到的人 3 分鐘內可以按謝謝

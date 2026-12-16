@@ -107,7 +107,7 @@ import { initNewYear } from './ui/newYearUI.js';
 import { EGG_BITS } from './game/emoteEggs.js';
 import { createOwl } from './scene/owl.js';
 import { buildBoatPreview } from './rooms/boatLayer.js';
-import { RP_OUTFIT } from './game/redpack.js';
+import { RP, RP_OUTFIT } from './game/redpack.js';
 import { HelpPanel, spiritRuleLines } from './ui/HelpPanel.js';
 import { isXmas, monthOn } from './game/season.js';
 import { setupFrameFocus } from './ui/FrameFocus.js';
@@ -3115,7 +3115,7 @@ async function init() {
         setMyCrown(r.until);
         return;
       }
-      const why = { later: t('🗓️ 12/4 才開放喔'), poor: t('松果不夠喔 🌰'), used: t('今天已經撒了 3 次，明天再來'), busy: t('這裡正在搶別人的松果，等一下再撒'), few: t('這裡現在沒有別人，等有人來再撒'), age: t('來營地滿 {n} 天就能撒囉', { n: 3 }), account: t('要先建立存檔帳號（「👤 存檔」）才能撒'), room: t('要在營火廣場的心願大樹下才能撒') };
+      const why = { later: t('🗓️ 12/4 才開放喔'), poor: t('松果不夠喔 🌰'), used: t('今天已經撒滿 {n} 顆了，明天再來', { n: RP.dayMax }), over: t('今天還能撒 {n} 顆', { n: r?.left ?? 0 }), busy: t('這裡正在搶別人的松果，等一下再撒'), few: t('這裡現在沒有別人，等有人來再撒'), age: t('來營地滿 {n} 天就能撒囉', { n: 3 }), account: t('要先建立存檔帳號（「👤 存檔」）才能撒'), room: t('要在營火廣場的心願大樹下才能撒') };
       hud.toast(why[r?.reason] ?? t('現在撒不了，等一下再試'));
     },
   });

@@ -122,7 +122,7 @@ export class RedPackUI {
         : info.age < RP.ageMin
           ? t('來營地滿 {n} 天就能撒囉', { n: RP.ageMin })
           : info.used
-            ? t('今天已經撒了 3 次，明天再來')
+            ? t('今天已經撒滿 {n} 顆了，明天再來', { n: RP.dayMax })
             : info.busy
               ? t('這裡正在搶別人的松果，等一下再撒')
               : info.others < RP.needOthers
@@ -130,7 +130,7 @@ export class RedPackUI {
                 : info.pc < RP.min
                   ? t('松果不夠喔 🌰')
                   : '';
-    const max = Math.min(RP.max, info.pc ?? 0);
+    const max = Math.min(RP.max, info.pc ?? 0, info.left ?? RP.dayMax); // 🧧 12/16 每天最多撒 900 顆
     const start = Math.max(RP.min, Math.min(100, max));
     this.modal.open(
       t('🧧 撒松果'),
@@ -146,7 +146,7 @@ export class RedPackUI {
         }
         <ul class="rp-rules">
           <li>${t('按下去會先公告全營地：請大家 1 分鐘內到營火旁，時間到才開始撒')}</li>
-          <li>${t('一次 {a}～{b} 顆，每天最多 {n} 次；照大家按的次數全部分完，沒有人搶才會退回給你', { a: RP.min, b: RP.max, n: RP.perDay })}${info.left > 0 && info.left < RP.perDay ? `・${t('今天還能撒 {n} 次', { n: info.left })}` : ''}</li>
+          <li>${t('一次 {a}～{b} 顆，不限次數，每天最多撒 {n} 顆；照大家按的次數全部分完，沒有人搶才會退回給你', { a: RP.min, b: RP.max, n: RP.dayMax })}${info.left > 0 && info.left < RP.dayMax ? `・${t('今天還能撒 {n} 顆', { n: info.left })}` : ''}</li>
           <li>${t('撒完戴 1 小時「👑 金冠」，今天名字前面有 🧧')}</li>
           <li>${t('累積撒滿 {n} 顆，送永久的金冠（你已經撒了 {m} 顆）', { n: RP.permAt, m: tot })}</li>
         </ul>
