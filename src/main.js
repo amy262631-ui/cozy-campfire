@@ -8995,7 +8995,9 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         body.querySelector('#dm-visit')?.addEventListener('click', () => (modal.close(), teleportToPlot(r.plot.z, r.plot.n))); // 12/5 作者：原本只送到那一區的營地門口 → 直接到他家門口
         const drop = async (block) => {
           if (!confirm(block ? t('封鎖 {name}？封鎖後他不能再加你好友、密你', { name: r.name }) : t('刪除好友 {name}？', { name: r.name }))) return;
-          await net.request('friendRemove', { hid, block });
+          const q = await net.request('friendRemove', { hid, block });
+          if (!q?.ok) return hud.toast(t('沒有成功，再試一次'));
+          modal.close();
           openFriends();
         };
         body.querySelector('#dm-loc')?.addEventListener('click', async () => {

@@ -1181,7 +1181,8 @@ const dmFriendsOf = (vid) => {
   const au = campMeta.author;
   if (!au || !players[au]) return fs;
   const extra = vid === au ? Object.keys(dms).map((k) => k.split('|')).filter((p) => p.includes(au)).map((p) => (p[0] === au ? p[1] : p[0])) : [au];
-  return [...fs, ...extra.filter((v) => v !== vid && players[v] && !fs.includes(v) && authorPair(vid, v))];
+  const hide = players[vid].dmHide ?? []; // 🗑️ 12/17：作者那一串（不是好友、只是有私訊）按刪除＝藏起來；有新訊息再出現
+  return [...fs, ...extra.filter((v) => v !== vid && players[v] && !fs.includes(v) && !hide.includes(v) && authorPair(vid, v))];
 };
 /** 未讀：好友密頻幾則、好友邀請幾個、作者回覆幾則 */
 function socialBadge(vid) {
@@ -9123,6 +9124,8 @@ io.on('connection', (socket) => {
     if (!me || !f) return ack?.({ ok: false });
     players[me].fr = friendsOf(players[me]).filter((x) => x !== f);
     players[f].fr = friendsOf(players[f]).filter((x) => x !== me);
+    // 🐛 12/17 作者：好友刪不掉 → 作者角色的清單裡，有私訊過（後台回覆）的人不是好友也會列出來，刪了好友還是一直在 → 一起藏起來
+    players[me].dmHide = [...new Set([...(players[me].dmHide ?? []), f])].slice(-500);
     if (data.block) {
       players[me].blk ??= [];
       if (!players[me].blk.includes(f)) players[me].blk.push(f);
@@ -9160,6 +9163,7 @@ io.on('connection', (socket) => {
     const k = pairKey(me, f);
     const list = (dms[k] ??= []);
     list.push({ f: me, t: text, at: now });
+    for (const [a, b] of [[me, f], [f, me]]) if (players[a]?.dmHide?.includes(b)) players[a].dmHide = players[a].dmHide.filter((x) => x !== b); // 有新訊息 → 藏起來的再出現
     if (list.length > 60) list.splice(0, list.length - 60);
     players[me].dmr ??= {};
     players[me].dmr[f] = now;
