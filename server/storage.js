@@ -14,6 +14,7 @@ import zlib from 'node:zlib';
 const URL_ = process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
 export const remote = !!(URL_ && TOKEN);
+export const recentWrites = [];
 const PREFIX = 'cozy:';
 
 let dataDir = '';
@@ -139,6 +140,8 @@ async function write(file) {
     const t0 = Date.now();
     const body = await pack(data);
     await redis(['SET', PREFIX + file, body]);
+    recentWrites.push({ t: Date.now(), file, kb: Math.round(body.length / 1024), ms: Date.now() - t0 }); // 🔎 12/16 記憶體突增時看最近存了什麼
+    if (recentWrites.length > 20) recentWrites.shift();
     // 📏 大檔每 10 分鐘記一次：存了多大、花多久（抓記憶體一直長的原因）
     if (body.length > 200e3 && Date.now() - (sizeLogAt[file] ?? 0) > 600e3) {
       sizeLogAt[file] = Date.now();

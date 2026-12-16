@@ -815,6 +815,26 @@ const homeRoom = (owner) => {
 //   大檔（玩家錢包、統計）最多 3 分鐘存一次（原本 2 分鐘）；帳篷布置連續擺家具時 20 秒沒動才存（原本 8 秒）
 //   重新部署、關機前一定會先存完（storage.flush），不會因為這樣掉資料
 // 🧯 12/15：記憶體快滿（rss 超過 440MB）時，玩家資料改成 15 秒存一次 → 萬一被主機強制關掉，最多只掉 15 秒（不主動重開，作者 12/15）
+// 🔎 12/16 記憶體突增偵查：jemalloc 之後平常很穩，但會有 30 秒內暴衝 100MB 以上又掉回來（開機以來最高 472MB）
+//   每 5 秒看一次 rss，比上次多 40MB 以上就印出：最近 10 秒的網址、收到最多的事件、最近存了什麼檔
+let evWin = {};
+let rssLast = 0;
+let evPrev = {};
+setInterval(() => {
+  const rss = process.memoryUsage.rss();
+  const now = Date.now();
+  const ev = { ...evPrev };
+  for (const [k, n] of Object.entries(evWin)) ev[k] = (ev[k] ?? 0) + n;
+  if (rssLast && rss - rssLast > 40e6) {
+    const urls = (typeof recentReq !== 'undefined' ? recentReq : []).filter((x) => now - x.t < 10000).map((x) => x.p);
+    const top = Object.entries(ev).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, n]) => `${k}×${n}`).join(' ');
+    const w = storage.recentWrites.filter((x) => now - x.t < 15000).map((x) => `${x.file} ${x.kb}KB ${x.ms}ms`).join('、');
+    console.log(`[記憶體突增] +${Math.round((rss - rssLast) / 1e6)}MB → ${Math.round(rss / 1e6)}MB｜網址：${urls.join(' ') || '無'}｜事件：${top || '無'}｜存檔：${w || '無'}`);
+  }
+  rssLast = rss;
+  evPrev = evWin; // 保留前一個 5 秒，合起來看最近 10 秒
+  evWin = {};
+}, 5000).unref();
 let memHigh = false;
 setInterval(() => {
   const hi = process.memoryUsage.rss() > 440e6;
@@ -2485,7 +2505,10 @@ const MEM_ALLOC = (() => {
   }
 })();
 let diagTr = { call: 0, fail: 0 };
+const recentReq = []; // 🔎 12/16 記憶體突增偵查：最近的網址
 app.use((req, res, next) => {
+  recentReq.push({ t: Date.now(), p: req.path.slice(0, 40) });
+  if (recentReq.length > 40) recentReq.shift();
   if (req.path === '/' || req.path === '/index.html') diag5.page++;
   else if (req.path.startsWith('/api') || req.path.startsWith('/stats') || req.path.startsWith('/admin')) diag5.api++;
   next();
@@ -4186,6 +4209,7 @@ function bgLeave(rkey, sid) {
 
 io.on('connection', (socket) => {
   diag5.conn++; // 🔎 記憶體偵查
+  socket.onAny((ev) => (evWin[ev] = (evWin[ev] ?? 0) + 1)); // 🔎 12/16 突增偵查：這幾秒收到哪些事件
   if (socket.conn?.transport?.name === 'polling') diag5.poll++;
   ctTitles.onConnect(socket); // ✏️ 自訂稱號先送過去
   let player = null;
