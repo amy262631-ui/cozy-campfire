@@ -6605,4 +6605,6 @@ export const EN = {
   "今天已經撒滿 {n} 顆了，明天再來": "You have scattered {n} today — come back tomorrow",
   "一次 {a}～{b} 顆，不限次數，每天最多撒 {n} 顆；照大家按的次數全部分完，沒有人搶才會退回給你": "{a}–{b} per scatter, as many times as you like, up to {n} a day; split by everyone's taps, refunded only if nobody grabs",
   "今天還能撒 {n} 顆": "{n} left today",
+  "🎁 拆禮物": "🎁 Open gift",
+  "🎄 大聖誕樹下有你今天的禮物，還沒拆喔！": "🎄 Your gift for today is under the big Christmas tree — you have not opened it yet!",
 };

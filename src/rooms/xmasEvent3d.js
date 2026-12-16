@@ -84,6 +84,32 @@ export function createXevBox(group, treePos) {
   g.add(label);
   group.add(g);
   let opening = 0;
+  // ✨ 12/17 作者：樹下禮物不明顯 → 地上一圈會呼吸的光暈＋頭上很高的地方一個上下跳的大 🎁（整個營火廣場都看得到）
+  const haloCv = document.createElement('canvas');
+  haloCv.width = haloCv.height = 64;
+  const hc = haloCv.getContext('2d');
+  const hg = hc.createRadialGradient(32, 32, 2, 32, 32, 32);
+  hg.addColorStop(0, 'rgba(255,230,140,0.95)');
+  hg.addColorStop(0.45, 'rgba(255,190,80,0.45)');
+  hg.addColorStop(1, 'rgba(255,170,60,0)');
+  hc.fillStyle = hg;
+  hc.fillRect(0, 0, 64, 64);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(haloCv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  halo.scale.set(1.8, 1.8, 1);
+  halo.position.y = 0.35;
+  g.add(halo);
+  const mkCv = document.createElement('canvas');
+  mkCv.width = mkCv.height = 96;
+  const mc = mkCv.getContext('2d');
+  mc.font = '72px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  mc.textAlign = 'center';
+  mc.textBaseline = 'middle';
+  mc.fillText('🎁', 48, 52);
+  const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(mkCv), transparent: true, depthTest: false }));
+  marker.renderOrder = 10;
+  marker.scale.set(0.7, 0.7, 1);
+  marker.position.y = 2.6;
+  g.add(marker);
   return {
     group: g,
     pos: { x, z },
@@ -118,6 +144,10 @@ export function createXevBox(group, treePos) {
         return;
       }
       body.position.y = H / 2 + Math.abs(Math.sin(time * 2.2)) * 0.04;
+      const pulse = 0.5 + 0.5 * Math.sin(time * 3);
+      halo.material.opacity = 0.45 + pulse * 0.5;
+      halo.scale.setScalar(1.6 + pulse * 0.5);
+      marker.position.y = 2.6 + Math.abs(Math.sin(time * 2.4)) * 0.35;
       lid.position.y = H + Math.abs(Math.sin(time * 2.2)) * 0.04;
       label.position.y = 1.15 + Math.sin(time * 1.5) * 0.04;
     },

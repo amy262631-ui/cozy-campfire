@@ -3755,10 +3755,56 @@ async function init() {
   // ---------- 🎄 12/24～27 聖誕 4 天活動（規則在 src/game/xmasEvent.js） ----------
   /** 伺服器給的：{ i: 4 天活動第幾天（-1＝不是）, box: 今天樹下有沒有禮物盒, opened, streak: 連續幾天, need: 3, left: 之後還有幾天, hasRod, snow } */
   let xev = null;
+  // 🎁 12/17 作者：上線沒看到任何拆禮物的資訊 → 還沒拆就跳提示（每天一次）＋上方一顆會發亮的「🎁 拆禮物」，按了自己走過去；拆完就收起來
+  let xevChip = null;
+  let xevToldDay = '';
+  const goXevBox = () => {
+    xevChip?.classList.remove('tip-glow');
+    if (roomMgr.current.id !== 'forest_main') {
+      shopPanel.close();
+      stopBuild();
+      roomMgr.switchTo('forest_main', switchOnServer);
+    }
+    autoWalk = { kind: 'xbox', best: Infinity, stuckT: 0, sideT: 0, side: 1, tries: 0 };
+    input.markActive();
+  };
+  const xevNudge = (on) => {
+    if (!on) {
+      xevChip?.remove();
+      xevChip = null;
+      return;
+    }
+    if (!xevChip) {
+      xevChip = document.createElement('button');
+      xevChip.type = 'button';
+      xevChip.className = 'xev-chip tip-glow';
+      xevChip.textContent = t('🎁 拆禮物');
+      xevChip.addEventListener('click', goXevBox);
+      document.getElementById('ui').append(xevChip);
+    }
+    const d = taipeiDay().key;
+    if (xevToldDay === d) return;
+    xevToldDay = d;
+    setTimeout(() => {
+      const el = hud.toast(xev?.hasRod ? t('🎄 大聖誕樹下有你今天的禮物，還沒拆喔！') : t('🎄 營火廣場的大聖誕樹下，有你的聖誕禮物！拆開送「🎄 拐杖糖聖誕釣竿」'), 8000);
+      if (!el) return;
+      el.classList.add('wrap');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'toast-btn';
+      b.textContent = t('👉 帶我去');
+      b.addEventListener('click', () => {
+        el.remove();
+        goXevBox();
+      });
+      el.append(b);
+    }, 2500);
+  };
   const applyXev = (v) => {
     if (!v) return;
     xev = v;
     forest.xevBox.set(!!v.box && !v.opened);
+    xevNudge(!!v.box && !v.opened);
     forest.snowman.set(v.snow);
     if (v.hasRod && !look.rods?.includes('xmas')) look.rods = [...(look.rods ?? []), 'xmas'];
   };
@@ -7018,7 +7064,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
           try {
             if (!localStorage.getItem(k)) {
               localStorage.setItem(k, '1');
-              setTimeout(() => hud.toast(w.xev.hasRod ? t('🎄 營火廣場的大聖誕樹下，有你今天的聖誕禮物！') : t('🎄 營火廣場的大聖誕樹下，有你的聖誕禮物！拆開送「🎄 拐杖糖聖誕釣竿」'), 7000), 4000);
+              // 12/17：改由 xevNudge() 跳（多了「👉 帶我去」），這裡不再重複跳
             }
           } catch {
             /* 無痕模式 */
@@ -10254,10 +10300,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     // 🎣 去湖邊：從營火走進湖邊的路口，換到湖畔碼頭後接著走到碼頭盡頭（作者 11/15：第 5 步釣魚也要帶我去）
     if (autoWalk.kind === 'lake' && rid === 'lake_dock') Object.assign(autoWalk, { kind: 'dock', best: Infinity, stuckT: 0, tries: 0 });
     const okRoom = autoWalk.kind === 'dock' ? rid === 'lake_dock' : rid === 'forest_main';
+    if (autoWalk.kind === 'xbox' && rid !== 'forest_main') return; // 🎁 換房間中，等到了營火廣場再走
     if (input.userMoving || !okRoom || actions.state !== 'free') return stopAutoWalk();
     const p = player.position;
-    const tg = autoWalk.kind === 'seat' ? ritualState.freeSeat() : autoWalk.kind === 'lake' ? ritualState.lakeGate : autoWalk.kind === 'dock' ? ritualState.dockEnd : { x: 0, z: 0 };
-    const stopAt = autoWalk.kind === 'seat' ? 0.75 : autoWalk.kind === 'lake' ? 0 : autoWalk.kind === 'dock' ? 0.8 : 2.4;
+    const tg = autoWalk.kind === 'xbox' ? forest.xevBox.pos : autoWalk.kind === 'seat' ? ritualState.freeSeat() : autoWalk.kind === 'lake' ? ritualState.lakeGate : autoWalk.kind === 'dock' ? ritualState.dockEnd : { x: 0, z: 0 };
+    const stopAt = autoWalk.kind === 'xbox' ? 1.3 : autoWalk.kind === 'seat' ? 0.75 : autoWalk.kind === 'lake' ? 0 : autoWalk.kind === 'dock' ? 0.8 : 2.4;
     let dx = tg.x - p.x;
     let dz = tg.z - p.z;
     const d = Math.hypot(dx, dz);
@@ -10281,6 +10328,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       stopAutoWalk();
       if (kind === 'seat') actions.handleAction('interact'); // 圓木：走到了就幫他坐下
       if (kind === 'dock') actions.handleAction('roast'); // 碼頭盡頭：走到了就幫他甩竿
+      if (kind === 'xbox' && forest.xevBox.near(player.position)) actions.onXevBox?.(); // 🎁 走到聖誕樹下：直接幫他拆
       return;
     }
     // 卡住（被石頭、木頭擋到）：往旁邊繞一下；繞 4 次還過不去就交給玩家
