@@ -3849,6 +3849,7 @@ async function init() {
     }
     forest.xevBox.open();
     xev = res;
+    xevNudge(false); // 🎁 12/17：拆完右上的「拆禮物」就收起來（明天再出現）
     for (const [id, c] of Object.entries(res.bk ?? {})) {
       basket[id] = c;
       gdex.add(id);
@@ -10439,7 +10440,10 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       // 手機：互動按鈕跟著位置換（祈福處、告示牌），提示裡的按鍵換成按鈕圖示
       mobile.setInteract(actions.state === 'free' || actions.seat || (actions.state === 'sofa' && actions.dineSeat) || (roomMgr.current === rooms.home && (actions.state === 'sofa' || actions.state === 'piano')) ? // 🍵🎹 作者 11/30：手機坐著也要有「喝茶」「再彈一段」按鈕
          (roomMgr.current.interactHint?.(actions) ?? null) : null); // 坐在圓木上：互動按鈕變成「起身」
-      mobile.setRoast(roomMgr.current.roastHint?.(actions) ?? null);
+      // 🌱 12/17 作者：新手做到「烤一個棉花糖」時，手機一直亮的是「添柴」（E）→ 這一步改亮「🍡 烤」（F）
+      const rh = roomMgr.current.roastHint?.(actions) ?? null;
+      const kidRoast = ritual?.active && ritual.task?.on === 'roast' && rh !== false;
+      mobile.setRoast(kidRoast ? [rh?.[0] ?? '🍡', rh?.[1] ?? t('烤'), 'glow'] : rh);
       const p = actions.prompt;
       hud.setPrompt(p && p.replace(/<kbd>([^<]*)<\/kbd>/g, (_, k) => {
         const icon = mobile.keyIcon(k);
