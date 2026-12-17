@@ -17,6 +17,7 @@ import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 import path from 'node:path';
 import fs from 'node:fs';
+import os from 'node:os';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import * as storage from './storage.js';
@@ -2498,6 +2499,7 @@ function activatePass(vid, order) {
 const app = express();
 // 🔎 12/15 記憶體偵查：每 5 分鐘數一次「打開網頁、API、新連線、開帳篷房、翻譯」各幾次，印在 [記憶體] 那行後面，對照哪一項會讓記憶體漲
 const diag5 = { page: 0, api: 0, conn: 0, poll: 0, home: 0 };
+console.log(`[記憶體] 主機 CPU ${os.cpus().length} 顆、MALLOC_CONF=${process.env.MALLOC_CONF ?? '（無）'}`); // 🔎 12/17 確認 jemalloc 分區設定
 const MEM_ALLOC = (() => {
   try {
     return fs.readFileSync('/proc/self/maps', 'utf8').includes('jemalloc') ? 'jemalloc' : '系統預設';
