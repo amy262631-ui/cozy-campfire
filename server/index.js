@@ -820,9 +820,11 @@ const homeRoom = (owner) => {
 //   每 5 秒看一次 rss，比上次多 40MB 以上就印出：最近 10 秒的網址、收到最多的事件、最近存了什麼檔
 let evWin = {};
 let rssLast = 0;
+let muLast = null;
 let evPrev = {};
 setInterval(() => {
-  const rss = process.memoryUsage.rss();
+  const mu = process.memoryUsage();
+  const rss = mu.rss;
   const now = Date.now();
   const ev = { ...evPrev };
   for (const [k, n] of Object.entries(evWin)) ev[k] = (ev[k] ?? 0) + n;
@@ -830,9 +832,12 @@ setInterval(() => {
     const urls = (typeof recentReq !== 'undefined' ? recentReq : []).filter((x) => now - x.t < 10000).map((x) => x.p);
     const top = Object.entries(ev).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, n]) => `${k}×${n}`).join(' ');
     const w = storage.recentWrites.filter((x) => now - x.t < 15000).map((x) => `${x.file} ${x.kb}KB ${x.ms}ms`).join('、');
-    console.log(`[記憶體突增] +${Math.round((rss - rssLast) / 1e6)}MB → ${Math.round(rss / 1e6)}MB｜網址：${urls.join(' ') || '無'}｜事件：${top || '無'}｜存檔：${w || '無'}`);
+    const dH = Math.round((mu.heapTotal - (muLast?.heapTotal ?? mu.heapTotal)) / 1e6);
+    const dX = Math.round((mu.external - (muLast?.external ?? mu.external)) / 1e6);
+    console.log(`[記憶體突增] +${Math.round((rss - rssLast) / 1e6)}MB → ${Math.round(rss / 1e6)}MB（程式本身 ${dH >= 0 ? '+' : ''}${dH}MB、外部 ${dX >= 0 ? '+' : ''}${dX}MB，其他是底層）｜網址：${urls.join(' ') || '無'}｜事件：${top || '無'}｜存檔：${w || '無'}`);
   }
   rssLast = rss;
+  muLast = mu;
   evPrev = evWin; // 保留前一個 5 秒，合起來看最近 10 秒
   evWin = {};
 }, 5000).unref();
@@ -843,7 +848,7 @@ setInterval(() => {
   memHigh = hi;
 }, 30000).unref();
 const saveJson = (file, data) =>
-  file === 'stats.json' || file === 'players.json' ? storage.save(file, ARCH[file] ? () => archSplit(file, data) : data, memHigh ? 15000 : 45000, memHigh ? 15000 : 180000) : file === 'homes.json' ? storage.save(file, data, 20000, 120000) : storage.save(file, data, 8000);
+  file === 'stats.json' || file === 'players.json' ? storage.save(file, ARCH[file] ? () => archSplit(file, data) : data, memHigh ? 15000 : 45000, memHigh ? 15000 : 180000) : file === 'homes.json' ? storage.save(file, data, 60000, 180000) /* 12/17 記憶體：帳篷 20 秒→60 秒存一次（最多 3 分鐘一定存） */ : storage.save(file, data, 8000);
 
 // 🛷 12/6：兩件家具同一個 id（雪橇擺飾／雪橇椅）→ 雪橇椅改新 id，舊存檔開機時換過去（handlers/sleighFix.js）
 {
@@ -864,6 +869,8 @@ const ARCH = {
 };
 const archived = { 'players.json': new Set(), 'stats.json': new Set() }; // 已經確定存在「舊資料」那份裡的
 const archSig = {};
+const archSigAt = {}; // 🧠 12/17：上次比對舊資料的時間
+const archForce = {}; // 🧠 舊資料一定要比對一次（關機前）
 /** 平常那份要寫的內容（拿掉已經放進舊資料的）；舊資料裡有人被改到（例如收到朋友的禮物）就順便重存舊資料 */
 function archSplit(file, obj) {
   const set = archived[file];
@@ -871,10 +878,17 @@ function archSplit(file, obj) {
   const active = {};
   const old = {};
   for (const [k, v] of Object.entries(obj)) (set.has(k) ? old : active)[k] = v;
-  const sig = JSON.stringify(old);
-  if (sig !== archSig[file]) {
-    archSig[file] = sig;
-    storage.save(ARCH[file].old, old, 5000);
+  // 🧠 12/17 記憶體：原本每次存檔都把 2000 多位舊玩家整包轉成文字來比對（每次臨時借近 10MB）
+  //   → 改成 10 分鐘比對一次（關機前一定比對）；舊玩家回來玩時，一上線就搬回平常那份（見 join），不會等 10 分鐘
+  const now = Date.now();
+  if (archForce[file] || now - (archSigAt[file] ?? 0) > 600e3) {
+    archForce[file] = false;
+    archSigAt[file] = now;
+    const sig = JSON.stringify(old);
+    if (sig !== archSig[file]) {
+      archSig[file] = sig;
+      storage.save(ARCH[file].old, old, 5000);
+    }
   }
   return active;
 }
@@ -4652,6 +4666,7 @@ io.on('connection', (socket) => {
       if (session) today().src[src].n++;
     }
     socket.data.vid = wal ? String(data.vid).slice(0, 24) : null;
+    if (socket.data.vid) archived['players.json'].delete(socket.data.vid); // 🧠 12/17 舊玩家回來：馬上搬回平常那份（存檔照常、不等舊資料 10 分鐘比對）
     // 👥 11/10 作者回報：手機切去「商店資訊」再回來，自己的角色多一隻（舊連線被手機暫停，伺服器還沒發現斷線，要等約 45 秒）
     // → 同一個人重新連上時，把他其他舊連線收掉（真的開兩個視窗的話，舊視窗會顯示「在別的視窗打開了」）
     if (socket.data.vid) {
@@ -9492,6 +9507,9 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
       io.emit('announce', { tpl: 'restart', text: '', at: Date.now() }); // 🔧 12/15：斷線前先跟大家說一聲（不記成 lastAnnounce，晚進來的人不會看到）
     } catch {}
     try {
+      archForce['players.json'] = archForce['stats.json'] = true; // 🧠 關機前：舊資料也一定比對、有改就存
+      saveJson('players.json', players);
+      saveJson('stats.json', stats);
       await storage.flush();
       console.log('[關機] 存檔完成，掰掰 👋');
     } catch (err) {
