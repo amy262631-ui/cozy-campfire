@@ -6610,4 +6610,5 @@ export const EN = {
   "做標本": "Mount fish",
   "把釣過的魚做成標本": "Turn a fish you caught into a trophy",
   "🔄 營地更新好了，點這裡重新整理": "🔄 The camp has been updated — tap here to refresh",
+  "🔄 點這裡重新整理，讓營地保持最順暢": "🔄 Tap here to refresh and keep the camp running smoothly",
 };

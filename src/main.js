@@ -6962,7 +6962,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     // 伺服器更新過、自己的畫面還是舊版：提醒重新整理
     const mine = document.querySelector('script[src*="assets/index-"]')?.getAttribute('src')?.match(/index-([\w-]+)\.js/)?.[1];
     if (res.ver && mine && res.ver !== mine && !document.getElementById('new-ver')) {
-      document.getElementById('ui').insertAdjacentHTML('beforeend', `<button type="button" class="new-ver" id="new-ver">${t('🔄 營地更新好了，點這裡重新整理')}</button>`);
+      document.getElementById('ui').insertAdjacentHTML('beforeend', `<button type="button" class="new-ver" id="new-ver">${t('🔄 點這裡重新整理，讓營地保持最順暢')}</button>`);
       document.getElementById('new-ver').addEventListener('click', () => location.reload());
     }
     if (res.myHome) setMyHome(res.myHome);
