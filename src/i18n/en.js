@@ -6609,4 +6609,5 @@ export const EN = {
   "🎄 大聖誕樹下有你今天的禮物，還沒拆喔！": "🎄 Your gift for today is under the big Christmas tree — you have not opened it yet!",
   "做標本": "Mount fish",
   "把釣過的魚做成標本": "Turn a fish you caught into a trophy",
+  "🔄 營地更新好了，點這裡重新整理": "🔄 The camp has been updated — tap here to refresh",
 };
