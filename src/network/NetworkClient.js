@@ -119,6 +119,22 @@ export class NetworkClient {
     }
   }
 
+  /**
+   * 👤 12/17：換了名字或樣子 → 只送新樣子（不斷線）；連點好幾下只送最後一次。
+   *   伺服器還沒有 setLook（舊版）或沒成功 → 才退回原本的重新加入
+   */
+  setLook(patch) {
+    this.updateJoinData(patch);
+    clearTimeout(this._lookT);
+    this._lookT = setTimeout(async () => {
+      if (!this.socket?.connected) return; // 斷線中：重連時本來就會帶新資料
+      const r = await this.request('setLook', this._joinData);
+      if (r?.ok) return this.#emit('lookSet', r);
+      if (r?.reason === 'tooFast') return this.setLook({});
+      this.rejoin({});
+    }, 350);
+  }
+
   /** 換了名字或樣子：用新資料重新加入（留在同一個分流和地點） */
   rejoin(patch) {
     this.updateJoinData(patch);

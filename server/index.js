@@ -9118,6 +9118,32 @@ io.on('connection', (socket) => {
     saveJson('players.json', players);
     ack?.({ ok: true });
   });
+  // 👤 12/17 作者：「換外觀、改名字本來就不該斷線重連」→ 原本每換一次就整個重新進場（一次借 6～7MB，連點幾下記憶體就暴衝）
+  //   改成只送新樣子：伺服器照 join 的規則檢查（毛色、尾巴、耳朵要買過），再告訴同一個房間的人
+  socket.on('setLook', (data = {}, ack) => {
+    if (!player) return ack?.({ ok: false });
+    const now = Date.now();
+    if (now - (socket.data.lookT ?? 0) < 250) return ack?.({ ok: false, reason: 'tooFast' });
+    socket.data.lookT = now;
+    player.fur = Math.floor(num(data.fur, 0, FUR_COUNT - 1));
+    player.sp = Math.floor(num(data.species, 0, SPECIES_COUNT - 1));
+    player.tl = TAIL_BY_ID[data.tail] ? data.tail : '';
+    player.er = EAR_BY_ID[data.ear] ? data.ear : '';
+    const lk = wal?.looks ?? {};
+    if (player.fur >= BASE_FUR && !(lk.fur ?? []).includes(player.fur)) player.fur = 0;
+    if (player.tl && player.tl !== SPECIES_TAIL[player.sp] && !(lk.tail ?? []).includes(player.tl)) player.tl = '';
+    if (player.er && player.er !== SPECIES_EARS[player.sp] && !(lk.ear ?? []).includes(player.er)) player.er = '';
+    const name = cleanName(data.name);
+    if (name && name !== player.name) {
+      player.name = name;
+      socket.data.name = name;
+      if (wal) noteName(wal, name);
+    }
+    player.rw = findReward(player.name, data.code);
+    player.dirty = true;
+    if (rkey) socket.to(rkey).emit('playerJoined', publicInfo(player)); // 別人那邊：用新樣子重畫這個人
+    ack?.({ ok: true, name: player.name, fur: player.fur, sp: player.sp, tl: player.tl, er: player.er, rw: player.rw });
+  });
   socket.on('friendRemove', (data = {}, ack) => {
     const me = meVid();
     const f = targetVid(data);

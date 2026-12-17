@@ -1540,7 +1540,7 @@ async function init() {
     applyLook(profile);
     saveProfile(profile);
     pushLook();
-    net.rejoin({ auto: !profile.custom, name: profile.name, fur: profile.fur, species: isProcedural ? profile.species : 0, tail: profile.tail || '', ear: profile.ear || '', code: profile.code || '', x: player.position.x, z: player.position.z, ry: player.rotationY });
+    net.setLook({ auto: !profile.custom, name: profile.name, fur: profile.fur, species: isProcedural ? profile.species : 0, tail: profile.tail || '', ear: profile.ear || '', code: profile.code || '', x: player.position.x, z: player.position.z, ry: player.rotationY });
     audio.sfx('tap');
     if (fishingUI.el.modal.classList.contains('show')) fishingUI.openCreel('outfit');
   }
@@ -7045,7 +7045,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         myName = profile.name;
         applyLook(profile);
         hud.setMe(myName);
-        net.rejoin({ auto: !profile.custom, name: profile.name, fur: profile.fur, species: isProcedural ? profile.species : 0, tail: profile.tail || '', ear: profile.ear || '', code: profile.code || '', x: player.position.x, z: player.position.z, ry: player.rotationY });
+        net.setLook({ auto: !profile.custom, name: profile.name, fur: profile.fur, species: isProcedural ? profile.species : 0, tail: profile.tail || '', ear: profile.ear || '', code: profile.code || '', x: player.position.x, z: player.position.z, ry: player.rotationY });
       } else if (profile.custom || profile.customLook) {
         pushLook();
       } else if (!w.look?.name && accountName()) {
@@ -10585,7 +10585,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     profile.lookAt = Date.now(); // 👤 改名字／外型的時間：換裝置時「最後改的那台」為準
     saveProfile(profile);
     pushLook();
-    net.rejoin({ auto: !profile.custom, name: profile.name, fur: profile.fur, species: isProcedural ? profile.species : 0, tail: profile.tail || '', ear: profile.ear || '', code: profile.code || '', x: player.position.x, z: player.position.z, ry: player.rotationY });
+    net.setLook({ auto: !profile.custom, name: profile.name, fur: profile.fur, species: isProcedural ? profile.species : 0, tail: profile.tail || '', ear: profile.ear || '', code: profile.code || '', x: player.position.x, z: player.position.z, ry: player.rotationY });
     hud.toast(t('✨ 換好了，{name}', { name: myName }));
   };
   net.connect({
