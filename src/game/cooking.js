@@ -7,6 +7,7 @@ import { RESERVED, materialOf } from './materials.js';
 import { potDish, potName } from './potCooking.js';
 import { monthOn } from './season.js';
 import { aquaItemOpen } from './aquatic.js';
+import { isOpen } from './dailySpecial.js';
 
 export const DISHES = [
   { id: 'roast_corn', icon: '🌽', zh: '烤玉米', need: [{ id: 'corn', n: 1 }] },
@@ -67,9 +68,29 @@ export const DISHES = [
   { id: 'salt_rice', icon: '🍚', zh: '鹹蛋炒飯', need: [{ id: 'rice', n: 1 }, { id: 'scallion', n: 1 }, { id: 'salt_egg', n: 1 }], duck: true },
   { id: 'gold_eggplant', icon: '🍆', zh: '金沙茄子', need: [{ id: 'eggplant', n: 1 }, { id: 'salt_egg', n: 1 }], duck: true },
   { id: 'gold_shrimp', icon: '🦐', zh: '金沙蝦', need: [{ type: 'pondshrimp', n: 1 }, { id: 'salt_egg', n: 1 }], duck: true, aq: true, from: '2027-01-08', pondOk: true },
+  // ---- 🥒 12/18 作者：苦瓜、絲瓜料理（12/19 開；鹹蛋苦瓜用鹹鴨蛋 → duck） ----
+  { id: 'salt_bitter', icon: '🥚', zh: '鹹蛋苦瓜', need: [{ id: 'bitter_green', n: 1 }, { id: 'salt_egg', n: 1 }], duck: true, from: '2026-12-19' },
+  { id: 'bitter_egg', icon: '🍳', zh: '苦瓜炒蛋', need: [{ id: 'bitter_green', n: 1 }, { id: 'egg', n: 1 }], from: '2026-12-19' },
+  { id: 'white_bitter_salad', icon: '🥗', zh: '涼拌白玉苦瓜', need: [{ id: 'bitter_white', n: 1 }, { id: 'garlic', n: 1 }], from: '2026-12-19' },
+  { id: 'bitter_apple_juice', icon: '🧃', zh: '苦瓜蘋果汁', need: [{ id: 'bitter_white', n: 1 }, { id: 'wild_apple', n: 1 }], from: '2026-12-19' },
+  { id: 'wild_bitter_tea', icon: '🍵', zh: '山苦瓜茶', need: [{ id: 'bitter_wild', n: 2 }], from: '2026-12-19' },
+  { id: 'loofah_egg', icon: '🍳', zh: '絲瓜炒蛋', need: [{ id: 'loofah', n: 1 }, { id: 'egg', n: 1 }], from: '2026-12-19' },
+  // ---- 🦪 12/18 作者：潮間帶料理（12/25 開，aq：跟水產料理一樣） ----
+  { id: 'oyster_omelet', icon: '🍳', zh: '蚵仔煎', need: [{ type: 'oyster', n: 2 }, { id: 'egg', n: 1 }, { id: 'cabbage', n: 1 }], aq: true, from: '2026-12-25' },
+  { id: 'oyster_misua', icon: '🍜', zh: '蚵仔麵線', need: [{ type: 'oyster', n: 2 }, { id: 'garlic', n: 1 }, { id: 'scallion', n: 1 }], aq: true, from: '2026-12-25' },
+  { id: 'fried_oyster', icon: '🍤', zh: '炸牡蠣', need: [{ id: 'tl_bigoyster', n: 1 }, { id: 'egg', n: 1 }], aq: true, from: '2026-12-25' },
+  { id: 'clam_soup', icon: '🥣', zh: '文蛤湯', need: [{ id: 'aq_hamaguri', n: 2 }, { id: 'scallion', n: 1 }], aq: true, from: '2026-12-25' },
+  { id: 'loofah_clam', icon: '🥒', zh: '絲瓜蛤蜊', need: [{ id: 'loofah', n: 1 }, { id: 'tl_asari', n: 2 }, { id: 'garlic', n: 1 }], aq: true, from: '2026-12-25' },
+  { id: 'miso_clam', icon: '🍲', zh: '味噌蛤蜊湯', need: [{ id: 'tl_asari', n: 2 }, { id: 'scallion', n: 1 }], aq: true, from: '2026-12-25' },
+  { id: 'garlic_razor', icon: '🥢', zh: '蒜蓉蒸竹蟶', need: [{ id: 'tl_razor', n: 2 }, { id: 'garlic', n: 1 }], aq: true, from: '2026-12-25' },
+  // ---- 🫧 12/18 作者：挖貝小遊戲改版一起加的料理（12/25 開）；sea＝要用掉幾次調味料（🧂 鹽在「自由料理鍋 → 調味料」買） ----
+  { id: 'bitter_clam_soup', icon: '🥣', zh: '苦瓜蛤蜊湯', need: [{ id: 'bitter_green', n: 1 }, { id: 'tl_asari', n: 2 }, { id: 'scallion', n: 1 }], aq: true, from: '2026-12-25' },
+  { id: 'gold_clam_soup', icon: '🌟', zh: '黃金文蛤湯', need: [{ id: 'tl_goldclam', n: 1 }, { id: 'scallion', n: 1 }], aq: true, from: '2026-12-25' },
+  { id: 'salt_razor', icon: '🧂', zh: '鹽烤竹蟶', need: [{ id: 'tl_razor', n: 2 }], sea: { salt: 1 }, aq: true, from: '2026-12-25' },
+  { id: 'scallion_octo', icon: '🐙', zh: '蔥爆小章魚', need: [{ id: 'tl_octopus', n: 1 }, { id: 'scallion', n: 1 }, { id: 'garlic', n: 1 }], aq: true, from: '2026-12-25' },
 ];
 /** 現在煮得出來嗎（每月限定看月份、水產看 12/18） */
-export const dishOn = (d) => (!d.month || monthOn(d.month)) && (!d.aq || aquaItemOpen(d));
+export const dishOn = (d) => (!d.month || monthOn(d.month)) && (!d.aq || aquaItemOpen(d)) && (d.aq || !d.from || isOpen(d)); // 🥒 12/18 一般料理有 from 也照日期開
 /** 限定料理（不算進全收集） */
 export const dishLimited = (d) => !!(d.month || d.aq || d.duck);
 const BASE_BY_ID = Object.fromEntries(DISHES.map((d) => [d.id, d]));
@@ -88,6 +109,8 @@ export const BAKE_DISHES = new Set(['roast_sweetpotato', 'roast_corn', 'berry_pi
 export const homeCanCook = (d, at) => !!d && !d.grill && (at === 'oven' ? BAKE_DISHES.has(d.id) : at === 'stove');
 /** 第一次煮出某道料理送的松果（大鍋菜特別多） */
 export const dishFirstGain = (d) => (d.big ? 10 : 3);
+/** 🧂 12/18 有的料理要用調味料（sea: { salt: 1 }）：sea＝玩家有的調味料次數 { salt: 5 } */
+export const seaOk = (d, sea, times = 1) => Object.entries(d?.sea ?? {}).every(([k, n]) => (sea?.[k] ?? 0) >= n * times);
 for (const d of DISHES) for (const s of d.need) if (s.id && materialOf(s.id)?.type !== 'veg') RESERVED.add(s.id); // 蔬菜不保留：「任意蔬菜」都可以用
 
 /**
@@ -128,7 +151,24 @@ const BASE_FX = {
   carrot_cake: ['gather', 2],
   mush_soup: ['fish', 1],
   pumpkin_soup: ['fish', 1],
-  salt_pumpkin: ['fish', 2], // 🦆 12/15 鹹鴨蛋料理（要醃一天，效果給第 2 級）
+  salt_pumpkin: ['fish', 2],
+  oyster_omelet: ['speed', 2], // 🦪 12/25 潮間帶料理
+  oyster_misua: ['idle', 2],
+  fried_oyster: ['fish', 2],
+  clam_soup: ['fish', 1],
+  loofah_clam: ['gather', 2],
+  miso_clam: ['gather', 1],
+  garlic_razor: ['speed', 2],
+  bitter_clam_soup: ['fish', 2], // 🫧 12/18 挖貝改版料理
+  gold_clam_soup: ['fish', 2],
+  salt_razor: ['speed', 2],
+  scallion_octo: ['gather', 2],
+  salt_bitter: ['fish', 2], // 🥒 12/18 苦瓜、絲瓜料理
+  bitter_egg: ['speed', 1],
+  white_bitter_salad: ['speed', 2],
+  bitter_apple_juice: ['gather', 2],
+  wild_bitter_tea: ['idle', 1],
+  loofah_egg: ['gather', 1], // 🦆 12/15 鹹鴨蛋料理（要醃一天，效果給第 2 級）
   gold_corn: ['speed', 2],
   salt_rice: ['idle', 2],
   gold_eggplant: ['gather', 2],

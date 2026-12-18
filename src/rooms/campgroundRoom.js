@@ -7,7 +7,7 @@ import { buildTentShell, shapeOf, TREEHOUSE_SPOTS } from '../game/tentShapes.js'
 import { styleOf, tentTexture } from '../game/tentStyles.js';
 import { t } from '../i18n/i18n.js';
 import { LAYOUT, CAMP_SIZE, ENTRY_Z, BOUNDS, LOOP_CENTER, plotSpots, frame, zoneName } from './campLayout.js';
-import { buildSoil, buildCrop } from './gardenModels.js';
+import { buildSoil, buildCrop, buildTrellis } from './gardenModels.js';
 import { buildChicken, buildPen, PEN_IN } from './chickens.js';
 import { slotLocal } from '../game/garden.js';
 import { pickHint, pickPrompt, createTrashLayer } from './trashLayer.js';
@@ -873,6 +873,13 @@ export function createCampgroundRoom() {
       crop.position.set(sp.x, 0, sp.z);
       crop.scale.setScalar(1.2); // 營地鏡頭比較遠，作物放大一點才看得到
       gg.add(crop);
+      if (slot[2] != null) {
+        // 🎋 12/18 這格有竹瓜棚（第三格＝還能用幾次）
+        const tr = buildTrellis(slot[2]);
+        tr.position.set(sp.x, 0, sp.z);
+        tr.scale.setScalar(1.2);
+        gg.add(tr);
+      }
       crop.traverse((o) => o.userData.spin && spinners.push(o));
     });
     // 🪧 門牌：靠小路、菜園那一邊的前面，從路上一眼看得到（11/07）

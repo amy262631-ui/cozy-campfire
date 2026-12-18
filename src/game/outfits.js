@@ -208,8 +208,8 @@ export const OUTFITS = [
   { id: 'wat_coat', slot: 'coat', kind: 'vest', gent: true, sleeve: true, deco: 'tweed', c1: 0x4a6352, c2: 0x2c3d32, c3: 0xc9a24a, icon: '🧥', zh: '粗花呢紳士外套', src: 'fish', set: 'watson', from: '2026-12-19', price: 600 },
   { id: 'mk_walrus', slot: 'face', kind: 'makeup', icon: '🥸', zh: '紳士大鬍子', src: 'fish', set: 'watson', from: '2026-12-19', price: 200 },
   // ---- 🎀 女僕裝（一般小舖，跟偵探組一樣 12/19）；🎨 colors：買一件就能在衣櫃換所有顏色（第 0 個＝c1／c2 本身）；czh 是顏色名字；模型在 player/outfitMagic.js ----
-  { id: 'maid_dress', slot: 'coat', kind: 'maiddress', c1: 0x2f3a5c, c2: 0xffffff, colors: MAID_COLS, czh: MAID_CZH, icon: '👗', zh: '女僕及膝洋裝', src: 'fish', set: 'maid', from: '2026-12-19', price: 600 },
-  { id: 'maid_apron', slot: 'apron', kind: 'mapron', c1: 0xfffaf4, c2: 0xfffaf4, icon: '🤍', zh: '女僕荷葉邊圍裙', src: 'fish', set: 'maid', from: '2026-12-19', price: 250 },
+  { id: 'maid_dress', slot: 'coat', kind: 'maiddress', c1: 0x2f3a5c, c2: 0xffffff, colors: MAID_COLS, czh: MAID_CZH, icon: '👗', zh: '女僕圍裙洋裝', src: 'fish', set: 'maid', from: '2026-12-19', price: 850 } /* 12/18 作者：圍裙併進來，600＋250 */,
+  { id: 'maid_apron', slot: 'apron', kind: 'mapron', c1: 0xfffaf4, c2: 0xfffaf4, icon: '🤍', zh: '女僕荷葉邊圍裙', src: 'fish', gone: true, set: 'maid', from: '2026-12-19', price: 250 },
   { id: 'maid_head', slot: 'head', kind: 'mhead', band: true, c1: 0xfffaf4, c2: 0x2a2626, colors: [[0xfffaf4, 0x2a2626], [0xfffaf4, 0x2f3a5c], [0xfffaf4, 0x7a1f30], [0xfffaf4, 0xe88aa8]], czh: ['黑', '深藍', '酒紅', '粉紅'], icon: '🤍', zh: '女僕頭飾', src: 'fish', set: 'maid', from: '2026-12-19', price: 250 },
   { id: 'maid_bow', slot: 'neck', kind: 'mnbow', c1: 0xc94060, c2: 0xc94060, colors: [[0xc94060], [0x2a2626], [0x2f3a5c], [0xe88aa8]], czh: ['紅', '黑', '深藍', '粉紅'], icon: '🎀', zh: '女僕領口蝴蝶結', src: 'fish', set: 'maid', from: '2026-12-19', price: 200 },
   { id: 'wat_bag', slot: 'hand', kind: 'docbag', c1: 0x4a2e22, c2: 0x2a1a12, icon: '💼', zh: '醫生提包', src: 'fish', set: 'watson', from: '2026-12-19', price: 250 },
@@ -224,8 +224,21 @@ export const OUTFITS = [
   { id: 'mg_star_cape', slot: 'back', kind: 'mgcape', c1: 0x2c3168, c2: 0xffe9a0, colors: STAR_COLS, czh: STAR_CZH, icon: '✨', zh: '星空短斗篷', src: 'pass', month: '2027-04', from: '2027-04-01', price: 250 },
   { id: 'mg_star_pin', slot: 'clip', kind: 'mgpin', style: 'star', c1: 0xffd84a, c2: 0xffe9a0, icon: '🌙', zh: '彎月星星髮夾', src: 'pass', month: '2027-04', from: '2027-04-01', price: 250 },
   { id: 'mg_star_wand', slot: 'hand', kind: 'mgwand', style: 'star', c1: 0x2c3168, c2: 0xffe9a0, colors: STAR_COLS, czh: STAR_CZH, icon: '🌙', zh: '彎月魔杖', src: 'pass', month: '2027-04', from: '2027-04-01', price: 300 },
+  // 🥿 12/18 作者：女僕裝加一雙蕾絲襪娃娃鞋（參考圖）；一定要加在最後面（造型編號照順序）
+  { id: 'maid_shoes', slot: 'feet', kind: 'boots', st: 'mary', c1: 0x16141a, c2: 0xfffaf4, icon: '🥿', zh: '女僕蕾絲襪娃娃鞋', src: 'fish', set: 'maid', from: '2026-12-19', price: 200 },
+  // 👜 12/18 作者選 A、B、D：手提包（手拿格，12/19 開賣）
+  { id: 'bag_picnic', slot: 'hand', kind: 'bagpicnic', c1: 0xc99a5a, c2: 0xd94848, icon: '🧺', zh: '野餐藤編籃', src: 'fish', set: 'bag', from: '2026-12-19', price: 200 },
+  { id: 'bag_round', slot: 'hand', kind: 'baground', c1: 0xf0a0b8, c2: 0xfffaf4, colors: [[0xf0a0b8, 0xfffaf4], [0xf3e6cf, 0x8a5a34], [0x9cc8ea, 0xfffaf4], [0x2a2626, 0xd94860]], czh: ['粉紅', '奶油', '天藍', '黑'], icon: '👛', zh: '小圓手提包', src: 'fish', set: 'bag', from: '2026-12-19', price: 200 },
+  { id: 'bag_bear', slot: 'hand', kind: 'bagbear', c1: 0xe8d2b0, c2: 0xfff4e4, colors: [[0xe8d2b0, 0xfff4e4], [0x8a5a3a, 0xe8cfa8], [0xf6f3ec, 0xf2c4cf], [0xf2c4cf, 0xfffaf4]], czh: ['奶茶', '咖啡', '白', '粉紅'], icon: '🧸', zh: '毛毛小熊包', src: 'fish', set: 'bag', from: '2026-12-19', price: 300 },
+  // 👜 12/18 作者：中性包包三款（12/19 開賣）
+  { id: 'bag_tote', slot: 'hand', kind: 'bagtote', c1: 0xe8dcc4, c2: 0x8a5a34, colors: [[0xe8dcc4, 0x8a5a34], [0x7d8a5a, 0xe8dcc4], [0x34445e, 0xe8dcc4], [0xc0504a, 0xe8dcc4]], czh: ['米白', '軍綠', '深藍', '紅'], icon: '🎒', zh: '帆布托特包', src: 'fish', set: 'bag', from: '2026-12-19', price: 200 },
+  { id: 'bag_tackle', slot: 'hand', kind: 'bagtackle', c1: 0xb07a46, c2: 0x5a3a22, icon: '🧰', zh: '釣具工具箱', src: 'fish', set: 'bag', from: '2026-12-19', price: 250 },
+  { id: 'bag_mess', slot: 'hand', kind: 'bagmess', c1: 0x8a5a34, c2: 0x5a3a22, icon: '💼', zh: '牛皮郵差包', src: 'fish', set: 'bag', from: '2026-12-19', price: 250 },
+  // 🫧 12/18 作者：珍珠的用途 → 珍珠項鍊（12/25 開；不要浮誇，一顆顆白珍珠垂在胸前）：短版一圈 3 顆珍珠、雙圈 10 顆珍珠
+  { id: 'pearl_neck', slot: 'neck', kind: 'pearlneck', c1: 0xf6f3ee, c2: 0xf6f3ee, icon: '🫧', zh: '珍珠項鍊（短版）', src: 'fish', set: 'tide', from: '2026-12-25', price: 200, pearl: 3 },
+  { id: 'pearl_neck2', slot: 'neck', kind: 'pearlneck', st: 'long', c1: 0xf6f3ee, c2: 0xf6f3ee, icon: '📿', zh: '雙圈珍珠項鍊', src: 'fish', set: 'tide', from: '2026-12-25', price: 300, pearl: 10 },
 ];
-export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish');
+export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish' && !o.gone); // gone：不賣了（12/18 女僕圍裙併進洋裝）
 
 export const OUTFIT_BY_ID = Object.fromEntries(OUTFITS.map((o) => [o.id, o]));
 /** 🎨 12/18 換色：'id~2' → ['id', 2]（沒有 ~ 就是第 0 色） */

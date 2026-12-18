@@ -29,6 +29,10 @@ export const GATHER_TYPES = [
   { id: 'pondshrimp', icon: '🎣', zh: '釣蝦場釣的', lake: true, aq: true }, // 🎣 1/15 釣蝦場（shrimpPond.js）
   { id: 'octo', icon: '🐙', zh: '湖中間章魚壺的', lake: true, aq: true }, // 🐙 1/8 章魚壺（octopus.js）
   { id: 'squid', icon: '🦑', zh: '晚上夜釣的', lake: true, aq: true }, // 🦑 1/8 夜釣小管（octopus.js）
+  // 🦪 12/25 潮間帶（tidal.js）：退水時才有
+  { id: 'oyster', icon: '🦪', zh: '潮間帶的牡蠣', short: '牡蠣', lake: true, aq: true },
+  { id: 'tideshell', icon: '🐚', zh: '潮間帶挖的貝', short: '蛤蜊', lake: true, aq: true },
+  { id: 'tiderock', icon: '🪨', zh: '翻石頭找到的', lake: true, aq: true },
 ];
 
 /** rarity：1 常見、2 少見、3 稀有（越稀有越難遇到，第一次採到送越多松果） */
@@ -182,6 +186,18 @@ export const GATHER_ITEMS = [
   ...POND_SHRIMP.map((x) => ({ id: x.id, type: 'pondshrimp', icon: x.icon, zh: x.zh, rarity: x.rarity, color: x.color, aq: true, rare: x.rare, from: '2027-01-08', hint: x.hint, pond: true })),
   ...OCTO.map((x) => ({ id: x.id, type: 'octo', icon: x.icon, zh: x.zh, rarity: x.rarity, color: x.color, aq: true, rare: x.rare, from: OCTO_FROM, hint: x.hint })), // 🐙 1/8 湖中間的章魚壺
   ...SQUID.map((x) => ({ id: x.id, type: 'squid', icon: x.icon, zh: x.zh, rarity: x.rarity, color: x.color, aq: true, rare: x.rare, from: OCTO_FROM, hint: x.hint })), // 🦑 1/8 夜釣
+  // 🦪 12/25 潮間帶（tidal.js）
+  { id: 'tl_oyster', type: 'oyster', icon: '🦪', zh: '牡蠣', rarity: 1, color: 0xb8b4a8, aq: true, from: '2026-12-25', hint: '退水時用蚵刀撬木樁上的' },
+  { id: 'tl_bigoyster', type: 'oyster', icon: '🦪', zh: '大顆牡蠣', rarity: 2, color: 0xd8d4c8, aq: true, from: '2026-12-25', hint: '肥肥的一大顆，炸起來最好吃' },
+  { id: 'tl_pearl', type: 'oyster', icon: '🫧', zh: '珍珠', rarity: 3, color: 0xf6f0ff, aq: true, rare: true, from: '2026-12-25', hint: '很少見；撬牡蠣偶爾藏在裡面' },
+  { id: 'tl_asari', type: 'tideshell', icon: '🐚', zh: '花蛤', rarity: 1, color: 0x9a8a72, aq: true, from: '2026-12-25', hint: '退水時用耙子挖濕沙上冒泡的小洞' },
+  { id: 'tl_razor', type: 'tideshell', icon: '🥢', zh: '竹蟶', rarity: 2, color: 0xc8b48a, aq: true, from: '2026-12-25', hint: '長長的像一截竹子，挖深一點才有' },
+  { id: 'tl_razor_big', type: 'tidebig', icon: '🥢', zh: '完整大竹蟶', rarity: 3, color: 0xe0c890, aq: true, from: '2026-12-25', hint: '撒鹽等竹蟶探頭，剛好在正中間拉，才會整支完整拉出來' }, // 🧂 12/18 撒鹽小遊戲拉得剛好（標本用，不能煮）
+  { id: 'tl_goldclam', type: 'tideshell', icon: '🌟', zh: '黃金文蛤', rarity: 3, color: 0xf2c14e, aq: true, from: '2026-12-25', hint: '很少見；大家一起挖比較容易遇到' },
+  { id: 'tl_hermit', type: 'tiderock', icon: '🐚', zh: '寄居蟹', rarity: 1, color: 0xd88a5a, aq: true, from: '2026-12-25', hint: '退水時翻開右邊的石頭' },
+  { id: 'tl_snail', type: 'tiderock', icon: '🐌', zh: '海蝸牛', rarity: 1, color: 0x6a5a4a, aq: true, from: '2026-12-25', hint: '黏在石頭底下，小小一顆' },
+  { id: 'tl_mudskipper', type: 'tiderock', icon: '🐟', zh: '彈塗魚', rarity: 2, color: 0x7a6a4a, aq: true, from: '2026-12-25', hint: '眼睛凸凸的，會在泥上跳' },
+  { id: 'tl_octopus', type: 'tiderock', icon: '🐙', zh: '石縫小章魚', rarity: 3, color: 0xc85a4a, aq: true, from: '2026-12-25', hint: '很少見；躲在石頭縫裡' },
 ];
 /** 🗓️ 每月限定的東西（不算進全收集） */
 export const isLimited = (x) => !!(x?.month || x?.months);
@@ -260,7 +276,8 @@ const LAKE_SPOTS = [
 ].map(([x, z, type]) => ({ type, x, z, room: 'lake_dock' }));
 /** 所有採集點：前面是迷霧森林，後面是湖邊（room 標示在哪裡） */
 /** 🐚 12/11 摸蜆仔：湖畔水邊（站在岸上 z 1.6 伸手摸得到；避開中間的碼頭）。只能往後加 */
-const CLAM_SPOTS = [[-8.6, 1.35], [-6.0, 1.3], [-3.4, 1.35], [-1.6, 1.3], [1.6, 1.3], [3.4, 1.35], [6.0, 1.3], [8.6, 1.35]].map(([x, z]) => ({ type: 'clam', x, z, room: 'lake_dock' }));
+const CLAM_SPOTS = [[-8.6, 1.35], [-6.0, 1.3], [-3.4, 1.35], [-1.6, 1.3], [1.6, 1.3], [3.4, 1.35], [6.0, 1.3], [8.6, 1.35], [-11.2, 1.3], [-13.3, 1.35], [11.2, 1.3], [13.3, 1.35]].map( // 🏖️ 12/18 海岸線變長：兩邊各多 2 個（加在最後，編號不變）
+  ([x, z]) => ({ type: 'clam', x, z, room: 'lake_dock' }));
 export const GATHER_SPOTS = [...makeSpots().map((s) => ({ ...s, room: 'mist_forest' })), ...LAKE_SPOTS, ...CLAM_SPOTS];
 
 /** ✨ 營火寶藏時間（台北時間 20:00～22:00） */

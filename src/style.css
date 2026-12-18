@@ -9531,3 +9531,71 @@ body .bulk-bar.idle { left: auto; right: 10px; top: 118px; bottom: auto; transfo
 .wd-col { width: 24px; height: 24px; min-width: 24px; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.55); cursor: pointer; }
 .wd-col.on { border-color: #ffd27a; box-shadow: 0 0 0 2px rgba(255, 210, 122, 0.5); }
 .wd-colnote { display: block; color: #ffd9a8; }
+
+/* 🎋 12/18 竹瓜棚 */
+.gcell .gtr, .crop-cell .gtr { display: block; font-size: 11px; color: #9fd08a; }
+.gcell .gtr.bad { color: #ffb38a; }
+.gtr-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+/* 🦪 12/18 潮間帶小遊戲（撬牡蠣、挖貝） */
+.tg { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(10, 14, 20, 0.45); pointer-events: auto; }
+.tg-box { width: min(340px, 92vw); background: #2a211c; color: #f5e6d3; border: 2px solid #8a6a4a; border-radius: 16px; padding: 14px 14px 12px; text-align: center; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); }
+.tg-title { display: block; font-size: 18px; margin-bottom: 6px; }
+.tg-svg { width: 100%; height: auto; display: block; }
+.tg-tip { min-height: 2.6em; font-size: 14px; line-height: 1.4; margin: 6px 0; color: #ffe2b8; }
+.tg-btns { display: flex; gap: 8px; justify-content: center; }
+.tg-btn { flex: 1; font-size: 18px; padding: 14px 10px; border-radius: 12px; border: 0; background: #e09a3c; color: #2a1a0c; font-weight: 700; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tg-btn:active { transform: scale(0.97); background: #f2b45a; }
+.tg-quit { padding: 10px 12px; border-radius: 12px; border: 1px solid #8a6a4a; background: transparent; color: #f5e6d3; }
+.tg-bar { position: relative; width: 22px; height: 120px; margin: 6px auto 0; border-radius: 11px; background: #1a1410; border: 2px solid #8a6a4a; overflow: hidden; }
+.tg-bar[hidden] { display: none; }
+.tg-zone { position: absolute; left: 0; right: 0; z-index: 2; background: rgba(120, 220, 120, 0.35); border-top: 2px solid #7be07b; border-bottom: 2px solid #7be07b; }
+.tg-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: #f2c14e; opacity: 0.85; }
+.tg-fill.hot { background: #e0524a; }
+.tg-shake { animation: tgShake 0.25s; }
+@keyframes tgShake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.tg-sand { position: relative; height: 140px; border-radius: 12px; background: #8a7658; overflow: hidden; }
+.tg-mound { position: absolute; left: 50%; bottom: 28px; width: 160px; height: 40px; margin-left: -80px; border-radius: 50%; background: #a08a68; transition: transform 0.2s, opacity 0.2s; }
+.tg-mound.m2 { bottom: 48px; width: 120px; margin-left: -60px; background: #96805f; }
+.tg-mound.m3 { bottom: 66px; width: 80px; margin-left: -40px; background: #8c7656; }
+.tg-mound.off { transform: translateX(60px) scale(0.6); opacity: 0; }
+.tg-shell { position: absolute; left: 50%; bottom: 30px; margin-left: -18px; font-size: 36px; opacity: 0; transition: opacity 0.2s, transform 0.3s; }
+.tg-shell.show { opacity: 1; transform: translateY(-14px) scale(1.2); }
+.tg-shell.gone { opacity: 0.6; transform: translateY(30px) scale(0.5); }
+.tg-bubs { position: absolute; left: 50%; bottom: 96px; margin-left: -20px; color: #e8f4fa; animation: tgBub 0.8s infinite; }
+@keyframes tgBub { 50% { transform: translateY(-6px); opacity: 0.6; } }
+.tg-dots { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+.tg-dots i { width: 14px; height: 14px; border-radius: 50%; background: #4a3a2c; }
+.tg-dots i.on { background: #f2c14e; }
+.tg-teach ol { text-align: left; padding-left: 1.4em; margin: 6px 0 12px; font-size: 14px; line-height: 1.5; }
+.tg-teach li { margin-bottom: 4px; }
+/* 📖🫧🧂 12/18 再看教學、找泡泡、竹蟶撒鹽 */
+.tg-box { position: relative; }
+.tg-help { position: absolute; top: 10px; right: 10px; padding: 4px 10px; border-radius: 10px; border: 1px solid #8a6a4a; background: transparent; color: #f2c14e; font-size: 12px; }
+.tg-flat { height: 150px; }
+.tg-hole { position: absolute; width: 58px; height: 22px; margin: -11px 0 0 -29px; border-radius: 50%; border: 0; padding: 0; background: #4a3a2c; box-shadow: inset 0 3px 6px #2a2018; cursor: pointer; }
+.tg-hole::after { content: ''; position: absolute; inset: -14px -8px; }
+.tg-hole.hit { box-shadow: 0 0 0 3px #f2c14e; }
+.tg-hole.empty { opacity: 0.45; }
+.tg-bub { position: absolute; left: 50%; bottom: 8px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; border: 2px solid #e8f4fa; opacity: 0; pointer-events: none; }
+.tg-bub.b2 { width: 8px; height: 8px; margin-left: 4px; }
+.tg-bub.b3 { width: 6px; height: 6px; margin-left: -12px; }
+.tg-hole.puff .tg-bub { animation: tgPuff 0.9s ease-out; }
+.tg-hole.puff .tg-bub.b2 { animation-delay: 0.15s; }
+.tg-hole.puff .tg-bub.b3 { animation-delay: 0.3s; }
+@keyframes tgPuff { 0% { opacity: 0; transform: translateY(0) scale(0.5); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-34px) scale(1.2); } }
+.tg-salt { display: flex; gap: 12px; align-items: stretch; }
+.tg-salt .tg-sand { flex: 1; }
+.tg-razhole { position: absolute; left: 50%; bottom: 26px; width: 46px; height: 14px; margin-left: -23px; border-radius: 50%; background: #4a3a2c; }
+.tg-razor { position: absolute; left: 50%; bottom: 32px; width: 20px; height: 80px; margin-left: -10px; border-radius: 8px 8px 4px 4px; background: linear-gradient(90deg, #c8b48a, #f0dcae 45%, #b89c6a); border: 1px solid #7a6040; transform: translateY(70px); clip-path: inset(0 0 0 0); }
+.tg-razor.back { transition: transform 0.3s; }
+.tg-razor.out { transition: transform 0.4s; transform: translateY(-30px) rotate(-12deg) !important; }
+.tg-razor.gone { transition: transform 0.3s; transform: translateY(90px) !important; }
+.tg-salt .tg-sand::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 32px; background: #8a7658; }
+.tg-grains { position: absolute; left: 50%; top: 0; width: 40px; height: 40px; margin-left: -20px; background: radial-gradient(circle, #fff 1.5px, transparent 2px) 0 0 / 10px 10px; opacity: 0; }
+.tg-grains.on { animation: tgSalt 0.8s ease-in; }
+@keyframes tgSalt { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(80px); } }
+.tg-meter { position: relative; width: 26px; border-radius: 8px; border: 1px solid #8a6a4a; background: #3a2c20; overflow: hidden; }
+.tg-zone { position: absolute; left: 0; right: 0; background: #4caf50; opacity: 0.75; z-index: 2; }
+.tg-mid { position: absolute; left: 0; right: 0; height: 2px; background: #fff; z-index: 3; }
+.tg-lv { position: absolute; left: 3px; right: 3px; bottom: 0; background: #f2c14e; border-radius: 4px; z-index: 1; }

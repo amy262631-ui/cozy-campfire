@@ -379,6 +379,8 @@ export const FURNITURE_CATALOG = [
   { id: 'goal_mat', icon: '🏁', zh: '終點地墊', price: 30, cat: 'rug', kind: 'mat', top: 0.024, walk: true, color: false, goal: true, from: '2026-12-13' },
   // 🏺 12/15 作者：醃缸（松果買、一次醃 6 顆）：按 E 放鴨蛋、24 小時後拿鹹鴨蛋（server pickle、main.js openPickle）
   { id: 'pickle_jar', icon: '🏺', zh: '醃鹹蛋陶缸', price: 60, cat: 'kitchen', color: false, pickle: 6 },
+  // 🫧 12/18 作者：珍珠的用途 → 手作「月光珍珠燈」（12/25 開；1 顆潮間帶珍珠＋貝＋牡蠣；以前已經有河蚌的「珍珠貝殼燈」，名字分開）
+  { id: 'moon_pearl_lamp', icon: '🫧', zh: '月光珍珠燈', cat: 'light', kind: 'small', craft: true, from: '2026-12-25' },
 ];
 /** 🐟 做一個標本（或換成更大的）要幾顆松果；一個帳篷最多幾面標本牆 */
 export const MOUNT_PRICE = 200;
@@ -539,3 +541,9 @@ export const ITEMS_CAP = 260;
 export const ALL_ITEMS_CAP = 1200; // 12/11：牆變多（家具 260＋地墊、牆各最多 400 多）
 /** 每一格最多疊幾層（地墊＋家具＋小東西） */
 export const MAX_STACK = 3;
+/**
+ * ♻️ 12/18 作者：家具可以回收，拿回原價 1 成（無條件捨去）
+ *   月票、任務獎盃、禮物、手作的家具回收不給松果（月票每月可以免費挑、手作沒有松果價，避免拿來換松果）
+ */
+export const RECYCLE_RATE = 0.1;
+export const recycleValue = (f) => (!f || f.pass || f.quest || f.trophy || f.gift || f.craft || !(f.price > 0) ? 0 : Math.floor(f.price * RECYCLE_RATE));

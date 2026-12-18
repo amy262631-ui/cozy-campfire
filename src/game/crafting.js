@@ -33,6 +33,8 @@ export const RECIPES = [
   { id: 'crystal_sun', need: [{ id: 'quartz', n: 1 }, { id: 'lake_glass', n: 2 }] },
   { id: 'pearl_lamp', need: [{ id: 'pearl_mussel', n: 1 }, { type: 'shell', n: 2 }] },
   { id: 'meteor_lamp', need: [{ id: 'meteor_shard', n: 1 }, { id: 'glow_crystal', n: 1 }] },
+  // ---- 🫧 12/18 作者：珍珠的用途（12/25 開）----
+  { id: 'moon_pearl_lamp', need: [{ id: 'tl_pearl', n: 1 }, { type: 'tideshell', n: 2 }, { id: 'tl_oyster', n: 2 }] }, // 名字跟以前的「珍珠貝殼燈」（pearl_lamp，河蚌珍珠）不一樣
 ];
 export const RECIPE_BY_ID = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
 for (const r of RECIPES) for (const s of r.need) if (s.id && materialOf(s.id)?.type !== 'veg') RESERVED.add(s.id); // 蔬菜不保留：「任意蔬菜」都可以用

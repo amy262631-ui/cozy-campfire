@@ -46,7 +46,7 @@ export const nightDayOpen = (now = new Date()) => testOn('aqnight', 'AQNIGHT_TES
 /** 🔦 現在照得到嗎（12/25 起的晚上 6 點～早上 6 點；測試開關＝一直是晚上） */
 export const nightWaterOn = (now = new Date()) => testOn('aqnight', 'AQNIGHT_TEST') || (tpDay(now) >= NIGHT_FROM && isNight(now));
 /** 這一隻水中生物開放了沒（圖鑑、熊老闆、蝦蟹缸用） */
-const LATER_TEST = { '2027-01-01': ['octo', 'OCTO_TEST'], '2027-01-08': ['shrimp', 'SHRIMP_TEST'] }; // 🐙 1/1 章魚、🎣 1/8 釣蝦場的測試開關（作者 12/12 14:54 各提早一週）
+const LATER_TEST = { '2026-12-25': ['tide', 'TIDE_TEST'], '2027-01-01': ['octo', 'OCTO_TEST'], '2027-01-08': ['shrimp', 'SHRIMP_TEST'] }; // 🦪 12/25 潮間帶 // 🐙 1/1 章魚、🎣 1/8 釣蝦場的測試開關（作者 12/12 14:54 各提早一週）
 export const aquaItemOpen = (x, now = new Date()) =>
   x?.from > NIGHT_FROM ? testOn(...(LATER_TEST[x.from] ?? ['shrimp', 'SHRIMP_TEST'])) || tpDay(now) >= x.from : x?.from === NIGHT_FROM ? nightDayOpen(now) || aquaOpen(now) : aquaOpen(now); // 1/8 之後的：照自己的日期
 
@@ -138,21 +138,24 @@ export const nwSpeed = (n) => Math.min(1 + 0.35 * Math.max(0, n - 1), 3);
 export const nwMax = (n) => 3 + Math.min(Math.max(n, 1), 5);
 export const nwRareMul = (n) => Math.min(1 + 0.5 * Math.max(0, n - 1), 3);
 /** 冒在哪裡：螃蟹在岸邊沙地（z 1.8～3.2，避開碼頭）；水母大多在岸邊淺水（站在岸上 z 1.6 伸手撈得到），少數在碼頭兩邊 */
-export function nwSpot(kind, rand = Math.random) {
+export function nwSpot(kind, rand = Math.random, lowTide = false) {
   const side = rand() < 0.5 ? -1 : 1;
-  if (kind === 'crab') return { x: side * (1.6 + rand() * 7), z: 1.8 + rand() * 1.4 };
+  const W = 11.8; // 🏖️ 12/18 海岸線延伸（左右 9 → 14）：螃蟹、水母也冒到新的那兩段（原本 7）
+  if (kind === 'crab') return { x: side * (1.6 + rand() * W), z: 1.8 + rand() * 1.4 };
+  // 🦪 12/25 潮間帶退水時，岸邊淺水變成濕沙 → 水母只冒在碼頭兩邊、濕沙外面的水裡
+  if (lowTide) return { x: side * (1.15 + rand() * 0.55), z: -1.9 - rand() * 3.9 };
   // 作者 12/11「岸邊」：水母大多冒在岸邊淺水（站在岸上伸手撈），少數在碼頭兩邊
   if (rand() < 0.3) return { x: side * (1.15 + rand() * 0.55), z: -0.4 - rand() * 5.4 };
-  return { x: side * (1.6 + rand() * 7), z: 0.35 + rand() * 0.45 }; // 🌊 淺灘水裡（岸上伸手、或走進水裡撈）
+  return { x: side * (1.6 + rand() * W), z: 0.35 + rand() * 0.45 }; // 🌊 淺灘水裡（岸上伸手、或走進水裡撈）
 }
 /**
  * 作者 12/11「淺灘的動物不要跟垃圾混在一起」：冒出來的位置跟垃圾、石頭貝殼蜆仔點、籠子木樁、其他螃蟹水母保持距離
  *   avoid：{ trash: [{x,z}], spots: [{x,z}], live: [{x,z}] }；試 20 次都太擠就這次先不冒（下一輪再試）
  */
 export const NW_GAP = { trash: 2.0, spots: 0.9, live: 1.6 }; // 採集點、木樁只要不疊在一起（按 E 會撈最近的那個）
-export function nwSpotFree(kind, avoid, rand = Math.random) {
+export function nwSpotFree(kind, avoid, rand = Math.random, lowTide = false) {
   for (let i = 0; i < 20; i++) {
-    const p = nwSpot(kind, rand);
+    const p = nwSpot(kind, rand, lowTide);
     const ok = Object.entries(NW_GAP).every(([k, r]) => (avoid[k] ?? []).every((q) => Math.hypot(q.x - p.x, q.z - p.z) >= r));
     if (ok) return p;
   }

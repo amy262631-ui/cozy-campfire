@@ -21,12 +21,19 @@ export const EGGS = [
   { id: 'salt_egg', icon: '🧂', zh: '鹹鴨蛋', type: 'egg', rarity: 2 },
 ];
 const EGG_BY_ID = Object.fromEntries(EGGS.map((x) => [x.id, x]));
+/** 🎋 12/18 瓜棚來的東西：熟透苦瓜的籽（種苦瓜時抵 1 包種子）、老絲瓜做的菜瓜布、拆瓜棚拿回的竹子（手作材料） */
+export const GARDEN_EXTRAS = [
+  { id: 'bitter_seed', icon: '🔴', zh: '紅色苦瓜籽', type: 'seed', rarity: 2, hint: '種苦瓜時會自動用掉，一顆抵一包種子' },
+  { id: 'loofah_sponge', icon: '🧽', zh: '菜瓜布', type: 'trash', rarity: 2, hint: '老絲瓜曬乾做的，手作家具的材料' },
+  { id: 'bamboo', icon: '🎋', zh: '竹子', type: 'trash', rarity: 1, hint: '拆瓜棚拿回來的，手作家具的材料' },
+];
+const EXTRA_BY_ID = Object.fromEntries(GARDEN_EXTRAS.map((x) => [x.id, x]));
 export const MATERIAL_TYPE_BY_ID = Object.fromEntries(MATERIAL_TYPES.map((x) => [x.id, x]));
 
 /** 材料的資料（採集品或蔬菜） */
 export const materialOf = (id) =>
-  GATHER_BY_ID[id] ?? (CROP_BY_ID[id] ? { ...CROP_BY_ID[id], type: 'veg', rarity: 1 } : TRASH_BY_ID[id] ? { ...TRASH_BY_ID[id], type: 'trash' } : (EGG_BY_ID[id] ?? null));
-export const ALL_MATERIAL_IDS = [...Object.keys(GATHER_BY_ID), ...CROPS.map((c) => c.id), ...TRASH.map((x) => x.id), ...EGGS.map((x) => x.id)];
+  GATHER_BY_ID[id] ?? (CROP_BY_ID[id] ? { ...CROP_BY_ID[id], type: 'veg', rarity: 1 } : TRASH_BY_ID[id] ? { ...TRASH_BY_ID[id], type: 'trash' } : (EGG_BY_ID[id] ?? EXTRA_BY_ID[id] ?? null));
+export const ALL_MATERIAL_IDS = [...Object.keys(GATHER_BY_ID), ...CROPS.map((c) => c.id), ...TRASH.map((x) => x.id), ...EGGS.map((x) => x.id), ...GARDEN_EXTRAS.map((x) => x.id)];
 
 /** 這些材料只能被「指定」使用，不會被「某一類」拿走（在 crafting.js、cooking.js 裡登記） */
 export const RESERVED = new Set();

@@ -35,6 +35,7 @@ const POSE_OF = {
   addWood: 'throw', roast: 'roast', eat: 'eat', ride: 'ride', blanket: 'blanket', stargaze: 'lookUp', fish: 'roast', reel: 'reel', showFish: 'showOff', shrimp: 'roast', octo: 'reel', // 🎣 1/15 釣蝦、🐙 1/8 拉章魚壺
   wave: 'wave', salute: 'salute', bye: 'bye', pray: 'pray', wish: 'pray', dance: 'dance', clap: 'clap', jump: 'jump', heart: 'heart', bow: 'bow', think: 'think', cry: 'cry', // 表情動作
   pick: 'pick', catch: 'catch', plant: 'plant', water: 'water', // 採摘、揮網、種菜、澆水
+  shuck: 'shuck', rake: 'rake', // 🦪 12/18 潮間帶：撬牡蠣、挖貝
   sofa: 'sit', sleep: 'sleep', // 🛋️ 坐沙發、躺床
   bounce: 'bounce', // 🛏️ 彈簧床
   piano: 'piano', // 🎹 彈鋼琴

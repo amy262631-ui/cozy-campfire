@@ -4,7 +4,8 @@ import { seededRandom } from '../scene/textures.js';
 import { createGatherLayer } from './gatherLayer.js';
 import { createCageLayer } from './cageLayer.js';
 import { createNightWaterLayer } from './nightWaterLayer.js';
-import { wadeOn, bedY, wadeY, WADE_AREA, createWadeFx } from './lakeWade.js';
+import { wadeOn, bedY, wadeY, WADE_AREA, LAKE_HALF, createWadeFx } from './lakeWade.js';
+import { createTidalLayer, tidePrompt } from './tidalLayer.js'; // 🦪 12/25 潮間帶
 import { createShrimpPondLayer } from './shrimpPondLayer.js';
 import { createOctoLayer } from './octoLayer.js';
 import { buildSeasonDecor } from './seasonDecor.js';
@@ -231,6 +232,28 @@ export function createLakeRoom() {
     group.add(tree);
   }
 
+  // 🏖️ 12/18 海岸線延伸（左右 9 → 14）：新的兩段也有蘆葦；最外面用石頭＋矮樹叢圍起來，看起來是自然的盡頭（不用亂數，其他東西的位置不變）
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 14; k++) {
+      const x = side * (11.2 + ((k * 37) % 29) / 10); // 11.2～14
+      const reed = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.9 + ((k * 13) % 7) / 10, 4), reedMat);
+      reed.position.set(x, WATER_Y + 0.4, 0.4 + ((k * 23) % 14) / 10);
+      reed.rotation.z = (((k * 17) % 7) - 3) * 0.05;
+      group.add(reed);
+    }
+    const bushMat = lowpoly(0x2e4a2a);
+    for (let k = 0; k < 7; k++) {
+      const z = 0.6 + k * 1.25;
+      const x = side * (LAKE_HALF + 0.55 + (k % 2) * 0.25);
+      const big = k % 3 === 0;
+      const m = new THREE.Mesh(big ? new THREE.DodecahedronGeometry(0.55, 0) : new THREE.IcosahedronGeometry(0.6, 0), big ? rockMat : bushMat);
+      m.position.set(x, big ? 0.15 : 0.3 + Math.max(0, z - 10) * 0.18, z);
+      m.scale.set(1, big ? 0.7 : 0.8, 1.2);
+      m.castShadow = true;
+      group.add(m);
+    }
+  }
+
   // 🍁 作者 12/12「碼頭楓樹要考慮釣蝦池位置」：燈籠柱、楓樹、落葉一律不進釣蝦場（含樹冠 1.3 公尺），原本在那塊的兩棵挪到左岸和右邊更外面
   const inPond = (x, z, m = 0) => x > 1.0 - m && x < 9.4 + m && z > 3.9 - m && z < 8.7 + m;
   const SEASON_SPOTS = [{ x: -2.4, z: 3.6, s: 1 }, { x: -4.6, z: 5.4, s: 1.1 }, { x: -7.2, z: 6.6, s: 1.1 }, { x: -6.2, z: 3.3, s: 0.9 }, { x: -3.2, z: 7.6, s: 1 }, { x: 11.4, z: 4.4, s: 0.9 }].filter((p) => !inPond(p.x, p.z, 1.3));
@@ -335,8 +358,10 @@ export function createLakeRoom() {
   const shrimpPond = createShrimpPondLayer(group);
   if (shrimpPond) colliders.push(...shrimpPond.colliders), occluders.push(...shrimpPond.occluders);
   // 可活動區域：岸邊（矩形）＋碼頭（細長矩形）
+  const tidal = createTidalLayer(group, WATER_Y); // 🦪 12/25 潮間帶：退水時露出濕沙（可以走的範圍跟著變）
   const landResolve = makeResolver(colliders, [
-    { type: 'rect', minX: -9, maxX: 9, minZ: 1.6, maxZ: 8.6 },
+    tidal.area, // 🦪 退水時往湖裡多一塊
+    { type: 'rect', minX: -LAKE_HALF, maxX: LAKE_HALF, minZ: 1.6, maxZ: 8.6 }, // 🏖️ 12/18 作者「海岸線太短」：左右 9 → 14
     { type: 'rect', minX: -0.72, maxX: 0.72, minZ: DOCK_END, maxZ: 2.6 },
     ...(wade ? [WADE_AREA] : []), // 🌊 淺灘
   ]);
@@ -385,9 +410,11 @@ export function createLakeRoom() {
       }
       landResolve(pos, r);
       if (wade) pos.y = wadeY(pos.x, pos.z); // 🌊 走進淺灘：跟著湖底往下沉，水淹到小腿
+      const fy = tidal.flatAt(pos.x, pos.z); // 🦪 退水：站在濕沙上
+      if (fy != null && fy > pos.y) pos.y = fy;
     },
     /** 🌊 別人的角色高度（main 的 setRemoteHeight 用） */
-    heightAt: wade ? (x, z) => wadeY(x, z) : undefined,
+    heightAt: wade ? (x, z) => Math.max(wadeY(x, z), tidal.flatAt(x, z) ?? -9) : undefined,
     remotes: null, // main 給：別人在水裡走也有水花
     fishSpot: null, // 坐下時記錄（ActionStateMachine 用來固定位置與面向）
     fishing: null, // 由 main.js 放入 FishingGame
@@ -460,6 +487,12 @@ export function createLakeRoom() {
           return true;
         }
         if (darkFirst(actions)) return torchToggle(actions, true); // 🔦 附近有東西但還沒照到 → 先打開手電筒
+        const td = tidal.near(actions.player.position); // 🦪 潮間帶
+        if (td) {
+          if (!td.done) actions.onTide?.(td);
+          else actions.hud.toast(tidePrompt(td));
+          return true;
+        }
         const tb = trash.near(actions.player.position);
         if (tb) {
           actions.onTrash?.(tb);
@@ -506,6 +539,7 @@ export function createLakeRoom() {
     trash,
     cages,
     nightWater,
+    tidal, // 🦪 12/25 潮間帶
     shrimpPond,
     shrimpSpot: null, // 🎣 坐在池邊的位置（ui/ShrimpGame.js 設）
     octo,
@@ -526,6 +560,8 @@ export function createLakeRoom() {
       if (shrimpPond?.near(actions.player.position)) return shrimpPond.prompt(actions.player.position);
       if (nwFirst(actions)) return nightWater.prompt(actions.player.position);
       if (darkFirst(actions)) return t('<kbd>E</kbd> 🔦 打開手電筒（那邊好像有東西）');
+      const td = tidal.near(actions.player.position);
+      if (td) return tidePrompt(td, tidal.info?.tl); // 🦪 潮間帶
       if (trash.near(actions.player.position)) return pickPrompt(trash.near(actions.player.position).item);
       if (gather.spotNear(actions)) return gather.prompt(actions);
       if (nightWater.near(actions.player.position)) return nightWater.prompt(actions.player.position);
@@ -547,6 +583,8 @@ export function createLakeRoom() {
       if (shrimpPond?.near(actions.player.position)) return shrimpPond.hint(actions.player.position);
       if (nwFirst(actions)) return [nwFirst(actions).type === 'crab' ? '🦀' : '🪼', t('撈起來')];
       if (darkFirst(actions)) return ['🔦', t('開燈')];
+      const td = tidal.near(actions.player.position);
+      if (td) return td.k === 'shop' ? ['🧰', t('工具')] : td.k === 'oyster' ? ['🔪', t('撬牡蠣')] : td.k === 'dig' ? ['🪏', t('挖貝')] : ['🪨', t('翻石頭')]; // 🦪 潮間帶
       if (trash.near(actions.player.position)) return pickHint(trash.near(actions.player.position).item);
       if (gather.spotNear(actions)) return ['🧺', t('撿起來')];
       if (nightWater.near(actions.player.position)) return [nightWater.near(actions.player.position).type === 'crab' ? '🦀' : '🪼', t('撈起來')];
@@ -582,6 +620,7 @@ export function createLakeRoom() {
         boatSignGroup.visible = boatOpen();
       }
       gather.update(dt, t, actions);
+      tidal.update(dt, t);
       cages.update(dt, t);
       shrimpPond?.update(dt, t);
       nightWater.update(dt, t, actions?.player);

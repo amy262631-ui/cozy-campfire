@@ -141,12 +141,12 @@ export class RedPackUI {
           why
             ? `<div class="rp-why">${why}</div>`
             : `<div class="rp-num"><button type="button" data-d="-10">−</button><input id="rp-n" type="number" inputmode="numeric" min="${RP.min}" max="${max}" value="${start}"><button type="button" data-d="10">＋</button></div>
-               <div class="rp-quick">${[50, 100, 200, 300].map((v) => `<button type="button" data-v="${v}" ${v > max ? 'disabled' : ''}>${v}</button>`).join('')}</div>
+               <div class="rp-quick">${[50, 100, 300, 500, 900].map((v) => `<button type="button" data-v="${v}" ${v > max ? 'disabled' : ''}>${v}</button>`).join('')}</div>
                <button type="button" class="rp-go" id="rp-go">${t('🧧 撒出去')}</button>`
         }
         <ul class="rp-rules">
           <li>${t('按下去會先公告全營地：請大家 1 分鐘內到營火旁，時間到才開始撒')}</li>
-          <li>${t('一次 {a}～{b} 顆，不限次數，每天最多撒 {n} 顆；照大家按的次數全部分完，沒有人搶才會退回給你', { a: RP.min, b: RP.max, n: RP.dayMax })}${info.left > 0 && info.left < RP.dayMax ? `・${t('今天還能撒 {n} 顆', { n: info.left })}` : ''}</li>
+          <li>${t('一次至少 {a} 顆，不限次數，每天最多撒 {n} 顆；照大家按的次數全部分完，沒有人搶才會退回給你', { a: RP.min, n: RP.dayMax })}${info.left > 0 && info.left < RP.dayMax ? `・${t('今天還能撒 {n} 顆', { n: info.left })}` : ''}</li>
           <li>${t('撒完戴 1 小時「👑 金冠」，今天名字前面有 🧧')}</li>
           <li>${t('累積撒滿 {n} 顆，送永久的金冠（你已經撒了 {m} 顆）', { n: RP.permAt, m: tot })}</li>
         </ul>

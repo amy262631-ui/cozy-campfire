@@ -7,6 +7,7 @@ import { OUTFIT_BY_ID, splitColor, colorOf } from '../game/outfits.js';
 import { downPattern, chefPattern, addChefTrim, addDownTrim, buildChefHat, buildApron } from './outfitChef.js'; // 👨‍🍳 2027/1 廚師套裝、🧥 羽絨背心
 import { buildHair } from './hair3d.js';
 import { buildDress, buildMagicDress, buildMagicPin, buildFlowerCrown, buildStarCape, buildMagicWand2, buildMaidApron, buildMaidHead, buildMaidNeckBow } from './outfitMagic.js'; // 🪄🎀 12/18 魔法少女三套、女僕
+import { buildPicnicBasket, buildRoundBag, buildBearBag, buildToteBag, buildTackleBox, buildMessengerBag, buildPearlNecklace } from './outfitBags.js'; // 👜 12/18 手提包
 import { tweedPattern, buildDeerstalker, buildBowler, addInvernessTrim, addTweedTrim, buildDocBag } from './outfitSherlock.js'; // 🔍 12/18 偵探組＋🩺 助手組
 
 /**
@@ -258,6 +259,33 @@ export function buildOutfit(id, opts = {}) {
       break;
     case 'docbag':
       buildDocBag(add, sphere, mat, o); // 💼 12/18 醫生提包
+      break;
+    case 'bagpicnic':
+      buildPicnicBasket(add, sphere, mat, o); // 👜 12/18 手提包
+      g.scale.setScalar(1.15);
+      break;
+    case 'baground':
+      buildRoundBag(add, sphere, mat, o);
+      g.scale.setScalar(1.25);
+      break;
+    case 'bagbear':
+      buildBearBag(add, sphere, mat, o);
+      g.scale.setScalar(1.25);
+      break;
+    case 'pearlneck':
+      buildPearlNecklace(add, sphere, mat, o); // 🫧 12/18 珍珠項鍊
+      break;
+    case 'bagtote':
+      buildToteBag(add, sphere, mat, o);
+      g.scale.setScalar(1.2);
+      break;
+    case 'bagtackle':
+      buildTackleBox(add, sphere, mat, o);
+      g.scale.setScalar(1.15);
+      break;
+    case 'bagmess':
+      buildMessengerBag(add, sphere, mat, o);
+      g.scale.setScalar(1.15);
       break;
     // 🪄🎀 12/18 魔法少女三套、女僕（outfitMagic.js）
     case 'maiddress':
@@ -1122,6 +1150,23 @@ export function buildOutfit(id, opts = {}) {
         add(new THREE.SphereGeometry(0.03, 8, 6), fluff, 0.07, 0.04, 0.09); // 側邊小毛球
         break;
       }
+      if (o.st === 'mary') {
+        // 🥿 12/18 女僕蕾絲襪娃娃鞋：亮黑圓頭鞋＋腳背一條帶子＋小釦子＋鞋口一圈白蕾絲襪邊（角色沒有腿，長襪看不到 → 改成鞋口露白邊）
+        const sock = new THREE.MeshStandardMaterial({ color: o.c2, roughness: 0.75 });
+        const cuff = add(new THREE.TorusGeometry(0.075, 0.02, 6, 18), sock, 0, 0.05, -0.02);
+        cuff.rotation.x = Math.PI / 2;
+        for (let k = 0; k < 10; k++) {
+          const a = (k / 10) * Math.PI * 2;
+          add(new THREE.SphereGeometry(k % 2 ? 0.016 : 0.021, 8, 6), sock, Math.cos(a) * 0.088, 0.058, -0.02 + Math.sin(a) * 0.088, 1, 0.7, 1);
+        }
+        const shine = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 0.15, metalness: 0.1 });
+        add(new THREE.SphereGeometry(0.108, 18, 12), shine, 0, -0.008, 0.022, 1, 0.58, 1.32);
+        add(new THREE.CylinderGeometry(0.113, 0.116, 0.024, 18), mat(0x1a1414), 0, -0.056, 0.018, 1, 1, 1.32);
+        const strap = add(new THREE.TorusGeometry(0.085, 0.012, 6, 18, Math.PI), shine, 0, 0.03, 0.03);
+        strap.rotation.y = Math.PI / 2;
+        add(new THREE.BoxGeometry(0.022, 0.022, 0.012), mat(0xd8d0c0), 0.085, 0.035, 0.03); // 側邊小釦子
+        break;
+      }
       if (o.st === 'loafer') {
         const shine = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 0.18, metalness: 0.15 });
         add(new THREE.SphereGeometry(0.108, 18, 12), shine, 0, -0.006, 0.02, 1, 0.6, 1.35);
@@ -1200,6 +1245,8 @@ export function buildOutfit(id, opts = {}) {
   }
   // ⚡ 作者 11/29「這批新東西要注意卡頓」：鞋子、魚簍、漁夫帽零件多（登山靴一隻 15 塊），同一種材質合成一塊
   if (['boots', 'creel', 'bucket', 'beard'].includes(o.kind)) mergeStatic(g);
+  else if (['bagpicnic', 'baground', 'bagbear', 'bagtote', 'bagtackle', 'bagmess'].includes(o.kind)) mergeStatic(g);
+  else if (o.kind === 'maiddress' || o.kind === 'mapron') mergeStatic(g, (m) => m.renderOrder > 0); // 🎀 12/18 女僕裝荷葉邊零件多：合起來（分層畫的大片不合）
   return g;
 }
 

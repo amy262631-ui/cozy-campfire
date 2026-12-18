@@ -34,7 +34,20 @@ export const CROPS = [
   { id: 'rice', icon: '🌾', zh: '稻米', hours: 4, seed: 2, yield: [3, 5], color: 0xe8d27a, from: '2026-11-22' },
   { id: 'garlic', icon: '🧄', zh: '大蒜', hours: 3, seed: 2, yield: [2, 4], color: 0xf4efe6, from: '2026-11-22' },
   { id: 'scallion', icon: '🌿', zh: '青蔥', hours: 2, seed: 1, yield: [2, 4], color: 0x5fae4a, from: '2026-11-22' },
+  // 🥒 12/18 作者：苦瓜三種＋絲瓜（12/19 開）。vine＝爬藤：那一格要先蓋 🎋 竹瓜棚才能種；放太久會熟透（見 OVERRIPE_MS）
+  { id: 'bitter_green', icon: '🍈', zh: '綠苦瓜', hours: 5, seed: 3, yield: [2, 3], color: 0x5c9a3a, vine: 'bitter', from: '2026-12-19' },
+  { id: 'bitter_white', icon: '🤍', zh: '白玉苦瓜', hours: 5, seed: 3, yield: [2, 3], color: 0xeef2dc, vine: 'bitter', from: '2026-12-19' },
+  { id: 'bitter_wild', icon: '☘️', zh: '山苦瓜', hours: 4, seed: 3, yield: [3, 4], color: 0x3e7a2a, vine: 'bitter', from: '2026-12-19' },
+  { id: 'loofah', icon: '🟢', zh: '絲瓜', hours: 5, seed: 3, yield: [2, 3], color: 0x6aa84a, vine: 'loofah', from: '2026-12-19' },
 ];
+/**
+ * 🎋 竹瓜棚（作者 12/18：要先買瓜棚才能種苦瓜、絲瓜；瓜棚會壞，拆掉換新的）
+ *   蓋在一格菜園上（那格也能種一般蔬菜）；每收成一次爬藤的瓜少 1 次，用完就壞了 → 拆除（拿回 1 根竹子）→ 再蓋新的
+ */
+export const TRELLIS = { price: 30, uses: 5 };
+/** 🟠 爬藤的瓜長好後放超過 12 小時沒收 → 熟透：苦瓜變紅色苦瓜籽、絲瓜變菜瓜布（不會壞掉，只是變成別的東西） */
+export const OVERRIPE_MS = 12 * 3600 * 1000;
+export const OVERRIPE_GET = { bitter: { id: 'bitter_seed', n: [2, 3] }, loofah: { id: 'loofah_sponge', n: [1, 2] } };
 export const CROP_BY_ID = Object.fromEntries(CROPS.map((c) => [c.id, c]));
 /** 菜園的格數：一開始 3 格，可以用松果開墾到 6 格 */
 export const GARDEN_BASE = 3;
@@ -58,11 +71,12 @@ export const readyAtOf = (slot) => {
   if (!c) return 0;
   return slot.at + c.hours * 3600 * 1000 - Math.min(WATER_MAX, slot.w?.length ?? 0) * WATER_MS;
 };
-/** 長到哪個階段：0 空、1 剛發芽、2 長大中、3 可以收成 */
+/** 長到哪個階段：0 空、1 剛發芽、2 長大中、3 可以收成、4 熟透（只有爬藤的瓜） */
 export function stageOf(slot, now = Date.now()) {
   const c = CROP_BY_ID[slot?.c];
   if (!c) return 0;
   const ready = readyAtOf(slot);
+  if (c.vine && now >= ready + OVERRIPE_MS) return 4; // 🟠 熟透
   if (now >= ready) return 3;
   return (now - slot.at) / (ready - slot.at) < 0.4 ? 1 : 2;
 }

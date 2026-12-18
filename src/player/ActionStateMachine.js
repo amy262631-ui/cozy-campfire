@@ -12,7 +12,7 @@ const WOOD_FUEL = 25;
 const SIT_STATES = new Set(['roast', 'blanket', 'stargaze', 'fish', 'sofa', 'sleep', 'eat', 'bounce', 'piano']); // bounce：🛏️ 彈簧床（作者 11/22）
 const EAT_SECONDS = 2.6; // 🍡 吃棉花糖的動作長度
 /** 短短的動作：採摘、揮網、種菜、澆水 */
-const PERFORMS = new Set(['pick', 'catch', 'plant', 'water']);
+const PERFORMS = new Set(['pick', 'catch', 'plant', 'water', 'shuck', 'rake']); // 🦪 12/18 撬牡蠣、挖貝（小遊戲玩的時候一直做，玩完 endPerform）
 
 const PROMPTS = {
   near: t('<kbd>E</kbd> 添柴火　<kbd>F</kbd> 烤棉花糖'),
@@ -125,6 +125,11 @@ export class ActionStateMachine {
     this.performDuration = duration;
     this.performFace = faceAngle;
     return true;
+  }
+
+  /** 🦪 12/18 提早結束 perform（潮間帶小遊戲玩完） */
+  endPerform() {
+    if (PERFORMS.has(this.state)) this.performDuration = 0;
   }
 
   /** 🛋️ 坐沙發（sofa）、躺床（sleep）：一移動就起身 */

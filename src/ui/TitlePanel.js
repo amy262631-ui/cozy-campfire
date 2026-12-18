@@ -1,5 +1,6 @@
 import { t, lang } from '../i18n/i18n.js';
-import { TITLES, TITLE_CATS, TITLE_BY_ID, TITLE_TOTAL, tTitle } from '../game/titles.js';
+import { TITLES, TITLE_CATS, TITLE_BY_ID, titleShownTotal, tTitle } from '../game/titles.js';
+import { isOpen } from '../game/dailySpecial.js';
 import { titleLabel } from '../network/nameTag.js';
 import { addScrollArrows } from './scrollArrows.js'; // ◀ ▶ 12/9 電腦版分類左右箭頭
 
@@ -29,7 +30,7 @@ export class TitlePanel {
     const r = await this.request('titleInfo', {});
     if (!r?.ok) return this.toast(r?.reason === 'later' ? t('🗓️ 12/11（五）開放') : t('沒拿到稱號，再試一次吧'));
     this.data = r;
-    this.modal.open(t('🏅 稱號 {n}／{total}', { n: r.own.length, total: TITLE_TOTAL }), this.#html(), (body) => this.#bind(body));
+    this.modal.open(t('🏅 稱號 {n}／{total}', { n: r.own.length, total: titleShownTotal(isOpen) }), this.#html(), (body) => this.#bind(body));
   }
 
   /** 緞帶（跟頭上的顏色一樣） */
@@ -61,7 +62,7 @@ export class TitlePanel {
       ? `<div class="ttl-now"><span>${t('現在戴著')}</span>${this.#rib(wearing)}<button type="button" class="mini-btn" data-tw="">${t('不戴')}</button></div>`
       : `<div class="ttl-now"><span>${d.own.length ? t('現在沒有戴稱號，點下面拿到的戴上') : t('還沒有稱號，看看下面怎麼拿')}</span></div>`;
     // 📑 分頁：顯示得出來的稱號（作者頒發、隱藏的沒拿到不算）
-    const shown = (x) => d.own.includes(x.id) || !(x.grant || x.secret);
+    const shown = (x) => d.own.includes(x.id) || (!(x.grant || x.secret) && (!x.from || isOpen(x))); // 🗓️ 12/18 還沒開的新稱號不先曝光
     const cats = TITLE_CATS.map((c) => {
       const all = TITLES.filter((x) => x.cat === c.id && shown(x));
       return { c, all, got: all.filter((x) => d.own.includes(x.id)).length };

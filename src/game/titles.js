@@ -143,6 +143,21 @@ export const TITLES = [
   { id: 'slowhand', hint: "明明就在眼前，伸手的時候已經不見了。", icon: '🐢', zh: '手慢了一步', cat: 'aqua', how: "想撈的螃蟹、水母被別人先撈走 {n} 次", howN: 10, prog: (f) => [f.nwGone, 10] },
   { id: 'torch', hint: "開、關、開、關⋯⋯湖邊的燈一閃一閃。", icon: '💡', zh: '人體燈塔', cat: 'aqua', how: "在湖畔打開手電筒 {n} 次", howN: 50, prog: (f) => [f.torch, 50] },
   { id: 'aquaAll', hint: "蜆仔、蝦子、螃蟹、水母，牠們都認得你了。", icon: '🦐', zh: '水中生物博士', cat: 'aqua', how: '水中生物圖鑑全部收集', prog: (f) => [f.aqN, f.aqAll] },
+  // ---- 🦪 12/18 作者「新功能對應的稱號也要一起設計」：潮間帶（12/25 開，開了才出現） ----
+  { id: 'tide1', from: '2026-12-25', hint: "退水的時候，木樁上掛滿了灰灰的殼。", icon: '🦪', zh: '撬蚵新手', cat: 'aqua', how: "撬牡蠣 {n} 次", howN: 10, prog: (f) => [f.tdO, 10] },
+  { id: 'tide2', from: '2026-12-25', hint: "刀子一插、一扭，殼就開了。", icon: '🔪', zh: '蚵田職人', cat: 'aqua', how: "撬牡蠣 {n} 次", howN: 100, prog: (f) => [f.tdO, 100] },
+  { id: 'dig1', from: '2026-12-25', hint: "沙子冒泡泡的地方，一定有東西。", icon: '🪏', zh: '挖貝小幫手', cat: 'aqua', how: "挖貝 {n} 次", howN: 30, prog: (f) => [f.tdD, 30] },
+  { id: 'rock1', from: '2026-12-25', hint: "每一顆石頭底下，都住著一個小家庭。", icon: '🪨', zh: '翻石頭的人', cat: 'aqua', how: "潮間帶翻石頭 {n} 次", howN: 50, prog: (f) => [f.tdR, 50] },
+  { id: 'tideP', from: '2026-12-25', hint: "退水的鐘聲一響，大家一起捲起褲管。", icon: '👥', zh: '退水揪團', cat: 'aqua', how: "跟 2 個以上的人一起撬牡蠣、挖貝 {n} 次", howN: 20, prog: (f) => [f.tdP, 20] },
+  { id: 'pearl', from: '2026-12-25', hint: "殼打開的那一刻，裡面閃了一下。", icon: '🫧', zh: '珍珠獵人', cat: 'aqua', how: '撬到珍珠', has: (f) => !!f.gd.tl_pearl, prog: (f) => [f.gd.tl_pearl ? 1 : 0, 1] },
+  { id: 'goldclam2', from: '2026-12-25', hint: "金色的殼，在濕沙裡特別亮。", icon: '🌟', zh: '黃金耙手', cat: 'aqua', how: '挖到黃金文蛤', has: (f) => !!f.gd.tl_goldclam, prog: (f) => [f.gd.tl_goldclam ? 1 : 0, 1] },
+  { id: 'tideBub', from: '2026-12-25', hint: "噗、噗——只有一個洞在冒泡。", icon: '🫧', zh: '找泡泡高手', cat: 'aqua', how: "挖貝時連續 {n} 次都點對冒泡的洞", howN: 15, prog: (f) => [f.tdB, 15] },
+  { id: 'tideSalt', from: '2026-12-25', hint: "撒一點鹽，等它自己探出頭來。", icon: '🧂', zh: '撒鹽達人', cat: 'aqua', how: '撒鹽拉出一支完整大竹蟶', has: (f) => !!f.gd.tl_razor_big, prog: (f) => [f.gd.tl_razor_big ? 1 : 0, 1] },
+  { id: 'tideCrack', from: '2026-12-25', hint: "喀啦一聲，牡蠣跟殼一起碎了。", icon: '💥', zh: '力氣太大', cat: 'aqua', how: "撬牡蠣太大力、殼碎掉 {n} 次", howN: 10, prog: (f) => [f.tdC, 10] },
+  // ---- 🥒 12/18 苦瓜、絲瓜、竹瓜棚（12/19 開） ----
+  { id: 'bitter1', from: '2026-12-19', hint: "越苦的瓜，越有人說好吃。", icon: '🍈', zh: '苦瓜農夫', cat: 'gather', how: "收成苦瓜 {n} 條", howN: 30, prog: (f) => [f.bitter, 30] },
+  { id: 'sponge1', from: '2026-12-19', hint: "絲瓜忘了收，結果變成洗碗的好幫手。", icon: '🧽', zh: '菜瓜布達人', cat: 'gather', how: "收到菜瓜布 {n} 個（絲瓜放太久變老）", howN: 10, prog: (f) => [f.sponge, 10] },
+  { id: 'trellis1', from: '2026-12-19', hint: "竹子一根一根綁起來，瓜就會自己爬上去。", icon: '🎋', zh: '瓜棚工匠', cat: 'gather', how: "蓋竹瓜棚 {n} 個", howN: 10, prog: (f) => [f.trellis, 10] },
   // ---- 🎣 1/15 釣蝦場（作者 12/12：常辦比賽、常做蝦料理也要有，搞笑）----
   { id: 'sCatch1', hint: "老闆已經記得你喜歡坐哪張椅子。", icon: '🎣', zh: '釣蝦場常客', cat: 'aqua', how: "在釣蝦場釣到 {n} 隻蝦", howN: 50, prog: (f) => [f.sCatch, 50] },
   { id: 'sCatch2', hint: "池子裡的蝦，晚上會偷偷討論你。", icon: '🦐', zh: '蝦界傳說', cat: 'aqua', how: "在釣蝦場釣到 {n} 隻蝦", howN: 300, prog: (f) => [f.sCatch, 300] },
@@ -203,11 +218,13 @@ export const TITLE_RANK = ['detective', 'rp3', 'dex', 'forest', 'kings', 'meteor
  * 😆 開玩笑的稱號（作者 12/7 13:58「會不會太難聽」）：自己想戴可以戴，但第一次上線「自動戴上」不會挑這些，
  *   免得有人一上線頭上就是「黑炭大廚」「壞心腸主人」
  */
-export const TEASE = new Set(['burnt', 'burnt2', 'poop3', 'boot', 'miss1', 'miss2', 'cry', 'darkEat2', 'darkCook', 'poop1', 'poop2', 'junk1', 'junk2', 'dark1', 'dark2', 'darkEat', 'dineOut1', 'dineOut2', 'zz1', 'zz2', 'zz3', 'ride1', 'ride2']);
+export const TEASE = new Set(['tideCrack', 'burnt', 'burnt2', 'poop3', 'boot', 'miss1', 'miss2', 'cry', 'darkEat2', 'darkCook', 'poop1', 'poop2', 'junk1', 'junk2', 'dark1', 'dark2', 'darkEat', 'dineOut1', 'dineOut2', 'zz1', 'zz2', 'zz3', 'ride1', 'ride2']);
 export const bestTitle = (own) => TITLE_RANK.find((id) => own.includes(id) && !TEASE.has(id)) ?? '';
 export const GRANT_TITLES = TITLES.filter((x) => x.grant || x.grantable);
 /** 稱號櫃「n／總共」的總共：作者頒發、隱藏的不算 */
 export const TITLE_TOTAL = TITLES.filter((x) => !x.grant && !x.secret).length;
+/** 🗓️ 12/18：有 from 的稱號，開了才出現（還沒開的不列、不算總數） */
+export const titleShownTotal = (open) => TITLES.filter((x) => !x.grant && !x.secret && (!x.from || open(x))).length;
 
 /** 從玩家錢包算出要用的數字（伺服器算；舊紀錄都算進去） */
 export function factsOf(w) {
@@ -272,6 +289,16 @@ export function factsOf(w) {
     nwc: w?.cnt?.nwc ?? 0,
     nwGone: w?.cnt?.nwGone ?? 0,
     torch: w?.cnt?.torch ?? 0,
+    // 🦪 12/25 潮間帶、🥒 12/19 苦瓜絲瓜
+    tdO: w?.cnt?.tdO ?? 0,
+    tdD: w?.cnt?.tdD ?? 0,
+    tdR: w?.cnt?.tdR ?? 0,
+    tdP: w?.cnt?.tdP ?? 0,
+    tdC: w?.cnt?.tdC ?? 0,
+    tdB: w?.cnt?.tdB ?? 0, // 🫧 找泡泡連續點對最多幾次
+    bitter: (w?.crops?.bitter_green ?? 0) + (w?.crops?.bitter_white ?? 0) + (w?.crops?.bitter_wild ?? 0),
+    sponge: w?.cnt?.sponge ?? 0,
+    trellis: w?.cnt?.trellis ?? 0,
     aqN: AQUA_ITEMS.filter((x) => gd[x.id]).length,
     aqAll: AQUA_ITEMS.filter((x) => aquaItemOpen(x)).length, // 開放了的才算（12/25 螃蟹水母、1/15 釣蝦場）
     // 🎣 1/15 釣蝦場

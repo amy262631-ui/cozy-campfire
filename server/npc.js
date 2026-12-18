@@ -232,7 +232,11 @@ export function createResidents(api) {
       switch (like) {
         case 'wood': {
           // 走到火邊（沒人的位置）丟一根柴，馬上回自己的地方
-          const seat = freeSpot(n, F.fireSeat);
+          // 🪵 12/18 作者：小橡一直在火邊繞圈 → 以前添柴位置是整圈隨便挑，常挑到火的另一邊、要繞半圈過去再繞回來
+          //   改成只挑靠自己家那一側（左右各約 60 度），直直走過去、直直走回家
+          const home = ownSpot(n);
+          const ha = Math.atan2(home.x, home.z);
+          const seat = freeSpot(n, () => polar(ha + rand(-1.05, 1.05), 3.3));
           return [...route(n, seat), { type: 'face', to: FIRE }, act('addWood', 1.8, 1.8, { wood: true }), ...route(n, ownSpot(n)), { type: 'face', to: FIRE }, act('idle', n.def.calm ? 40 : 8, n.def.calm ? 90 : 20)];
         }
         case 'roast':
@@ -329,6 +333,19 @@ export function createResidents(api) {
     return false;
   }
 
+  /**
+   * 🔍 12/18 作者回報「NPC 小柴一直在原地走繞」：先記 log 找原因（同一位居民 1 分鐘最多 1 行）
+   *   [居民] 名字 原因 ｜在哪裡 → 要去哪 ｜擋路的玩家和他在做什麼
+   */
+  function npcLog(n, why, to) {
+    const now = Date.now();
+    if (now - (n.logAt ?? 0) < 60000) return;
+    n.logAt = now;
+    const b = n.blockBy;
+    const f = (v) => Math.round(v * 10) / 10;
+    console.log(`[居民] ${n.name} ${why} ｜${n.room} (${f(n.x)},${f(n.z)}) → (${f(to?.x ?? 0)},${f(to?.z ?? 0)}) ｜擋路：${b ? `${b.name ?? '?'}（${b.a ?? '?'}，${b.zz ? '掛機' : '在線'}）` : '沒有'}`);
+  }
+
   function update(dt) {
     for (const n of list) {
       if (n.wait > 0) {
@@ -366,12 +383,14 @@ export function createResidents(api) {
         s.used = (s.used ?? 0) + dt;
         s.need ??= d / WALK_SPEED * 2 + 4;
         if (s.used > s.need) {
+          npcLog(n, '走太久放棄', s.to);
           n.step = null;
           n.blocked = 0;
           setAction(n, 'idle');
           continue;
         }
         if (d < 0.08) {
+          n.sides = 0;
           n.step = null;
           setAction(n, 'idle');
           continue;
@@ -387,6 +406,12 @@ export function createResidents(api) {
           if (ahead > 0 && ahead < 1.1 && Math.abs(px * uz - pz * ux) < 0.7) blocked = true;
         }
         if (blocked) {
+          n.blockBy = [...api.room(n.room).players.values()].find((p) => {
+            const px = p.x - n.x;
+            const pz = p.z - n.z;
+            const ahead = px * ux + pz * uz;
+            return ahead > 0 && ahead < 1.1 && Math.abs(px * uz - pz * ux) < 0.7;
+          });
           n.blocked = (n.blocked ?? 0) + dt;
           setAction(n, 'idle');
           if (n.blocked > 1.5) {
@@ -395,6 +420,8 @@ export function createResidents(api) {
             const side = Math.random() < 0.5 ? 1 : -1;
             const cands = [side, -side].map((sd) => ({ x: n.x + uz * sd * 1.1 + ux * 0.3, z: n.z - ux * sd * 1.1 + uz * 0.3 }));
             const ok = cands.find((q) => (n.room === 'forest_main' ? pondQ(q.x, q.z, 0.5) >= 1 && Math.hypot(q.x, q.z) > 2.2 : n.room === 'lake_dock' ? n.z > DOCK_ROOT.z && q.z > DOCK_ROOT.z - 0.2 : true));
+            n.sides = (n.sides ?? 0) + 1;
+            if (n.sides % 3 === 0) npcLog(n, `被擋住、已經繞了 ${n.sides} 次`, s.to);
             if (ok) {
               n.plan.unshift(s); // 繞完再繼續原本的目標
               n.step = { type: 'go', to: ok, direct: true };

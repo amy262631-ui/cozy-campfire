@@ -323,6 +323,24 @@ export function buildFurniture(id, opts = {}) {
       add(new THREE.SphereGeometry(0.15, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), glass, 0, 0.07, 0).scale.y = 1.2;
       break;
     }
+    case 'moon_pearl_lamp': {
+      // 🫧 12/18 月光珍珠燈：打開的大貝殼（下殼像小碗、上殼斜斜掀開），中間一顆會發柔光的珍珠，旁邊幾顆小貝殼
+      const shell = new THREE.MeshPhysicalMaterial({ color: 0xe8ddd0, roughness: 0.35, clearcoat: 0.8, iridescence: 0.6, iridescenceIOR: 1.6, side: THREE.DoubleSide });
+      const bowl = add(new THREE.SphereGeometry(0.2, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), shell, 0, 0.13, 0);
+      bowl.scale.set(1, 0.55, 0.85);
+      const lid = add(new THREE.SphereGeometry(0.2, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), shell, 0, 0.14, -0.1);
+      lid.scale.set(1, 0.5, 0.85);
+      lid.rotation.x = -0.9;
+      for (let k = 0; k < 7; k++) {
+        const rib = add(new THREE.CylinderGeometry(0.006, 0.006, 0.2, 4), mat(0xcfc2b2), Math.sin((k - 3) * 0.35) * 0.16, 0.08, Math.cos((k - 3) * 0.35) * 0.05);
+        rib.rotation.z = (k - 3) * 0.3;
+      }
+      const pearl = new THREE.MeshPhysicalMaterial({ color: 0xfbf6f0, emissive: 0xffeedd, emissiveIntensity: 0.55, roughness: 0.12, clearcoat: 1, sheen: 1, sheenColor: new THREE.Color(0xffc8e0), iridescence: 0.8, iridescenceIOR: 1.8 });
+      ball(0.06, pearl, 0, 0.16, 0.02);
+      ball(0.03, mat(0xf3d8c8), 0.18, 0.03, 0.1, 1, 0.6, 1);
+      ball(0.025, mat(0xe8c8a8), -0.16, 0.03, 0.12, 1, 0.6, 1);
+      break;
+    }
     case 'pumpkinlamp': {
       const glow = new THREE.MeshStandardMaterial({ color: 0xe0782a, emissive: 0xff8a20, emissiveIntensity: 0.55, roughness: 0.7 });
       for (let k = 0; k < 6; k++) {

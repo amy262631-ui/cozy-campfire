@@ -64,7 +64,7 @@ import { ConfirmBuy } from './ui/ConfirmBuy.js';
 import { buildYard } from './rooms/yardModels.js';
 import { buildSign } from './rooms/signModels.js';
 import { SIGN_BY_ID } from './game/signCatalog.js';
-import { ALL_COLORS, CATALOG_BY_ID, gridOf, expandPrice, fishFits, stackAt, canAddTo, hasLoft, maxItems, ownMax } from './game/furnitureCatalog.js';
+import { ALL_COLORS, CATALOG_BY_ID, gridOf, expandPrice, fishFits, stackAt, canAddTo, hasLoft, maxItems, ownMax, recycleValue } from './game/furnitureCatalog.js';
 import { YARD_BY_ID, YARD_USES } from './game/yardCatalog.js';
 import { FUR_PALETTES } from './player/characters/furPalettes.js';
 import { BASE_FUR, PREMIUM_FUR, TAILS, EARS, TAIL_BY_ID, EAR_BY_ID, SPECIES_TAIL, SPECIES_EARS } from './game/looks.js';
@@ -74,6 +74,7 @@ import { setupPairEmotes } from './social/pairEmotes.js'; // 👯 12/12 雙人�
 import { setupSpiritMeet } from './social/spiritMeet.js'; // 🤝 12/18 兩個玩家靠近，小精靈互動
 import { CagePanel } from './ui/CagePanel.js'; // 🪤 12/11 水底籠子
 import { setupNightWater } from './ui/NightWaterUI.js'; // 🔦 12/11 夜間照水
+import { setupTidal } from './ui/TidalUI.js'; // 🦪 12/25 潮間帶
 import { setupShrimpGame } from './ui/ShrimpGame.js'; // 🎣 12/12 釣蝦場（1/15 開）
 import { setupOctopus } from './ui/OctopusGame.js'; // 🐙🦑 12/12 章魚壺、夜釣（1/8 開）
 import { RideAgainBtn } from './ui/RideAgainBtn.js'; // 🚲 12/9 營地下車後再騎上去
@@ -129,16 +130,17 @@ import { FishingUI } from './ui/FishingUI.js';
 import { createMistForestRoom } from './rooms/mistForestRoom.js';
 import { OUTFITS, OUTFIT_BY_ID, OUTFIT_SLOTS, withColors } from './game/outfits.js';
 import { GATHER_ITEMS, GATHER_BY_ID, GATHER_TYPES, GATHER_DEX_BONUS, NET_PRICE, isNight, taipeiMonth, isLimited, gatherOpen, inSeason, gatherDexItems } from './game/gathering.js';
-import { CROPS, CROP_BY_ID, WATER_MAX } from './game/garden.js';
-import { haveOf, canMake, specLabel, materialOf, EGGS, takeMaterials } from './game/materials.js';
+import { CROPS, CROP_BY_ID, WATER_MAX, OVERRIPE_MS } from './game/garden.js';
+import { haveOf, canMake, specLabel, materialOf, EGGS, GARDEN_EXTRAS, takeMaterials } from './game/materials.js';
 import { RECIPES } from './game/crafting.js';
 import { LegendShow } from './rooms/legendShow.js';
 import { HEN_COLORS, HEN_MAX, COOP_PRICE, FEED_PER_DAY, HEN_FROM, canFeed } from './game/hens.js';
 import { LEGENDS, LEGEND_BY_ID } from './game/legendRules.js';
+import { tideOpen, TIDE_HOURS, TIDE_MIN } from './game/tidal.js';
 import { SOOTY_AT, SEASONINGS, SEASON_BY_ID, SEASON_PRICE, SEASON_USES, SEASON_MAX, POT_MAX, POT_RECIPES, DARK, FLAVORS, FLAVOR_TOTAL, unlockHave, unlockLabel, potResult, POT_AQ_TYPES, POT_AQ_NO } from './game/potCooking.js';
 import { initAwayNews, replyBoxHtml, bindReplyBox } from './ui/AwayNews.js';
 import { openBottleBook } from './ui/BottleBook.js'; // 📜 12/15 我的漂流瓶
-import { DISHES, DISH_BY_ID, dishName, myDishes as ownedDishes, activeBuff, DISH_FX, BUFFS, BUFF_MS, homeCanCook, dishOn, dishLimited } from './game/cooking.js';
+import { DISHES, DISH_BY_ID, dishName, myDishes as ownedDishes, activeBuff, DISH_FX, BUFFS, BUFF_MS, homeCanCook, dishOn, dishLimited, seaOk } from './game/cooking.js';
 import { museumItems, museumCats, MUSEUM_BY_ID, dishFits } from './game/museum.js';
 import { autoLayout } from './game/autoLayout.js';
 import { TRASH, TRASH_BY_ID, RECYCLE_DAILY_CAP } from './game/trash.js';
@@ -1264,7 +1266,7 @@ async function init() {
   // 🎄 聖誕造型：聖誕期間、或已經拿到的才顯示（11 月先不出現，也不算在總數裡）
   /** 🙈 12/18 作者「之後 ??? 都是開放後才出現，免得大家提早知道（爆雷）」：月票、贊助的造型要到那個月才出現在圖鑑（有 from 的本來就等 from） */
   const lookMonthOn = (o) => !o.month || o.month <= taipeiDay().key.slice(0, 7);
-  const showOutfit = (o) => (lookMonthOn(o) || look.outfits.includes(o.id)) && (payOn || (o.src !== 'sponsor' && o.src !== 'pass')) && (o.src !== 'redpack' || open1204() || look.outfits.includes(o.id)) && (o.src !== 'week' || open1204() || look.outfits.includes(o.id)) && (o.src !== 'newbie' || look.outfits.includes(o.id)) && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || look.outfits.includes(o.id)) && (o.src !== 'fish' || open1204() || look.outfits.includes(o.id)) && (isOpen(o) || look.outfits.includes(o.id));
+  const showOutfit = (o) => (lookMonthOn(o) || look.outfits.includes(o.id)) && (payOn || (o.src !== 'sponsor' && o.src !== 'pass')) && (o.src !== 'redpack' || open1204() || look.outfits.includes(o.id)) && (o.src !== 'week' || open1204() || look.outfits.includes(o.id)) && (o.src !== 'newbie' || look.outfits.includes(o.id)) && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || look.outfits.includes(o.id)) && (o.src !== 'fish' || open1204() || look.outfits.includes(o.id)) && (isOpen(o) || look.outfits.includes(o.id)) && (!o.gone || look.outfits.includes(o.id));
   // ---------- 👕 衣櫃（作者 12/1：背包的「造型」不要跳到圖鑑；下半部選、上半部看得到整個人，鏡頭轉到正面） ----------
   let wardrobe = false;
   const wardrobeOffset = () => {
@@ -1332,7 +1334,7 @@ async function init() {
       const owned = new Set(look.outfits);
       const today = look.daily ? OUTFIT_BY_ID[look.daily] : null;
       const week = look.weekly ? OUTFIT_BY_ID[look.weekly] : null;
-      const cards = OUTFITS.filter((o) => o.slot === lookSlot && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || owned.has(o.id)) && (o.src !== 'fish' || open1204() || owned.has(o.id)) && (o.src !== 'redpack' || open1204() || owned.has(o.id)) && (o.src !== 'week' || open1204() || owned.has(o.id)) && (o.src !== 'newbie' || owned.has(o.id)) && (isOpen(o) || owned.has(o.id)) && (lookMonthOn(o) || owned.has(o.id)) && (!wardrobe || owned.has(o.id)))
+      const cards = OUTFITS.filter((o) => o.slot === lookSlot && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || owned.has(o.id)) && (o.src !== 'fish' || open1204() || owned.has(o.id)) && (o.src !== 'redpack' || open1204() || owned.has(o.id)) && (o.src !== 'week' || open1204() || owned.has(o.id)) && (o.src !== 'newbie' || owned.has(o.id)) && (isOpen(o) || owned.has(o.id)) && (lookMonthOn(o) || owned.has(o.id)) && (!wardrobe || owned.has(o.id)) && (!o.gone || owned.has(o.id)))
         .map((o) => {
           const has = owned.has(o.id);
           const worn = look.wear?.[o.slot] === o.id;
@@ -1736,7 +1738,7 @@ async function init() {
       setNet(res.net);
       room.gather.setState(res);
     }
-    if (room.cages) room.cages.setState(await net.request('cageInfo')), room.nightWater.refresh?.(); // 🪤 12/11 水底籠子、🔦 夜間照水
+    if (room.cages) room.cages.setState(await net.request('cageInfo')), room.nightWater.refresh?.(), room.tidal?.refresh?.(); // 🪤 12/11 水底籠子、🔦 夜間照水、🦪 12/25 潮間帶
   };
   const escapeHtml = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   /** 採集圖鑑：找到過的（就算用掉、捐掉也算） */
@@ -1930,7 +1932,7 @@ async function init() {
     label: t('🔨 手作'),
     title: () => t('🔨 手作家具'),
     render: () => {
-      const cards = RECIPES.map((r) => {
+      const cards = RECIPES.filter((r) => isOpen(FURNITURE_BY_ID[r.id] ?? {})).map((r) => { // 🗓️ 12/18 還沒開的手作（例如 12/25 珍珠貝殼燈）先不列
         const f = FURNITURE_BY_ID[r.id];
         const ok = canMake(basket, r.need);
         return `<div class="craft-row"><i class="dex-emoji">${f?.icon ?? '🔨'}</i><div class="craft-info"><b>${f?.name ?? r.id}</b><div class="needs">${needHtml(r.need)}</div></div><button type="button" class="mini-btn" data-craft="${r.id}" ${ok && net.online ? '' : 'disabled'}>${t('做一個')}</button></div>`;
@@ -2254,6 +2256,12 @@ async function init() {
     while (n < 10 && takeMaterials(bk, need)) n++;
     return n;
   };
+  /** 🧂 12/18 要用調味料的料理（鹽烤竹蟶）：還沒拿過鍋子資料就先拿一次 */
+  const seaHave = (d) => {
+    if (!d?.sea) return true;
+    if (!pot && net.online && Date.now() - potAt > 5000) loadPot();
+    return seaOk(d, pot?.sea);
+  };
   async function potCookNow(items, sea, n = 1) {
     const res = await net.request('potCook', { items, sea, n });
     if (res?.ok) {
@@ -2389,7 +2397,7 @@ async function init() {
   fishingUI.extraTabs.push({
     id: 'cook',
     label: t('🍲 料理'),
-    title: () => t('🍲 營火料理 {n}／{total}', { n: DISHES.filter((d) => !dishLimited(d) && cooked.has(d.id)).length, total: DISHES.filter((d) => !dishLimited(d)).length }),
+    title: () => t('🍲 營火料理 {n}／{total}', { n: DISHES.filter((d) => !dishLimited(d) && cooked.has(d.id)).length, total: DISHES.filter((d) => !dishLimited(d) && (dishOn(d) || cooked.has(d.id))).length }), // 🥒 12/18 還沒開的新料理不算進總數
     render: () => {
       // 🍡 作者 11/27「烤焦棉花糖數量一直卡住（4/10）」：上次停在自由料理／圖鑑，下次打開料理時直接顯示舊資料（只有切分頁才重拿）
       //   → 打開時超過 5 秒沒更新就跟伺服器重拿一次（拿到會自己重畫）
@@ -2411,7 +2419,7 @@ async function init() {
             .join('')}</details>`
         : '';
       // 📖 食譜圖卡（12/15 作者：改成時下手遊樣式）：能煮的排前面、沒煮過的是剪影；點一張，下面滑出詳細＋煮
-      const can = (d) => canMake(basket, d.need) && (homeAt ? homeCanCook(d, homeAt) : !d.grill || grill) && dishOn(d);
+      const can = (d) => canMake(basket, d.need) && seaHave(d) && (homeAt ? homeCanCook(d, homeAt) : !d.grill || grill) && dishOn(d);
       const list = DISHES.filter((d) => (dishOn(d) || cooked.has(d.id)) && fxOk(d.id) && (!cookOnly || can(d)));
       const rank = (d) => (can(d) ? 0 : cooked.has(d.id) ? 1 : 2);
       list.sort((a, b) => rank(a) - rank(b));
@@ -2429,7 +2437,7 @@ async function init() {
         if (!d) return '';
         const known = cooked.has(d.id);
         const ok = can(d) && here;
-        const max = ok && !d.big ? menuTimes(d.need) : 1;
+        const max = ok && !d.big ? Math.min(menuTimes(d.need), ...Object.entries(d.sea ?? {}).map(([k, c]) => Math.floor((pot?.sea?.[k] ?? 0) / c))) : 1;
         const tag = d.grill ? `<small class="grill-tag">${t('🍖 門口烤肉爐限定')}</small>` : homeAt === 'oven' && !homeCanCook(d, 'oven') ? `<small class="grill-tag">${t('🥧 烤箱做不了，用瓦斯爐或灶台')}</small>` : d.month ? `<small class="grill-tag">${t('🗓️ {m} 月限定', { m: d.month })}</small>` : '';
         const needs = d.need
           .map((sp) => {
@@ -2438,6 +2446,7 @@ async function init() {
             const sp1 = lab.indexOf(' ');
             return `<span class="cs-need ${have >= sp.n ? 'ok' : 'no'}"><b>${lab.slice(0, sp1)}</b>${lab.slice(sp1 + 1)} <i>${have}／${sp.n}</i></span>`;
           })
+          .concat(Object.entries(d.sea ?? {}).map(([k, c]) => `<span class="cs-need ${(pot?.sea?.[k] ?? 0) >= c ? 'ok' : 'no'}"><b>${SEASON_BY_ID[k]?.icon ?? ''}</b>${t(SEASON_BY_ID[k]?.zh ?? k)} <i>${pot?.sea?.[k] ?? 0}／${c}</i></span>`))
           .join('');
         const why = !here ? t('到營火旁的料理鍋才能煮') : !net.online ? t('連線中斷，重新連上後再煮') : !ok ? t('材料還不夠') : '';
         return `<div class="cs-row"><i class="cs-big">${known ? d.icon : '❔'}</i><div><b class="cs-nm">${known ? dishName(d, t) : t('？？？（還沒煮過）')}</b>${tag}${known ? fxTag(d.id) : `<small class="fx-tag">${t('第一次煮出來送松果')}</small>`}${dishes[d.id] ? `<small class="cs-sub">${t('背包裡 {n} 份', { n: dishes[d.id] })}</small>` : ''}</div></div>
@@ -2510,12 +2519,13 @@ async function init() {
             basket = res.basket;
             dishes = res.dishes;
             cooked = new Set(res.cooked);
+            if (pot && res.sea) pot.sea = res.sea; // 🧂 用掉的鹽
             const d = DISH_BY_ID[b.dataset.cook];
             audio.sfx('bell');
             const times = res.made > 1 ? ` ×${res.made}` : '';
             hud.toast((res.first ? t('🍲 第一次煮出「{icon} {name}」！+{n} 🌰', { icon: d.icon, name: dishName(d, t), n: res.gain }) : t('🍲 煮好了：{icon} {name}', { icon: d.icon, name: dishName(d, t) })) + times, 4500);
             if (res.shared) setTimeout(() => hud.toast(t('🥢 大菜分給附近的 {n} 個人一起吃了', { n: res.shared }), 4000), 1200);
-          } else hud.toast(res?.reason === 'notHere' ? t('到營火旁的料理鍋才能煮') : res?.reason === 'oven' ? t('🥧 烤箱做不了，用瓦斯爐或灶台') : res?.reason === 'grill' ? t('這道要用自家門口的烤肉爐做') : t('材料不夠喔'));
+          } else hud.toast(res?.reason === 'notHere' ? t('到營火旁的料理鍋才能煮') : res?.reason === 'oven' ? t('🥧 烤箱做不了，用瓦斯爐或灶台') : res?.reason === 'grill' ? t('這道要用自家門口的烤肉爐做') : res?.reason === 'sea' ? t('調味料不夠喔，先到「🍳 自由料理鍋」→「🧂 調味料」買一包') : t('材料不夠喔'));
           fishingUI.openCreel('cook');
         });
       }
@@ -2673,6 +2683,7 @@ async function init() {
         [t('🥕 蔬菜'), CROPS.filter((c) => basket[c.id] > 0)],
         [t('♻️ 回收材料'), TRASH.filter((x) => basket[x.id] > 0)],
         [t('🥚 蛋'), EGGS.filter((x) => basket[x.id] > 0)],
+        [t('🎋 瓜棚'), GARDEN_EXTRAS.filter((x) => basket[x.id] > 0)], // 🥒 12/18 紅色苦瓜籽、菜瓜布、竹子
       ].filter(([, list]) => list.length);
       for (const [, list] of groups)
         for (const x of list) {
@@ -2693,7 +2704,7 @@ async function init() {
         .sort((a, b) => b.n - a.n || a.f.rarity - b.f.rarity);
       const star = (r) => '★'.repeat(Math.max(1, r));
       for (const x of list)
-        info[`f${x.i}`] = `<b>🐟 ${t(x.f.name)} ×${x.n}</b><small class="fx-tag">${star(x.f.rarity)}・${t('每種最多放 {n} 條', { n: 99 })}</small><button type="button" class="mini-btn" data-cookfish="1">${t('🍲 拿去煮')}</button><button type="button" class="mini-btn bin-btn rel-btn" data-bin="fk|${x.i}|${x.n}">${t('🌊 放生')}</button>`;
+        info[`f${x.i}`] = `<b>🐟 ${t(x.f.name)} ×${x.n}</b><small class="fx-tag">${star(x.f.rarity)}・${t('每種最多放 {n} 條', { n: 99 })}</small><button type="button" class="mini-btn" data-cookfish="1">${t('🍲 拿去煮')}</button><button type="button" class="mini-btn bin-btn rel-btn" data-bin="fk|${x.i}|${x.n}">${t('🌊 放生')}</button><button type="button" class="mini-btn bin-btn" data-bin="fkbin|${x.i}|${x.n}">${t('🗑️ 丟掉')}</button>`; // 🗑️ 12/18 作者：放生的夜光餌每天有上限，魚也要能直接丟
       const left = RELEASE_PER - (rel.tot % RELEASE_PER);
       const relLine = rel.g >= RELEASE_DAY_MAX ? t('🌊 已經放生 {n} 條・今天的夜光餌拿滿了（{m} 包），明天再來', { n: rel.tot, m: RELEASE_DAY_MAX }) : t('🌊 已經放生 {n} 條・再放生 {k} 條送 1 包 🌙 夜光餌（今天還能拿 {m} 包）', { n: rel.tot, k: left, m: RELEASE_DAY_MAX - rel.g });
       const relNote = open1204() ? '' : `<small class="rel-note">${t('🌙 夜光餌 12/4 起可以用（先存著不會不見）')}</small>`; // 作者 12/2：12/4 前拿到用不了，先寫清楚
@@ -2716,7 +2727,11 @@ async function init() {
         // 🎨 每個顏色各一顆「送朋友」（收在背包的才能送）
         const gifts = giftInfo('furn', o.id) ? furVariants(o.id).filter((v) => v.spare > 0 && !ALL_COLORS[v.c]?.pass) : []; // 🎫 月票配色不能送
         const giftBtns = gifts.map((v) => `<button type="button" class="mini-btn" data-giftfr="furn|${o.id}|${v.c}">${t('🎁 送朋友')}${gifts.length > 1 || v.c ? ` ${v.c ? ALL_COLORS[v.c]?.icon ?? '' : '⚪'}` : ''}</button>`).join('');
-        info[o.id] = `<b>${o.f.icon} ${o.f.name} ×${Math.max(0, o.n - o.placed)}</b><small class="fx-tag">${t('還有 {n} 個可以擺', { n: Math.max(0, o.n - o.placed) })}${o.placed ? `・${t('🏠 家裡擺了 {n} 個', { n: o.placed })}` : ''}</small><button type="button" class="mini-btn" data-build="1">${atHome ? t('🛠️ 布置') : t('🏠 回家布置')}</button>${giftBtns}`;
+        // ♻️ 12/18 作者：回收（收在背包的才能回收；拿回原價 1 成）
+        const rv = recycleValue(CATALOG_BY_ID[o.id]);
+        const spareVars = furVariants(o.id).filter((v) => v.spare > 0);
+        const recBtns = spareVars.map((v) => `<button type="button" class="mini-btn bin-btn" data-bin="furn|${o.id}~${v.c}|${v.spare}">${t('♻️ 回收')}${spareVars.length > 1 || v.c ? ` ${v.c ? ALL_COLORS[v.c]?.icon ?? '' : '⚪'}` : ''}</button>`).join('');
+        info[o.id] = `<b>${o.f.icon} ${o.f.name} ×${Math.max(0, o.n - o.placed)}</b><small class="fx-tag">${t('還有 {n} 個可以擺', { n: Math.max(0, o.n - o.placed) })}${o.placed ? `・${t('🏠 家裡擺了 {n} 個', { n: o.placed })}` : ''}・${rv ? t('♻️ 回收一個拿回 {n} 🌰', { n: rv }) : t('♻️ 這件回收不給松果')}</small><button type="button" class="mini-btn" data-build="1">${atHome ? t('🛠️ 布置') : t('🏠 回家布置')}</button>${giftBtns}${recBtns}`;
       }
       html = !myHome?.tent
         ? `<div class="dex-note">${t('還沒有帳篷。到營火旁的「🏪 營地小舖」買一頂，就能放家具了')}</div>`
@@ -2737,14 +2752,17 @@ async function init() {
           for (const o of root.querySelectorAll('.bin-ask')) if (o !== ask) o.hidden = true;
           let n = kind === 'dark' ? max : 1;
           const rel = kind === 'fk'; // 🌊 放生
-          ask.innerHTML = `<span>${rel ? t('要放生幾條？') : t('要丟幾個？')}</span><div class="bin-step"><button type="button" data-d="-1">－</button><input type="number" inputmode="numeric" min="1" max="${max}" value="${n}"><button type="button" data-d="1">＋</button><button type="button" class="bin-all">${t('全部 {n}', { n: max })}</button></div><div class="bin-go"><button type="button" class="mini-btn bin-yes"></button><button type="button" class="mini-btn bin-no">${t('算了')}</button></div><small>${rel ? t('放生的魚會回到湖裡，圖鑑的紀錄不會不見') : t('丟掉就拿不回來了，也不會拿到松果')}</small>`;
+          const fishBin = kind === 'fkbin'; // 🗑️ 12/18 魚直接丟掉
+          const furn = kind === 'furn'; // ♻️ 12/18 家具回收
+          const rv = furn ? recycleValue(CATALOG_BY_ID[id.split('~')[0]]) : 0;
+          ask.innerHTML = `<span>${rel ? t('要放生幾條？') : fishBin ? t('要丟掉幾條？') : furn ? t('要回收幾個？') : t('要丟幾個？')}</span><div class="bin-step"><button type="button" data-d="-1">－</button><input type="number" inputmode="numeric" min="1" max="${max}" value="${n}"><button type="button" data-d="1">＋</button><button type="button" class="bin-all">${t('全部 {n}', { n: max })}</button></div><div class="bin-go"><button type="button" class="mini-btn bin-yes"></button><button type="button" class="mini-btn bin-no">${t('算了')}</button></div><small>${rel ? t('放生的魚會回到湖裡，圖鑑的紀錄不會不見') : fishBin ? t('丟掉就拿不回來了，不會拿到夜光餌（放生才有）；圖鑑的紀錄不會不見') : furn ? (rv ? t('回收就拿不回來了，一個拿回 {n} 🌰（原價 1 成）', { n: rv }) : t('回收就拿不回來了；月票、任務、禮物、手作的家具不給松果')) : t('丟掉就拿不回來了，也不會拿到松果')}</small>`;
           ask.hidden = false;
           const inp = ask.querySelector('input');
           const yes = ask.querySelector('.bin-yes');
           const set = (v) => {
             n = Math.max(1, Math.min(max, Math.floor(Number(v) || 1)));
             inp.value = n;
-            yes.textContent = rel ? t('🌊 放生 {n} 條', { n }) : t('🗑️ 丟掉 {n} 個', { n });
+            yes.textContent = rel ? t('🌊 放生 {n} 條', { n }) : fishBin ? t('🗑️ 丟掉 {n} 條', { n }) : furn ? (rv ? t('♻️ 回收 {n} 個（+{g} 🌰）', { n, g: rv * n }) : t('♻️ 回收 {n} 個', { n })) : t('🗑️ 丟掉 {n} 個', { n });
             yes.classList.toggle('rel-yes', rel);
           };
           set(n);
@@ -2755,11 +2773,21 @@ async function init() {
           ask.querySelector('.bin-no').addEventListener('click', () => (ask.hidden = true));
           yes.addEventListener('click', async () => {
             yes.disabled = true;
-            const r = await net.request('discard', { kind, id, n });
+            const r = furn ? await net.request('furnRecycle', { id: id.split('~')[0], c: Number(id.split('~')[1]) || 0, n }) : await net.request('discard', { kind, id, n });
+            if (furn) {
+              if (!r?.ok) return (yes.disabled = false), hud.toast(r?.reason === 'placed' ? t('擺在家裡的不能回收，先收回背包') : t('沒回收成，再試一次吧'));
+              if (myHome) myHome = { ...myHome, inv: r.inv, cinv: r.cinv };
+              audio.sfx('ding');
+              hud.toast(r.gain ? t('♻️ 回收了 {n} 個，拿回 {g} 🌰', { n: r.n, g: r.gain }) : t('♻️ 回收了 {n} 個', { n: r.n }));
+              return openBag(tab);
+            }
             if (!r?.ok) return (yes.disabled = false), hud.toast(t('沒丟成，再試一次吧'));
             dishes = r.dishes ?? dishes;
             basket = r.basket ?? basket;
-            if (rel) {
+            if (fishBin) {
+              bagFish = { ...(bagFish ?? {}), fk: r.fk ?? {} };
+              hud.toast(t('🗑️ 丟掉 {n} 條了', { n: r.gone }));
+            } else if (rel) {
               bagFish = { ...(bagFish ?? {}), fk: r.fk ?? {}, rel: r.rel ?? bagFish?.rel };
               audio.sfx('splash');
               hud.toast(r.lure ? t('🌊 放生了 {n} 條！湖裡的魚謝謝你，送你 {m} 包 🌙 夜光餌', { n: r.gone, m: r.lure }) : t('🌊 放生了 {n} 條，魚游回湖裡了', { n: r.gone }), 4500);
@@ -3635,6 +3663,8 @@ async function init() {
       const allDay = a === 0 && b >= 24;
       rows.push({ at: a * 3600, len: ((b > a ? b : b + 24) - a) * 3600, icon: L.icon, name: t(L.zh), desc: t('偶爾經過，第一次遇見 +{n} 🌰', { n: 20 }), go: L.rooms[0], soft: true, allDay });
     }
+    // 🦪 12/18 作者：退水時間也排進今天的時間表（12/25 潮間帶開了才出現）
+    if (tideOpen()) for (const H of TIDE_HOURS) rows.push({ at: H * 3600, len: TIDE_MIN * 60, icon: '🦪', name: t('湖畔退水'), desc: t('潮間帶露出來：撬牡蠣、挖貝、翻石頭'), go: 'lake_dock' });
     const h = v.hol ?? {};
     const today = taipeiDay().key;
     const holDef = HOLIDAYS[h.id] ?? (h.next?.day === today ? HOLIDAYS[h.next.id] : null);
@@ -3991,6 +4021,12 @@ async function init() {
   const cagePanel = new CagePanel({ modal, net, hud, audio, layer: () => rooms.lake_dock.cages, found, setCoins, get: () => ({ basket, bagFish }), set: (o) => ({ basket = basket, bagFish = bagFish } = o, o.gdex && (gdex = new Set(o.gdex))) });
   actions.onCage = (s) => cagePanel.open(s);
   setupShrimpGame({ net, hud, audio, actions, player, input, cameraRig, modal, lake: rooms.lake_dock, found, setCoins, get: () => ({ basket }), set: (o) => ((o.basket && (basket = o.basket)), o.gdex && (gdex = new Set(o.gdex)), o.dishes && (dishes = o.dishes), o.cooked && (cooked = new Set(o.cooked))) }); // 🎣 12/12 釣蝦場
+  rooms.lake_dock.tidal.refresh = setupTidal({ net, hud, audio, actions, player, lake: rooms.lake_dock, modal, confirmBuy: () => confirmBuy, coins: () => pinecones, found, markFound: (id) => gdex.add(id), setBasket: (b) => (basket = b), inLake: () => roomMgr?.current?.id === 'lake_dock', tears: () => eggFx.tears(() => player.character, 3000, () => actions.state === 'cry') }).refresh; // 🦪 12/25 潮間帶（ui/TidalUI.js）
+  net.on('tideFx', ({ id, k }) => {
+    // 😭 別人撬牡蠣、挖貝失敗：噴淚
+    const r = remotes.get(id);
+    if (r && k === 'cry') eggFx.tears(() => (r.group.parent ? r.character : null), 3000, () => r.state === 'cry');
+  });
   rooms.lake_dock.nightWater.refresh = setupNightWater({ net, hud, audio, actions, player, remotes, lake: rooms.lake_dock, layer: () => rooms.lake_dock.nightWater, found, setCoins, social, get: () => ({ basket }), set: (o) => (({ basket = basket } = o), o.gdex && (gdex = new Set(o.gdex))) }).refresh; // 🔦 12/11 夜間照水（ui/NightWaterUI.js）
   setupOctopus({ net, hud, audio, actions, player, lake: rooms.lake_dock, found, setCoins, get: () => ({ basket }), set: (o) => (({ basket = basket } = o), o.gdex && (gdex = new Set(o.gdex))) }); // 🐙🦑 12/12 章魚壺、夜釣（ui/OctopusGame.js）
   const weekPick = new WeekPick({ modal, request: (ev, d) => net.request(ev, d), outfit: (id) => (OUTFIT_BY_ID[id] ? { icon: OUTFIT_BY_ID[id].icon, name: t(OUTFIT_BY_ID[id].zh) } : null), toast: (s) => hud.toast(s), onDone: (view) => (setPickDot(view?.wkPick), questOpen && openQuest('weekly')) });
@@ -4095,14 +4131,18 @@ async function init() {
     };
     // 🥕 作者 11/20：格子一覽（3 排），點空格才跳出要種什麼；可以一次種滿全部空格
     const emptyIdx = res.slots.map((sl, i) => (sl ? -1 : i)).filter((i) => i >= 0);
+    const trOf = (i) => res.tr?.[i] ?? null; // 🎋 12/18 瓜棚還能用幾次（null 沒蓋、0 壞了）
+    const trTag = (i) => (trOf(i) == null ? '' : trOf(i) > 0 ? `<small class="gtr">🎋 ${t('瓜棚還能收 {n} 次', { n: trOf(i) })}</small>` : `<small class="gtr bad">🎋 ${t('瓜棚壞了')}</small>`);
     const cell = (sl, i) => {
       if (!sl) {
-        if (!mine) return `<div class="gcell empty"><i>🟫</i><b>${t('空著')}</b></div>`;
-        return `<button type="button" class="gcell empty" data-pick="${i}"><span class="gck">☐</span><i>🌱</i><b>${t('空著')}</b><small>${t('點我種菜')}</small></button>`;
+        if (!mine) return `<div class="gcell empty"><i>${trOf(i) != null ? '🎋' : '🟫'}</i><b>${t('空著')}</b></div>`;
+        return `<button type="button" class="gcell empty" data-pick="${i}"><span class="gck">☐</span><i>${trOf(i) > 0 ? '🎋' : '🌱'}</i><b>${t('空著')}</b><small>${t('點我種菜')}</small>${trTag(i)}</button>`;
       }
       const c = CROP_BY_ID[sl.c];
       const remain = sl.ready - (Date.now() + skew);
-      const wtag = sl.w ? `<small>💧×${sl.w}</small>` : '';
+      const wtag = (sl.w ? `<small>💧×${sl.w}</small>` : '') + (c.vine ? trTag(i) : '');
+      // 🟠 爬藤的瓜長好放超過 12 小時：熟透（苦瓜變紅色苦瓜籽、絲瓜變菜瓜布）
+      if (c.vine && remain <= -OVERRIPE_MS) return `<div class="gcell ready"><i>${c.vine === 'bitter' ? '🔴' : '🧽'}</i><b>${t(c.zh)}</b><small>${c.vine === 'bitter' ? t('熟透了，收成會拿到紅色苦瓜籽') : t('變老絲瓜了，收成會拿到菜瓜布')}</small>${wtag}${mine ? `<button type="button" class="mini-btn" data-harvest="${i}">${t('🧺 收成')}</button>` : ''}</div>`;
       if (remain <= 0) {
         // 🌙 只能晚上收的作物（月光白蘿蔔）：白天先顯示「晚上才能收」
         if (c.night && !isNight()) return `<div class="gcell ready"><i>${c.icon}</i><b>${t(c.zh)}</b><small>${t('晚上才能收 🌙')}</small>${wtag}</div>`;
@@ -4119,9 +4159,31 @@ async function init() {
     const selBar = mine && emptyIdx.length > 1 ? `<div class="garden-selbar"><span class="gsel-tip">${t('點空格打勾，可以多選')}</span><button type="button" class="gp-all" id="garden-all">☐ ${t('全選空格（{n}）', { n: emptyIdx.length })}</button><button type="button" class="gp-all" id="garden-clr" hidden>✕ ${t('清除')}</button></div>` : '';
     const slots = `${allBtn}${waterAll}${selBar}<div class="garden-grid">${res.slots.map(cell).join('')}</div>${
       mine && emptyIdx.length
-        ? `<div class="garden-pick" id="garden-pick" hidden><b id="garden-pick-t"></b><div class="gp-legend">${t('右邊數字＝背包有幾個')}</div><div class="crop-pick crop-grid">${CROPS.filter((c) => isOpen(c)).map((c) => `<button type="button" class="crop-cell${basket[c.id] ? '' : ' zero'}" data-c="${c.id}">${c.icon} ${t(c.zh)} <span class="cbk">${basket[c.id] ?? 0}</span><small>🌰${c.seed}・${t('{h} 小時', { h: c.hours })}</small></button>`).join('')}</div></div>`
+        ? `<div class="garden-pick" id="garden-pick" hidden><b id="garden-pick-t"></b><div class="gp-legend">${t('右邊數字＝背包有幾個')}</div><div class="crop-pick crop-grid">${CROPS.filter((c) => isOpen(c)).map((c) => `<button type="button" class="crop-cell${basket[c.id] ? '' : ' zero'}" data-c="${c.id}">${c.icon} ${t(c.zh)} <span class="cbk">${basket[c.id] ?? 0}</span><small>🌰${c.seed}・${t('{h} 小時', { h: c.hours })}</small>${c.vine ? `<small class="gtr">🎋 ${t('要有瓜棚')}</small>` : ''}</button>`).join('')}</div></div>`
         : ''
     }${!mine && !res.slots.some(Boolean) ? `<div class="dex-note">${t('菜園現在空空的')}</div>` : ''}`;
+    // 🎋 12/18 竹瓜棚：每一格可以蓋一個（苦瓜、絲瓜要有瓜棚才能種）；壞了拆掉換新的
+    const trOpen = isOpen({ from: '2026-12-19' });
+    const trRows = mine && trOpen
+      ? res.slots
+          .map((sl, i) => {
+            const tr = trOf(i);
+            const vineOn = !!(sl && CROP_BY_ID[sl.c]?.vine);
+            if (tr == null) return `<button type="button" class="mini-btn" data-trbuy="${i}" ${(pinecones ?? 0) < (res.trp ?? 30) ? 'disabled' : ''}>${t('第 {n} 格：蓋瓜棚 🌰 {p}', { n: i + 1, p: res.trp ?? 30 })}</button>`;
+            if (tr > 0) return vineOn ? '' : `<button type="button" class="mini-btn" data-troff="${i}">${t('第 {n} 格：拆瓜棚（還能收 {k} 次）', { n: i + 1, k: tr })}</button>`;
+            return `<button type="button" class="mini-btn bin-btn" data-troff="${i}">${t('第 {n} 格：🎋 瓜棚壞了，拆掉', { n: i + 1 })}</button>`;
+          })
+          .join('')
+      : '';
+    // 💡 第一次看到瓜棚：那一格亮起來（亮燈小教學，作者 12/15：新功能用亮燈帶）
+    let trNew = false;
+    try {
+      trNew = !!trRows && !localStorage.getItem('cc_trellisTip');
+      if (trNew) localStorage.setItem('cc_trellisTip', '1');
+    } catch {
+      /* 記不住就每次亮 */
+    }
+    const trellis = trRows ? `<div class="garden-slot empty${trNew ? ' hint-glow' : ''}"><b>${t('🎋 竹瓜棚：苦瓜、絲瓜要種在有瓜棚的格子')}</b><small>${t('一個 🌰 {p}，可以收成 {n} 次，用完會壞，拆掉會拿回 1 根竹子，再蓋新的', { p: res.trp ?? 30, n: res.trn ?? 5 })}</small><div class="gtr-row">${trRows}</div></div>` : '';
     const expand =
       mine && res.next
         ? `<div class="garden-slot empty"><b>${t('🌱 還可以再開墾（最多 {max} 格）', { max: res.max })}</b><button type="button" class="mini-btn" id="garden-expand" ${(pinecones ?? 0) < res.next ? 'disabled' : ''}>${t('➕ 開墾第 {n} 格 🌰 {p}', { n: res.slots.length + 1, p: res.next })}</button></div>`
@@ -4129,7 +4191,7 @@ async function init() {
     const henBtn = mine && plot.tent.hens?.length ? `<div class="garden-slot empty"><button type="button" class="mini-btn" id="hen-open">${t('🐔 照顧小肥雞')}</button></div>` : mine && isOpen({ from: HEN_FROM }) && !plot.tent.hens?.length ? `<div class="garden-slot empty"><b>${t('🐔 想養小肥雞嗎？按下面的按鈕就可以養！')}</b><small>${t('餵牠蔬菜或果實，牠就會下蛋 🥚')}</small><button type="button" class="shop-buy-tent" id="hen-start">${t('🐔 雞舍＋一隻小肥雞 🌰 {p}', { p: COOP_PRICE })}</button></div>` : '';
     modal.open(
       (mine ? t('🥕 我的小菜園') : t('🥕 {name} 的小菜園', { name: plot.tent.name || t('旅人') })) + ` ${res.slots.length}/${res.max}`,
-      `${henBtn}<div class="dex-note">${mine ? t('種子用松果買（越慢長的越貴），種下去等幾小時就能收成，放著不收也不會枯掉。朋友路過可以幫忙澆水，少等 30 分鐘、收成多一個。收成的蔬菜可以拿去營火旁煮料理，或當手作家具的材料。') : t('幫朋友的菜澆水，可以少等 30 分鐘、收成多一個 💧')}</div>${slots}${expand}`,
+      `${henBtn}<div class="dex-note">${mine ? t('種子用松果買（越慢長的越貴），種下去等幾小時就能收成，放著不收也不會枯掉。朋友路過可以幫忙澆水，少等 30 分鐘、收成多一個。收成的蔬菜可以拿去營火旁煮料理，或當手作家具的材料。') : t('幫朋友的菜澆水，可以少等 30 分鐘、收成多一個 💧')}</div>${slots}${trellis}${expand}`,
       (body) => {
         body.querySelector('#hen-start')?.addEventListener('click', () => buyHen(plot));
         body.querySelector('#hen-open')?.addEventListener('click', () => openCoop(plot));
@@ -4175,13 +4237,15 @@ async function init() {
           }
           for (const e of body.querySelectorAll('.crop-pick [data-c]')) {
             const c = CROP_BY_ID[e.dataset.c];
-            const cost = c.seed * Math.max(1, n);
-            e.disabled = (pinecones ?? 0) < cost;
+            const vineN = c.vine ? [...sel].filter((i) => trOf(i) > 0).length : n; // 🎋 爬藤的只算有瓜棚的格子
+            const free = c.vine === 'bitter' ? Math.min(vineN, basket.bitter_seed ?? 0) : 0; // 🔴 紅色苦瓜籽抵種子
+            const cost = c.seed * Math.max(c.vine ? 0 : 1, vineN - free);
+            e.disabled = (pinecones ?? 0) < cost || (c.vine && n > 0 && !vineN);
             const sm = e.querySelector('small');
             // 作者 11/25：勾了格子之後這行會重寫，背包數量也要留著
             // 作者 11/25：數量放在名字旁邊（.cbk），這行只寫這次要花的松果和幾小時
             if (sm) sm.textContent = `🌰${cost}・${t('{h} 小時', { h: c.hours })}`;
-            e.title = e.disabled ? t('松果不夠') : '';
+            e.title = c.vine && n > 0 && !vineN ? t('選的格子要先蓋瓜棚') : e.disabled ? t('松果不夠') : '';
           }
         };
         for (const e of body.querySelectorAll('[data-pick]')) {
@@ -4203,20 +4267,50 @@ async function init() {
           b.addEventListener('click', async () => {
             if (!sel.size) return;
             const c = CROP_BY_ID[b.dataset.c];
-            const idx = [...sel].sort((x, y) => x - y);
+            const idx = [...sel].sort((x, y) => x - y).filter((i) => !c.vine || trOf(i) > 0); // 🎋 爬藤的只種有瓜棚的格子
+            if (!idx.length) return hud.toast(t('🎋 苦瓜、絲瓜要先在那一格蓋瓜棚（菜園下面「蓋瓜棚」）'), 4500);
             const n = idx.length;
-            const cost = c.seed * n;
+            const cost = c.seed * (n - (c.vine === 'bitter' ? Math.min(n, basket.bitter_seed ?? 0) : 0));
             if ((pinecones ?? 0) < cost) return hud.toast(t('松果不夠，還差 {n} 顆 🌰，少勾幾格試試', { n: cost - (pinecones ?? 0) }));
-            if (n > 1 && !(await confirmBuy.ask({ icon: c.icon, name: t('{crop}種子 ×{n}', { crop: t(c.zh), n }), price: cost, coins: pinecones }))) return;
+            if (n > 1 && cost > 0 && !(await confirmBuy.ask({ icon: c.icon, name: t('{crop}種子 ×{n}', { crop: t(c.zh), n }), price: cost, coins: pinecones }))) return;
             if (!act(idx[0], 'plant', 1.6)) return;
             for (const k of idx) camp.gardenFx(hid, k, 'dirt');
             audio.sfx('tap');
             await wait(1100); // 挖好土再種下去
             const r = n > 1 ? await net.request('gardenPlantAll', { c: c.id, idx }) : await net.request('gardenPlant', { slot: idx[0], c: c.id });
             if (r?.ok) {
+              if (r.basket) basket = r.basket;
+              if (r.seedUsed) setTimeout(() => hud.toast(t('🔴 用了 {n} 顆紅色苦瓜籽，省下種子錢', { n: r.seedUsed }), 3500), 4200);
               hud.toast(n > 1 ? t('🌱 {n} 格都種下{icon} {name}了！大約 {h} 小時後收成', { n: r.n ?? n, icon: c.icon, name: t(c.zh), h: c.hours }) : t('🌱 種下{icon} {name}了！大約 {h} 小時後收成', { icon: c.icon, name: t(c.zh), h: c.hours }), 4000);
               refreshCamp();
-            } else hud.toast(r?.reason === 'poor' ? t('松果不夠喔') : t('沒種成，再試一次吧'));
+            } else hud.toast(r?.reason === 'poor' ? t('松果不夠喔') : r?.reason === 'trellis' ? t('🎋 苦瓜、絲瓜要先在那一格蓋瓜棚（菜園下面「蓋瓜棚」）') : t('沒種成，再試一次吧'));
+          });
+        }
+        // 🎋 12/18 蓋瓜棚、拆瓜棚
+        for (const b of body.querySelectorAll('[data-trbuy]')) {
+          b.addEventListener('click', async () => {
+            const i = Number(b.dataset.trbuy);
+            if (!(await confirmBuy.ask({ icon: '🎋', name: t('第 {n} 格的竹瓜棚', { n: i + 1 }), price: res.trp ?? 30, coins: pinecones }))) return;
+            const r = await net.request('gardenTrellis', { slot: i });
+            if (r?.ok) {
+              audio.sfx('bell');
+              hud.toast(t('🎋 瓜棚蓋好了！可以種苦瓜、絲瓜了'), 4000);
+              renderGarden(r, plot);
+              refreshCamp();
+            } else hud.toast(r?.reason === 'poor' ? t('松果不夠喔') : t('現在不能蓋瓜棚'));
+          });
+        }
+        for (const b of body.querySelectorAll('[data-troff]')) {
+          b.addEventListener('click', async () => {
+            const i = Number(b.dataset.troff);
+            const r = await net.request('gardenTrellisOff', { slot: i });
+            if (r?.ok) {
+              basket = r.basket ?? basket;
+              audio.sfx('tap');
+              hud.toast(t('🎋 拆好了，拿回 1 根竹子（在採集籃）'), 4000);
+              renderGarden(r, plot);
+              refreshCamp();
+            } else hud.toast(r?.reason === 'busy' ? t('上面還有瓜在長，收成後再拆') : t('現在不能拆'));
           });
         }
         // 🧺 全部收成（作者 11/21）
@@ -4230,7 +4324,8 @@ async function init() {
             basket = r.basket;
             await wait(500);
             audio.sfx('bell');
-            const list = Object.entries(r.got).map(([id, n]) => `${CROP_BY_ID[id].icon}×${n}`).join(' ');
+            const list = Object.entries(r.got).map(([id, n]) => `${(CROP_BY_ID[id] ?? materialOf(id))?.icon ?? '🧺'}×${n}`).join(' ');
+            if (r.broke) setTimeout(() => hud.toast(t('🎋 有 {n} 個瓜棚用壞了，到菜園拆掉再蓋新的', { n: r.broke }), 5000), 5200);
             hud.toast(t('🧺 收成了 {n} 格：{list}', { n: r.slots.length, list }) + (r.gain ? t('（第一次收成 +{g} 🌰）', { g: r.gain }) : '') + (r.skipNight ? t('・🌙 月光白蘿蔔晚上再收') : ''), 5000);
             await wait(800);
             refreshCamp();
@@ -4244,10 +4339,11 @@ async function init() {
             const r = await net.request('gardenHarvest', { slot: i });
             if (r?.ok) {
               basket = r.basket;
-              const c = CROP_BY_ID[r.got.id];
+              const c = CROP_BY_ID[r.got.id] ?? materialOf(r.got.id); // 🟠 熟透的瓜：紅色苦瓜籽、菜瓜布
               await wait(500);
               audio.sfx('bell');
-              hud.toast(t('🧺 收成了 {icon} {name} ×{n}', { icon: c.icon, name: t(c.zh), n: r.got.n }) + (r.first ? t('（第一次收成 +{g} 🌰）', { g: r.gain }) : ''), 4500);
+              hud.toast((r.ripe ? t('🟠 熟透了！') : '') + t('🧺 收成了 {icon} {name} ×{n}', { icon: c.icon, name: t(c.zh), n: r.got.n }) + (r.first ? t('（第一次收成 +{g} 🌰）', { g: r.gain }) : ''), 4500);
+              if (r.broke) setTimeout(() => hud.toast(t('🎋 這格的瓜棚用壞了，到菜園拆掉再蓋新的'), 5000), 4700);
               await wait(800);
               refreshCamp();
             } else if (r?.reason === 'night') hud.toast(t('🌙 月光白蘿蔔要晚上才能收成喔'));
@@ -5358,7 +5454,7 @@ async function init() {
       return `<div class="dex-note">${t('🐻 「今天我在收這幾樣，拿來賣給我吧！」')}</div>
         ${v.wants
           .map((w) => {
-            const can = Math.min(w.have, Math.floor(left / w.price));
+            const can = w.vip ? w.have : Math.min(w.have, Math.floor(left / w.price)); // 🫧 珍珠不算每天上限
             return `<div class="mer-row"><span class="mer-ic">${w.icon}</span><span class="mer-nm">${escapeHtml(t(w.zh))}<small>${t('一個 {p} 🌰・我有 {n} 個', { p: w.price, n: w.have })}</small></span>
               <button type="button" class="mini-btn" data-sell="${w.id}" data-n="1" ${can > 0 ? '' : 'disabled'}>${t('賣 1 個')}</button>
               <button type="button" class="mini-btn" data-sell="${w.id}" data-n="${can}" ${can > 1 ? '' : 'disabled'}>${t('全部賣')}${can > 1 ? ` ×${can}` : ''}</button></div>`;
@@ -6301,8 +6397,9 @@ async function init() {
       const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
       // 👟 鞋子看腳、其他看上半身（作者 12/4：小舖造型要有預覽圖）
       const ht = c.outfit?.head?.userData?.hatTop ?? 0; // 👨‍🍳 高帽子（廚師帽）鏡頭往上一點，帽頂才不會被切掉
-      const lookY = slot === 'feet' ? 0.45 : slot === 'hand' ? 0.55 : slot === 'coat' || slot === 'apron' ? 0.7 : slot === 'head' && ht > 0.62 ? 0.85 + (ht - 0.62) * 1.1 : 0.85;
-      cam.position.set(Math.sin(yaw) * 2.5, lookY + 0.45, Math.cos(yaw) * 2.5);
+      const lookY = slot === 'feet' ? 0.45 : slot === 'hand' ? 0.26 : slot === 'coat' || slot === 'apron' ? 0.7 : slot === 'head' && ht > 0.62 ? 0.85 + (ht - 0.62) * 1.1 : 0.85;
+      const dist = slot === 'hand' ? 1.75 : 2.5; // ✋ 12/18 手拿的東西小，鏡頭近一點
+      cam.position.set(Math.sin(yaw) * dist, lookY + (slot === 'hand' ? 0.22 : 0.45), Math.cos(yaw) * dist);
       cam.lookAt(0, lookY, 0);
       r.render(sc, cam);
       url = r.domElement.toDataURL('image/png');
@@ -8802,7 +8899,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   };
   // 🎣 釣竿收藏（作者 11/29）
   shopPanel.rodPic = (id) => rodPic(id);
-  shopPanel.outfitPic = (o) => wigPicture(o.id, o.slot === 'back' ? Math.PI + 0.6 : 0.45, o.slot); // 👒 小舖造型預覽：穿在小動物身上（背的看背面）
+  shopPanel.outfitPic = (o) => wigPicture(o.id, o.slot === 'back' ? Math.PI + 0.6 : o.slot === 'hand' ? 1.25 : 0.45, o.slot); // ✋ 12/18 手拿的：從拿包包那一側、靠近一點看 // 👒 小舖造型預覽：穿在小動物身上（背的看背面）
   shopPanel.ownedRods = () => look.rods ?? [];
   shopPanel.curRod = () => look.rod || '';
   // 🧢 釣客造型（作者 11/29）：小舖買，買了直接穿上
@@ -8814,9 +8911,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       await wearOutfit(id);
       return;
     }
-    if (!(await confirmBuy.ask({ icon: o.icon, name: t(o.zh), price: o.price, coins: pinecones }))) return;
+    if (o.pearl && (basket.tl_pearl ?? 0) < o.pearl) return hud.toast(t('🫧 還要 {n} 顆珍珠（你有 {h} 顆）：退水時撬牡蠣偶爾撬得到', { n: o.pearl, h: basket.tl_pearl ?? 0 }), 4500); // 🫧 12/18 珍珠項鍊
+    if (!(await confirmBuy.ask({ icon: o.icon, name: o.pearl ? `${t(o.zh)}（＋🫧×${o.pearl}）` : t(o.zh), price: o.price, coins: pinecones }))) return;
     const res = await net.request('buyOutfit', { id });
-    if (!res?.ok) return hud.toast(res?.reason === 'poor' ? t('松果不夠喔') : res?.reason === 'have' ? t('你已經有了') : t('現在買不了，等一下再試'));
+    if (res?.basket) basket = res.basket;
+    if (!res?.ok) return hud.toast(res?.reason === 'poor' ? t('松果不夠喔') : res?.reason === 'have' ? t('你已經有了') : res?.reason === 'pearl' ? t('🫧 珍珠不夠喔') : t('現在買不了，等一下再試'));
     look.outfits = res.outfits;
     look.wear = res.wear;
     applyWear();

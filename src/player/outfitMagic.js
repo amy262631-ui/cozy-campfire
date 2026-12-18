@@ -32,75 +32,100 @@ const glowGold = () => new THREE.MeshStandardMaterial({ color: GOLD, emissive: 0
 
 /** 👗 洋裝（魔法少女 style 'magic'：蓬裙＋白荷葉邊＋胸前星星；女僕 'maid'：及膝裙＋白領＋白袖口） */
 export function buildDress(add, sphere, mat, o) {
-  const magic = false; // 12/18：魔法少女改用 buildMagicDress（這裡只剩女僕）
+  // 🎀 12/18 作者「太素」→ 照參考圖：白襯衫胸口＋荷葉邊、深色馬甲＋白色交叉綁帶、肩膀白荷葉、裙子蓬一點＋下面一圈白蕾絲襯裙；圍裙直接連在洋裝上
   const cloth = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 0.85, side: THREE.DoubleSide });
+  const white = new THREE.MeshStandardMaterial({ color: WHITE, roughness: 0.9, side: THREE.DoubleSide });
   const R = 0.352;
   const waistY = 0.27;
-  // 上身：從脖子包到腰
+  const front = Math.PI / 2;
+  // 上身：從脖子包到腰（深色＝馬甲）
   add(new THREE.SphereGeometry(R, 40, 14, 0, Math.PI * 2, 0.62, 1.25), cloth, 0, 0.36, 0, 1.02, 0.88, 1).renderOrder = 1;
-  // 裙子：從腰往下張開（魔法少女蓬、女僕直一點）
+  // ① 白襯衫胸口：前面一塊白（從領口到胸下），下緣一圈小荷葉
+  const TH0 = 0.6;
+  const TH1 = 1.12;
+  add(new THREE.SphereGeometry(R + 0.006, 24, 6, front - 0.62, 1.24, TH0, TH1 - TH0), white, 0, 0.36, 0, 1.02, 0.88, 1).renderOrder = 2;
+  const edge = (phi, th, r) => [-r * Math.cos(phi) * Math.sin(th) * 1.02, 0.36 + r * Math.cos(th) * 0.88, r * Math.sin(phi) * Math.sin(th)];
+  for (let i = 0; i <= 12; i++) {
+    const phi = front - 0.58 + (i / 12) * 1.16;
+    const [x, y, z] = edge(phi, TH1, R + 0.012);
+    sphere(0.022, mat(WHITE), x, y - 0.004, z, 1.3, 0.75 + (i % 2) * 0.3, 0.6);
+  }
+  // ③ 馬甲前面的白色交叉綁帶（三個 X）＋兩排小扣眼
+  const lace = mat(WHITE);
+  for (const y of [0.31, 0.355, 0.4]) {
+    const z = bodyR(y, R) / 1.02 + 0.006;
+    for (const s of [-1, 1]) {
+      const b = add(new THREE.BoxGeometry(0.075, 0.009, 0.008), lace, 0, y, z);
+      b.rotation.z = s * 0.55;
+    }
+    for (const s of [-1, 1]) sphere(0.008, mat(0x1a1a1a), s * 0.035, y, z + 0.002);
+  }
+  // 白色圓領
+  const col = add(new THREE.TorusGeometry(0.17, 0.035, 8, 28), white, 0, 0.6, 0.015, 1.05, 1, 1);
+  col.rotation.x = Math.PI / 2 - 0.25;
+  // ④ 裙子：蓬一點；作者 12/18「短一點露出鞋子」→ 裙襬停在 0.12（以前 0.045 拖到地）
   const rw = bodyR(waistY, R) + 0.004;
-  const pts = magic
-    ? [[rw, waistY], [rw + 0.06, 0.2], [0.47, 0.1], [0.5, 0.05], [0.49, 0.035]]
-    : [[rw, waistY], [rw + 0.03, 0.18], [0.41, 0.08], [0.43, 0.04], [0.42, 0.03]];
+  const pts = [[rw, waistY], [rw + 0.05, 0.2], [0.44, 0.145], [0.458, 0.125], [0.452, 0.118]];
   const skirt = add(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 40), cloth, 0, 0, 0, 1, 1, 0.95);
   skirt.renderOrder = 1;
-  const trim = mat(magic ? WHITE : o.c2 ?? WHITE);
-  const [hr, hy] = pts[pts.length - 2];
-  if (magic) {
-    // 裙擺一圈白色荷葉邊（一顆一顆小圓球排一圈）
-    for (let i = 0; i < 30; i++) {
-      const a = (i / 30) * Math.PI * 2;
-      sphere(0.04, trim, Math.cos(a) * hr, hy - 0.012, Math.sin(a) * hr * 0.95, 1.2, 0.6, 1.2);
-    }
-    // 胸前一顆金星星
-    const st = add(star(), glowGold(), 0, 0.46, bodyR(0.46, R) * 0.98 + 0.02);
-    st.scale.setScalar(0.055);
-  } else {
-    const hem = add(new THREE.TorusGeometry(hr, 0.014, 6, 40), trim, 0, hy, 0, 1, 1, 0.95);
-    hem.rotation.x = Math.PI / 2;
-    // 白色圓領
-    const col = add(new THREE.TorusGeometry(0.17, 0.035, 8, 28), mat(WHITE), 0, 0.6, 0.015, 1.05, 1, 1);
-    col.rotation.x = Math.PI / 2 - 0.25;
+  // 白蕾絲襯裙：裙襬下面露出一圈白，邊緣一顆大一顆小（波浪）
+  add(new THREE.LatheGeometry([[0.43, 0.15], [0.458, 0.118], [0.462, 0.098]].map(([x, y]) => new THREE.Vector2(x, y)), 40), white, 0, 0, 0, 1, 1, 0.95);
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2;
+    sphere(i % 2 ? 0.024 : 0.031, mat(WHITE), Math.cos(a) * 0.462, 0.1, Math.sin(a) * 0.462 * 0.95, 1.2, 0.55, 1.2);
   }
   // 腰帶
-  const belt = add(new THREE.TorusGeometry(rw + 0.003, 0.018, 6, 40), mat(magic ? o.c2 : o.c1), 0, waistY, 0, 1, 1, 0.97);
+  const belt = add(new THREE.TorusGeometry(rw + 0.003, 0.018, 6, 40), mat(o.c1), 0, waistY, 0, 1, 1, 0.97);
   belt.rotation.x = Math.PI / 2;
-  // 泡泡袖（肩膀上兩顆）
+  // ② 泡泡袖：深色＋肩膀上一圈白荷葉＋白袖口
   for (const s of [-1, 1]) {
-    sphere(0.085, mat(magic ? o.c2 : o.c1), s * 0.3, 0.47, 0.01, 1, 0.8, 1);
-    if (!magic) {
-      const cuff = add(new THREE.TorusGeometry(0.06, 0.012, 6, 16), mat(WHITE), s * 0.33, 0.42, 0.01);
-      cuff.rotation.z = s * 0.6;
-      cuff.rotation.y = Math.PI / 2;
+    sphere(0.09, mat(o.c1), s * 0.3, 0.47, 0.01, 1, 0.82, 1);
+    for (let k = 0; k <= 6; k++) {
+      const t = -1.2 + (k / 6) * 2.4; // 沿著袖子上緣，從前到後
+      sphere(0.022, mat(WHITE), s * (0.3 + Math.cos(t) * 0.02 - 0.01), 0.47 + 0.07 * Math.cos(t * 0.6), 0.01 + Math.sin(t) * 0.085, 1, 0.8, 1.2);
     }
+    const cuff = add(new THREE.TorusGeometry(0.062, 0.016, 6, 16), white, s * 0.34, 0.415, 0.01);
+    cuff.rotation.z = s * 0.6;
+    cuff.rotation.y = Math.PI / 2;
   }
+  // 🤍 圍裙直接連在洋裝上（作者 12/18：圍裙跟衣服合併）
+  buildMaidApron(add, sphere, mat, o);
 }
 
-
-
-
-/** 🎀 女僕荷葉邊圍裙（圍裙格）：白色胸前一小片＋下面一大片＋下緣一圈荷葉邊＋腰後蝴蝶結 */
+/** 🎀 女僕荷葉邊圍裙（12/18 改：只有腰下一片、下緣波浪荷葉、腰後大蝴蝶結；洋裝自己就會帶，單賣的那件不賣了） */
 export function buildMaidApron(add, sphere, mat, o) {
   const cloth = new THREE.MeshStandardMaterial({ color: WHITE, roughness: 0.9, side: THREE.DoubleSide });
-  const R = 0.36;
   const front = Math.PI / 2;
-  // 下面一大片：沿著裙子往外（比裙子大一點點）
-  const pts = [[bodyR(0.27) + 0.012, 0.27], [0.4, 0.16], [0.46, 0.07]];
-  add(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 20, front - 0.7 - Math.PI / 2, 1.4), cloth, 0, 0, 0, 1, 1, 0.97).renderOrder = 2;
-  for (let i = 0; i <= 14; i++) {
-    const a = front - 0.7 + (i / 14) * 1.4;
-    sphere(0.03, mat(WHITE), Math.cos(a) * 0.465 * -1 * -1, 0.065, Math.sin(a) * 0.465 * 0.97, 1.2, 0.6, 1);
+  const W = 1.5; // 圍裙寬（弧度）
+  // 下面一大片：沿著裙子往外（比裙子大一點點），到膝蓋上面
+  const rw = bodyR(0.27) + 0.014;
+  const pts = [[rw, 0.27], [0.415, 0.205], [0.458, 0.16]];
+  add(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 24, front - W / 2 - Math.PI / 2, W), cloth, 0, 0, 0, 1, 1, 0.97).renderOrder = 2;
+  // 下緣波浪荷葉邊＋兩邊的荷葉
+  for (let i = 0; i <= 18; i++) {
+    const a = front - W / 2 + (i / 18) * W;
+    sphere(i % 2 ? 0.022 : 0.029, mat(WHITE), Math.cos(a) * 0.462, 0.156, Math.sin(a) * 0.462 * 0.97, 1.2, 0.6, 1);
   }
-  add(new THREE.SphereGeometry(R, 20, 8, front - 0.5, 1.0, 0.95, 0.55), cloth, 0, 0.36, 0, 1.03, 0.88, 1.04).renderOrder = 2; // 胸前
-  const belt = add(new THREE.TorusGeometry(bodyR(0.27) + 0.012, 0.012, 6, 40), mat(WHITE), 0, 0.27, 0, 1, 1, 0.97);
-  belt.rotation.x = Math.PI / 2;
   for (const s of [-1, 1]) {
-    sphere(0.05, mat(WHITE), s * 0.05, 0.28, -0.345, 1.2, 0.8, 0.5);
-    const tail = add(new THREE.BoxGeometry(0.03, 0.13, 0.008), mat(WHITE), s * 0.03, 0.2, -0.36);
-    tail.rotation.z = s * 0.25;
+    for (let k = 0; k < 4; k++) {
+      const y = 0.255 - k * 0.03;
+      const r = rw + ((0.458 - rw) * (0.27 - y)) / 0.11 + 0.006;
+      const a = front + s * (W / 2);
+      sphere(0.02, mat(WHITE), Math.cos(a) * r, y, Math.sin(a) * r * 0.97, 1, 1, 1);
+    }
   }
-  sphere(0.02, mat(WHITE), 0, 0.28, -0.355);
+  // 腰帶（白）
+  const belt = add(new THREE.TorusGeometry(rw - 0.002, 0.014, 6, 40), mat(WHITE), 0, 0.27, 0, 1, 1, 0.97);
+  belt.rotation.x = Math.PI / 2;
+  // ⑤ 腰後大蝴蝶結：兩個大圈＋兩條長尾巴（側面看得到）
+  for (const s of [-1, 1]) {
+    const loop = sphere(0.085, mat(WHITE), s * 0.1, 0.3, -0.37, 1.35, 0.85, 0.45);
+    loop.rotation.z = s * -0.25;
+    const tail = add(new THREE.BoxGeometry(0.05, 0.17, 0.012), mat(WHITE), s * 0.05, 0.185, -0.41);
+    tail.rotation.z = s * 0.22;
+    tail.rotation.x = 0.32;
+  }
+  sphere(0.032, mat(WHITE), 0, 0.29, -0.38, 1, 1, 0.7);
   void o;
 }
 

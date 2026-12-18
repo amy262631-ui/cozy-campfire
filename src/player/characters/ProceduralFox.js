@@ -609,6 +609,40 @@ export class ProceduralFox {
     this.canProp.visible = false;
     torso.add(this.canProp);
 
+    // 🦪 12/18 潮間帶：🔪 蚵刀＋手上一顆牡蠣（撬牡蠣 shuck）、🪏 長柄耙子（挖貝 rake）；別人也看得到在做什麼
+    this.knifeProp = new THREE.Group();
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.012, 0.11), new THREE.MeshStandardMaterial({ color: 0xd8dce0, roughness: 0.25, metalness: 0.7 }));
+    blade.position.z = 0.07;
+    const kHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.09, 8), mat(0x8a5a34));
+    kHandle.rotation.x = Math.PI / 2;
+    kHandle.position.z = -0.03;
+    this.knifeProp.add(blade, kHandle);
+    this.oysterProp = new THREE.Group();
+    const oMat = mat(0xa8a49a);
+    const oTop = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 6), oMat);
+    oTop.scale.set(1.2, 0.35, 0.9);
+    oTop.position.y = 0.02;
+    const oBot = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 6), oMat);
+    oBot.scale.set(1.2, 0.4, 0.9);
+    this.oysterTop = oTop;
+    this.oysterProp.add(oTop, oBot);
+    this.knifeProp.visible = this.oysterProp.visible = false;
+    torso.add(this.knifeProp, this.oysterProp);
+    this.rakeProp = new THREE.Group();
+    const rPole = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.9, 6), mat(0xb08a5a));
+    rPole.position.y = 0.45;
+    const rHead = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.03), mat(0x6a6a6a));
+    rHead.position.y = 0.9;
+    this.rakeProp.add(rPole, rHead);
+    for (let k = 0; k < 5; k++) {
+      const tine = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.07, 4), mat(0x6a6a6a));
+      tine.position.set(-0.09 + k * 0.045, 0.93, 0.03);
+      tine.rotation.x = 1.1;
+      this.rakeProp.add(tine);
+    }
+    this.rakeProp.visible = false;
+    torso.add(this.rakeProp);
+
     this.log = createLogProp();
     this.log.position.set(0, 0.52, 0.34);
     this.log.visible = false;
@@ -979,7 +1013,8 @@ export class ProceduralFox {
     if (wear.hand && handArm) {
       const hg = buildOutfit(wearRaw.hand);
       if (hg) {
-        hg.scale.set(1 / handArm.scale.x, 1 / handArm.scale.y, 1 / handArm.scale.z);
+        const k = hg.scale.x; // 👜 12/18 手提包自己放大一點（outfit3d 設的），一起算進去
+        hg.scale.set(k / handArm.scale.x, k / handArm.scale.y, k / handArm.scale.z);
         handArm.add(hg);
         this.outfit.hand = hg;
       }
@@ -1198,7 +1233,7 @@ export class ProceduralFox {
     if (this._stir && !this._stir.update(dt)) this._stir = null; // 🍳 廚師翻炒
     // ✋ 12/18 作者「釣魚或一些動作，包包還在嗎」：右手要拿別的東西時（釣竿、烤棉花糖、舉魚、搬柴、吃東西、捕蟲網、翻炒、騎車、裹毯子），手上的提包／魔杖先收起來，做完自動拿回來
     if (this.outfit?.hand) {
-      const busy = !!(this.rod?.group.visible || this.stick?.group.visible || this.heldFish?.visible || this.log?.visible || this.eatMallow?.visible || this.eatBowl?.visible || this.netProp?.visible || this._stir || this.bike?.visible || this.blanket?.body.visible);
+      const busy = !!(this.rod?.group.visible || this.stick?.group.visible || this.heldFish?.visible || this.log?.visible || this.eatMallow?.visible || this.eatBowl?.visible || this.netProp?.visible || this.knifeProp?.visible || this.rakeProp?.visible || this._stir || this.bike?.visible || this.blanket?.body.visible);
       if (this.outfit.hand.visible === busy) this.outfit.hand.visible = !busy;
     }
     if (this.burnt) {
@@ -1491,6 +1526,36 @@ export class ProceduralFox {
         eyesOpen = 0.12;
         tailWag = Math.sin(t * 12) * 0.6;
       }
+    } else if (P === 'shuck') {
+      // 🦪 撬牡蠣：蹲著，左手捧牡蠣、右手拿蚵刀插進殼縫扭啊扭（身體跟著使力，偶爾頓一下＝「喀」）
+      const pt = this.poseTime;
+      torsoY = -0.08;
+      torsoRX = 0.32;
+      headRX = 0.35;
+      const twist = Math.sin(pt * 9) * (0.5 + 0.5 * Math.sin(pt * 1.7));
+      armsT[0].set(-0.07, 0.42, 0.34);
+      armsT[1].set(0.06 + twist * 0.02, 0.46 + Math.abs(twist) * 0.03, 0.36);
+      torsoRZ = twist * 0.06;
+      eyesOpen = Math.sin(pt * 3) > 0.6 ? 0.1 : 1; // 用力時瞇眼
+      tailWag = twist * 0.4;
+      this.oysterProp.position.set(-0.02, 0.44, 0.42);
+      this.oysterProp.rotation.set(0.3, 0, twist * 0.15);
+      this.oysterTop.rotation.z = Math.max(0, twist) * 0.25; // 殼被撬得一開一合
+      this.knifeProp.position.set(0.05, 0.47, 0.38);
+      this.knifeProp.rotation.set(-0.3, -0.6, twist * 0.9);
+    } else if (P === 'rake') {
+      // 🪏 挖貝：拿著長耙子往後扒沙，一下一下，屁股翹起來、尾巴甩
+      const pt = this.poseTime;
+      const stroke = (pt * 1.6) % 1; // 一下大約 0.6 秒
+      const pull = stroke < 0.45 ? stroke / 0.45 : 1 - (stroke - 0.45) / 0.55;
+      torsoRX = 0.35 + pull * 0.15;
+      torsoY = -0.05;
+      headRX = 0.3;
+      armsT[0].set(-0.08, 0.5 - pull * 0.08, 0.34 - pull * 0.1);
+      armsT[1].set(0.1, 0.56 - pull * 0.08, 0.3 - pull * 0.1);
+      tailWag = Math.sin(pt * 10) * 0.7;
+      this.rakeProp.position.set(0.04, 0.1 - pull * 0.05, 0.5 - pull * 0.18);
+      this.rakeProp.rotation.set(1.15 + pull * 0.25, 0, 0);
     } else if (P === 'water') {
       // 澆水：拿著小水壺往前傾，水滴灑下去，尾巴搖搖
       const pt = this.poseTime;
@@ -1549,6 +1614,8 @@ export class ProceduralFox {
     this.#updateEat(P, armsT, t);
     this.netProp.visible = P === 'catch';
     this.canProp.visible = P === 'water';
+    this.knifeProp.visible = this.oysterProp.visible = P === 'shuck'; // 🦪 12/18
+    this.rakeProp.visible = P === 'rake';
 
     // 舉著魚到處走：雙手一直舉高，魚在頭上扭來扭去
     if (this.heldFish.visible && P !== 'showOff' && !sitting) {
