@@ -1,5 +1,6 @@
 import { FISH } from '../fishing/fishData.js';
 import { GATHER_ITEMS } from './gathering.js';
+import { tzFmt } from './tzFmt.js'; // 🧠 12/18 日期格式重複用（記憶體爆掉的原因）
 
 /**
  * 📅 每天都有點不一樣（作者 11/16）：每天（台北時間）自動換「今日限定」，前後端用同一個日期算出一樣的結果。
@@ -40,7 +41,7 @@ const SHINY_WEEKDAY = 6; // 週六
 
 /** 台北時間的日期 'YYYY-MM-DD' 和星期幾 */
 export function taipeiDay(now = new Date()) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' }).formatToParts(now).map((x) => [x.type, x.value]));
+  const p = Object.fromEntries(tzFmt('en-GB', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' }).formatToParts(now).map((x) => [x.type, x.value]));
   return { key: `${p.year}-${p.month}-${p.day}`, wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday) };
 }
 const hash = (s) => {

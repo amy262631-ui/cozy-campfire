@@ -21,7 +21,18 @@ export const OUTFIT_SLOTS = [
   { id: 'coat', icon: '🦺', zh: '衣服' }, // 🦺 釣客造型（作者 11/29）：背心、救生衣，穿在身上
   { id: 'feet', icon: '🥾', zh: '鞋子' }, // 🥾 釣客造型（作者 11/29）：膠鞋
   { id: 'apron', icon: '🍳', zh: '圍裙' }, // 🍳 2027/1 廚師套裝（作者 12/15）：穿在衣服外面
+  { id: 'hand', icon: '✋', zh: '手拿' }, // ✋ 12/18 作者：手上拿的（醫生提包、之後魔法少女的魔杖）；一定加在最後（線上同步照順序）
 ];
+
+/** 🎨 12/18 換色：每套的顏色（[主色, 配色]）＋顏色名字 */
+const FIRE_COLS = [[0xff8a3c, 0xffd25a], [0x4a9af5, 0xbfe4ff], [0x9a5af0, 0xe0c8ff], [0xf56a9a, 0xffd0e0], [0xf2b43a, 0xfff0b0]];
+const FIRE_CZH = ['橘火', '藍火', '紫火', '粉火', '金火'];
+const FLOWER_COLS = [[0xf7b6cf, 0xffffff], [0xfffaf4, 0xffffff], [0xffe27a, 0xffffff], [0xc9a8f0, 0xffffff], [0xa8cff5, 0xffffff]];
+const FLOWER_CZH = ['粉', '白', '黃', '紫', '藍'];
+const STAR_COLS = [[0x2c3168, 0xffe9a0], [0x5a3a8a, 0xffe9a0], [0x1e1e26, 0xffe9a0], [0x1f4a3a, 0xffe9a0], [0x6a1f30, 0xffe9a0]];
+const STAR_CZH = ['深藍', '紫', '黑', '深綠', '酒紅'];
+const MAID_COLS = [[0x2f3a5c, 0xffffff], [0x2a2626, 0xffffff], [0x7a1f30, 0xffffff], [0xe88aa8, 0xffffff]];
+const MAID_CZH = ['深藍', '黑', '酒紅', '粉紅'];
 
 export const OUTFITS = [
   // ---- 每日造型（30 款，固定輪替，約一個月一輪） ----
@@ -189,10 +200,54 @@ export const OUTFITS = [
   { id: 'down_blue', slot: 'coat', kind: 'vest', gent: true, deco: 'down', c1: 0x9db6cf, c2: 0x6f8aa8, icon: '🧥', zh: '羽絨背心（霧藍）', src: 'fish', set: 'winter', from: '2027-01-01', price: 450 },
   { id: 'down_caramel', slot: 'coat', kind: 'vest', gent: true, deco: 'down', c1: 0xc8894a, c2: 0x9a6532, icon: '🧥', zh: '羽絨背心（焦糖）', src: 'fish', set: 'winter', from: '2027-01-01', price: 450 },
   { id: 'down_pink', slot: 'coat', kind: 'vest', gent: true, deco: 'down', c1: 0xf6c4d0, c2: 0xd894a8, icon: '🧥', zh: '羽絨背心（粉紅）', src: 'fish', set: 'winter', from: '2027-01-01', price: 450 },
+  // ---- 🔍 偵探組（作者 12/18 手繪圖）＋🩺 助手組（Claude 搭配）：小舖 12/19 0 點開賣（作者：0 點就好）；模型在 player/outfitSherlock.js ----
+  { id: 'det_hat', slot: 'head', kind: 'deerstalker', c1: 0xa8845f, c2: 0x8a4a3a, icon: '🕵️', zh: '偵探獵鹿帽', src: 'fish', set: 'detective', from: '2026-12-19', price: 300 },
+  { id: 'det_coat', slot: 'coat', kind: 'vest', deco: 'inverness', c1: 0xa8845f, c2: 0x6e5238, c3: 0xe6d3a8, icon: '🧥', zh: '偵探披肩大衣', src: 'fish', set: 'detective', from: '2026-12-19', price: 600 },
+  { id: 'gl_monocle', slot: 'face', kind: 'makeup', icon: '🧐', zh: '單片眼鏡', src: 'fish', set: 'detective', from: '2026-12-19', price: 200 },
+  { id: 'wat_hat', slot: 'head', kind: 'bowler', c1: 0x3a3330, c2: 0x8a2e2e, icon: '🎩', zh: '圓頂禮帽', src: 'fish', set: 'watson', from: '2026-12-19', price: 300 },
+  { id: 'wat_coat', slot: 'coat', kind: 'vest', gent: true, sleeve: true, deco: 'tweed', c1: 0x4a6352, c2: 0x2c3d32, c3: 0xc9a24a, icon: '🧥', zh: '粗花呢紳士外套', src: 'fish', set: 'watson', from: '2026-12-19', price: 600 },
+  { id: 'mk_walrus', slot: 'face', kind: 'makeup', icon: '🥸', zh: '紳士大鬍子', src: 'fish', set: 'watson', from: '2026-12-19', price: 200 },
+  // ---- 🎀 女僕裝（一般小舖，跟偵探組一樣 12/19）；🎨 colors：買一件就能在衣櫃換所有顏色（第 0 個＝c1／c2 本身）；czh 是顏色名字；模型在 player/outfitMagic.js ----
+  { id: 'maid_dress', slot: 'coat', kind: 'maiddress', c1: 0x2f3a5c, c2: 0xffffff, colors: MAID_COLS, czh: MAID_CZH, icon: '👗', zh: '女僕及膝洋裝', src: 'fish', set: 'maid', from: '2026-12-19', price: 600 },
+  { id: 'maid_apron', slot: 'apron', kind: 'mapron', c1: 0xfffaf4, c2: 0xfffaf4, icon: '🤍', zh: '女僕荷葉邊圍裙', src: 'fish', set: 'maid', from: '2026-12-19', price: 250 },
+  { id: 'maid_head', slot: 'head', kind: 'mhead', band: true, c1: 0xfffaf4, c2: 0x2a2626, colors: [[0xfffaf4, 0x2a2626], [0xfffaf4, 0x2f3a5c], [0xfffaf4, 0x7a1f30], [0xfffaf4, 0xe88aa8]], czh: ['黑', '深藍', '酒紅', '粉紅'], icon: '🤍', zh: '女僕頭飾', src: 'fish', set: 'maid', from: '2026-12-19', price: 250 },
+  { id: 'maid_bow', slot: 'neck', kind: 'mnbow', c1: 0xc94060, c2: 0xc94060, colors: [[0xc94060], [0x2a2626], [0x2f3a5c], [0xe88aa8]], czh: ['紅', '黑', '深藍', '粉紅'], icon: '🎀', zh: '女僕領口蝴蝶結', src: 'fish', set: 'maid', from: '2026-12-19', price: 200 },
+  { id: 'wat_bag', slot: 'hand', kind: 'docbag', c1: 0x4a2e22, c2: 0x2a1a12, icon: '💼', zh: '醫生提包', src: 'fish', set: 'watson', from: '2026-12-19', price: 250 },
+  // ---- 🪄 原創魔法少女三套（作者 12/18「三種都做」；from＝該月 1 號前連圖鑑的「？？？」都不出現（作者可能還會改設計）；月票：🔥 營火 2027-02、🌸 森林花精 2027-03、🌌 星空 2027-04；每件都能換 5 色；模型在 player/outfitMagic.js）----
+  { id: 'mg_fire_dress', slot: 'coat', kind: 'mgdress', style: 'fire', c1: 0xff8a3c, c2: 0xffd25a, colors: FIRE_COLS, czh: FIRE_CZH, icon: '🔥', zh: '營火魔法洋裝', src: 'pass', month: '2027-02', from: '2027-02-01', price: 400 },
+  { id: 'mg_fire_pin', slot: 'clip', kind: 'mgpin', style: 'fire', c1: 0xff8a3c, c2: 0xffd25a, colors: FIRE_COLS, czh: FIRE_CZH, icon: '🔥', zh: '小火苗髮夾', src: 'pass', month: '2027-02', from: '2027-02-01', price: 250 },
+  { id: 'mg_fire_wand', slot: 'hand', kind: 'mgwand', style: 'fire', c1: 0xff8a3c, c2: 0xffd25a, colors: FIRE_COLS, czh: FIRE_CZH, icon: '🏮', zh: '提燈魔杖', src: 'pass', month: '2027-02', from: '2027-02-01', price: 300 },
+  { id: 'mg_flower_dress', slot: 'coat', kind: 'mgdress', style: 'flower', c1: 0xf7b6cf, c2: 0xffffff, colors: FLOWER_COLS, czh: FLOWER_CZH, icon: '🌸', zh: '花精魔法洋裝', src: 'pass', month: '2027-03', from: '2027-03-01', price: 400 },
+  { id: 'mg_flower_crown', slot: 'head', kind: 'mgcrown', band: true, c1: 0xf7b6cf, c2: 0xffffff, colors: FLOWER_COLS, czh: FLOWER_CZH, icon: '💐', zh: '小花冠', src: 'pass', month: '2027-03', from: '2027-03-01', price: 250 },
+  { id: 'mg_flower_wand', slot: 'hand', kind: 'mgwand', style: 'flower', c1: 0xf7b6cf, c2: 0xffffff, colors: FLOWER_COLS, czh: FLOWER_CZH, icon: '🌿', zh: '花苞樹枝魔杖', src: 'pass', month: '2027-03', from: '2027-03-01', price: 300 },
+  { id: 'mg_star_dress', slot: 'coat', kind: 'mgdress', style: 'star', c1: 0x2c3168, c2: 0xffe9a0, colors: STAR_COLS, czh: STAR_CZH, icon: '🌌', zh: '星空魔法洋裝', src: 'pass', month: '2027-04', from: '2027-04-01', price: 400 },
+  { id: 'mg_star_cape', slot: 'back', kind: 'mgcape', c1: 0x2c3168, c2: 0xffe9a0, colors: STAR_COLS, czh: STAR_CZH, icon: '✨', zh: '星空短斗篷', src: 'pass', month: '2027-04', from: '2027-04-01', price: 250 },
+  { id: 'mg_star_pin', slot: 'clip', kind: 'mgpin', style: 'star', c1: 0xffd84a, c2: 0xffe9a0, icon: '🌙', zh: '彎月星星髮夾', src: 'pass', month: '2027-04', from: '2027-04-01', price: 250 },
+  { id: 'mg_star_wand', slot: 'hand', kind: 'mgwand', style: 'star', c1: 0x2c3168, c2: 0xffe9a0, colors: STAR_COLS, czh: STAR_CZH, icon: '🌙', zh: '彎月魔杖', src: 'pass', month: '2027-04', from: '2027-04-01', price: 300 },
 ];
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish');
 
 export const OUTFIT_BY_ID = Object.fromEntries(OUTFITS.map((o) => [o.id, o]));
+/** 🎨 12/18 換色：'id~2' → ['id', 2]（沒有 ~ 就是第 0 色） */
+export const splitColor = (v) => {
+  const s = String(v ?? '');
+  const i = s.indexOf('~');
+  return i < 0 ? [s, 0] : [s.slice(0, i), Math.max(0, Number(s.slice(i + 1)) | 0)];
+};
+/** 換成第 c 個顏色的造型資料（不能換色、c 不對 → 原本那份） */
+export const colorOf = (o, c) => {
+  const p = c > 0 ? o?.colors?.[c] : null;
+  return p ? { ...o, c1: p[0], c2: p[1] ?? o.c2, c3: p[2] ?? o.c3 } : o;
+};
+/** 身上穿的＋各件選的顏色（{ id: 第幾色 }）→ 給角色用的 { 部位: 'id~色' } */
+export const withColors = (wear = {}, wc = {}) => {
+  const w = { ...wear };
+  for (const [k, id] of Object.entries(wear)) {
+    const c = wc?.[id] | 0;
+    if (c > 0 && OUTFIT_BY_ID[id]?.colors?.[c]) w[k] = `${id}~${c}`;
+  }
+  return w;
+};
 /** 👨‍🍳 2027/1 廚師套裝穿了幾件：0 沒穿、1 有穿任一件、2 全套（帽子＋外套＋任一條圍裙） */
 export const chefLook = (wear = {}) => {
   const hat = wear.head === 'chef_hat';

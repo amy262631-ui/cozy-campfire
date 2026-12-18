@@ -12,6 +12,7 @@
  * - 整點小高潮：整點 5 分鐘內做的算 2 倍（大掃除還會多冒一波垃圾）；雞蛋節＝整點冒一顆大金蛋，先找到的 +20 🌰
  */
 import { taipeiDay } from './dailySpecial.js';
+import { tzFmt } from './tzFmt.js'; // 🧠 12/18 日期格式重複用（記憶體爆掉的原因）
 
 export const HOLIDAY_FROM = '2026-11-28'; // 第一場：11/28（六）
 export const HOL_START = 10;
@@ -191,7 +192,7 @@ const holOf = (day, wd) => Object.values(HOLIDAYS).find((x) => x.wd === wd && x.
 
 /** 台北時間現在幾點幾分 */
 export function taipeiHM(now = new Date()) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now).map((x) => [x.type, x.value]));
+  const p = Object.fromEntries(tzFmt('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now).map((x) => [x.type, x.value]));
   return { h: Number(p.hour), m: Number(p.minute) };
 }
 

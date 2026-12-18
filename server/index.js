@@ -92,7 +92,7 @@ import { createStaffChat, STAFF_NAME } from './handlers/staffChat.js'; // 💬 1
 import { createRpThanks } from './handlers/rpThanks.js';
 import { createCampHome } from './handlers/campHome.js'; // 🏕️ 搬家價格、🏷️ 帳篷取名（12/8）
 import { createTitles } from './handlers/titles.js';
-import { XEV_BOX_GAIN, XEV_GIFTS, XEV_ROD, XEV_STREAK, boxDays, SLEIGH_DROP, SNOWMAN, SNOWMAN_POS, xevIndex, boxOn, boxStreak, boxDaysLeft, snowmanOn, snowStage } from '../src/game/xmasEvent.js';
+import { XEV_BOX_GAIN, XEV_GIFTS, XEV_ROD, XEV_STREAK, boxDays, SLEIGH_DROP, SNOWMAN, SNOWMAN_POS, xevIndex, boxOn, boxStreak, boxDaysLeft, snowmanOn, snowStage, snowBuildOn } from '../src/game/xmasEvent.js';
 import { DAILY_BY_ID, WEEKLY_BY_ID, CAT_TROPHY, MAKEUP_ORDER, STAMP_ALL_PC, DAILY_DUP_PC, WEEKLY_DUP_PC, TROPHY_DUP_PC, WEEK_TROPHY_TIERS, DAILY_GAIN, STAMP_MONTH, STAMP_DAILY, STAMP_WEEKLY, WEEKLY_PLANT_AT, WEEKLY_BAIT_AT, CAT_TROPHY_AT, dailyOf, dailySwapTo, weeklyOf, weekKey } from '../src/game/quests.js';
 import { SPIRIT_STAGE_AT, SPIRIT_XP, SPIRIT_DAY_CAP, SPIRIT_FEED_DAY, SPIRIT_FEED_XP, SPIRIT_FAV_XP, SPIRIT_CHANGE_PRICE, SPIRIT_KINDS, SPIRIT_FAV, SPIRIT_EGG_PRICE, SPIRIT_FIRST_PRICE, SPIRIT_EGG_MS, SPIRIT_MAX, SPIRIT_ACT_KIND, SPIRIT_NIGHT_STAR, SPIRIT_PLAY_DAY, SPIRIT_ACCS, SPIRIT_ACC_BY_ID, spiritStage, autoKind, spiritCode } from '../src/game/spiritRules.js';
 import { isXmasDay as isXmasDay0, isXmasShopDay as isXmasShopDay0, monthOn, seasonShopDay } from '../src/game/season.js';
@@ -102,6 +102,7 @@ const cnyShopDay = (k) => process.env.CNY_TEST === '1' || seasonShopDay('cny', k
 const isXmasShopDay = (k) => process.env.XMAS_TEST === '1' || isXmasShopDay0(k); // 🛒 聖誕商品賣到 1/15 // 本機測試用：XMAS_TEST=1 假裝現在是聖誕期間（Render 不要設）
 import { translate, translateStats } from './translate.js';
 import { FUR_TOTAL, BASE_FUR, PREMIUM_FUR, TAIL_BY_ID, EAR_BY_ID, SPECIES_TAIL, SPECIES_EARS } from '../src/game/looks.js';
+import { tzFmt } from '../src/game/tzFmt.js'; // 🧠 12/18 日期格式重複用（記憶體爆掉的原因）
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
@@ -518,7 +519,9 @@ const isAuthorVid = (vid) => !!vid && vid === campMeta.author;
 //   ⚠️ 11/26 修正：ItHBnIf-LbSO 是 /admin、/stats 上顯示的「玩家編號」（homeId，vid 算出來的），不是 vid 本身 → 兩種都比對
 const STATS_SKIP_VIDS = new Set(['ItHBnIf-LbSO']);
 /** /stats 松果存量、固定玩家、小精靈表要不要跳過這個人：作者帳號＋自己人 */
-const statsSkip = (vid) => isAuthorVid(vid) || !!players[vid]?.author || STATS_SKIP_VIDS.has(vid) || STATS_SKIP_VIDS.has(homeId(vid));
+/** 🙈 12/18 作者「親友團不要算進松果統計」：後台玩家卡片按「🙈 不算進統計」加進來（存在 camp.json 的 statSkip，再按一次取消） */
+const statSkipSet = new Set(Array.isArray(campMeta.statSkip) ? campMeta.statSkip : []);
+const statsSkip = (vid) => isAuthorVid(vid) || !!players[vid]?.author || STATS_SKIP_VIDS.has(vid) || STATS_SKIP_VIDS.has(homeId(vid)) || statSkipSet.has(vid);
 /** 最近一次上線（每天第一次進來記的 wal.last，和帳篷最近有動靜的時間，取比較晚的） */
 function lastSeen(vid) {
   const d = players[vid]?.last ? Date.parse(`${players[vid].last}T23:59:00+08:00`) : 0;
@@ -996,7 +999,7 @@ const EVENT_STARTS = [envNum('EVENT_AM_HOUR', 9) * 3600 + envNum('EVENT_MINUTE',
 const evSlot = (st) => (st < 12 * 3600 ? 'am' : 'pm');
 function eventInfo(now = new Date()) {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', { timeZone: process.env.STATS_TZ || 'Asia/Taipei', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+    tzFmt('en-GB', { timeZone: process.env.STATS_TZ || 'Asia/Taipei', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
       .formatToParts(now)
       .map((p) => [p.type, p.value]),
   );
@@ -1062,7 +1065,7 @@ const miniSlots = (now = new Date()) => {
 };
 function taipeiClock(now = new Date()) {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', { timeZone: process.env.STATS_TZ || 'Asia/Taipei', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+    tzFmt('en-GB', { timeZone: process.env.STATS_TZ || 'Asia/Taipei', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
       .formatToParts(now)
       .map((p) => [p.type, p.value]),
   );
@@ -1550,9 +1553,14 @@ setInterval(() => {
 }, 5000);
 
 // ---------- 👒 造型收集 ----------
-const OUTFIT_SLOTS = ['head', 'back', 'neck', 'hair', 'clip', 'face', 'coat', 'feet', 'apron']; // 🍳 圍裙（2027/1 廚師套裝）; // 🦺🥾 衣服、鞋子（作者 11/29 釣客造型） // 📎 髮夾（12 月起，月票本月造型）；💄 臉妝（任務本）
+const OUTFIT_SLOTS = ['head', 'back', 'neck', 'hair', 'clip', 'face', 'coat', 'feet', 'apron', 'hand']; // ✋ 12/18 手拿（加在最後）; // 🍳 圍裙（2027/1 廚師套裝）; // 🦺🥾 衣服、鞋子（作者 11/29 釣客造型） // 📎 髮夾（12 月起，月票本月造型）；💄 臉妝（任務本）
 /** 身上穿的造型 → 線上同步用的代號 [頭, 背, 脖子]（0＝沒穿） */
 const wearCodes = (w) => OUTFIT_SLOTS.map((k) => outfitCode(w?.wear?.[k]));
+/** 🎨 12/18 換色：每個部位穿的那件選第幾色（跟 wearCodes 同順序；都是 0 就不送） */
+const wearColorCodes = (w) => {
+  const a = OUTFIT_SLOTS.map((k) => (w?.wear?.[k] && w?.wearC?.[w.wear[k]]) | 0);
+  return a.some((x) => x) ? a : undefined;
+};
 // ---------- 📒 任務本（作者 11/22；規則在 src/game/quests.js） ----------
 /** 這個人能抽到哪些題目 */
 const questCtx = (vid) => {
@@ -1735,16 +1743,52 @@ function snowState() {
   if (totals.snow?.y !== y) totals.snow = { y, n: 0, got: {}, who: {} };
   return totals.snow;
 }
+/** ⛄ A 最後衝刺：12/25 晚上 8 點以後還沒堆好（測試可用 XEV_TEST 的時鐘） */
+const snowRush = () => xevDay() === SNOWMAN.end && taipeiHour(xevClock()) >= SNOWMAN.rushHour && snowStage(snowState().n) < SNOWMAN.steps.length;
 const snowView = () => {
   const d = xevDay();
   const st = snowState();
-  return { on: snowmanOn(d), n: st.n, stage: snowStage(st.n), steps: SNOWMAN.steps, who: Object.keys(st.who).length };
+  const last = SNOWMAN.steps[SNOWMAN.steps.length - 1];
+  const n = d > SNOWMAN.end ? Math.max(st.n, last) : st.n; // ⛄ 12/25 過了：沒堆好也變成堆好的樣子（站到 1/6）
+  return { on: snowmanOn(d), build: snowBuildOn(d), rush: snowRush(), n, stage: snowStage(n), steps: SNOWMAN.steps, who: Object.keys(st.who).length };
 };
+/** ⛄ 自己的：今天還能堆幾下、能不能摸摸雪人（堆好以後沒參加到的人） */
+const snowMine = (w) => {
+  const d = xevDay();
+  const cap = snowRush() ? SNOWMAN.rushCap : SNOWMAN.dayCap;
+  return { cap, left: Math.max(0, cap - (w?.snowD?.d === d ? w.snowD.n : 0)), touch: !!w && !w.snowJ && !w.snowT };
+};
+/** ⛄ 12/25 過了還沒堆好：沒完成的段補發給有參加的人（fillPay），只做一次 */
+setInterval(() => {
+  // ⛄ A 最後衝刺開始：全營地公告一次「還差幾下」
+  const sr = snowState();
+  if (snowRush() && !sr.rushTold) {
+    sr.rushTold = 1;
+    const left = SNOWMAN.steps[SNOWMAN.steps.length - 1] - sr.n;
+    io.emit('snowRush', { left, mul: SNOWMAN.rushMul, cap: SNOWMAN.rushCap });
+    emitSnow(true);
+    saveJson('totals.json', totals);
+    console.log(`[聖誕] ⛄ 最後衝刺開始：還差 ${left} 下`);
+  }
+  if (!SNOWMAN.fillPay || xevDay() <= SNOWMAN.end) return;
+  const st = snowState();
+  if (st.filled || !Object.keys(st.who).length) return;
+  st.filled = 1;
+  let n = 0;
+  for (let i = snowStage(st.n); i < SNOWMAN.steps.length; i++) {
+    if (st.got[i]) continue;
+    st.got[i] = 1;
+    n++;
+    for (const v of Object.keys(st.who)) giveTo(v, SNOWMAN.gain, 'xev');
+  }
+  saveJson('totals.json', totals);
+  if (n) console.log(`[聖誕] ⛄ 12/25 沒堆完：補發 ${n} 段給 ${Object.keys(st.who).length} 人`);
+}, 60000).unref();
 /** 前端要的：今天能不能拆、拆過沒、連續幾天、拿到釣竿了沒、雪人 */
 function xevView(w) {
   const d = xevDay();
   const box = boxOn(d);
-  return { i: xevIndex(d), box, today: d, cal: boxDays().map((k) => !!w?.xev?.d?.[k]), opened: !!w?.xev?.d?.[d], streak: boxStreak(w?.xev?.d, d), need: XEV_STREAK, left: box ? boxDaysLeft(d) : 0, hasRod: !!w?.rods?.includes(XEV_ROD), snow: snowmanOn(d) ? snowView() : null };
+  return { i: xevIndex(d), box, today: d, cal: boxDays().map((k) => !!w?.xev?.d?.[k]), opened: !!w?.xev?.d?.[d], streak: boxStreak(w?.xev?.d, d), need: XEV_STREAK, left: box ? boxDaysLeft(d) : 0, hasRod: !!w?.rods?.includes(XEV_ROD), snow: snowmanOn(d) ? { ...snowView(), ...snowMine(w) } : null };
 }
 /** 🛷 12/24 晚上：8:55 公告、9:00 雪橇一定飛過營火廣場，灑小禮物盒 */
 function tickXev() {
@@ -1822,6 +1866,23 @@ function emitSnow(force = false) {
   }
   if (snowEmitTimer) return;
   snowEmitTimer = setTimeout(send, Math.max(0, 2000 - (Date.now() - snowEmitAt)));
+}
+/** ⛄ 雪人加 k 下（自己堆、平常玩順便幫忙都走這裡）：每完成一段，有參加的人 +10 🌰 */
+function snowAdd(vid, k) {
+  const st = snowState();
+  const before = snowStage(st.n);
+  st.n += k;
+  st.who[vid] = 1;
+  const after = snowStage(st.n);
+  for (let i = before; i < after; i++) {
+    if (st.got[i]) continue;
+    st.got[i] = 1;
+    for (const v of Object.keys(st.who)) giveTo(v, SNOWMAN.gain, 'xev');
+    io.emit('snowStep', { step: i, who: Object.keys(st.who).length, last: i + 1 >= SNOWMAN.steps.length });
+    console.log(`[聖誕] ⛄ 雪人第 ${i + 1} 段完成（${Object.keys(st.who).length} 人）`);
+  }
+  emitSnow(after > before);
+  saveJson('totals.json', totals);
 }
 // ---------- 🎯 每週懸賞魚（作者 12/1；規則在 src/game/bounty.js） ----------
 function bountyView(vid) {
@@ -1987,7 +2048,7 @@ const outfitView = (w) => {
   const daily = dailyOutfit(d).id;
   const weekly = weeklyOutfit(d).id;
   const owned = w?.outfits ?? [];
-  return { rods: w?.rods ?? [], rod: w?.rod === XEV_ROD ? '' : w?.rod ?? '', rodX: rodXOn(w) || w?.rod === XEV_ROD, rodPaints: { paint: paintColsOf(w, 'paint'), pstar: paintColsOf(w, 'pstar') }, outfits: owned, wear: w?.wear ?? {}, daily, dailyGot: owned.includes(daily), weekly, weeklyGot: owned.includes(weekly), dateNext: nextDateOutfit(owned, isOpen)?.id ?? null };
+  return { rods: w?.rods ?? [], rod: w?.rod === XEV_ROD ? '' : w?.rod ?? '', rodX: rodXOn(w) || w?.rod === XEV_ROD, rodPaints: { paint: paintColsOf(w, 'paint'), pstar: paintColsOf(w, 'pstar') }, outfits: owned, wear: w?.wear ?? {}, wearC: w?.wearC ?? {}, daily, dailyGot: owned.includes(daily), weekly, weeklyGot: owned.includes(weekly), dateNext: nextDateOutfit(owned, isOpen)?.id ?? null };
 };
 
 function wallet(vid) {
@@ -2012,7 +2073,7 @@ let tree = Array.isArray(savedTree) ? savedTree.filter((x) => x && ORNAMENT_PRIC
 // ---------- 每日統計（server/data/stats.json，只存數字，不存個人資料） ----------
 const STATS_TZ = process.env.STATS_TZ || 'Asia/Taipei';
 const STATS_DAYS = 90;
-const dayKey = (d = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: STATS_TZ }).format(d);
+const dayKey = (d = new Date()) => tzFmt('sv-SE', { timeZone: STATS_TZ }).format(d);
 /**
  * 📰 作者 12/12「更新日期不能偵測我當天上船為主嗎」：沒有日期開關的公告，第一次跑到這一版的那天（台北）就是公告日期
  *   記在 camp.json 的 newsDay（{ 公告 id: 'YYYY-MM-DD' }），之後再推維修也不會變；登入時送給前端顯示
@@ -2463,7 +2524,7 @@ function ecpayMac(params) {
 }
 const taipeiTime = (d = new Date()) => {
   const p = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+    tzFmt('en-GB', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
       .formatToParts(d)
       .map((x) => [x.type, x.value]),
   );
@@ -2633,7 +2694,7 @@ function activatePass(vid, order) {
     w.pass.tier = cur && cur.rank > tier.rank ? cur.id : tier.id;
     gain = plan?.first ?? tier.first;
   }
-  w.pass.bought = (w.pass.bought ?? 0) + 1;
+  if (!order?.gift) { w.pass.bought = (w.pass.bought ?? 0) + 1; delete w.pass.gift; } // 🎫 後台送的不算「買過」；自己真的買了就不再標「後台送的」
   if (order) order.gave = { pc: gain, ms: order.upgrade ? lateUpMs : (PASS_PLANS[order.plan]?.days ?? tier.days) * 86400000, up: !!(order.upgrade && cur?.id === 'ember') }; // 退款時照這個收回
   w.pd = dayKey(); // 今天已經用「先送的松果」領過了，今天不再加每日的份
   w.pc += gain;
@@ -2646,7 +2707,7 @@ function activatePass(vid, order) {
     s.emit('pass', { ...passView(w), gain, order: order?.no });
     s.data.onPass?.();
   }
-  console.log(`[月票] ${order?.name ?? vid} ${order?.upgrade ? '升級星空' : PASS_PLANS[order?.plan]?.item ?? tier.zh}，到 ${new Date(w.pass.until).toISOString()}`);
+  console.log(`[月票] ${order?.gift ? '🎁 後台送 ' : ''}${order?.name ?? vid} ${order?.upgrade ? '升級星空' : PASS_PLANS[order?.plan]?.item ?? tier.zh}，到 ${new Date(w.pass.until).toISOString()}`);
   return true;
 }
 
@@ -2870,7 +2931,7 @@ function onlineList(link) {
     const w = players[p.vid];
     const h = homes[p.vid];
     const pt = passTier(w);
-    onRows.push({ ch, row: `<tr><td>${link(homeId(p.vid), p.name)}${ccOf.get(p.vid) ? ` <small>${flagOf(ccOf.get(p.vid))}</small>` : ''}${netTag.get(p.vid) ? ` <small style="color:#ffb347">🔗 同網路 ${netTag.get(p.vid)}</small>` : ''}<br><small>${escH(homeId(p.vid))}</small></td><td>${escH(where)}</td><td>${ch}</td><td>${w?.fd ? `${Number(w.fd.slice(5, 7))}/${Number(w.fd.slice(8, 10))}<br><small>（第 ${Math.max(0, Math.round((Date.parse(`${dayKey()}T00:00:00Z`) - Date.parse(`${w.fd}T00:00:00Z`)) / 86400000)) + 1} 天）</small>` : w ? '更早' : '-'}</td><td>${h?.tent ? (h.plot ? plotLabel(h.plot) : '有') : '-'}</td><td>${pt ? `${pt.icon} ${pt.zh}` : ''}${isAuthorVid(p.vid) ? ' ⭐ 作者' : ''}</td><td>${w ? (w.pc ?? 0).toLocaleString() : '-'}</td></tr>` }); // 🌰 作者 11/29：新角色不在固定玩家表，在線這裡也看得到松果
+    onRows.push({ ch, row: `<tr><td>${link(homeId(p.vid), p.name)}${ccOf.get(p.vid) ? ` <small>${flagOf(ccOf.get(p.vid))}</small>` : ''}${netTag.get(p.vid) ? ` <small style="color:#ffb347">🔗 同網路 ${netTag.get(p.vid)}</small>` : ''}<br><small>${escH(homeId(p.vid))}</small></td><td>${escH(where)}</td><td>${ch}</td><td>${w?.fd ? `${Number(w.fd.slice(5, 7))}/${Number(w.fd.slice(8, 10))}<br><small>（第 ${Math.max(0, Math.round((Date.parse(`${dayKey()}T00:00:00Z`) - Date.parse(`${w.fd}T00:00:00Z`)) / 86400000)) + 1} 天）</small>` : w ? '更早' : '-'}</td><td>${h?.tent ? (h.plot ? plotLabel(h.plot) : '有') : '-'}</td><td>${pt ? `${pt.icon} ${pt.zh}${w.pass?.gift ? '<br><small>🎁 後台送的</small>' : ''}` : ''}${isAuthorVid(p.vid) ? ' ⭐ 作者' : ''}</td><td>${w ? (w.pc ?? 0).toLocaleString() : '-'}</td></tr>` }); // 🌰 作者 11/29：新角色不在固定玩家表，在線這裡也看得到松果
   };
   for (const c of channels.values()) for (const [rid, r] of c.rooms) for (const pl of r.players.values()) addOn(pl, placeOf(rid), c.ch);
   for (const [owner, r] of homeRooms) for (const pl of r.players.values()) addOn(pl, owner === pl.vid ? '🏠 自己的帳篷' : `🏠 ${String(homes[owner]?.name ?? '別人')}的帳篷`, pl.ch ?? '-');
@@ -2996,7 +3057,7 @@ app.get(['/stats', '/api/stats'], (req, res) => {
           const h = homes[v];
           const pt = passTier(w);
           const on = liveNet.has(v);
-          return `<tr${i === 0 ? ' style="border-top:2px solid #ffb347"' : ''}><td>${i === 0 ? `<b style="color:#ffb347">🔗 ${tag}（${vs.length} 頂）</b>` : ''}</td><td>${escH(String(h?.name ?? '').replace(/[<>&]/g, '') || '-')}<br><small>${escH(homeId(v))}</small></td><td>${h.plot ? plotLabel(h.plot) : '-'}</td><td>${wk.get(v) ?? 0} 天</td><td>${fmtDay(w?.fd)}</td><td>${on ? '🟢 在線' : fmtDay(w?.last)}</td><td>${(w?.pc ?? 0).toLocaleString()}</td><td>${pt ? `${pt.icon} ${pt.zh}` : ''}</td></tr>`;
+          return `<tr${i === 0 ? ' style="border-top:2px solid #ffb347"' : ''}><td>${i === 0 ? `<b style="color:#ffb347">🔗 ${tag}（${vs.length} 頂）</b>` : ''}</td><td>${escH(String(h?.name ?? '').replace(/[<>&]/g, '') || '-')}<br><small>${escH(homeId(v))}</small></td><td>${h.plot ? plotLabel(h.plot) : '-'}</td><td>${wk.get(v) ?? 0} 天</td><td>${fmtDay(w?.fd)}</td><td>${on ? '🟢 在線' : fmtDay(w?.last)}</td><td>${(w?.pc ?? 0).toLocaleString()}</td><td>${pt ? `${pt.icon} ${pt.zh}${w.pass?.gift ? '<br><small>🎁 後台送的</small>' : ''}` : ''}</td></tr>`;
         })
         .join('');
     })
@@ -3338,6 +3399,8 @@ const playerCard = (vid) => {
     netBan: Object.values(bans.n).some((b) => b.vid === vid && (!b.until || b.until > Date.now())),
     warns: (w.warns ?? []).slice(-10).reverse(),
     author: !!w.author,
+    statSkip: statSkipSet.has(vid), // 🙈 12/18 不算進松果統計（親友團）
+    pass: passActive(w) ? { tier: w.pass.tier ?? 'ember', until: w.pass.until, gift: !!w.pass.gift } : null, // 🎫 12/18 月票（gift＝後台送的）
     names: (w.nh ?? []).slice(-30).reverse(),
     emo: Object.fromEntries(Object.keys(EGG_BITS).map((k) => [k, [w.emo?.[k] ?? 0, !!w.eggFx?.[k]]])), // 🥚 12/6：表情做了幾次、解鎖了沒
     chats: chatLog.filter((c) => c.hid === hid).slice(-60).reverse(),
@@ -3458,6 +3521,19 @@ app.post('/api/author', express.json(), (req, res) => {
   res.json({ ok: true, ...playerCard(vid) });
 });
 
+/** 🙈 12/18 作者：親友團不算進松果統計（/stats 的松果、收入以外的名單）：{ q } 切換 */
+app.post('/api/statSkip', express.json(), (req, res) => {
+  if (!keyOk(req)) return res.status(403).json({ ok: false, reason: '密碼不對' });
+  const vid = findVid(req.body?.q);
+  if (!vid || !players[vid]) return res.json({ ok: false, reason: '找不到這個玩家' });
+  if (statSkipSet.has(vid)) statSkipSet.delete(vid);
+  else statSkipSet.add(vid);
+  campMeta.statSkip = [...statSkipSet];
+  saveCamp();
+  console.log(`[管理] ${statSkipSet.has(vid) ? '不算進統計' : '恢復算進統計'} ${nameOfVid(vid)}`);
+  res.json({ ok: true, ...playerCard(vid) });
+});
+
 /** ⛔ 停權／🔇 禁言／✅ 解除（作者 11/16）：{ q: 玩家編號, t: 'ban'|'mute'|'clear', days（0＝永久）, net（停權時連同他現在的網路一起擋）, note } */
 app.post('/api/ban', express.json(), (req, res) => {
   if (!keyOk(req)) return res.status(403).json({ ok: false, reason: '密碼不對' });
@@ -3519,7 +3595,7 @@ app.post('/api/grant', express.json(), (req, res) => {
     what = `👒 ${o.zh}`;
   } else if (type === 'pc') {
     const n = Math.floor(Number(req.body?.n) || 0);
-    if (n < 1 || n > 1000) return res.json({ ok: false, reason: '松果要 1～1000 顆' });
+    if (n < 1 || n > 3000) return res.json({ ok: false, reason: '松果要 1～3000 顆' }); // 12/18 作者：上限調到 3000
     giveTo(vid, n, 'staff');
     what = `🌰 ${n} 顆松果`;
   } else if (type === 'furn') {
@@ -3544,6 +3620,15 @@ app.post('/api/grant', express.json(), (req, res) => {
     saveJson('players.json', players);
     for (const so of io.sockets.sockets.values()) if (so.data.vid === vid) so.emit('staffGift', { kind: 'rod', id: XEV_ROD });
     what = '🎣 聖誕釣竿';
+  } else if (type === 'pass') {
+    // 🎫 12/18 作者：送月票給親友團（不用付錢）：跟買的一樣開通（天數疊加、先送的松果、每天的松果、月票家具額度都有），標成 gift；不算收入（沒有訂單）
+    const plan = PASS_PLANS[id];
+    if (!plan) return res.json({ ok: false, reason: '選一種月票' });
+    if (!activatePass(vid, { tier: plan.tier, plan: plan.id, name: nameOfVid(vid), gift: true })) return res.json({ ok: false, reason: '找不到這位玩家' });
+    players[vid].pass.gift = true;
+    players[vid].pass.giftMs = (players[vid].pass.giftMs ?? 0) + plan.days * 86400000; // 送了幾天（收回時只扣這些，自己買的天數不動）
+    saveJson('players.json', players);
+    what = `🎫 ${plan.item}（贈送）`;
   } else if (type === 'title') {
     // 🏅 12/7 作者頒發的稱號（🔍 營地偵探⋯）；玩家在線上馬上跳通知（12/11 前頒的，12/11 才看得到）
     const err = titles.grant(vid, id);
@@ -3600,6 +3685,17 @@ app.post('/api/take', express.json(), (req, res) => {
     if (h.inv[id] <= 0) delete h.inv[id];
     saveJson('homes.json', homes);
     what = `🪑 ${CATALOG_BY_ID[id]?.zh ?? id}`;
+  } else if (type === 'pass') {
+    // 🎫 12/18 收回送的月票：只扣後台送的天數（他自己買的天數不動）；先送的松果不收回（要收另外用「🌰 松果」收）
+    if (!passActive(w)) return res.json({ ok: false, reason: '他現在沒有月票' });
+    if (!w.pass.giftMs) return res.json({ ok: false, reason: '他的月票是自己買的，不是後台送的（要退款請用「💸 退款後收回」）' });
+    const days = Math.round(w.pass.giftMs / 86400000);
+    w.pass.until = Math.max(Date.now(), w.pass.until - w.pass.giftMs);
+    delete w.pass.giftMs;
+    delete w.pass.gift;
+    saveJson('players.json', players);
+    for (const so of socketsOf(vid)) so.emit('pass', { ...passView(w) });
+    what = `🎫 送的月票 ${days} 天${passActive(w) ? `（他自己買的還剩到 ${new Date(w.pass.until).toLocaleDateString('zh-TW')}）` : '（月票結束）'}`;
   } else if (type === 'title') {
     const err = titles.take(vid, id);
     if (err) return res.json({ ok: false, reason: err });
@@ -3667,7 +3763,7 @@ app.get('/admin', (req, res) => {
 <div class="box"><b>🌀 迷宮配置</b> <small>（幫一頂帳篷產生「只有一條路」的原木牆迷宮，存進他的「💾 我的配置」那一格；他進帳篷按套用就整間換好。原本那一格會被蓋掉）</small><br><input id="mzq" size="16" placeholder="玩家編號或名字"> 存到第 <select id="mzs"><option>1</option><option>2</option><option selected>3</option></select> 格 種子 <input id="mzseed" size="5" value="1"> <button id="mzgo">🌀 產生</button> <span id="mzres"></span></div>
 <div class="box"><b>📢 全營地公告</b> <small>（所有分流、所有地方的人畫面上方跳出 15 秒，聊天紀錄也有；之後 10 分鐘內才進來的人也看得到。套版會照玩家的語言顯示，自己打的字會自動翻譯給外國玩家）</small><br>${Object.entries(ANNOUNCE_TPL).map(([k, v]) => `<button type="button" data-atpl="${k}" style="margin:3px 4px 3px 0">${escH(v)}</button>`).join('')}<br><input id="atext" maxlength="${ANNOUNCE_MAX}" size="56" placeholder="點上面的套版，或自己打字（最多 ${ANNOUNCE_MAX} 字）"> <button id="asend">📢 發公告</button> <span id="ares"></span>${announces.length ? `<div style="margin-top:6px;font-size:13px;color:#bba">最近發過：${announces.slice(-5).reverse().map((a) => `<br>${new Date(a.at).toLocaleString('zh-TW', { timeZone: STATS_TZ, hour12: false })}　${escH(a.tpl ? ANNOUNCE_TPL[a.tpl] : a.text)}`).join('')}</div>` : ''}</div>
 <div class="box" id="gbox" hidden><b>🎁 發補償／收回：<span id="gname"></span></b><br>
-<select id="gtype"><option value="outfit">👒 造型</option><option value="pc">🌰 松果</option><option value="furn">🪑 家具</option><option value="rod">🎣 聖誕釣竿</option><option value="title">🏅 稱號（作者頒發）</option></select>
+<select id="gtype"><option value="outfit">👒 造型</option><option value="pc">🌰 松果</option><option value="furn">🪑 家具</option><option value="rod">🎣 聖誕釣竿</option><option value="title">🏅 稱號（作者頒發）</option><option value="pass">🎫 月票（送親友，不算收入）</option></select><select id="gpass" hidden>${Object.values(PASS_PLANS).map((x) => `<option value="${x.id}">${x.tier === 'star' ? '✨ 星空' : '🔥 小營火'} ${x.months} 個月</option>`).join('')}</select>
 <select id="gout">${outfitOpts}</select><select id="gtitle" hidden>${grantTitleList().map((x) => `<option value="${x.id}">${x.icon} ${escH(x.zh)}</option>`).join('')}</select><select id="gfurn" hidden>${furnOpts}</select><input id="gn" type="number" min="1" value="10" hidden>
 <input id="gnote" placeholder="備註（例：同網路沒算到的邀請補發）" size="30"> <button id="give">送出</button> <button id="take" class="ghost">➖ 收回</button> <span id="gmsg"></span><div class="hint">「➖ 收回」：把選的造型、松果（填數量，最多扣到 0）、家具要回來；家具擺在家裡的也會拿掉。</div></div>
 <section class="tab" data-tab="money"><div class="box"><b>💸 退款後收回</b><br><span class="hint">先在綠界後台退款，再在這裡輸入那筆的訂單編號（/stats 月票表格最右邊那欄）。會扣回月票天數、先送的松果（已花掉就扣到 0）；支持營地會收回假髮。</span><br><input id="rno" placeholder="訂單編號" size="28"> <button id="refund">收回</button> <span id="rmsg"></span></div>
@@ -3745,6 +3841,8 @@ app.get('/admin', (req, res) => {
       '<br><input id="bnote" placeholder="原因（自己看的）" size="24"> <select id="bdays"><option value="1">1 天</option><option value="7">7 天</option><option value="30">30 天</option><option value="0">永久</option></select>' +
       ' <button data-ban="mute">🔇 禁言</button> <button data-ban="ban">⛔ 停權</button> <label><input type="checkbox" id="bnet"> 停權時連他現在的網路一起擋</label>' + (r.ban ? ' <button data-ban="clear">✅ 解除</button>' : '') +
       '<div class="hint">🔇 禁言：還能玩，但不能聊天、大聲公、留言、繪馬、密頻。⛔ 停權：馬上踢出去，進不來。「連網路一起擋」可以擋他開新帳號，但同一個家裡、學校的人也會一起進不來，小心用（只有他在線上時才擋得到網路）。</div></div>' +
+      '<div class="box" style="margin-top:10px"><b>🎫 月票</b>　' + (r.pass ? '<span class="ok">' + (r.pass.tier === 'star' ? '✨ 星空' : '🔥 小營火') + '，到 ' + new Date(r.pass.until).toLocaleDateString('zh-TW') + (r.pass.gift ? '（後台送的）' : '') + '</span>' : '<span class="hint">沒有</span>') + '<div class="hint">送親友月票：下面「🎁 發補償」選「🎫 月票」；收回選同一項按「➖ 收回」（只扣送的天數，他自己買的不動）。</div></div>' +
+      '<div class="box" style="margin-top:10px"><b>🙈 松果統計</b>　' + (r.statSkip ? '<span class="err">現在：不算進統計（親友團）</span>' : '<span class="hint">有算</span>') + ' <button id="statSkipBtn">' + (r.statSkip ? '恢復算進統計' : '不算進統計') + '</button><div class="hint">親友團、測試帳號按這個，/stats 的松果名單、人數統計就不算他（東西不會收回；再按一次恢復）。</div></div>' +
       '<div class="box" style="margin-top:10px"><b>${AUTHOR_MARK} 作者標誌</b>　' + (r.author ? '<span class="err">現在：名字前面有 ${AUTHOR_MARK}</span>' : '<span class="hint">沒有</span>') + ' <button id="authorBtn">' + (r.author ? '取消' : '標成作者') + '</button><div class="hint">標了以後，這個帳號的名字前面會有 ${AUTHOR_MARK}（頭上、聊天、大聲公都看得到），蓋過月票的 🔥／✨。重新進遊戲才會換。其他人名字裡打不了 ${AUTHOR_MARK}。</div></div>' +
       '<div class="box" style="margin-top:10px"><b>⚠️ 警告這個人</b>　' + (r.warns && r.warns.length ? '<span class="err">已警告 ' + r.warns.length + ' 次</span>' : '<span class="hint">還沒警告過</span>') +
       '<br><select id="wr"><option value="curse">罵人、說髒話</option><option value="note">亂留言</option><option value="name">名字不恰當</option><option value="spam">洗版、一直刷聊天</option><option value="other">其他（自己寫）</option></select> <input id="wnote" placeholder="其他的原因（玩家會看到）" size="22"> <label><input type="checkbox" id="wsc"> 用簡體字</label> <button data-warn="1">⚠️ 送出警告</button>' +
@@ -3762,6 +3860,10 @@ app.get('/admin', (req, res) => {
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-q]');
     if (a) { e.preventDefault(); if (a.dataset.q) { find(a.dataset.q); scrollTo(0, 0); } return; }
+    if (e.target.id === 'statSkipBtn') {
+      fetch('/api/statSkip' + K, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: cur }) }).then(function (r) { return r.json(); }).then(function (r) { if (r.ok) show(r); else alert(r.reason); });
+      return;
+    }
     if (e.target.id === 'authorBtn') {
       fetch('/api/author' + K, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: cur }) }).then(function (r) { return r.json(); }).then(function (r) { if (r.ok) show(r); else alert(r.reason); });
       return;
@@ -3828,10 +3930,10 @@ app.get('/admin', (req, res) => {
       });
     };
   });
-  $('gtype').onchange = function () { var v = $('gtype').value; $('gout').hidden = v !== 'outfit'; $('gfurn').hidden = v !== 'furn'; $('gn').hidden = v !== 'pc'; $('gtitle').hidden = v !== 'title'; };
+  $('gtype').onchange = function () { var v = $('gtype').value; $('gout').hidden = v !== 'outfit'; $('gfurn').hidden = v !== 'furn'; $('gn').hidden = v !== 'pc'; $('gtitle').hidden = v !== 'title'; $('gpass').hidden = v !== 'pass'; };
   $('give').onclick = function () {
     var v = $('gtype').value;
-    var body = { q: cur, type: v, id: v === 'outfit' ? $('gout').value : v === 'title' ? $('gtitle').value : $('gfurn').value, n: $('gn').value, note: $('gnote').value };
+    var body = { q: cur, type: v, id: v === 'outfit' ? $('gout').value : v === 'title' ? $('gtitle').value : v === 'pass' ? $('gpass').value : $('gfurn').value, n: $('gn').value, note: $('gnote').value };
     if (!confirm('確定送給 ' + $('gname').textContent + '？')) return;
     $('give').disabled = true;
     fetch('/api/grant' + K, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(function (r) {
@@ -3842,8 +3944,8 @@ app.get('/admin', (req, res) => {
   };
   $('take').onclick = function () {
     var v = $('gtype').value;
-    var label = v === 'pc' ? $('gn').value + ' 顆松果' : v === 'rod' ? '🎣 聖誕釣竿' : v === 'title' ? $('gtitle').selectedOptions[0].textContent : v === 'outfit' ? $('gout').selectedOptions[0].textContent : $('gfurn').selectedOptions[0].textContent;
-    var body = { q: cur, type: v, id: v === 'outfit' ? $('gout').value : v === 'title' ? $('gtitle').value : $('gfurn').value, n: $('gn').value, note: $('gnote').value };
+    var label = v === 'pc' ? $('gn').value + ' 顆松果' : v === 'rod' ? '🎣 聖誕釣竿' : v === 'pass' ? '🎫 送的月票天數' : v === 'title' ? $('gtitle').selectedOptions[0].textContent : v === 'outfit' ? $('gout').selectedOptions[0].textContent : $('gfurn').selectedOptions[0].textContent;
+    var body = { q: cur, type: v, id: v === 'outfit' ? $('gout').value : v === 'title' ? $('gtitle').value : v === 'pass' ? $('gpass').value : $('gfurn').value, n: $('gn').value, note: $('gnote').value };
     if (!confirm('確定從 ' + $('gname').textContent + ' 收回 ' + label + '？')) return;
     $('take').disabled = true;
     fetch('/api/take' + K, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(function (r) {
@@ -4276,7 +4378,7 @@ function rpCatchUp(sock, ch, rk) {
   }
 }
 
-const publicInfo = (p) => ({ id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, ...rpPublic(p), ti: p.vid ? titles.tiOf(players[p.vid]) : undefined, eg: p.eg || undefined, nys: p.nys || undefined, wk: open1204() ? wkRank(p.vid) || undefined : undefined, s: packState(p) }); // dk：🦆 小鴨跟到幾點
+const publicInfo = (p) => ({ id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, oc: p.oc, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, ...rpPublic(p), ti: p.vid ? titles.tiOf(players[p.vid]) : undefined, eg: p.eg || undefined, nys: p.nys || undefined, wk: open1204() ? wkRank(p.vid) || undefined : undefined, s: packState(p) }); // dk：🦆 小鴨跟到幾點
 
 /** 某個分流的某個房間，給新進玩家的完整資料 */
 function roomSnapshot(c, rid, selfId) {
@@ -4882,7 +4984,7 @@ io.on('connection', (socket) => {
     if (session && firstVisit) session.newbie = true; // 統計：新旅人留不留得住
     wal = wallet(myVid);
     if (authorTopUp(wal, myVid) | authorEarlyWigs(wal, myVid)) saveJson('players.json', players); // 🪄 作者帳號：登入時松果補滿 10,000、下個月的假髮先拿到
-    if (wal) player.ot = wearCodes(wal);
+    if (wal) (player.ot = wearCodes(wal)), (player.oc = wearColorCodes(wal)); // 🎨 換色
     if (wal?.rod === XEV_ROD) [wal.rod, wal.rodX] = ['', true];
     // 🛷 這次更新前就湊齊整套的人：補送雪橇紀念擺飾
     if (wal && !wal.santaFill && wal.outfits?.includes('santa_beard') && wal.outfits?.includes('santa_coat')) setTimeout(() => grantGift(myVid, 'xm_sleigh'), 4000); // 🎄 以前把聖誕竿當釣竿拿的 → 改成「外觀開著」
@@ -6160,11 +6262,26 @@ io.on('connection', (socket) => {
     else delete wal.wear[slot];
     saveJson('players.json', players);
     player.ot = wearCodes(wal);
+    player.oc = wearColorCodes(wal); // 🎨
     syncRack(player.vid);
-    socket.to(rkey).emit('outfit', { id: socket.id, ot: player.ot });
+    socket.to(rkey).emit('outfit', { id: socket.id, ot: player.ot, oc: player.oc });
     ack?.({ ok: true, wear: wal.wear });
   });
 
+  // 🎨 12/18 換色（魔法少女、女僕）：自己有的那件、清單裡的顏色才能換；換了同房間的人馬上看到
+  socket.on('wearColor', (data = {}, ack) => {
+    if (!wal || !player) return ack?.({ ok: false });
+    const id = String(data.id ?? '');
+    const o = OUTFIT_BY_ID[id];
+    const c = Math.floor(num(data.c, 0, 99, 0));
+    if (!o?.colors?.[c] || !wal.outfits?.includes(id)) return ack?.({ ok: false, reason: 'bad' });
+    wal.wearC = { ...(wal.wearC ?? {}), [id]: c };
+    if (!c) delete wal.wearC[id];
+    saveJson('players.json', players);
+    player.oc = wearColorCodes(wal);
+    socket.to(rkey).emit('outfit', { id: socket.id, ot: player.ot, oc: player.oc });
+    ack?.({ ok: true, wearC: wal.wearC });
+  });
   // 🧢 釣客造型（作者 11/29）：小舖用松果買，買了直接穿上
   socket.on('buyOutfit', (data = {}, ack) => {
     if (!open1204()) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 12/4 才開
@@ -6178,11 +6295,12 @@ io.on('connection', (socket) => {
     wal.outfits = [...(wal.outfits ?? []), o.id];
     wal.wear = { ...(wal.wear ?? {}), [o.slot]: o.id };
     player.ot = wearCodes(wal);
+    player.oc = wearColorCodes(wal); // 🎨
     syncRack(player.vid);
     bump(`fwear_${o.id}`);
     saveJson('players.json', players);
     socket.emit('wallet', { pc: wal.pc, delta: -o.price, reason: 'outfit' });
-    socket.to(rkey).emit('outfit', { id: socket.id, ot: player.ot });
+    socket.to(rkey).emit('outfit', { id: socket.id, ot: player.ot, oc: player.oc });
     console.log(`[買造型] ${player.name} ${o.zh} -${o.price}`);
     ack?.({ ok: true, pc: wal.pc, outfits: wal.outfits, wear: wal.wear });
   });
@@ -6397,30 +6515,43 @@ io.on('connection', (socket) => {
     bump('xevBox');
     ack?.({ ok: true, gain, bk, furn, ...xevView(wal), rod, santa });
   });
-  /** ⛄ 堆一下大雪人（12/25 開始，堆完為止） */
+  /** ⛄ B 平常玩也幫忙（作者 12/18）：12/23～25 釣到魚、採集、添柴 → 雪人 +1（每人每天最多 helpCap，也算有參加） */
+  const snowHelp = () => {
+    if (!wal || !player?.vid) return;
+    const d = xevDay();
+    if (!snowBuildOn(d) || snowStage(snowState().n) >= SNOWMAN.steps.length) return;
+    if (wal.snowB?.d !== d) wal.snowB = { d, n: 0 };
+    if (wal.snowB.n >= SNOWMAN.helpCap) return;
+    wal.snowB.n++;
+    wal.snowJ = 1;
+    snowAdd(player.vid, 1);
+    if (wal.snowB.n === 1 || wal.snowB.n % 10 === 0) socket.emit('snowHelp', { n: wal.snowB.n, cap: SNOWMAN.helpCap, total: snowState().n });
+  };
+  /** ⛄ 堆一下大雪人（12/23～12/25） */
   socket.on('snowPush', (data, ack) => {
     if (!wal || !player || roomId !== 'forest_main') return ack?.({ ok: false });
     const d = xevDay();
     const st = snowState();
-    if (d < SNOWMAN.day || !snowmanOn(d)) return ack?.({ ok: false, reason: 'notToday' });
-    if (snowStage(st.n) >= SNOWMAN.steps.length) return ack?.({ ok: false, reason: 'done' });
+    if (!snowBuildOn(d)) return ack?.({ ok: false, reason: d < SNOWMAN.day ? 'notToday' : 'closed' }); // 12/18 作者：12/23～12/25 才能堆
     if (Math.hypot(player.x - SNOWMAN_POS.x, player.z - SNOWMAN_POS.z) > 4.5) return ack?.({ ok: false, reason: 'far' });
+    if (snowStage(st.n) >= SNOWMAN.steps.length) {
+      // ⛄ 12/18 作者選 C：堆好以後，沒參加到的人摸摸雪人 +10 🌰（每人一次）
+      if (wal.snowJ || wal.snowT) return ack?.({ ok: false, reason: 'done', ...snowView(), ...snowMine(wal) });
+      wal.snowT = 1;
+      giveTo(player.vid, SNOWMAN.touchGain, 'xev');
+      saveJson('players.json', players);
+      return ack?.({ ok: true, touched: true, gain: SNOWMAN.touchGain, ...snowView(), ...snowMine(wal) });
+    }
     const now = Date.now();
     if (now - (player.snowAt ?? 0) < SNOWMAN.cd - 300) return ack?.({ ok: false, reason: 'cd' });
+    // 12/18 作者「限制次數」：每人每天最多 dayCap 下
+    if (wal.snowD?.d !== d) wal.snowD = { d, n: 0 };
+    if (wal.snowD.n >= (snowRush() ? SNOWMAN.rushCap : SNOWMAN.dayCap)) return ack?.({ ok: false, reason: 'cap', ...snowMine(wal) }); // A 最後衝刺：上限 75
+    wal.snowD.n++;
+    wal.snowJ = 1;
     player.snowAt = now;
-    const before = snowStage(st.n);
-    st.n++;
-    st.who[player.vid] = 1;
-    const after = snowStage(st.n);
-    if (after > before && !st.got[before]) {
-      st.got[before] = 1;
-      for (const v of Object.keys(st.who)) giveTo(v, SNOWMAN.gain, 'xev');
-      io.emit('snowStep', { step: before, who: Object.keys(st.who).length, last: after >= SNOWMAN.steps.length });
-      console.log(`[聖誕] ⛄ 雪人第 ${after} 段完成（${Object.keys(st.who).length} 人）`);
-      emitSnow(true);
-    } else emitSnow();
-    saveJson('totals.json', totals);
-    ack?.({ ok: true, ...snowView() });
+    snowAdd(player.vid, snowRush() ? SNOWMAN.rushMul : 1); // A 最後衝刺：一下算 2 下
+    ack?.({ ok: true, ...snowView(), ...snowMine(wal) });
   });
 
   // 🍄 迷霧森林採集：每個人的採集點各自分開
@@ -6766,6 +6897,7 @@ io.on('connection', (socket) => {
       if (item.rarity >= 3) chal('mistRare');
     }
     if (first) chal('dexNew');
+    snowHelp(); // ⛄ B 採集順便幫雪人
     spiritGain(item.type === 'mush' || roomId === 'mist_forest' ? 'mushGather' : 'gather'); // 🍄 採蘑菇、在迷霧森林採集算蘑菇
     if (isClam) bump('clams'), tcount('clam'), together >= 3 && tcount('clamP'); // 🏅 12/12 水產稱號
     ack?.({ ok: true, id: item.id, count: wal.bk[item.id], first, gain, bonus, extra, readyAt: wal.gat[i], now, together: isClam ? together : undefined });
@@ -8886,7 +9018,7 @@ io.on('connection', (socket) => {
       }
     }
     bump('fish');
-    if (!JUNK.has(fish)) chal('fish'), spiritGain('fish');
+    if (!JUNK.has(fish)) chal('fish'), spiritGain('fish'), snowHelp(); // ⛄ B 釣到魚順便幫雪人
     // 🎯 每週懸賞魚
     const bty = !JUNK.has(fish) ? bountyCatch(player.vid, fish, size) : null;
     if (bty) socket.emit('bounty', bty);
@@ -9290,6 +9422,7 @@ io.on('connection', (socket) => {
     io.to(rkey).emit('fire', { fuel: chan.fuel, by: player.id, name: player.name });
     miniBonus('wood');
     spiritGain('fire');
+    snowHelp(); // ⛄ B 添柴順便幫雪人
     chal('wood'); // 📒 添柴
     tcount('wood', 1, 60); // 🪵 12/7 守火人（一天最多算 60 根）
     pushNews('fire');

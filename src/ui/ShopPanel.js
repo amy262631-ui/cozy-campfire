@@ -408,11 +408,14 @@ export class ShopPanel {
       const poor = !has && (coins == null || coins < o.price);
       const pic = this.outfitPic?.(o);
       const nm = newMark(o); // 🆕 新品紅框＋NEW
-      return `<button type="button" class="shop-item rod-item wear-item${on ? ' on' : ''}${has ? ' owned' : ''}${nm.cls}"${nm.attr} data-fwear="${o.id}" ${on || poor ? 'disabled' : ''}>${nm.tag}${pic ? `<img class="rod-pic wear-pic" src="${pic}" alt="">` : `<i class="dex-emoji">${o.icon}</i>`}<b>${t(o.zh)}</b><em>${on ? t('穿著中') : has ? t('點一下穿上') : `🌰 ${o.price}`}</em></button>`;
+      return `<button type="button" class="shop-item rod-item wear-item${on ? ' on' : ''}${has ? ' owned' : ''}${nm.cls}"${nm.attr} data-fwear="${o.id}" ${on || poor ? 'disabled' : ''}>${nm.tag}${pic ? `<img class="rod-pic wear-pic" src="${pic}" alt="">` : `<i class="dex-emoji">${o.icon}</i>`}<b>${t(o.zh)}</b>${o.colors ? `<small class="wd-colnote">${t('🎨 可換 {n} 色', { n: o.colors.length })}</small>` : ''}<em>${on ? t('穿著中') : has ? t('點一下穿上') : `🌰 ${o.price}`}</em></button>`;
     };
     // 👟 作者 11/29：鞋子多了好幾款 → 分類：衣服、鞋子、帽子＋魚簍
     // 👨‍🍳 2027/1：廚師套裝、🧥 冬天各一區（set），時間到才出現（買過的照樣看得到）
     const groups = [
+      [t('🔍 偵探組'), (o) => o.set === 'detective'], // 🔍🩺 12/18（12/19 開賣）
+      [t('🩺 助手組'), (o) => o.set === 'watson'],
+      [t('🎀 女僕裝'), (o) => o.set === 'maid'], // 🎀 12/18（12/19 開賣，跟偵探組一樣）
       [t('👨‍🍳 廚師套裝'), (o) => o.set === 'chef'],
       [t('🧥 冬天'), (o) => o.set === 'winter'],
       [t('🦺 衣服'), (o) => !o.set && o.slot === 'coat'],

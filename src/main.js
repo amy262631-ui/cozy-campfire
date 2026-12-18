@@ -11,7 +11,7 @@ import { createFishingRod } from './player/props.js';
 import { ROD_SHOP, rodPerk, rodPerkLines, PAINT_ROD, PAINT_STAR, PAINT_RODS, ROD_PALETTE, PAINT_DEFAULT, paintSkin, isPaintRod } from './game/rods.js';
 import { AUTHOR_MARK } from './game/nameRules.js';
 import { LURES, LURE_IDS, RELEASE_PER, RELEASE_DAY_MAX, ALL_LURES, BUG_BAIT } from './game/lures.js';
-import { XEV_GIFTS, XEV_BOX_GAIN, boxDays } from './game/xmasEvent.js';
+import { XEV_GIFTS, XEV_BOX_GAIN, boxDays, SNOWMAN } from './game/xmasEvent.js';
 import { ThirdPersonCamera } from './camera/ThirdPersonCamera.js';
 import { ZzzBubbles } from './fx/ZzzBubbles.js';
 import { HUD, compactScreen } from './ui/HUD.js';
@@ -127,7 +127,7 @@ import { todaySpecial, isOpen, taipeiDay, open1204, openNext, open1211 } from '.
 import { NB_GIFTS, NB_DAYS } from './game/newbie.js';
 import { FishingUI } from './ui/FishingUI.js';
 import { createMistForestRoom } from './rooms/mistForestRoom.js';
-import { OUTFITS, OUTFIT_BY_ID, OUTFIT_SLOTS } from './game/outfits.js';
+import { OUTFITS, OUTFIT_BY_ID, OUTFIT_SLOTS, withColors } from './game/outfits.js';
 import { GATHER_ITEMS, GATHER_BY_ID, GATHER_TYPES, GATHER_DEX_BONUS, NET_PRICE, isNight, taipeiMonth, isLimited, gatherOpen, inSeason, gatherDexItems } from './game/gathering.js';
 import { CROPS, CROP_BY_ID, WATER_MAX } from './game/garden.js';
 import { haveOf, canMake, specLabel, materialOf, EGGS, takeMaterials } from './game/materials.js';
@@ -1232,7 +1232,7 @@ async function init() {
   const xmasOn = () => !!look.rodX && !!look.rods?.includes('xmas');
   const rodLookNow = () => (xmasOn() ? 'xmas' : rodSkinOf(look.rod));
   const applyWear = () => {
-    player.character.setOutfit?.(look.wear ?? {});
+    player.character.setOutfit?.(withColors(look.wear ?? {}, look.wearC)); // 🎨 12/18 換色
     player.character.setRodSkin?.(rodLookNow()); // 🎄 釣竿皮膚
     fishing.setSkin?.(rodLookNow()); // 🎨 調色釣竿：釣線顏色、亮片也跟著
   };
@@ -1262,7 +1262,9 @@ async function init() {
   const lookCat = (o) => LOOK_CAT_NAME[LOOK_CAT[o.src] ?? 'task']();
   const howOf = (o) => { const k = o.src === 'sponsor' && o.month >= '2026-12' ? 'pass' : o.src === 'fish' && !open1204() ? 'fishSoon' : o.src; return HOW[k] ? k : 'daily'; }; // 沒寫拿法的新造型也不會讓整頁壞掉 // 12 月起的假髮：月票用松果買
   // 🎄 聖誕造型：聖誕期間、或已經拿到的才顯示（11 月先不出現，也不算在總數裡）
-  const showOutfit = (o) => (payOn || (o.src !== 'sponsor' && o.src !== 'pass')) && (o.src !== 'redpack' || open1204() || look.outfits.includes(o.id)) && (o.src !== 'week' || open1204() || look.outfits.includes(o.id)) && (o.src !== 'newbie' || look.outfits.includes(o.id)) && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || look.outfits.includes(o.id)) && (o.src !== 'fish' || open1204() || look.outfits.includes(o.id)) && (isOpen(o) || look.outfits.includes(o.id));
+  /** 🙈 12/18 作者「之後 ??? 都是開放後才出現，免得大家提早知道（爆雷）」：月票、贊助的造型要到那個月才出現在圖鑑（有 from 的本來就等 from） */
+  const lookMonthOn = (o) => !o.month || o.month <= taipeiDay().key.slice(0, 7);
+  const showOutfit = (o) => (lookMonthOn(o) || look.outfits.includes(o.id)) && (payOn || (o.src !== 'sponsor' && o.src !== 'pass')) && (o.src !== 'redpack' || open1204() || look.outfits.includes(o.id)) && (o.src !== 'week' || open1204() || look.outfits.includes(o.id)) && (o.src !== 'newbie' || look.outfits.includes(o.id)) && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || look.outfits.includes(o.id)) && (o.src !== 'fish' || open1204() || look.outfits.includes(o.id)) && (isOpen(o) || look.outfits.includes(o.id));
   // ---------- 👕 衣櫃（作者 12/1：背包的「造型」不要跳到圖鑑；下半部選、上半部看得到整個人，鏡頭轉到正面） ----------
   let wardrobe = false;
   const wardrobeOffset = () => {
@@ -1330,13 +1332,13 @@ async function init() {
       const owned = new Set(look.outfits);
       const today = look.daily ? OUTFIT_BY_ID[look.daily] : null;
       const week = look.weekly ? OUTFIT_BY_ID[look.weekly] : null;
-      const cards = OUTFITS.filter((o) => o.slot === lookSlot && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || owned.has(o.id)) && (o.src !== 'fish' || open1204() || owned.has(o.id)) && (o.src !== 'redpack' || open1204() || owned.has(o.id)) && (o.src !== 'week' || open1204() || owned.has(o.id)) && (o.src !== 'newbie' || owned.has(o.id)) && (isOpen(o) || owned.has(o.id)) && (!wardrobe || owned.has(o.id)))
+      const cards = OUTFITS.filter((o) => o.slot === lookSlot && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || owned.has(o.id)) && (o.src !== 'fish' || open1204() || owned.has(o.id)) && (o.src !== 'redpack' || open1204() || owned.has(o.id)) && (o.src !== 'week' || open1204() || owned.has(o.id)) && (o.src !== 'newbie' || owned.has(o.id)) && (isOpen(o) || owned.has(o.id)) && (lookMonthOn(o) || owned.has(o.id)) && (!wardrobe || owned.has(o.id)))
         .map((o) => {
           const has = owned.has(o.id);
           const worn = look.wear?.[o.slot] === o.id;
           const tag = o.src === 'fish' ? (o.set === 'chef' ? t('👨‍🍳 廚師套裝') : o.set === 'winter' ? t('🧥 冬天') : t('🎣 釣客造型')) : o.src === 'weekly' ? t('每週限定') : o.src === 'date' ? t('營火之約') : o.src === 'eco' ? t('淨灘小隊') : o.src === 'sponsor' && o.month < '2026-12' ? t('{m} 贊助限定', { m: o.month }) : o.src === 'sponsor' || o.src === 'pass' ? t('{m} 月票限定', { m: o.month }) : o.src === 'xmas' ? t('聖誕限定') : o.src === 'cny' ? t('🧧 新年限定') : o.src === 'sleigh' ? t('🛷 聖誕老人送的') : o.src === 'cook' ? t('煮失敗紀念') : o.src === 'redpack' ? t('🧧 撒松果') : o.src === 'week' ? t('🏆 週冠軍') : o.src === 'newbie' ? t('🌱 新手禮') : o.id === look.daily ? t('今天的') : t('每日');
           return has
-            ? `<div class="dex-card outfit${worn ? ' worn' : ''}" data-id="${o.id}"><i class="dex-emoji">${o.icon}</i><b>${t(o.zh)}</b><small>${lookCat(o)}・${tag}</small><em>${!wardrobe ? t('👕 點一下去衣櫃試穿') : worn ? t('穿著中・點一下脫掉') : t('點一下穿上')}</em></div>`
+            ? `<div class="dex-card outfit${worn ? ' worn' : ''}" data-id="${o.id}"><i class="dex-emoji">${o.icon}</i><b>${t(o.zh)}</b><small>${lookCat(o)}・${tag}</small>${o.colors ? (worn && wardrobe ? `<span class="wd-cols">${o.colors.map((cc, i) => `<button type="button" class="wd-col${(look.wearC?.[o.id] | 0) === i ? ' on' : ''}" data-wcol="${i}" data-wid="${o.id}" style="background:#${cc[0].toString(16).padStart(6, '0')}" title="${t(o.czh?.[i] ?? '')}" aria-label="${t(o.czh?.[i] ?? '')}"></button>`).join('')}</span>` : `<small class="wd-colnote">${t('🎨 可換 {n} 色', { n: o.colors.length })}</small>`) : ''}<em>${!wardrobe ? t('👕 點一下去衣櫃試穿') : worn ? t('穿著中・點一下脫掉') : t('點一下穿上')}</em></div>`
             : `<div class="dex-card unknown" title="${HOW[howOf(o)][0]}"><i class="dex-emoji">${o.icon}</i><b>${t('？？？')}</b><small>${lookCat(o)}・${tag}</small><em>${HOW[howOf(o)][1]}</em></div>`;
         })
         .join('');
@@ -1360,6 +1362,12 @@ async function init() {
           fishingUI.openCreel('outfit');
         });
       }
+      // 🎨 12/18 換色的色點（點色點不要觸發「脫掉」）
+      for (const b of body.querySelectorAll('[data-wcol]'))
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setWearColor(b.dataset.wid, Number(b.dataset.wcol) | 0);
+        });
       // 👕 作者 12/2「圖鑑內的造型沒功能」：在圖鑑點了會穿上，但視窗擋住看不到 → 改成直接打開衣櫃、穿上、看得到自己
       for (const c of body.querySelectorAll('.dex-card.outfit'))
         c.addEventListener('click', () => {
@@ -1397,7 +1405,7 @@ async function init() {
   // ---------- 🐾 動物外型：特殊毛色、尾巴、耳朵（用松果買，買過的隨時換） ----------
   let myLooks = {};
   const slotTabs = () =>
-    `<div class="outfit-slot-tabs">${OUTFIT_SLOTS.filter((sl) => (sl.id !== 'coat' && sl.id !== 'feet' && sl.id !== 'apron') || OUTFITS.some((o) => o.slot === sl.id && showOutfit(o))).filter((sl) => (sl.id !== 'hair' && sl.id !== 'clip') || (payOn && (sl.id !== 'clip' || isOpen({ from: '2026-11-27' }))) || look.outfits.some((id) => OUTFIT_BY_ID[id]?.slot === sl.id)).map((sl) => `<button type="button" data-slot="${sl.id}" class="${sl.id === lookSlot ? 'on' : ''}">${sl.icon} ${t(sl.zh)}</button>`).join('')}<button type="button" data-slot="body" class="${lookSlot === 'body' ? 'on' : ''}">${t('🐾 外型')}</button>${true ? `<button type="button" data-slot="rod" class="${lookSlot === 'rod' ? 'on' : ''}">${t('🎣 釣竿')}</button>` : ''}</div>`;
+    `<div class="outfit-slot-tabs">${OUTFIT_SLOTS.filter((sl) => (sl.id !== 'coat' && sl.id !== 'feet' && sl.id !== 'apron' && sl.id !== 'hand') || OUTFITS.some((o) => o.slot === sl.id && showOutfit(o))).filter((sl) => (sl.id !== 'hair' && sl.id !== 'clip') || (payOn && (sl.id !== 'clip' || isOpen({ from: '2026-11-27' }))) || look.outfits.some((id) => OUTFIT_BY_ID[id]?.slot === sl.id)).map((sl) => `<button type="button" data-slot="${sl.id}" class="${sl.id === lookSlot ? 'on' : ''}">${sl.icon} ${t(sl.zh)}</button>`).join('')}<button type="button" data-slot="body" class="${lookSlot === 'body' ? 'on' : ''}">${t('🐾 外型')}</button>${true ? `<button type="button" data-slot="rod" class="${lookSlot === 'rod' ? 'on' : ''}">${t('🎣 釣竿')}</button>` : ''}</div>`;
   // ---------- 🎣 釣竿皮膚（作者 11/24：像皮膚，可以切原本也能切聖誕；聖誕竿＝12/24～27 四天都拿到聖誕樹下的禮物才送，不賣） ----------
   const ROD_SKINS = [
     { id: '', icon: '🎣', zh: '原本的木頭釣竿' },
@@ -1558,6 +1566,15 @@ async function init() {
     const res = await net.request('wear', { slot: o.slot, id: next });
     if (res?.ok) look.wear = res.wear ?? look.wear;
   }
+  /** 🎨 12/18 換色（魔法少女、女僕）：衣櫃點色點 → 馬上換、告訴伺服器 */
+  async function setWearColor(id, c) {
+    look.wearC = { ...(look.wearC ?? {}), [id]: c };
+    applyWear();
+    audio.sfx('tap');
+    if (fishingUI.el.modal.classList.contains('show')) fishingUI.openCreel('outfit');
+    const res = await net.request('wearColor', { id, c });
+    if (res?.ok) look.wearC = res.wearC ?? look.wearC;
+  }
   hud.onLook = () => {
     if (look.daily && !look.dailyGot) lookSlot = OUTFIT_BY_ID[look.daily]?.slot ?? lookSlot;
     fishingUI.openCreel('outfit');
@@ -1566,7 +1583,7 @@ async function init() {
     look = { ...look, ...v };
     applyWear();
   };
-  net.on('outfit', ({ id, ot }) => id !== net.id && remotes.setOutfit(id, ot));
+  net.on('outfit', ({ id, ot, oc }) => id !== net.id && remotes.setOutfit(id, ot, oc)); // 🎨 oc＝換色
   net.on('rodSkin', ({ id, rd }) => id !== net.id && remotes.setRodSkin(id, rd));
   // ⏱️ 最後一次點畫面、按鍵的時間（判斷是不是在掛機）
   let lastActAt = performance.now();
@@ -3802,12 +3819,46 @@ async function init() {
       el.append(b);
     }, 2500);
   };
+  // ⛄ 12/18 作者：堆雪人那幾天（12/23～12/25）一上線就提示（每天一次）＋「帶我去」自己走到雪人旁邊
+  let snowToldDay = '';
+  const goSnow = () => {
+    if (roomMgr.current.id !== 'forest_main') {
+      shopPanel.close();
+      stopBuild();
+      roomMgr.switchTo('forest_main', switchOnServer);
+    }
+    autoWalk = { kind: 'snow', best: Infinity, stuckT: 0, sideT: 0, side: 1, tries: 0 };
+    input.markActive();
+  };
+  const snowNudge = (s) => {
+    if (!s?.on || s.build === false) return;
+    const done = s.stage >= (s.steps?.length ?? 3);
+    if (done ? !s.touch : !(s.left > 0)) return; // 堆好了又摸過、今天堆夠了：不吵
+    const d = taipeiDay().key;
+    if (snowToldDay === d) return;
+    snowToldDay = d;
+    setTimeout(() => {
+      const el = hud.toast(done ? t('⛄ 大雪人堆好了！去祈福處旁邊摸摸它 +10 🌰') : s.rush ? t('⛄ 最後衝刺！大雪人還差 {left} 下，今晚每堆一下算 {mul} 下', { left: Math.max(0, (s.steps?.at(-1) ?? 0) - s.n), mul: SNOWMAN.rushMul }) : t('⛄ 12/23～12/25 大家一起在祈福處旁邊堆大雪人！每完成一段，有參加的人 +10 🌰（每人每天可以堆 {n} 下）', { n: SNOWMAN.dayCap }), 9000);
+      if (!el) return;
+      el.classList.add('wrap');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'toast-btn';
+      b.textContent = t('👉 帶我去');
+      b.addEventListener('click', () => {
+        el.remove();
+        goSnow();
+      });
+      el.append(b);
+    }, 7000); // 拆禮物的提示先跳（2.5 秒），這個晚一點
+  };
   const applyXev = (v) => {
     if (!v) return;
     xev = v;
     forest.xevBox.set(!!v.box && !v.opened);
     xevNudge(!!v.box && !v.opened);
     forest.snowman.set(v.snow);
+    snowNudge(v.snow);
     if (v.hasRod && !look.rods?.includes('xmas')) look.rods = [...(look.rods ?? []), 'xmas'];
   };
   const xevLive = () => !!xev && (xev.box || xev.i >= 0 || !!xev.snow);
@@ -3895,13 +3946,38 @@ async function init() {
     snowBusy = true;
     setTimeout(() => (snowBusy = false), 1500);
     const res = await net.request('snowPush');
+    if (res?.left != null) forest.snowman.set({ left: res.left, touch: res.touch });
+    if (res?.touched) {
+      forest.snowman.set(res);
+      audio.sfx('bell');
+      return hud.toast(t('⛄ 摸摸大雪人！謝謝你來看它 +{n} 🌰', { n: res.gain }), 4000);
+    }
+    if (!res?.ok && res?.reason === 'cap') return hud.toast(t('⛄ 今天堆夠 {n} 下了，明天再來（雪人每堆好一段，有參加的人都 +10 🌰）', { n: res.cap ?? SNOWMAN.dayCap }), 4000);
+    if (!res?.ok && res?.reason === 'closed') return hud.toast(t('⛄ 堆雪人活動結束了，大雪人會站到 1/6'), 3500);
     if (!res?.ok) return hud.toast(res?.reason === 'cd' ? t('⛄ 休息一下再堆（每 4 秒可以堆一下）') : res?.reason === 'done' ? t('⛄ 雪人已經堆好了！') : res?.reason === 'far' ? t('再靠近雪人一點') : t('還不能堆喔'));
     forest.snowman.set(res);
     audio.sfx('tap');
     const goal = res.steps[Math.min(res.stage, res.steps.length - 1)];
-    if (res.stage < res.steps.length) hud.toast(t('⛄ 堆了一下！{n}／{goal}', { n: res.n, goal }), 1500);
+    if (res.stage < res.steps.length) hud.toast(t('⛄ 堆了一下！{n}／{goal}（今天還能堆 {left} 下）', { n: res.n, goal, left: res.left ?? 0 }), 1500);
   };
   net.on('snow', (v) => forest.snowman.set(v));
+  // ⛄ 12/18 作者「差一點點時大家合力完成」：B 釣魚、採集、添柴順便幫雪人；A 12/25 晚上 8 點最後衝刺
+  net.on('snowHelp', ({ n, cap, total }) => hud.toast(t('⛄ 順便幫大雪人堆了一下！（今天 {n}／{cap}，全營地 {total} 下）', { n, cap, total }), 2500));
+  net.on('snowRush', ({ left, mul }) => {
+    audio.sfx('bell');
+    const el = hud.toast(t('⛄ 最後衝刺！大雪人還差 {left} 下，今晚每堆一下算 {mul} 下，大家快來幫忙！', { left, mul }), 12000);
+    if (!el) return;
+    el.classList.add('wrap');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'toast-btn';
+    b.textContent = t('👉 帶我去');
+    b.addEventListener('click', () => {
+      el.remove();
+      goSnow();
+    });
+    el.append(b);
+  });
   net.on('snowStep', ({ step, who, last }) => {
     audio.sfx('bell');
     const part = [t('身體'), t('頭'), t('帽子和圍巾')][step] ?? '';
@@ -5790,7 +5866,7 @@ async function init() {
     const r = await net.request('skipInfo', {});
     if (!r?.ok || !r.open) return hud.toast(t('11/27 才開放喔'));
     if (r.top) (skipTop = r.top), river.setBoard(r.top);
-    if (r.left <= 0) return hud.toast(t('🪨 今天的 10 顆扁石頭都丟完了，明天再來'));
+    if (r.left <= 0) return hud.toast(t('🪨 今天的扁石頭都丟完了，明天再來'));
     river.startAim();
     hud.toast(t('🪨 撿起一顆扁石頭（今天還有 {n} 顆）', { n: r.left }));
   };
@@ -5801,7 +5877,7 @@ async function init() {
     player.rotationY = Math.atan2(POND.x - pos.x, POND.z - pos.z);
     actions.emote?.('bye');
     const r = await net.request('skipThrow', { p });
-    if (!r?.ok) return hud.toast(r?.reason === 'none' ? t('🪨 今天的 10 顆扁石頭都丟完了，明天再來') : t('現在丟不了，等一下再試'));
+    if (!r?.ok) return hud.toast(r?.reason === 'none' ? t('🪨 今天的扁石頭都丟完了，明天再來') : t('現在丟不了，等一下再試'));
     if (r.top) (skipTop = r.top), river.setBoard(r.top);
     river.throwStone(pos.x, pos.z, r.b, (i) => audio.sfx?.(i === r.b ? 'splash' : 'plop'));
     setTimeout(() => hud.toast(`${t('🪨 跳了 {n} 下！', { n: r.b })}${r.pb ? t('（今天最好）') : ''}${r.gain ? ' +1 🌰' : ''}${r.left ? t('・還有 {n} 顆', { n: r.left }) : ''}`, 3500), 600 + r.b * 220);
@@ -6225,7 +6301,7 @@ async function init() {
       const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
       // 👟 鞋子看腳、其他看上半身（作者 12/4：小舖造型要有預覽圖）
       const ht = c.outfit?.head?.userData?.hatTop ?? 0; // 👨‍🍳 高帽子（廚師帽）鏡頭往上一點，帽頂才不會被切掉
-      const lookY = slot === 'feet' ? 0.45 : slot === 'coat' || slot === 'apron' ? 0.7 : slot === 'head' && ht > 0.62 ? 0.85 + (ht - 0.62) * 1.1 : 0.85;
+      const lookY = slot === 'feet' ? 0.45 : slot === 'hand' ? 0.55 : slot === 'coat' || slot === 'apron' ? 0.7 : slot === 'head' && ht > 0.62 ? 0.85 + (ht - 0.62) * 1.1 : 0.85;
       cam.position.set(Math.sin(yaw) * 2.5, lookY + 0.45, Math.cos(yaw) * 2.5);
       cam.lookAt(0, lookY, 0);
       r.render(sc, cam);
@@ -7080,7 +7156,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         const DAY_TOASTS = {
           '2026-12-18': () => t('👯 找一個朋友站在旁邊，兩個人一起做同一個動作試試看⋯⋯每一種動作都藏了東西！'),
           '2026-12-24': () => t('🛷 今晚 9 點聖誕老人的雪橇會飛過營火廣場，灑下小禮物盒（每人最多撿 3 個）'),
-          '2026-12-25': () => t('⛄ 今天到祈福處旁邊的雪堆按 E，大家一起堆大雪人！每完成一段有參加的人 +10 🌰'),
+          // ⛄ 12/23～12/25 堆雪人的提示改由 snowNudge 跳（有「帶我去」），這裡不重複
           '2026-12-26': () => t('💝 聖誕交換禮物（早上 10 點～晚上 10 點）：每到整點，大聖誕樹下冒出一個大禮物，先拿到的 +20 🌰'),
           '2026-12-27': () => t('💝 聖誕交換禮物（早上 10 點～晚上 10 點）：每到整點，大聖誕樹下冒出一個大禮物，先拿到的 +20 🌰'),
           '2027-01-08': () => t('🎣 湖畔釣蝦場今天開張了！到湖畔岸上看看'),
@@ -9561,6 +9637,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   const snapItems = () => (homeRoom.home?.items ?? []).map((it) => ({ ...it }));
   const buildPanel = new BuildPanel({
     getHome: () => homeRoom.home,
+    onTentName: (name) => askTentName(name, { net, confirmBuy, hud, getHome: () => myHome, setMyHome, refreshCamp }), // 🏷️ 12/18 布置模式裡也能改帳篷名字
     onShop: () => shopPanel.open('furn'), // 🛒 布置時直接買家具，買完回背包就能擺
     // 🎨 12/5 施工區 18：布置模式裡點 🔒 花色 → 打開小舖「⛺ 帳篷外觀」的屋裡地板／牆壁頁
     onDecoShop: (op) => {
@@ -10305,11 +10382,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     // 🎣 去湖邊：從營火走進湖邊的路口，換到湖畔碼頭後接著走到碼頭盡頭（作者 11/15：第 5 步釣魚也要帶我去）
     if (autoWalk.kind === 'lake' && rid === 'lake_dock') Object.assign(autoWalk, { kind: 'dock', best: Infinity, stuckT: 0, tries: 0 });
     const okRoom = autoWalk.kind === 'dock' ? rid === 'lake_dock' : rid === 'forest_main';
-    if (autoWalk.kind === 'xbox' && rid !== 'forest_main') return; // 🎁 換房間中，等到了營火廣場再走
+    if ((autoWalk.kind === 'xbox' || autoWalk.kind === 'snow') && rid !== 'forest_main') return; // 🎁⛄ 換房間中，等到了營火廣場再走
     if (input.userMoving || !okRoom || actions.state !== 'free') return stopAutoWalk();
     const p = player.position;
-    const tg = autoWalk.kind === 'xbox' ? forest.xevBox.pos : autoWalk.kind === 'seat' ? ritualState.freeSeat() : autoWalk.kind === 'lake' ? ritualState.lakeGate : autoWalk.kind === 'dock' ? ritualState.dockEnd : { x: 0, z: 0 };
-    const stopAt = autoWalk.kind === 'xbox' ? 1.3 : autoWalk.kind === 'seat' ? 0.75 : autoWalk.kind === 'lake' ? 0 : autoWalk.kind === 'dock' ? 0.8 : 2.4;
+    const tg = autoWalk.kind === 'snow' ? forest.snowman.pos : autoWalk.kind === 'xbox' ? forest.xevBox.pos : autoWalk.kind === 'seat' ? ritualState.freeSeat() : autoWalk.kind === 'lake' ? ritualState.lakeGate : autoWalk.kind === 'dock' ? ritualState.dockEnd : { x: 0, z: 0 };
+    const stopAt = autoWalk.kind === 'snow' ? 2.4 : autoWalk.kind === 'xbox' ? 1.3 : autoWalk.kind === 'seat' ? 0.75 : autoWalk.kind === 'lake' ? 0 : autoWalk.kind === 'dock' ? 0.8 : 2.4;
     let dx = tg.x - p.x;
     let dz = tg.z - p.z;
     const d = Math.hypot(dx, dz);

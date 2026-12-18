@@ -77,5 +77,5 @@ export function specLabel(spec, tr = (s) => s) {
     return `${m?.icon ?? ''} ${tr(m?.zh ?? spec.id)}`;
   }
   const ty = MATERIAL_TYPE_BY_ID[spec.type];
-  return `${ty?.icon ?? ''} ${tr('任意{name}', { name: tr(ty?.zh ?? spec.type) })}`;
+  return `${ty?.icon ?? ''} ${tr('任意{name}', { name: tr(ty?.short ?? ty?.zh ?? spec.type) })}`; // 12/18：有短名就用短名（任意蜆仔）
 }

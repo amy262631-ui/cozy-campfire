@@ -1,3 +1,4 @@
+import { tzFmt } from './tzFmt.js'; // 🧠 12/18 日期格式重複用（記憶體爆掉的原因）
 /**
  * 🎄 季節活動（前端、伺服器共用）。
  * 聖誕：台北時間 11/27～隔年 1/6 自動換上，1/7 自動換回（作者 11/10 同意；11/19 改成從 11/27 開始）。
@@ -7,7 +8,7 @@
 export const XMAS_FROM = { m: 11, d: 27 };
 const inXmasStart = (m, d) => (m === XMAS_FROM.m && d >= XMAS_FROM.d) || m === 12;
 const taipeiMD = (now = new Date()) => {
-  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric' }).formatToParts(now);
+  const p = tzFmt('en-GB', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric' }).formatToParts(now);
   return { m: Number(p.find((x) => x.type === 'month').value), d: Number(p.find((x) => x.type === 'day').value) };
 };
 /**
@@ -73,7 +74,7 @@ export function seasonShopDay(season, dayKey) {
   if (season === 'cny') return dayKey >= CNY_FROM && dayKey <= CNY_TO;
   return false;
 }
-const taipeiDayKey = (now = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' }).format(now);
+const taipeiDayKey = (now = new Date()) => tzFmt('sv-SE', { timeZone: 'Asia/Taipei' }).format(now);
 /** 前端：現在這一季的東西有沒有在賣（網址 ?xmas=1／?cny=1 一樣有用） */
 export function seasonShop(season, now = new Date()) {
   if (!season) return true;

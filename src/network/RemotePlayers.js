@@ -15,11 +15,13 @@ import { makeTitledTag } from './nameTag.js';
 import { measureRich, fillRich } from '../game/canvasText.js'; // 🔤 12/10 名字裡的 🪄🔥✨ 另外量
 
 /** 線上同步的造型代號 [頭, 背, 脖子] → { head, back, neck } */
-export const wearOfCodes = (ot) => {
+export const wearOfCodes = (ot, oc) => {
   const w = {};
-  for (const n of Array.isArray(ot) ? ot : []) {
-    const o = outfitOfCode(n);
-    if (o) w[o.slot] = o.id;
+  const list = Array.isArray(ot) ? ot : [];
+  for (let i = 0; i < list.length; i++) {
+    const o = outfitOfCode(list[i]);
+    const c = Array.isArray(oc) ? oc[i] | 0 : 0; // 🎨 12/18 換色：第幾色（跟 ot 同順序）
+    if (o) w[o.slot] = c > 0 && o.colors?.[c] ? `${o.id}~${c}` : o.id;
   }
   return w;
 };
@@ -85,13 +87,13 @@ const npcName = (name) => {
 };
 
 class RemotePlayer {
-  constructor({ id, name, fur, sp = 0, tl = '', er = '', rw = 0, ot = null, pb = 0, rd = '', s, npc = false, mc = 0, rp = 0, rpd = 0, ti = '', wk = 0, eg = 0, nys = 0 }) {
+  constructor({ id, name, fur, sp = 0, tl = '', er = '', rw = 0, ot = null, oc = null, pb = 0, rd = '', s, npc = false, mc = 0, rp = 0, rpd = 0, ti = '', wk = 0, eg = 0, nys = 0 }) {
     this.id = id;
     this.npc = npc; // 營地居民（電腦角色）
     this.mc = !!mc; // 🛒 熊老闆（收購商）
     this.name = name;
     this.character = new ProceduralFox({ fur, species: sp, tail: tl, ears: er });
-    this.character.setOutfit(wearOfCodes(ot)); // 造型（帽子、背包、圍巾）
+    this.character.setOutfit(wearOfCodes(ot, oc)); // 造型（帽子、背包、圍巾）；🎨 oc＝換色
     this.character.setAccessory(rw); // 贊助者的小花
     if (rd) this.character.setRodSkin(rd); // 🎄 釣竿皮膚
     this.group = new THREE.Group();
@@ -397,9 +399,9 @@ export class RemotePlayers {
   }
 
   /** 別人換了造型 */
-  setOutfit(id, ot) {
+  setOutfit(id, ot, oc) {
     const p = this.players.get(id);
-    p?.character.setOutfit(wearOfCodes(ot));
+    p?.character.setOutfit(wearOfCodes(ot, oc));
     p?.refreshTag();
   }
 

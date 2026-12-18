@@ -11,7 +11,7 @@ import { aquaOpen } from './aquatic.js';
  *   伺服器（server/handlers/shrimpPond.js）決定釣到什麼、多大：看餌的種類、新不新鮮（伺服器自己算掛上去多久）、池邊一起釣的人數
  */
 export const SHRIMP_FROM = '2027-01-08'; // 作者 12/12 14:54：原本 1/15，提早到 1/8
-const tpDay = (now) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(now);
+const tpDay = (now) => tzFmt('en-CA', { timeZone: 'Asia/Taipei' }).format(now);
 /** 開了沒（本機測試：網址 ?shrimp=1、伺服器 SHRIMP_TEST=1） */
 export function shrimpOpen(now = new Date()) {
   try {
@@ -58,6 +58,7 @@ export const nearPond = (x, z, r = 2.6) => Math.hypot(x - POND.x, z - POND.z) <=
 
 // ---------- 蝦子（資料在 pondShrimpData.js：採集籃、圖鑑也要用，那個檔不 import 別人，避免互相引用） ----------
 import { POND_SHRIMP } from './pondShrimpData.js';
+import { tzFmt } from './tzFmt.js'; // 🧠 12/18 日期格式重複用（記憶體爆掉的原因）
 export { POND_SHRIMP };
 export const POND_BY_ID = Object.fromEntries(POND_SHRIMP.map((x) => [x.id, x]));
 /** 重量（公克）：比賽比總重；大概照長度的三次方 */
@@ -102,8 +103,9 @@ export function pondCatch(bait, fresh, n = 1, rand = Math.random) {
 export const MATCH_SEC = 300; // 一場 5 分鐘
 export const MATCH_JOIN_R = 6; // 池子附近多遠可以加入
 /** 週排行榜的週（每週五 0 點重算；回傳那個週五的日期） */
+const TP_LOCALE = { timeZone: 'Asia/Taipei', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' };
 export function shrimpWeek(now = new Date()) {
-  const d = new Date(new Date(now).toLocaleString('en-US', { timeZone: 'Asia/Taipei' }));
+  const d = new Date(tzFmt('en-US', TP_LOCALE).format(new Date(now))); // 🧠 12/18：跟 toLocaleString('en-US', { timeZone }) 一樣的字，但格式只做一次
   const back = (d.getDay() + 2) % 7; // 週五＝0
   d.setDate(d.getDate() - back);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

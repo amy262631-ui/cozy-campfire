@@ -1,3 +1,4 @@
+import { tzFmt } from './tzFmt.js'; // 🧠 12/18 日期格式重複用（記憶體爆掉的原因）
 /**
  * 🐙🦑 湖中間的章魚壺＋夜釣小管（作者 12/12 定：划船到湖中間抓、拔河節奏、2027/1/8（五）0:00 開；
  *   12/12 13:24「章魚 魷魚 透抽 小管（夜釣）想要增加變化」→ 晚上多一種：集魚燈下釣小管、透抽、魷魚，玩法是按住收線看張力）
@@ -14,7 +15,7 @@
  *   湖上的人越多，章魚回來得越快，稀有的也比較常出現
  */
 export const OCTO_FROM = '2027-01-01'; // 作者 12/12 14:54：原本 1/8，提早到 1/1
-const tpDay = (now) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(now);
+const tpDay = (now) => tzFmt('en-CA', { timeZone: 'Asia/Taipei' }).format(now);
 /** 開了沒（本機測試：網址 ?octo=1、伺服器 OCTO_TEST=1；Render 不要設） */
 export function octoOpen(now = new Date()) {
   try {

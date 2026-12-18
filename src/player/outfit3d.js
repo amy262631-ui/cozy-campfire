@@ -3,9 +3,11 @@ import { buildCnyOutfit, addKoiCharm, tangPattern, addTangTrim } from './outfitC
 import { kimonoPattern, addKimonoTrim, haoriPattern, addHaoriTrim, buildJanShoe } from './outfitJan.js';
 import * as THREE from 'three';
 import { mergeStatic } from '../scene/mergeStatic.js';
-import { OUTFIT_BY_ID } from '../game/outfits.js';
+import { OUTFIT_BY_ID, splitColor, colorOf } from '../game/outfits.js';
 import { downPattern, chefPattern, addChefTrim, addDownTrim, buildChefHat, buildApron } from './outfitChef.js'; // 👨‍🍳 2027/1 廚師套裝、🧥 羽絨背心
 import { buildHair } from './hair3d.js';
+import { buildDress, buildMagicDress, buildMagicPin, buildFlowerCrown, buildStarCape, buildMagicWand2, buildMaidApron, buildMaidHead, buildMaidNeckBow } from './outfitMagic.js'; // 🪄🎀 12/18 魔法少女三套、女僕
+import { tweedPattern, buildDeerstalker, buildBowler, addInvernessTrim, addTweedTrim, buildDocBag } from './outfitSherlock.js'; // 🔍 12/18 偵探組＋🩺 助手組
 
 /**
  * 造型的 3D 模型（簡單幾何組合，跟角色一樣霧面可愛風）。
@@ -204,7 +206,9 @@ let crownGoldMat = null;
 const crownGold = () => (crownGoldMat ??= new THREE.MeshStandardMaterial({ color: 0xffd23c, emissive: 0xa86a00, emissiveIntensity: 0.45, metalness: 0.15, roughness: 0.22, side: THREE.DoubleSide }));
 
 export function buildOutfit(id, opts = {}) {
-  const o = OUTFIT_BY_ID[id];
+  const [bid, cIdx] = splitColor(id); // 🎨 12/18 換色：'id~2' 第 2 色
+  const o = colorOf(OUTFIT_BY_ID[bid], cIdx);
+  opts ??= {};
   if (!o) return null;
   const g = new THREE.Group();
   g.userData.hatTop = 0;
@@ -245,6 +249,43 @@ export function buildOutfit(id, opts = {}) {
       break;
     case 'apron':
       buildApron(add, sphere, mat, o); // 🍳 2027/1 圍裙
+      break;
+    case 'deerstalker':
+      buildDeerstalker(add, sphere, mat, o, g); // 🔍 12/18 偵探獵鹿帽
+      break;
+    case 'bowler':
+      buildBowler(add, sphere, mat, o, g); // 🎩 12/18 助手圓頂禮帽
+      break;
+    case 'docbag':
+      buildDocBag(add, sphere, mat, o); // 💼 12/18 醫生提包
+      break;
+    // 🪄🎀 12/18 魔法少女三套、女僕（outfitMagic.js）
+    case 'maiddress':
+      buildDress(add, sphere, mat, o);
+      break;
+    case 'mgdress':
+      buildMagicDress(add, sphere, mat, o);
+      break;
+    case 'mgpin':
+      buildMagicPin(add, sphere, mat, o, g);
+      break;
+    case 'mgcrown':
+      buildFlowerCrown(add, sphere, mat, o, g);
+      break;
+    case 'mgcape':
+      buildStarCape(add, sphere, mat, o);
+      break;
+    case 'mgwand':
+      buildMagicWand2(add, sphere, mat, o);
+      break;
+    case 'mapron':
+      buildMaidApron(add, sphere, mat, o);
+      break;
+    case 'mhead':
+      buildMaidHead(add, sphere, mat, o, g);
+      break;
+    case 'mnbow':
+      buildMaidNeckBow(add, sphere, mat, o);
       break;
     case 'beanie': {
       dome(0.36, m1, 0.12, 0.85, 1.12);
@@ -792,7 +833,7 @@ export function buildOutfit(id, opts = {}) {
       const T0 = 0.62;
       const T1 = 1.05; // 袖口上緣
       const T2 = 1.9; // 袖口下緣
-      const T3 = life ? 2.2 : o.deco === 'chef' ? 2.55 : 2.27; // 下擺（👨‍🍳 廚師外套長一點，蓋到大腿）
+      const T3 = life ? 2.2 : o.deco === 'chef' || o.deco === 'inverness' ? 2.55 : o.deco === 'tweed' ? 2.45 : 2.27; // 下擺（👨‍🍳 廚師外套長一點，蓋到大腿）
       const AW = 0.34; // 袖口寬（左右）
       const armR = Math.PI - 0.33;
       const armL = 0.33;
@@ -845,6 +886,7 @@ export function buildOutfit(id, opts = {}) {
         g2.fillRect(0, 0, 512, 256);
         if (o.deco === 'down') downPattern(g2, o.c1, o.c2);
         else if (o.deco === 'chef') chefPattern(g2);
+        else if (o.deco === 'inverness' || o.deco === 'tweed') tweedPattern(g2, o.c1, o.c2); // 🔍🩺 12/18
         else if (o.deco === 'tang') tangPattern(g2, o.c1, o.c2); // 👘 12/11 賀年唐裝：紅底金團花（outfitCNY.js）
         else if (o.deco === 'kimono') kimonoPattern(g2, o.c1, o.c2, open); // 👘 2027/1 月票和服小外套（outfitJan.js）
         else if (o.deco === 'haori') haoriPattern(g2, o.c1, o.c2); // 👘 2027/1 月票羽織
@@ -948,6 +990,10 @@ export function buildOutfit(id, opts = {}) {
           // 👘 12/11 賀年唐裝：立領＋前面一排金色盤扣（outfitCNY.js）
           const cz = (y) => { const k = (y - 0.36) / (R * 0.88); return R * Math.sqrt(Math.max(0, 1 - k * k)) * SZ; };
           addTangTrim(add, sphere, mat, o.c2, cz);
+        } else if (o.deco === 'inverness') {
+          addInvernessTrim(add, sphere, mat, o, { R, T0, T3, open }); // 🔍 12/18 偵探披肩大衣（outfitSherlock.js）
+        } else if (o.deco === 'tweed') {
+          addTweedTrim(add, sphere, mat, o, { R, SZ }); // 🩺 12/18 助手粗花呢外套（outfitSherlock.js）
         } else if (o.deco === 'santa') {
           // 🎅 聖誕老人外套：前面一條白毛邊、下擺一圈白毛、黑腰帶＋金扣、脖子一圈白毛領
           const fur = new THREE.MeshStandardMaterial({ color: o.c2, roughness: 1 });

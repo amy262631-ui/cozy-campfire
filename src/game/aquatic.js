@@ -17,6 +17,7 @@
  *   前後端共用（伺服器也會讀，只放純資料和計算）
  */
 import { GATHER_ITEMS, isNight } from './gathering.js';
+import { tzFmt } from './tzFmt.js'; // 🧠 12/18 日期格式重複用（記憶體爆掉的原因）
 
 export const AQUA_FROM = '2026-12-13'; // 作者 12/12 14:54：原本 12/18，改成跟 12/13 凌晨 4 點那包一起開
 /** 開了沒（本機測試：網址 ?aqua=1、伺服器 AQUA_TEST=1） */
@@ -27,11 +28,11 @@ export function aquaOpen(now = new Date()) {
     /* 伺服器 */
   }
   if (globalThis.process?.env?.AQUA_TEST === '1') return true;
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(now) >= AQUA_FROM;
+  return tzFmt('en-CA', { timeZone: 'Asia/Taipei' }).format(now) >= AQUA_FROM;
 }
 
 export const NIGHT_FROM = '2026-12-13'; // 作者 12/12 14:54：原本 12/25，改成跟 12/13 凌晨 4 點那包一起開
-const tpDay = (now) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(now);
+const tpDay = (now) => tzFmt('en-CA', { timeZone: 'Asia/Taipei' }).format(now);
 const testOn = (q, env) => {
   try {
     if (typeof location !== 'undefined' && new URLSearchParams(location.search).get(q) === '1') return true;

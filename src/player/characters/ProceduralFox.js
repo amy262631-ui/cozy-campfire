@@ -7,7 +7,7 @@ import { FUR_PALETTES } from './furPalettes.js';
 import { SPECIES } from './species.js';
 import { buildAccessory } from '../accessories.js';
 import { buildOutfit, animateOutfit, addSoot } from '../outfit3d.js';
-import { OUTFIT_BY_ID } from '../../game/outfits.js';
+import { OUTFIT_BY_ID, splitColor, colorOf } from '../../game/outfits.js';
 import { HAIR_VOLUME } from '../hair3d.js';
 import { buildClip, clipFit } from '../clip3d.js';
 import { animateClip } from '../clipJan.js';
@@ -166,6 +166,26 @@ function drawMakeup(g, mk, eyesClosed) {
     g.beginPath();
     g.arc(386, 286, 9, 0, Math.PI * 2);
     g.fill();
+  } else if (mk === 'mk_walrus') {
+    // 🥸 12/18 助手組：紳士大鬍子（比八字小鬍子大一圈、蓬一點，兩端往上捲）
+    g.fillStyle = '#6a4a34';
+    for (const side of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(256, 306);
+      g.bezierCurveTo(256 + side * 40, 284, 256 + side * 104, 300, 256 + side * 128, 280);
+      g.bezierCurveTo(256 + side * 148, 262, 256 + side * 150, 292, 256 + side * 132, 312);
+      g.bezierCurveTo(256 + side * 104, 352, 256 + side * 40, 352, 256, 332);
+      g.closePath();
+      g.fill();
+    }
+    g.strokeStyle = 'rgba(255, 230, 200, 0.35)';
+    g.lineWidth = 4;
+    for (const side of [-1, 1]) for (const k of [0.3, 0.55, 0.8]) {
+      g.beginPath();
+      g.moveTo(256 + side * 110 * k, 318 + k * 6);
+      g.lineTo(256 + side * 110 * k + side * 14, 330 + k * 4);
+      g.stroke();
+    }
   } else if (mk === 'mk_mustache') {
     // 🥸 八字小鬍子：鼻子下面兩撇往上捲
     g.fillStyle = '#4a3428';
@@ -193,7 +213,29 @@ function drawGlasses(g, mk) {
   const L = [158, 232];
   const R = [354, 232];
   g.lineCap = g.lineJoin = 'round';
-  if (mk === 'gl_round') {
+  if (mk === 'gl_monocle') {
+    // 🧐 12/18 偵探組：右眼（畫面左邊）一片金框單片眼鏡＋往下垂的細鍊子
+    const [x, y] = L;
+    g.fillStyle = 'rgba(220, 240, 255, 0.22)';
+    g.beginPath();
+    g.arc(x, y, 52, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#c89a3a';
+    g.lineWidth = 10;
+    g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.7)';
+    g.lineWidth = 6;
+    g.beginPath();
+    g.arc(x, y, 36, Math.PI * 1.1, Math.PI * 1.4);
+    g.stroke();
+    g.fillStyle = '#c89a3a';
+    for (let i = 0; i < 9; i++) {
+      const u = i / 8;
+      g.beginPath();
+      g.arc(x - 46 - u * 24, y + 22 + u * 120, 5, 0, Math.PI * 2);
+      g.fill();
+    }
+  } else if (mk === 'gl_round') {
     // 🤓 圓框眼鏡：咖啡色細框、鏡片淡淡反光
     for (const [x, y] of [L, R]) {
       g.fillStyle = 'rgba(220, 240, 255, 0.22)';
@@ -895,9 +937,12 @@ export class ProceduralFox {
   setOutfit(wear = {}) {
     this._wear = wear;
     if (this._tempHead) wear = { ...wear, head: this._tempHead };
-    const key = `${wear.head ?? ''}|${wear.back ?? ''}|${wear.neck ?? ''}|${wear.hair ?? ''}|${wear.clip ?? ''}|${wear.face ?? ''}|${wear.coat ?? ''}|${wear.feet ?? ''}|${wear.apron ?? ''}`;
+    const key = `${wear.head ?? ''}|${wear.back ?? ''}|${wear.neck ?? ''}|${wear.hair ?? ''}|${wear.clip ?? ''}|${wear.face ?? ''}|${wear.coat ?? ''}|${wear.feet ?? ''}|${wear.apron ?? ''}|${wear.hand ?? ''}`;
     if (this._outfitKey === key) return;
     this._outfitKey = key;
+    // 🎨 12/18 換色：部位的值可能是 'id~色'；做模型用原本的字串（wearRaw），查造型資料用拿掉顏色的（wear）
+    const wearRaw = wear;
+    wear = Object.fromEntries(Object.entries(wear).map(([k, v]) => [k, typeof v === 'string' ? splitColor(v)[0] : v]));
     const faceO = OUTFIT_BY_ID[wear.face];
     this.setMakeup(faceO?.kind === 'beard' ? '' : wear.face ?? ''); // 💄 臉妝（任務本集章送的；id 就是臉妝的樣子）
     // 🧔 臉妝格的鬍子（作者 11/30 聖誕老人）：是立體的，掛在頭上
@@ -907,11 +952,11 @@ export class ProceduralFox {
     this.outfit ??= {};
     this.outfit.beard = beard;
     // 💇 頭髮會看同時戴了什麼：戴帽子就收起頭頂的丸子、刺刺；背背包、圍圍巾就把長髮收短一點
-    const fit = { hat: !!wear.head, back: !!wear.back, neck: !!wear.neck };
+    const fit = { hat: !!wear.head && !OUTFIT_BY_ID[wear.head]?.band, back: !!wear.back, neck: !!wear.neck }; // 🎀 12/18 髮箍（band）不算帽子：假髮的丸子、刺刺不用收
     for (const slot of ['head', 'back', 'neck', 'hair', 'coat', 'apron']) {
       const old = this.outfit[slot];
       if (old) old.parent?.remove(old);
-      const g = wear[slot] ? buildOutfit(wear[slot], slot === 'hair' || slot === 'coat' ? fit : undefined) : null; // 🦺 背心也看有沒有圍圍巾（裝飾讓開）
+      const g = wear[slot] ? buildOutfit(wearRaw[slot], slot === 'hair' || slot === 'coat' ? fit : undefined) : null; // 🦺 背心也看有沒有圍圍巾（裝飾讓開）
       if (g) mergeOutfit(g);
       this.outfit[slot] = g;
       if (g) (slot === 'head' || slot === 'hair' ? this.head : this.torso).add(g);
@@ -922,9 +967,21 @@ export class ProceduralFox {
     const coatO = OUTFIT_BY_ID[wear.coat];
     if (coatO?.sleeve) {
       for (const a of this.arms ?? []) {
-        const b = buildSleeve(coatO);
+        const b = buildSleeve(colorOf(coatO, splitColor(wearRaw.coat)[1]));
         a.add(b);
         this.outfit.sleeves.push(b);
+      }
+    }
+    // ✋ 12/18 手拿（醫生提包、魔杖）：掛在右手上，跟著手一起擺（手是壓扁的球，抵銷壓扁）
+    if (this.outfit.hand) this.outfit.hand.parent?.remove(this.outfit.hand);
+    this.outfit.hand = null;
+    const handArm = this.arms?.[1];
+    if (wear.hand && handArm) {
+      const hg = buildOutfit(wearRaw.hand);
+      if (hg) {
+        hg.scale.set(1 / handArm.scale.x, 1 / handArm.scale.y, 1 / handArm.scale.z);
+        handArm.add(hg);
+        this.outfit.hand = hg;
       }
     }
     // 🥾 鞋子（作者 11/29）：兩隻腳各套一隻（腳是壓扁的球，套進去時把壓扁抵銷掉）
@@ -932,7 +989,7 @@ export class ProceduralFox {
     this.outfit.feetMeshes = [];
     if (wear.feet) {
       for (const f of this.feet ?? []) {
-        const b = buildOutfit(wear.feet);
+        const b = buildOutfit(wearRaw.feet);
         if (!b) break;
         b.scale.set(1 / f.scale.x, 1 / f.scale.y, 1 / f.scale.z);
         f.add(b);
@@ -981,6 +1038,14 @@ export class ProceduralFox {
       g.traverse((o) => o.isMesh && (o.castShadow = true));
       this.head.add(g);
       this.outfit.clip = g;
+    } else if (co?.kind === 'mgpin') {
+      // 🪄 12/18 魔法少女髮夾（🔥 小火苗、🌙 彎月）：頭的右前側；戴假髮時跟著頭髮蓬度往外一點
+      const g = buildOutfit(wearRaw.clip);
+      if (g) {
+        g.scale.setScalar(1 + vol * 1.5);
+        this.head.add(g);
+        this.outfit.clip = g;
+      }
     }
     // 😵 吃了黑暗料理的時候換了頭髮：重新套一次（假髮要變焦黑、捲捲頭要拿掉或加回來）
     if (this.burnt) {
@@ -1131,6 +1196,11 @@ export class ProceduralFox {
     twinkleRod(this.rod, t);
     this.sparks?.update(dt);
     if (this._stir && !this._stir.update(dt)) this._stir = null; // 🍳 廚師翻炒
+    // ✋ 12/18 作者「釣魚或一些動作，包包還在嗎」：右手要拿別的東西時（釣竿、烤棉花糖、舉魚、搬柴、吃東西、捕蟲網、翻炒、騎車、裹毯子），手上的提包／魔杖先收起來，做完自動拿回來
+    if (this.outfit?.hand) {
+      const busy = !!(this.rod?.group.visible || this.stick?.group.visible || this.heldFish?.visible || this.log?.visible || this.eatMallow?.visible || this.eatBowl?.visible || this.netProp?.visible || this._stir || this.bike?.visible || this.blanket?.body.visible);
+      if (this.outfit.hand.visible === busy) this.outfit.hand.visible = !busy;
+    }
     if (this.burnt) {
       for (const p of this.burnt.puffs) {
         const f = (t * 0.45 + p.userData.ph) % 1;

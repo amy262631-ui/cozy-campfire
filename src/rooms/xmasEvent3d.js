@@ -5,7 +5,7 @@ import { SNOWMAN, SNOWMAN_POS } from '../game/xmasEvent.js';
 /**
  * 🎄 12/24～27 聖誕 4 天活動的場景物件（營火廣場）：
  *   createXevBox：大聖誕樹下「自己的」禮物盒（每個人只看得到自己的，今天拆過就收起來）
- *   createSnowman：⛄ 大家一起堆的大雪人（12/25 開始，堆完留到 1/6）
+ *   createSnowman：⛄ 大家一起堆的大雪人（12/18 改：12/23～12/25 堆，堆完留到 1/6）
  */
 
 /** 頭上的小字牌（canvas 字，跟名字牌一樣面向鏡頭） */
@@ -235,8 +235,17 @@ export function createSnowman(group, world) {
   }
   g.add(buttons);
   g.add(deco);
-  const label = makeLabel('', 384);
+  const label = makeLabel('', 512); // 12/18：3000 下是四位數，名牌加寬（不然「420／1000」會被切掉）
   g.add(label);
+  // ✨ 12/18 作者「雪人區發亮」：能堆（或能摸摸）的時候，地上一圈暖黃色光環一閃一閃
+  const glow = new THREE.Mesh(
+    new THREE.RingGeometry(1.75, 2.25, 48),
+    new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
+  );
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.y = 0.05;
+  glow.visible = false;
+  g.add(glow);
   group.add(g);
   const col = { x, z, r: 1.2 };
   let shown = false;
@@ -272,6 +281,7 @@ export function createSnowman(group, world) {
     label.position.y = headG.visible ? headG.position.y + (hatG.visible ? 1.9 : 1.1) : top + 0.6;
     const goal = st.steps[Math.min(st.stage, st.steps.length - 1)];
     label.userData.set(done ? t('⛄ 大家一起堆的大雪人') : t('⛄ 一起堆大雪人 {n}／{goal}', { n, goal }));
+    glow.visible = !!st.on && st.build !== false && (!done || !!st.touch); // ✨ 能堆、能摸摸才發亮
   };
   return {
     group: g,
@@ -279,8 +289,12 @@ export function createSnowman(group, world) {
     get state() {
       return st;
     },
+    /** 12/18：12/23～12/25 能堆；堆好以後，沒參加到的人還能「摸摸雪人」（touch） */
     get canBuild() {
-      return st.on && st.build !== false && st.stage < st.steps.length;
+      return st.on && st.build !== false && (st.stage < st.steps.length || !!st.touch);
+    },
+    get touchOnly() {
+      return st.stage >= st.steps.length && !!st.touch;
     },
     set(v) {
       if (!v) v = { on: false };
@@ -305,6 +319,10 @@ export function createSnowman(group, world) {
         g.scale.set(k, 1 / k, k);
       }
       label.position.y += Math.sin(time * 1.5) * 0.0015;
+      if (glow.visible) {
+        glow.material.opacity = 0.35 + Math.sin(time * 3) * 0.2;
+        glow.scale.setScalar(1 + Math.sin(time * 3) * 0.04);
+      }
     },
   };
 }

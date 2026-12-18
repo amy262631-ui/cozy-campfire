@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildMidShape } from './midShapes.js';
 import { t } from '../i18n/i18n.js';
 import { LOFT_FRONT } from './furnitureCatalog.js';
+import { tzFmt } from './tzFmt.js'; // 🧠 12/18 日期格式重複用（記憶體爆掉的原因）
 
 /**
  * 帳篷造型：鐘形帳（買帳篷就有）以外，其他用松果解鎖，解鎖後可以隨時換。
@@ -41,7 +42,7 @@ export function shapeOnSale(sh) {
   } catch {
     /* 伺服器沒有 location */
   }
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(new Date()) >= sh.from;
+  return tzFmt('en-CA', { timeZone: 'Asia/Taipei' }).format(new Date()) >= sh.from;
 }
 /** 小木屋二樓（閣樓）的尺寸：沒放大前的座標，跟著擴建一起放大 */
 export const CABIN = {

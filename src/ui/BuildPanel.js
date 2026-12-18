@@ -8,6 +8,7 @@ import { fitLeftStack, watchLeftStack } from './fitLeftStack.js';
 import { FLOOR_OPTS, WALL_OPTS, DECO_COLORS } from '../game/homeDeco.js';
 import { openNext, open1211 } from '../game/dailySpecial.js';
 import { decoPreviewCss } from './decoTiles.js';
+import { TENT_NAME_MAX, TENT_NAME_PRICE, tentNamePrice } from '../game/tentName.js'; // 🏷️ 12/18 布置模式裡也能改帳篷名字
 
 /**
  * 布置帳篷：畫面下方的一條面板。
@@ -22,8 +23,8 @@ import { decoPreviewCss } from './decoTiles.js';
  *   🎨 12/5 施工區 18：「🎨 地板／牆壁」直接在布置模式裡換（homeEdit 的 fl／wl／flc／wlc），🔒 花色 onDecoShop(op) 帶去小舖買
  */
 export class BuildPanel {
-  constructor({ getHome, onEdit, onExit, onToggleOpen, onExpand, onShop, onUndo, canUndo, onAuto, onDecoShop, root = document.getElementById('ui') }) {
-    Object.assign(this, { getHome, onEdit, onExit, onToggleOpen, onExpand, onShop, onUndo, canUndo, onAuto, onDecoShop });
+  constructor({ getHome, onEdit, onExit, onToggleOpen, onExpand, onShop, onUndo, canUndo, onAuto, onDecoShop, onTentName, root = document.getElementById('ui') }) {
+    Object.assign(this, { getHome, onEdit, onExit, onToggleOpen, onExpand, onShop, onUndo, canUndo, onAuto, onDecoShop, onTentName });
     this.deco = null; // 🎨 null＝家具；'fl' 地板；'wl' 牆壁
     this._pv = new Map(); // 地板／牆壁小樣本（畫過的就不再畫）
     this.cell = null;
@@ -37,6 +38,7 @@ export class BuildPanel {
           <span class="build-floor" id="build-floor" hidden><button type="button" data-floor="1" class="on">${t('1 樓')}</button><button type="button" data-floor="2">${t('2 樓')}</button></span>
           <button type="button" class="build-undo" id="build-undo" disabled>${t('↩️ 復原')}</button>
           <button type="button" class="build-deco" id="build-deco" hidden>${t('🎨 地板／牆壁')}</button>
+          <button type="button" class="build-deco" id="build-tname">${t('🏷️ 幫帳篷取名')}</button>
           <button type="button" class="build-shop" id="build-shop">${t('🛒 買家具')}</button>
           <button type="button" class="build-done" id="build-done">${t('完成')}</button>
         </div>
@@ -59,6 +61,8 @@ export class BuildPanel {
     watchLeftStack(() => [this.tools, document.getElementById('guest-tools')]);
     $('#build-done').addEventListener('click', () => this.onExit?.());
     $('#build-shop').addEventListener('click', () => this.onShop?.()); // 🛒 在帳篷裡直接打開小舖的家具分頁
+    // 🏷️ 12/18 作者 12/17「佈置模式裡也能改房子名稱」：跟小舖「門口擺設」那格一樣（第一次免費、之後 30 松果；確認視窗、伺服器都共用 askTentName）
+    $('#build-tname').addEventListener('click', () => this.#tentNameForm());
     // 🎨 地板／牆壁：切換到換色畫面（再按一次回到家具）
     this.decoBtn = $('#build-deco');
     this.decoBtn.addEventListener('click', () => {
@@ -452,6 +456,31 @@ export class BuildPanel {
     return `${seg}<div class="deco-grid build-deco-grid">${tiles}</div>${colors}
       <div class="build-tip build-sub">${t('🔒 花色點一下會帶你去小舖，用 🌰 或 🧺 換一次就永久是你的')}</div>
       <button type="button" class="build-act" data-decoback="1">${t('← 回到家具')}</button>`;
+  }
+
+  /** 🏷️ 帳篷名字的輸入框（畫在布置面板下面；好了、取消都回到原本的畫面） */
+  #tentNameForm() {
+    const home = this.getHome?.();
+    if (!home) return;
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const price = tentNamePrice(home);
+    this.body.innerHTML = `<div class="build-tip">${t('🏷️ 幫帳篷取名（名牌上看得到，下面一樣寫主人是你）')}</div>
+      <div class="tname-row"><input id="build-tname-in" type="text" maxlength="${TENT_NAME_MAX}" placeholder="${t('例如：小熊的森林小屋')}" value="${esc(home.tn ?? '')}"><button type="button" data-btn="set">${price ? `${t('改名')} 🌰 ${price}` : t('取名（第一次免費）')}</button>${home.tn ? `<button type="button" class="ghost" data-btn="clear">${t('拿掉名字')}</button>` : ''}<button type="button" class="ghost" data-btn="back">${t('取消')}</button></div>
+      <div class="shop-sub">${t('最多 {n} 個字；第一次免費，之後每次改名 {p} 顆松果', { n: TENT_NAME_MAX, p: TENT_NAME_PRICE })}</div>`;
+    const input = this.body.querySelector('#build-tname-in');
+    const go = async (raw) => {
+      if (raw != null && (await this.onTentName?.(raw)) === false) return; // 沒改成功（取消、松果不夠）：留在這裡
+      this.render();
+    };
+    for (const b of this.body.querySelectorAll('[data-btn]')) {
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const k = b.dataset.btn;
+        go(k === 'set' ? input.value : k === 'clear' ? '' : null);
+      });
+    }
+    input.addEventListener('keydown', (e) => e.key === 'Enter' && go(input.value));
+    input.focus();
   }
 
   render() {

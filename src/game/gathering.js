@@ -1,6 +1,7 @@
 import { seasonMonths } from './season.js';
 import { POND_SHRIMP } from './pondShrimpData.js';
 import { OCTO, SQUID, OCTO_FROM } from './octopus.js';
+import { tzFmt } from './tzFmt.js'; // 🧠 12/18 日期格式重複用（記憶體爆掉的原因）
 /**
  * 採集（前端、伺服器共用的資料）：迷霧森林 50 種＋湖邊石頭貝殼 24 種＋營火寶藏 16 種（11/14 加 8 種）。
  *
@@ -20,7 +21,7 @@ export const GATHER_TYPES = [
   { id: 'shell', icon: '🐚', zh: '貝殼和漂流木', lake: true },
   { id: 'treasure', icon: '✨', zh: '營火寶藏' },
   // 🦐 12/11 水中生物（12/18 開，aquatic.js）：放採集籃，料理、熊老闆照舊；圖鑑另外一頁，不算採集圖鑑
-  { id: 'clam', icon: '🐚', zh: '淺水裡的蜆仔', lake: true, aq: true },
+  { id: 'clam', icon: '🐚', zh: '淺水裡的蜆仔', short: '蜆仔', lake: true, aq: true }, // short：料理材料寫「任意蜆仔」（作者 12/16）
   { id: 'shrimp', icon: '🦐', zh: '水底籠子抓的', lake: true, aq: true },
   // 🔦 12/25 夜間照水（晚上湖畔冒出發光的螃蟹、水母，先到先抓；aquatic.js）
   { id: 'crab', icon: '🦀', zh: '晚上岸邊的螃蟹', lake: true, aq: true },
@@ -193,7 +194,7 @@ export function gatherOpen(x, now = new Date()) {
     /* 伺服器 */
   }
   if (globalThis.process?.env?.OPEN_1120 === '1') return true;
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(now) >= x.from;
+  return tzFmt('en-CA', { timeZone: 'Asia/Taipei' }).format(now) >= x.from;
 }
 /** 這個月採得到嗎（每月限定、冬天限定） */
 export const inSeason = (x, month) => {
@@ -204,7 +205,7 @@ export const inSeason = (x, month) => {
 export const gatherDexItems = () => GATHER_ITEMS.filter((x) => !isLimited(x) && gatherOpen(x) && !x.aq); // 🦐 水中生物另外一本圖鑑（aquatic.js）
 /** 台北時間現在是幾月（1～12） */
 export function taipeiMonth(now = new Date()) {
-  return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', month: 'numeric' }).format(now));
+  return Number(tzFmt('en-GB', { timeZone: 'Asia/Taipei', month: 'numeric' }).format(now));
 }
 export const GATHER_BY_ID = Object.fromEntries(GATHER_ITEMS.map((x) => [x.id, x]));
 /** 第一次採到：依稀有度送松果；全部收集完再送 */
@@ -267,7 +268,7 @@ export const TREASURE_FROM = 20;
 export const TREASURE_TO = 22;
 export const TREASURE_MAX = 3; // 同時最多藏幾個
 export function taipeiHour(now = new Date()) {
-  return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', hourCycle: 'h23' }).format(now));
+  return Number(tzFmt('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', hourCycle: 'h23' }).format(now));
 }
 export const treasureTime = (now = new Date()) => {
   const h = taipeiHour(now);
@@ -276,7 +277,7 @@ export const treasureTime = (now = new Date()) => {
 
 /** 台北時間是不是晚上（18:00～隔天 6:00） */
 export function isNight(now = new Date()) {
-  const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', hourCycle: 'h23' }).format(now));
+  const h = Number(tzFmt('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', hourCycle: 'h23' }).format(now));
   return h >= 18 || h < 6;
 }
 
