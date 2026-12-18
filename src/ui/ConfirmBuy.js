@@ -60,10 +60,10 @@ export class ConfirmBuy {
     for (const b of this.card.querySelectorAll('[data-cbq]')) b.classList.toggle('on', Number(b.dataset.cbq) === this.qty || (!!b.dataset.cbqmax && this.qty === q.max));
   }
 
-  ask({ icon = '', name = '', price = 0, img = '', desc = '', coins = null, money = '', title = '', yes = '', colors = null, look = null, fixed = false, qty = null }) {
+  ask({ icon = '', name = '', price = 0, img = '', desc = '', coins = null, money = '', title = '', yes = '', colors = null, look = null, fixed = false, qty = null, start = 0 }) {
     this.#done(false); // 前一個還開著就當取消
     const poor = coins != null && coins < price;
-    this.color = 0;
+    this.color = start; // 🎨 12/18 造型一色一買：已經有的顏色不能選，從第一個還沒有的開始
     this.qty = 1;
     this.q = qty && qty.max > 1 ? { max: qty.max, price, coins } : null;
     // 🛒 數量（最多 = 還能買幾件；松果不夠的那幾個按鈕照樣按得到，會顯示還差多少）
@@ -73,7 +73,7 @@ export class ConfirmBuy {
     this.look = colors?.length ? look : null;
     // 🎨 作者 12/3「家具配色有點亂」：改成時下手遊的圓形色票（看得到真的顏色），選到的名字寫在下面；月票色右上角小 🎫，沒月票的蓋 🔒
     const swRow = colors?.length && colors.every((c) => c.sw)
-      ? `<div class="cbuy-colors sw"><div class="cbuy-swrow">${colors.map((c) => `<button type="button" data-cbc="${c.id}" class="cbuy-sw${c.id === 0 ? ' on' : ''}${c.pass ? ' pass' : ''}" title="${c.nm}" aria-label="${c.nm}" style="background:${c.sw}" ${c.locked ? 'disabled' : ''}>${c.locked ? '<i class="sw-lock">🔒</i>' : ''}${c.pass ? '<i class="sw-pass">🎫</i>' : ''}</button>`).join('')}</div><div class="cbuy-cname">${colors[0].nm}</div></div>`
+      ? `<div class="cbuy-colors sw"><div class="cbuy-swrow">${colors.map((c) => `<button type="button" data-cbc="${c.id}" class="cbuy-sw${c.id === start ? ' on' : ''}${c.pass ? ' pass' : ''}" title="${c.nm}" aria-label="${c.nm}" style="background:${c.sw}" ${c.locked || c.own ? 'disabled' : ''}>${c.locked ? '<i class="sw-lock">🔒</i>' : ''}${c.own ? '<i class="sw-own">✓</i>' : ''}${c.pass ? '<i class="sw-pass">🎫</i>' : ''}</button>`).join('')}</div><div class="cbuy-cname">${(colors.find((c) => c.id === start) ?? colors[0]).nm}</div></div>`
       : '';
     const colorRow = swRow
       ? swRow

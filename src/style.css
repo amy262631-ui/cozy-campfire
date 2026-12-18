@@ -9599,3 +9599,8 @@ body .bulk-bar.idle { left: auto; right: 10px; top: 118px; bottom: auto; transfo
 .tg-zone { position: absolute; left: 0; right: 0; background: #4caf50; opacity: 0.75; z-index: 2; }
 .tg-mid { position: absolute; left: 0; right: 0; height: 2px; background: #fff; z-index: 3; }
 .tg-lv { position: absolute; left: 3px; right: 3px; bottom: 0; background: #f2c14e; border-radius: 4px; z-index: 1; }
+/* 🎨 12/18 造型一色一買：衣櫃裡還沒買的顏色蓋一個小 🛒；買的時候已經有的顏色打勾 */
+.wd-col { position: relative; }
+.wd-col.buy { opacity: 0.6; border-style: dashed; }
+.wd-col.buy i { position: absolute; right: -6px; bottom: -6px; font-size: 11px; font-style: normal; line-height: 1; }
+.cbuy-sw .sw-own { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 15px; font-style: normal; color: #2a7a3a; text-shadow: 0 0 3px #fff; }

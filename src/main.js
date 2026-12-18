@@ -137,6 +137,12 @@ import { LegendShow } from './rooms/legendShow.js';
 import { HEN_COLORS, HEN_MAX, COOP_PRICE, FEED_PER_DAY, HEN_FROM, canFeed } from './game/hens.js';
 import { LEGENDS, LEGEND_BY_ID } from './game/legendRules.js';
 import { tideOpen, TIDE_HOURS, TIDE_MIN } from './game/tidal.js';
+/** 🎨 12/18 作者「為何看不到顏色」：衣櫃色票本來只畫第一個顏色；女僕那套第一色都是白色蕾絲 → 4 顆都白。
+ *   每一色的第一個顏色都一樣時，改成斜一半「白蕾絲＋第二色」，看得出差別 */
+const wdHex = (c) => `#${(c ?? 0).toString(16).padStart(6, '0')}`;
+/** 🎨 12/18 一色一買：這件買了哪幾色（舊資料沒有記錄＝只有現在穿的那色）；月票造型不用一色一買 */
+const ownColsOf = (lk, o) => (o.src !== 'fish' ? o.colors.map((_, i) => i) : lk.oc?.[o.id] ?? (lk.outfits?.includes(o.id) ? [lk.wearC?.[o.id] | 0] : []));
+const wdSw = (o, cc) => (cc[1] != null && o.colors.every((x) => x[0] === cc[0]) ? `linear-gradient(135deg, ${wdHex(cc[0])} 45%, ${wdHex(cc[1])} 45%)` : wdHex(cc[0]));
 import { SOOTY_AT, SEASONINGS, SEASON_BY_ID, SEASON_PRICE, SEASON_USES, SEASON_MAX, POT_MAX, POT_RECIPES, DARK, FLAVORS, FLAVOR_TOTAL, unlockHave, unlockLabel, potResult, POT_AQ_TYPES, POT_AQ_NO } from './game/potCooking.js';
 import { initAwayNews, replyBoxHtml, bindReplyBox } from './ui/AwayNews.js';
 import { openBottleBook } from './ui/BottleBook.js'; // 📜 12/15 我的漂流瓶
@@ -1266,7 +1272,7 @@ async function init() {
   // 🎄 聖誕造型：聖誕期間、或已經拿到的才顯示（11 月先不出現，也不算在總數裡）
   /** 🙈 12/18 作者「之後 ??? 都是開放後才出現，免得大家提早知道（爆雷）」：月票、贊助的造型要到那個月才出現在圖鑑（有 from 的本來就等 from） */
   const lookMonthOn = (o) => !o.month || o.month <= taipeiDay().key.slice(0, 7);
-  const showOutfit = (o) => (lookMonthOn(o) || look.outfits.includes(o.id)) && (payOn || (o.src !== 'sponsor' && o.src !== 'pass')) && (o.src !== 'redpack' || open1204() || look.outfits.includes(o.id)) && (o.src !== 'week' || open1204() || look.outfits.includes(o.id)) && (o.src !== 'newbie' || look.outfits.includes(o.id)) && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || look.outfits.includes(o.id)) && (o.src !== 'fish' || open1204() || look.outfits.includes(o.id)) && (isOpen(o) || look.outfits.includes(o.id)) && (!o.gone || look.outfits.includes(o.id));
+  const showOutfit = (o) => (lookMonthOn(o) || look.outfits.includes(o.id)) && (payOn || (o.src !== 'sponsor' && o.src !== 'pass')) && (o.src !== 'redpack' || open1204() || look.outfits.includes(o.id)) && (o.src !== 'week' || open1204() || look.outfits.includes(o.id)) && (o.src !== 'newbie' || look.outfits.includes(o.id)) && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || look.outfits.includes(o.id)) && (o.src !== 'fish' || open1204() || look.outfits.includes(o.id)) && (isOpen(o) || look.outfits.includes(o.id)) && (!o.gone || look.outfits.includes(o.id)) && (!o.hold || look.outfits.includes(o.id));
   // ---------- 👕 衣櫃（作者 12/1：背包的「造型」不要跳到圖鑑；下半部選、上半部看得到整個人，鏡頭轉到正面） ----------
   let wardrobe = false;
   const wardrobeOffset = () => {
@@ -1334,13 +1340,13 @@ async function init() {
       const owned = new Set(look.outfits);
       const today = look.daily ? OUTFIT_BY_ID[look.daily] : null;
       const week = look.weekly ? OUTFIT_BY_ID[look.weekly] : null;
-      const cards = OUTFITS.filter((o) => o.slot === lookSlot && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || owned.has(o.id)) && (o.src !== 'fish' || open1204() || owned.has(o.id)) && (o.src !== 'redpack' || open1204() || owned.has(o.id)) && (o.src !== 'week' || open1204() || owned.has(o.id)) && (o.src !== 'newbie' || owned.has(o.id)) && (isOpen(o) || owned.has(o.id)) && (lookMonthOn(o) || owned.has(o.id)) && (!wardrobe || owned.has(o.id)) && (!o.gone || owned.has(o.id)))
+      const cards = OUTFITS.filter((o) => o.slot === lookSlot && (!o.hold || owned.has(o.id)) && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || owned.has(o.id)) && (o.src !== 'fish' || open1204() || owned.has(o.id)) && (o.src !== 'redpack' || open1204() || owned.has(o.id)) && (o.src !== 'week' || open1204() || owned.has(o.id)) && (o.src !== 'newbie' || owned.has(o.id)) && (isOpen(o) || owned.has(o.id)) && (lookMonthOn(o) || owned.has(o.id)) && (!wardrobe || owned.has(o.id)) && (!o.gone || owned.has(o.id)))
         .map((o) => {
           const has = owned.has(o.id);
           const worn = look.wear?.[o.slot] === o.id;
           const tag = o.src === 'fish' ? (o.set === 'chef' ? t('👨‍🍳 廚師套裝') : o.set === 'winter' ? t('🧥 冬天') : t('🎣 釣客造型')) : o.src === 'weekly' ? t('每週限定') : o.src === 'date' ? t('營火之約') : o.src === 'eco' ? t('淨灘小隊') : o.src === 'sponsor' && o.month < '2026-12' ? t('{m} 贊助限定', { m: o.month }) : o.src === 'sponsor' || o.src === 'pass' ? t('{m} 月票限定', { m: o.month }) : o.src === 'xmas' ? t('聖誕限定') : o.src === 'cny' ? t('🧧 新年限定') : o.src === 'sleigh' ? t('🛷 聖誕老人送的') : o.src === 'cook' ? t('煮失敗紀念') : o.src === 'redpack' ? t('🧧 撒松果') : o.src === 'week' ? t('🏆 週冠軍') : o.src === 'newbie' ? t('🌱 新手禮') : o.id === look.daily ? t('今天的') : t('每日');
           return has
-            ? `<div class="dex-card outfit${worn ? ' worn' : ''}" data-id="${o.id}"><i class="dex-emoji">${o.icon}</i><b>${t(o.zh)}</b><small>${lookCat(o)}・${tag}</small>${o.colors ? (worn && wardrobe ? `<span class="wd-cols">${o.colors.map((cc, i) => `<button type="button" class="wd-col${(look.wearC?.[o.id] | 0) === i ? ' on' : ''}" data-wcol="${i}" data-wid="${o.id}" style="background:#${cc[0].toString(16).padStart(6, '0')}" title="${t(o.czh?.[i] ?? '')}" aria-label="${t(o.czh?.[i] ?? '')}"></button>`).join('')}</span>` : `<small class="wd-colnote">${t('🎨 可換 {n} 色', { n: o.colors.length })}</small>`) : ''}<em>${!wardrobe ? t('👕 點一下去衣櫃試穿') : worn ? t('穿著中・點一下脫掉') : t('點一下穿上')}</em></div>`
+            ? `<div class="dex-card outfit${worn ? ' worn' : ''}" data-id="${o.id}"><i class="dex-emoji">${o.icon}</i><b>${t(o.zh)}</b><small>${lookCat(o)}・${tag}</small>${o.colors ? (worn && wardrobe ? `<span class="wd-cols">${o.colors.map((cc, i) => `<button type="button" class="wd-col${(look.wearC?.[o.id] | 0) === i ? ' on' : ''}${ownColsOf(look, o).includes(i) ? '' : ' buy'}" data-wcol="${i}" data-wid="${o.id}" style="background:${wdSw(o, cc)}" title="${t(o.czh?.[i] ?? '')}${ownColsOf(look, o).includes(i) ? '' : `・🌰 ${o.price}`}" aria-label="${t(o.czh?.[i] ?? '')}">${ownColsOf(look, o).includes(i) ? '' : '<i>🛒</i>'}</button>`).join('')}</span>` : `<small class="wd-colnote">${o.src === 'fish' ? (ownColsOf(look, o).length ? t('🎨 {n} 色・一色一買（有 {h} 色）', { n: o.colors.length, h: ownColsOf(look, o).length }) : t('🎨 {n} 色・一色一買', { n: o.colors.length })) : t('🎨 可換 {n} 色', { n: o.colors.length })}</small>`) : ''}<em>${!wardrobe ? t('👕 點一下去衣櫃試穿') : worn ? t('穿著中・點一下脫掉') : t('點一下穿上')}</em></div>`
             : `<div class="dex-card unknown" title="${HOW[howOf(o)][0]}"><i class="dex-emoji">${o.icon}</i><b>${t('？？？')}</b><small>${lookCat(o)}・${tag}</small><em>${HOW[howOf(o)][1]}</em></div>`;
         })
         .join('');
@@ -1570,6 +1576,8 @@ async function init() {
   }
   /** 🎨 12/18 換色（魔法少女、女僕）：衣櫃點色點 → 馬上換、告訴伺服器 */
   async function setWearColor(id, c) {
+    const o = OUTFIT_BY_ID[id];
+    if (o?.colors && !ownColsOf(look, o).includes(c)) return shopPanel.onBuyOutfit?.(id, c); // 🎨 12/18 還沒買的顏色：問要不要買
     look.wearC = { ...(look.wearC ?? {}), [id]: c };
     applyWear();
     audio.sfx('tap');
@@ -8904,21 +8912,33 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   shopPanel.curRod = () => look.rod || '';
   // 🧢 釣客造型（作者 11/29）：小舖買，買了直接穿上
   shopPanel.fishWear = () => ({ owned: look.outfits ?? [], wear: look.wear ?? {} });
-  shopPanel.onBuyOutfit = async (id) => {
+  shopPanel.onBuyOutfit = async (id, wantC = null) => {
     const o = OUTFIT_BY_ID[id];
     if (!o || o.src !== 'fish') return;
-    if (look.outfits?.includes(id)) {
+    // 🎨 12/18 作者：有顏色的造型一色一買（像家具）：還有沒買的顏色就問要買哪一色，全部都有了才是直接穿
+    const owns = o.colors ? ownColsOf(look, o) : [];
+    if (look.outfits?.includes(id) && (!o.colors || owns.length >= o.colors.length || (wantC == null && look.wear?.[o.slot] !== id))) {
       await wearOutfit(id);
       return;
     }
     if (o.pearl && (basket.tl_pearl ?? 0) < o.pearl) return hud.toast(t('🫧 還要 {n} 顆珍珠（你有 {h} 顆）：退水時撬牡蠣偶爾撬得到', { n: o.pearl, h: basket.tl_pearl ?? 0 }), 4500); // 🫧 12/18 珍珠項鍊
-    if (!(await confirmBuy.ask({ icon: o.icon, name: o.pearl ? `${t(o.zh)}（＋🫧×${o.pearl}）` : t(o.zh), price: o.price, coins: pinecones }))) return;
-    const res = await net.request('buyOutfit', { id });
+    let c = 0;
+    if (o.colors) {
+      const start = wantC != null && !owns.includes(wantC) ? wantC : o.colors.findIndex((_, i) => !owns.includes(i));
+      const colors = o.colors.map((cc, i) => ({ id: i, nm: `${t(o.czh?.[i] ?? '')}${owns.includes(i) ? `・${t('已經有了')}` : ''}`, sw: wdSw(o, cc), own: owns.includes(i) }));
+      const ok = await confirmBuy.ask({ icon: o.icon, name: t(o.zh), price: o.price, coins: pinecones, colors, look: () => ({}), start, desc: owns.length ? t('🎨 一色一買：已經有 {n} 色，再買一色一樣是原價', { n: owns.length }) : t('🎨 一色一買：先選一個顏色，想要別的顏色之後再買') });
+      if (!ok) return;
+      c = confirmBuy.color;
+    } else if (!(await confirmBuy.ask({ icon: o.icon, name: o.pearl ? `${t(o.zh)}（＋🫧×${o.pearl}）` : t(o.zh), price: o.price, coins: pinecones }))) return;
+    const res = await net.request('buyOutfit', { id, c });
     if (res?.basket) basket = res.basket;
     if (!res?.ok) return hud.toast(res?.reason === 'poor' ? t('松果不夠喔') : res?.reason === 'have' ? t('你已經有了') : res?.reason === 'pearl' ? t('🫧 珍珠不夠喔') : t('現在買不了，等一下再試'));
     look.outfits = res.outfits;
     look.wear = res.wear;
+    if (res.oc) look.oc = res.oc; // 🎨
+    if (res.wearC) look.wearC = res.wearC;
     applyWear();
+    if (fishingUI.el.modal.classList.contains('show')) fishingUI.openCreel('outfit');
     audio.sfx('bell');
     hud.toast(t('{icon} 買到{name}了，已經穿上！在「👒 造型」可以換', { icon: o.icon, name: t(o.zh) }), 5000);
   };

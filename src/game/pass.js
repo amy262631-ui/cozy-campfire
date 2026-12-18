@@ -89,7 +89,7 @@ export function passLookMonth(day) {
 export const passMonthLooks = (outfits, ym) => {
   if (ym < SPONSOR_END) return [];
   return outfits
-    .filter((o) => (o.src === 'sponsor' || o.src === 'pass') && o.month && (o.month === ym || (o.slot === 'hair' && o.month < ym)))
+    .filter((o) => (o.src === 'sponsor' || o.src === 'pass') && !o.hold && o.month && (o.month === ym || (o.slot === 'hair' && o.month < ym)))
     .sort((a, b) => (a.month === b.month ? 0 : a.month > b.month ? -1 : 1))
     .map((o) => ({ ...o, price: o.slot === 'hair' && o.month < ym ? PASS_HAIR_OLD_PRICE : o.price ?? PASS_LOOK_PRICE[o.slot] ?? 50 })); // 📎 2027/1 起髮夾可以各自定價（o.price）
 };

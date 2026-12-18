@@ -1589,6 +1589,8 @@ setInterval(() => {
 const OUTFIT_SLOTS = ['head', 'back', 'neck', 'hair', 'clip', 'face', 'coat', 'feet', 'apron', 'hand']; // ✋ 12/18 手拿（加在最後）; // 🍳 圍裙（2027/1 廚師套裝）; // 🦺🥾 衣服、鞋子（作者 11/29 釣客造型） // 📎 髮夾（12 月起，月票本月造型）；💄 臉妝（任務本）
 /** 身上穿的造型 → 線上同步用的代號 [頭, 背, 脖子]（0＝沒穿） */
 const wearCodes = (w) => OUTFIT_SLOTS.map((k) => outfitCode(w?.wear?.[k]));
+/** 🎨 12/18 一色一買：這件造型買了哪幾色（舊資料沒有記錄＝只有現在穿的那色） */
+const outfitColsOf = (w, id) => w?.oc?.[id] ?? (w?.outfits?.includes(id) ? [w?.wearC?.[id] | 0] : []);
 /** 🎨 12/18 換色：每個部位穿的那件選第幾色（跟 wearCodes 同順序；都是 0 就不送） */
 const wearColorCodes = (w) => {
   const a = OUTFIT_SLOTS.map((k) => (w?.wear?.[k] && w?.wearC?.[w.wear[k]]) | 0);
@@ -2081,7 +2083,7 @@ const outfitView = (w) => {
   const daily = dailyOutfit(d).id;
   const weekly = weeklyOutfit(d).id;
   const owned = w?.outfits ?? [];
-  return { rods: w?.rods ?? [], rod: w?.rod === XEV_ROD ? '' : w?.rod ?? '', rodX: rodXOn(w) || w?.rod === XEV_ROD, rodPaints: { paint: paintColsOf(w, 'paint'), pstar: paintColsOf(w, 'pstar') }, outfits: owned, wear: w?.wear ?? {}, wearC: w?.wearC ?? {}, daily, dailyGot: owned.includes(daily), weekly, weeklyGot: owned.includes(weekly), dateNext: nextDateOutfit(owned, isOpen)?.id ?? null };
+  return { rods: w?.rods ?? [], rod: w?.rod === XEV_ROD ? '' : w?.rod ?? '', rodX: rodXOn(w) || w?.rod === XEV_ROD, rodPaints: { paint: paintColsOf(w, 'paint'), pstar: paintColsOf(w, 'pstar') }, outfits: owned, wear: w?.wear ?? {}, wearC: w?.wearC ?? {}, oc: w?.oc ?? {}, daily, dailyGot: owned.includes(daily), weekly, weeklyGot: owned.includes(weekly), dateNext: nextDateOutfit(owned, isOpen)?.id ?? null };
 };
 
 function wallet(vid) {
@@ -6328,6 +6330,7 @@ io.on('connection', (socket) => {
     const o = OUTFIT_BY_ID[id];
     const c = Math.floor(num(data.c, 0, 99, 0));
     if (!o?.colors?.[c] || !wal.outfits?.includes(id)) return ack?.({ ok: false, reason: 'bad' });
+    if (o.src === 'fish' && !outfitColsOf(wal, id).includes(c)) return ack?.({ ok: false, reason: 'buy', wearC: wal.wearC ?? {} }); // 🎨 一色一買：沒買的顏色不能換
     wal.wearC = { ...(wal.wearC ?? {}), [id]: c };
     if (!c) delete wal.wearC[id];
     saveJson('players.json', players);
@@ -6336,18 +6339,26 @@ io.on('connection', (socket) => {
     ack?.({ ok: true, wearC: wal.wearC });
   });
   // 🧢 釣客造型（作者 11/29）：小舖用松果買，買了直接穿上
+  //   🎨 12/18 作者：有顏色的造型「像家具一樣，一色一買」：買的時候選一色（data.c），想要別的顏色再付一次原價
   socket.on('buyOutfit', (data = {}, ack) => {
     if (!open1204()) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 12/4 才開
     if (!player || !wal || !player.vid) return ack?.({ ok: false, reason: 'noWallet' });
     const o = OUTFIT_BY_ID[String(data.id ?? '')];
     if (!o || o.src !== 'fish' || o.gone || !(o.price > 0)) return ack?.({ ok: false, reason: 'unknown' }); // gone：不賣了
     if (!isOpen(o)) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 廚師套裝 1/1、羽絨背心 1/7
-    if (wal.outfits?.includes(o.id)) return ack?.({ ok: false, reason: 'have' });
+    const c = o.colors ? Math.floor(num(data.c, 0, o.colors.length - 1, 0)) : 0;
+    const had = !!wal.outfits?.includes(o.id);
+    if (had && (!o.colors || outfitColsOf(wal, o.id).includes(c))) return ack?.({ ok: false, reason: 'have' });
     if (wal.pc < o.price) return ack?.({ ok: false, reason: 'poor', pc: wal.pc });
     if (o.pearl && (wal.bk?.tl_pearl ?? 0) < o.pearl) return ack?.({ ok: false, reason: 'pearl', have: wal.bk?.tl_pearl ?? 0 }); // 🫧 珍珠項鍊：還要珍珠
     if (o.pearl) (wal.bk.tl_pearl -= o.pearl) <= 0 && delete wal.bk.tl_pearl;
     wal.pc -= o.price;
-    wal.outfits = [...(wal.outfits ?? []), o.id];
+    if (o.colors) {
+      wal.oc = { ...(wal.oc ?? {}), [o.id]: [...new Set([...(had ? outfitColsOf(wal, o.id) : []), c])].sort((a, b) => a - b) }; // 🎨 有哪幾色
+      wal.wearC = { ...(wal.wearC ?? {}), [o.id]: c }; // 買了直接穿這色
+      if (!c) delete wal.wearC[o.id];
+    }
+    if (!had) wal.outfits = [...(wal.outfits ?? []), o.id];
     wal.wear = { ...(wal.wear ?? {}), [o.slot]: o.id };
     player.ot = wearCodes(wal);
     player.oc = wearColorCodes(wal); // 🎨
@@ -6356,8 +6367,8 @@ io.on('connection', (socket) => {
     saveJson('players.json', players);
     socket.emit('wallet', { pc: wal.pc, delta: -o.price, reason: 'outfit' });
     socket.to(rkey).emit('outfit', { id: socket.id, ot: player.ot, oc: player.oc });
-    console.log(`[買造型] ${player.name} ${o.zh} -${o.price}`);
-    ack?.({ ok: true, pc: wal.pc, outfits: wal.outfits, wear: wal.wear, basket: wal.bk ?? {} });
+    console.log(`[買造型] ${player.name} ${o.zh}${o.colors ? `（${o.czh?.[c] ?? c}${had ? '，加買顏色' : ''}）` : ''} -${o.price}`);
+    ack?.({ ok: true, pc: wal.pc, outfits: wal.outfits, wear: wal.wear, oc: wal.oc ?? {}, wearC: wal.wearC ?? {}, basket: wal.bk ?? {} });
   });
   // 🐟 魚拓標本（作者 11/29）：帳篷裡有標本牆 → 選一種釣過的魚，用最大紀錄做標本（換成更大的也要再付一次）
   const mountWallsOf = (h) => Math.min(MOUNT_WALLS_MAX, h?.inv?.fish_mount ?? 0);

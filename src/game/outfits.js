@@ -214,16 +214,16 @@ export const OUTFITS = [
   { id: 'maid_bow', slot: 'neck', kind: 'mnbow', c1: 0xc94060, c2: 0xc94060, colors: [[0xc94060], [0x2a2626], [0x2f3a5c], [0xe88aa8]], czh: ['紅', '黑', '深藍', '粉紅'], icon: '🎀', zh: '女僕領口蝴蝶結', src: 'fish', set: 'maid', from: '2026-12-19', price: 200 },
   { id: 'wat_bag', slot: 'hand', kind: 'docbag', c1: 0x4a2e22, c2: 0x2a1a12, icon: '💼', zh: '醫生提包', src: 'fish', set: 'watson', from: '2026-12-19', price: 250 },
   // ---- 🪄 原創魔法少女三套（作者 12/18「三種都做」；from＝該月 1 號前連圖鑑的「？？？」都不出現（作者可能還會改設計）；月票：🔥 營火 2027-02、🌸 森林花精 2027-03、🌌 星空 2027-04；每件都能換 5 色；模型在 player/outfitMagic.js）----
-  { id: 'mg_fire_dress', slot: 'coat', kind: 'mgdress', style: 'fire', c1: 0xff8a3c, c2: 0xffd25a, colors: FIRE_COLS, czh: FIRE_CZH, icon: '🔥', zh: '營火魔法洋裝', src: 'pass', month: '2027-02', from: '2027-02-01', price: 400 },
-  { id: 'mg_fire_pin', slot: 'clip', kind: 'mgpin', style: 'fire', c1: 0xff8a3c, c2: 0xffd25a, colors: FIRE_COLS, czh: FIRE_CZH, icon: '🔥', zh: '小火苗髮夾', src: 'pass', month: '2027-02', from: '2027-02-01', price: 250 },
-  { id: 'mg_fire_wand', slot: 'hand', kind: 'mgwand', style: 'fire', c1: 0xff8a3c, c2: 0xffd25a, colors: FIRE_COLS, czh: FIRE_CZH, icon: '🏮', zh: '提燈魔杖', src: 'pass', month: '2027-02', from: '2027-02-01', price: 300 },
-  { id: 'mg_flower_dress', slot: 'coat', kind: 'mgdress', style: 'flower', c1: 0xf7b6cf, c2: 0xffffff, colors: FLOWER_COLS, czh: FLOWER_CZH, icon: '🌸', zh: '花精魔法洋裝', src: 'pass', month: '2027-03', from: '2027-03-01', price: 400 },
-  { id: 'mg_flower_crown', slot: 'head', kind: 'mgcrown', band: true, c1: 0xf7b6cf, c2: 0xffffff, colors: FLOWER_COLS, czh: FLOWER_CZH, icon: '💐', zh: '小花冠', src: 'pass', month: '2027-03', from: '2027-03-01', price: 250 },
-  { id: 'mg_flower_wand', slot: 'hand', kind: 'mgwand', style: 'flower', c1: 0xf7b6cf, c2: 0xffffff, colors: FLOWER_COLS, czh: FLOWER_CZH, icon: '🌿', zh: '花苞樹枝魔杖', src: 'pass', month: '2027-03', from: '2027-03-01', price: 300 },
-  { id: 'mg_star_dress', slot: 'coat', kind: 'mgdress', style: 'star', c1: 0x2c3168, c2: 0xffe9a0, colors: STAR_COLS, czh: STAR_CZH, icon: '🌌', zh: '星空魔法洋裝', src: 'pass', month: '2027-04', from: '2027-04-01', price: 400 },
-  { id: 'mg_star_cape', slot: 'back', kind: 'mgcape', c1: 0x2c3168, c2: 0xffe9a0, colors: STAR_COLS, czh: STAR_CZH, icon: '✨', zh: '星空短斗篷', src: 'pass', month: '2027-04', from: '2027-04-01', price: 250 },
-  { id: 'mg_star_pin', slot: 'clip', kind: 'mgpin', style: 'star', c1: 0xffd84a, c2: 0xffe9a0, icon: '🌙', zh: '彎月星星髮夾', src: 'pass', month: '2027-04', from: '2027-04-01', price: 250 },
-  { id: 'mg_star_wand', slot: 'hand', kind: 'mgwand', style: 'star', c1: 0x2c3168, c2: 0xffe9a0, colors: STAR_COLS, czh: STAR_CZH, icon: '🌙', zh: '彎月魔杖', src: 'pass', month: '2027-04', from: '2027-04-01', price: 300 },
+  { id: 'mg_fire_dress', hold: true, slot: 'coat', kind: 'mgdress', style: 'fire', c1: 0xff8a3c, c2: 0xffd25a, colors: FIRE_COLS, czh: FIRE_CZH, icon: '🔥', zh: '營火魔法洋裝', src: 'pass', month: '2027-02', from: '2027-02-01', price: 400 },
+  { id: 'mg_fire_pin', hold: true, slot: 'clip', kind: 'mgpin', style: 'fire', c1: 0xff8a3c, c2: 0xffd25a, colors: FIRE_COLS, czh: FIRE_CZH, icon: '🔥', zh: '小火苗髮夾', src: 'pass', month: '2027-02', from: '2027-02-01', price: 250 },
+  { id: 'mg_fire_wand', hold: true, slot: 'hand', kind: 'mgwand', style: 'fire', c1: 0xff8a3c, c2: 0xffd25a, colors: FIRE_COLS, czh: FIRE_CZH, icon: '🏮', zh: '提燈魔杖', src: 'pass', month: '2027-02', from: '2027-02-01', price: 300 },
+  { id: 'mg_flower_dress', hold: true, slot: 'coat', kind: 'mgdress', style: 'flower', c1: 0xf7b6cf, c2: 0xffffff, colors: FLOWER_COLS, czh: FLOWER_CZH, icon: '🌸', zh: '花精魔法洋裝', src: 'pass', month: '2027-03', from: '2027-03-01', price: 400 },
+  { id: 'mg_flower_crown', hold: true, slot: 'head', kind: 'mgcrown', band: true, c1: 0xf7b6cf, c2: 0xffffff, colors: FLOWER_COLS, czh: FLOWER_CZH, icon: '💐', zh: '小花冠', src: 'pass', month: '2027-03', from: '2027-03-01', price: 250 },
+  { id: 'mg_flower_wand', hold: true, slot: 'hand', kind: 'mgwand', style: 'flower', c1: 0xf7b6cf, c2: 0xffffff, colors: FLOWER_COLS, czh: FLOWER_CZH, icon: '🌿', zh: '花苞樹枝魔杖', src: 'pass', month: '2027-03', from: '2027-03-01', price: 300 },
+  { id: 'mg_star_dress', hold: true, slot: 'coat', kind: 'mgdress', style: 'star', c1: 0x2c3168, c2: 0xffe9a0, colors: STAR_COLS, czh: STAR_CZH, icon: '🌌', zh: '星空魔法洋裝', src: 'pass', month: '2027-04', from: '2027-04-01', price: 400 },
+  { id: 'mg_star_cape', hold: true, slot: 'back', kind: 'mgcape', c1: 0x2c3168, c2: 0xffe9a0, colors: STAR_COLS, czh: STAR_CZH, icon: '✨', zh: '星空短斗篷', src: 'pass', month: '2027-04', from: '2027-04-01', price: 250 },
+  { id: 'mg_star_pin', hold: true, slot: 'clip', kind: 'mgpin', style: 'star', c1: 0xffd84a, c2: 0xffe9a0, icon: '🌙', zh: '彎月星星髮夾', src: 'pass', month: '2027-04', from: '2027-04-01', price: 250 },
+  { id: 'mg_star_wand', hold: true, slot: 'hand', kind: 'mgwand', style: 'star', c1: 0x2c3168, c2: 0xffe9a0, colors: STAR_COLS, czh: STAR_CZH, icon: '🌙', zh: '彎月魔杖', src: 'pass', month: '2027-04', from: '2027-04-01', price: 300 },
   // 🥿 12/18 作者：女僕裝加一雙蕾絲襪娃娃鞋（參考圖）；一定要加在最後面（造型編號照順序）
   { id: 'maid_shoes', slot: 'feet', kind: 'boots', st: 'mary', c1: 0x16141a, c2: 0xfffaf4, icon: '🥿', zh: '女僕蕾絲襪娃娃鞋', src: 'fish', set: 'maid', from: '2026-12-19', price: 200 },
   // 👜 12/18 作者選 A、B、D：手提包（手拿格，12/19 開賣）
@@ -238,6 +238,7 @@ export const OUTFITS = [
   { id: 'pearl_neck', slot: 'neck', kind: 'pearlneck', c1: 0xf6f3ee, c2: 0xf6f3ee, icon: '🫧', zh: '珍珠項鍊（短版）', src: 'fish', set: 'tide', from: '2026-12-25', price: 200, pearl: 3 },
   { id: 'pearl_neck2', slot: 'neck', kind: 'pearlneck', st: 'long', c1: 0xf6f3ee, c2: 0xf6f3ee, icon: '📿', zh: '雙圈珍珠項鍊', src: 'fish', set: 'tide', from: '2026-12-25', price: 300, pearl: 10 },
 ];
+// 🪄 hold：12/18 作者「魔法少女三套明年推，先隱藏銷售，後面要改設計」→ 小舖、衣櫃、月票每月造型都先不出現（有的人照樣看得到自己的）
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish' && !o.gone); // gone：不賣了（12/18 女僕圍裙併進洋裝）
 
 export const OUTFIT_BY_ID = Object.fromEntries(OUTFITS.map((o) => [o.id, o]));
