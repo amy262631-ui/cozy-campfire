@@ -6231,6 +6231,7 @@ export const EN = {
   "👉 去臉書社團加入": "👉 Join the Facebook group",
   "📌 社團・報導": "📌 Group & Press",
   // 👯 12/12 雙人動作彩蛋
+  "💕 你們的小精靈在打招呼！站在一起，它們就會一起玩": "💕 Your spirits are saying hi! Stand together and they'll play", // 🤝 12/18 小精靈第一次互動
   "啪！": "Smack!",
   "咚！": "Bonk!",
   "雙人彩蛋": "Duo easter eggs",

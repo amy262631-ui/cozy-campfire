@@ -19,6 +19,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
 import zlib from 'node:zlib';
+import { monitorEventLoopDelay } from 'node:perf_hooks'; // 🔎 12/18 記憶體爆掉偵查：主機忙不忙得過來
 import { fileURLToPath } from 'node:url';
 import * as storage from './storage.js';
 import { createResidents, publicNpc } from './npc.js';
@@ -329,6 +330,20 @@ const mergeOld = (main, old) => {
 };
 mergeOld(savedPlayers, oldPlayers);
 mergeOld(savedStats, oldStats);
+// 👤 12/18 存檔每人一份（作者勾 H）：開機先讀舊的整包（players.json＋players_old.json），再用「每人一份」蓋上去（每人一份比較新）
+//   Render 環境變數 PLAYER_SPLIT=0 → 整個關掉、回到舊做法；PLAYER_SPLIT_RESET=1 → 這次開機不讀每人一份、用整包重新搬一次
+//   （退回舊版跑過一陣子、再換回新版時要用 RESET，不然會讀到退回前的舊資料）
+const PSPLIT = process.env.PLAYER_SPLIT !== '0';
+const splitPlayers = PSPLIT && process.env.PLAYER_SPLIT_RESET !== '1' ? await storage.loadPlayersSplit() : null;
+const savedPlayersAll = savedPlayers && typeof savedPlayers === 'object' && !Array.isArray(savedPlayers) ? savedPlayers : {};
+if (splitPlayers) for (const [k, v] of Object.entries(splitPlayers)) savedPlayersAll[k] = v;
+console.log(
+  !PSPLIT
+    ? '[存檔每人一份] 關閉中（PLAYER_SPLIT=0），照舊存整包'
+    : splitPlayers
+      ? `[存檔每人一份] 讀到 ${Object.keys(splitPlayers).length} 人（整包合起來共 ${Object.keys(savedPlayersAll).length} 人）`
+      : `[存檔每人一份] 還沒搬過${process.env.PLAYER_SPLIT_RESET === '1' ? '（RESET）' : ''} → 開機後分批搬 ${Object.keys(savedPlayersAll).length} 人`,
+);
 const asObject = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 /** 帳號：{ 小寫帳號: { u, salt, hash, vid, at } }（只存加鹽雜湊，不存密碼） */
 const accounts = asObject(savedAccounts);
@@ -822,19 +837,73 @@ let evWin = {};
 let rssLast = 0;
 let muLast = null;
 let evPrev = {};
+// 🔎 12/18 記憶體爆掉偵查（只加紀錄、不改玩法）：12/18 07:56～07:58 是 100 秒「慢慢爬」到 524MB，每 5 秒都沒超過 +40MB → 上面的突增抓不到
+//   diagNet（在 io 建好後設定）：這 5 秒的卡頓、CPU、被限速、送出量、等著送出的資料
+//   超過 280MB、或 30 秒內多 60MB → 每 5 秒印一行 [記憶體高]；第一次印時，先補印前 2 分鐘的走勢
+let diagNet = null;
+const rssHist = []; // 最近 6 次（30 秒）的 rss
+const diagRing = []; // 最近 24 次（2 分鐘）的簡短紀錄
+let highLastAt = 0;
+// 🧯 12/18 作者勾 A：rss 超過 450MB（上限 512MB）→ 馬上把玩家、統計、帳篷存檔（之後 60 秒內不重複）＋走動廣播暫時減半（20→10 次／秒）
+//   12/18 07:58 被砍時來不及存檔 → 至少進度不會掉；回到 450MB 以下自動恢復
+let memEmerg = false;
+let emergSavedAt = 0;
+const emergencySave = () => {
+  try {
+    if (!PSPLIT) saveJson('players.json', players);
+    else savePlayersTick(); // 👤 每人一份：只寫有改的人（不轉整包，快滿時不會再借一大塊）
+    saveJson('stats.json', stats);
+    saveJson('homes.json', homes);
+    const t0 = Date.now();
+    storage
+      .flush(PSPLIT ? ['players.json', 'players_old.json'] : [])
+      .then(() => console.log(`[記憶體] 🧯 緊急存檔完成（${Date.now() - t0}ms）`))
+      .catch((err) => console.error('[記憶體] 🧯 緊急存檔失敗：', err.message));
+  } catch (err) {
+    console.error('[記憶體] 🧯 緊急存檔失敗：', err.message);
+  }
+};
 setInterval(() => {
   const mu = process.memoryUsage();
   const rss = mu.rss;
   const now = Date.now();
   const ev = { ...evPrev };
   for (const [k, n] of Object.entries(evWin)) ev[k] = (ev[k] ?? 0) + n;
-  if (rssLast && rss - rssLast > 40e6) {
+  let dn = null;
+  try {
+    dn = diagNet?.() ?? null;
+  } catch {}
+  const rss30 = rssHist.length >= 6 ? rssHist[0] : 0;
+  const up30 = rss30 ? Math.round((rss - rss30) / 1e6) : 0;
+  const spike = rssLast && rss - rssLast > 40e6;
+  if (!spike && (rss > 280e6 || up30 >= 60)) {
+    if (now - highLastAt > 120000 && diagRing.length) console.log(`[記憶體高] 前 2 分鐘（rss／卡頓／等著送）：${diagRing.join(' → ')}`);
+    highLastAt = now;
+    const top = Object.entries(ev).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${k}×${n}`).join(' ');
+    let anon = '';
+    try {
+      anon = `、真的在用 ${Math.round(Number(fs.readFileSync('/proc/self/status', 'utf8').match(/RssAnon:\s+(\d+)/)?.[1] ?? 0) / 1024)}MB`;
+    } catch {}
+    console.log(`[記憶體高] rss ${Math.round(rss / 1e6)}MB（30 秒內 ${up30 >= 0 ? '+' : ''}${up30}MB${anon}）｜${dn?.text ?? ''}｜事件：${top || '無'}`);
+  }
+  rssHist.push(rss);
+  if (rssHist.length > 6) rssHist.shift();
+  const emerg = rss > 450e6;
+  if (emerg !== memEmerg) console.log(emerg ? `[記憶體] 🧯 超過 450MB（${Math.round(rss / 1e6)}MB）：緊急存檔、走動廣播暫時減半` : '[記憶體] 回到 450MB 以下：走動廣播恢復');
+  memEmerg = emerg;
+  if (emerg && now - emergSavedAt > 60000) {
+    emergSavedAt = now;
+    emergencySave();
+  }
+  diagRing.push(`${Math.round(rss / 1e6)}/${dn?.lag ?? '?'}ms/${dn?.qKB ?? '?'}KB`);
+  if (diagRing.length > 24) diagRing.shift();
+  if (spike) {
     const urls = (typeof recentReq !== 'undefined' ? recentReq : []).filter((x) => now - x.t < 10000).map((x) => x.p);
     const top = Object.entries(ev).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, n]) => `${k}×${n}`).join(' ');
     const w = storage.recentWrites.filter((x) => now - x.t < 15000).map((x) => `${x.file} ${x.kb}KB ${x.ms}ms`).join('、');
     const dH = Math.round((mu.heapTotal - (muLast?.heapTotal ?? mu.heapTotal)) / 1e6);
     const dX = Math.round((mu.external - (muLast?.external ?? mu.external)) / 1e6);
-    console.log(`[記憶體突增] +${Math.round((rss - rssLast) / 1e6)}MB → ${Math.round(rss / 1e6)}MB（程式本身 ${dH >= 0 ? '+' : ''}${dH}MB、外部 ${dX >= 0 ? '+' : ''}${dX}MB，其他是底層）｜網址：${urls.join(' ') || '無'}｜事件：${top || '無'}｜存檔：${w || '無'}`);
+    console.log(`[記憶體突增] +${Math.round((rss - rssLast) / 1e6)}MB → ${Math.round(rss / 1e6)}MB（程式本身 ${dH >= 0 ? '+' : ''}${dH}MB、外部 ${dX >= 0 ? '+' : ''}${dX}MB，其他是底層）｜網址：${urls.join(' ') || '無'}｜事件：${top || '無'}｜存檔：${w || '無'}${dn ? `｜${dn.text}` : ''}`);
   }
   rssLast = rss;
   muLast = mu;
@@ -848,7 +917,9 @@ setInterval(() => {
   memHigh = hi;
 }, 30000).unref();
 const saveJson = (file, data) =>
-  file === 'stats.json' || file === 'players.json' ? storage.save(file, ARCH[file] ? () => archSplit(file, data) : data, memHigh ? 15000 : 45000, memHigh ? 15000 : 180000) : file === 'homes.json' ? storage.save(file, data, 60000, 180000) /* 12/17 記憶體：帳篷 20 秒→60 秒存一次（最多 3 分鐘一定存） */ : storage.save(file, data, 8000);
+  file === 'players.json' && PSPLIT
+    ? storage.save(file, () => archSplit(file, data), 1800e3, 1800e3) // 👤 12/18：每人一份負責平常存檔；整包變成 30 分鐘一次的備份
+    : file === 'stats.json' || file === 'players.json' ? storage.save(file, ARCH[file] ? () => archSplit(file, data) : data, memHigh ? 15000 : 45000, memHigh ? 15000 : 180000) : file === 'homes.json' ? storage.save(file, data, 60000, 180000) /* 12/17 記憶體：帳篷 20 秒→60 秒存一次（最多 3 分鐘一定存） */ : storage.save(file, data, 8000);
 
 // 🛷 12/6：兩件家具同一個 id（雪橇擺飾／雪橇椅）→ 雪橇椅改新 id，舊存檔開機時換過去（handlers/sleighFix.js）
 {
@@ -1022,8 +1093,78 @@ function miniInfo(now = new Date()) {
 
 // ---------- 松果錢包（依瀏覽器的隨機代號記錄，不用帳號；名字和動物每次隨機也沒關係） ----------
 /** @type {Record<string, { pc: number, tot: number, last: string, streak: number, sd: string, sit: number }>} */
-const players = savedPlayers && typeof savedPlayers === 'object' && !Array.isArray(savedPlayers) ? savedPlayers : {};
+const players = savedPlayersAll; // 👤 12/18：整包＋每人一份合起來
 const MAX_WALLETS = 30000;
+
+// ---------- 👤 12/18 存檔每人一份（作者勾 H） ----------
+//   每 60 秒（記憶體超過 440MB 時 15 秒）看一次「最近 2 天有來的人」，內容有變才寫；每 10 分鐘全部看一次（離線的人收到禮物也會存到）
+//   不用再每 1～3 分鐘把全部玩家整包轉文字＋壓縮（每次臨時借近 10MB、送 0.5MB 到 Upstash）
+//   players.json 整包還是會存，但改成 30 分鐘一次＋關機前，當備份（退回舊版也讀得到）
+//   第一次開機（還沒搬過）：10 分鐘全看那次會發現大家都還沒存 → 每 300 人一批寫進去，就是「分批搬」
+//   只記每個人內容的指紋（很小），不另外留一份內容
+const pHash = new Map();
+const pSig = (json) => crypto.createHash('sha1').update(json).digest('base64');
+if (splitPlayers) for (const k of Object.keys(splitPlayers)) if (players[k]) pHash.set(k, pSig(JSON.stringify(players[k])));
+let pFullAt = splitPlayers ? Date.now() : 0; // 還沒搬過 → 第一次就全部看（搬家）
+let pRunAt = 0;
+let pRun = null; // 正在寫的那一次（不要兩次同時寫）
+let pMoved = !!splitPlayers;
+async function savePlayersTick(full = false) {
+  if (!PSPLIT) return;
+  while (pRun) await pRun.catch(() => {});
+  pRun = (async () => {
+    const now = Date.now();
+    pRunAt = now;
+    full ||= now - pFullAt > 600e3;
+    const keys = full ? Object.keys(players) : Object.keys(players).filter((k) => now - lastSeen(k) < 2 * 86400e3 || !pHash.has(k));
+    const changed = []; // 只記誰有改（不留內容）；真的要寫時才一批一批轉文字，搬家時不會一次借一大塊
+    for (const k of keys) {
+      const v = players[k];
+      if (!v) continue;
+      if (pHash.get(k) !== pSig(JSON.stringify(v))) changed.push(k);
+    }
+    const dels = full ? [...pHash.keys()].filter((k) => !players[k]) : [];
+    if (full) pFullAt = now;
+    if (!changed.length && !dels.length) return;
+    let ok = true;
+    for (let i = 0; i < changed.length || (i === 0 && dels.length); i += 300) {
+      const part = changed
+        .slice(i, i + 300)
+        .filter((k) => players[k])
+        .map((k) => {
+          const json = JSON.stringify(players[k]);
+          return [k, json, pSig(json)];
+        });
+      const good = await storage.savePlayersSplit(
+        part.map(([k, json]) => [k, json]),
+        i === 0 ? dels : [],
+      );
+      if (!good) {
+        ok = false;
+        break; // 沒寫成功：指紋不更新，下次再寫
+      }
+      for (const [k, , h] of part) pHash.set(k, h);
+      if (i === 0) for (const k of dels) pHash.delete(k);
+    }
+    if (!pMoved && ok && full) {
+      pMoved = true;
+      console.log(`[存檔每人一份] ✅ 搬家完成：${changed.length} 人各存一份（${Math.round((Date.now() - now) / 1000)} 秒）`);
+    } else if (changed.length >= 100) console.log(`[存檔每人一份] 這次寫了 ${changed.length} 人`);
+  })();
+  try {
+    await pRun;
+  } catch (err) {
+    console.error('[存檔每人一份] ❌ 失敗（下次再寫）：', err.message);
+  } finally {
+    pRun = null;
+  }
+}
+if (PSPLIT) {
+  setInterval(() => {
+    if (Date.now() - pRunAt >= (memHigh ? 15000 : 60000) && !pRun) savePlayersTick();
+  }, 5000).unref();
+  setTimeout(() => savePlayersTick(), splitPlayers ? 60000 : 20000); // 還沒搬過：開機 20 秒後就開始搬
+}
 const SIT_EVERY_MIN = 5; // 在營地待滿幾分鐘撿一次松果
 const SIT_GAIN = 2;
 const SIT_DAILY_CAP = FREE.sit; // 每天靠「待著」最多撿幾顆（免費玩家；月票更多，見 pass.js）
@@ -3905,8 +4046,128 @@ const io = new Server(httpServer, {
   pingInterval: 25000,
   pingTimeout: 20000,
   // 省流量：WebSocket 訊息先壓縮再送（位置更新很多是重複的字，壓縮效果好）
-  perMessageDeflate: { threshold: 1024, zlibDeflateOptions: { level: 6, memLevel: 7 } },
+  // 🧠 12/18 作者勾 B：壓縮變輕（免費主機只有 0.1 顆 CPU，壓縮跟不上就排隊堆在底層）
+  //   等級 6→1（最快、檔案大一點點）、memLevel 7→4（每個連線的壓縮暫存 64KB→8KB）、同時最多 2 個在壓縮（原本 10 個，一起搶 CPU 又各占暫存）
+  //   ⚠️ 不要改 serverNoContextTakeover（12/17 測過更糟）
+  perMessageDeflate: { threshold: 1024, zlibDeflateOptions: { level: 1, memLevel: 4 }, concurrencyLimit: 2 },
 });
+
+// 🔎 12/18 記憶體爆掉偵查（只加紀錄、不改玩法；docs/記憶體問題_交接.md）
+//   懷疑 1：主機算太慢 → 要送給玩家的資料（壓縮後才送）排隊塞在底層
+//   懷疑 2：一群人同時進場 → 每人一大包初始資料同時壓縮
+//   這裡每 5 秒量：卡頓（主機忙不過來會變大）、CPU 用量、被主機限速幾毫秒、送出幾則多少 KB、等著送出的資料（所有玩家加總／最多的那一個）
+const loopLag = monitorEventLoopDelay({ resolution: 20 });
+loopLag.enable();
+const CG_CPU = ['/sys/fs/cgroup/cpu.stat', '/sys/fs/cgroup/cpu/cpu.stat', '/sys/fs/cgroup/cpu,cpuacct/cpu.stat'].find((f) => fs.existsSync(f));
+const cgThrottleMs = () => {
+  try {
+    const s = fs.readFileSync(CG_CPU, 'utf8');
+    const us = s.match(/throttled_usec (\d+)/);
+    if (us) return Number(us[1]) / 1000;
+    const ns = s.match(/throttled_time (\d+)/);
+    if (ns) return Number(ns[1]) / 1e6;
+  } catch {}
+  return null;
+};
+{
+  // 開機記一次：免費方案實際分到多少 CPU（cpu.max「配額 週期」，例：10000 100000＝0.1 顆）、容器記憶體上限
+  const rd = (f) => {
+    try {
+      return fs.readFileSync(f, 'utf8').trim();
+    } catch {
+      return null;
+    }
+  };
+  const quota = rd('/sys/fs/cgroup/cpu.max') ?? [rd('/sys/fs/cgroup/cpu/cpu.cfs_quota_us'), rd('/sys/fs/cgroup/cpu/cpu.cfs_period_us')].filter(Boolean).join(' ');
+  const memMax = rd('/sys/fs/cgroup/memory.max') ?? rd('/sys/fs/cgroup/memory/memory.limit_in_bytes');
+  const q = String(quota || '').split(/\s+/);
+  const cpuTxt = !quota ? '不明' : q[0] === 'max' || q[0] === '-1' ? '沒限制' : `${(Number(q[0]) / Number(q[1] || 100000)).toFixed(2)} 顆（${quota}）`;
+  const memTxt = !memMax ? '不明' : /^\d+$/.test(memMax) && Number(memMax) < 1e13 ? `${Math.round(Number(memMax) / 1e6)}MB` : '沒限制';
+  console.log(`[記憶體] 主機實際分到的 CPU：${cpuTxt}｜容器記憶體上限：${memTxt}｜限速紀錄：${CG_CPU ? '有' : '無'}`);
+}
+let out5 = { pk: 0, b: 0 }; // 這 5 秒送出（壓縮前）
+let sum5m = { pk: 0, b: 0, lagMax: 0, cpu: 0, n: 0, thr: 0, qMax: 0, jn: 0, jKB: 0, jMax: 0 }; // 5 分鐘合計（印在 [記憶體] 那裡）
+let cpuLast = process.cpuUsage();
+let cpuAt = Date.now();
+let thrLast = cgThrottleMs();
+let joining = 0; // 3 秒內剛進場的人數
+io.engine.on('connection', (conn) => {
+  conn.on('packetCreate', (p) => {
+    if (p.type !== 'message') return;
+    const n = typeof p.data === 'string' ? Buffer.byteLength(p.data) : (p.data?.byteLength ?? 0);
+    out5.pk++;
+    out5.b += n;
+    if (conn._joinB != null) conn._joinB += n;
+  });
+});
+diagNet = () => {
+  const lag = Math.round(loopLag.max / 1e6);
+  const p99 = Math.round(loopLag.percentile(99) / 1e6);
+  loopLag.reset();
+  const now = Date.now();
+  const cu = process.cpuUsage(cpuLast);
+  cpuLast = process.cpuUsage();
+  const cpu = Math.round(((cu.user + cu.system) / 1000 / Math.max(1, now - cpuAt)) * 100);
+  cpuAt = now;
+  const thrNow = cgThrottleMs();
+  const thr = thrNow != null && thrLast != null ? Math.round(thrNow - thrLast) : null;
+  thrLast = thrNow;
+  // 等著送出的資料：wsKB＝底層排隊（含等壓縮）；wbuf＝還沒交給底層的則數；stuck＝上一批還沒送完的人
+  let wsB = 0;
+  let maxB = 0;
+  let wbuf = 0;
+  let stuck = 0;
+  let n = 0;
+  for (const c of Object.values(io.engine.clients)) {
+    n++;
+    wbuf += c.writeBuffer?.length ?? 0;
+    if (c.transport?.name !== 'websocket') continue;
+    if (!c.transport.writable) stuck++;
+    const b = c.transport.socket?.bufferedAmount ?? 0;
+    wsB += b;
+    if (b > maxB) maxB = b;
+  }
+  const qKB = Math.round(wsB / 1024);
+  const outKB = Math.round(out5.b / 1024);
+  const s = sum5m;
+  s.pk += out5.pk;
+  s.b += out5.b;
+  s.lagMax = Math.max(s.lagMax, lag);
+  s.cpu += cpu;
+  s.n++;
+  s.thr += thr ?? 0;
+  s.qMax = Math.max(s.qMax, qKB);
+  const text = `卡頓最高 ${lag}ms（99% ${p99}ms）、CPU ${cpu}%${thr != null ? `、被限速 ${thr}ms` : ''}｜5 秒送出 ${out5.pk} 則 ${outKB}KB｜等著送：${qKB}KB（最多的一人 ${Math.round(maxB / 1024)}KB）、還沒交出 ${wbuf} 則、塞住 ${stuck}/${n} 人｜剛進場 ${joining} 人`;
+  out5 = { pk: 0, b: 0 };
+  return { text, lag, qKB };
+};
+/** 5 分鐘合計（[記憶體] 那裡印），印完歸零 */
+const diag5mText = () => {
+  const s = sum5m;
+  sum5m = { pk: 0, b: 0, lagMax: 0, cpu: 0, n: 0, thr: 0, qMax: 0, jn: 0, jKB: 0, jMax: 0 };
+  return `[記憶體] 這 5 分鐘：送出 ${s.pk} 則 ${Math.round(s.b / 1e6)}MB、卡頓最高 ${s.lagMax}ms、CPU 平均 ${s.n ? Math.round(s.cpu / s.n) : 0}%、被限速 ${(s.thr / 1000).toFixed(1)} 秒、等著送最多 ${s.qMax}KB｜進場 ${s.jn} 人（3 秒內送出平均 ${s.jn ? Math.round(s.jKB / s.jn) : 0}KB、最多 ${s.jMax}KB）`;
+};
+/** 進場偵查：進場後 3 秒內送給他多少資料、rss 變多少；大包、rss 跳很多、同時 3 人以上進場、或 rss 已超過 250MB 才印單行，其他只算進 5 分鐘合計 */
+const joinProbe = (socket, name) => {
+  const conn = socket.conn;
+  const r0 = process.memoryUsage.rss();
+  conn._joinB = 0;
+  joining++;
+  const together = joining;
+  setTimeout(() => {
+    joining--;
+    const kb = Math.round((conn._joinB ?? 0) / 1024);
+    conn._joinB = null;
+    const r1 = process.memoryUsage.rss();
+    const d = Math.round((r1 - r0) / 1e6);
+    sum5m.jn++;
+    sum5m.jKB += kb;
+    sum5m.jMax = Math.max(sum5m.jMax, kb);
+    if (kb >= 100 || d >= 10 || together >= 3 || r1 > 250e6) {
+      console.log(`[進場] ${String(name ?? '').slice(0, 8) || '?'}：3 秒內送出 ${kb}KB、rss ${Math.round(r0 / 1e6)}→${Math.round(r1 / 1e6)}MB（${d >= 0 ? '+' : ''}${d}）、同時進場 ${together} 人`);
+    }
+  }, 3000).unref();
+};
 /** 網頁切到背景的玩家放在這個房間：不送別人的走動（掛機只算松果，不傳畫面資料） */
 const BG = 'bg';
 /** 居民（NPC）的位置每幾次廣播才送一次：20Hz ÷ 4 ＝ 每秒 5 次，看起來一樣順，流量少很多 */
@@ -4500,6 +4761,7 @@ io.on('connection', (socket) => {
 
   socket.on('join', (data = {}, ack) => {
     if (player) return;
+    joinProbe(socket, data.name); // 🔎 12/18 記憶體偵查：進場送多少、rss 變多少
     socket.data.emo2 = !!data.emo2; // 🥚 12/7 新版前端：表情只算按鈕送來的 'emo'
     // ⛔ 被停權（帳號或網路）：進不來
     {
@@ -8958,7 +9220,15 @@ io.on('connection', (socket) => {
   // 🏃 燈籠賽跑：依序碰到 1 → 5 號燈籠，伺服器用自己記的位置確認
   // 作者 11/24：位置每場隨機（miniRun.route，同一場大家一樣），玩法照舊
   let race = { next: 0, t0: 0 };
-  const nearSpot = (p) => player && Math.hypot(player.x - p.x, player.z - p.z) < TOUCH_R + 1.2;
+  // 🏮 12/18 小精靈代辦 3：12/15 log「碰燈籠太遠 4.2m」→ 跑很快時伺服器記的位置慢半拍（畫面上明明碰到了）
+  //   伺服器記的在 2.8m 內照舊算；不然看前端送來的位置：前端說貼著燈籠（2.2m 內），而且跟伺服器記的差不到 5m（防亂送）也算
+  const nearSpot = (p, d = {}) => {
+    if (!player) return false;
+    if (Math.hypot(player.x - p.x, player.z - p.z) < TOUCH_R + 1.2) return true;
+    const cx = Number(d.x);
+    const cz = Number(d.z);
+    return Number.isFinite(cx) && Number.isFinite(cz) && Math.hypot(cx - p.x, cz - p.z) < TOUCH_R + 0.6 && Math.hypot(cx - player.x, cz - player.z) < 5;
+  };
   socket.on('race', (data = {}, ack) => {
     const m = miniNow();
     if (m?.kind !== 'race' || roomId !== 'forest_main' || !socket.data.vid) return ack?.({ ok: false, reason: 'off' });
@@ -8969,7 +9239,7 @@ io.on('connection', (socket) => {
     // 🔍 作者 11/29「跑到 2 號、3 號沒亮，一離開 2 號又亮」：沒算到的時候記一行，下次比賽查原因
     const raceLog = (why) => console.log(`[燈籠] ${player.name} 碰 ${i + 1} 號沒算：${why}（伺服器記的下一個 ${race.next + 1} 號；距離 ${route[i] ? Math.hypot(player.x - route[i].x, player.z - route[i].z).toFixed(1) : '-'}m）`);
     if (i < 0 || (i !== 0 && i !== race.next)) return raceLog('順序不對'), ack?.({ ok: false, reason: 'order', next: race.next });
-    if (!nearSpot(route[i])) return raceLog('太遠'), ack?.({ ok: false, reason: 'far', next: race.next });
+    if (!nearSpot(route[i], data)) return raceLog('太遠'), ack?.({ ok: false, reason: 'far', next: race.next });
     if (i === 0 && race.next > 1) console.log(`[燈籠] ${player.name} 碰到 1 號，從頭開始（原本跑到 ${race.next} 號）`);
     if (i === 0) {
       race = { next: 1, t0: Date.now(), mid: m.id }; // 隨時可以從 1 號重新開始
@@ -9002,7 +9272,7 @@ io.on('connection', (socket) => {
     if ((spot.room ?? 'forest_main') !== roomId) return ack?.({ ok: false, reason: 'off' }); // 🍄 迷霧森林的要在迷霧森林撿
     if (spot.by) return ack?.({ ok: false, reason: 'taken', by: spot.by });
     if (!spot.showAt || spot.showAt > Date.now()) return ack?.({ ok: false, reason: 'hidden' });
-    if (!nearSpot(spot)) return ack?.({ ok: false, reason: 'far' });
+    if (!nearSpot(spot, data)) return ack?.({ ok: false, reason: 'far' });
     spot.by = player.name;
     award(HUNT_GAIN, 'hunt');
     // （11/28 起每顆冒出來的時間一開始就排好了，不用等上一顆被找到）
@@ -9433,6 +9703,7 @@ setInterval(() => {
   lastTick = now;
   fireSync += dt;
   const npcTurn = ++tickNo % NPC_EVERY === 0;
+  const thin = memEmerg && tickNo % 2 === 1; // 🧯 12/18 A：超過 450MB 時隔一次才送走動（變動留到下一次一起送，不會漏）
 
   for (const c of channels.values()) {
     c.fuel = Math.max(0, c.fuel - BURN_RATE * dt);
@@ -9447,20 +9718,20 @@ setInterval(() => {
       const batch = {};
       let any = false;
       for (const p of room.players.values()) {
-        if (!p.dirty) continue;
+        if (!p.dirty || thin) continue;
         batch[p.id] = packState(p);
         p.dirty = false;
         any = true;
       }
       if (npcTurn) {
         for (const p of room.npcs.values()) {
-          if (!p.dirty) continue;
+          if (!p.dirty || thin) continue;
           batch[p.id] = packState(p);
           p.dirty = false;
           any = true;
         }
       }
-      if (any) io.to(key(c.ch, id)).except(BG).volatile.emit('states', batch);
+      if (any) io.to(key(c.ch, id)).except(BG).volatile.compress(false).emit('states', batch); // 🧠 12/18 作者勾 C：走動不壓縮（每秒 20 次，最吃 CPU）
       // 每個分流只有一團火（在森林），各房間都同步一下數值，回森林時才不會跳動
       if (fireSync >= 2) io.to(key(c.ch, id)).emit('fireSync', { fuel: c.fuel });
     }
@@ -9471,12 +9742,12 @@ setInterval(() => {
     const batch = {};
     let any = false;
     for (const p of hr.players.values()) {
-      if (!p.dirty) continue;
+      if (!p.dirty || thin) continue;
       batch[p.id] = packState(p);
       p.dirty = false;
       any = true;
     }
-    if (any) io.to(`home:${owner}`).except(BG).volatile.emit('states', batch);
+    if (any) io.to(`home:${owner}`).except(BG).volatile.compress(false).emit('states', batch); // 🧠 12/18 C：走動不壓縮
   }
   if (fireSync >= 2) fireSync = 0;
 }, TICK_MS);
@@ -9510,6 +9781,7 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
       archForce['players.json'] = archForce['stats.json'] = true; // 🧠 關機前：舊資料也一定比對、有改就存
       saveJson('players.json', players);
       saveJson('stats.json', stats);
+      await savePlayersTick(true); // 👤 12/18 每人一份：全部看一次，有改的都寫
       await storage.flush();
       console.log('[關機] 存檔完成，掰掰 👋');
     } catch (err) {
@@ -9670,6 +9942,7 @@ setInterval(() => {
   } catch {}
   console.log(`[記憶體] 這 5 分鐘：打開網頁 ${diag5.page}、API ${diag5.api}、新連線 ${diag5.conn}（輪詢 ${diag5.poll}）、開帳篷房 ${diag5.home}、翻譯 ${Math.max(0, tr.call)}（失敗 ${Math.max(0, tr.fail)}）`);
   Object.keys(diag5).forEach((k) => (diag5[k] = 0));
+  console.log(diag5mText()); // 🔎 12/18：送出量、卡頓、CPU、被限速、進場資料大小（跟平常比）
   if (m.rss > 400e6) console.log('[記憶體] ⚠️ 快到 512MB 上限了');
 }, 300000).unref();
 

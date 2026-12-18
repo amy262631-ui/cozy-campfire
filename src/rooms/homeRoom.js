@@ -891,21 +891,164 @@ export function createHomeRoom() {
     };
   }
 
-  /** ✨ 住在家裡的小精靈：小窩先住，再來鞦韆、玩具，一件家具一隻（作者 11/16） */
+  // ---------- 🏡 12/18 精靈在家裡遊蕩（作者 12/16 代辦 1；取代 11/16「一件家具住一隻、不會動」） ----------
+  //   收起來的小精靈（home.sps，最多 8 隻）在一樓散步：繞開家具和牆，偶爾停下來，輪流去「空的」精靈家具玩一陣子（小窩睡、鞦韆盪、玩具旁跳）
+  //   朋友來也看得到（每個人的畫面自己走，位置不會一模一樣）；主人身邊那隻要去玩時，遊蕩的會讓位
+  //   ⚡ 手機：每幀只算 8 隻的位置；不 new 東西
+  const WANDER_MAX = 8;
+  const WANDER_Y = 0.55; // 飄在地上多高
+  const WANDER_SPEED = 0.55; // 公尺／秒，慢慢逛
+  const wanderers = []; // { o, base（大小）, x, z, tx, tz, mode: idle|walk|go|play, t, spot, ph }
+  let wanderSig = '';
+  const _wv = new THREE.Vector3();
+  const insideGround = (x, z, R) => {
+    const b = bounds[0];
+    return b.type === 'rect' ? x > b.minX + R && x < b.maxX - R && z > b.minZ + R && z < b.maxZ - R : Math.hypot(x, z) < b.r - R;
+  };
+  const groundFree = (x, z, R = 0.25) => insideGround(x, z, R) && colliders.every((c) => Math.hypot(x - c.x, z - c.z) > c.r + R);
+  function randFree() {
+    const b = bounds[0];
+    for (let i = 0; i < 24; i++) {
+      const x = b.type === 'rect' ? b.minX + Math.random() * (b.maxX - b.minX) : (Math.random() * 2 - 1) * b.r;
+      const z = b.type === 'rect' ? b.minZ + Math.random() * (b.maxZ - b.minZ) : (Math.random() * 2 - 1) * b.r;
+      if (groundFree(x, z)) return _wv.set(x, 0, z);
+    }
+    return null;
+  }
+  /** 精靈家具在帳篷裡的位置（x、z） */
+  const spotXZ = (sp) => group.worldToLocal((sp.seat ?? sp.m).localToWorld(_wv.copy(sp.local)));
+  /** 從家具上下來（回到地上繼續逛） */
+  function wanderLeave(w) {
+    const sp = w.spot;
+    w.spot = null;
+    if (sp) {
+      if (sp.res?.w === w) sp.res = null;
+      if (sp.claim === w) (sp.claim = null), (sp.busy = false);
+    }
+    if (w.o.parent && w.o.parent !== group) {
+      w.o.getWorldPosition(_wv);
+      group.add(w.o);
+      group.worldToLocal(_wv);
+      w.x = _wv.x;
+      w.z = _wv.z;
+    }
+    w.o.rotation.set(0, 0, 0);
+    w.o.scale.setScalar(w.base);
+    w.o.userData.setFace?.('happy');
+    w.mode = 'idle';
+    w.t = 1 + Math.random() * 2;
+  }
+  /** 家具重畫、主人換了收起來的小精靈：遊蕩的重新放（同一批就留著，不重做模型） */
   function placeHomeSpirits() {
-    const list = (home.sps ?? []).map((x) => ({ ...x, p: parseSpirit(x.c) })).filter((x) => x.p);
-    const order = ['nest', 'swing', 'toy'];
-    const spots = [...spSpots].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
-    spots.forEach((s, i) => {
-      const x = list[i];
-      if (!x) return;
-      const o = buildSpirit(x.p.type, x.p.stage, s.kind === 'nest' ? 'sleepy' : 'happy', undefined, x.p.acc, x.p.wing);
-      o.scale.setScalar(x.p.stage === 0 ? 0.8 : 0.6);
-      o.position.copy(s.local);
-      o.userData.homeSpirit = true;
-      (s.seat ?? s.m).add(o);
-      s.res = { o, base: s.local.clone(), face: s.kind === 'nest' ? 'sleepy' : 'happy', nm: x.n };
-    });
+    const list = (home.sps ?? []).map((x) => ({ ...x, p: parseSpirit(x.c) })).filter((x) => x.p).slice(0, WANDER_MAX);
+    const sig = list.map((x) => `${x.c}/${x.n ?? ''}`).join('|');
+    if (sig !== wanderSig) {
+      wanderSig = sig;
+      for (const w of wanderers) w.o.parent?.remove(w.o);
+      wanderers.length = 0;
+      for (const x of list) {
+        const base = x.p.stage === 0 ? 0.8 : 0.6;
+        const o = buildSpirit(x.p.type, x.p.stage, 'happy', undefined, x.p.acc, x.p.wing);
+        o.scale.setScalar(base);
+        o.userData.homeSpirit = true;
+        const at = randFree() ?? _wv.set(0, 0, 0);
+        const w = { o, base, x: at.x, z: at.z, tx: at.x, tz: at.z, mode: 'idle', t: Math.random() * 3, spot: null, ph: Math.random() * 10 };
+        o.position.set(w.x, WANDER_Y, w.z);
+        group.add(o);
+        wanderers.push(w);
+      }
+      return;
+    }
+    // 家具重畫：精靈家具都是新的了 → 正在玩、正要去玩的先回到地上
+    for (const w of wanderers) {
+      w.spot = null;
+      if (w.o.parent !== group) {
+        group.add(w.o);
+        w.o.rotation.set(0, 0, 0);
+        w.o.scale.setScalar(w.base);
+      }
+      if (!groundFree(w.x, w.z)) {
+        const at = randFree();
+        if (at) (w.x = at.x), (w.z = at.z);
+      }
+      w.o.position.set(w.x, WANDER_Y, w.z);
+      w.mode = 'idle';
+      w.t = Math.random() * 2;
+    }
+  }
+  /** 每幀：散步 → 停一下 → 有空的精靈家具就去玩 */
+  function wanderUpdate(dt, time, cam) {
+    for (const w of wanderers) {
+      if (w.mode === 'play') {
+        w.t -= dt;
+        if (w.t <= 0 || !spSpots.includes(w.spot)) wanderLeave(w);
+        continue; // 在家具上：下面精靈家具那段會幫它動（盪、跳、睡）
+      }
+      if (w.mode === 'idle') {
+        w.t -= dt;
+        if (w.t <= 0) {
+          const free = Math.random() < 0.4 ? spSpots.filter((q) => !q.loft && !q.res && !q.busy) : [];
+          const sp = free[Math.floor(Math.random() * free.length)];
+          if (sp) {
+            sp.busy = true; // 先占著，別隻、主人身邊那隻就不會搶
+            sp.claim = w;
+            w.spot = sp;
+            w.mode = 'go';
+          } else {
+            const at = randFree();
+            if (at) (w.tx = at.x), (w.tz = at.z), (w.mode = 'walk');
+            else w.t = 2;
+          }
+        }
+      }
+      if (w.mode === 'walk' || w.mode === 'go') {
+        if (w.mode === 'go') {
+          if (!spSpots.includes(w.spot) || w.spot.claim !== w) {
+            wanderLeave(w);
+            continue;
+          }
+          const p = spotXZ(w.spot);
+          w.tx = p.x;
+          w.tz = p.z;
+        }
+        const dx = w.tx - w.x;
+        const dz = w.tz - w.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 0.12) {
+          if (w.mode === 'go') {
+            // 到了：坐上家具玩 12～25 秒
+            const sp = w.spot;
+            sp.claim = null;
+            sp.busy = false;
+            sp.res = { o: w.o, base: sp.local.clone(), face: sp.kind === 'nest' ? 'sleepy' : 'happy', nm: '', w };
+            (sp.seat ?? sp.m).add(w.o);
+            w.o.position.copy(sp.local);
+            w.o.rotation.set(0, 0, 0);
+            w.o.userData.setFace?.(sp.kind === 'nest' ? 'sleepy' : 'happy');
+            w.mode = 'play';
+            w.t = 12 + Math.random() * 13;
+          } else {
+            w.mode = 'idle';
+            w.t = 1.5 + Math.random() * 3;
+          }
+          continue;
+        }
+        const step = Math.min(d, WANDER_SPEED * dt);
+        const nx = w.x + (dx / d) * step;
+        const nz = w.z + (dz / d) * step;
+        // 撞到家具或牆：換個方向（要去的精靈家具最後 0.9 公尺不擋，不然永遠到不了）
+        if (!groundFree(nx, nz, 0.18) && !(w.mode === 'go' && d < 0.9)) {
+          if (w.mode === 'go') wanderLeave(w);
+          else (w.mode = 'idle'), (w.t = 0.3 + Math.random());
+          continue;
+        }
+        w.x = nx;
+        w.z = nz;
+        w.o.rotation.y += (Math.atan2(dx, dz) - w.o.rotation.y) * Math.min(1, dt * 4);
+      }
+      w.o.position.set(w.x, WANDER_Y + Math.sin(time * 2 + w.ph) * 0.05 + (w.mode === 'idle' ? Math.abs(Math.sin(time * 3 + w.ph)) * 0.03 : 0), w.z);
+      w.o.userData.update(dt, time + w.ph, cam);
+    }
   }
 
   /** ✋ 正在拖的家具（影子） */
@@ -1506,6 +1649,8 @@ export function createHomeRoom() {
     /** 別人（主人）的小精靈正在玩哪一件：用 key 找同一件家具 */
     spotByKey(key) {
       const s = spSpots.find((q) => q.key === key);
+      if (s?.res?.w) wanderLeave(s.res.w); // 🏡 12/18：遊蕩的小精靈讓位給主人身邊那隻
+      else if (s?.claim) wanderLeave(s.claim);
       return s && !s.res && !s.busy ? useSpot(s) : null;
     },
     update(dt, time, camera) {
@@ -1515,6 +1660,11 @@ export function createHomeRoom() {
         m.getWorldPosition(_tickPos); // 家具在帳篷裡的位置要換成世界座標（帳篷有縮放、位移），不然永遠算成「離很遠」
         m.userData.near = Math.hypot(lastPos.x - _tickPos.x, lastPos.z - _tickPos.z) < 1.8; // ⛄ 雪人：有人走近就揮手
         m.userData.tick(dt, time);
+      }
+      // 🏡 12/18：收起來的小精靈在家裡散步
+      if (wanderers.length) {
+        camera?.getWorldPosition(_cam);
+        wanderUpdate(dt, time, camera ? _cam : undefined);
       }
       // ✨ 精靈家具：鞦韆有小精靈就盪；住在家裡的小精靈睡覺、盪、在玩具旁邊跳
       if (spSpots.length) {

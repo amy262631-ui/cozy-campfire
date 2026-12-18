@@ -182,6 +182,111 @@ export async function saveNow(file, data) {
 }
 
 /** 立刻把所有還沒寫出去的資料寫完（重新部署、關機前呼叫） */
-export async function flush() {
-  await Promise.all([...pending.keys()].map((f) => write(f)));
+export async function flush(except = []) {
+  // 12/18：緊急存檔時可以跳過大檔（players.json 備份），免得快滿時又借一大塊記憶體
+  await Promise.all([...pending.keys()].filter((f) => !except.includes(f)).map((f) => write(f)));
+}
+
+// ---------- 👤 12/18 存檔改「每個玩家一份」（作者勾 H，原排 1/16～1/25 提前做） ----------
+//   Upstash 裡每人一個 key：cozy:p:<vid>；只寫「這次有改的人」，用 MSET 一次寫一批（一批算 1 個指令，不會多吃免費額度）
+//   本機（沒接 Upstash）：server/data/p/<vid>.json
+//   小資料（錢包很空的新玩家）直接存文字；大一點才 gzip（太小的壓了反而變大）
+const PKEY = PREFIX + 'p:';
+const pDir = () => path.join(dataDir, 'p');
+const pFile = (vid) => path.join(pDir(), encodeURIComponent(vid) + '.json');
+const packOne = async (json) => (json.length > 300 ? 'gz:' + (await gzip(json)).toString('base64') : json);
+
+/** 開機讀全部玩家（每人一份）；一個都沒有（還沒搬過）回傳 null */
+export async function loadPlayersSplit() {
+  if (!remote) {
+    let names = [];
+    try {
+      names = fs.readdirSync(pDir()).filter((f) => f.endsWith('.json'));
+    } catch {
+      return null;
+    }
+    if (!names.length) return null;
+    const out = {};
+    for (const f of names) {
+      try {
+        out[decodeURIComponent(f.slice(0, -5))] = JSON.parse(fs.readFileSync(path.join(pDir(), f), 'utf8'));
+      } catch {}
+    }
+    return out;
+  }
+  for (let i = 1; ; i++) {
+    try {
+      const keys = [];
+      let cur = '0';
+      do {
+        const [next, got] = await redis(['SCAN', cur, 'MATCH', PKEY + '*', 'COUNT', 1000], 30000);
+        cur = String(next);
+        keys.push(...got);
+      } while (cur !== '0');
+      if (!keys.length) return null;
+      const out = {};
+      for (let j = 0; j < keys.length; j += 200) {
+        const part = keys.slice(j, j + 200);
+        const vals = await redis(['MGET', ...part], 30000);
+        part.forEach((k, n) => {
+          if (vals[n] == null) return;
+          try {
+            out[k.slice(PKEY.length)] = unpack(vals[n]);
+          } catch (err) {
+            console.error(`[存檔每人一份] ${k} 讀不懂，略過：`, err.message);
+          }
+        });
+      }
+      return out;
+    } catch (err) {
+      console.error(`[存檔每人一份] ❌ 讀取失敗（第 ${i} 次）：`, err.message);
+      if (i >= 5) throw new Error('讀不到每人一份的玩家存檔，停止啟動（舊版會繼續運作）');
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+  }
+}
+
+/**
+ * 寫一批玩家：rows＝[[vid, JSON 文字]]、dels＝要刪掉的 vid（錢包滿 3 萬筆被擠掉的）
+ * @returns {Promise<boolean>} 有沒有寫成功（失敗的話下次會再寫）
+ */
+export async function savePlayersSplit(rows, dels = []) {
+  if (!rows.length && !dels.length) return true;
+  const t0 = Date.now();
+  if (!remote) {
+    fs.mkdirSync(pDir(), { recursive: true });
+    for (const [vid, json] of rows) fs.writeFileSync(pFile(vid), json);
+    for (const vid of dels) fs.rmSync(pFile(vid), { force: true });
+    return true;
+  }
+  try {
+    let bytes = 0;
+    // 一個請求最多 10MB → 每 2MB 切一批
+    let args = ['MSET'];
+    let size = 0;
+    const send = async () => {
+      if (args.length > 1) await redis(args, 30000);
+      args = ['MSET'];
+      size = 0;
+    };
+    for (const [vid, json] of rows) {
+      const v = await packOne(json);
+      args.push(PKEY + vid, v);
+      size += v.length;
+      bytes += v.length;
+      if (size > 2e6) await send();
+    }
+    await send();
+    if (dels.length) await redis(['DEL', ...dels.map((v) => PKEY + v)]);
+    recentWrites.push({ t: Date.now(), file: `每人一份×${rows.length}`, kb: Math.round(bytes / 1024), ms: Date.now() - t0 });
+    if (recentWrites.length > 20) recentWrites.shift();
+    status.ok = true;
+    status.lastSave = new Date().toISOString();
+    return true;
+  } catch (err) {
+    status.ok = false;
+    status.lastError = err.message;
+    console.error('[存檔每人一份] ❌ 寫入失敗（下次再寫）：', err.message);
+    return false;
+  }
 }

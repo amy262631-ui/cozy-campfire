@@ -71,6 +71,7 @@ import { BASE_FUR, PREMIUM_FUR, TAILS, EARS, TAIL_BY_ID, EAR_BY_ID, SPECIES_TAIL
 import { GuestPanel } from './ui/GuestPanel.js';
 import { WeekPick } from './ui/WeekPick.js'; // 🎁 12/9 每週任務做完自己挑
 import { setupPairEmotes } from './social/pairEmotes.js'; // 👯 12/12 雙人動作彩蛋
+import { setupSpiritMeet } from './social/spiritMeet.js'; // 🤝 12/18 兩個玩家靠近，小精靈互動
 import { CagePanel } from './ui/CagePanel.js'; // 🪤 12/11 水底籠子
 import { setupNightWater } from './ui/NightWaterUI.js'; // 🔦 12/11 夜間照水
 import { setupShrimpGame } from './ui/ShrimpGame.js'; // 🎣 12/12 釣蝦場（1/15 開）
@@ -941,7 +942,7 @@ async function init() {
       const i = forest.mini.touchingLantern(pos);
       if (i < 0) return;
       miniBusy = true;
-      miniReq('race', { i }).then((res) => {
+      miniReq('race', { i, x: pos.x, z: pos.z }).then((res) => { // 🏮 12/18：順便送自己的位置（跑很快時伺服器記的慢半拍）
         miniBusy = false;
         if (!res) return;
         forest.mini.setRace(true, res.next ?? 0);
@@ -969,7 +970,7 @@ async function init() {
       const i = huntLayer.huntAt(pos);
       if (i < 0) return;
       miniBusy = true;
-      miniReq('grab', { i }).then((res) => {
+      miniReq('grab', { i, x: pos.x, z: pos.z }).then((res) => { // 🏮 12/18：同上
         miniBusy = false;
         if (res?.ok) {
           forest.mini.take(i);
@@ -3208,6 +3209,7 @@ async function init() {
 
   // ---------- ✨ 小精靈（作者 11/11：跟在肩膀旁邊飄、玩遊戲會長大） ----------
   const mySpirit = new SpiritFollower(scene);
+  const spiritMeet = setupSpiritMeet({ scene, player, mySpirit, remotes, busy: () => spiritGames.playing, onFirst: () => hud.toast(t('💕 你們的小精靈在打招呼！站在一起，它們就會一起玩'), 5000) }); // 🤝 12/18 兩個玩家靠近，小精靈面對面玩
   // 🎮 跟小精靈玩的小遊戲
   const spiritGames = new SpiritGames({
     scene,
@@ -10384,6 +10386,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     spiritGames.update(dt);
     boardUI.update(dt, elapsed);
     if (!actions.seat && !actions.boat) remotes.pushOut(player.position, player.radius); // 坐在圓木上不要被旁邊的人推走
+    spiritMeet.update(dt); // 🤝 12/18 先決定誰跟誰玩，下面小精靈更新時才會飛過去
     remotes.update(dt, elapsed, updateSpirits(dt));
     rpFx.update(dt);
     eggFx.update(dt, elapsed);

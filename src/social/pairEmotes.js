@@ -4,7 +4,8 @@ import { isOpen } from '../game/dailySpecial.js';
 
 /**
  * 👯 雙人動作彩蛋（作者 12/12：「設計兩人一起做動作有彩蛋」）
- *   規則（作者選的）：兩個人站在 2.2 公尺內、1.5 秒內一起做動作就觸發；不用解鎖、不用邀請；只有特效、不給東西
+ *   規則（作者選的）：兩個人站在 2.2 公尺內、5 秒內一起做動作就觸發；不用解鎖、不用邀請；只有特效、不給東西
+ *   12/18 作者：「時間改鬆一點，不要每個動作都要同時」→ 1.5 秒改 5 秒（一個人先做，另一個 5 秒內跟著做就算）
  *   每種動作都有：兩個人做一樣的動作 → 那一組的特效；另外 😭＋💕＝安慰
  *   不經過伺服器：每個人的畫面自己判斷（大家都看得到別人的動作、時間差不多），所以旁邊的人也看得到同一個彩蛋
  *
@@ -18,7 +19,7 @@ import { isOpen } from '../game/dailySpecial.js';
 /** 12/18（五）開（新功能週五上）；本機測試：網址 ?pair=1 */
 const pairOpen = () => isOpen({ from: '2026-12-18' }) || /[?&]pair=1/.test(location.search);
 export const PAIR_NEAR = 2.2;
-export const PAIR_WINDOW = 1500;
+export const PAIR_WINDOW = 5000; // 12/18：1.5 秒 → 5 秒（作者：不要都要同時）
 /** 兩個動作 → 哪一組（排序後的「a|b」） */
 const COMBO = {
   'wave|wave': 'wave',
@@ -62,10 +63,10 @@ export function setupPairEmotes({ scene, player, remotes, RemotePlayers }) {
       const other = who(oid);
       if (!other || Math.hypot(me.pos.x - other.pos.x, me.pos.z - other.pos.z) > PAIR_NEAR) continue;
       const key = [id, oid].sort().join('|') + '|' + kind;
-      if (now - (done.get(key) ?? 0) < 3000) continue;
+      if (now - (done.get(key) ?? 0) < PAIR_WINDOW + 1000) continue; // 同一組播過就等 6 秒（等待時間變長了，不然會連播兩次）
       const mx = (me.pos.x + other.pos.x) / 2;
       const mz = (me.pos.z + other.pos.z) / 2;
-      if (lastFx.some((f) => f.kind === kind && now - f.at < 4000 && Math.hypot(f.x - mx, f.z - mz) < 3)) {
+      if (lastFx.some((f) => f.kind === kind && now - f.at < PAIR_WINDOW + 1000 && Math.hypot(f.x - mx, f.z - mz) < 3)) {
         done.set(key, now); // 這一群剛播過：第三個人加入不再疊一次
         return;
       }

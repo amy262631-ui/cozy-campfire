@@ -30,6 +30,7 @@ export class SpiritFollower {
     this.near = false; // 靠近時顯示名字
     this.name = '';
     this.tag = null;
+    this.meetAt = null; // 🤝 12/18 跟別人的小精靈面對面玩：{ x, y, z, ry }（social/spiritMeet.js 設定）
   }
   /** 小精靈的名字（作者 11/11：靠近或點它才顯示；沒取名不顯示） */
   setName(nm) {
@@ -162,6 +163,11 @@ export class SpiritFollower {
       nx = this.hideAt.x;
       nz = this.hideAt.z;
       ty = (this.hideAt.y ?? 0) + 0.45 * s;
+    } else if (this.meetAt) {
+      // 🤝 12/18 兩個玩家靠近：飛到兩人中間跟對方的小精靈玩
+      nx = this.meetAt.x;
+      nz = this.meetAt.z;
+      ty = this.meetAt.y;
     } else if (this.nuzzleT > 0) {
       // 蹭蹭：飛到臉頰旁邊（頭的右邊一點、往前一點）
       this.nuzzleT -= dt;
@@ -191,6 +197,7 @@ export class SpiritFollower {
     if (this.spin > 0) this.spin = Math.max(0, this.spin - dt * 7);
     this.obj.position.set(this.pos.x, this.pos.y + hopY, this.pos.z);
     this.obj.userData.body.rotation.y = this.spin;
+    this.obj.rotation.y = this.meetAt && !play && !this.hideAt ? this.meetAt.ry : 0; // 🤝 面對對方
     this.obj.scale.setScalar(s * (this.size ?? SIZE) * (arrived ? 0.75 : 1));
     if (this.sneezeT > 0) {
       // 哈啾：先縮一下再彈開
