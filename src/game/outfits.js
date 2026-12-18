@@ -25,6 +25,8 @@ export const OUTFIT_SLOTS = [
 ];
 
 /** 🎨 12/18 換色：每套的顏色（[主色, 配色]）＋顏色名字 */
+const HEART_COLS = [[0x7fb2f0, 0xe3f0ff, 0x3f86e0], [0xf28fb4, 0xffe6ef, 0xd94f84], [0xf9cf6a, 0xfff4d2, 0xe99a1e], [0xb3a6f0, 0xefecff, 0x7a6ae0]]; // 💖 天空藍、草莓粉、檸檬黃、薰衣草紫
+const HEART_CZH = ['天空藍', '草莓粉', '檸檬黃', '薰衣草紫'];
 const FIRE_COLS = [[0xff8a3c, 0xffd25a], [0x4a9af5, 0xbfe4ff], [0x9a5af0, 0xe0c8ff], [0xf56a9a, 0xffd0e0], [0xf2b43a, 0xfff0b0]];
 const FIRE_CZH = ['橘火', '藍火', '紫火', '粉火', '金火'];
 const FLOWER_COLS = [[0xf7b6cf, 0xffffff], [0xfffaf4, 0xffffff], [0xffe27a, 0xffffff], [0xc9a8f0, 0xffffff], [0xa8cff5, 0xffffff]];
@@ -115,14 +117,14 @@ export const OUTFITS = [
   { id: 'clip_deer', slot: 'clip', kind: 'clip', clip: 'deer', icon: '🦌', zh: '羊毛氈小麋鹿夾', src: 'pass', month: '2026-12' },
   { id: 'clip_flower', slot: 'clip', kind: 'clip', clip: 'flower', icon: '🌸', zh: '花朵髮夾', src: 'pass', month: '2026-12' },
   // 📎 2027/1 月票髮夾（作者 12/6 定案；模型在 player/clipJan.js；price＝這款自己的價錢）
-  { id: 'clip_tassel', slot: 'clip', kind: 'clip', clip: 'tassel', icon: '🎀', zh: '雙色流蘇飄帶髮夾', src: 'pass', month: '2027-01', price: 80 },
+  { id: 'clip_tassel', c1: 0xd2302f, c2: 0xf2c14e, slot: 'clip', kind: 'clip', clip: 'tassel', colors: [[0xd2302f, 0xf2c14e], [0xf08aaa, 0xfff3ee], [0x3a6fd8, 0xd8e0ea]], czh: ['紅金', '粉白', '藍銀'], icon: '🎀', zh: '雙色流蘇飄帶髮夾', src: 'pass', month: '2027-01', price: 150 }, // 🎨 12/18 作者「分色用一個品項選顏色，才不會佔太多按鈕」：3 色合成這一件
   // 作者 12/6：飄帶、和風髮飾多出幾種顏色（id 只能往後加）
-  { id: 'clip_tassel_pink', slot: 'clip', kind: 'clip', clip: 'tassel', c1: 0xf08aaa, c2: 0xfff3ee, icon: '🎀', zh: '雙色流蘇飄帶髮夾（粉白）', src: 'pass', month: '2027-01', price: 80 },
-  { id: 'clip_tassel_blue', slot: 'clip', kind: 'clip', clip: 'tassel', c1: 0x3a6fd8, c2: 0xd8e0ea, icon: '🎀', zh: '雙色流蘇飄帶髮夾（藍銀）', src: 'pass', month: '2027-01', price: 80 },
+  { id: 'clip_tassel_pink', gone: true, mergeTo: ['clip_tassel', 1], slot: 'clip', kind: 'clip', clip: 'tassel', c1: 0xf08aaa, c2: 0xfff3ee, icon: '🎀', zh: '雙色流蘇飄帶髮夾（粉白）', src: 'pass', month: '2027-01', price: 80 },
+  { id: 'clip_tassel_blue', gone: true, mergeTo: ['clip_tassel', 2], slot: 'clip', kind: 'clip', clip: 'tassel', c1: 0x3a6fd8, c2: 0xd8e0ea, icon: '🎀', zh: '雙色流蘇飄帶髮夾（藍銀）', src: 'pass', month: '2027-01', price: 80 },
   { id: 'clip_curler', slot: 'clip', kind: 'clip', clip: 'curler', icon: '🌀', zh: '韓系空氣瀏海髮捲', src: 'pass', month: '2027-01', price: 60 },
-  { id: 'clip_kimono', slot: 'clip', kind: 'clip', clip: 'kimono', icon: '🌺', zh: '成人式華麗和風髮飾', src: 'pass', month: '2027-01', price: 100 },
-  { id: 'clip_kimono_sakura', slot: 'clip', kind: 'clip', clip: 'kimono', c1: 0xf6a7c1, c2: 0xe0587e, icon: '🌸', zh: '成人式華麗和風髮飾（櫻粉）', src: 'pass', month: '2027-01', price: 100 },
-  { id: 'clip_kimono_fuji', slot: 'clip', kind: 'clip', clip: 'kimono', c1: 0xfaf4f0, c2: 0x6a3a9a, icon: '🤍', zh: '成人式華麗和風髮飾（白花藤紫）', src: 'pass', month: '2027-01', price: 100 },
+  { id: 'clip_kimono', c1: 0xe02838, c2: 0xc8202a, slot: 'clip', kind: 'clip', clip: 'kimono', colors: [[0xe02838, 0xc8202a], [0xf6a7c1, 0xe0587e], [0xfaf4f0, 0x6a3a9a]], czh: ['紅', '櫻粉', '白花藤紫'], icon: '🌺', zh: '成人式華麗和風髮飾', src: 'pass', month: '2027-01', price: 180 }, // 🎨 12/18 作者「分色用一個品項選顏色，才不會佔太多按鈕」：3 色合成這一件
+  { id: 'clip_kimono_sakura', gone: true, mergeTo: ['clip_kimono', 1], slot: 'clip', kind: 'clip', clip: 'kimono', c1: 0xf6a7c1, c2: 0xe0587e, icon: '🌸', zh: '成人式華麗和風髮飾（櫻粉）', src: 'pass', month: '2027-01', price: 100 },
+  { id: 'clip_kimono_fuji', gone: true, mergeTo: ['clip_kimono', 2], slot: 'clip', kind: 'clip', clip: 'kimono', c1: 0xfaf4f0, c2: 0x6a3a9a, icon: '🤍', zh: '成人式華麗和風髮飾（白花藤紫）', src: 'pass', month: '2027-01', price: 100 },
   // 🖤 5 月男生假髮（作者 11/21 參考圖：韓系中分）
   { id: 'wig_curtain', slot: 'hair', kind: 'hair', hair: 'curtain', sex: 'm', c1: 0x23202a, c2: 0x23202a, icon: '🖤', zh: '韓系中分瀏海', src: 'sponsor', month: '2027-05' },
   // 🔥 營火翅膀（作者 11/21：營火之約第 7 款）
@@ -177,29 +179,29 @@ export const OUTFITS = [
   { id: 'cny_lantern', slot: 'clip', kind: 'clip', clip: 'lantern', icon: '🏮', zh: '迷你燈籠髮夾', src: 'cny' },
   { id: 'cny_tang', slot: 'coat', kind: 'vest', deco: 'tang', c1: 0xc8302a, c2: 0xe8b84a, icon: '👘', zh: '賀年唐裝小外套', src: 'cny' },
   // 👘 2027/1 月票和風外套（作者 12/14：搭配和風髮飾、三色分開賣、和服不要袖子；男生款羽織也有三色；模型在 player/outfitJan.js）
-  { id: 'kimono_red', slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xc8302a, c2: 0xf2c14e, icon: '👘', zh: '和服小外套（紅金）', src: 'pass', month: '2027-01', price: 300 },
-  { id: 'kimono_sakura', slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xf6a7c1, c2: 0xe0587e, icon: '🌸', zh: '和服小外套（櫻粉）', src: 'pass', month: '2027-01', price: 300 },
-  { id: 'kimono_fuji', slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xfaf4f0, c2: 0x6a3a9a, icon: '🤍', zh: '和服小外套（白藤紫）', src: 'pass', month: '2027-01', price: 300 },
-  { id: 'haori_navy', slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x26324f, c2: 0xf2f0ea, icon: '🥋', zh: '羽織和風外套（深藍）', src: 'pass', month: '2027-01', price: 400 },
-  { id: 'haori_green', slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x2f4a3a, c2: 0xeadfc4, icon: '🍵', zh: '羽織和風外套（墨綠）', src: 'pass', month: '2027-01', price: 400 },
-  { id: 'haori_black', slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x2a2626, c2: 0xd2a650, icon: '🖤', zh: '羽織和風外套（黑金）', src: 'pass', month: '2027-01', price: 400 },
+  { id: 'kimono_red', slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xc8302a, c2: 0xf2c14e, colors: [[0xc8302a, 0xf2c14e], [0xf6a7c1, 0xe0587e], [0xfaf4f0, 0x6a3a9a]], czh: ['紅金', '櫻粉', '白藤紫'], icon: '👘', zh: '和服小外套', src: 'pass', month: '2027-01', price: 550 }, // 🎨 12/18 作者「分色用一個品項選顏色，才不會佔太多按鈕」：3 色合成這一件
+  { id: 'kimono_sakura', gone: true, mergeTo: ['kimono_red', 1], slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xf6a7c1, c2: 0xe0587e, icon: '🌸', zh: '和服小外套（櫻粉）', src: 'pass', month: '2027-01', price: 300 },
+  { id: 'kimono_fuji', gone: true, mergeTo: ['kimono_red', 2], slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xfaf4f0, c2: 0x6a3a9a, icon: '🤍', zh: '和服小外套（白藤紫）', src: 'pass', month: '2027-01', price: 300 },
+  { id: 'haori_navy', slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x26324f, c2: 0xf2f0ea, colors: [[0x26324f, 0xf2f0ea], [0x2f4a3a, 0xeadfc4], [0x2a2626, 0xd2a650]], czh: ['深藍', '墨綠', '黑金'], icon: '🥋', zh: '羽織和風外套', src: 'pass', month: '2027-01', price: 700 }, // 🎨 12/18 作者「分色用一個品項選顏色，才不會佔太多按鈕」：3 色合成這一件
+  { id: 'haori_green', gone: true, mergeTo: ['haori_navy', 1], slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x2f4a3a, c2: 0xeadfc4, icon: '🍵', zh: '羽織和風外套（墨綠）', src: 'pass', month: '2027-01', price: 400 },
+  { id: 'haori_black', gone: true, mergeTo: ['haori_navy', 2], slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x2a2626, c2: 0xd2a650, icon: '🖤', zh: '羽織和風外套（黑金）', src: 'pass', month: '2027-01', price: 400 },
   // 👡 2027/1 月票和風鞋（作者 12/14：草履配和服、木屐配羽織，各 3 色、250 🌰；模型在 outfitJan.js）
-  { id: 'zori_red', slot: 'feet', kind: 'boots', st: 'zori', c1: 0xc8302a, c2: 0xd8b47a, icon: '🩴', zh: '草履（紅）', src: 'pass', month: '2027-01', price: 250 },
-  { id: 'zori_sakura', slot: 'feet', kind: 'boots', st: 'zori', c1: 0xe0587e, c2: 0xd8b47a, icon: '🩴', zh: '草履（櫻粉）', src: 'pass', month: '2027-01', price: 250 },
-  { id: 'zori_fuji', slot: 'feet', kind: 'boots', st: 'zori', c1: 0x6a3a9a, c2: 0xd8b47a, icon: '🩴', zh: '草履（藤紫）', src: 'pass', month: '2027-01', price: 250 },
-  { id: 'geta_navy', slot: 'feet', kind: 'boots', st: 'geta', c1: 0x26324f, c2: 0xe2c896, icon: '🩴', zh: '木屐（深藍帶）', src: 'pass', month: '2027-01', price: 250 },
-  { id: 'geta_green', slot: 'feet', kind: 'boots', st: 'geta', c1: 0x2f4a3a, c2: 0xe2c896, icon: '🩴', zh: '木屐（墨綠帶）', src: 'pass', month: '2027-01', price: 250 },
-  { id: 'geta_black', slot: 'feet', kind: 'boots', st: 'geta', c1: 0x2a2626, c2: 0xe2c896, icon: '🩴', zh: '木屐（黑帶）', src: 'pass', month: '2027-01', price: 250 },
+  { id: 'zori_red', slot: 'feet', kind: 'boots', st: 'zori', c1: 0xc8302a, c2: 0xd8b47a, colors: [[0xc8302a, 0xd8b47a], [0xe0587e, 0xd8b47a], [0x6a3a9a, 0xd8b47a]], czh: ['紅', '櫻粉', '藤紫'], icon: '🩴', zh: '草履', src: 'pass', month: '2027-01', price: 450 }, // 🎨 12/18 作者「分色用一個品項選顏色，才不會佔太多按鈕」：3 色合成這一件
+  { id: 'zori_sakura', gone: true, mergeTo: ['zori_red', 1], slot: 'feet', kind: 'boots', st: 'zori', c1: 0xe0587e, c2: 0xd8b47a, icon: '🩴', zh: '草履（櫻粉）', src: 'pass', month: '2027-01', price: 250 },
+  { id: 'zori_fuji', gone: true, mergeTo: ['zori_red', 2], slot: 'feet', kind: 'boots', st: 'zori', c1: 0x6a3a9a, c2: 0xd8b47a, icon: '🩴', zh: '草履（藤紫）', src: 'pass', month: '2027-01', price: 250 },
+  { id: 'geta_navy', slot: 'feet', kind: 'boots', st: 'geta', c1: 0x26324f, c2: 0xe2c896, colors: [[0x26324f, 0xe2c896], [0x2f4a3a, 0xe2c896], [0x2a2626, 0xe2c896]], czh: ['深藍帶', '墨綠帶', '黑帶'], icon: '🩴', zh: '木屐', src: 'pass', month: '2027-01', price: 450 }, // 🎨 12/18 作者「分色用一個品項選顏色，才不會佔太多按鈕」：3 色合成這一件
+  { id: 'geta_green', gone: true, mergeTo: ['geta_navy', 1], slot: 'feet', kind: 'boots', st: 'geta', c1: 0x2f4a3a, c2: 0xe2c896, icon: '🩴', zh: '木屐（墨綠帶）', src: 'pass', month: '2027-01', price: 250 },
+  { id: 'geta_black', gone: true, mergeTo: ['geta_navy', 2], slot: 'feet', kind: 'boots', st: 'geta', c1: 0x2a2626, c2: 0xe2c896, icon: '🩴', zh: '木屐（黑帶）', src: 'pass', month: '2027-01', price: 250 },
   // ---- 👨‍🍳 2027/1 營地廚師套裝（作者 12/15；小舖「👒 造型」1/1 開賣，穿著煮料理有動作）＋🧥 羽絨背心（1/7 冬天）----
   { id: 'chef_hat', slot: 'head', kind: 'chefhat', c1: 0xfbfaf6, c2: 0xe9e5dc, icon: '👨‍🍳', zh: '廚師帽', src: 'fish', set: 'chef', from: '2027-01-01', price: 300 },
   { id: 'chef_coat', slot: 'coat', kind: 'vest', gent: true, deco: 'chef', sleeve: true, c1: 0xfbfaf6, c2: 0xd8453c, btn: 0x1c1c1c, icon: '🥼', zh: '廚師服', src: 'fish', set: 'chef', from: '2027-01-01', price: 600 }, // 作者 12/15：一身白色長版外套＋長袖、黑扣
-  { id: 'apron_tea', slot: 'apron', kind: 'apron', c1: 0xc9a27e, c2: 0x8a6a48, icon: '🍳', zh: '圍裙（奶茶）', src: 'fish', set: 'chef', from: '2027-01-01', price: 250 },
-  { id: 'apron_check', slot: 'apron', kind: 'apron', deco: 'check', c1: 0xd0503c, c2: 0xfaf7f0, icon: '🍳', zh: '圍裙（紅格紋）', src: 'fish', set: 'chef', from: '2027-01-01', price: 250 },
-  { id: 'apron_pink', slot: 'apron', kind: 'apron', c1: 0xf6b8c8, c2: 0xfaf7f0, icon: '🍳', zh: '圍裙（粉紅）', src: 'fish', set: 'chef', from: '2027-01-01', price: 250 },
-  { id: 'down_cream', slot: 'coat', kind: 'vest', gent: true, deco: 'down', c1: 0xf4ecdc, c2: 0xd8cbb2, icon: '🧥', zh: '羽絨背心（奶油白）', src: 'fish', set: 'winter', from: '2027-01-01', price: 450 },
-  { id: 'down_blue', slot: 'coat', kind: 'vest', gent: true, deco: 'down', c1: 0x9db6cf, c2: 0x6f8aa8, icon: '🧥', zh: '羽絨背心（霧藍）', src: 'fish', set: 'winter', from: '2027-01-01', price: 450 },
-  { id: 'down_caramel', slot: 'coat', kind: 'vest', gent: true, deco: 'down', c1: 0xc8894a, c2: 0x9a6532, icon: '🧥', zh: '羽絨背心（焦糖）', src: 'fish', set: 'winter', from: '2027-01-01', price: 450 },
-  { id: 'down_pink', slot: 'coat', kind: 'vest', gent: true, deco: 'down', c1: 0xf6c4d0, c2: 0xd894a8, icon: '🧥', zh: '羽絨背心（粉紅）', src: 'fish', set: 'winter', from: '2027-01-01', price: 450 },
+  { id: 'apron_tea', slot: 'apron', kind: 'apron', c1: 0xc9a27e, c2: 0x8a6a48, colors: [[0xc9a27e, 0x8a6a48], [0xd0503c, 0xfaf7f0, null, { deco: 'check' }], [0xf6b8c8, 0xfaf7f0]], czh: ['奶茶', '紅格紋', '粉紅'], icon: '🍳', zh: '圍裙', src: 'fish', set: 'chef', from: '2027-01-01', price: 250 }, // 🎨 12/18 作者「分色用一個品項選顏色，才不會佔太多按鈕」：3 色合成這一件
+  { id: 'apron_check', gone: true, mergeTo: ['apron_tea', 1], slot: 'apron', kind: 'apron', deco: 'check', c1: 0xd0503c, c2: 0xfaf7f0, icon: '🍳', zh: '圍裙（紅格紋）', src: 'fish', set: 'chef', from: '2027-01-01', price: 250 },
+  { id: 'apron_pink', gone: true, mergeTo: ['apron_tea', 2], slot: 'apron', kind: 'apron', c1: 0xf6b8c8, c2: 0xfaf7f0, icon: '🍳', zh: '圍裙（粉紅）', src: 'fish', set: 'chef', from: '2027-01-01', price: 250 },
+  { id: 'down_cream', slot: 'coat', kind: 'vest', gent: true, deco: 'down', c1: 0xf4ecdc, c2: 0xd8cbb2, colors: [[0xf4ecdc, 0xd8cbb2], [0x9db6cf, 0x6f8aa8], [0xc8894a, 0x9a6532], [0xf6c4d0, 0xd894a8]], czh: ['奶油白', '霧藍', '焦糖', '粉紅'], icon: '🧥', zh: '羽絨背心', src: 'fish', set: 'winter', from: '2027-01-01', price: 450 }, // 🎨 12/18 作者「分色用一個品項選顏色，才不會佔太多按鈕」：4 色合成這一件
+  { id: 'down_blue', gone: true, mergeTo: ['down_cream', 1], slot: 'coat', kind: 'vest', gent: true, deco: 'down', c1: 0x9db6cf, c2: 0x6f8aa8, icon: '🧥', zh: '羽絨背心（霧藍）', src: 'fish', set: 'winter', from: '2027-01-01', price: 450 },
+  { id: 'down_caramel', gone: true, mergeTo: ['down_cream', 2], slot: 'coat', kind: 'vest', gent: true, deco: 'down', c1: 0xc8894a, c2: 0x9a6532, icon: '🧥', zh: '羽絨背心（焦糖）', src: 'fish', set: 'winter', from: '2027-01-01', price: 450 },
+  { id: 'down_pink', gone: true, mergeTo: ['down_cream', 3], slot: 'coat', kind: 'vest', gent: true, deco: 'down', c1: 0xf6c4d0, c2: 0xd894a8, icon: '🧥', zh: '羽絨背心（粉紅）', src: 'fish', set: 'winter', from: '2027-01-01', price: 450 },
   // ---- 🔍 偵探組（作者 12/18 手繪圖）＋🩺 助手組（Claude 搭配）：小舖 12/19 0 點開賣（作者：0 點就好）；模型在 player/outfitSherlock.js ----
   { id: 'det_hat', slot: 'head', kind: 'deerstalker', c1: 0xa8845f, c2: 0x8a4a3a, icon: '🕵️', zh: '偵探獵鹿帽', src: 'fish', set: 'detective', from: '2026-12-19', price: 300 },
   { id: 'det_coat', slot: 'coat', kind: 'vest', deco: 'inverness', c1: 0xa8845f, c2: 0x6e5238, c3: 0xe6d3a8, icon: '🧥', zh: '偵探披肩大衣', src: 'fish', set: 'detective', from: '2026-12-19', price: 600 },
@@ -235,8 +237,13 @@ export const OUTFITS = [
   { id: 'bag_tackle', slot: 'hand', kind: 'bagtackle', c1: 0xb07a46, c2: 0x5a3a22, icon: '🧰', zh: '釣具工具箱', src: 'fish', set: 'bag', from: '2026-12-19', price: 250 },
   { id: 'bag_mess', slot: 'hand', kind: 'bagmess', c1: 0x8a5a34, c2: 0x5a3a22, icon: '💼', zh: '牛皮郵差包', src: 'fish', set: 'bag', from: '2026-12-19', price: 250 },
   // 🫧 12/18 作者：珍珠的用途 → 珍珠項鍊（12/25 開；不要浮誇，一顆顆白珍珠垂在胸前）：短版一圈 3 顆珍珠、雙圈 10 顆珍珠
-  { id: 'pearl_neck', slot: 'neck', kind: 'pearlneck', c1: 0xf6f3ee, c2: 0xf6f3ee, icon: '🫧', zh: '珍珠項鍊（短版）', src: 'fish', set: 'tide', from: '2026-12-25', price: 200, pearl: 3 },
-  { id: 'pearl_neck2', slot: 'neck', kind: 'pearlneck', st: 'long', c1: 0xf6f3ee, c2: 0xf6f3ee, icon: '📿', zh: '雙圈珍珠項鍊', src: 'fish', set: 'tide', from: '2026-12-25', price: 300, pearl: 10 },
+  { id: 'pearl_neck', slot: 'neck', kind: 'pearlneck', c1: 0xf6f3ee, c2: 0xf6f3ee, icon: '🫧', zh: '珍珠項鍊（短版）', src: 'fish', set: 'trade', from: '2026-12-25', price: 200, pearl: 3 },
+  { id: 'pearl_neck2', slot: 'neck', kind: 'pearlneck', st: 'long', c1: 0xf6f3ee, c2: 0xf6f3ee, icon: '📿', zh: '雙圈珍珠項鍊', src: 'fish', set: 'trade', from: '2026-12-25', price: 300, pearl: 10 },
+  // 💖 12/18 20:33 作者：魔法少女改成「愛心蝴蝶結」一套（概念圖藍、粉＋規劃黃、紫）：月票會員買一次 4 色隨時換；12/25 開賣、之後一直賣（stay）
+  //   洋裝 450、髮夾 180、魔杖 250（作者 12/18 同意）；模型在 player/outfitHeart.js；colors＝[主色, 淺色, 蝴蝶結深色]
+  { id: 'hm_dress', slot: 'coat', kind: 'hdress', c1: HEART_COLS[0][0], c2: HEART_COLS[0][1], c3: HEART_COLS[0][2], colors: HEART_COLS, czh: HEART_CZH, icon: '👗', zh: '愛心蝴蝶結魔法洋裝', src: 'pass', set: 'heart', month: '2026-12', stay: true, from: '2026-12-25', price: 450 },
+  { id: 'hm_clip', slot: 'clip', kind: 'hclip', c1: HEART_COLS[0][0], c2: HEART_COLS[0][1], c3: HEART_COLS[0][2], colors: HEART_COLS, czh: HEART_CZH, icon: '🎀', zh: '愛心蝴蝶結髮夾', src: 'pass', set: 'heart', month: '2026-12', stay: true, from: '2026-12-25', price: 180 },
+  { id: 'hm_wand', slot: 'hand', kind: 'hwand', c1: HEART_COLS[0][0], c2: HEART_COLS[0][1], c3: HEART_COLS[0][2], colors: HEART_COLS, czh: HEART_CZH, icon: '🪄', zh: '愛心魔法杖', src: 'pass', set: 'heart', month: '2026-12', stay: true, from: '2026-12-25', price: 250 },
 ];
 // 🪄 hold：12/18 作者「魔法少女三套明年推，先隱藏銷售，後面要改設計」→ 小舖、衣櫃、月票每月造型都先不出現（有的人照樣看得到自己的）
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish' && !o.gone); // gone：不賣了（12/18 女僕圍裙併進洋裝）
@@ -251,8 +258,10 @@ export const splitColor = (v) => {
 /** 換成第 c 個顏色的造型資料（不能換色、c 不對 → 原本那份） */
 export const colorOf = (o, c) => {
   const p = c > 0 ? o?.colors?.[c] : null;
-  return p ? { ...o, c1: p[0], c2: p[1] ?? o.c2, c3: p[2] ?? o.c3 } : o;
+  return p ? { ...o, c1: p[0], c2: p[1] ?? o.c2, c3: p[2] ?? o.c3, ...(p[3] ?? {}) } : o; // p[3]＝這個顏色另外不一樣的地方（例：紅格紋圍裙 { deco: 'check' }）
 };
+/** 🎨 12/18 合併前的舊 id（例：'kimono_sakura'）→ [合併後的 id, 第幾色]；不是就 null */
+export const mergedOf = (id) => OUTFIT_BY_ID[id]?.mergeTo ?? null;
 /** 身上穿的＋各件選的顏色（{ id: 第幾色 }）→ 給角色用的 { 部位: 'id~色' } */
 export const withColors = (wear = {}, wc = {}) => {
   const w = { ...wear };

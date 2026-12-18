@@ -1065,7 +1065,7 @@ export class ProceduralFox {
     // 📎 髮夾（月票本月造型，作者 11/20：每種頭髮都適用）：照頭髮蓬度、有沒有戴帽子放在頭的右前側
     if (this.outfit.clip) this.outfit.clip.parent?.remove(this.outfit.clip);
     this.outfit.clip = null;
-    const co = OUTFIT_BY_ID[wear.clip];
+    const co = colorOf(OUTFIT_BY_ID[wear.clip], splitColor(wearRaw.clip ?? '')[1]); // 🎨 12/18 流蘇、和風髮飾合成一件選顏色：照選的顏色畫
     if (co?.kind === 'clip') {
       // ⚡ 雪花有 20 多個小零件，合成幾塊；會晃的緞帶、流蘇（userData.dyn）不合併；髮捲裡的頭髮用玩家的頭髮顏色
       const g = mergeStatic(buildClip(co.clip, { hairColor: OUTFIT_BY_ID[wear.hair]?.c1 ?? this.furMat?.color.getHex(), c1: co.c1, c2: co.c2 }), (o) => !!o.userData.dyn);
@@ -1073,7 +1073,7 @@ export class ProceduralFox {
       g.traverse((o) => o.isMesh && (o.castShadow = true));
       this.head.add(g);
       this.outfit.clip = g;
-    } else if (co?.kind === 'mgpin') {
+    } else if (co?.kind === 'mgpin' || co?.kind === 'hclip') { // 💖 hclip＝愛心蝴蝶結髮夾（12/18）
       // 🪄 12/18 魔法少女髮夾（🔥 小火苗、🌙 彎月）：頭的右前側；戴假髮時跟著頭髮蓬度往外一點
       const g = buildOutfit(wearRaw.clip);
       if (g) {

@@ -27,6 +27,7 @@ export class ConfirmBuy {
         if (img && v.img) img.src = v.img;
         const nm = this.card.querySelector('.cbuy-name');
         if (nm && v.name) nm.textContent = v.name;
+        this.#spinShow?.(); // 🔄 造型換色：轉到的角度照舊，換成這個顏色
         for (const x of this.card.querySelectorAll('[data-cbc]')) x.classList.toggle('on', x === cc);
         const cn = this.card.querySelector('.cbuy-cname');
         if (cn) cn.textContent = cc.title;
@@ -60,7 +61,7 @@ export class ConfirmBuy {
     for (const b of this.card.querySelectorAll('[data-cbq]')) b.classList.toggle('on', Number(b.dataset.cbq) === this.qty || (!!b.dataset.cbqmax && this.qty === q.max));
   }
 
-  ask({ icon = '', name = '', price = 0, img = '', desc = '', coins = null, money = '', title = '', yes = '', colors = null, look = null, fixed = false, qty = null, start = 0 }) {
+  ask({ icon = '', name = '', price = 0, img = '', desc = '', coins = null, money = '', title = '', yes = '', colors = null, look = null, fixed = false, qty = null, start = 0, spin = null, yaw = 0.45 }) {
     this.#done(false); // 前一個還開著就當取消
     const poor = coins != null && coins < price;
     this.color = start; // 🎨 12/18 造型一色一買：已經有的顏色不能選，從第一個還沒有的開始
@@ -94,7 +95,51 @@ export class ConfirmBuy {
         <button type="button" data-cb="yes" class="cbuy-yes" ${poor ? 'disabled' : ''}>${yes || (money ? t('前往付款') : t('確定購買'))}</button>
       </div>`;
     this.el.hidden = false;
+    this.#spinShow = null;
+    if (spin) this.#bindSpin(spin, yaw);
     return new Promise((resolve) => (this.resolve = resolve));
+  }
+
+  #spinShow = null;
+  /**
+   * 🔄 12/18 作者「造型預覽希望能轉動視角看每個角度」：圖片左右拖就轉（手機用手指、電腦用滑鼠），下面也有 ⟲ ⟳ 兩顆
+   *   spin(角度, 第幾色) → 圖片網址；角度切成 24 格，轉過的角度存起來，第二次很快
+   */
+  #bindSpin(spin, yaw0) {
+    const img = this.card.querySelector('.cbuy-img');
+    if (!img) return;
+    const STEP = (Math.PI * 2) / 24;
+    let yaw = yaw0;
+    const show = () => {
+      const u = spin(Math.round(yaw / STEP) * STEP, this.color);
+      if (u) img.src = u;
+    };
+    this.#spinShow = show;
+    img.classList.add('cbuy-spin');
+    img.draggable = false;
+    const bar = document.createElement('div');
+    bar.className = 'cbuy-rot';
+    bar.innerHTML = `<button type="button" data-rot="1" aria-label="${t('往左轉')}">⟲</button><span>${t('左右拖可以轉')}</span><button type="button" data-rot="-1" aria-label="${t('往右轉')}">⟳</button>`;
+    img.after(bar);
+    for (const b of bar.querySelectorAll('[data-rot]')) b.addEventListener('click', () => ((yaw += Number(b.dataset.rot) * STEP * 3), show()));
+    let drag = null;
+    img.addEventListener('pointerdown', (e) => {
+      drag = { x: e.clientX, id: e.pointerId };
+      img.setPointerCapture?.(e.pointerId);
+      e.preventDefault();
+    });
+    img.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x;
+      if (Math.abs(dx) < 4) return;
+      yaw -= dx * 0.014;
+      drag.x = e.clientX;
+      show();
+    });
+    const end = () => (drag = null);
+    img.addEventListener('pointerup', end);
+    img.addEventListener('pointercancel', end);
+    show();
   }
 
   /** 🖼️ 只看預覽（不是買東西）：圖＋名字＋怎麼拿，一個「知道了」 */

@@ -86,10 +86,14 @@ export function passLookMonth(day) {
   return day.slice(0, 7);
 }
 /** 💇 作者 11/26：月票假髮上架後不下架，之前月份的假髮有月票都能買（髮夾還是只賣當月） */
-export const passMonthLooks = (outfits, ym) => {
+/**
+ * 💖 12/18 作者「時間打開就可以買」：stay＝從 from 那天起一直賣（不是只賣那個月）；open＝伺服器的 isOpen（不給就只看月份）
+ */
+export const passMonthLooks = (outfits, ym, open = null) => {
   if (ym < SPONSOR_END) return [];
+  const stayOn = (o) => o.stay && (open ? open(o) : ym >= (o.from ?? '').slice(0, 7));
   return outfits
-    .filter((o) => (o.src === 'sponsor' || o.src === 'pass') && !o.hold && o.month && (o.month === ym || (o.slot === 'hair' && o.month < ym)))
+    .filter((o) => (o.src === 'sponsor' || o.src === 'pass') && !o.hold && !o.gone && o.month && (o.month === ym || stayOn(o) || (o.slot === 'hair' && o.month < ym)) && (!o.stay || stayOn(o)))
     .sort((a, b) => (a.month === b.month ? 0 : a.month > b.month ? -1 : 1))
     .map((o) => ({ ...o, price: o.slot === 'hair' && o.month < ym ? PASS_HAIR_OLD_PRICE : o.price ?? PASS_LOOK_PRICE[o.slot] ?? 50 })); // 📎 2027/1 起髮夾可以各自定價（o.price）
 };

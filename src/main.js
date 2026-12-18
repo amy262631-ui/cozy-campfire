@@ -1325,6 +1325,29 @@ async function init() {
     cameraRig.exitPortrait();
     wardrobeOffset();
   }
+  // 🔄 12/18 作者「造型預覽希望能轉動視角看每個角度」：衣櫃開著時，在人物那塊（視窗外面）左右拖就轉；也有 ⟲ ⟳ 按鈕
+  {
+    const m = fishingUI.el.modal;
+    const rot = document.createElement('div');
+    rot.className = 'wd-rot';
+    rot.innerHTML = `<button type="button" data-wr="1" aria-label="${t('往左轉')}">⟲</button><span>${t('拖一拖看每個角度')}</span><button type="button" data-wr="-1" aria-label="${t('往右轉')}">⟳</button>`;
+    m.appendChild(rot);
+    for (const b of rot.querySelectorAll('[data-wr]')) b.addEventListener('click', () => (cameraRig.target.yaw += Number(b.dataset.wr) * (Math.PI / 4)));
+    let drag = null;
+    m.addEventListener('pointerdown', (e) => {
+      if (!wardrobe || e.target !== m) return;
+      drag = { x: e.clientX, id: e.pointerId };
+      m.setPointerCapture?.(e.pointerId);
+    });
+    m.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      cameraRig.target.yaw -= (e.clientX - drag.x) * 0.009;
+      drag.x = e.clientX;
+    });
+    const end = () => (drag = null);
+    m.addEventListener('pointerup', end);
+    m.addEventListener('pointercancel', end);
+  }
   // 衣櫃關掉（✕、關閉、Esc、點外面）就把鏡頭轉回去
   new MutationObserver(() => wardrobe && !fishingUI.el.modal.classList.contains('show') && exitWardrobe()).observe(fishingUI.el.modal, { attributes: true, attributeFilter: ['class'] });
   addEventListener('resize', () => wardrobe && wardrobeOffset());
@@ -2660,17 +2683,19 @@ async function init() {
   /** 🎒 背包（11/07 作者：吃料理不用再進圖鑑或造型）：🍱 料理、🧺 採集籃、👒 造型 */
   function openBag(tab = 'dish') {
     if (!net.online) return hud.toast(t('連上伺服器才能打開背包'));
+    // 🎒 12/18 作者「背包雜亂、要像時下遊戲；手機、網頁、平板都要」：一排小圖示分頁（圖示＋兩三個字）、格子變乾淨、說明固定在下面、高度固定
     const tabs = [
-      ['dish', t('🍱 料理')],
-      ['basket', t('🧺 採集籃')],
-      ['fish', t('🐟 魚')],
-      ['furn', t('🪑 家具')],
-      ['look', t('👕 衣櫃')],
-      ...(open1211() ? [['title', t('🏅 稱號')]] : []), // 🏅 12/7 稱號櫃（12/11 開）
-      ['bottle', t('📜 漂流瓶') + (bottleNew ? ' 🔴' : '')], // 📜 12/15 我的漂流瓶（有新回信亮紅點）
+      ['dish', '🍱', t('料理')],
+      ['basket', '🧺', t('採集')],
+      ['fish', '🐟', t('魚')],
+      ['furn', '🪑', t('家具')],
+      ['look', '👕', t('衣櫃')],
+      ...(open1211() ? [['title', '🏅', t('稱號')]] : []), // 🏅 12/7 稱號櫃（12/11 開）
+      ['bottle', '📜', t('漂流瓶'), bottleNew], // 📜 12/15 我的漂流瓶（有新回信亮紅點）
     ];
     // 11/09 作者：背包改成一般遊戲那種「格子＋縮圖」：大圖示、右下角數量、下面小字名稱；點一格看說明（料理可以吃）
-    const cell = (icon, name, n, key) => `<button type="button" class="inv-cell" data-inv="${key}"><i>${icon}</i><em>${n}</em><small>${name}</small></button>`;
+    //   rar＝稀有度：2 格子底下一條綠色、3 以上紫色（一眼看得出哪些比較珍貴；採集★★★、魚★4／★5、大份料理）
+    const cell = (icon, name, n, key, rar = 0) => `<button type="button" class="inv-cell${rar >= 3 ? ' r3' : rar >= 2 ? ' r2' : ''}" data-inv="${key}" title="${name}" aria-label="${name} ×${n}"><i>${icon}</i><em>${n}</em><small>${name}</small></button>`;
     let html = '';
     const info = {}; // 點格子後下面顯示的說明
     if (tab === 'dish') {
@@ -2681,7 +2706,7 @@ async function init() {
       const shown = mine.filter((d) => fxOk(d.id)); // 🏷️ 作者 11/30：依效果分類
       if (mine.length) html += fxChips();
       html += shown.length
-        ? `<div class="inv-grid">${shown.map((d) => cell(d.icon, dishName(d, t), dishes[d.id], d.id)).join('')}</div>`
+        ? `<div class="inv-grid">${shown.map((d) => cell(d.icon, dishName(d, t), dishes[d.id], d.id, d.big ? 3 : 0)).join('')}</div>`
         : mine.length
           ? `<div class="dex-note">${t('沒有這種效果的料理')}</div>`
           : `<div class="dex-note">${t('還沒有料理。到營火旁的「🍲 營火料理」鍋子煮一道吧！')}</div>`;
@@ -2699,7 +2724,7 @@ async function init() {
           info[x.id] = `<b>${x.icon} ${t(x.zh)} ×${basket[x.id]}</b>${x.hint ? `<small class="fx-tag">${t(x.hint)}</small>` : ''}${gc && giftInfo(gc, x.id) ? `<button type="button" class="mini-btn" data-giftfr="${gc}|${x.id}">${t('🎁 送朋友')}</button>` : ''}<button type="button" class="mini-btn bin-btn" data-bin="bk|${x.id}|${basket[x.id]}">${t('🗑️ 丟掉')}</button>`;
         }
       html = groups.length
-        ? groups.map(([title, list]) => `<div class="dex-note"${title === t('🥚 蛋') ? ' data-bkegg' : ''}>${title}</div><div class="inv-grid">${list.map((x) => cell(x.icon, t(x.zh), basket[x.id], x.id)).join('')}</div>`).join('')
+        ? groups.map(([title, list]) => `<div class="dex-note"${title === t('🥚 蛋') ? ' data-bkegg' : ''}>${title}</div><div class="inv-grid">${list.map((x) => cell(x.icon, t(x.zh), basket[x.id], x.id, (x.rarity ?? 0) >= 3 ? 3 : 0)).join('')}</div>`).join('')
         : `<div class="dex-note">${t('採集籃是空的。去迷霧森林、湖邊採採看吧 🍄')}</div>`;
       html += `<div class="dex-note">${t('採集籃的東西可以煮料理（「🍲 營火料理」鍋子）、做家具（「📖 圖鑑 → 🔨 手作」）')}</div>`;
     } else if (tab === 'fish') {
@@ -2719,7 +2744,7 @@ async function init() {
       const KEEP = 10;
       const extra = list.reduce((a, x) => a + Math.max(0, x.n - KEEP), 0);
       html = list.length
-        ? `<div class="dex-note">${t('🧊 釣到的魚都放在保冷箱，每種最多 99 條。可以拿去「🍲 營火料理」煮，或放生回湖裡。')}</div><div class="rel-line">${relLine}${relNote}${extra ? `<button type="button" class="mini-btn rel-all" data-relall="${KEEP}">${t('🌊 每種只留 {k} 條，其他 {n} 條一起放生', { k: KEEP, n: extra })}</button>` : ''}</div><div class="inv-grid">${list.map((x) => cell('🐟', t(x.f.name), x.n, `f${x.i}`)).join('')}</div>`
+        ? `<div class="dex-note">${t('🧊 釣到的魚都放在保冷箱，每種最多 99 條。可以拿去「🍲 營火料理」煮，或放生回湖裡。')}</div><div class="rel-line">${relLine}${relNote}${extra ? `<button type="button" class="mini-btn rel-all" data-relall="${KEEP}">${t('🌊 每種只留 {k} 條，其他 {n} 條一起放生', { k: KEEP, n: extra })}</button>` : ''}</div><div class="inv-grid">${list.map((x) => cell('🐟', t(x.f.name), x.n, `f${x.i}`, (x.f.rarity ?? 0) - 2)).join('')}</div>`
         : `<div class="dex-note">${t('保冷箱裡還沒有魚。去湖邊或營火河畔釣魚吧 🎣')}</div>`;
     } else if (tab === 'furn') {
       // 🪑 作者 11/24：家具也放進背包看得到（擺在家裡的也算在數量裡）
@@ -2749,7 +2774,8 @@ async function init() {
             ? `<div class="dex-note">${t('家具都擺出來了 ✨ 家裡擺了 {n} 件', { n: placedAll })}</div>`
             : `<div class="dex-note">${t('還沒有家具。到「🏪 營地小舖」逛逛吧')}</div>`;
     }
-    if (Object.keys(info).length) html += `<div class="inv-info" hidden></div><div class="bin-ask" data-binfor="item" hidden></div>`;
+    // 📌 說明區固定在背包最下面（不再浮在格子上擋住最後一排）；還沒點的時候寫一行「點一格看看」
+    const foot = Object.keys(info).length ? `<div class="bag2-foot"><div class="bag2-hint">${t('👆 點一格看說明')}</div><div class="inv-info" hidden></div><div class="bin-ask" data-binfor="item" hidden></div></div>` : '';
     // 🗑️ 丟掉：選數量（－／＋、可以直接打數字、全部），丟之前寫清楚丟幾個（作者 11/20）
     const bindBin = (btns, root) => {
       for (const b of btns) {
@@ -2808,7 +2834,7 @@ async function init() {
     };
     modal.open(
       t('🎒 背包'),
-      `<div class="shop-cats bag-tabs bag-big">${tabs.map(([id, label]) => `<button type="button" data-bag="${id}" class="${id === tab ? 'on' : ''}">${label}</button>`).join('')}</div>${html}`,
+      `<div class="bag2"><div class="bag2-tabs" role="tablist">${tabs.map(([id, icon, label, dot]) => `<button type="button" role="tab" aria-selected="${id === tab}" data-bag="${id}" class="${id === tab ? 'on' : ''}"><i>${icon}</i><span>${label}</span>${dot ? '<b class="bag2-dot"></b>' : ''}</button>`).join('')}</div><div class="bag2-list">${html}</div>${foot}</div>`,
       (body) => {
         for (const b of body.querySelectorAll('[data-bag]'))
           b.addEventListener('click', async () => {
@@ -3011,6 +3037,47 @@ async function init() {
   const eggFx2 = createEggFx2(scene); // 🥚 12/6 第二批：打招呼、敬禮、掰掰、拍手、比愛心、想一想
   const pairEmo = setupPairEmotes({ scene, player, remotes, RemotePlayers }); // 👯 12/12 雙人動作彩蛋
   // 🎆 12/6 跨年活動（煙火秀、倒數、仙女棒、髮箍、分享卡相框）：ui/newYearUI.js
+  /**
+   * 🎆 12/18 作者「跨年要跟聖誕樹領禮物一樣有引導：心願樹領 2027 彈簧髮箍；仙女棒」：
+   *   活動期間還沒領髮箍 → 右邊一顆發亮的「🎆 領 2027 髮箍」，一天跳一次提示＋👉 帶我去（走到心願大樹、打開面板）；領了就收起來
+   */
+  let nyChip = null;
+  let nyToldDay = '';
+  const goNyTree = () => {
+    nyChip?.classList.remove('tip-glow');
+    if (roomMgr.current.id !== 'forest_main') {
+      shopPanel.close();
+      stopBuild();
+      roomMgr.switchTo('forest_main', switchOnServer);
+    }
+    autoWalk = { kind: 'nytree', best: Infinity, stuckT: 0, sideT: 0, side: 1, tries: 0 };
+    input.markActive();
+  };
+  setInterval(() => {
+    const ny = newYear?.ny;
+    const on = !!ny?.on && !ny.hat && net.online;
+    if (!on) return nyChip && (nyChip.remove(), (nyChip = null));
+    if (!nyChip) {
+      nyChip = document.createElement('button');
+      nyChip.type = 'button';
+      nyChip.className = 'xev-chip tip-glow';
+      nyChip.textContent = t('🎆 領 2027 髮箍');
+      nyChip.addEventListener('click', goNyTree);
+      document.getElementById('ui').append(nyChip);
+    }
+    const d = taipeiDay().key;
+    if (nyToldDay === d) return;
+    nyToldDay = d;
+    const el = hud.toast(t('🎆 跨年活動開始了！心願大樹下可以免費領「2027 彈簧髮箍」，營火旁的木箱還能拿仙女棒'), 9000);
+    if (!el) return;
+    el.classList.add('wrap');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'toast-btn';
+    b.textContent = t('👉 帶我去');
+    b.addEventListener('click', () => (el.remove(), goNyTree()));
+    el.append(b);
+  }, 20000);
   const newYear = initNewYear({ scene, camera, net, hud, forest, roomOf: () => roomMgr?.current?.id, player, remotes, actions, lowFx: lowPower, audio });
   // 🦉 半夜的貓頭鷹（作者 12/3，隱藏彩蛋）：停在營火告示牌的屋簷上；伺服器說來了才飛來，有時滴鳥屎在某個人頭上
   const owlFx = createOwl(forest.group);
@@ -6378,7 +6445,7 @@ async function init() {
   let wigR = null; // 🧹 同一個畫布重複用（每張開一個新的會把遊戲畫面擠掉，見 snapshot）
   /** 假髮的樣子：用一隻小貓戴著拍一張照（只畫一次，存成圖片） */
   const wigPicture = (id, yaw = 0.45, slot = 'hair') => {
-    const pk = `${slot}|${id}|${yaw}`;
+    const pk = `${slot}|${typeof id === 'object' ? JSON.stringify(id) : id}|${yaw}`;
     if (wigPics.has(pk)) return wigPics.get(pk);
     let url = '';
     try {
@@ -6399,14 +6466,14 @@ async function init() {
       rim.position.set(-2, 2, -2);
       sc.add(rim);
       const c = new ProceduralFox({ fur: 2, species: 1 });
-      c.setOutfit({ [slot]: id });
+      c.setOutfit(slot === 'all' ? id : { [slot]: id }); // 🧪 'all'＝一次穿好幾件（?debug 預覽整套用）
       c.update(0.016, 0, 0);
       sc.add(c.root);
       const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
       // 👟 鞋子看腳、其他看上半身（作者 12/4：小舖造型要有預覽圖）
       const ht = c.outfit?.head?.userData?.hatTop ?? 0; // 👨‍🍳 高帽子（廚師帽）鏡頭往上一點，帽頂才不會被切掉
-      const lookY = slot === 'feet' ? 0.45 : slot === 'hand' ? 0.26 : slot === 'coat' || slot === 'apron' ? 0.7 : slot === 'head' && ht > 0.62 ? 0.85 + (ht - 0.62) * 1.1 : 0.85;
-      const dist = slot === 'hand' ? 1.75 : 2.5; // ✋ 12/18 手拿的東西小，鏡頭近一點
+      const lookY = slot === 'all' ? 0.62 : slot === 'feet' ? 0.45 : slot === 'hand' ? 0.26 : slot === 'coat' || slot === 'apron' ? 0.7 : slot === 'head' && ht > 0.62 ? 0.85 + (ht - 0.62) * 1.1 : 0.85;
+      const dist = slot === 'hand' ? 1.75 : slot === 'all' ? 3.1 : 2.5; // ✋ 12/18 手拿的東西小，鏡頭近一點
       cam.position.set(Math.sin(yaw) * dist, lookY + (slot === 'hand' ? 0.22 : 0.45), Math.cos(yaw) * dist);
       cam.lookAt(0, lookY, 0);
       r.render(sc, cam);
@@ -8852,7 +8919,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     } catch {
       /* 畫不出來就只顯示圖示 */
     }
-    if (!(await confirmBuy.ask({ icon: o.icon, name: kind === 'look' ? t(o.zh) : o.name, price: x.price, img, desc: t('🎫 月票限定・只賣這個月'), coins: pinecones }))) return;
+    if (!(await confirmBuy.ask({ icon: o.icon, name: kind === 'look' ? t(o.zh) : o.name, price: x.price, img, desc: kind === 'look' && o.colors ? t('🎫 月票限定・買一次 {n} 色都能換', { n: o.colors.length }) + (o.stay ? '' : `・${t('只賣這個月')}`) : o.stay ? t('🎫 月票限定') : t('🎫 月票限定・只賣這個月'), coins: pinecones, ...(kind === 'look' ? { spin: outfitSpin(o), yaw: outfitYaw(o), colors: o.colors?.map((cc, i) => ({ id: i, nm: t(o.czh?.[i] ?? ''), sw: wdSw(o, cc) })), look: () => ({}) } : {}) }))) return;
     const r = await net.request('passMonthBuy', { id });
     if (r?.ok) {
       audio.sfx('bell');
@@ -8912,6 +8979,10 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   shopPanel.curRod = () => look.rod || '';
   // 🧢 釣客造型（作者 11/29）：小舖買，買了直接穿上
   shopPanel.fishWear = () => ({ owned: look.outfits ?? [], wear: look.wear ?? {} });
+  shopPanel.ownCols = (o) => ownColsOf(look, o); // 🎨 12/18 這件買了哪幾色
+  /** 🔄 12/18 造型預覽可以轉：角度、第幾色 → 照片（同一個角度、顏色拍過就直接拿） */
+  const outfitYaw = (o) => (o.slot === 'back' ? Math.PI + 0.6 : o.slot === 'hand' ? 1.25 : o.slot === 'clip' ? -0.6 : 0.45);
+  const outfitSpin = (o) => (yaw, c = 0) => wigPicture(c ? `${o.id}~${c}` : o.id, yaw, o.slot);
   shopPanel.onBuyOutfit = async (id, wantC = null) => {
     const o = OUTFIT_BY_ID[id];
     if (!o || o.src !== 'fish') return;
@@ -8926,13 +8997,13 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (o.colors) {
       const start = wantC != null && !owns.includes(wantC) ? wantC : o.colors.findIndex((_, i) => !owns.includes(i));
       const colors = o.colors.map((cc, i) => ({ id: i, nm: `${t(o.czh?.[i] ?? '')}${owns.includes(i) ? `・${t('已經有了')}` : ''}`, sw: wdSw(o, cc), own: owns.includes(i) }));
-      const ok = await confirmBuy.ask({ icon: o.icon, name: t(o.zh), price: o.price, coins: pinecones, colors, look: () => ({}), start, desc: owns.length ? t('🎨 一色一買：已經有 {n} 色，再買一色一樣是原價', { n: owns.length }) : t('🎨 一色一買：先選一個顏色，想要別的顏色之後再買') });
+      const ok = await confirmBuy.ask({ icon: o.icon, name: t(o.zh), price: o.price, coins: pinecones, colors, look: () => ({}), start, img: outfitSpin(o)(outfitYaw(o), start), spin: outfitSpin(o), yaw: outfitYaw(o), desc: owns.length ? t('🎨 一色一買：已經有 {n} 色，再買一色一樣是原價', { n: owns.length }) : t('🎨 一色一買：先選一個顏色，想要別的顏色之後再買') });
       if (!ok) return;
       c = confirmBuy.color;
-    } else if (!(await confirmBuy.ask({ icon: o.icon, name: o.pearl ? `${t(o.zh)}（＋🫧×${o.pearl}）` : t(o.zh), price: o.price, coins: pinecones }))) return;
+    } else if (!(await confirmBuy.ask({ icon: o.icon, name: o.pearl ? `${t(o.zh)}（＋🫧×${o.pearl}）` : t(o.zh), price: o.price, coins: pinecones, img: outfitSpin(o)(outfitYaw(o)), spin: outfitSpin(o), yaw: outfitYaw(o) }))) return;
     const res = await net.request('buyOutfit', { id, c });
     if (res?.basket) basket = res.basket;
-    if (!res?.ok) return hud.toast(res?.reason === 'poor' ? t('松果不夠喔') : res?.reason === 'have' ? t('你已經有了') : res?.reason === 'pearl' ? t('🫧 珍珠不夠喔') : t('現在買不了，等一下再試'));
+    if (!res?.ok) return hud.toast(res?.reason === 'poor' ? t('松果不夠喔') : res?.reason === 'have' ? t('你已經有了') : res?.reason === 'pearl' ? t('🫧 珍珠不夠喔') : res?.reason === 'later' && o.from ? t('{m}/{d} 才開賣，到時候再來買', { m: Number(o.from.slice(5, 7)), d: Number(o.from.slice(8, 10)) }) : t('現在買不了，等一下再試'));
     look.outfits = res.outfits;
     look.wear = res.wear;
     if (res.oc) look.oc = res.oc; // 🎨
@@ -10501,11 +10572,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     // 🎣 去湖邊：從營火走進湖邊的路口，換到湖畔碼頭後接著走到碼頭盡頭（作者 11/15：第 5 步釣魚也要帶我去）
     if (autoWalk.kind === 'lake' && rid === 'lake_dock') Object.assign(autoWalk, { kind: 'dock', best: Infinity, stuckT: 0, tries: 0 });
     const okRoom = autoWalk.kind === 'dock' ? rid === 'lake_dock' : rid === 'forest_main';
-    if ((autoWalk.kind === 'xbox' || autoWalk.kind === 'snow') && rid !== 'forest_main') return; // 🎁⛄ 換房間中，等到了營火廣場再走
+    if ((autoWalk.kind === 'xbox' || autoWalk.kind === 'snow' || autoWalk.kind === 'nytree') && rid !== 'forest_main') return; // 🎁⛄ 換房間中，等到了營火廣場再走
     if (input.userMoving || !okRoom || actions.state !== 'free') return stopAutoWalk();
     const p = player.position;
-    const tg = autoWalk.kind === 'snow' ? forest.snowman.pos : autoWalk.kind === 'xbox' ? forest.xevBox.pos : autoWalk.kind === 'seat' ? ritualState.freeSeat() : autoWalk.kind === 'lake' ? ritualState.lakeGate : autoWalk.kind === 'dock' ? ritualState.dockEnd : { x: 0, z: 0 };
-    const stopAt = autoWalk.kind === 'snow' ? 2.4 : autoWalk.kind === 'xbox' ? 1.3 : autoWalk.kind === 'seat' ? 0.75 : autoWalk.kind === 'lake' ? 0 : autoWalk.kind === 'dock' ? 0.8 : 2.4;
+    const tg = autoWalk.kind === 'nytree' ? forest.wishTree.pos : autoWalk.kind === 'snow' ? forest.snowman.pos : autoWalk.kind === 'xbox' ? forest.xevBox.pos : autoWalk.kind === 'seat' ? ritualState.freeSeat() : autoWalk.kind === 'lake' ? ritualState.lakeGate : autoWalk.kind === 'dock' ? ritualState.dockEnd : { x: 0, z: 0 };
+    const stopAt = autoWalk.kind === 'nytree' ? 2.6 : autoWalk.kind === 'snow' ? 2.4 : autoWalk.kind === 'xbox' ? 1.3 : autoWalk.kind === 'seat' ? 0.75 : autoWalk.kind === 'lake' ? 0 : autoWalk.kind === 'dock' ? 0.8 : 2.4;
     let dx = tg.x - p.x;
     let dz = tg.z - p.z;
     const d = Math.hypot(dx, dz);
@@ -10530,6 +10601,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (kind === 'seat') actions.handleAction('interact'); // 圓木：走到了就幫他坐下
       if (kind === 'dock') actions.handleAction('roast'); // 碼頭盡頭：走到了就幫他甩竿
       if (kind === 'xbox' && forest.xevBox.near(player.position)) actions.onXevBox?.(); // 🎁 走到聖誕樹下：直接幫他拆
+      if (kind === 'nytree') treePanel.open(); // 🎆 走到心願大樹：直接打開（裡面有「領 2027 髮箍」）
       return;
     }
     // 卡住（被石頭、木頭擋到）：往旁邊繞一下；繞 4 次還過不去就交給玩家
@@ -10812,7 +10884,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
 
   // 方便在瀏覽器 console 除錯（開發模式或網址加 ?debug）
   if (import.meta.env.DEV || params.has('debug')) {
-    window.__cozy = { startBuild: () => startBuild(), buildStamp, buildBulk, selectFurn: (c, l) => selectFurn(c, l), eggFx, eggFx2, newYear, owlFx, _setEgg: (v) => (myEgg = v), guestPanel, redpack, rpFx, teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
+    window.__cozy = { lookPic: wigPicture, startBuild: () => startBuild(), buildStamp, buildBulk, selectFurn: (c, l) => selectFurn(c, l), eggFx, eggFx2, newYear, owlFx, _setEgg: (v) => (myEgg = v), guestPanel, redpack, rpFx, teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
   }
 }
 

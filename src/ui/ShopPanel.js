@@ -408,7 +408,12 @@ export class ShopPanel {
       const poor = !has && (coins == null || coins < o.price);
       const pic = this.outfitPic?.(o);
       const nm = newMark(o); // 🆕 新品紅框＋NEW
-      return `<button type="button" class="shop-item rod-item wear-item${on ? ' on' : ''}${has ? ' owned' : ''}${nm.cls}"${nm.attr} data-fwear="${o.id}" ${on || poor ? 'disabled' : ''}>${nm.tag}${pic ? `<img class="rod-pic wear-pic" src="${pic}" alt="">` : `<i class="dex-emoji">${o.icon}</i>`}<b>${t(o.zh)}</b>${o.colors ? `<small class="wd-colnote">${t('🎨 可換 {n} 色', { n: o.colors.length })}</small>` : ''}<em>${on ? t('穿著中') : has ? t('點一下穿上') : `🌰 ${o.price}${o.pearl ? `＋🫧×${o.pearl}` : ''}`}</em></button>`; // 🫧 珍珠項鍊還要珍珠
+      // 🎨 12/18 一色一買：還有沒買的顏色就還能點（買別的顏色）；卡片寫「有幾色／共幾色」
+      const nc = o.colors ? (this.ownCols?.(o) ?? []).length : 0;
+      const more = o.colors && has && nc < o.colors.length;
+      const off = (on && !more) || (poor && (!has || more));
+      const colNote = o.colors ? `<small class="wd-colnote">${has ? t('🎨 有 {h}／{n} 色', { h: nc, n: o.colors.length }) : t('🎨 {n} 色可選', { n: o.colors.length })}</small>` : '';
+      return `<button type="button" class="shop-item rod-item wear-item${on ? ' on' : ''}${has ? ' owned' : ''}${nm.cls}"${nm.attr} data-fwear="${o.id}" ${off ? 'disabled' : ''}>${nm.tag}${pic ? `<img class="rod-pic wear-pic" src="${pic}" alt="">` : `<i class="dex-emoji">${o.icon}</i>`}<b>${t(o.zh)}</b>${colNote}<em>${more && on ? `🌰 ${o.price}・${t('買別的顏色')}` : on ? t('穿著中') : has ? t('點一下穿上') : `🌰 ${o.price}${o.pearl ? `＋🫧×${o.pearl}` : ''}`}</em></button>`; // 🫧 珍珠項鍊還要珍珠
     };
     // 👟 作者 11/29：鞋子多了好幾款 → 分類：衣服、鞋子、帽子＋魚簍
     // 👨‍🍳 2027/1：廚師套裝、🧥 冬天各一區（set），時間到才出現（買過的照樣看得到）
@@ -417,7 +422,7 @@ export class ShopPanel {
       [t('🩺 助手組'), (o) => o.set === 'watson'],
       [t('🎀 女僕裝'), (o) => o.set === 'maid'],
       [t('👜 手提包'), (o) => o.set === 'bag'], // 👜 12/18（12/19 開賣）
-      [t('🦪 潮間帶'), (o) => o.set === 'tide'], // 🫧 12/18 珍珠項鍊（12/25 開賣） // 🎀 12/18（12/19 開賣，跟偵探組一樣）
+      [t('💎 收集兌換'), (o) => o.set === 'trade' || !!o.pearl], // 💎 12/18 作者「珍珠項鍊不要放潮間帶，是收集材料兌換的，之後會更多樣」：要用收集到的材料＋松果換（🫧 珍珠項鍊 12/25 開賣）
       [t('👨‍🍳 廚師套裝'), (o) => o.set === 'chef'],
       [t('🧥 冬天'), (o) => o.set === 'winter'],
       [t('🦺 衣服'), (o) => !o.set && o.slot === 'coat'],
@@ -429,6 +434,7 @@ export class ShopPanel {
         const list = FISH_OUTFITS.filter((o) => fit(o) && (isOpen(o) || owned.includes(o.id)));
         // 👨‍🍳 12/15 作者：讓玩家知道「買整套有特效」→ 廚師區標題下一行說明＋自己集到幾件
         let tip = '';
+        if (list[0]?.set === 'trade') tip = `<div class="dex-note">${t('💎 用收集到的材料加松果兌換（例：退水時撬牡蠣找到的珍珠）')}</div>`;
         if (list[0]?.set === 'chef') {
           const n = ['chef_hat', 'chef_coat'].filter((id) => owned.includes(id)).length + (owned.some((id) => id.startsWith('apron_')) ? 1 : 0);
           tip = `<div class="dex-note">${t('🍳 穿著煮料理，會拿平底鍋翻炒冒熱氣；帽子＋外套＋圍裙一整套，頭上還會冒 👨‍🍳✨')}${n ? `（${t('已經有 {n}／3 件', { n })}）` : ''}</div>`;

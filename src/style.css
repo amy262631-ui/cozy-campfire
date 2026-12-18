@@ -9604,3 +9604,86 @@ body .bulk-bar.idle { left: auto; right: 10px; top: 118px; bottom: auto; transfo
 .wd-col.buy { opacity: 0.6; border-style: dashed; }
 .wd-col.buy i { position: absolute; right: -6px; bottom: -6px; font-size: 11px; font-style: normal; line-height: 1; }
 .cbuy-sw .sw-own { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 15px; font-style: normal; color: #2a7a3a; text-shadow: 0 0 3px #fff; }
+
+/* ================================================================
+ * 🎒 12/18 背包改版（作者：雜亂感重、要像時下遊戲；手機、網頁、平板都要）
+ *   外框固定高度、一排小圖示分頁、乾淨格子（名字放到下面說明區）、稀有度底線、說明區固定在最下面
+ *   只影響有 .bag2 的視窗（:has），其他用同一個視窗的面板照舊
+ * ================================================================ */
+.fish-modal-card:has(.bag2) { width: min(440px, 96vw); height: min(86vh, 760px); max-height: none; display: flex; flex-direction: column; overflow: hidden; padding: 12px 12px 10px; border-radius: 22px; background: #2a1f17; border: 1px solid rgba(255, 200, 140, 0.18); }
+.fish-modal-card:has(.bag2) .fish-modal-title { font-size: 16px; margin: 0 0 8px; text-align: left; padding-left: 4px; }
+.fish-modal-card:has(.bag2) .fish-modal-close { display: none; }
+.fish-modal-card:has(.bag2) .fish-modal-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin: 0; }
+.bag2 { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.bag2-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 4px; border-radius: 14px; background: #1e160f; flex: none; }
+.bag2-tabs button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 0 4px; border: 0; border-radius: 10px; background: none; color: #bfa98c; font: inherit; font-size: 11px; cursor: pointer; min-width: 0; }
+.bag2-tabs button i { font-style: normal; font-size: 18px; line-height: 1.15; }
+.bag2-tabs button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bag2-tabs button.on { background: #f2b45c; color: #3a2410; font-weight: 700; }
+.bag2-dot { position: absolute; top: 4px; right: calc(50% - 16px); width: 7px; height: 7px; border-radius: 50%; background: #e24b4a; }
+.bag2-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 2px 6px; scrollbar-width: thin; }
+.bag2-list .dex-note { font-size: 12px; opacity: 0.8; margin: 8px 2px 6px; }
+.bag2-list > .dex-note:only-child { margin: 18vh 10px 0; text-align: center; font-size: 14px; opacity: 0.85; line-height: 1.6; }
+.bag2 .fx-filter { display: flex; gap: 6px; overflow-x: auto; padding: 0 2px 8px; scrollbar-width: none; }
+.bag2 .fx-filter::-webkit-scrollbar { display: none; }
+.bag2 .fx-filter .mini-btn { flex: none; margin: 0; padding: 4px 11px; border-radius: 999px; font-size: 12px; border: 0; background: #f6e7cf; color: #3a2410; }
+.bag2 .fx-filter .mini-btn.ghost { background: #3d2e22; color: #d8c3a5; }
+.bag2 .bin-dark { margin: 0 2px 8px; padding: 5px 6px 5px 12px; border-radius: 12px; font-size: 12px; }
+.bag2 .inv-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; }
+.bag2 .inv-grid .inv-cell { border: 0; border-radius: 12px; background: #3a2b20; box-shadow: none; padding: 0; justify-content: center; }
+.bag2 .inv-grid .inv-cell i { font-size: 26px; margin: 0; }
+.bag2 .inv-grid .inv-cell small { display: none; }
+.bag2 .inv-grid .inv-cell em { top: auto; bottom: 2px; right: 5px; padding: 0; background: none; font-size: 11px; font-weight: 700; color: #f6e7cf; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.bag2 .inv-grid .inv-cell.r2 { box-shadow: inset 0 -3px 0 #5dcaa5; }
+.bag2 .inv-grid .inv-cell.r3 { box-shadow: inset 0 -3px 0 #9a8ff0; }
+.bag2 .inv-grid .inv-cell.on { background: #4a3628; outline: 2px solid #ffd27a; outline-offset: -2px; }
+.bag2 .inv-grid .inv-cell:active { transform: scale(0.96); }
+.bag2 .rel-line { font-size: 12px; margin: 0 2px 8px; }
+.bag2-foot { flex: none; border-radius: 14px; background: #3d2e22; padding: 10px 12px; min-height: 62px; max-height: 40%; overflow-y: auto; }
+.bag2-hint { font-size: 13px; opacity: 0.6; text-align: center; padding: 12px 0; }
+.bag2-foot:has(.inv-info:not([hidden])) .bag2-hint { display: none; }
+.bag2-foot .inv-info { position: static; padding: 0; border: 0; background: none; border-radius: 0; gap: 6px 8px; }
+.bag2-foot .inv-info b { flex: 1 1 100%; font-size: 15px; }
+.bag2-foot .inv-info .fx-tag { flex: 1 1 100%; margin: -2px 0 2px; }
+.bag2-foot .inv-info .mini-btn { margin: 0; padding: 6px 12px; border-radius: 10px; border: 1px solid #6b5440; background: transparent; color: #e8d6bc; font-size: 13px; }
+.bag2-foot .inv-info .mini-btn:first-of-type { background: #f2b45c; border-color: #f2b45c; color: #3a2410; font-weight: 700; }
+.bag2-foot .bin-ask { margin-top: 8px; }
+/* 背包開著：提示文字改到畫面最下面，不壓在格子上 */
+body:has(.fish-modal.show .bag2) .toasts { top: auto !important; bottom: max(8px, env(safe-area-inset-bottom)) !important; }
+/* 📱 手機：背包靠上、下面留一塊給提示文字（不壓到說明區） */
+@media (max-width: 599px) {
+  .fish-modal:has(.bag2) { align-items: flex-start; padding-top: max(48px, env(safe-area-inset-top)); }
+  .fish-modal-card:has(.bag2) { height: calc(100dvh - 150px); min-height: 420px; }
+}
+/* 📱 平板：寬一點、一排 7 格、格子下面寫名字 */
+@media (min-width: 600px) {
+  .fish-modal-card:has(.bag2) { width: min(640px, 92vw); height: min(84vh, 900px); padding: 14px 16px 12px; }
+  .bag2-tabs button { font-size: 12px; flex-direction: row; justify-content: center; gap: 5px; padding: 7px 0; }
+  .bag2 .inv-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+  .bag2 .inv-grid .inv-cell { aspect-ratio: 0.86; justify-content: center; padding-top: 2px; }
+  .bag2 .inv-grid .inv-cell small { display: block; font-size: 10px; opacity: 0.75; margin-top: 4px; padding: 0 3px; }
+  .bag2 .inv-grid .inv-cell i { font-size: 28px; }
+  .bag2 .inv-grid .inv-cell em { top: 3px; bottom: auto; right: 6px; }
+}
+/* 🖥️ 電腦：左邊格子、右邊說明（像一般遊戲背包） */
+@media (min-width: 1000px) and (min-height: 560px) {
+  .fish-modal-card:has(.bag2) { width: min(900px, 86vw); height: min(80vh, 680px); }
+  .bag2 { display: grid; grid-template-columns: minmax(0, 1fr) 260px; grid-template-rows: auto minmax(0, 1fr); gap: 10px 14px; }
+  .bag2-tabs { grid-column: 1 / -1; }
+  .bag2-list { grid-column: 1; grid-row: 2; }
+  .bag2-foot { grid-column: 2; grid-row: 2; max-height: none; align-self: stretch; }
+  .bag2 .inv-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+  .bag2-foot .inv-info b { font-size: 17px; }
+  .bag2-hint { padding-top: 40%; }
+}
+/* 🔄 12/18 造型預覽可以轉：買東西視窗的圖片左右拖、⟲ ⟳；衣櫃在人物那塊拖 */
+.cbuy-img.cbuy-spin { cursor: grab; touch-action: none; user-select: none; -webkit-user-drag: none; }
+.cbuy-rot { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 4px; font-size: 11px; opacity: 0.85; }
+.cbuy-rot button, .wd-rot button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255, 210, 160, 0.35); background: rgba(255, 245, 230, 0.08); color: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
+.wd-rot { display: none; }
+body.wardrobe .fish-modal { touch-action: none; }
+body.wardrobe .fish-modal-card { touch-action: pan-y; }
+body.wardrobe .wd-rot { display: flex; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(50vh + 10px); align-items: center; gap: 10px; padding: 4px 8px; border-radius: 999px; background: rgba(30, 22, 16, 0.6); font-size: 12px; color: #f6e7cf; pointer-events: auto; }
+@media (min-width: 900px) {
+  body.wardrobe .wd-rot { left: calc((100vw - 488px) / 2); bottom: 40px; }
+}

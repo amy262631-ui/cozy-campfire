@@ -40,7 +40,7 @@ import geoip from 'geoip-country';
 import { FISH, DEX_BONUS, dexGain, catchGain, FISH_MAX_CM, rollFish, rollSize, DEX_TOTAL, SHINY_CHANCE, SHINY_DEX_GAIN, SHINY_BONUS, SHINY_TOTAL, canShiny, isLimitedFish, isDexFish, isRodFish, crownCount } from '../src/fishing/fishData.js';
 import { BOAT_RACE, raceGrid, raceTouch, makeBoatRoute, raceCpsOf } from '../src/game/boatRace.js';
 import { RACE_LANTERNS, makeRaceRoute, HUNT_SPOTS, HUNT_COUNT, HUNT_GAIN, TOUCH_R, spotFree, HUNT_MIST, MIST_HUNT_SPOTS, huntShowTimes } from '../src/game/miniSpots.js';
-import { OUTFITS, OUTFIT_BY_ID, outfitCode, dailyOutfit, weeklyOutfit, nextDateOutfit, sponsorOutfits, XMAS_OUTFITS, XMAS_STREAK, CNY_OUTFITS, FISH_OUTFIT_OLD_PRICE, chefLook } from '../src/game/outfits.js';
+import { OUTFITS, OUTFIT_BY_ID, outfitCode, dailyOutfit, weeklyOutfit, nextDateOutfit, sponsorOutfits, XMAS_OUTFITS, XMAS_STREAK, CNY_OUTFITS, FISH_OUTFIT_OLD_PRICE, chefLook, mergedOf } from '../src/game/outfits.js';
 import { todaySpecial, SHINY_DAY_MULT, isOpen, open1204, openNext, open1211 } from '../src/game/dailySpecial.js';
 import { FLOOR_BY_ID, WALL_BY_ID, DECO_COLOR_BY_ID } from '../src/game/homeDeco.js';
 import { NB_FD as NB_FD0, NB_DAYS, NB_GIFTS, nbNextDay } from '../src/game/newbie.js';
@@ -1589,6 +1589,39 @@ setInterval(() => {
 const OUTFIT_SLOTS = ['head', 'back', 'neck', 'hair', 'clip', 'face', 'coat', 'feet', 'apron', 'hand']; // ✋ 12/18 手拿（加在最後）; // 🍳 圍裙（2027/1 廚師套裝）; // 🦺🥾 衣服、鞋子（作者 11/29 釣客造型） // 📎 髮夾（12 月起，月票本月造型）；💄 臉妝（任務本）
 /** 身上穿的造型 → 線上同步用的代號 [頭, 背, 脖子]（0＝沒穿） */
 const wearCodes = (w) => OUTFIT_SLOTS.map((k) => outfitCode(w?.wear?.[k]));
+/**
+ * 🎨 12/18 作者「分色用一個品項選顏色」：以前一色一件的（和服、羽織、草履、木屐、流蘇、和風髮飾、圍裙、羽絨背心）合成一件
+ *   有舊的那幾件 → 換成合併後那一件＋那個顏色（穿著的也換過去）；有改就回傳 true
+ */
+function mergeOldColors(w) {
+  // 🎨 12/18 21:20 作者「後台拿過的衣服變成其他色」：只有第 2、3 色的人，衣櫃預設顏色要是自己有的那色（不是還沒買的第一色）
+  let fixed = false;
+  for (const [base, cs] of Object.entries(w?.oc ?? {})) {
+    if (!cs?.length || cs.includes(w.wearC?.[base] | 0)) continue;
+    w.wearC = { ...(w.wearC ?? {}), [base]: cs[0] };
+    fixed = true;
+  }
+  if (!w?.outfits?.some((id) => mergedOf(id))) return fixed;
+  const keep = [];
+  for (const id of w.outfits) {
+    const m = mergedOf(id);
+    if (!m) {
+      if (!keep.includes(id)) keep.push(id);
+      continue;
+    }
+    const [base, c] = m;
+    const hadBase = w.outfits.includes(base) || keep.includes(base);
+    if (!keep.includes(base)) keep.push(base);
+    w.oc = { ...(w.oc ?? {}) };
+    w.oc[base] = [...new Set([...(w.oc[base] ?? (hadBase ? [w.wearC?.[base] | 0] : [])), c])].sort((a, b) => a - b);
+    for (const [slot, wid] of Object.entries(w.wear ?? {})) if (wid === id) ((w.wear[slot] = base), (w.wearC = { ...(w.wearC ?? {}), [base]: c }));
+  }
+  // 只有舊的變色款、沒有第一款的：不能算有第一款（oc 裡沒有 0）
+  for (const [base, cs] of Object.entries(w.oc ?? {})) if (!w.outfits.includes(base) && cs.length && !keep.includes(base)) keep.push(base);
+  w.outfits = keep;
+  mergeOldColors(w); // 再跑一次：把預設顏色調成自己有的那色
+  return true;
+}
 /** 🎨 12/18 一色一買：這件造型買了哪幾色（舊資料沒有記錄＝只有現在穿的那色） */
 const outfitColsOf = (w, id) => w?.oc?.[id] ?? (w?.outfits?.includes(id) ? [w?.wearC?.[id] | 0] : []);
 /** 🎨 12/18 換色：每個部位穿的那件選第幾色（跟 wearCodes 同順序；都是 0 就不送） */
@@ -5036,7 +5069,7 @@ io.on('connection', (socket) => {
     const firstVisit = !!myVid && !players[myVid]; // 第一次來（瀏覽器裡還沒有任何紀錄）
     if (session && firstVisit) session.newbie = true; // 統計：新旅人留不留得住
     wal = wallet(myVid);
-    if (authorTopUp(wal, myVid) | authorEarlyWigs(wal, myVid)) saveJson('players.json', players); // 🪄 作者帳號：登入時松果補滿 10,000、下個月的假髮先拿到
+    if (authorTopUp(wal, myVid) | authorEarlyWigs(wal, myVid) | mergeOldColors(wal)) saveJson('players.json', players); // 🪄 作者帳號：登入時松果補滿 10,000、下個月的假髮先拿到
     if (wal) (player.ot = wearCodes(wal)), (player.oc = wearColorCodes(wal)); // 🎨 換色
     if (wal?.rod === XEV_ROD) [wal.rod, wal.rodX] = ['', true];
     // 🛷 這次更新前就湊齊整套的人：補送雪橇紀念擺飾
@@ -6345,7 +6378,7 @@ io.on('connection', (socket) => {
     if (!player || !wal || !player.vid) return ack?.({ ok: false, reason: 'noWallet' });
     const o = OUTFIT_BY_ID[String(data.id ?? '')];
     if (!o || o.src !== 'fish' || o.gone || !(o.price > 0)) return ack?.({ ok: false, reason: 'unknown' }); // gone：不賣了
-    if (!isOpen(o)) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 廚師套裝 1/1、羽絨背心 1/7
+    if (!isOpen(o) && !isAuthorW(wal, player.vid)) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 廚師套裝 1/1、羽絨背心 1/7（🪄 作者帳號可以先買來測）
     const c = o.colors ? Math.floor(num(data.c, 0, o.colors.length - 1, 0)) : 0;
     const had = !!wal.outfits?.includes(o.id);
     if (had && (!o.colors || outfitColsOf(wal, o.id).includes(c))) return ack?.({ ok: false, reason: 'have' });
@@ -6771,7 +6804,7 @@ io.on('connection', (socket) => {
     const { ym, preview } = passMonthOf(data);
     const h = homes[player?.vid];
     const lookYm = preview || process.env.PASS_MONTH_TEST ? ym : passLookMonth(isOpen({ from: '2026-11-27' }) && dayKey() < '2026-11-27' ? '2026-11-27' : dayKey()); // 💇 12 月髮型 11/27 就開賣
-    const looks = passMonthLooks(OUTFITS, lookYm).map((o) => ({ id: o.id, price: o.price, m: o.month, own: !!wal.outfits?.includes(o.id) }));
+    const looks = passMonthLooks(OUTFITS, lookYm, preview ? null : isOpen).map((o) => ({ id: o.id, price: o.price, m: o.month, own: !!wal.outfits?.includes(o.id) }));
     const furn = Object.entries(PASS_MONTH_FURN[lookYm] ?? {}).map(([id, price]) => ({ id, price, have: h?.inv?.[id] ?? 0 }));
     ack?.({ ok: true, ym, lookYm, preview, on: PASS_ON, rank: buyRank(wal, player?.vid), author: isAuthorW(wal, player?.vid) || undefined, looks, furn, tent: !!h?.tent });
   });
@@ -6783,7 +6816,7 @@ io.on('connection', (socket) => {
     const ym = pmMonth();
     const id = String(data.id ?? '');
     const lookYm = process.env.PASS_MONTH_TEST ? ym : passLookMonth(isOpen({ from: '2026-11-27' }) && dayKey() < '2026-11-27' ? '2026-11-27' : dayKey());
-    const look = passMonthLooks(OUTFITS, lookYm).find((o) => o.id === id);
+    const look = passMonthLooks(OUTFITS, lookYm, isOpen).find((o) => o.id === id);
     const fprice = PASS_MONTH_FURN[lookYm]?.[id];
     if (!look && !fprice) return ack?.({ ok: false, reason: 'notNow' });
     const price = look ? look.price : fprice;

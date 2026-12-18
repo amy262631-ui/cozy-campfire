@@ -6,6 +6,7 @@ import { mergeStatic } from '../scene/mergeStatic.js';
 import { OUTFIT_BY_ID, splitColor, colorOf } from '../game/outfits.js';
 import { downPattern, chefPattern, addChefTrim, addDownTrim, buildChefHat, buildApron } from './outfitChef.js'; // 👨‍🍳 2027/1 廚師套裝、🧥 羽絨背心
 import { buildHair } from './hair3d.js';
+import { buildHeartDress, buildHeartClip, buildHeartWand } from './outfitHeart.js'; // 💖 12/18 愛心蝴蝶結魔法少女
 import { buildDress, buildMagicDress, buildMagicPin, buildFlowerCrown, buildStarCape, buildMagicWand2, buildMaidApron, buildMaidHead, buildMaidNeckBow } from './outfitMagic.js'; // 🪄🎀 12/18 魔法少女三套、女僕
 import { buildPicnicBasket, buildRoundBag, buildBearBag, buildToteBag, buildTackleBox, buildMessengerBag, buildPearlNecklace } from './outfitBags.js'; // 👜 12/18 手提包
 import { tweedPattern, buildDeerstalker, buildBowler, addInvernessTrim, addTweedTrim, buildDocBag } from './outfitSherlock.js'; // 🔍 12/18 偵探組＋🩺 助手組
@@ -290,6 +291,16 @@ export function buildOutfit(id, opts = {}) {
     // 🪄🎀 12/18 魔法少女三套、女僕（outfitMagic.js）
     case 'maiddress':
       buildDress(add, sphere, mat, o);
+      break;
+    // 💖 12/18 愛心蝴蝶結魔法少女（outfitHeart.js；月票 12/25）
+    case 'hdress':
+      buildHeartDress(add, sphere, mat, o, g);
+      break;
+    case 'hclip':
+      buildHeartClip(add, sphere, mat, o, g);
+      break;
+    case 'hwand':
+      buildHeartWand(add, sphere, mat, o, g);
       break;
     case 'mgdress':
       buildMagicDress(add, sphere, mat, o);
