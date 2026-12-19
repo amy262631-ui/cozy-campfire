@@ -3884,6 +3884,9 @@ async function init() {
   let xevToldDay = '';
   const goXevBox = () => {
     xevChip?.classList.remove('tip-glow');
+    // 🐛 12/19 作者「按帶我去人物有走，但沒領到」：從昨天一直開著遊戲的人，畫面還是「昨天拆過了」→ 樹下的盒子藏起來、走到了也不會拆
+    //   出發前先跟伺服器拿今天的狀態，盒子就會出現
+    if (net.online) net.request('xevInfo').then((v) => v?.ok && applyXev(v));
     if (roomMgr.current.id !== 'forest_main') {
       shopPanel.close();
       stopBuild();
@@ -3957,6 +3960,11 @@ async function init() {
       el.append(b);
     }, 7000); // 拆禮物的提示先跳（2.5 秒），這個晚一點
   };
+  // 🐛 12/19：過了半夜 12 點還開著遊戲 → 自動拿今天的禮物狀態（盒子重新出現、右上「🎁 拆禮物」亮起來）
+  setInterval(() => {
+    if (!net.online || !xev?.today || xev.today === taipeiDay().key) return;
+    net.request('xevInfo').then((v) => v?.ok && applyXev(v));
+  }, 60000);
   const applyXev = (v) => {
     if (!v) return;
     xev = v;
@@ -3998,7 +4006,7 @@ async function init() {
       .join('')}</div>`;
   actions.onXevBox = async () => {
     const face = Math.atan2(forest.xevBox.pos.x - player.position.x, forest.xevBox.pos.z - player.position.z);
-    if (!actions.perform('pick', 1.25, face)) return;
+    if (!actions.perform('pick', 1.25, face)) return hud.toast(t('先站起來（或收起釣竿）再拆禮物喔')); // 12/19：以前坐著、拿著東西時按了沒反應
     if (!net.online) return hud.toast(t('連上伺服器才能拆'));
     const res = await net.request('xevBox');
     if (!res?.ok) {
@@ -4196,265 +4204,289 @@ async function init() {
     if (gi?.ok) basket = gi.basket ?? basket;
     renderGarden(res, plot);
   }
-  function renderGarden(res, plot) {
+  /**
+   * 🥕 菜園（12/19 作者同意改版：「種菜介面＋瓜棚能再優化嗎」）
+   *   上方一排摘要（能收幾格、空幾格、瓜棚幾個；說明收進 ❓）→ 一格一張卡片（有瓜棚：上＝棚子上的瓜、下＝地上的菜）
+   *   → 點一格，下面跳出這格能做的事（種菜／種瓜／收成／蓋瓜棚／拆瓜棚；朋友的菜園＝澆水）；「☑ 多選」或長按一格可以一次種好幾格
+   *   種子分「🥬 蔬菜」「🍈 瓜類」兩頁：沒有瓜棚的格子只看得到蔬菜
+   */
+  function renderGarden(res, plot, keep = null) {
     const mine = res.mine;
-    const now = Date.now();
-    const skew = (res.now ?? now) - now;
+    const skew = (res.now ?? Date.now()) - Date.now();
+    const nowS = () => Date.now() + skew;
     const left = (ms) => {
       const m = Math.max(1, Math.ceil(ms / 60000));
       return m >= 60 ? t('{h} 小時 {m} 分', { h: Math.floor(m / 60), m: m % 60 }) : t('{m} 分鐘', { m });
     };
-    // 🥕 作者 11/20：格子一覽（3 排），點空格才跳出要種什麼；可以一次種滿全部空格
-    const emptyIdx = res.slots.map((sl, i) => (sl ? -1 : i)).filter((i) => i >= 0);
-    const trOf = (i) => res.tr?.[i] ?? null; // 🎋 12/18 瓜棚還能用幾次（null 沒蓋、0 壞了）
-    const trTag = (i) => (trOf(i) == null ? '' : trOf(i) > 0 ? `<small class="gtr">🎋 ${t('瓜棚還能收 {n} 次', { n: trOf(i) })}</small>` : `<small class="gtr bad">🎋 ${t('瓜棚壞了')}</small>`);
-    const cell = (sl, i) => {
-      if (!sl) {
-        if (!mine) return `<div class="gcell empty"><i>${trOf(i) != null ? '🎋' : '🟫'}</i><b>${t('空著')}</b></div>`;
-        return `<button type="button" class="gcell empty" data-pick="${i}"><span class="gck">☐</span><i>${trOf(i) > 0 ? '🎋' : '🌱'}</i><b>${t('空著')}</b><small>${t('點我種菜')}</small>${trTag(i)}</button>`;
-      }
-      const c = CROP_BY_ID[sl.c];
-      const remain = sl.ready - (Date.now() + skew);
-      const wtag = (sl.w ? `<small>💧×${sl.w}</small>` : '') + (c.vine ? trTag(i) : '');
-      // 🟠 爬藤的瓜長好放超過 12 小時：熟透（苦瓜變紅色苦瓜籽、絲瓜變菜瓜布）
-      if (c.vine && remain <= -OVERRIPE_MS) return `<div class="gcell ready"><i>${c.vine === 'bitter' ? '🔴' : '🧽'}</i><b>${t(c.zh)}</b><small>${c.vine === 'bitter' ? t('熟透了，收成會拿到紅色苦瓜籽') : t('變老絲瓜了，收成會拿到菜瓜布')}</small>${wtag}${mine ? `<button type="button" class="mini-btn" data-harvest="${i}">${t('🧺 收成')}</button>` : ''}</div>`;
-      if (remain <= 0) {
-        // 🌙 只能晚上收的作物（月光白蘿蔔）：白天先顯示「晚上才能收」
-        if (c.night && !isNight()) return `<div class="gcell ready"><i>${c.icon}</i><b>${t(c.zh)}</b><small>${t('晚上才能收 🌙')}</small>${wtag}</div>`;
-        return `<div class="gcell ready"><i>${c.icon}</i><b>${t(c.zh)}</b>${wtag}${mine ? `<button type="button" class="mini-btn" data-harvest="${i}">${t('🧺 收成')}</button>` : `<small>${t('可以收成了')}</small>`}</div>`;
-      }
-      const wbtn = mine ? '' : sl.iw ? `<small>${t('澆過了 💧')}</small>` : sl.w >= WATER_MAX ? `<small>${t('澆滿了')}</small>` : `<button type="button" class="mini-btn" data-water="${i}">${t('💧 澆水')}</button>`;
-      return `<div class="gcell"><i>${c.icon}</i><b>${t(c.zh)}</b><small>${t('還要 {t}', { t: left(remain) })}</small>${wtag}${wbtn}</div>`;
-    };
-    const readyN = mine ? res.slots.filter((sl) => sl && sl.ready - (Date.now() + skew) <= 0 && !(CROP_BY_ID[sl.c]?.night && !isNight())).length : 0;
-    const allBtn = readyN >= 2 ? `<button type="button" class="garden-harvest-all" id="garden-harvest-all">${t('🧺 全部收成（{n} 格）', { n: readyN })}</button>` : '';
-    // 💧 作者 11/27：朋友的菜園可以一格一格澆，也可以一次全部澆
-    const waterN = mine ? 0 : res.slots.filter((sl) => sl && sl.ready - (Date.now() + skew) > 0 && !sl.iw && (sl.w ?? 0) < WATER_MAX).length;
-    const waterAll = waterN >= 2 ? `<button type="button" class="garden-harvest-all" id="garden-water-all">${t('💧 全部澆水（{n} 格）', { n: waterN })}</button>` : '';
-    const selBar = mine && emptyIdx.length > 1 ? `<div class="garden-selbar"><span class="gsel-tip">${t('點空格打勾，可以多選')}</span><button type="button" class="gp-all" id="garden-all">☐ ${t('全選空格（{n}）', { n: emptyIdx.length })}</button><button type="button" class="gp-all" id="garden-clr" hidden>✕ ${t('清除')}</button></div>` : '';
-    const slots = `${allBtn}${waterAll}${selBar}<div class="garden-grid">${res.slots.map(cell).join('')}</div>${
-      mine && emptyIdx.length
-        ? `<div class="garden-pick" id="garden-pick" hidden><b id="garden-pick-t"></b><div class="gp-legend">${t('右邊數字＝背包有幾個')}</div><div class="crop-pick crop-grid">${CROPS.filter((c) => isOpen(c)).map((c) => `<button type="button" class="crop-cell${basket[c.id] ? '' : ' zero'}" data-c="${c.id}">${c.icon} ${t(c.zh)} <span class="cbk">${basket[c.id] ?? 0}</span><small>🌰${c.seed}・${t('{h} 小時', { h: c.hours })}</small>${c.vine ? `<small class="gtr">🎋 ${t('要有瓜棚')}</small>` : ''}</button>`).join('')}</div></div>`
-        : ''
-    }${!mine && !res.slots.some(Boolean) ? `<div class="dex-note">${t('菜園現在空空的')}</div>` : ''}`;
-    // 🎋 12/18 竹瓜棚：每一格可以蓋一個（苦瓜、絲瓜要有瓜棚才能種）；壞了拆掉換新的
+    const N = res.slots.length;
+    const trOf = (i) => res.tr?.[i] ?? null; // 🎋 瓜棚還能用幾次（null 沒蓋、0 壞了）
+    const vineOf = (i) => res.vine?.[i] ?? null;
+    const layer = (i, v) => (v ? vineOf(i) : res.slots[i]);
     const trOpen = isOpen({ from: '2026-12-19' });
-    const trRows = mine && trOpen
-      ? res.slots
-          .map((sl, i) => {
-            const tr = trOf(i);
-            const vineOn = !!(sl && CROP_BY_ID[sl.c]?.vine);
-            if (tr == null) return `<button type="button" class="mini-btn" data-trbuy="${i}" ${(pinecones ?? 0) < (res.trp ?? 30) ? 'disabled' : ''}>${t('第 {n} 格：蓋瓜棚 🌰 {p}', { n: i + 1, p: res.trp ?? 30 })}</button>`;
-            if (tr > 0) return vineOn ? '' : `<button type="button" class="mini-btn" data-troff="${i}">${t('第 {n} 格：拆瓜棚（還能收 {k} 次）', { n: i + 1, k: tr })}</button>`;
-            return `<button type="button" class="mini-btn bin-btn" data-troff="${i}">${t('第 {n} 格：🎋 瓜棚壞了，拆掉', { n: i + 1 })}</button>`;
+    /** 這一層的狀態：empty／grow／ready／ripe（熟透）／night（月光白蘿蔔白天） */
+    const stOf = (sl) => {
+      if (!sl) return 'empty';
+      const c = CROP_BY_ID[sl.c];
+      const remain = sl.ready - nowS();
+      if (remain > 0) return 'grow';
+      if (c?.vine && remain <= -OVERRIPE_MS) return 'ripe';
+      if (c?.night && !isNight()) return 'night';
+      return 'ready';
+    };
+    const canWater = (sl) => !mine && sl && stOf(sl) === 'grow' && !sl.iw && (sl.w ?? 0) < WATER_MAX;
+    const all = [...Array.from({ length: N }, (_, i) => [i, false]), ...Array.from({ length: N }, (_, i) => [i, true])].filter(([i, v]) => layer(i, v));
+    const readyN = mine ? all.filter(([i, v]) => ['ready', 'ripe'].includes(stOf(layer(i, v)))).length : 0;
+    const waterN = mine ? 0 : all.filter(([i, v]) => canWater(layer(i, v))).length;
+    const emptyG = Array.from({ length: N }, (_, i) => i).filter((i) => !res.slots[i]);
+    const emptyV = Array.from({ length: N }, (_, i) => i).filter((i) => trOf(i) > 0 && !vineOf(i));
+    const trN = Array.from({ length: N }, (_, i) => i).filter((i) => trOf(i) != null).length;
+    // ---- 一層（棚子上 or 地上）的小格 ----
+    const layerHtml = (i, v) => {
+      const sl = layer(i, v);
+      const st = stOf(sl);
+      const c = sl && CROP_BY_ID[sl.c];
+      if (v && trOf(i) === 0 && !sl) return `<div class="gpv bad"><i>🎋</i>${t('瓜棚壞了')}</div>`;
+      if (!sl) return `<div class="${v ? 'gpv' : 'gpg'} empty"><i>${v ? '🎋' : '🌱'}</i>${v ? t('棚上空著') : t('空著')}</div>`;
+      const icon = st === 'ripe' ? (c.vine === 'bitter' ? '🔴' : '🧽') : c.icon;
+      const tail = st === 'grow' ? left(sl.ready - nowS()) : st === 'night' ? '🌙' : st === 'ripe' ? t('熟透') : '✓';
+      const w = sl.w ? ` 💧${sl.w}` : '';
+      return `<div class="${v ? 'gpv' : 'gpg'}${st === 'ready' || st === 'ripe' ? ' rdy' : ''}"><i>${icon}</i><b>${t(c.zh)}</b><small>${tail}${w}</small></div>`;
+    };
+    const cardHtml = (i) => `<button type="button" class="gp" data-gp="${i}">${trOf(i) != null ? layerHtml(i, true) : ''}${layerHtml(i, false)}</button>`;
+    // ---- 上方 ----
+    const hen = mine && plot.tent.hens?.length ? `<button type="button" class="g-chip" id="hen-open">🐔 ${t('小肥雞')}</button>` : mine && isOpen({ from: HEN_FROM }) && !plot.tent.hens?.length ? `<button type="button" class="g-chip" id="hen-start">🐔 ${t('養小肥雞')} 🌰${COOP_PRICE}</button>` : '';
+    const sum = mine
+      ? `<div class="g-sum"><button type="button" class="g-go" id="garden-harvest-all" ${readyN ? '' : 'disabled'}>🧺 ${readyN ? t('收成 {n} 格', { n: readyN }) : t('還沒有能收的')}</button><button type="button" id="g-empty" ${emptyG.length + emptyV.length ? '' : 'disabled'}>🌱 ${t('空 {n} 格', { n: emptyG.length + emptyV.length })}</button><span>🎋 ${t('瓜棚 {n}', { n: trN })}</span></div>`
+      : `<div class="g-sum"><button type="button" class="g-go" id="garden-water-all" ${waterN ? '' : 'disabled'}>💧 ${waterN ? t('全部澆水（{n} 格）', { n: waterN }) : t('現在沒有能澆的')}</button></div>`;
+    const desc = `<div class="dex-note g-desc" hidden>${mine ? t('種子用松果買（越慢長的越貴），種下去等幾小時就能收成，放著不收也不會枯掉。朋友路過可以幫忙澆水，少等 30 分鐘、收成多一個。收成的蔬菜可以拿去營火旁煮料理，或當手作家具的材料。') + ' ' + t('🎋 竹瓜棚：一個 🌰 {p}，可以收成 {n} 次，用完會壞，拆掉會拿回 1 根竹子，再蓋新的', { p: res.trp ?? 30, n: res.trn ?? 5 }) : t('幫朋友的菜澆水，可以少等 30 分鐘、收成多一個 💧')}</div>`;
+    const expand = mine && res.next ? `<button type="button" class="gp gp-add" id="garden-expand" ${(pinecones ?? 0) < res.next ? 'disabled' : ''}><i>➕</i>${t('開墾第 {n} 格', { n: N + 1 })}<small>🌰 ${res.next}</small></button>` : '';
+    const html = `<div class="g2"><div class="g-top">${hen}<button type="button" class="g-chip" id="g-help">❓ ${t('說明')}</button>${mine ? `<button type="button" class="g-chip" id="g-multi">☐ ${t('多選')}</button>` : ''}</div>${desc}${sum}<div class="g-grid">${Array.from({ length: N }, (_, i) => cardHtml(i)).join('')}${expand}</div>${!mine && !all.length ? `<div class="dex-note">${t('菜園現在空空的')}</div>` : ''}<div class="g-sheet" id="g-sheet" hidden></div></div>`;
+    modal.open((mine ? t('🥕 我的小菜園') : t('🥕 {name} 的小菜園', { name: plot.tent.name || t('旅人') })) + ` ${N}/${res.max}`, html, (body) => {
+      const hid = plot.tent.hid;
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const act = (i, pose, dur) => {
+        const at = camp.gardenSlotPos(hid, i);
+        const face = at ? Math.atan2(at.x - player.position.x, at.z - player.position.z) : null;
+        modal.close();
+        return actions.perform(pose, dur, face);
+      };
+      const sheet = body.querySelector('#g-sheet');
+      let multi = false;
+      const sel = new Set(keep ?? []);
+      let tab = 'veg';
+      const cards = [...body.querySelectorAll('[data-gp]')];
+      body.querySelector('#hen-start')?.addEventListener('click', () => buyHen(plot));
+      body.querySelector('#hen-open')?.addEventListener('click', () => openCoop(plot));
+      body.querySelector('#g-help')?.addEventListener('click', () => {
+        const d = body.querySelector('.g-desc');
+        d.hidden = !d.hidden;
+      });
+      // ---- 下面的動作區 ----
+      const cropCells = (vine) => {
+        const idx = [...sel].filter((i) => (vine ? trOf(i) > 0 && !vineOf(i) : !res.slots[i]));
+        const n = idx.length;
+        return CROPS.filter((c) => isOpen(c) && !!c.vine === vine)
+          .map((c) => {
+            const free = c.vine === 'bitter' ? Math.min(n, basket.bitter_seed ?? 0) : 0; // 🔴 紅色苦瓜籽抵種子
+            const cost = c.seed * Math.max(0, n - free);
+            return `<button type="button" class="g-crop" data-c="${c.id}" ${(pinecones ?? 0) < cost || !n ? 'disabled' : ''}><i>${c.icon}</i><b>${t(c.zh)}</b><small>🌰${cost}・${t('{h} 小時', { h: c.hours })}</small><em>${basket[c.id] ?? 0}</em></button>`;
           })
-          .join('')
-      : '';
-    // 💡 第一次看到瓜棚：那一格亮起來（亮燈小教學，作者 12/15：新功能用亮燈帶）
-    let trNew = false;
-    try {
-      trNew = !!trRows && !localStorage.getItem('cc_trellisTip');
-      if (trNew) localStorage.setItem('cc_trellisTip', '1');
-    } catch {
-      /* 記不住就每次亮 */
-    }
-    const trellis = trRows ? `<div class="garden-slot empty${trNew ? ' hint-glow' : ''}"><b>${t('🎋 竹瓜棚：苦瓜、絲瓜要種在有瓜棚的格子')}</b><small>${t('一個 🌰 {p}，可以收成 {n} 次，用完會壞，拆掉會拿回 1 根竹子，再蓋新的', { p: res.trp ?? 30, n: res.trn ?? 5 })}</small><div class="gtr-row">${trRows}</div></div>` : '';
-    const expand =
-      mine && res.next
-        ? `<div class="garden-slot empty"><b>${t('🌱 還可以再開墾（最多 {max} 格）', { max: res.max })}</b><button type="button" class="mini-btn" id="garden-expand" ${(pinecones ?? 0) < res.next ? 'disabled' : ''}>${t('➕ 開墾第 {n} 格 🌰 {p}', { n: res.slots.length + 1, p: res.next })}</button></div>`
-        : '';
-    const henBtn = mine && plot.tent.hens?.length ? `<div class="garden-slot empty"><button type="button" class="mini-btn" id="hen-open">${t('🐔 照顧小肥雞')}</button></div>` : mine && isOpen({ from: HEN_FROM }) && !plot.tent.hens?.length ? `<div class="garden-slot empty"><b>${t('🐔 想養小肥雞嗎？按下面的按鈕就可以養！')}</b><small>${t('餵牠蔬菜或果實，牠就會下蛋 🥚')}</small><button type="button" class="shop-buy-tent" id="hen-start">${t('🐔 雞舍＋一隻小肥雞 🌰 {p}', { p: COOP_PRICE })}</button></div>` : '';
-    modal.open(
-      (mine ? t('🥕 我的小菜園') : t('🥕 {name} 的小菜園', { name: plot.tent.name || t('旅人') })) + ` ${res.slots.length}/${res.max}`,
-      `${henBtn}<div class="dex-note">${mine ? t('種子用松果買（越慢長的越貴），種下去等幾小時就能收成，放著不收也不會枯掉。朋友路過可以幫忙澆水，少等 30 分鐘、收成多一個。收成的蔬菜可以拿去營火旁煮料理，或當手作家具的材料。') : t('幫朋友的菜澆水，可以少等 30 分鐘、收成多一個 💧')}</div>${slots}${trellis}${expand}`,
-      (body) => {
-        body.querySelector('#hen-start')?.addEventListener('click', () => buyHen(plot));
-        body.querySelector('#hen-open')?.addEventListener('click', () => openCoop(plot));
-        const hid = plot.tent.hid;
-        body.querySelector('#garden-expand')?.addEventListener('click', async () => {
-          if (!(await confirmBuy.ask({ icon: '🌱', name: t('開墾第 {n} 格菜園', { n: res.slots.length + 1 }), price: res.next, coins: pinecones }))) return;
-          const r = await net.request('gardenExpand');
-          if (r?.ok) {
-            audio.sfx('bell');
-            hud.toast(t('🌱 開墾好了！菜園現在有 {n} 格', { n: r.slots.length }), 4000);
-            renderGarden(r, plot);
-            refreshCamp();
-          } else hud.toast(r?.reason === 'poor' ? t('松果不夠喔') : t('現在不能開墾'));
-        });
-        /** 面向菜園的第幾格，播動作 */
-        const act = (i, pose, dur) => {
-          const at = camp.gardenSlotPos(hid, i);
-          const face = at ? Math.atan2(at.x - player.position.x, at.z - player.position.z) : null;
-          modal.close();
-          return actions.perform(pose, dur, face);
-        };
-        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-        // 點空格 → 打勾（可以多選，作者 11/23：玩家建議；松果不夠時少勾幾格就能種）→ 下面選作物 → 一次種下去
-        const sel = new Set();
-        const pickEl = body.querySelector('#garden-pick');
-        const allBtn = body.querySelector('#garden-all');
-        const clrBtn = body.querySelector('#garden-clr');
-        const drawPick = () => {
-          const n = sel.size;
-          pickEl.hidden = !n;
-          body.querySelector('#garden-pick-t').innerHTML = t('已選 <b>{n}</b> 格要種什麼？（你有 🌰 {p}）', { n, p: pinecones ?? 0 });
-          if (allBtn) {
-            const all = n === emptyIdx.length;
-            allBtn.textContent = (all ? '☑ ' : '☐ ') + t('全選空格（{n}）', { n: emptyIdx.length });
-            allBtn.classList.toggle('on', all);
+          .join('');
+      };
+      const drawSheet = () => {
+        for (const e of cards) e.classList.toggle('sel', sel.has(Number(e.dataset.gp)));
+        const mb = body.querySelector('#g-multi');
+        if (mb) mb.textContent = `${multi ? '☑' : '☐'} ${t('多選')}`;
+        if (!sel.size) return void (sheet.hidden = true);
+        sheet.hidden = false;
+        const one = sel.size === 1 ? [...sel][0] : null;
+        const btns = [];
+        let info = '';
+        const canVeg = [...sel].some((i) => !res.slots[i]);
+        const canVine = [...sel].some((i) => trOf(i) > 0 && !vineOf(i));
+        if (one != null) {
+          const i = one;
+          for (const v of trOf(i) != null ? [true, false] : [false]) {
+            const sl = layer(i, v);
+            const st = stOf(sl);
+            if (!sl) continue;
+            const c = CROP_BY_ID[sl.c];
+            const where = trOf(i) != null ? (v ? t('棚上') : t('地上')) : '';
+            if (mine && (st === 'ready' || st === 'ripe')) btns.push(`<button type="button" class="p" data-hv="${i}" data-v="${v ? 1 : ''}">🧺 ${t('收')}${where}${c.icon} ${t(c.zh)}</button>`);
+            else if (canWater(sl)) btns.push(`<button type="button" class="p" data-wt="${i}" data-v="${v ? 1 : ''}">💧 ${t('澆水')}・${where}${c.icon} ${t(c.zh)}</button>`);
+            else info += `<div class="g-line">${where}${c.icon} ${t(c.zh)}：${st === 'grow' ? t('還要 {t}', { t: left(sl.ready - nowS()) }) : st === 'night' ? t('晚上才能收 🌙') : st === 'ripe' ? (c.vine === 'bitter' ? t('熟透了，收成會拿到紅色苦瓜籽') : t('變老絲瓜了，收成會拿到菜瓜布')) : !mine && sl.iw ? t('澆過了 💧') : !mine ? t('可以收成了') : ''}</div>`;
           }
-          if (clrBtn) clrBtn.hidden = !n;
-          for (const e of body.querySelectorAll('[data-pick]')) {
-            const on = sel.has(Number(e.dataset.pick));
-            e.classList.toggle('sel', on);
-            const ck = e.querySelector('.gck');
-            if (ck) ck.textContent = on ? '☑' : '☐';
+          if (mine && trOpen) {
+            const tr = trOf(i);
+            if (tr == null) btns.push(`<button type="button" data-trbuy="${i}" ${(pinecones ?? 0) < (res.trp ?? 30) ? 'disabled' : ''}>🎋 ${t('蓋瓜棚')} 🌰${res.trp ?? 30}</button>`);
+            else if (!vineOf(i)) btns.push(`<button type="button" data-troff="${i}" class="${tr > 0 ? '' : 'bad'}">${tr > 0 ? t('拆瓜棚（還能收 {k} 次）', { k: tr }) : t('🎋 瓜棚壞了，拆掉')}</button>`);
+            else info += `<div class="g-line">🎋 ${t('瓜棚還能收 {n} 次', { n: tr })}</div>`;
           }
-          for (const e of body.querySelectorAll('.crop-pick [data-c]')) {
-            const c = CROP_BY_ID[e.dataset.c];
-            const vineN = c.vine ? [...sel].filter((i) => trOf(i) > 0).length : n; // 🎋 爬藤的只算有瓜棚的格子
-            const free = c.vine === 'bitter' ? Math.min(vineN, basket.bitter_seed ?? 0) : 0; // 🔴 紅色苦瓜籽抵種子
-            const cost = c.seed * Math.max(c.vine ? 0 : 1, vineN - free);
-            e.disabled = (pinecones ?? 0) < cost || (c.vine && n > 0 && !vineN);
-            const sm = e.querySelector('small');
-            // 作者 11/25：勾了格子之後這行會重寫，背包數量也要留著
-            // 作者 11/25：數量放在名字旁邊（.cbk），這行只寫這次要花的松果和幾小時
-            if (sm) sm.textContent = `🌰${cost}・${t('{h} 小時', { h: c.hours })}`;
-            e.title = c.vine && n > 0 && !vineN ? t('選的格子要先蓋瓜棚') : e.disabled ? t('松果不夠') : '';
-          }
-        };
-        for (const e of body.querySelectorAll('[data-pick]')) {
-          e.addEventListener('click', () => {
-            const i = Number(e.dataset.pick);
-            sel.has(i) ? sel.delete(i) : sel.add(i);
-            drawPick();
-            if (sel.size === 1) pickEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-          });
         }
-        allBtn?.addEventListener('click', () => {
-          if (sel.size === emptyIdx.length) sel.clear();
-          else for (const i of emptyIdx) sel.add(i);
-          drawPick();
-          if (sel.size) pickEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        if (mine && !canVine && tab === 'vine') tab = 'veg';
+        if (mine && !canVeg && canVine) tab = 'vine';
+        const plant = mine && (canVeg || canVine) ? `<div class="g-tabs">${canVeg ? `<button type="button" data-tab="veg" class="${tab === 'veg' ? 'on' : ''}">🥬 ${t('種菜')}</button>` : ''}${canVine ? `<button type="button" data-tab="vine" class="${tab === 'vine' ? 'on' : ''}">🍈 ${t('種瓜')}</button>` : ''}</div><div class="g-crops">${cropCells(tab === 'vine')}</div>` : '';
+        const head = one != null ? t('第 {n} 格', { n: one + 1 }) : t('已選 {n} 格', { n: sel.size });
+        sheet.innerHTML = `<div class="g-sh-t"><b>${head}</b><button type="button" class="g-x" aria-label="${t('關閉')}">✕</button></div>${info}${btns.length ? `<div class="g-row">${btns.join('')}</div>` : ''}${plant}`;
+        sheet.querySelector('.g-x').addEventListener('click', () => (sel.clear(), drawSheet()));
+        for (const b of sheet.querySelectorAll('[data-tab]')) b.addEventListener('click', () => ((tab = b.dataset.tab), drawSheet()));
+        for (const b of sheet.querySelectorAll('[data-c]')) b.addEventListener('click', () => plantCrop(CROP_BY_ID[b.dataset.c]));
+        for (const b of sheet.querySelectorAll('[data-hv]')) b.addEventListener('click', () => harvestOne(Number(b.dataset.hv), !!b.dataset.v));
+        for (const b of sheet.querySelectorAll('[data-wt]')) b.addEventListener('click', () => waterOne(Number(b.dataset.wt), !!b.dataset.v));
+        for (const b of sheet.querySelectorAll('[data-trbuy]')) b.addEventListener('click', () => buyTrellis(Number(b.dataset.trbuy)));
+        for (const b of sheet.querySelectorAll('[data-troff]')) b.addEventListener('click', () => offTrellis(Number(b.dataset.troff)));
+        sheet.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      };
+      // ---- 點格子：一般＝只選這格；多選＝勾／取消；長按一格＝進入多選 ----
+      for (const e of cards) {
+        const i = Number(e.dataset.gp);
+        let pressT = 0;
+        let longed = false;
+        e.addEventListener('pointerdown', () => {
+          longed = false;
+          if (!mine) return;
+          clearTimeout(pressT);
+          pressT = setTimeout(() => {
+            longed = true;
+            multi = true;
+            sel.add(i);
+            drawSheet();
+            navigator.vibrate?.(20);
+          }, 500);
         });
-        clrBtn?.addEventListener('click', () => (sel.clear(), drawPick()));
-        for (const b of body.querySelectorAll('.crop-pick [data-c]')) {
-          b.addEventListener('click', async () => {
-            if (!sel.size) return;
-            const c = CROP_BY_ID[b.dataset.c];
-            const idx = [...sel].sort((x, y) => x - y).filter((i) => !c.vine || trOf(i) > 0); // 🎋 爬藤的只種有瓜棚的格子
-            if (!idx.length) return hud.toast(t('🎋 苦瓜、絲瓜要先在那一格蓋瓜棚（菜園下面「蓋瓜棚」）'), 4500);
-            const n = idx.length;
-            const cost = c.seed * (n - (c.vine === 'bitter' ? Math.min(n, basket.bitter_seed ?? 0) : 0));
-            if ((pinecones ?? 0) < cost) return hud.toast(t('松果不夠，還差 {n} 顆 🌰，少勾幾格試試', { n: cost - (pinecones ?? 0) }));
-            if (n > 1 && cost > 0 && !(await confirmBuy.ask({ icon: c.icon, name: t('{crop}種子 ×{n}', { crop: t(c.zh), n }), price: cost, coins: pinecones }))) return;
-            if (!act(idx[0], 'plant', 1.6)) return;
-            for (const k of idx) camp.gardenFx(hid, k, 'dirt');
-            audio.sfx('tap');
-            await wait(1100); // 挖好土再種下去
-            const r = n > 1 ? await net.request('gardenPlantAll', { c: c.id, idx }) : await net.request('gardenPlant', { slot: idx[0], c: c.id });
-            if (r?.ok) {
-              if (r.basket) basket = r.basket;
-              if (r.seedUsed) setTimeout(() => hud.toast(t('🔴 用了 {n} 顆紅色苦瓜籽，省下種子錢', { n: r.seedUsed }), 3500), 4200);
-              hud.toast(n > 1 ? t('🌱 {n} 格都種下{icon} {name}了！大約 {h} 小時後收成', { n: r.n ?? n, icon: c.icon, name: t(c.zh), h: c.hours }) : t('🌱 種下{icon} {name}了！大約 {h} 小時後收成', { icon: c.icon, name: t(c.zh), h: c.hours }), 4000);
-              refreshCamp();
-            } else hud.toast(r?.reason === 'poor' ? t('松果不夠喔') : r?.reason === 'trellis' ? t('🎋 苦瓜、絲瓜要先在那一格蓋瓜棚（菜園下面「蓋瓜棚」）') : t('沒種成，再試一次吧'));
-          });
-        }
-        // 🎋 12/18 蓋瓜棚、拆瓜棚
-        for (const b of body.querySelectorAll('[data-trbuy]')) {
-          b.addEventListener('click', async () => {
-            const i = Number(b.dataset.trbuy);
-            if (!(await confirmBuy.ask({ icon: '🎋', name: t('第 {n} 格的竹瓜棚', { n: i + 1 }), price: res.trp ?? 30, coins: pinecones }))) return;
-            const r = await net.request('gardenTrellis', { slot: i });
-            if (r?.ok) {
-              audio.sfx('bell');
-              hud.toast(t('🎋 瓜棚蓋好了！可以種苦瓜、絲瓜了'), 4000);
-              renderGarden(r, plot);
-              refreshCamp();
-            } else hud.toast(r?.reason === 'poor' ? t('松果不夠喔') : t('現在不能蓋瓜棚'));
-          });
-        }
-        for (const b of body.querySelectorAll('[data-troff]')) {
-          b.addEventListener('click', async () => {
-            const i = Number(b.dataset.troff);
-            const r = await net.request('gardenTrellisOff', { slot: i });
-            if (r?.ok) {
-              basket = r.basket ?? basket;
-              audio.sfx('tap');
-              hud.toast(t('🎋 拆好了，拿回 1 根竹子（在採集籃）'), 4000);
-              renderGarden(r, plot);
-              refreshCamp();
-            } else hud.toast(r?.reason === 'busy' ? t('上面還有瓜在長，收成後再拆') : t('現在不能拆'));
-          });
-        }
-        // 🧺 全部收成（作者 11/21）
-        body.querySelector('#garden-harvest-all')?.addEventListener('click', async (e) => {
-          const ready = res.slots.map((sl, i) => (sl && sl.ready - (Date.now() + skew) <= 0 ? i : -1)).filter((i) => i >= 0);
-          if (!ready.length || !act(ready[0], 'pick', 1.25)) return;
-          e.currentTarget.disabled = true;
-          for (const i of ready) camp.gardenFx(hid, i, 'pull', player.position);
-          const r = await net.request('gardenHarvestAll', {});
-          if (r?.ok) {
-            basket = r.basket;
-            await wait(500);
-            audio.sfx('bell');
-            const list = Object.entries(r.got).map(([id, n]) => `${(CROP_BY_ID[id] ?? materialOf(id))?.icon ?? '🧺'}×${n}`).join(' ');
-            if (r.broke) setTimeout(() => hud.toast(t('🎋 有 {n} 個瓜棚用壞了，到菜園拆掉再蓋新的', { n: r.broke }), 5000), 5200);
-            hud.toast(t('🧺 收成了 {n} 格：{list}', { n: r.slots.length, list }) + (r.gain ? t('（第一次收成 +{g} 🌰）', { g: r.gain }) : '') + (r.skipNight ? t('・🌙 月光白蘿蔔晚上再收') : ''), 5000);
-            await wait(800);
-            refreshCamp();
-          } else if (r?.reason === 'night') hud.toast(t('🌙 月光白蘿蔔要晚上才能收成喔'));
+        const cancel = () => clearTimeout(pressT);
+        e.addEventListener('pointerup', cancel);
+        e.addEventListener('pointerleave', cancel);
+        e.addEventListener('click', () => {
+          if (longed) return;
+          if (multi) sel.has(i) ? sel.delete(i) : sel.add(i);
+          else if (sel.size === 1 && sel.has(i)) sel.clear();
+          else (sel.clear(), sel.add(i));
+          drawSheet();
         });
-        for (const b of body.querySelectorAll('[data-harvest]')) {
-          b.addEventListener('click', async () => {
-            const i = Number(b.dataset.harvest);
-            if (!act(i, 'pick', 1.25)) return;
-            camp.gardenFx(hid, i, 'pull', player.position);
-            const r = await net.request('gardenHarvest', { slot: i });
-            if (r?.ok) {
-              basket = r.basket;
-              const c = CROP_BY_ID[r.got.id] ?? materialOf(r.got.id); // 🟠 熟透的瓜：紅色苦瓜籽、菜瓜布
-              await wait(500);
-              audio.sfx('bell');
-              hud.toast((r.ripe ? t('🟠 熟透了！') : '') + t('🧺 收成了 {icon} {name} ×{n}', { icon: c.icon, name: t(c.zh), n: r.got.n }) + (r.first ? t('（第一次收成 +{g} 🌰）', { g: r.gain }) : ''), 4500);
-              if (r.broke) setTimeout(() => hud.toast(t('🎋 這格的瓜棚用壞了，到菜園拆掉再蓋新的'), 5000), 4700);
-              await wait(800);
-              refreshCamp();
-            } else if (r?.reason === 'night') hud.toast(t('🌙 月光白蘿蔔要晚上才能收成喔'));
-          });
-        }
-        for (const b of body.querySelectorAll('[data-water]')) {
-          b.addEventListener('click', async () => {
-            const i = Number(b.dataset.water);
-            if (!act(i, 'water', 1.8)) return;
-            camp.gardenFx(hid, i, 'water');
-            const r = await net.request('gardenWater', { hid, slot: i });
-            if (r?.ok) {
-              await wait(900);
-              audio.sfx('tap');
-              hud.toast(t('💧 幫忙澆水了，謝謝你！'));
-              refreshCamp();
-              if (modal.isOpen) renderGarden(r, plot); // 澆過的那格馬上變「澆過了」
-            } else hud.toast(t('現在不能澆水'));
-          });
-        }
-        body.querySelector('#garden-water-all')?.addEventListener('click', async (e) => {
-          const first = res.slots.findIndex((sl) => sl && sl.ready - (Date.now() + skew) > 0 && !sl.iw && (sl.w ?? 0) < WATER_MAX);
-          if (first < 0 || !act(first, 'water', 1.8)) return;
-          e.currentTarget.disabled = true;
-          res.slots.forEach((sl, i) => sl && !sl.iw && camp.gardenFx(hid, i, 'water'));
-          const r = await net.request('gardenWaterAll', { hid });
-          if (r?.ok) {
-            await wait(900);
-            audio.sfx('tap');
-            hud.toast(t('💧 幫 {n} 格菜澆了水，謝謝你！', { n: r.n }));
-            refreshCamp();
-            if (modal.isOpen) renderGarden(r, plot);
-          } else hud.toast(t('現在不能澆水'));
-        });
-      },
-    );
+      }
+      body.querySelector('#g-multi')?.addEventListener('click', () => {
+        multi = !multi;
+        if (!multi && sel.size > 1) sel.clear();
+        drawSheet();
+      });
+      body.querySelector('#g-empty')?.addEventListener('click', () => {
+        multi = true;
+        sel.clear();
+        for (const i of [...emptyG, ...emptyV]) sel.add(i);
+        tab = emptyG.length ? 'veg' : 'vine';
+        drawSheet();
+      });
+      // ---- 動作（跟以前一樣的伺服器請求） ----
+      const plantCrop = async (c) => {
+        const idx = [...sel].filter((i) => (c.vine ? trOf(i) > 0 && !vineOf(i) : !res.slots[i])).sort((x, y) => x - y);
+        if (!idx.length) return;
+        const n = idx.length;
+        const cost = c.seed * (n - (c.vine === 'bitter' ? Math.min(n, basket.bitter_seed ?? 0) : 0));
+        if ((pinecones ?? 0) < cost) return hud.toast(t('松果不夠，還差 {n} 顆 🌰，少勾幾格試試', { n: cost - (pinecones ?? 0) }));
+        if (n > 1 && cost > 0 && !(await confirmBuy.ask({ icon: c.icon, name: t('{crop}種子 ×{n}', { crop: t(c.zh), n }), price: cost, coins: pinecones }))) return;
+        if (!act(idx[0], 'plant', 1.6)) return;
+        for (const k of idx) camp.gardenFx(hid, k, 'dirt');
+        audio.sfx('tap');
+        await wait(1100); // 挖好土再種下去
+        const r = n > 1 ? await net.request('gardenPlantAll', { c: c.id, idx }) : await net.request('gardenPlant', { slot: idx[0], c: c.id });
+        if (r?.ok) {
+          if (r.basket) basket = r.basket;
+          if (r.seedUsed) setTimeout(() => hud.toast(t('🔴 用了 {n} 顆紅色苦瓜籽，省下種子錢', { n: r.seedUsed }), 3500), 4200);
+          hud.toast(n > 1 ? t('🌱 {n} 格都種下{icon} {name}了！大約 {h} 小時後收成', { n: r.n ?? n, icon: c.icon, name: t(c.zh), h: c.hours }) : t('🌱 種下{icon} {name}了！大約 {h} 小時後收成', { icon: c.icon, name: t(c.zh), h: c.hours }), 4000);
+          refreshCamp();
+        } else hud.toast(r?.reason === 'poor' ? t('松果不夠喔') : r?.reason === 'trellis' ? t('🎋 苦瓜、絲瓜要先在那一格蓋瓜棚（菜園下面「蓋瓜棚」）') : t('沒種成，再試一次吧'));
+      };
+      const harvestOne = async (i, v) => {
+        if (!act(i, 'pick', 1.25)) return;
+        camp.gardenFx(hid, i, 'pull', player.position);
+        const r = await net.request('gardenHarvest', { slot: i, v: v ? 1 : 0 });
+        if (r?.ok) {
+          basket = r.basket;
+          const c = CROP_BY_ID[r.got.id] ?? materialOf(r.got.id); // 🟠 熟透的瓜：紅色苦瓜籽、菜瓜布
+          await wait(500);
+          audio.sfx('bell');
+          hud.toast((r.ripe ? t('🟠 熟透了！') : '') + t('🧺 收成了 {icon} {name} ×{n}', { icon: c.icon, name: t(c.zh), n: r.got.n }) + (r.first ? t('（第一次收成 +{g} 🌰）', { g: r.gain }) : ''), 4500);
+          if (r.broke) setTimeout(() => hud.toast(t('🎋 這格的瓜棚用壞了，到菜園拆掉再蓋新的'), 5000), 4700);
+          await wait(800);
+          refreshCamp();
+        } else if (r?.reason === 'night') hud.toast(t('🌙 月光白蘿蔔要晚上才能收成喔'));
+      };
+      const waterOne = async (i, v) => {
+        if (!act(i, 'water', 1.8)) return;
+        camp.gardenFx(hid, i, 'water');
+        const r = await net.request('gardenWater', { hid, slot: i, v: v ? 1 : 0 });
+        if (r?.ok) {
+          await wait(900);
+          audio.sfx('tap');
+          hud.toast(t('💧 幫忙澆水了，謝謝你！'));
+          refreshCamp();
+          if (modal.isOpen) renderGarden(r, plot);
+        } else hud.toast(t('現在不能澆水'));
+      };
+      const buyTrellis = async (i) => {
+        if (!(await confirmBuy.ask({ icon: '🎋', name: t('第 {n} 格的竹瓜棚', { n: i + 1 }), price: res.trp ?? 30, coins: pinecones }))) return;
+        const r = await net.request('gardenTrellis', { slot: i });
+        if (r?.ok) {
+          audio.sfx('bell');
+          hud.toast(t('🎋 瓜棚蓋好了！可以種苦瓜、絲瓜了'), 4000);
+          renderGarden(r, plot, [i]);
+          refreshCamp();
+        } else hud.toast(r?.reason === 'poor' ? t('松果不夠喔') : t('現在不能蓋瓜棚'));
+      };
+      const offTrellis = async (i) => {
+        const r = await net.request('gardenTrellisOff', { slot: i });
+        if (r?.ok) {
+          basket = r.basket ?? basket;
+          audio.sfx('tap');
+          hud.toast(t('🎋 拆好了，拿回 1 根竹子（在採集籃）'), 4000);
+          renderGarden(r, plot, [i]);
+          refreshCamp();
+        } else hud.toast(r?.reason === 'busy' ? t('上面還有瓜在長，收成後再拆') : t('現在不能拆'));
+      };
+      body.querySelector('#garden-expand')?.addEventListener('click', async () => {
+        if (!(await confirmBuy.ask({ icon: '🌱', name: t('開墾第 {n} 格菜園', { n: N + 1 }), price: res.next, coins: pinecones }))) return;
+        const r = await net.request('gardenExpand');
+        if (r?.ok) {
+          audio.sfx('bell');
+          hud.toast(t('🌱 開墾好了！菜園現在有 {n} 格', { n: r.slots.length }), 4000);
+          renderGarden(r, plot);
+          refreshCamp();
+        } else hud.toast(r?.reason === 'poor' ? t('松果不夠喔') : t('現在不能開墾'));
+      });
+      body.querySelector('#garden-harvest-all')?.addEventListener('click', async (e) => {
+        const ready = [...new Set(all.filter(([i, v]) => ['ready', 'ripe'].includes(stOf(layer(i, v)))).map(([i]) => i))];
+        if (!ready.length || !act(ready[0], 'pick', 1.25)) return;
+        e.currentTarget.disabled = true;
+        for (const i of ready) camp.gardenFx(hid, i, 'pull', player.position);
+        const r = await net.request('gardenHarvestAll', {});
+        if (r?.ok) {
+          basket = r.basket;
+          await wait(500);
+          audio.sfx('bell');
+          const list = Object.entries(r.got).map(([id, n]) => `${(CROP_BY_ID[id] ?? materialOf(id))?.icon ?? '🧺'}×${n}`).join(' ');
+          if (r.broke) setTimeout(() => hud.toast(t('🎋 有 {n} 個瓜棚用壞了，到菜園拆掉再蓋新的', { n: r.broke }), 5000), 5200);
+          hud.toast(t('🧺 收成了 {n} 格：{list}', { n: r.slots.length, list }) + (r.gain ? t('（第一次收成 +{g} 🌰）', { g: r.gain }) : '') + (r.skipNight ? t('・🌙 月光白蘿蔔晚上再收') : ''), 5000);
+          await wait(800);
+          refreshCamp();
+        } else if (r?.reason === 'night') hud.toast(t('🌙 月光白蘿蔔要晚上才能收成喔'));
+      });
+      body.querySelector('#garden-water-all')?.addEventListener('click', async (e) => {
+        const first = all.find(([i, v]) => canWater(layer(i, v)))?.[0];
+        if (first == null || !act(first, 'water', 1.8)) return;
+        e.currentTarget.disabled = true;
+        for (const [i, v] of all) if (canWater(layer(i, v))) camp.gardenFx(hid, i, 'water');
+        const r = await net.request('gardenWaterAll', { hid });
+        if (r?.ok) {
+          await wait(900);
+          audio.sfx('tap');
+          hud.toast(t('💧 幫 {n} 格菜澆了水，謝謝你！', { n: r.n }));
+          refreshCamp();
+          if (modal.isOpen) renderGarden(r, plot);
+        } else hud.toast(t('現在不能澆水'));
+      });
+      if (sel.size) drawSheet();
+    });
   }
   // ---------- 🚙 門口擺設：按 E 跳出能做的事（只有一種就直接做） ----------
   const sitYard = (st) => {
@@ -10600,7 +10632,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       stopAutoWalk();
       if (kind === 'seat') actions.handleAction('interact'); // 圓木：走到了就幫他坐下
       if (kind === 'dock') actions.handleAction('roast'); // 碼頭盡頭：走到了就幫他甩竿
-      if (kind === 'xbox' && forest.xevBox.near(player.position)) actions.onXevBox?.(); // 🎁 走到聖誕樹下：直接幫他拆
+      if (kind === 'xbox') actions.onXevBox?.(); // 🎁 走到聖誕樹下：直接幫他拆（12/19：不再看畫面上的盒子在不在，伺服器會確認距離和今天拆過沒）
       if (kind === 'nytree') treePanel.open(); // 🎆 走到心願大樹：直接打開（裡面有「領 2027 髮箍」）
       return;
     }
@@ -10884,7 +10916,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
 
   // 方便在瀏覽器 console 除錯（開發模式或網址加 ?debug）
   if (import.meta.env.DEV || params.has('debug')) {
-    window.__cozy = { lookPic: wigPicture, startBuild: () => startBuild(), buildStamp, buildBulk, selectFurn: (c, l) => selectFurn(c, l), eggFx, eggFx2, newYear, owlFx, _setEgg: (v) => (myEgg = v), guestPanel, redpack, rpFx, teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
+    window.__cozy = { lookPic: wigPicture, renderGarden: (r) => renderGarden(r, { tent: { mine: r.mine, hid: undefined, name: '' } }), // 🧪 renderGarden：?debug 截圖菜園用
+    startBuild: () => startBuild(), buildStamp, buildBulk, selectFurn: (c, l) => selectFurn(c, l), eggFx, eggFx2, newYear, owlFx, _setEgg: (v) => (myEgg = v), guestPanel, redpack, rpFx, teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
   }
 }
 

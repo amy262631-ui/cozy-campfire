@@ -879,6 +879,14 @@ export function createCampgroundRoom() {
         tr.position.set(sp.x, 0, sp.z);
         tr.scale.setScalar(1.2);
         gg.add(tr);
+        if (slot[3]) {
+          // 🎋 12/19 棚子上的瓜（地上的菜照舊在下面）
+          const vc = buildCrop(slot[3], slot[4]);
+          vc.position.set(sp.x, 0, sp.z);
+          vc.scale.setScalar(1.2);
+          gg.add(vc);
+          vc.traverse((o) => o.userData.spin && spinners.push(o));
+        }
       }
       crop.traverse((o) => o.userData.spin && spinners.push(o));
     });

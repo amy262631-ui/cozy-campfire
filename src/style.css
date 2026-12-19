@@ -9687,3 +9687,60 @@ body.wardrobe .wd-rot { display: flex; position: absolute; left: 50%; transform:
 @media (min-width: 900px) {
   body.wardrobe .wd-rot { left: calc((100vw - 488px) / 2); bottom: 40px; }
 }
+/* 🎋 12/19 瓜和菜一起種：有瓜棚的格子上下兩塊（上＝地上的菜、下＝棚子上的瓜） */
+.garden-grid .gwrap { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.garden-grid .gwrap > .gcell { flex: 1 0 auto; }
+.garden-grid .gwrap { padding: 3px; border-radius: 14px; background: rgba(160, 200, 110, 0.08); border: 1px solid rgba(160, 210, 120, 0.25); }
+.garden-grid .gcell.gvine { min-height: 64px; padding-top: 4px; padding-bottom: 4px; background: rgba(120, 170, 90, 0.14); border-style: dashed; }
+.garden-grid .gcell.gvine i { font-size: 18px; }
+/* 🥕 12/19 菜園改版：摘要列、一格一張卡片（上棚子、下地上）、點格子下面跳出動作 */
+.g2 { display: flex; flex-direction: column; gap: 8px; }
+.g-top { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.g-chip { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255, 210, 160, 0.3); background: rgba(255, 245, 230, 0.06); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.g-sum { display: flex; gap: 6px; }
+.g-sum > * { flex: 1; text-align: center; font: inherit; font-size: 13px; padding: 9px 4px; border-radius: 12px; border: 0; background: #3d2e22; color: #f6e7cf; }
+.g-sum button { cursor: pointer; }
+.g-sum .g-go:not(:disabled) { background: #4f8a3c; color: #fff; font-weight: 700; }
+.g-sum button:disabled { opacity: 0.55; }
+.g-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.gp { display: flex; flex-direction: column; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: #3a2b20; color: inherit; font: inherit; cursor: pointer; text-align: center; min-height: 72px; }
+.gp.sel { outline: 2px solid #ffd27a; outline-offset: -2px; }
+.gp .gpv, .gp .gpg { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 5px 3px; font-size: 11px; line-height: 1.25; }
+.gp .gpg { flex: 1; padding: 8px 3px; }
+.gp .gpv { background: #2f4a26; border-bottom: 1px dashed #5d7f4a; }
+.gp i { font-style: normal; font-size: 19px; line-height: 1.15; }
+.gp .gpv i { font-size: 16px; }
+.gp b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.gp small { font-size: 10.5px; opacity: 0.8; }
+.gp .empty { opacity: 0.7; }
+.gp .gpv.empty { color: #b6d6a2; }
+.gp .gpv.bad { color: #ffb38a; }
+.gp .rdy { background: #4f8a3c; color: #fff; }
+.gp .gpv.rdy { background: #5d9a46; }
+.gp-add { justify-content: center; align-items: center; gap: 2px; border: 1px dashed rgba(255, 220, 170, 0.4); background: transparent; font-size: 12px; }
+.g-sheet { border-radius: 16px; background: #3d2e22; padding: 10px; border: 1px solid rgba(255, 210, 150, 0.2); }
+.g-sh-t { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.g-x { border: 0; background: none; color: inherit; font-size: 16px; cursor: pointer; padding: 2px 6px; }
+.g-line { font-size: 12.5px; opacity: 0.85; margin: 2px 0; }
+.g-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.g-row button { padding: 7px 11px; border-radius: 10px; border: 1px solid #6b5440; background: transparent; color: #e8d6bc; font: inherit; font-size: 13px; cursor: pointer; }
+.g-row button.p { background: #f2b45c; border-color: #f2b45c; color: #3a2410; font-weight: 700; }
+.g-row button.bad { border-color: #c0603a; color: #ffb38a; }
+.g-row button:disabled { opacity: 0.5; }
+.g-tabs { display: flex; gap: 6px; margin: 8px 0 6px; }
+.g-tabs button { padding: 5px 12px; border-radius: 999px; border: 0; background: #2a1f17; color: #bfa98c; font: inherit; font-size: 12.5px; cursor: pointer; }
+.g-tabs button.on { background: #f6e7cf; color: #3a2410; font-weight: 700; }
+.g-crops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; max-height: 38vh; overflow-y: auto; }
+.g-crop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; border-radius: 10px; border: 0; background: #2a1f17; color: inherit; font: inherit; cursor: pointer; }
+.g-crop i { font-style: normal; font-size: 18px; }
+.g-crop b { font-size: 12px; }
+.g-crop small { font-size: 10.5px; opacity: 0.75; }
+.g-crop em { position: absolute; top: 3px; right: 6px; font-style: normal; font-size: 10px; opacity: 0.7; }
+.g-crop:disabled { opacity: 0.4; }
+@media (min-width: 600px) {
+  .g-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+  .g-crops { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+}
+@media (min-width: 700px) { .fish-modal-card:has(.g2) { width: min(600px, 92vw); max-width: none; } }
+/* 視窗開著的時候，右上的「🎁 拆禮物」「🎆 領髮箍」先藏起來（不要蓋住視窗） */
+body:has(.fish-modal.show) .xev-chip { display: none; }

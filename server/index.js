@@ -644,15 +644,35 @@ function campList(zone = 0, selfVid = null) {
 }
 /** 🥕 菜園給大家看的樣子：[[作物, 階段], ...]（空的格子是 null） */
 // 🎋 12/18 第三格＝瓜棚還能用幾次（沒蓋＝不放；0＝壞了）；空格但有瓜棚 → ['', 0, 次數]
-const gardenView = (h, now = Date.now()) =>
-  Array.from({ length: gardenSlotsOf(h) }, (_, i) => {
-    const tr = h?.tr?.[i];
-    if (h?.garden?.[i]?.c) return tr == null ? [h.garden[i].c, stageOf(h.garden[i], now)] : [h.garden[i].c, stageOf(h.garden[i], now), tr];
-    return tr == null ? null : ['', 0, tr];
+/**
+ * 🎋 12/19 作者「瓜和菜一起種」：有瓜棚的格子變兩層——地上種菜（h.garden）、棚子上種瓜（h.vn），各算各的時間、各收各的
+ *   以前瓜種在 h.garden → 搬到 h.vn（地上空出來可以種菜）
+ */
+function fixVine(h) {
+  if (!h?.garden) return;
+  h.garden.forEach((sl, i) => {
+    if (!sl?.c || !CROP_BY_ID[sl.c]?.vine) return;
+    h.vn ??= [];
+    if (!h.vn[i]?.c) h.vn[i] = sl;
+    h.garden[i] = null;
   });
+}
+const layerOf = (h, v) => (v ? (h.vn ??= []) : (h.garden ??= []));
+// 12/19 第四、五格＝棚子上的瓜（作物、階段）：[菜, 階段, 瓜棚次數, 瓜, 瓜的階段]
+const gardenView = (h, now = Date.now()) => {
+  fixVine(h);
+  return Array.from({ length: gardenSlotsOf(h) }, (_, i) => {
+    const tr = h?.tr?.[i];
+    const g = h?.garden?.[i]?.c ? [h.garden[i].c, stageOf(h.garden[i], now)] : ['', 0];
+    const v = h?.vn?.[i]?.c ? [h.vn[i].c, stageOf(h.vn[i], now)] : null;
+    if (tr == null) return g[0] ? g : null;
+    return v ? [...g, tr, ...v] : [...g, tr];
+  });
+};
 /** 🥒 收成一格（一格收、全部收共用）：熟透的爬藤瓜變紅色苦瓜籽／菜瓜布；爬藤的瓜收一次瓜棚少 1 次。回傳 { id, n, ripe, broke, crop } */
-function harvestSlot(h, i, wal, now = Date.now()) {
-  const sl = h.garden[i];
+function harvestSlot(h, i, wal, now = Date.now(), v = false) {
+  const arr = layerOf(h, v); // 🎋 v＝棚子上那一層
+  const sl = arr[i];
   const c = CROP_BY_ID[sl.c];
   const ripe = !!c.vine && now >= readyAtOf(sl) + OVERRIPE_MS;
   let id = c.id;
@@ -662,7 +682,7 @@ function harvestSlot(h, i, wal, now = Date.now()) {
     id = g.id;
     n = g.n[0] + Math.floor(Math.random() * (g.n[1] - g.n[0] + 1));
   }
-  h.garden[i] = null;
+  arr[i] = null;
   wal.bk ??= {};
   wal.bk[id] = (wal.bk[id] ?? 0) + n;
   if (id === 'loofah_sponge') (wal.cnt ??= {}).sponge = (wal.cnt.sponge ?? 0) + n; // 🏅 菜瓜布達人
@@ -6567,13 +6587,18 @@ io.on('connection', (socket) => {
   socket.on('xevInfo', (data, ack) => ack?.(wal ? { ok: true, ...xevView(wal) } : { ok: false }));
   /** 🎁 拆今天大聖誕樹下自己的禮物盒（12/17～27 每天一次；連續 3 天拆到送聖誕釣竿） */
   socket.on('xevBox', (data, ack) => {
-    if (!wal || !player || roomId !== 'forest_main') return ack?.({ ok: false });
+    // 🔍 12/19 作者「今天上線無法領聖誕禮物」：每次沒拆成功都記一行原因，看 log 再修
+    const no = (reason, extra = {}) => {
+      console.log(`[聖誕禮物] ${player?.name ?? '?'} 沒拆成：${reason}｜房間 ${roomId}｜位置 (${Math.round((player?.x ?? 0) * 10) / 10},${Math.round((player?.z ?? 0) * 10) / 10})｜今天 ${xevDay()}`);
+      return ack?.({ ok: false, reason, ...extra });
+    };
+    if (!wal || !player || roomId !== 'forest_main') return no(!wal ? 'noWallet' : !player ? 'noPlayer' : 'room');
     const d = xevDay();
-    if (!boxOn(d)) return ack?.({ ok: false, reason: 'notToday' });
-    if (Math.hypot(player.x - WISH_TREE_XZ.x, player.z - WISH_TREE_XZ.z) > 7) return ack?.({ ok: false, reason: 'far' });
+    if (!boxOn(d)) return no('notToday');
+    if (Math.hypot(player.x - WISH_TREE_XZ.x, player.z - WISH_TREE_XZ.z) > 7) return no('far');
     wal.xev ??= {};
     wal.xev.d ??= {};
-    if (wal.xev.d[d]) return ack?.({ ok: false, reason: 'opened', ...xevView(wal) });
+    if (wal.xev.d[d]) return no('opened', xevView(wal));
     wal.xev.d[d] = 1;
     // 🎁 今天的禮物（每天不一樣：松果、料理材料、家具）
     const g = XEV_GIFTS[d] ?? {};
@@ -7621,6 +7646,7 @@ io.on('connection', (socket) => {
   // ---------- 🥕 帳篷前的小菜園 ----------
   const gardenInfo = (owner) => {
     const h = homes[owner];
+    fixVine(h);
     const me = homeId(player.vid);
     return {
       ok: true,
@@ -7630,6 +7656,12 @@ io.on('connection', (socket) => {
       next: gardenSlotsOf(h) < gardenMax() ? GARDEN_EXPAND[gardenSlotsOf(h) + 1] : null,
       slots: Array.from({ length: gardenSlotsOf(h) }, (_, i) => {
         const sl = h?.garden?.[i];
+        if (!sl?.c) return null;
+        return { c: sl.c, at: sl.at, ready: readyAtOf(sl), w: sl.w?.length ?? 0, iw: !!sl.w?.includes(me) };
+      }),
+      // 🎋 12/19 棚子上那一層（有瓜棚才有）
+      vine: Array.from({ length: gardenSlotsOf(h) }, (_, i) => {
+        const sl = h?.vn?.[i];
         if (!sl?.c) return null;
         return { c: sl.c, at: sl.at, ready: readyAtOf(sl), w: sl.w?.length ?? 0, iw: !!sl.w?.includes(me) };
       }),
@@ -7653,8 +7685,9 @@ io.on('connection', (socket) => {
     const c = CROP_BY_ID[String(data.c ?? '')];
     if (!c || !isOpen(c)) return ack?.({ ok: false, reason: 'unknown' }); // 🌾 新蔬菜 11/27 才開
     if (i >= gardenSlotsOf(h)) return ack?.({ ok: false, reason: 'locked' });
-    h.garden ??= [];
-    if (h.garden[i]?.c) return ack?.({ ok: false, reason: 'busy' });
+    fixVine(h);
+    const arr = layerOf(h, !!c.vine); // 🎋 12/19 瓜種在棚子上、菜種在地上（同一格可以都有）
+    if (arr[i]?.c) return ack?.({ ok: false, reason: 'busy' });
     if (c.vine && !((h.tr?.[i] ?? 0) > 0)) return ack?.({ ok: false, reason: 'trellis' }); // 🎋 爬藤的要先蓋瓜棚（壞了要換新）
     const useSeed = c.vine === 'bitter' && (wal?.bk?.bitter_seed ?? 0) > 0 ? 1 : 0; // 🔴 有紅色苦瓜籽就先用（不用付種子錢）
     if (!wal || wal.pc < c.seed * (1 - useSeed)) return ack?.({ ok: false, reason: 'poor', pc: wal?.pc ?? 0 });
@@ -7662,7 +7695,7 @@ io.on('connection', (socket) => {
     else wal.pc -= c.seed;
     saveJson('players.json', players);
     socket.emit('wallet', { pc: wal.pc, delta: 0 });
-    h.garden[i] = { c: c.id, at: Date.now(), w: [] };
+    arr[i] = { c: c.id, at: Date.now(), w: [] };
     saveJson('homes.json', homes);
     bump('plants');
     chal('plant'); // 📒
@@ -7675,11 +7708,12 @@ io.on('connection', (socket) => {
     if (!h?.tent) return ack?.({ ok: false, reason: 'noTent' });
     const c = CROP_BY_ID[String(data.c ?? '')];
     if (!c || !isOpen(c)) return ack?.({ ok: false, reason: 'unknown' });
-    h.garden ??= [];
+    fixVine(h);
+    const arr = layerOf(h, !!c.vine); // 🎋 12/19 瓜種在棚子上那一層
     // 作者 11/22：可以只種勾選的那幾格（idx）；沒帶就是全部空格
     const pickIdx = Array.isArray(data.idx) ? new Set(data.idx.map(Number)) : null;
     const empty = [];
-    for (let i = 0; i < gardenSlotsOf(h); i++) if (!h.garden[i]?.c && (!pickIdx || pickIdx.has(i)) && (!c.vine || (h.tr?.[i] ?? 0) > 0)) empty.push(i); // 🎋 爬藤的只種有瓜棚的格子
+    for (let i = 0; i < gardenSlotsOf(h); i++) if (!arr[i]?.c && (!pickIdx || pickIdx.has(i)) && (!c.vine || (h.tr?.[i] ?? 0) > 0)) empty.push(i); // 🎋 爬藤的只種有瓜棚的格子
     if (!empty.length) return ack?.({ ok: false, reason: c.vine ? 'trellis' : 'busy' });
     const seeds = c.vine === 'bitter' ? Math.min(empty.length, wal.bk?.bitter_seed ?? 0) : 0; // 🔴 紅色苦瓜籽先用
     const cost = c.seed * (empty.length - seeds);
@@ -7689,7 +7723,7 @@ io.on('connection', (socket) => {
     saveJson('players.json', players);
     socket.emit('wallet', { pc: wal.pc, delta: 0 });
     const now = Date.now();
-    for (const i of empty) h.garden[i] = { c: c.id, at: now, w: [] };
+    for (const i of empty) arr[i] = { c: c.id, at: now, w: [] };
     saveJson('homes.json', homes);
     bump('plants', empty.length);
     chal('plant', empty.length); // 📒
@@ -7738,7 +7772,8 @@ io.on('connection', (socket) => {
     const h = homes[player.vid];
     const i = Math.floor(num(data.slot, 0, GARDEN_MAX - 1, 0));
     if (h?.tr?.[i] == null) return ack?.({ ok: false, reason: 'none' });
-    if (CROP_BY_ID[h.garden?.[i]?.c]?.vine) return ack?.({ ok: false, reason: 'busy' });
+    fixVine(h);
+    if (h.vn?.[i]?.c) return ack?.({ ok: false, reason: 'busy' }); // 棚子上還有瓜（地上的菜不影響）
     h.tr[i] = null;
     while (h.tr.length && h.tr[h.tr.length - 1] == null) h.tr.pop();
     if (!h.tr.length) delete h.tr;
@@ -7751,13 +7786,16 @@ io.on('connection', (socket) => {
   socket.on('gardenHarvest', (data = {}, ack) => {
     if (!player?.vid || !wal) return ack?.({ ok: false });
     const h = homes[player.vid];
+    if (!h) return ack?.({ ok: false });
+    fixVine(h);
     const i = Math.floor(num(data.slot, 0, GARDEN_MAX - 1, 0));
-    const sl = h?.garden?.[i];
+    const v = !!data.v; // 🎋 12/19 收棚子上的瓜
+    const sl = layerOf(h, v)[i];
     if (!sl?.c) return ack?.({ ok: false, reason: 'empty' });
     if (Date.now() < readyAtOf(sl)) return ack?.({ ok: false, reason: 'notYet' });
     const c = CROP_BY_ID[sl.c];
     if (c.night && !isNight()) return ack?.({ ok: false, reason: 'night' }); // 🌙 月光白蘿蔔：只能晚上收
-    const hv = harvestSlot(h, i, wal);
+    const hv = harvestSlot(h, i, wal, Date.now(), v);
     const n = hv.n;
     wal.crops ??= {};
     const first = !hv.ripe && !wal.crops[c.id];
@@ -7775,21 +7813,23 @@ io.on('connection', (socket) => {
   socket.on('gardenHarvestAll', (data = {}, ack) => {
     if (!player?.vid || !wal) return ack?.({ ok: false });
     const h = homes[player.vid];
-    if (!h?.garden) return ack?.({ ok: false, reason: 'empty' });
+    if (!h?.garden && !h?.vn) return ack?.({ ok: false, reason: 'empty' });
+    fixVine(h);
     const now = Date.now();
     const got = {};
     let gain = 0;
     let skipNight = 0;
     let broke = 0; // 🎋 用壞的瓜棚
     const slots = [];
-    h.garden.forEach((sl, i) => {
+    const both = [...Array.from(h.garden ?? [], (sl, i) => [sl, i, false]), ...Array.from(h.vn ?? [], (sl, i) => [sl, i, true])]; // 🎋 地上、棚子上都收（Array.from：中間空洞的格子也要有）
+    both.forEach(([sl, i, v]) => {
       if (i >= gardenSlotsOf(h) || !sl?.c || now < readyAtOf(sl)) return;
       const c = CROP_BY_ID[sl.c];
       if (!c) return;
       if (c.night && !isNight()) return void skipNight++;
-      const hv = harvestSlot(h, i, wal, now);
+      const hv = harvestSlot(h, i, wal, now, v);
       const n = hv.n;
-      slots.push(i);
+      if (!slots.includes(i)) slots.push(i);
       if (hv.broke) broke++;
       wal.crops ??= {};
       if (!hv.ripe) {
@@ -7812,7 +7852,8 @@ io.on('connection', (socket) => {
     if (!player?.vid) return ack?.({ ok: false });
     const owner = ownerOf(data.hid);
     if (!owner || owner === player.vid) return ack?.({ ok: false, reason: 'own' });
-    const sl = homes[owner]?.garden?.[Math.floor(num(data.slot, 0, GARDEN_MAX - 1, 0))];
+    fixVine(homes[owner]);
+    const sl = (data.v ? homes[owner]?.vn : homes[owner]?.garden)?.[Math.floor(num(data.slot, 0, GARDEN_MAX - 1, 0))]; // 🎋 data.v＝澆棚子上的瓜
     if (!sl?.c) return ack?.({ ok: false, reason: 'empty' });
     const me = homeId(player.vid);
     sl.w ??= [];
@@ -7840,7 +7881,8 @@ io.on('connection', (socket) => {
     if (now - lastWater < 1000) return ack?.({ ok: false, reason: 'tooFast' });
     const me = homeId(player.vid);
     const done = [];
-    for (const sl of homes[owner]?.garden ?? []) {
+    fixVine(homes[owner]);
+    for (const sl of [...(homes[owner]?.garden ?? []), ...(homes[owner]?.vn ?? [])]) {
       if (!sl?.c) continue;
       sl.w ??= [];
       if (sl.w.includes(me) || sl.w.length >= WATER_MAX || now >= readyAtOf(sl)) continue;

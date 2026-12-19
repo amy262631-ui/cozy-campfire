@@ -32,7 +32,7 @@ export function setupTidal({ net, hud, audio, actions, player, lake, modal, conf
       `<div class="craft-row"><div class="craft-info"><b>${x.icon} ${t(x.zh)}</b><small>${x.uses < 0 ? t('永久不會壞，黃金文蛤比較好挖到') : t('可以用 {n} 次', { n: x.uses })}${x.luck && x.uses > 0 ? t('，大顆牡蠣比較好撬到') : ''}・${usesText(tl, x)}</small></div><button type="button" class="mini-btn" data-tool="${x.id}" ${x.uses < 0 && tl[x.id] === -1 ? 'disabled' : ''}>🌰 ${x.price}</button></div>`;
     modal.open(
       t('🧰 潮間帶工具'),
-      `<div class="dex-note">${t('退水時（每天 6、11、16、21 點，每次 40 分鐘）：🔪 蚵刀撬左邊木樁上的牡蠣、🪏 耙子挖濕沙上冒泡的小洞；右邊的石頭用手翻就好。工具用一次少一次，用完再來買。')}</div>${list.map(row).join('')}${tool2Open() ? '' : `<div class="dex-note">${t('🔜 1/1 起還有不鏽鋼蚵刀、黃金耙')}</div>`}`,
+      `<div class="dex-note">${t('退水時（每天 6、11、16、19、21 點，每次 40 分鐘）：🔪 蚵刀撬左邊木樁上的牡蠣、🪏 耙子挖濕沙上冒泡的小洞；右邊的石頭用手翻就好。工具用一次少一次，用完再來買。')}</div>${list.map(row).join('')}${tool2Open() ? '' : `<div class="dex-note">${t('🔜 1/1 起還有不鏽鋼蚵刀、黃金耙')}</div>`}`,
       (body) => {
         for (const b of body.querySelectorAll('[data-tool]')) {
           b.addEventListener('click', async () => {
@@ -53,7 +53,7 @@ export function setupTidal({ net, hud, audio, actions, player, lake, modal, conf
 
   const failMsg = (r) =>
     r?.reason === 'high'
-      ? t('🌊 水漲回來了，下次退水再來（每天 6、11、16、21 點）')
+      ? t('🌊 水漲回來了，下次退水再來（每天 6、11、16、19、21 點）')
       : r?.reason === 'cap'
         ? t('這次退水撿夠多了，下次再來吧')
         : r?.reason === 'razor'
