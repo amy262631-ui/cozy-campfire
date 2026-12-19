@@ -9738,7 +9738,7 @@ body.wardrobe .wd-rot { display: flex; position: absolute; left: 50%; transform:
 .g-crop em { position: absolute; top: 3px; right: 6px; font-style: normal; font-size: 10px; opacity: 0.7; }
 .g-crop:disabled { opacity: 0.4; }
 @media (min-width: 600px) {
-  .g-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+  /* 12/19 玩家反應：電腦版菜園排成 5＋4 很反常識 → 電腦、平板也固定一排 3 格（3×3，跟手機、營地裡一樣） */
   .g-crops { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
 }
 @media (min-width: 700px) { .fish-modal-card:has(.g2) { width: min(600px, 92vw); max-width: none; } }
