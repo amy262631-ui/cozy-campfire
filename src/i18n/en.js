@@ -6475,6 +6475,7 @@ export const EN = {
   "看得到營火旁的人影": "See silhouettes by the campfire",
   "🪟 打開紗窗：看得到營火旁的人影": "🪟 Window open: you can see silhouettes by the campfire",
   "🪟 打開紗網門：看得到外面營火廣場的大家": "🪟 Mesh door open: you can see everyone at the campfire plaza",
+  "🪼 點背包，可以把水母放生到湖裡": "🪼 Open your bag to release jellyfish into the lake",
   "乾貨": "Dried goods",
   "蝦米": "Dried shrimp",
   "干貝": "Dried scallop",

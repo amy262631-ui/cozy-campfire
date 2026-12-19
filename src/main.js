@@ -2898,6 +2898,38 @@ async function init() {
     setTimeout(() => box.classList.remove('tut-glow'), 6000);
     fcTipOff();
   };
+  // 💡 12/19 放生水母的亮燈引導（作者 21:32「可」）：晚上帶水母進湖畔 → 🎒 背包亮＋泡泡 →「🧺 採集」分頁亮 →「🌊 放生 1 隻」亮；看到放生按鈕就算看過
+  const JF_GLOW = 'cc_glow_jfree';
+  let jfGlowOn = false;
+  const jfGlowStart = () => {
+    try {
+      if (localStorage.getItem(JF_GLOW)) return;
+    } catch {
+      return;
+    }
+    const b = document.getElementById('bag-btn');
+    if (!b || jfGlowOn) return;
+    jfGlowOn = true;
+    b.classList.add('tut-glow', 'fc-tip-host');
+    b.querySelector('.fc-bubble')?.remove();
+    b.insertAdjacentHTML('beforeend', `<span class="fc-bubble jf-bubble">${t('🪼 點背包，可以把水母放生到湖裡')}</span>`);
+  };
+  const jfGlowBag = (body, tab) => {
+    if (!jfGlowOn) return;
+    const b = document.getElementById('bag-btn');
+    b?.classList.remove('tut-glow');
+    b?.querySelector('.jf-bubble')?.remove();
+    if (tab !== 'basket') return body.querySelector('[data-bag="basket"]')?.classList.add('tut-glow');
+    const go = body.querySelector('[data-jfree]');
+    if (!go) return;
+    go.classList.add('tut-glow');
+    jfGlowOn = false;
+    try {
+      localStorage.setItem(JF_GLOW, '1');
+    } catch {
+      /* 存不了就算了 */
+    }
+  };
   function openBag(tab = 'dish') {
     if (!net.online) return hud.toast(t('連上伺服器才能打開背包'));
     // 🎒 12/18 作者「背包雜亂、要像時下遊戲；手機、網頁、平板都要」：一排小圖示分頁（圖示＋兩三個字）、格子變乾淨、說明固定在下面、高度固定
@@ -3066,6 +3098,7 @@ async function init() {
       `<div class="bag2"><div class="bag2-tabs" role="tablist">${tabs.map(([id, icon, label, dot]) => `<button type="button" role="tab" aria-selected="${id === tab}" data-bag="${id}" class="${id === tab ? 'on' : ''}"><i>${icon}</i><span>${label}</span>${dot ? '<b class="bag2-dot"></b>' : ''}</button>`).join('')}</div><div class="bag2-list">${html}</div>${foot}</div>`,
       (body) => {
         fcTipBag(body, tab); // 💡 12/19 拿魚來做小教學
+        jfGlowBag(body, tab); // 💡 12/19 放生水母亮燈引導
         for (const b of body.querySelectorAll('[data-bag]'))
           b.addEventListener('click', async () => {
             if (['look', 'title', 'bottle'].includes(b.dataset.bag)) return bagGo(b.dataset.bag); // 🎒 12/19 第 2 批：留在背包框裡
@@ -5874,7 +5907,7 @@ async function init() {
       tipOnce('seabox', t('💡 熊老闆新的「🧺 海鮮箱」：每週交 10 樣蜆、蝦、蟹、牡蠣，第一次送螃蟹浮球網架'));
       const f = FURNITURE_BY_ID[sv.furn];
       const prize = sv.first ? `${f?.icon ?? '🦀'} ${escapeHtml(f?.name ?? '')}` : `⚓ ${t('深水餌')} ×1`;
-      return `<div class="mer-trade mer-job"><span class="mer-ic">🧺</span><div class="mer-tinfo"><b>${t('海鮮箱（每週一次）')}</b><small>${t('交任意 {need} 樣海鮮（蜆、蝦、蟹、牡蠣），送你 {prize}', { need: sv.need, prize })}・${t('現在有 {n} 樣', { n: sv.n })}</small></div>
+      return `<div class="mer-trade mer-job mer-sea"><span class="mer-ic">🧺</span><div class="mer-tinfo"><b>${t('海鮮箱（每週一次）')}</b><small>${t('交任意 {need} 樣海鮮（蜆、蝦、蟹、牡蠣），送你 {prize}', { need: sv.need, prize })}・${t('現在有 {n} 樣', { n: sv.n })}</small></div>
         ${sv.done ? `<span class="mer-done">${t('✅ 這週交過了')}</span>` : `<button type="button" class="mini-btn mer-go" data-sea="1" ${sv.n >= sv.need ? '' : 'disabled'}>${t('交給他')}</button>`}</div>`;
     };
     const jobBlock = (v) => seaBlock(v) + jobBlock0(v);
@@ -5943,6 +5976,19 @@ async function init() {
       if (merTab === 'trade') {
         merPv.set(merPick);
         merPv.mount(body.querySelector('#mer-pv'));
+        // 💡 12/19 海鮮箱亮燈引導：第一次看到「🧺 海鮮箱」那一格亮 6 秒
+        const seaRow = body.querySelector('[data-sea]')?.closest('.mer-trade') ?? body.querySelector('.mer-sea');
+        let seen = true;
+        try {
+          seen = !!localStorage.getItem('cc_glow_sea');
+          if (!seen && seaRow) localStorage.setItem('cc_glow_sea', '1');
+        } catch {
+          /* 存不了就不亮 */
+        }
+        if (!seen && seaRow) {
+          seaRow.classList.add('tut-glow');
+          setTimeout(() => seaRow.classList.remove('tut-glow'), 6000);
+        }
       }
       body.querySelectorAll('[data-mpv]').forEach((b) => b.addEventListener('click', () => ((merPick = b.dataset.mpv), draw(body, v0))));
       body.querySelectorAll('[data-mtab]').forEach((b) => b.addEventListener('click', () => ((merTab = b.dataset.mtab), draw(body, v))));
@@ -7997,8 +8043,10 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       // 🌊 12/19 湖面的水母光點：進湖畔就拿一次；晚上帶著水母來 → 提示可以放生
       if (room.id === 'lake_dock' && net.online) {
         net.request('lakeGlowInfo', {}).then((r) => r?.ok && room.lakeGlow?.set(r.list));
-        if (nightWaterOn() && Object.keys(basket).some((id) => basket[id] > 0 && materialOf(id)?.type === 'jelly'))
+        if (nightWaterOn() && Object.keys(basket).some((id) => basket[id] > 0 && materialOf(id)?.type === 'jelly')) {
           tipOnce('jfree', t('💡 晚上可以把水母放生到湖裡：背包 →「🧺 採集」最上面「🌊 放生 1 隻」，湖面會多一顆大家都看得到的光點'));
+          jfGlowStart(); // 💡 12/19 亮燈引導：🎒 背包 →「🧺 採集」→「🌊 放生 1 隻」
+        }
       }
       if (room.win) pomodoro.setWindow(room.win.open);
       focusFire(); // 🔥 專注帳篷：營火聲從門外來；其他地方放回營火中心
