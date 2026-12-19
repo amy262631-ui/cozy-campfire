@@ -58,6 +58,8 @@ import { GATHER_BY_ID, treasureTime, TREASURE_MAX, taipeiMonth } from '../src/ga
 import { giftInfo, basketCat, GIFT_DAILY_CAP, GIFT_MIN_DAYS, GIFT_SEND_MAX, GIFT_MAX_N } from '../src/game/gifts.js';
 import { recycleValue } from '../src/game/furnitureCatalog.js'; // ♻️ 12/18 家具回收
 const PEARL_PRICE = 70; // 🫧 12/18 熊老闆收珍珠的價錢（一顆）
+const RELEASE_SPIRIT_PER = 10; // 🌊 12/19 放生每 10 條小精靈 +1
+const RELEASE_SPIRIT_MAX = 5; // 一天最多 +5
 import { tideNow, tideOpen, tool2Open, TIDE_TOOL_BY_ID, toolFor, OYSTER_POSTS, TIDE_ROCKS, digHoles, TIDE_CAP, TIDE_R, TIDE_NEAR_R, tidePick, tideCount } from '../src/game/tidal.js'; // 🦪 12/25 潮間帶
 import { CROP_BY_ID, GARDEN_MAX, gardenMax, GARDEN_EXPAND, gardenSlotsOf, WATER_MAX, CROP_FIRST_GAIN, readyAtOf, stageOf, TRELLIS, OVERRIPE_MS, OVERRIPE_GET } from '../src/game/garden.js';
 import { FISH_CRAFT, FERT_MAX, DOUGH_MAX, craftableFish } from '../src/game/fishCraft.js';
@@ -7369,9 +7371,21 @@ io.on('connection', (socket) => {
         wal.lures = { ...(wal.lures ?? {}), glow: have + lure };
       }
     }
+    // 🌊 12/19 放生每 10 條：小精靈成長 +1（一天最多 +5，跟玩小遊戲的上限分開算）；累計放生解鎖「放生達人」稱號
+    let spXp = 0;
+    if ((kind === 'fk' || kind === 'fkall') && wal.rel) {
+      const r = wal.rel;
+      if (r.sd !== r.d) [r.sd, r.sx, r.sl] = [r.d, 0, 0];
+      r.sl = (r.sl ?? 0) + gone; // 今天放生幾條
+      const earn = Math.floor(r.sl / RELEASE_SPIRIT_PER) - (r.sx ?? 0);
+      spXp = Math.max(0, Math.min(earn, RELEASE_SPIRIT_MAX - (r.sx ?? 0)));
+      if (earn > 0) r.sx = Math.min(RELEASE_SPIRIT_MAX, (r.sx ?? 0) + earn);
+      if (spXp) spiritGain(null, spXp);
+      titles.check(socket, wal);
+    }
     saveJson('players.json', players);
-    console.log(`[${kind === 'fk' || kind === 'fkall' ? '放生' : '丟掉'}] ${player.name} ${kind} ${data.id ?? ''} ×${gone}${lure ? `（送夜光餌 ${lure}）` : ''}`);
-    ack?.({ ok: true, gone, lure, rel: wal.rel ? { tot: wal.rel.tot, g: wal.rel.g } : null, fk: wal.fk ?? {}, lures: wal.lures ?? {}, basket: wal.bk ?? {}, ...dishView() });
+    console.log(`[${kind === 'fk' || kind === 'fkall' ? '放生' : '丟掉'}] ${player.name} ${kind} ${data.id ?? ''} ×${gone}${lure ? `（送夜光餌 ${lure}）` : ''}${spXp ? `（小精靈 +${spXp}）` : ''}`);
+    ack?.({ ok: true, gone, lure, spXp, rel: wal.rel ? { tot: wal.rel.tot, g: wal.rel.g, sx: wal.rel.sx ?? 0, sl: wal.rel.sd === wal.rel.d ? wal.rel.sl ?? 0 : 0 } : null, fk: wal.fk ?? {}, lures: wal.lures ?? {}, basket: wal.bk ?? {}, ...dishView() });
   });
   socket.on('eat', (data = {}, ack) => {
     if (!wal || !player) return ack?.({ ok: false });
@@ -7390,7 +7404,7 @@ io.on('connection', (socket) => {
     ack?.({ ok: true, buff: wal.buff ?? null, ...dishView() });
   });
   // ---------- 🍳 自由料理鍋（11/19）----------
-  const potView = () => ({ rel: wal?.rel ? { tot: wal.rel.tot, g: wal.rel.d === dayKey() ? wal.rel.g : 0 } : { tot: 0, g: 0 }, fk: wal?.fk ?? {}, sea: wal?.sea ?? {}, basket: wal?.bk ?? {}, tbag: wal?.tbag ?? {}, fc: wal?.fc ?? {}, crops: wal?.crops ?? {}, cnt: wal?.cnt ?? {}, pc: wal?.pc ?? 0, ...dishView() });
+  const potView = () => ({ rel: wal?.rel ? { tot: wal.rel.tot, g: wal.rel.d === dayKey() ? wal.rel.g : 0, sx: wal.rel.sd === dayKey() ? wal.rel.sx ?? 0 : 0 } : { tot: 0, g: 0, sx: 0 }, fk: wal?.fk ?? {}, sea: wal?.sea ?? {}, basket: wal?.bk ?? {}, tbag: wal?.tbag ?? {}, fc: wal?.fc ?? {}, crops: wal?.crops ?? {}, cnt: wal?.cnt ?? {}, pc: wal?.pc ?? 0, ...dishView() });
   socket.on('potInfo', (data, ack) => ack?.(wal ? { ok: true, ...potView(), craft: { bait: wal.bait ?? 0, fert: wal.fert ?? 0, dough: wal.sbait?.dough ?? 0 } } : { ok: false })); // 🔄 12/19 craft＝拿魚做的東西身上有多少
   // 🍡 烤棉花糖幾次、烤焦幾次（解鎖隱藏食譜用；前端吃掉一顆就回報，最快 5 秒一次）
   let lastRoastAt = 0;

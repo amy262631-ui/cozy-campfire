@@ -116,6 +116,10 @@ export const TITLES = [
   { id: 'giftGot', hint: '這個人的背包，常常塞滿別人送的東西。', icon: '💝', zh: '被寵愛的人', cat: 'social', how: '收到朋友送的禮物或料理 {n} 次（同一個人一天算一次）', howN: 30, prog: (f) => [f.giftGot, 30] },
   { id: 'trash1', hint: "湖邊越來越乾淨了，是誰在默默撿垃圾？", icon: '♻️', zh: '淨灘隊長', cat: 'eco', how: "撿起 {n} 個垃圾（地上撿、釣到的都算）", howN: 100, prog: (f) => [f.trash, 100] },
   { id: 'trash2', hint: "森林裡的動物們，私底下都在感謝某個人。", icon: '🌍', zh: '地球守護者', cat: 'eco', how: "撿起 {n} 個垃圾（地上撿、釣到的都算）", howN: 300, prog: (f) => [f.trash, 300] },
+  // 🌊 12/19 放生達人三階（作者：放生要有回饋；放生每 10 條小精靈也長大一點）
+  { id: 'rel1', hint: "湖邊的小魚好像都認得你了。", icon: '🌊', zh: '放生小幫手', cat: 'eco', how: "把保冷箱的魚放生 {n} 條", howN: 100, prog: (f) => [f.rel, 100] },
+  { id: 'rel2', hint: "你一走到碼頭，水面就冒出一圈圈泡泡打招呼。", icon: '🐟', zh: '放生達人', cat: 'eco', how: "把保冷箱的魚放生 {n} 條", howN: 500, prog: (f) => [f.rel, 500] },
+  { id: 'rel3', hint: "湖裡的魚群會排成一條路送你回家。", icon: '🏞️', zh: '湖的守護者', cat: 'eco', how: "把保冷箱的魚放生 {n} 條", howN: 2000, prog: (f) => [f.rel, 2000] },
   { id: 'water1', hint: "早上醒來，菜園已經被誰澆好水了。", icon: '🌻', zh: '澆水小天使', cat: 'eco', how: "幫別人的菜園澆水 {n} 格", howN: 20, prog: (f) => [f.water, 20] },
   { id: 'water2', hint: "營地的菜都長得特別好，好像有一朵專屬的雲。", icon: '🌧️', zh: '營地及時雨', cat: 'eco', how: "幫別人的菜園澆水 {n} 格", howN: 100, prog: (f) => [f.water, 100] },
   { id: 'stone1', hint: "石塔越疊越高，有些石頭上好像刻著同一個名字。", icon: '🪨', zh: '疊石大師', cat: 'eco', how: "在石塔疊石頭 {n} 顆", howN: 20, prog: (f) => [f.stone, 20] },
@@ -264,6 +268,7 @@ export function factsOf(w) {
     darkEat: w?.cnt?.darkEat ?? 0,
     trash: Object.values(w?.tdex ?? {}).reduce((a, b) => a + (b || 0), 0), // 以前撿的都算
     water: w?.cnt?.water ?? 0,
+    rel: w?.rel?.tot ?? 0, // 🌊 12/19 放生累計（以前放生的都算）
     stone: w?.cnt?.stone ?? 0,
     msg: w?.cnt?.msg ?? 0,
     bath: w?.cnt?.bath ?? 0,

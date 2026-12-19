@@ -2891,7 +2891,8 @@ async function init() {
         info[`f${x.i}`] = `<b>🐟 ${t(x.f.name)} ×${x.n}</b><small class="fx-tag">${star(x.f.rarity)}・${t('每種最多放 {n} 條', { n: 99 })}</small><button type="button" class="mini-btn" data-cookfish="1">${t('🍲 拿去煮')}</button><button type="button" class="mini-btn bin-btn rel-btn" data-bin="fk|${x.i}|${x.n}">${t('🌊 放生')}</button><button type="button" class="mini-btn bin-btn" data-bin="fkbin|${x.i}|${x.n}">${t('🗑️ 丟掉')}</button>`; // 🗑️ 12/18 作者：放生的夜光餌每天有上限，魚也要能直接丟
       const left = RELEASE_PER - (rel.tot % RELEASE_PER);
       const relLine = rel.g >= RELEASE_DAY_MAX ? t('🌊 已經放生 {n} 條・今天的夜光餌拿滿了（{m} 包），明天再來', { n: rel.tot, m: RELEASE_DAY_MAX }) : t('🌊 已經放生 {n} 條・再放生 {k} 條送 1 包 🌙 夜光餌（今天還能拿 {m} 包）', { n: rel.tot, k: left, m: RELEASE_DAY_MAX - rel.g });
-      const relNote = open1204() ? '' : `<small class="rel-note">${t('🌙 夜光餌 12/4 起可以用（先存著不會不見）')}</small>`; // 作者 12/2：12/4 前拿到用不了，先寫清楚
+      // 作者 12/2：12/4 前拿到用不了，先寫清楚；🌊 12/19 放生每 10 條小精靈 +1（一天最多 5）
+      const relNote = `${open1204() ? '' : `<small class="rel-note">${t('🌙 夜光餌 12/4 起可以用（先存著不會不見）')}</small>`}<small class="rel-note">${t('🧚 放生每 10 條小精靈長大一點（今天 {x}/5）', { x: Math.min(5, rel.sx ?? 0) })}</small>`;
       const KEEP = 10;
       const extra = list.reduce((a, x) => a + Math.max(0, x.n - KEEP), 0);
       // 🔄 12/19 拿魚來做（作者：魚太多、不可能一直煮飯）：只用 ★1～★3，從最多的那種開始拿
@@ -2982,7 +2983,7 @@ async function init() {
             } else if (rel) {
               bagFish = { ...(bagFish ?? {}), fk: r.fk ?? {}, rel: r.rel ?? bagFish?.rel };
               audio.sfx('splash');
-              hud.toast(r.lure ? t('🌊 放生了 {n} 條！湖裡的魚謝謝你，送你 {m} 包 🌙 夜光餌', { n: r.gone, m: r.lure }) : t('🌊 放生了 {n} 條，魚游回湖裡了', { n: r.gone }), 4500);
+              hud.toast((r.lure ? t('🌊 放生了 {n} 條！湖裡的魚謝謝你，送你 {m} 包 🌙 夜光餌', { n: r.gone, m: r.lure }) : t('🌊 放生了 {n} 條，魚游回湖裡了', { n: r.gone })) + (r.spXp ? t('・🧚 小精靈長大了一點（+{n}）', { n: r.spXp }) : ''), 4500);
             } else hud.toast(t('🗑️ 丟掉 {n} 個了', { n: r.gone }));
             openBag(tab);
           });
@@ -3064,7 +3065,7 @@ async function init() {
           if (!r?.ok) return (b.disabled = false), hud.toast(t('沒放成，再試一次吧'));
           bagFish = { ...(bagFish ?? {}), fk: r.fk ?? {}, rel: r.rel ?? bagFish?.rel };
           audio.sfx('splash');
-          hud.toast(r.lure ? t('🌊 放生了 {n} 條！湖裡的魚謝謝你，送你 {m} 包 🌙 夜光餌', { n: r.gone, m: r.lure }) : t('🌊 放生了 {n} 條，魚游回湖裡了', { n: r.gone }), 4500);
+          hud.toast((r.lure ? t('🌊 放生了 {n} 條！湖裡的魚謝謝你，送你 {m} 包 🌙 夜光餌', { n: r.gone, m: r.lure }) : t('🌊 放生了 {n} 條，魚游回湖裡了', { n: r.gone })) + (r.spXp ? t('・🧚 小精靈長大了一點（+{n}）', { n: r.spXp }) : ''), 4500);
           openBag('fish');
         });
         // 料理：一打開就先選第一格，吃東西不用多點一下
