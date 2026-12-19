@@ -37,6 +37,7 @@ import { DAILY_BY_ID, WEEKLY_BY_ID, CAT_TROPHY, CAT_NAME, WEEKLY_PLANT_AT, WEEKL
 import { RoomManager } from './rooms/RoomManager.js';
 import { createForestRoom } from './rooms/forestRoom.js';
 import { createTentRoom } from './rooms/tentRoom.js';
+import { createFocusPortal } from './rooms/focusPortal.js';
 import { createTreehouseRoom } from './rooms/treehouseRoom.js';
 import { createLakeRoom, LAKE_WATER_Y } from './rooms/lakeRoom.js';
 import { createSocialTentRoom } from './rooms/socialTentRoom.js';
@@ -366,7 +367,7 @@ async function init() {
     if (!w) return;
     w.setOpen(!w.open);
     pomodoro.setWindow(w.open);
-    hud.toast(w.open ? t('🪟 打開紗窗：看得到營火旁的人影') : t('🪟 放下帆布簾：專心一下'));
+    hud.toast(w.open ? t('🪟 打開紗網門：看得到外面營火廣場的大家') : t('🪟 放下帆布簾：專心一下'));
   };
 
   const zzz = new ZzzBubbles(scene);
@@ -397,8 +398,32 @@ async function init() {
 
   let roomMgr = null;
   const placeName = () => PLACE[roomMgr?.current.id] ?? '營火旁';
-  let focusPopTimer = 0; // 🪟 專注帳篷紗窗：問營火廣場人數的計時器
-  net.on('plazaView', (list) => roomMgr?.current?.win?.setPeople(list, true)); // 🪟 營火廣場大家真的在做什麼
+  // 🪟 12/19 專注帳篷紗網門外＝真的營火廣場（作者 14:04「沒有虛假」「名字、聊天泡泡都顯示」「感受到旁邊有人陪伴」）
+  const plaza = new RemotePlayers(rooms.forest_main.group, zzz); // 廣場上的人（只在帳篷裡時用，放在廣場 group 裡）
+  const plazaSig = new Map();
+  const focusPortal = createFocusPortal({ renderer, scene, camera, forest: rooms.forest_main, win: rooms.tent_focus.win, plaza, lowPower });
+  const plazaOff = () => {
+    plaza.reset([]);
+    plazaSig.clear();
+    focusPortal.clear();
+  };
+  net.on('plazaView', (m) => {
+    if (roomMgr?.current?.id !== 'tent_focus' || !m) return;
+    if (m.info) {
+      const keep = new Set(m.info.map((p) => p.id));
+      for (const id of [...plazaSig.keys()]) if (!keep.has(id)) (plaza.remove(id), plazaSig.delete(id));
+      for (const info of m.info) {
+        if (info.id === net.id) continue;
+        const sig = JSON.stringify([info.name, info.fur, info.sp, info.tl, info.er, info.ot, info.oc, info.pb, info.rd, info.ti, info.sr]);
+        if (plazaSig.get(info.id) === sig) continue;
+        plazaSig.set(info.id, sig);
+        const pl = plaza.add(info);
+        if (pl) pl.refreshTag?.();
+      }
+    }
+    if (m.s) plaza.applyStates(m.s, net.id);
+  });
+  net.on('plazaChat', ({ id, text } = {}) => roomMgr?.current?.id === 'tent_focus' && focusPortal.say(id, text));
   const refreshOnline = () => {
     hud.setOnline(net.status, remotes.count + 1, placeName());
     hud.setChannel(net.online ? net.ch : 0);
@@ -7755,13 +7780,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       treePanel.close();
       pomodoro.show(!!room.focusMode);
       // 🪟 專注帳篷紗窗：每 20 秒問一次營火廣場幾個人（只有人數）
-      clearInterval(focusPopTimer);
-      if (room.win) {
-        pomodoro.setWindow(room.win.open);
-        const ask = () => net.online && net.request('plazaPop', {}).then((r) => r && room.win.setPop(r.n)); // 剛進來先排人數，之後伺服器每 1.5 秒送真的位置（plazaView）
-        ask();
-        focusPopTimer = setInterval(ask, 20000);
-      }
+      plazaOff(); // 換房間：門外的人先清掉，進專注帳篷後伺服器每 0.5 秒送營火廣場的人（plazaView）
+      if (room.win) pomodoro.setWindow(room.win.open);
       mobile?.setRoom(room.id);
       fishingUI.showTools(room.id === 'lake_dock');
       social.setChatEnabled(!room.focusMode);
@@ -10878,6 +10898,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     // 營火的點光源影子每次要把整個場景多畫 6 次：隔一幀才重畫一次（角色影子幾乎看不出差別）
     if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = (frameNo & 1) === 0;
     frameNo++;
+    if (roomMgr.current?.id === 'tent_focus') focusPortal.render(dt, elapsed); // 🪟 紗網門外的營火廣場
     renderer.render(scene, camera);
     if (fpsEl) {
       fpsN++;

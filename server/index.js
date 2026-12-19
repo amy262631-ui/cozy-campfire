@@ -743,16 +743,33 @@ function tickTreasures() {
     io.to(key(c.ch, 'forest_main')).emit('treasures', { list: publicTreasures(c), fresh: true });
   }
 }
-// 🪟 12/19 專注帳篷紗窗（日本玩家「Ambient Social Presence」；作者 13:43「他是想要看到真實的互動，感覺有人陪伴」）：
-//   專注帳篷裡有人，就每 1.5 秒把「同分流營火廣場」大家的位置、面向、動作、毛色送過去（不送名字、聊天；最多 12 人）
+// 🪟 12/19 專注帳篷紗窗（日本玩家「Ambient Social Presence」；作者 14:04「入口那一處就是紗網」「要真的看到外面實際情形，沒有虛假」「1.2 都顯示」＝名字、聊天泡泡）：
+//   專注帳篷裡有人，就每 0.5 秒把「同分流營火廣場」大家的位置、動作送過去（最多 12 人＋營地居民）；
+//   有人進出、換衣服、帳篷裡多了人，或每 20 秒，另外附上完整外觀（名字、毛色、造型）→ 窗外照真的樣子畫
 setInterval(() => {
+  const now = Date.now();
   for (const c of channels.values()) {
-    if (!c.rooms.get('tent_focus')?.players.size) continue;
+    const ft = c.rooms.get('tent_focus');
+    if (!ft?.players.size) {
+      c.plazaSig = '';
+      continue;
+    }
     const pr = c.rooms.get('forest_main');
-    const list = pr ? [...pr.players.values()].slice(0, 12).map((p) => [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10, Math.round((p.ry ?? 0) * 100) / 100, p.a ?? 'idle', p.fur ?? 0]) : [];
-    io.to(key(c.ch, 'tent_focus')).emit('plazaView', list);
+    const ps = pr ? [...pr.players.values()].slice(0, 12) : [];
+    const npcs = pr ? [...(pr.npcs?.values() ?? [])] : [];
+    const s = {};
+    for (const p of ps) s[p.id] = packState(p);
+    for (const p of npcs) s[p.id] = packState(p);
+    const sig = `${ft.players.size}|${npcs.length}|${ps.map((p) => `${p.id}:${p.name}:${p.ot ?? ''}:${p.oc ?? ''}:${p.fur}`).join(',')}`;
+    const msg = { s };
+    if (sig !== c.plazaSig || now - (c.plazaAt ?? 0) > 20000) {
+      msg.info = [...ps.map(publicInfo), ...npcs.map(publicNpc)];
+      c.plazaSig = sig;
+      c.plazaAt = now;
+    }
+    io.to(key(c.ch, 'tent_focus')).except(BG).compress(!!msg.info).emit('plazaView', msg);
   }
-}, 1500);
+}, 500);
 setInterval(tickTreasures, 5000);
 
 // ---------- ♻️ 垃圾：湖邊、帳篷營地路邊、中央營火區偶爾冒出來，同一分流誰看到誰撿 ----------
@@ -5747,6 +5764,7 @@ io.on('connection', (socket) => {
     if (mu) return socket.emit('muted', { until: mu.until || 0 });
     bump('chats');
     io.to(rkey).emit('chat', { id: socket.id, name: authorName(player), text });
+    if (roomId === 'forest_main' && chan) io.to(key(chan.ch, 'tent_focus')).emit('plazaChat', { id: socket.id, text }); // 🪟 專注帳篷窗外也看得到泡泡
     logChat({ at: now, name: player.name, hid: player.vid ? homeId(player.vid) : '', where: ROOM_DEFS[roomId]?.label ?? roomId, ch: chan?.ch ?? 0, text });
     // ☁️ 陪別人聊天（同一區有別人才算，每分鐘最多一次）
     if (room?.players.size > 1 && now - lastSpiritChat > 60000) (lastSpiritChat = now), spiritGain('chat');
@@ -5760,6 +5778,7 @@ io.on('connection', (socket) => {
     if (now - lastEmoji < 500) return;
     lastEmoji = now;
     io.to(rkey).emit('emoji', { id: socket.id, e: data.e });
+    if (roomId === 'forest_main' && chan) io.to(key(chan.ch, 'tent_focus')).emit('plazaChat', { id: socket.id, text: data.e }); // 🪟 窗外
   });
 
   // 繪馬：掛在森林祈福處，大家都看得到（每 20 秒最多一塊）

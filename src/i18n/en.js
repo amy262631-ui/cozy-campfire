@@ -6473,6 +6473,7 @@ export const EN = {
   "窗外": "Window",
   "看得到營火旁的人影": "See silhouettes by the campfire",
   "🪟 打開紗窗：看得到營火旁的人影": "🪟 Window open: you can see silhouettes by the campfire",
+  "🪟 打開紗網門：看得到外面營火廣場的大家": "🪟 Mesh door open: you can see everyone at the campfire plaza",
   "🪟 放下帆布簾：專心一下": "🪟 Flap down: time to focus",
   "毛線帽": "Beanies",
   "帽子": "Hats",

@@ -15,7 +15,7 @@ export function createTentRoom() {
   const W = 4.0; // 半寬
   const H = 4.0;
   const D = 9.0;
-  const TZ = -2.2; // 矮桌、地毯中心
+  const TZ = 0.2; // 矮桌、地毯中心（🪟 12/19 作者「座位置中、不要太內側」：原本 -2.2，靠近紗網門看得到外面）
   const canvas = new THREE.MeshStandardMaterial({ color: 0xd8c29a, roughness: 1, side: THREE.DoubleSide });
   const occluders = [];
 
@@ -34,22 +34,12 @@ export function createTentRoom() {
   }
   // 後牆
   const triShape = new THREE.Shape([new THREE.Vector2(-W, 0), new THREE.Vector2(W, 0), new THREE.Vector2(0, H)]);
-  // 🪟 12/19 後牆換成跟帳篷一樣形狀的紗窗，看得到外面營火旁的人影（tentWindow.js）
-  void triShape;
+  // 🪟 12/19 作者 14:04「入口那一處就是紗網」：後牆維持帆布，入口整面是紗網門（tentWindow.js），看得到外面真的營火廣場
+  const back = new THREE.Mesh(new THREE.ShapeGeometry(triShape), canvas);
+  back.position.z = -D / 2;
+  group.add(back);
+  occluders.push(back);
   const win = createTentWindow(group, { W, H, D, canvas });
-  // 前牆：中間留門
-  for (const side of [-1, 1]) {
-    const half = new THREE.Shape([
-      new THREE.Vector2(side * 0.55, 0),
-      new THREE.Vector2(side * W, 0),
-      new THREE.Vector2(0, H),
-      new THREE.Vector2(side * 0.12, H * 0.94),
-    ]);
-    const m = new THREE.Mesh(new THREE.ShapeGeometry(half), canvas);
-    m.position.z = D / 2;
-    group.add(m);
-    occluders.push(m);
-  }
   // 屋脊木桿
   const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, D, 6).rotateX(Math.PI / 2), lowpoly(0x6b4a2e));
   ridge.position.y = H - 0.03;
@@ -113,7 +103,7 @@ export function createTentRoom() {
 
   // 煤油燈（掛在屋脊）
   const lampGroup = new THREE.Group();
-  lampGroup.position.set(0, 3.1, -1.6);
+  lampGroup.position.set(0, 3.1, TZ + 0.3);
   const glass = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffd28a }));
   glass.scale.y = 1.3;
   lampGroup.add(glass);
@@ -129,7 +119,7 @@ export function createTentRoom() {
   group.add(lampGroup);
 
   const lamp = new THREE.PointLight(0xffa858, 9, 12, 1.5);
-  lamp.position.set(0, 2.95, -1.6);
+  lamp.position.set(0, 2.95, TZ + 0.3);
   lamp.castShadow = true;
   lamp.shadow.mapSize.set(512, 512);
   lamp.shadow.bias = -0.002;
@@ -171,14 +161,14 @@ export function createTentRoom() {
     outdoor: false,
     occluders,
     entrances: [{ to: 'forest_main', x: 0, z: D / 2 - 0.05, r: 0.6, label: t('回到營火') }],
-    spawn: { x: 0, z: 1.2, ry: Math.PI, camYaw: 0.45, camPitch: 0.42 },
+    spawn: { x: 0, z: 2.9, ry: Math.PI, camYaw: 0.45, camPitch: 0.42 },
     cameraDistance: 4.2,
     focusMode: true, // 進入時預設靜音、顯示番茄鐘
     noStargaze: true,
     audio: { fire: 0.12, wind: 0.5, ambient: 0.5, water: 0, music: 0.6, song: 1 },
     resolveCollision,
 
-    win, // 🪟 紗窗：main.js 設人數、開關
+    win, // 🪟 入口紗網：main.js 畫門外的營火廣場、開關
     seatTaken: null, // main.js 填：坐墊有沒有別人坐
     onAction(name, actions) {
       if (name === 'interact' && cushions.interact(actions, this.seatTaken)) return true;

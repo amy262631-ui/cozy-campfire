@@ -525,6 +525,8 @@ export function createForestRoom() {
 
   const occluders = [...world.occluders];
   const entrances = [];
+  let focusTent = null;
+  let focusSign = null;
   const returnSpawn = {};
   const signs = [];
 
@@ -532,11 +534,13 @@ export function createForestRoom() {
     const built = BUILDERS[d.to]();
     built.group.position.set(d.build.x, 0, d.build.z);
     built.group.rotation.y = d.angle + Math.PI; // 入口朝向營火
+    if (d.to === 'tent_focus') focusTent = built.group; // 🪟 12/19 專注帳篷紗網：從這頂帳篷的門口看出去
     group.add(built.group);
     built.group.traverse((o) => o.isMesh && occluders.push(o)); // 相機遮擋只看實體網格
     world.colliders.push({ x: d.build.x, z: d.build.z, r: built.colliderR });
 
     const sign = makeSign(d.label);
+    if (d.to === 'tent_focus') focusSign = sign; // 🪟 從紗網門看出去時先藏起來（就在門口正上方，會擋住）
     sign.position.set(d.trigger.x, d.to === 'treehouse_music' ? 2.6 : 2.4, d.trigger.z);
     group.add(sign);
     signs.push(sign);
@@ -666,6 +670,13 @@ export function createForestRoom() {
     background: group.background,
     outdoor: true,
     world,
+    get focusTent() {
+      return focusTent; // 🪟 專注帳篷在廣場上的那頂（前面 z＝+1.3 是門口）
+    },
+    focusDoorZ: 1.3,
+    get focusSign() {
+      return focusSign;
+    },
     campfire,
     occluders,
     entrances,
