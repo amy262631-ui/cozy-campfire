@@ -133,6 +133,7 @@ import { createMistForestRoom } from './rooms/mistForestRoom.js';
 import { OUTFITS, OUTFIT_BY_ID, OUTFIT_SLOTS, withColors } from './game/outfits.js';
 import { GATHER_ITEMS, GATHER_BY_ID, GATHER_TYPES, GATHER_DEX_BONUS, NET_PRICE, isNight, taipeiMonth, isLimited, gatherOpen, inSeason, gatherDexItems } from './game/gathering.js';
 import { CROPS, CROP_BY_ID, WATER_MAX, OVERRIPE_MS } from './game/garden.js';
+import { FISH_CRAFT, craftableFish } from './game/fishCraft.js';
 import { haveOf, canMake, specLabel, materialOf, EGGS, GARDEN_EXTRAS, takeMaterials } from './game/materials.js';
 import { RECIPES } from './game/crafting.js';
 import { LegendShow } from './rooms/legendShow.js';
@@ -2870,8 +2871,15 @@ async function init() {
       const relNote = open1204() ? '' : `<small class="rel-note">${t('🌙 夜光餌 12/4 起可以用（先存著不會不見）')}</small>`; // 作者 12/2：12/4 前拿到用不了，先寫清楚
       const KEEP = 10;
       const extra = list.reduce((a, x) => a + Math.max(0, x.n - KEEP), 0);
+      // 🔄 12/19 拿魚來做（作者：魚太多、不可能一直煮飯）：只用 ★1～★3，從最多的那種開始拿
+      const craftN = craftableFish(fk, FISH).reduce((a, x) => a + x[1], 0);
+      const cr = bagFish?.craft ?? {};
+      const have = { dough: t('有 {n} 次', { n: cr.dough ?? 0 }), feed: t('有 {n} 包', { n: cr.bait ?? 0 }), fert: t('有 {n} 包', { n: cr.fert ?? 0 }) };
+      const craftHtml = `<div class="fcraft"><b>${t('🔄 拿魚來做')}</b><small>${t('只用 ★1～★3 的魚，從最多的那種先拿（可以做的魚 {n} 條）', { n: craftN })}</small><div class="fcraft-row">${Object.entries(FISH_CRAFT)
+        .map(([k, c]) => `<button type="button" class="fcraft-b" data-fcraft="${k}" ${craftN < c.fish ? 'disabled' : ''}><i>${c.icon}</i><b>${t(c.zh)}</b><small>${t('{n} 條魚', { n: c.fish })}・${have[k]}</small></button>`)
+        .join('')}</div><small class="fcraft-use">${t('🦐 蝦粉團：釣蝦場用（一包 5 次）・🪱 魚飼料：釣魚時「🪱 魚餌」・🌱 魚肥：菜園點格子「施魚肥」少等 1 小時')}</small></div>`;
       html = list.length
-        ? `<div class="dex-note">${t('🧊 釣到的魚都放在保冷箱，每種最多 99 條。可以拿去「🍲 營火料理」煮，或放生回湖裡。')}</div><div class="rel-line">${relLine}${relNote}${extra ? `<button type="button" class="mini-btn rel-all" data-relall="${KEEP}">${t('🌊 每種只留 {k} 條，其他 {n} 條一起放生', { k: KEEP, n: extra })}</button>` : ''}</div><div class="inv-grid">${list.map((x) => cell('🐟', t(x.f.name), x.n, `f${x.i}`, (x.f.rarity ?? 0) - 2)).join('')}</div>`
+        ? `<div class="dex-note">${t('🧊 釣到的魚都放在保冷箱，每種最多 99 條。可以拿去「🍲 營火料理」煮，或放生回湖裡。')}</div>${craftHtml}<div class="rel-line">${relLine}${relNote}${extra ? `<button type="button" class="mini-btn rel-all" data-relall="${KEEP}">${t('🌊 每種只留 {k} 條，其他 {n} 條一起放生', { k: KEEP, n: extra })}</button>` : ''}</div><div class="inv-grid">${list.map((x) => cell('🐟', t(x.f.name), x.n, `f${x.i}`, (x.f.rarity ?? 0) - 2)).join('')}</div>`
         : `<div class="dex-note">${t('保冷箱裡還沒有魚。去湖邊或營火河畔釣魚吧 🎣')}</div>`;
     } else if (tab === 'furn') {
       // 🪑 作者 11/24：家具也放進背包看得到（擺在家裡的也算在數量裡）
@@ -2968,7 +2976,7 @@ async function init() {
             if (['look', 'title', 'bottle'].includes(b.dataset.bag)) return bagGo(b.dataset.bag); // 🎒 12/19 第 2 批：留在背包框裡
             if (b.dataset.bag === 'fish') {
               const r = await net.request('potInfo', {});
-              if (r?.ok) bagFish = { fk: r.fk ?? {}, rel: r.rel ?? { tot: 0, g: 0 } };
+              if (r?.ok) bagFish = { fk: r.fk ?? {}, rel: r.rel ?? { tot: 0, g: 0 }, craft: r.craft ?? {} };
             }
             openBag(b.dataset.bag);
           });
@@ -3002,6 +3010,23 @@ async function init() {
           });
         }
         bindBin(body.querySelectorAll('.bin-dark [data-bin]'), body);
+        // 🔄 12/19 拿魚來做：按一下做 1 份
+        for (const b of body.querySelectorAll('[data-fcraft]'))
+          b.addEventListener('click', async () => {
+            const k = b.dataset.fcraft;
+            b.disabled = true;
+            const r = await net.request('fishCraft', { k, n: 1 });
+            if (!r?.ok) {
+              b.disabled = false;
+              return hud.toast(r?.reason === 'bagFull' ? t('背包裡已經很多了，先用掉一些') : r?.reason === 'noFish' ? t('能拿來做的魚不夠（只用 ★1～★3）') : t('沒做成，再試一次吧'));
+            }
+            if (k === 'feed') ((baitBag = r.bait), (shopPanel.baitBag = baitBag));
+            bagFish = { ...(bagFish ?? {}), fk: r.fk ?? {}, craft: { bait: r.bait, fert: r.fert, dough: r.dough } };
+            audio.sfx('tap');
+            const c = FISH_CRAFT[k];
+            hud.toast(t('{icon} 用 {m} 條魚做了 1 份{name}！', { icon: c.icon, m: r.used, name: t(c.zh) }), 3000);
+            openBag('fish');
+          });
         // 🌊 一次放生：每種只留 10 條
         body.querySelector('[data-relall]')?.addEventListener('click', async (e) => {
           const b = e.currentTarget;
@@ -4375,7 +4400,7 @@ async function init() {
       if (!sl) return `<div class="${v ? 'gpv' : 'gpg'} empty"><i>${v ? '🎋' : '🌱'}</i>${v ? t('棚上空著') : t('空著')}</div>`;
       const icon = st === 'ripe' ? (c.vine === 'bitter' ? '🔴' : '🧽') : c.icon;
       const tail = st === 'grow' ? left(sl.ready - nowS()) : st === 'night' ? '🌙' : st === 'ripe' ? t('熟透') : '✓';
-      const w = sl.w ? ` 💧${sl.w}` : '';
+      const w = (sl.w ? ` 💧${sl.w}` : '') + (sl.fz ? ' 🌱' : ''); // 🌱 施過魚肥
       return `<div class="${v ? 'gpv' : 'gpg'}${st === 'ready' || st === 'ripe' ? ' rdy' : ''}"><i>${icon}</i><b>${t(c.zh)}</b><small>${tail}${w}</small></div>`;
     };
     const cardHtml = (i) => `<button type="button" class="gp" data-gp="${i}">${trOf(i) != null ? layerHtml(i, true) : ''}${layerHtml(i, false)}</button>`;
@@ -4440,7 +4465,8 @@ async function init() {
             const where = trOf(i) != null ? (v ? t('棚上') : t('地上')) : '';
             if (mine && (st === 'ready' || st === 'ripe')) btns.push(`<button type="button" class="p" data-hv="${i}" data-v="${v ? 1 : ''}">🧺 ${t('收')}${where}${c.icon} ${t(c.zh)}</button>`);
             else if (canWater(sl)) btns.push(`<button type="button" class="p" data-wt="${i}" data-v="${v ? 1 : ''}">💧 ${t('澆水')}・${where}${c.icon} ${t(c.zh)}</button>`);
-            else info += `<div class="g-line">${where}${c.icon} ${t(c.zh)}：${st === 'grow' ? t('還要 {t}', { t: left(sl.ready - nowS()) }) : st === 'night' ? t('晚上才能收 🌙') : st === 'ripe' ? (c.vine === 'bitter' ? t('熟透了，收成會拿到紅色苦瓜籽') : t('變老絲瓜了，收成會拿到菜瓜布')) : !mine && sl.iw ? t('澆過了 💧') : !mine ? t('可以收成了') : ''}</div>`;
+            else if (mine && st === 'grow' && !sl.fz && (res.fert ?? 0) > 0) btns.push(`<button type="button" data-fz="${i}" data-v="${v ? 1 : ''}">🌱 ${t('施魚肥')}・${where}${c.icon}（${t('剩 {n} 包', { n: res.fert })}）</button>`);
+            else info += `<div class="g-line">${where}${c.icon} ${t(c.zh)}${sl.fz ? ' 🌱' : ''}：${st === 'grow' ? t('還要 {t}', { t: left(sl.ready - nowS()) }) : st === 'night' ? t('晚上才能收 🌙') : st === 'ripe' ? (c.vine === 'bitter' ? t('熟透了，收成會拿到紅色苦瓜籽') : t('變老絲瓜了，收成會拿到菜瓜布')) : !mine && sl.iw ? t('澆過了 💧') : !mine ? t('可以收成了') : ''}</div>`;
           }
           if (mine && trOpen) {
             const tr = trOf(i);
@@ -4459,6 +4485,7 @@ async function init() {
         for (const b of sheet.querySelectorAll('[data-c]')) b.addEventListener('click', () => plantCrop(CROP_BY_ID[b.dataset.c]));
         for (const b of sheet.querySelectorAll('[data-hv]')) b.addEventListener('click', () => harvestOne(Number(b.dataset.hv), !!b.dataset.v));
         for (const b of sheet.querySelectorAll('[data-wt]')) b.addEventListener('click', () => waterOne(Number(b.dataset.wt), !!b.dataset.v));
+        for (const b of sheet.querySelectorAll('[data-fz]')) b.addEventListener('click', () => fertOne(Number(b.dataset.fz), !!b.dataset.v));
         for (const b of sheet.querySelectorAll('[data-trbuy]')) b.addEventListener('click', () => buyTrellis(Number(b.dataset.trbuy)));
         for (const b of sheet.querySelectorAll('[data-troff]')) b.addEventListener('click', () => offTrellis(Number(b.dataset.troff)));
         sheet.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -4549,6 +4576,17 @@ async function init() {
           refreshCamp();
           if (modal.isOpen) renderGarden(r, plot);
         } else hud.toast(t('現在不能澆水'));
+      };
+      // 🌱 12/19 施魚肥（保冷箱的魚做的）：這一格少等 1 小時
+      const fertOne = async (i, v) => {
+        const r = await net.request('gardenFert', { slot: i, v: v ? 1 : 0 });
+        if (r?.ok) {
+          audio.sfx('tap');
+          camp.gardenFx?.(hid, i, 'water');
+          hud.toast(t('🌱 施了魚肥，少等 1 小時！'));
+          refreshCamp();
+          renderGarden(r, plot, [i]);
+        } else hud.toast(r?.reason === 'done' ? t('這一格已經施過肥了') : r?.reason === 'none' ? t('沒有魚肥了，到背包「🐟 保冷箱」用魚做') : t('現在不能施肥'));
       };
       const buyTrellis = async (i) => {
         if (!(await confirmBuy.ask({ icon: '🎋', name: t('第 {n} 格的竹瓜棚', { n: i + 1 }), price: res.trp ?? 30, coins: pinecones }))) return;

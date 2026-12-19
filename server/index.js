@@ -60,6 +60,7 @@ import { recycleValue } from '../src/game/furnitureCatalog.js'; // ♻️ 12/18 
 const PEARL_PRICE = 70; // 🫧 12/18 熊老闆收珍珠的價錢（一顆）
 import { tideNow, tideOpen, tool2Open, TIDE_TOOL_BY_ID, toolFor, OYSTER_POSTS, TIDE_ROCKS, digHoles, TIDE_CAP, TIDE_R, TIDE_NEAR_R, tidePick, tideCount } from '../src/game/tidal.js'; // 🦪 12/25 潮間帶
 import { CROP_BY_ID, GARDEN_MAX, gardenMax, GARDEN_EXPAND, gardenSlotsOf, WATER_MAX, CROP_FIRST_GAIN, readyAtOf, stageOf, TRELLIS, OVERRIPE_MS, OVERRIPE_GET } from '../src/game/garden.js';
+import { FISH_CRAFT, FERT_MAX, DOUGH_MAX, craftableFish } from '../src/game/fishCraft.js';
 import { canMake, takeMaterials, materialOf } from '../src/game/materials.js';
 import { RECIPE_BY_ID } from '../src/game/crafting.js';
 import { DISH_BY_ID, dishFirstGain, BUFF_MS, DISH_FX, activeBuff, homeCanCook, dishOn, seaOk } from '../src/game/cooking.js';
@@ -7390,7 +7391,7 @@ io.on('connection', (socket) => {
   });
   // ---------- 🍳 自由料理鍋（11/19）----------
   const potView = () => ({ rel: wal?.rel ? { tot: wal.rel.tot, g: wal.rel.d === dayKey() ? wal.rel.g : 0 } : { tot: 0, g: 0 }, fk: wal?.fk ?? {}, sea: wal?.sea ?? {}, basket: wal?.bk ?? {}, tbag: wal?.tbag ?? {}, fc: wal?.fc ?? {}, crops: wal?.crops ?? {}, cnt: wal?.cnt ?? {}, pc: wal?.pc ?? 0, ...dishView() });
-  socket.on('potInfo', (data, ack) => ack?.(wal ? { ok: true, ...potView() } : { ok: false }));
+  socket.on('potInfo', (data, ack) => ack?.(wal ? { ok: true, ...potView(), craft: { bait: wal.bait ?? 0, fert: wal.fert ?? 0, dough: wal.sbait?.dough ?? 0 } } : { ok: false })); // 🔄 12/19 craft＝拿魚做的東西身上有多少
   // 🍡 烤棉花糖幾次、烤焦幾次（解鎖隱藏食譜用；前端吃掉一顆就回報，最快 5 秒一次）
   let lastRoastAt = 0;
   socket.on('roasted', (data = {}) => {
@@ -7741,17 +7742,18 @@ io.on('connection', (socket) => {
       slots: Array.from({ length: gardenSlotsOf(h) }, (_, i) => {
         const sl = h?.garden?.[i];
         if (!sl?.c) return null;
-        return { c: sl.c, at: sl.at, ready: readyAtOf(sl), w: sl.w?.length ?? 0, iw: !!sl.w?.includes(me) };
+        return { c: sl.c, at: sl.at, ready: readyAtOf(sl), w: sl.w?.length ?? 0, iw: !!sl.w?.includes(me), fz: !!sl.fz };
       }),
       // 🎋 12/19 棚子上那一層（有瓜棚才有）
       vine: Array.from({ length: gardenSlotsOf(h) }, (_, i) => {
         const sl = h?.vn?.[i];
         if (!sl?.c) return null;
-        return { c: sl.c, at: sl.at, ready: readyAtOf(sl), w: sl.w?.length ?? 0, iw: !!sl.w?.includes(me) };
+        return { c: sl.c, at: sl.at, ready: readyAtOf(sl), w: sl.w?.length ?? 0, iw: !!sl.w?.includes(me), fz: !!sl.fz };
       }),
       tr: Array.from({ length: gardenSlotsOf(h) }, (_, i) => h?.tr?.[i] ?? null), // 🎋 12/18 瓜棚還能用幾次（null 沒蓋、0 壞了）
       trp: TRELLIS.price,
       trn: TRELLIS.uses,
+      fert: owner === player.vid ? (wal?.fert ?? 0) : 0, // 🌱 身上有幾包魚肥
     };
   };
   const ownerOf = (hid) => (hid ? vidOfHid(String(hid)) : player?.vid);
@@ -7932,6 +7934,23 @@ io.on('connection', (socket) => {
     ack?.({ ...gardenInfo(player.vid), got, slots, gain, skipNight, broke, basket: wal.bk });
   });
   let lastWater = 0;
+  // 🌱 12/19 施魚肥：自己的菜園，這一格（地上或棚上）少等 1 小時；每次種下只能施 1 包
+  socket.on('gardenFert', (data = {}, ack) => {
+    if (!player?.vid || !wal) return ack?.({ ok: false });
+    const h = homes[player.vid];
+    fixVine(h);
+    const sl = (data.v ? h?.vn : h?.garden)?.[Math.floor(num(data.slot, 0, GARDEN_MAX - 1, 0))];
+    if (!sl?.c) return ack?.({ ok: false, reason: 'empty' });
+    if (sl.fz) return ack?.({ ok: false, reason: 'done' });
+    if (Date.now() >= readyAtOf(sl)) return ack?.({ ok: false, reason: 'ready' });
+    if (!(wal.fert > 0)) return ack?.({ ok: false, reason: 'none' });
+    wal.fert--;
+    sl.fz = 1;
+    bump('fertUse');
+    saveJson('homes.json', homes);
+    saveJson('players.json', players);
+    ack?.({ ...gardenInfo(player.vid), fert: wal.fert });
+  });
   socket.on('gardenWater', (data = {}, ack) => {
     if (!player?.vid) return ack?.({ ok: false });
     const owner = ownerOf(data.hid);
@@ -9206,6 +9225,38 @@ io.on('connection', (socket) => {
   });
   // 🐟 特殊魚飼料：10 分鐘稀有魚 ×2（再買一次往後延）
   // 🐟 魚飼料（作者 11/22）：買了放進背包（wal.bait 包數），釣魚時按「🐟 撒」才開始算 10 分鐘
+  // 🔄 12/19 拿魚來做（作者：保冷箱的魚太多、不可能一直煮飯）：蝦粉團、魚飼料、魚肥（src/game/fishCraft.js）；不發松果
+  socket.on('fishCraft', (data = {}, ack) => {
+    if (!wal || !player?.vid) return ack?.({ ok: false });
+    const k = String(data.k ?? '');
+    const cfg = FISH_CRAFT[k];
+    if (!cfg) return ack?.({ ok: false, reason: 'bad' });
+    const now = Date.now();
+    if (now - (socket.data.craftAt ?? 0) < 400) return ack?.({ ok: false, reason: 'tooFast' });
+    socket.data.craftAt = now;
+    let n = Math.max(1, Math.min(20, Math.floor(Number(data.n) || 1)));
+    const room = k === 'feed' ? 20 - (wal.bait ?? 0) : k === 'fert' ? FERT_MAX - (wal.fert ?? 0) : Math.floor((DOUGH_MAX - (wal.sbait?.dough ?? 0)) / 5);
+    if (room <= 0) return ack?.({ ok: false, reason: 'bagFull' });
+    const pool = craftableFish(wal.fk, FISH);
+    const total = pool.reduce((a, x) => a + x[1], 0);
+    n = Math.min(n, room, Math.floor(total / cfg.fish));
+    if (n <= 0) return ack?.({ ok: false, reason: 'noFish' });
+    let left = n * cfg.fish;
+    for (const [id] of pool) {
+      if (left <= 0) break;
+      const take = Math.min(left, wal.fk[id]);
+      wal.fk[id] -= take;
+      if (!wal.fk[id]) delete wal.fk[id];
+      left -= take;
+    }
+    if (k === 'feed') wal.bait = (wal.bait ?? 0) + n;
+    else if (k === 'fert') wal.fert = (wal.fert ?? 0) + n;
+    else wal.sbait = { ...(wal.sbait ?? {}), dough: (wal.sbait?.dough ?? 0) + n * 5 };
+    bump('fishCraft_' + k, n);
+    saveJson('players.json', players);
+    console.log(`[拿魚來做] ${player.name} ${cfg.zh} ×${n}（用了 ${n * cfg.fish} 條魚）`);
+    ack?.({ ok: true, k, n, used: n * cfg.fish, fk: wal.fk ?? {}, bait: wal.bait ?? 0, fert: wal.fert ?? 0, dough: wal.sbait?.dough ?? 0 });
+  });
   socket.on('buyFeed', (_d, ack) => {
     if (!player || !wal || !player.vid) return ack?.({ ok: false, reason: 'noWallet' });
     if (!isOpen({ from: BOAT_FROM })) return ack?.({ ok: false, reason: 'later' });

@@ -9815,3 +9815,14 @@ body.wardrobe .fish-modal-body .dex-tabs.dex-icons { display: none; }
 @media (min-width: 900px) and (max-width: 1279px) {
   body.wardrobe .bag2-tabs button { flex-direction: column; gap: 1px; padding: 5px 0 4px; font-size: 12px; } /* 小筆電：圖示放字上面，字不被截 */
 }
+
+/* 🔄 12/19 背包保冷箱「拿魚來做」 */
+.fcraft { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; padding: 8px; border-radius: 12px; background: rgba(120, 170, 200, 0.1); border: 1px solid rgba(140, 190, 220, 0.25); }
+.fcraft > small { font-size: 11.5px; opacity: 0.8; }
+.fcraft-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.fcraft-b { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(40, 30, 22, 0.6); color: inherit; font: inherit; cursor: pointer; }
+.fcraft-b i { font-style: normal; font-size: 20px; }
+.fcraft-b b { font-size: 13px; }
+.fcraft-b small { font-size: 10.5px; opacity: 0.75; }
+.fcraft-b:disabled { opacity: 0.4; cursor: default; }
+.fcraft-use { font-size: 11px; opacity: 0.7; line-height: 1.45; }

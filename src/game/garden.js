@@ -11,6 +11,7 @@
  * ⚠️ id 存檔用，不能改。
  */
 import { isOpen } from './dailySpecial.js';
+import { FERT_MS } from './fishCraft.js';
 
 export const CROPS = [
   { id: 'carrot', icon: '🥕', zh: '紅蘿蔔', hours: 2, seed: 1, yield: [2, 3], color: 0xf08a3c },
@@ -65,11 +66,12 @@ export const WATER_MAX = 3;
 /** 第一次收成某種蔬菜送的松果 */
 export const CROP_FIRST_GAIN = 3;
 
-/** 這一格什麼時候可以收成（slot：{ c, at, w: [澆過水的人] }） */
+/** 這一格什麼時候可以收成（slot：{ c, at, w: [澆過水的人], fz: 施過魚肥 }） */
 export const readyAtOf = (slot) => {
   const c = CROP_BY_ID[slot?.c];
   if (!c) return 0;
-  return slot.at + c.hours * 3600 * 1000 - Math.min(WATER_MAX, slot.w?.length ?? 0) * WATER_MS;
+  const t = slot.at + c.hours * 3600 * 1000 - Math.min(WATER_MAX, slot.w?.length ?? 0) * WATER_MS - (slot.fz ? FERT_MS : 0); // 🌱 12/19 施魚肥少等 1 小時
+  return slot.fz ? Math.max(slot.at + 10 * 60 * 1000, t) : t; // 施了肥最快也要 10 分鐘
 };
 /** 長到哪個階段：0 空、1 剛發芽、2 長大中、3 可以收成、4 熟透（只有爬藤的瓜） */
 export function stageOf(slot, now = Date.now()) {
