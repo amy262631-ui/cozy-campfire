@@ -2182,7 +2182,7 @@ async function init() {
     actions.perform('shuck', 60); // 旁邊的人看到雙手在忙
     bubbles.show('self', '🍢', { emoji: true });
     net.emoji('🍢');
-    const res = await playFishPaste({ audio });
+    const res = await playFishPaste({ audio, pawColor: FUR_PALETTES[profile?.fur ?? 0]?.fur }); // 🐾 貓掌跟自己的毛色一樣
     actions.endPerform?.();
     if (!res) return hud.toast(t('下次再來打魚漿吧'));
     const r = await net.request('pasteDone', { q: res.q });

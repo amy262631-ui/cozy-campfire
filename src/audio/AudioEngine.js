@@ -765,6 +765,18 @@ export class AudioEngine {
         tone(150, now, 0.18, { type: 'triangle', amp: 0.14, to: 90 });
         noise(now + 0.05, 0.3, 700, 0.12);
         break;
+      case 'chop': // 🍢 12/19 剁魚肉「咚」：菜刀碰砧板
+        noise(now, 0.05, 900, 0.35);
+        tone(180, now, 0.09, { type: 'triangle', amp: 0.16, to: 110 });
+        break;
+      case 'slap': // 🍢 摔魚漿「啪」
+        noise(now, 0.07, 1800, 0.45);
+        tone(260, now, 0.06, { type: 'triangle', amp: 0.08, to: 160 });
+        break;
+      case 'plunk': // 🍢 魚丸下鍋「噗通」
+        tone(520, now, 0.16, { amp: 0.14, to: 160 });
+        noise(now + 0.04, 0.25, 600, 0.22);
+        break;
       case 'tap': // 捲線「喀」
         noise(now, 0.04, 2600, 0.18);
         break;
