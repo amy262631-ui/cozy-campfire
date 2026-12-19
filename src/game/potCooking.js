@@ -122,6 +122,10 @@ export const POT_RECIPES = [
   { id: 'fb_misua_q', icon: '🍜', zh: 'Q彈魚丸絲瓜麵線', need: ['fishball_q', 'loofah'], fx: ['gather', 2], long: true },
   { id: 'fb_hotpot', icon: '🥘', zh: '魚丸火鍋', need: ['fishball', 'cabbage', '@mush'], fx: ['speed', 1] },
   { id: 'fb_hotpot_q', icon: '🥘', zh: 'Q彈魚丸火鍋', need: ['fishball_q', 'cabbage', '@mush'], fx: ['speed', 2], long: true },
+  // 🧺 12/19 竹篩曬盤的乾貨（12/20 起）
+  { id: 'dry_cabbage', icon: '🥬', zh: '蝦米炒高麗菜', need: ['dried_shrimp', 'cabbage'], fx: ['gather', 1], from: '2026-12-20' },
+  { id: 'dry_congee', icon: '🥣', zh: '干貝粥', need: ['dried_scallop', 'rice'], fx: ['idle', 2], from: '2026-12-20' },
+  { id: 'dry_rice', icon: '🍚', zh: '海味炊飯', need: ['dried_shrimp', 'dried_scallop', 'rice'], fx: ['fish', 2], from: '2026-12-20' },
   { id: 'salt_side2', alias: 'salt_side', need: ['salt_egg', 'salt_egg'], from: '2026-12-16' },
   { id: 'salt_steam', icon: '🥚', zh: '鹹蛋蒸蛋', need: ['egg', 'salt_egg'], fx: ['speed', 1], from: '2026-12-16' },
   { id: 'white_rice', icon: '🍚', zh: '白飯', need: ['rice', 'rice'], fx: ['speed', 1], from: '2026-12-16' },

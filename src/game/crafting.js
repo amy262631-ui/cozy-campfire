@@ -34,6 +34,7 @@ export const RECIPES = [
   { id: 'pearl_lamp', need: [{ id: 'pearl_mussel', n: 1 }, { type: 'shell', n: 2 }] },
   { id: 'meteor_lamp', need: [{ id: 'meteor_shard', n: 1 }, { id: 'glow_crystal', n: 1 }] },
   // ---- 🫧 12/18 作者：珍珠的用途（12/25 開）----
+  { id: 'jelly_glow', need: [{ type: 'jelly', n: 3 }] }, // 🪼 12/19 水母夜光燈（12/20 起）
   { id: 'moon_pearl_lamp', need: [{ id: 'tl_pearl', n: 1 }, { type: 'tideshell', n: 2 }, { id: 'tl_oyster', n: 2 }] }, // 名字跟以前的「珍珠貝殼燈」（pearl_lamp，河蚌珍珠）不一樣
 ];
 export const RECIPE_BY_ID = Object.fromEntries(RECIPES.map((r) => [r.id, r]));

@@ -50,7 +50,7 @@ import { setupGoalMat } from './ui/goalMat.js';
 import { merJanGadget } from './ui/merJanGadget.js';
 import { merWeekHtml } from './ui/merWeekView.js';
 import { aquaDexTab, aquaToast } from './ui/AquaDex.js';
-import { AQUA_ITEMS } from './game/aquatic.js';
+import { AQUA_ITEMS, nightWaterOn } from './game/aquatic.js';
 import { LayoutSlots } from './ui/LayoutSlots.js';
 import { createEggHints } from './ui/eggHints.js';
 import { TitlePanel } from './ui/TitlePanel.js';
@@ -135,7 +135,8 @@ import { GATHER_ITEMS, GATHER_BY_ID, GATHER_TYPES, GATHER_DEX_BONUS, NET_PRICE, 
 import { CROPS, CROP_BY_ID, WATER_MAX, OVERRIPE_MS } from './game/garden.js';
 import { FISH_CRAFT, craftableFish } from './game/fishCraft.js';
 import { playFishPaste } from './ui/FishPasteGame.js';
-import { haveOf, canMake, specLabel, materialOf, EGGS, GARDEN_EXTRAS, takeMaterials } from './game/materials.js';
+import { haveOf, canMake, specLabel, materialOf, EGGS, GARDEN_EXTRAS, FISH_FOODS, DRIED, takeMaterials } from './game/materials.js';
+import { sdoughable } from './game/seafood.js';
 import { RECIPES } from './game/crafting.js';
 import { LegendShow } from './rooms/legendShow.js';
 import { HEN_COLORS, HEN_MAX, COOP_PRICE, FEED_PER_DAY, HEN_FROM, canFeed } from './game/hens.js';
@@ -455,6 +456,7 @@ async function init() {
     }
     if (m.s) plaza.applyStates(m.s, net.id);
   });
+  net.on('lakeGlow', (m) => roomMgr?.current?.id === 'lake_dock' && rooms.lake_dock?.lakeGlow?.set(m?.list ?? [])); // 🌊 12/19 有人放生水母
   net.on('plazaChat', ({ id, text } = {}) => roomMgr?.current?.id === 'tent_focus' && focusPortal.say(id, text));
   const refreshOnline = () => {
     hud.setOnline(net.status, remotes.count + 1, placeName());
@@ -1910,6 +1912,16 @@ async function init() {
       return fishingUI.el.modal.classList.contains('show');
     },
   };
+  // 💡 12/19 第一次點開相關按鈕的小提示（作者：「只要玩家點開相關按鈕就有提示教學」；每種只跳一次）
+  const tipOnce = (k, text) => {
+    try {
+      if (localStorage.getItem(`cc_tip_${k}`)) return;
+      localStorage.setItem(`cc_tip_${k}`, '1');
+    } catch {
+      return;
+    }
+    setTimeout(() => hud.toast(text, 8000), 600);
+  };
   // 🏕️ 12/5「你不在的時候⋯」小卡＋✉️ 漂流瓶收到回信 → ui/AwayNews.js
   initAwayNews({ net, hud, audio, social });
   fishingUI.extraTabs.push(aquaDexTab({ found: (id) => found(id), basket: () => basket })); // 🦐 12/11 水中生物圖鑑（12/18 開）
@@ -2227,7 +2239,7 @@ async function init() {
         ...Object.keys(pot?.tbag ?? {}).map((id) => `t:${id}`),
         ...Object.keys(pot?.basket ?? {}).filter((id) => ['bug', 'stone', 'shell', 'treasure', 'trash'].includes(materialOf(id)?.type)).map((id) => `m:${id}`),
       ];
-    if (potCat === 'aqua') return Object.keys(pot?.basket ?? {}).filter((id) => POT_AQ_TYPES.includes(materialOf(id)?.type) && !POT_AQ_NO.has(id)).map((id) => `m:${id}`); // 🦐 桃花水母不能吃
+    if (potCat === 'aqua') return Object.keys(pot?.basket ?? {}).filter((id) => (POT_AQ_TYPES.includes(materialOf(id)?.type) || materialOf(id)?.type === 'dried') && !POT_AQ_NO.has(id)).map((id) => `m:${id}`); // 🦐 桃花水母不能吃
     return Object.keys(pot?.basket ?? {}).filter((id) => materialOf(id)?.type === potCat).map((id) => `m:${id}`);
   };
   const specText = (sp) =>
@@ -2914,6 +2926,7 @@ async function init() {
         [t('♻️ 回收材料'), TRASH.filter((x) => basket[x.id] > 0)],
         [t('🥚 蛋'), EGGS.filter((x) => basket[x.id] > 0)],
         [t('🎋 瓜棚'), GARDEN_EXTRAS.filter((x) => basket[x.id] > 0)], // 🥒 12/18 紅色苦瓜籽、菜瓜布、竹子
+        [t('🍢 加工食材'), [...FISH_FOODS, ...DRIED].filter((x) => basket[x.id] > 0)], // 🍢 12/19 魚丸、🧺 蝦米、干貝
       ].filter(([, list]) => list.length);
       for (const [, list] of groups)
         for (const x of list) {
@@ -2924,6 +2937,16 @@ async function init() {
         ? groups.map(([title, list]) => `<div class="dex-note"${title === t('🥚 蛋') ? ' data-bkegg' : ''}>${title}</div><div class="inv-grid">${list.map((x) => cell(x.icon, t(x.zh), basket[x.id], x.id, (x.rarity ?? 0) >= 3 ? 3 : 0)).join('')}</div>`).join('')
         : `<div class="dex-note">${t('採集籃是空的。去迷霧森林、湖邊採採看吧 🍄')}</div>`;
       html += `<div class="dex-note">${t('採集籃的東西可以煮料理（「🍲 營火料理」鍋子）、做家具（「📖 圖鑑 → 🔨 手作」）')}</div>`;
+      // 🦀 12/19 海鮮的去處：蜆仔、溪蝦做蝦粉團；晚上在湖畔放生水母
+      const sdN = sdoughable(basket, materialOf).reduce((a, x) => a + x[1], 0);
+      const jellyN = Object.keys(basket).filter((id) => basket[id] > 0 && materialOf(id)?.type === 'jelly').reduce((a, id) => a + basket[id], 0);
+      if (sdN) tipOnce('sdough', t('💡 蜆仔、溪蝦可以做蝦粉團，釣蝦場不用再花松果買餌'));
+      if (jellyN) tipOnce('jelly', t('💡 3 隻水母可以手作「🪼 水母夜光燈」（圖鑑 → 🔨 手作）；晚上到湖畔還能放生'));
+      if (sdN || jellyN)
+        html =
+          `<div class="fcraft sea-row">${sdN ? `<div class="sea-line"><span>${t('🐚 蜆仔、溪蝦可以做蝦粉團（1 隻 → 釣蝦場 5 次）')}</span><button type="button" class="mini-btn" data-sdough>${t('做 1 包')}</button></div>` : ''}${
+            jellyN ? `<div class="sea-line"><span>${t('🪼 晚上到湖畔放生水母，湖面會多一顆光點，大家都看得到')}</span><button type="button" class="mini-btn" data-jfree ${roomMgr.current?.id === 'lake_dock' && nightWaterOn() ? '' : 'disabled'}>${t('🌊 放生 1 隻')}</button></div>` : ''
+          }</div>` + html;
     } else if (tab === 'fish') {
       // 🐟 作者 12/2「身上魚太多沒地方消」：背包看得到保冷箱的魚，可以拿去煮、或放生（每放生 30 條送 1 包夜光餌）
       const fk = bagFish?.fk ?? {};
@@ -2946,6 +2969,7 @@ async function init() {
       const cr = bagFish?.craft ?? {};
       const have = { dough: t('有 {n} 次', { n: cr.dough ?? 0 }), feed: t('有 {n} 包', { n: cr.bait ?? 0 }), fert: t('有 {n} 包', { n: cr.fert ?? 0 }) };
       const craftHtml = `<div class="fcraft"><b>${t('🔄 拿魚來做')}</b><small>${t('只用 ★1～★3 的魚，從最多的那種先拿（可以做的魚 {n} 條）', { n: craftN })}</small><div class="fcraft-row">${Object.entries(FISH_CRAFT)
+        .filter(([, c]) => !c.bk)
         .map(([k, c]) => `<button type="button" class="fcraft-b" data-fcraft="${k}" ${craftN < c.fish ? 'disabled' : ''}><i>${c.icon}</i><b>${t(c.zh)}</b><small>${t('{n} 條魚', { n: c.fish })}・${have[k]}</small></button>`)
         .join('')}<button type="button" class="fcraft-b" data-fpaste ${craftN < 3 ? 'disabled' : ''}><i>🍢</i><b>${t('打魚漿')}</b><small>${t('{n} 條魚', { n: 3 })}・${t('小遊戲')}</small></button></div><small class="fcraft-use">${t('🦐 蝦粉團：釣蝦場用（一包 5 次）・🪱 魚飼料：釣魚時「🪱 魚餌」・🌱 魚肥：菜園點格子「施魚肥」少等 1 小時')}</small></div>`;
       html = list.length
@@ -3082,6 +3106,26 @@ async function init() {
         }
         bindBin(body.querySelectorAll('.bin-dark [data-bin]'), body);
         body.querySelector('[data-fpaste]')?.addEventListener('click', () => startFishPaste()); // 🍢 打魚漿小遊戲
+        // 🐚 12/19 蜆仔、溪蝦做蝦粉團
+        body.querySelector('[data-sdough]')?.addEventListener('click', async (e) => {
+          e.currentTarget.disabled = true;
+          const r = await net.request('fishCraft', { k: 'sdough', n: 1 });
+          if (!r?.ok) return hud.toast(r?.reason === 'bagFull' ? t('背包裡已經很多了，先用掉一些') : t('沒做成，再試一次吧')), openBag('basket');
+          basket = r.basket ?? basket;
+          audio.sfx('tap');
+          hud.toast(t('🐚 做了 1 包蝦粉團（釣蝦場可以用 5 次，現在有 {n} 次）', { n: r.dough }), 3500);
+          openBag('basket');
+        });
+        // 🌊 12/19 放生水母（晚上在湖畔）
+        body.querySelector('[data-jfree]')?.addEventListener('click', async (e) => {
+          e.currentTarget.disabled = true;
+          const r = await net.request('jellyFree', {});
+          if (!r?.ok) return hud.toast(r?.reason === 'day' ? t('🌙 晚上 6 點以後才能放生水母') : r?.reason === 'place' ? t('到湖畔碼頭才能放生水母') : t('沒放成，再試一次吧')), openBag('basket');
+          basket = r.basket ?? basket;
+          audio.sfx('splash');
+          hud.toast(t('🪼 水母游回湖裡，湖面多了一顆光點（今晚有 {n} 顆）', { n: r.n }), 4000);
+          openBag('basket');
+        });
         // 🔄 12/19 拿魚來做：按一下做 1 份
         for (const b of body.querySelectorAll('[data-fcraft]'))
           b.addEventListener('click', async () => {
@@ -5823,7 +5867,18 @@ async function init() {
     };
     let v0 = info;
     // 🔄 以物易物（作者 11/30 規劃、12/2 加每月限定＋集滿獎勵＋每日委託）
-    const jobBlock = (v) => {
+    // 🧺 12/19 熊老闆海鮮箱（每週一次，任意 10 樣海鮮）
+    const seaBlock = (v) => {
+      const sv = v.sea;
+      if (!sv) return '';
+      tipOnce('seabox', t('💡 熊老闆新的「🧺 海鮮箱」：每週交 10 樣蜆、蝦、蟹、牡蠣，第一次送螃蟹浮球網架'));
+      const f = FURNITURE_BY_ID[sv.furn];
+      const prize = sv.first ? `${f?.icon ?? '🦀'} ${escapeHtml(f?.name ?? '')}` : `⚓ ${t('深水餌')} ×1`;
+      return `<div class="mer-trade mer-job"><span class="mer-ic">🧺</span><div class="mer-tinfo"><b>${t('海鮮箱（每週一次）')}</b><small>${t('交任意 {need} 樣海鮮（蜆、蝦、蟹、牡蠣），送你 {prize}', { need: sv.need, prize })}・${t('現在有 {n} 樣', { n: sv.n })}</small></div>
+        ${sv.done ? `<span class="mer-done">${t('✅ 這週交過了')}</span>` : `<button type="button" class="mini-btn mer-go" data-sea="1" ${sv.n >= sv.need ? '' : 'disabled'}>${t('交給他')}</button>`}</div>`;
+    };
+    const jobBlock = (v) => seaBlock(v) + jobBlock0(v);
+    const jobBlock0 = (v) => {
       const j = v.job;
       const lure = j ? LURES[j.lure] : null;
       return j
@@ -5909,6 +5964,24 @@ async function init() {
           draw(body, r);
         }),
       );
+      body.querySelector('[data-sea]')?.addEventListener('click', async (e) => {
+        e.currentTarget.disabled = true;
+        const r = await net.request('merSea', {});
+        if (!r?.ok) {
+          hud.toast(r?.reason === 'far' ? t('熊老闆走遠了，靠近一點再換') : r?.reason === 'need' ? t('海鮮還不夠喔') : r?.reason === 'bagFull' ? t('魚餌背包滿了，先用掉一些') : r?.reason === 'done' ? t('這週交過了，下週再來！') : t('沒換成，再試一次吧'));
+          if (r?.wants) draw(body, r);
+          return;
+        }
+        if (r.basket) basket = r.basket;
+        if (r.home) setMyHome(r.home);
+        if (r.lures) {
+          lureBag = r.lures;
+          if (shopPanelRef) shopPanelRef.lureBag = lureBag;
+        }
+        audio.sfx('ding');
+        hud.toast(r.seaGot === 'deep' ? t('🐻 「海鮮收到啦！這包深水餌給你」') : t('🐻 「謝啦！這個螃蟹網架送你，放在帳篷裡很有海邊的感覺」'), 4500);
+        draw(body, r);
+      });
       body.querySelectorAll('[data-job]').forEach((b) =>
         b.addEventListener('click', async (e) => {
           const btn = e.currentTarget;
@@ -7921,6 +7994,12 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       pomodoro.show(!!room.focusMode);
       // 🪟 專注帳篷紗窗：每 20 秒問一次營火廣場幾個人（只有人數）
       plazaOff(); // 換房間：門外的人先清掉，進專注帳篷後伺服器每 0.5 秒送營火廣場的人（plazaView）
+      // 🌊 12/19 湖面的水母光點：進湖畔就拿一次；晚上帶著水母來 → 提示可以放生
+      if (room.id === 'lake_dock' && net.online) {
+        net.request('lakeGlowInfo', {}).then((r) => r?.ok && room.lakeGlow?.set(r.list));
+        if (nightWaterOn() && Object.keys(basket).some((id) => basket[id] > 0 && materialOf(id)?.type === 'jelly'))
+          tipOnce('jfree', t('💡 晚上可以把水母放生到湖裡：背包 →「🧺 採集」最上面「🌊 放生 1 隻」，湖面會多一顆大家都看得到的光點'));
+      }
       if (room.win) pomodoro.setWindow(room.win.open);
       focusFire(); // 🔥 專注帳篷：營火聲從門外來；其他地方放回營火中心
       mobile?.setRoom(room.id);
@@ -10043,6 +10122,24 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
           },
         );
       return;
+    }
+    if (id === 'dry') {
+      // 🧺 12/19 竹篩曬盤：按一下＝先收曬好的蝦米、干貝，再把蝦、蟹、蜆、牡蠣攤上去
+      if (!mine) return hud.toast(t('🧺 主人曬的海味，香香的'));
+      if (!net.online) return hud.toast(t('還沒連上伺服器，等一下再試'));
+      tipOnce('dry', t('💡 竹篩曬盤：蝦、蟹曬成蝦米，蜆、牡蠣曬成干貝（4 小時）。可以煮蝦米炒高麗菜、干貝粥、海味炊飯'));
+      const r = await net.request('dry', {});
+      if (!r?.ok) return hud.toast(t('現在打不開，等一下再試'));
+      if (r.basket) basket = r.basket;
+      const bits = [];
+      const g = r.got ?? {};
+      if (g.dried_shrimp) bits.push(t('🦐 拿到 {n} 份蝦米！', { n: g.dried_shrimp }));
+      if (g.dried_scallop) bits.push(t('🟤 拿到 {n} 份干貝！', { n: g.dried_scallop }));
+      if (r.put) bits.push(t('🧺 攤上 {n} 樣海鮮', { n: r.put }));
+      if (r.wait?.length) bits.push(t('曬盤上 {n}／{cap} 樣，最快 {h} 小時後曬好', { n: r.wait.length, cap: r.cap, h: Math.max(1, Math.ceil(r.wait[0] / 3600e3)) }));
+      else if (!g.dried_shrimp && !g.dried_scallop && !r.put) bits.push(t('曬盤是空的。抓到的蝦、蟹、蜆仔、牡蠣可以拿來曬'));
+      if (g.dried_shrimp || g.dried_scallop || r.put) audio.sfx('ding');
+      return hud.toast(bits.join('　'), 5500);
     }
     if (id === 'photo') {
       audio.sfx('tap');

@@ -9,6 +9,7 @@ export const FISH_CRAFT = {
   dough: { icon: '🦐', zh: '蝦粉團', fish: 1 },
   feed: { icon: '🪱', zh: '魚飼料', fish: 5 },
   fert: { icon: '🌱', zh: '魚肥', fish: 5 },
+  sdough: { icon: '🐚', zh: '蝦粉團', fish: 1, bk: true }, // 🦐 12/19 用採集籃的蜆仔、溪蝦（★1～★2）做，背包「採集」那頁
 };
 export const FERT_MAX = 20; // 魚肥背包上限（魚飼料照原本 20）
 export const FERT_MS = 60 * 60 * 1000; // 魚肥少等 1 小時

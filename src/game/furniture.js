@@ -3587,6 +3587,84 @@ export function buildFurniture(id, opts = {}) {
       box(0.4, 0.08, 0.01, mat(0xc9a14a, { metalness: 0.4 }), X, 1.62, 0.185); // 金色小牌子
       break;
     }
+    case 'dry_tray': {
+      // 🧺 12/19 竹篩曬盤：矮矮的木頭小架子上放一張圓竹篩（編織紋），上面攤著幾隻橘色小蝦和幾顆貝；曬好了冒 ✨
+      const wood = mat(0x9a6a40);
+      for (const [x, z] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) cyl(0.018, 0.02, 0.16, wood, x, 0.08, z, 6);
+      box(0.5, 0.02, 0.04, wood, 0, 0.15, -0.2);
+      box(0.5, 0.02, 0.04, wood, 0, 0.15, 0.2);
+      cyl(0.3, 0.29, 0.03, mat(0xd8b878), 0, 0.18, 0, 24); // 竹篩
+      torus(0.3, 0.016, mat(0xb89058), 0, 0.2, 0, Math.PI * 2, 24).rotation.x = Math.PI / 2; // 竹篩邊
+      for (const r of [0.1, 0.18, 0.25]) torus(r, 0.004, mat(0xc4a064), 0, 0.197, 0, Math.PI * 2, 20).rotation.x = Math.PI / 2; // 編織圈
+      const shrimpM = mat(0xf08a5a);
+      for (const [x, z, a] of [[-0.12, 0.05, 0.4], [0.06, -0.1, 2], [0.14, 0.1, 4.2]]) {
+        const sh = torus(0.03, 0.012, shrimpM, x, 0.21, z, Math.PI * 1.2, 8);
+        sh.rotation.set(Math.PI / 2, 0, a);
+      }
+      for (const [x, z] of [[-0.05, -0.15], [0.02, 0.14]]) ball(0.026, mat(0xd8c8a8), x, 0.205, z, 1, 0.45, 1);
+      if (opts.ready) ball(0.035, mat(0xffe27a, { emissive: 0xffc83a, emissiveIntensity: 0.9 }), 0, 0.36, 0);
+      break;
+    }
+    case 'jelly_glow': {
+      // 🪼 12/19 水母夜光燈（手作 3 隻水母）：木頭圓底座＋透明玻璃圓頂，裡面一隻發光小水母慢慢飄、觸手擺動，顏色粉→藍→綠慢慢換
+      const wood = mat(0x8a5a34);
+      cyl(0.16, 0.18, 0.06, wood, 0, 0.03, 0, 20);
+      torus(0.155, 0.012, mat(0xd9a84a, { metalness: 0.5, roughness: 0.4 }), 0, 0.065, 0, Math.PI * 2, 24).rotation.x = Math.PI / 2;
+      add(new THREE.SphereGeometry(0.15, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), glass(0xe0f4ff, 0.16), 0, 0.065, 0).scale.y = 1.6;
+      const jm = new THREE.MeshStandardMaterial({ color: 0xff9ccc, emissive: 0xff9ccc, emissiveIntensity: 1.1, transparent: true, opacity: 0.85, roughness: 0.4 }); // 自己一份（會一直換顏色，不能用共用的）
+      const j = new THREE.Group();
+      const bell = new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), jm);
+      j.add(bell);
+      const tents = [];
+      for (let k = 0; k < 5; k++) {
+        const tn = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.002, 0.1, 4), jm);
+        tn.position.set(Math.cos(k * 1.26) * 0.035, -0.05, Math.sin(k * 1.26) * 0.035);
+        j.add(tn);
+        tents.push(tn);
+      }
+      j.position.y = 0.17;
+      g.add(j);
+      const cols = [new THREE.Color(0xff9ccc), new THREE.Color(0x8fd4ff), new THREE.Color(0x7dffc8)];
+      const tmp = new THREE.Color();
+      g.userData.tick = (_dt, t) => {
+        j.position.y = 0.17 + Math.sin(t * 0.9) * 0.035;
+        const s = 1 + Math.sin(t * 3) * 0.1;
+        bell.scale.set(s, 1 / s, s);
+        tents.forEach((tn, k) => (tn.rotation.z = Math.sin(t * 2.4 + k) * 0.35));
+        const f = (t * 0.12) % 3;
+        const i = Math.floor(f);
+        tmp.copy(cols[i]).lerp(cols[(i + 1) % 3], f - i);
+        jm.color.copy(tmp);
+        if (jm.emissiveIntensity > 0) jm.emissive.copy(tmp);
+      };
+      break;
+    }
+    case 'mer_crabnet': {
+      // 🦀 12/19 熊老闆海鮮箱的螃蟹浮球網架：兩根木樁拉一張漁網，網上掛紅白浮球、一隻紅色大螃蟹玩偶和幾顆貝殼
+      const wood = mat(0x7a5232);
+      for (const x of [-0.42, 0.42]) {
+        cyl(0.04, 0.045, 0.9, wood, x, 0.45, 0, 8);
+        ball(0.045, wood, x, 0.92, 0);
+      }
+      box(0.88, 0.03, 0.03, mat(0xc8a86a), 0, 0.82, 0); // 上面的麻繩
+      const netM = mat(0x5a6a5a);
+      for (let i = 0; i < 7; i++) box(0.006, 0.6, 0.006, netM, -0.36 + i * 0.12, 0.52, 0.01);
+      for (let i = 0; i < 6; i++) box(0.8, 0.006, 0.006, netM, 0, 0.26 + i * 0.11, 0.01);
+      for (const [x, y, c] of [[-0.3, 0.68, 0xd83a2a], [0.28, 0.4, 0xffffff], [-0.12, 0.32, 0xd83a2a]]) {
+        ball(0.055, mat(c), x, y, 0.05);
+        ball(0.056, mat(c === 0xffffff ? 0xd83a2a : 0xffffff), x, y, 0.05, 1, 0.3, 1);
+      }
+      // 螃蟹玩偶
+      const crab = mat(0xe0502e);
+      ball(0.1, crab, 0.08, 0.6, 0.07, 1.25, 0.7, 0.8);
+      for (const s of [-1, 1]) {
+        ball(0.045, crab, 0.08 + s * 0.15, 0.68, 0.08, 1.1, 0.8, 0.8);
+        ball(0.02, mat(0xffffff), 0.08 + s * 0.04, 0.68, 0.14);
+        ball(0.01, mat(0x222222), 0.08 + s * 0.04, 0.68, 0.157);
+      }
+      for (const [x, y] of [[0.3, 0.7], [-0.25, 0.45]]) ball(0.03, mat(0xf0d8b8), x, y, 0.04, 1, 0.5, 0.7);
+      break;
+    }
     case 'pickle_jar': {
       // 🏺 醃鹹蛋陶缸（作者 12/15 藍圖）：圓胖深咖啡陶甕、上半一圈米白釉（往下流的釉痕）、圓木蓋壓鵝卵石、甕口麻繩＋紅紙「鹹蛋」
       const clay = mat(0x6a3e24);

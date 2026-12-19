@@ -51,7 +51,7 @@ const PITY_N = 30;
 import { SPOT_OPEN, spotXZ, GATHER_SPOTS, GATHER_ITEMS, isLimited, gatherDexItems, regrowMs, GATHER_FIRST_GAIN, GATHER_DEX_BONUS, gatherItemAt, isNight, GATHER_R, NET_PRICE, BUG_WANDER, BUG_CATCH_R } from '../src/game/gathering.js';
 import { shrimpOpen } from '../src/game/shrimpPond.js';
 SPOT_OPEN.pond = shrimpOpen; // 🦐 12/19 蝦池開了，池子那邊的 4 個採集點搬到左邊海岸
-import { aquaOpen, clamPick, clamRegrowMs, CLAM_TOGETHER_R, CAGE_SPOTS, CAGE_NEAR, aqTankFish, NW_GAP } from '../src/game/aquatic.js';
+import { aquaOpen, nightWaterOn, clamPick, clamRegrowMs, CLAM_TOGETHER_R, CAGE_SPOTS, CAGE_NEAR, aqTankFish, NW_GAP } from '../src/game/aquatic.js';
 import { SOURCES, cleanSource, sourceFrom } from '../src/game/sources.js';
 import { ANNOUNCE_TPL, ANNOUNCE_MAX, ANNOUNCE_LATE_MS } from '../src/game/announce.js';
 import { GATHER_BY_ID, treasureTime, TREASURE_MAX, taipeiMonth } from '../src/game/gathering.js';
@@ -63,6 +63,7 @@ const RELEASE_SPIRIT_MAX = 5; // 一天最多 +5
 import { tideNow, tideOpen, tool2Open, TIDE_TOOL_BY_ID, toolFor, OYSTER_POSTS, TIDE_ROCKS, digHoles, TIDE_CAP, TIDE_R, TIDE_NEAR_R, tidePick, tideCount } from '../src/game/tidal.js'; // 🦪 12/25 潮間帶
 import { CROP_BY_ID, GARDEN_MAX, gardenMax, GARDEN_EXPAND, gardenSlotsOf, WATER_MAX, CROP_FIRST_GAIN, readyAtOf, stageOf, TRELLIS, OVERRIPE_MS, OVERRIPE_GET } from '../src/game/garden.js';
 import { FISH_CRAFT, FERT_MAX, DOUGH_MAX, craftableFish } from '../src/game/fishCraft.js';
+import { DRY_MS as DRY_MS_SERVER, dryCap, dryable, dryState, DRY_OUT, GLOW_MAX, JELLY_GLOW, sdoughable, SEABOX_N, SEABOX_FURN, seaBoxItems, takeFrom } from '../src/game/seafood.js';
 import { canMake, takeMaterials, materialOf } from '../src/game/materials.js';
 import { RECIPE_BY_ID } from '../src/game/crafting.js';
 import { DISH_BY_ID, dishFirstGain, BUFF_MS, DISH_FX, activeBuff, homeCanCook, dishOn, seaOk } from '../src/game/cooking.js';
@@ -486,6 +487,7 @@ const publicHome = (h) =>
         mounts: h.mounts ?? [], // 🐟 魚拓標本 [{ f, s, d }]
         gfTank: h.gfTank ?? [], // 🏮 緣日金魚缸裡游的金魚（最新 5 條）
         pk: pickleState(h.pickle ?? []).ready, // 🏺 醃好幾顆鹹鴨蛋（陶缸上冒 ✨）
+        dk: dryState(h.dry ?? []).ready.length, // 🧺 12/19 竹篩曬盤曬好幾樣
         song: h.song ?? null, // 📀 帳篷點的歌（null＝還沒點過 → 預設星空搖籃曲）
         cinv: h.cinv ?? {},
         yard: (() => { const y = normYard(h.yard ?? { own: [] }); return { own: y.own, on: y.on, sm: y.sm, dc: y.dc }; })(),
@@ -6563,6 +6565,42 @@ io.on('connection', (socket) => {
     }
     ack?.({ ok: true, got: ready, put, cap, noSalt, salt: wal.sea?.salt ?? 0, eggs: wal.bk.duck_egg ?? 0, ...pickleState(left, now), basket: wal.bk });
   });
+  // 🧺 12/19 竹篩曬盤（作者：海鮮的去處 1；跟醃缸一樣）：按一下＝先收曬好的乾貨，再把採集籃的蝦、蟹、蜆、牡蠣（★1～★2）攤上去
+  socket.on('dry', (_d, ack) => {
+    const h = player?.vid ? homes[player.vid] : null;
+    if (!wal || !h) return ack?.({ ok: false, reason: 'noWallet' });
+    const cap = dryCap(h);
+    if (!cap) return ack?.({ ok: false, reason: 'noTray' });
+    const now = Date.now();
+    const list = (h.dry ?? []).filter((x) => Array.isArray(x) && Number.isFinite(x[0]));
+    const { ready } = dryState(list, now);
+    let left = list.filter(([t]) => now - t < DRY_MS_SERVER);
+    wal.bk = { ...(wal.bk ?? {}) };
+    const got = {};
+    for (const out of ready) {
+      wal.bk[out] = (wal.bk[out] ?? 0) + 1;
+      got[out] = (got[out] ?? 0) + 1;
+    }
+    let room = Math.max(0, cap - left.length);
+    let put = 0;
+    for (const [id] of dryable(wal.bk, materialOf)) {
+      while (room > 0 && wal.bk[id] > 0) {
+        wal.bk[id]--;
+        left.push([now, DRY_OUT[materialOf(id).type]]);
+        room--;
+        put++;
+      }
+      if (!wal.bk[id]) delete wal.bk[id];
+      if (!room) break;
+    }
+    h.dry = left;
+    if (ready.length || put) {
+      saveJson('players.json', players);
+      saveJson('homes.json', homes);
+      io.to(`home:${player.vid}`).emit('homeUpdate', { owner: homeId(player.vid), home: publicHome(h) });
+    }
+    ack?.({ ok: true, got, put, cap, n: left.length, ...dryState(left, now), basket: wal.bk });
+  });
   // 🪱 特殊魚餌（作者 11/29）：買了放背包（wal.lures），釣魚時掛上（wal.lure＝{ k, until }）
   const lureView = () => ({ lures: wal?.lures ?? {}, lure: wal?.lure && wal.lure.until > Date.now() ? { k: wal.lure.k, left: wal.lure.until - Date.now() } : null });
   socket.on('lureInfo', (_d, ack) => ack?.(wal ? { ok: true, ...lureView() } : { ok: false }));
@@ -9251,25 +9289,20 @@ io.on('connection', (socket) => {
     let n = Math.max(1, Math.min(20, Math.floor(Number(data.n) || 1)));
     const room = k === 'feed' ? 20 - (wal.bait ?? 0) : k === 'fert' ? FERT_MAX - (wal.fert ?? 0) : Math.floor((DOUGH_MAX - (wal.sbait?.dough ?? 0)) / 5);
     if (room <= 0) return ack?.({ ok: false, reason: 'bagFull' });
-    const pool = craftableFish(wal.fk, FISH);
+    // 🦐 12/19 sdough＝用採集籃的蜆仔、溪蝦（★1～★2）做蝦粉團，其他用保冷箱的魚
+    const fromBk = k === 'sdough';
+    const pool = fromBk ? sdoughable(wal.bk, materialOf) : craftableFish(wal.fk, FISH);
     const total = pool.reduce((a, x) => a + x[1], 0);
     n = Math.min(n, room, Math.floor(total / cfg.fish));
     if (n <= 0) return ack?.({ ok: false, reason: 'noFish' });
-    let left = n * cfg.fish;
-    for (const [id] of pool) {
-      if (left <= 0) break;
-      const take = Math.min(left, wal.fk[id]);
-      wal.fk[id] -= take;
-      if (!wal.fk[id]) delete wal.fk[id];
-      left -= take;
-    }
+    takeFrom(fromBk ? (wal.bk ??= {}) : wal.fk, pool, n * cfg.fish);
     if (k === 'feed') wal.bait = (wal.bait ?? 0) + n;
     else if (k === 'fert') wal.fert = (wal.fert ?? 0) + n;
-    else wal.sbait = { ...(wal.sbait ?? {}), dough: (wal.sbait?.dough ?? 0) + n * 5 };
+    else wal.sbait = { ...(wal.sbait ?? {}), dough: (wal.sbait?.dough ?? 0) + n * 5 }; // 蝦粉團（魚或蜆蝦做的都一樣）
     bump('fishCraft_' + k, n);
     saveJson('players.json', players);
     console.log(`[拿魚來做] ${player.name} ${cfg.zh} ×${n}（用了 ${n * cfg.fish} 條魚）`);
-    ack?.({ ok: true, k, n, used: n * cfg.fish, fk: wal.fk ?? {}, bait: wal.bait ?? 0, fert: wal.fert ?? 0, dough: wal.sbait?.dough ?? 0 });
+    ack?.({ ok: true, k, n, used: n * cfg.fish, fk: wal.fk ?? {}, basket: wal.bk ?? {}, bait: wal.bait ?? 0, fert: wal.fert ?? 0, dough: wal.sbait?.dough ?? 0 });
   });
   // 🍢 12/19 打魚漿小遊戲（作者：自己打漿、旁邊的人看得到、Q 彈的料理效果比較好）：
   //   pasteStart 記開始時間（一場至少 15 秒才算數），pasteDone { q }：3 條 ★1～★3 魚 → 魚丸 1 份；Q 彈＝Q彈魚丸 2 顆；不限次數、不發松果
@@ -9747,6 +9780,7 @@ io.on('connection', (socket) => {
       bonus: { id: MER_BONUS, got: !!got[MER_BONUS], n: MER_TRADES.filter((x) => got[x.id]).length, of: MER_TRADES.length },
       job: jobOpen ? { ...job, done: wal?.merJob === dayKey(), ok: wal?.merJob !== dayKey() && can(job) } : null,
       enn: enn.matView(wal), // 🏮 1/14 起：緣日手作的限量材料（祭典紅布、金箔紙）
+      sea: isOpen({ from: '2026-12-20' }) ? { n: seaBoxItems(wal?.bk, materialOf).reduce((a, x) => a + x[1], 0), need: SEABOX_N, done: wal?.merSea === weekKey(dayKey()), first: !wal?.merGot?.[SEABOX_FURN], furn: SEABOX_FURN } : null, // 🧺 12/19 海鮮箱
     };
   };
   // 拿走材料＋魚＋料理（魚和料理從堆最多的開始拿；黑暗料理不收）
@@ -9877,6 +9911,66 @@ io.on('connection', (socket) => {
     saveJson('players.json', players);
     bump('merJob');
     ack?.({ ...merView(), jobDone: job.lure, lures: wal.lures, basket: wal.bk, fk: wal.fk, dishes: wal.dish });
+  });
+  // 🌊 12/19 放生水母（作者：海鮮的去處 3）：晚上 6 點～早上 6 點在湖畔放生 → 湖面多一顆會飄的光點，同分流的人都看得到，天亮（早上 6 點）消失；一晚最多 GLOW_MAX 顆
+  socket.on('jellyFree', (data = {}, ack) => {
+    if (!wal || !player?.vid || !chan) return ack?.({ ok: false });
+    if (roomId !== 'lake_dock') return ack?.({ ok: false, reason: 'place' });
+    if (!nightWaterOn()) return ack?.({ ok: false, reason: 'day' });
+    const now = Date.now();
+    if (now - (socket.data.jfAt ?? 0) < 1200) return ack?.({ ok: false, reason: 'tooFast' });
+    socket.data.jfAt = now;
+    wal.bk ??= {};
+    let id = String(data.id ?? '');
+    if (!(wal.bk[id] > 0) || materialOf(id)?.type !== 'jelly')
+      id = Object.keys(wal.bk).filter((k) => wal.bk[k] > 0 && materialOf(k)?.type === 'jelly').sort((a, b) => wal.bk[b] - wal.bk[a])[0];
+    if (!id) return ack?.({ ok: false, reason: 'none' });
+    wal.bk[id]--;
+    if (!wal.bk[id]) delete wal.bk[id];
+    const tp = now + 8 * 3600e3;
+    let six = Math.floor(tp / 86400e3) * 86400e3 + 6 * 3600e3;
+    if (tp >= six) six += 86400e3;
+    const until = six - 8 * 3600e3;
+    chan.lakeGlow = (chan.lakeGlow ?? []).filter((g) => g.until > now);
+    if (chan.lakeGlow.length >= GLOW_MAX) chan.lakeGlow.shift();
+    let gx = Math.max(-14, Math.min(14, (player.x ?? 0) + (Math.random() - 0.5) * 9));
+    if (Math.abs(gx) < 1.8) gx = (gx < 0 ? -1 : 1) * (1.8 + Math.random() * 2); // 不要躲在碼頭木板底下
+    const g = { x: gx, z: -1.6 - Math.random() * 7, c: JELLY_GLOW[id] ?? 0x8fd4ff, until, at: now };
+    chan.lakeGlow.push(g);
+    io.to(key(chan.ch, 'lake_dock')).emit('lakeGlow', { list: chan.lakeGlow, add: g, name: player.name });
+    const r = (wal.rel ??= { tot: 0, d: dayKey(), g: 0 });
+    r.tot = (r.tot ?? 0) + 1; // 算進「放生達人」稱號
+    titles.check(socket, wal);
+    saveJson('players.json', players);
+    bump('jellyFree');
+    ack?.({ ok: true, id, n: chan.lakeGlow.length, basket: wal.bk });
+  });
+  socket.on('lakeGlowInfo', (_d, ack) => ack?.({ ok: true, list: (chan?.lakeGlow ?? []).filter((g) => g.until > Date.now()) }));
+  // 🧺 12/19 熊老闆海鮮箱（作者：海鮮的去處 5）：每週一次，交任意 10 樣海鮮（蜆、蝦、蟹、牡蠣 ★1～★2）
+  //   第一次送 🦀 螃蟹浮球網架（每人 1 個），之後每週送 1 包 ⚓ 深水餌；不發松果
+  socket.on('merSea', (data = {}, ack) => {
+    if (!wal || !player?.vid) return ack?.({ ok: false });
+    if (!merNear()) return ack?.({ ok: false, reason: 'far' });
+    if (!isOpen({ from: '2026-12-20' })) return ack?.({ ok: false, reason: 'later' });
+    const wk = weekKey(dayKey());
+    if (wal.merSea === wk) return ack?.({ ...merView(), ok: false, reason: 'done' });
+    wal.bk ??= {};
+    const list = seaBoxItems(wal.bk, materialOf);
+    if (list.reduce((a, x) => a + x[1], 0) < SEABOX_N) return ack?.({ ...merView(), ok: false, reason: 'need' });
+    const h = (homes[player.vid] ??= newHome());
+    const first = !wal.merGot?.[SEABOX_FURN];
+    if (!first && (wal.lures?.deep ?? 0) >= LURE_BAG_MAX) return ack?.({ ...merView(), ok: false, reason: 'bagFull' });
+    takeFrom(wal.bk, list, SEABOX_N);
+    if (first) {
+      wal.merGot = { ...(wal.merGot ?? {}), [SEABOX_FURN]: 1 };
+      h.inv[SEABOX_FURN] = (h.inv[SEABOX_FURN] ?? 0) + 1;
+      saveJson('homes.json', homes);
+    } else wal.lures = { ...(wal.lures ?? {}), deep: (wal.lures?.deep ?? 0) + 1 };
+    wal.merSea = wk;
+    saveJson('players.json', players);
+    bump('merSea');
+    console.log(`[熊老闆海鮮箱] ${player.name} ${first ? '換到螃蟹浮球網架' : '換到深水餌'}`);
+    ack?.({ ...merView(), seaGot: first ? SEABOX_FURN : 'deep', home: first ? publicHome(h) : undefined, basket: wal.bk, lures: wal.lures });
   });
   socket.on('bottleInfo', (data, ack) => {
     const d = dayKey();

@@ -395,6 +395,10 @@ export const FURNITURE_CATALOG = [
   { id: 'pickle_jar', icon: '🏺', zh: '醃鹹蛋陶缸', price: 60, cat: 'kitchen', color: false, pickle: 6 },
   // 🫧 12/18 作者：珍珠的用途 → 手作「月光珍珠燈」（12/25 開；1 顆潮間帶珍珠＋貝＋牡蠣；以前已經有河蚌的「珍珠貝殼燈」，名字分開）
   { id: 'moon_pearl_lamp', icon: '🫧', zh: '月光珍珠燈', cat: 'light', kind: 'small', craft: true, from: '2026-12-25' },
+  // 🦀 12/19 海鮮的去處（seafood.js；12/20 起）
+  { id: 'dry_tray', icon: '🧺', zh: '竹篩曬盤', price: 60, cat: 'kitchen', kind: 'small', color: false, from: '2026-12-20' }, // 蝦蟹 → 蝦米、蜆牡蠣 → 干貝（跟醃缸一樣按 E）
+  { id: 'jelly_glow', icon: '🪼', zh: '水母夜光燈', cat: 'light', kind: 'small', craft: true, from: '2026-12-20' }, // 手作：3 隻水母
+  { id: 'mer_crabnet', icon: '🦀', zh: '螃蟹浮球網架', cat: 'deco', mer: true, from: '2026-12-20' }, // 熊老闆海鮮箱第一次送
 ];
 /** 🐟 做一個標本（或換成更大的）要幾顆松果；一個帳篷最多幾面標本牆 */
 export const MOUNT_PRICE = 200;

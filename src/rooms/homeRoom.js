@@ -79,6 +79,8 @@ export function gadgetKind(id) {
   if (id === 'pass_photowall') return 'photo';
   if (id === 'fish_mount') return 'mount'; // 🐟 魚拓標本牆：按 E 做標本
   if (id === 'pickle_jar') return 'pickle'; // 🏺 12/15 醃鹹蛋陶缸
+  if (id === 'dry_tray') return 'dry'; // 🧺 12/19 竹篩曬盤
+  if (id === 'jelly_glow') return 'lamp'; // 🪼 12/19 水母夜光燈：開關燈
   if (id === 'pass_jelly') return null; // 🪼 水母燈一直亮著
   if (id === 'pass_glowtree') return 'glowtree';
   if (id === 'box12_lux') return 'xmtree'; // 🌟 豪華聖誕樹：換燈色
@@ -723,7 +725,7 @@ export function createHomeRoom() {
       const c = cellPos(x, z);
       stack.forEach((it, lv) => {
         const mts = it.i === 'fish_mount' ? mountsFor(it) : null;
-        const pk = it.i === 'pickle_jar' && home.pk > 0 ? 1 : 0; // 🏺 醃好了 → 陶缸上冒 ✨
+        const pk = (it.i === 'pickle_jar' && home.pk > 0) || (it.i === 'dry_tray' && home.dk > 0) ? 1 : 0; // 🏺 醃好了、🧺 曬好了 → 冒 ✨
         const gf = it.i === 'enn_tank' ? home.gfTank ?? [] : null; // 🏮 緣日金魚缸：帶回家的金魚
         const rk = `${it.i}|${it.c ?? 0}|${it.fish ?? ''}|${rackSig}${mts ? `|${JSON.stringify(mts)}` : ''}${pk ? '|pk' : ''}${gf ? `|${gf.join(',')}` : ''}`;
         const m = reuse.get(rk)?.pop() ?? buildFurniture(it.i, { rack: home.rack, color: it.c, fish: it.fish, mounts: mts, ready: pk, gf });

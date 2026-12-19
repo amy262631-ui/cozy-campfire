@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { makeResolver, makeSign, lowpoly, shadowAll } from './shared.js';
+import { createLakeGlow } from './lakeGlow.js';
 import { seededRandom } from '../scene/textures.js';
 import { createGatherLayer } from './gatherLayer.js';
 import { createCageLayer } from './cageLayer.js';
@@ -366,6 +367,7 @@ export function createLakeRoom() {
     ...(wade ? [WADE_AREA] : []), // 🌊 淺灘
   ]);
   const wadeFx = wade ? createWadeFx(group, WATER_Y) : null;
+  const lakeGlow = createLakeGlow(group, WATER_Y); // 🌊 12/19 放生的水母光點
   const _wl = [];
   const _wp = []; // 水花用的小物件池（每幀不 new）
   const wp = (i, id, x, z, y) => Object.assign((_wp[i] ??= {}), { id, x, z, y });
@@ -386,6 +388,7 @@ export function createLakeRoom() {
   }
 
   return {
+    lakeGlow,
     id: 'lake_dock',
     label: t('🎣 湖畔碼頭'),
     group,
@@ -608,6 +611,7 @@ export function createLakeRoom() {
 
     /** 由 RoomManager 每幀呼叫 */
     update(dt, t, _camera, actions) {
+      lakeGlow.update(t);
       snowfall.update(dt, t, _camera?.position);
       season.update(dt, t, _camera?.position, actions?.state === 'shrimp');
       octo.update(dt, t, actions?.player?.position);
