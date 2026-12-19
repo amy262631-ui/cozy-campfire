@@ -6475,6 +6475,8 @@ export const EN = {
   "看得到營火旁的人影": "See silhouettes by the campfire",
   "🪟 打開紗窗：看得到營火旁的人影": "🪟 Window open: you can see silhouettes by the campfire",
   "🪟 打開紗網門：看得到外面營火廣場的大家": "🪟 Mesh door open: you can see everyone at the campfire plaza",
+  "🐟 魚太多？點背包，可以拿魚來做東西": "🐟 Too many fish? Open your bag to make things from them",
+  "💡 魚可以做成蝦粉團、魚飼料、魚肥，或玩「🍢 打魚漿」做魚丸！放生也會讓小精靈長大": "💡 Turn fish into shrimp dough, fish feed or fertilizer — or play “🍢 Fish paste” to make fish balls! Releasing fish also helps your spirit grow",
   "🧚 放生每 10 條小精靈長大一點（今天 {x}/5）": "🧚 Every 10 fish released helps your spirit grow (today {x}/5)",
   "・🧚 小精靈長大了一點（+{n}）": " · 🧚 Your spirit grew a little (+{n})",
   "放生小幫手": "Release Helper",

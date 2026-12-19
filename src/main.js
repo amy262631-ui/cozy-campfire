@@ -2840,6 +2840,52 @@ async function init() {
     if (id === 'bottle') return (bottleNew = false), openBottleBook({ modal, request: (e, d) => net.request(e, d), toast: (m) => hud.toast(m), back: () => openBag('dish'), frame: bagFrame('bottle') });
     return openBag(id);
   };
+  // 💡 12/19 拿魚來做的亮燈小教學（作者：不算大更新，第一次點開背包的魚有引導）：
+  //   新手小任務做完、保冷箱有 10 條以上能用的魚 → 🎒 背包按鈕亮燈＋泡泡 → 背包裡「🐟 魚」分頁亮 → 魚分頁「🔄 拿魚來做」亮一次就結束
+  const FC_TIP = 'cc_tip_fishcraft';
+  const fcTipDone = () => {
+    try {
+      return localStorage.getItem(FC_TIP) === '1';
+    } catch {
+      return true;
+    }
+  };
+  let fcTipOn = false;
+  let fcTipAsked = false;
+  const fcTipOff = () => {
+    fcTipOn = false;
+    try {
+      localStorage.setItem(FC_TIP, '1');
+    } catch {
+      /* 存不了就算了 */
+    }
+    const b = document.getElementById('bag-btn');
+    b?.classList.remove('tut-glow');
+    b?.querySelector('.fc-bubble')?.remove();
+  };
+  setInterval(async () => {
+    if (fcTipOn || fcTipAsked || fcTipDone() || !ritual || ritual.kidMode || !net.online) return;
+    fcTipAsked = true; // 一次開遊戲只問一次
+    const r = await net.request('potInfo', {});
+    if (!r?.ok || craftableFish(r.fk ?? {}, FISH).reduce((a, x) => a + x[1], 0) < 10) return;
+    const b = document.getElementById('bag-btn');
+    if (!b) return;
+    fcTipOn = true;
+    b.classList.add('tut-glow', 'fc-tip-host');
+    b.insertAdjacentHTML('beforeend', `<span class="fc-bubble">${t('🐟 魚太多？點背包，可以拿魚來做東西')}</span>`);
+  }, 15000);
+  const fcTipBag = (body, tab) => {
+    if (!fcTipOn) return;
+    document.getElementById('bag-btn')?.classList.remove('tut-glow');
+    document.getElementById('bag-btn')?.querySelector('.fc-bubble')?.remove();
+    if (tab !== 'fish') return body.querySelector('[data-bag="fish"]')?.classList.add('tut-glow');
+    const box = body.querySelector('.fcraft');
+    if (!box) return;
+    box.classList.add('tut-glow');
+    box.insertAdjacentHTML('afterbegin', `<div class="fc-tipline">${t('💡 魚可以做成蝦粉團、魚飼料、魚肥，或玩「🍢 打魚漿」做魚丸！放生也會讓小精靈長大')}</div>`);
+    setTimeout(() => box.classList.remove('tut-glow'), 6000);
+    fcTipOff();
+  };
   function openBag(tab = 'dish') {
     if (!net.online) return hud.toast(t('連上伺服器才能打開背包'));
     // 🎒 12/18 作者「背包雜亂、要像時下遊戲；手機、網頁、平板都要」：一排小圖示分頁（圖示＋兩三個字）、格子變乾淨、說明固定在下面、高度固定
@@ -2995,6 +3041,7 @@ async function init() {
       t('🎒 背包'),
       `<div class="bag2"><div class="bag2-tabs" role="tablist">${tabs.map(([id, icon, label, dot]) => `<button type="button" role="tab" aria-selected="${id === tab}" data-bag="${id}" class="${id === tab ? 'on' : ''}"><i>${icon}</i><span>${label}</span>${dot ? '<b class="bag2-dot"></b>' : ''}</button>`).join('')}</div><div class="bag2-list">${html}</div>${foot}</div>`,
       (body) => {
+        fcTipBag(body, tab); // 💡 12/19 拿魚來做小教學
         for (const b of body.querySelectorAll('[data-bag]'))
           b.addEventListener('click', async () => {
             if (['look', 'title', 'bottle'].includes(b.dataset.bag)) return bagGo(b.dataset.bag); // 🎒 12/19 第 2 批：留在背包框裡
