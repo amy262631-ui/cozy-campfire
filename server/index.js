@@ -3732,7 +3732,12 @@ app.post('/api/ban', express.json(), (req, res) => {
   const until = days ? Date.now() + days * 86400000 : 0;
   bans.v[vid] = { t, until, at: Date.now(), note: String(req.body?.note ?? '').slice(0, 100), name };
   if (t === 'ban') {
-    if (req.body?.net) for (const s of socks) if (s.data.netKey) bans.n[s.data.netKey] = { until, vid, at: Date.now() };
+    if (req.body?.net) {
+      for (const s of socks) if (s.data.netKey) bans.n[s.data.netKey] = { until, vid, at: Date.now() };
+      // 🔗 12/20 作者：不在線也能擋網路 → 用他最後一次上線的網路（存檔裡的 nk，是雜湊不是 IP）
+      const nk = players[vid]?.nk;
+      if (nk) bans.n[nk] = { until, vid, at: Date.now() };
+    }
     for (const s of socks) {
       s.emit('banned', { until });
       setTimeout(() => s.disconnect(true), 800);
@@ -4027,7 +4032,7 @@ app.get('/admin', (req, res) => {
       (log ? '<div class="wrap"><table><tr><th>時間</th><th>邀請人 → 朋友</th><th></th><th>結果</th></tr>' + log + '</table></div>' : '<p class="hint">沒有邀請紀錄</p>') +
       '<div class="box" style="margin-top:10px"><b>🚫 處理這個人</b>　' + (r.ban ? '<span class="err">現在：' + (r.ban.t === 'ban' ? '⛔ 停權' : '🔇 禁言') + '（' + (r.ban.until ? '到 ' + new Date(r.ban.until).toLocaleString('zh-TW', { hour12: false }) : '永久') + '）' + (r.netBan ? '＋網路' : '') + '</span>' : '<span class="ok">現在：正常</span>') +
       '<br><input id="bnote" placeholder="原因（自己看的）" size="24"> <select id="bdays"><option value="1">1 天</option><option value="7">7 天</option><option value="30">30 天</option><option value="0">永久</option></select>' +
-      ' <button data-ban="mute">🔇 禁言</button> <button data-ban="ban">⛔ 停權</button> <label><input type="checkbox" id="bnet"> 停權時連他現在的網路一起擋</label>' + (r.ban ? ' <button data-ban="clear">✅ 解除</button>' : '') +
+      ' <button data-ban="mute">🔇 禁言</button> <button data-ban="ban">⛔ 停權</button> <label><input type="checkbox" id="bnet"> 停權時連他的網路一起擋（不在線也行：用他最後一次上線的網路，分身也進不來）</label>' + (r.ban ? ' <button data-ban="clear">✅ 解除</button>' : '') +
       '<div class="hint">🔇 禁言：還能玩，但不能聊天、大聲公、留言、繪馬、密頻。⛔ 停權：馬上踢出去，進不來。「連網路一起擋」可以擋他開新帳號，但同一個家裡、學校的人也會一起進不來，小心用（只有他在線上時才擋得到網路）。</div></div>' +
       '<div class="box" style="margin-top:10px"><b>🎫 月票</b>　' + (r.pass ? '<span class="ok">' + (r.pass.tier === 'star' ? '✨ 星空' : '🔥 小營火') + '，到 ' + new Date(r.pass.until).toLocaleDateString('zh-TW') + (r.pass.gift ? '（後台送的）' : '') + '</span>' : '<span class="hint">沒有</span>') + '<div class="hint">送親友月票：下面「🎁 發補償」選「🎫 月票」；收回選同一項按「➖ 收回」（只扣送的天數，他自己買的不動）。</div></div>' +
       '<div class="box" style="margin-top:10px"><b>🙈 松果統計</b>　' + (r.statSkip ? '<span class="err">現在：不算進統計（親友團）</span>' : '<span class="hint">有算</span>') + ' <button id="statSkipBtn">' + (r.statSkip ? '恢復算進統計' : '不算進統計') + '</button><div class="hint">親友團、測試帳號按這個，/stats 的松果名單、人數統計就不算他（東西不會收回；再按一次恢復）。</div></div>' +
