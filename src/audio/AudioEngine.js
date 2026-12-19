@@ -618,6 +618,13 @@ export class AudioEngine {
     return this._song ?? 0;
   }
 
+  /** 🔥 12/19 專注帳篷：營火聲大小跟著「小聲／跟外面一樣」、紗網開關改（只改這個地點的設定，換地點會重設） */
+  setPresetLevel(key, v) {
+    if (!this.preset) return;
+    this.preset[key] = v;
+    this.#applyGains(0.8);
+  }
+
   setFirePosition({ x, y, z }) {
     const p = this.firePanner;
     if (!p) return;

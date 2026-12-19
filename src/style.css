@@ -9799,6 +9799,8 @@ body:has(.fish-modal.show) .xev-chip { display: none; }
 /* 🪟 12/19 番茄鐘的「窗外」開關 */
 #pomo-win { opacity: 0.6; }
 #pomo-win.on { opacity: 1; }
+#pomo-fire { opacity: 0.6; }
+#pomo-fire.on { opacity: 1; }
 
 /* 🎒 12/19 背包改版第 2 批：衣櫃上面也有背包分頁列；稱號、漂流瓶在背包框裡 */
 body.wardrobe .fish-modal-body > .bag2-tabs { margin: -4px -4px 8px; }

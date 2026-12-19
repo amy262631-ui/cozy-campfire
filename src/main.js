@@ -368,6 +368,36 @@ async function init() {
     w.setOpen(!w.open);
     pomodoro.setWindow(w.open);
     hud.toast(w.open ? t('🪟 打開紗網門：看得到外面營火廣場的大家') : t('🪟 放下帆布簾：專心一下'));
+    focusFire();
+  };
+  // 🔥 12/19 專注帳篷的聲音（作者 14:30「有玩家喜歡營火的聲音」、14:31「保留本來在外面的聲響比例，也可以進去降低」）：
+  //   營火聲從紗網門外傳進來（跟看到的營火同方向）；
+  //   跟外面一樣＝營火、風、森林聲都照營火廣場的比例；帳篷裡小聲＝營火 25%（放下帆布簾 8%）、風和森林聲 50%
+  let focusFireFull = false;
+  try {
+    focusFireFull = localStorage.getItem('cc_focus_fire') === 'full';
+  } catch {
+    /* 記不住就小聲 */
+  }
+  const focusFire = () => {
+    const room = roomMgr?.current;
+    if (room?.id !== 'tent_focus') return audio.setFirePosition({ x: 0, y: 0.5, z: 0 });
+    audio.setFirePosition({ x: 0, y: 0.5, z: room.win.zf + 1.5 });
+    const out = rooms.forest_main.audio;
+    audio.setPresetLevel('wind', focusFireFull ? out.wind : 0.5);
+    audio.setPresetLevel('ambient', focusFireFull ? out.ambient : 0.5);
+    audio.setPresetLevel('fire', focusFireFull ? out.fire : room.win.open ? 0.25 : 0.08);
+    pomodoro.setFire(focusFireFull);
+  };
+  pomodoro.onFire = () => {
+    focusFireFull = !focusFireFull;
+    try {
+      localStorage.setItem('cc_focus_fire', focusFireFull ? 'full' : 'soft');
+    } catch {
+      /* 記不住也沒關係 */
+    }
+    focusFire();
+    hud.toast(focusFireFull ? t('🔊 聲音跟外面營火廣場一樣') : t('🔉 帳篷裡小小聲，好專心'));
   };
 
   const zzz = new ZzzBubbles(scene);
@@ -7782,6 +7812,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       // 🪟 專注帳篷紗窗：每 20 秒問一次營火廣場幾個人（只有人數）
       plazaOff(); // 換房間：門外的人先清掉，進專注帳篷後伺服器每 0.5 秒送營火廣場的人（plazaView）
       if (room.win) pomodoro.setWindow(room.win.open);
+      focusFire(); // 🔥 專注帳篷：營火聲從門外來；其他地方放回營火中心
       mobile?.setRoom(room.id);
       fishingUI.showTools(room.id === 'lake_dock');
       social.setChatEnabled(!room.focusMode);

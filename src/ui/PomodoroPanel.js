@@ -27,6 +27,7 @@ export class PomodoroPanel {
           <button type="button" id="pomo-start">${t('開始')}</button>
           <button type="button" id="pomo-reset">${t('重設')}</button>
           <button type="button" id="pomo-win" title="${t('看得到營火旁的人影')}">🪟 ${t('窗外')}</button>
+          <button type="button" id="pomo-fire" title="${t('聲音：帳篷裡小聲／跟外面一樣')}">🔊 ${t('外面聲音')}</button>
         </div>
         <div class="pomo-rounds" id="pomo-rounds"></div>
       </div>
@@ -38,6 +39,8 @@ export class PomodoroPanel {
     this.$('#pomo-reset').addEventListener('click', () => this.reset());
     // 🪟 12/19 紗窗開關（main.js 接 onWindow）
     this.$('#pomo-win').addEventListener('click', () => this.onWindow?.());
+    // 🔥 12/19 作者「有玩家喜歡營火的聲音，想保留外面的音量」：營火聲小聲／跟外面一樣（main.js 接 onFire）
+    this.$('#pomo-fire').addEventListener('click', () => this.onFire?.());
     this.el.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.render();
   }
@@ -49,6 +52,10 @@ export class PomodoroPanel {
   /** 🪟 窗外開著嗎（按鈕亮不亮） */
   setWindow(on) {
     this.$('#pomo-win').classList.toggle('on', !!on);
+  }
+  /** 🔥 營火聲跟外面一樣大嗎（按鈕亮不亮） */
+  setFire(full) {
+    this.$('#pomo-fire').classList.toggle('on', !!full);
   }
 
   toggle() {

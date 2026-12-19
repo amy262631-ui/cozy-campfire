@@ -40,6 +40,7 @@ export function createTentRoom() {
   group.add(back);
   occluders.push(back);
   const win = createTentWindow(group, { W, H, D, canvas });
+  occluders.push(win.portal); // 鏡頭不會跑到紗網門外面（原本前牆兩片也是擋鏡頭的）
   // 屋脊木桿
   const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, D, 6).rotateX(Math.PI / 2), lowpoly(0x6b4a2e));
   ridge.position.y = H - 0.03;
@@ -132,7 +133,7 @@ export function createTentRoom() {
   group.add(fill);
 
   // 門口的隱形牆：只給相機用，讓鏡頭留在帳篷裡（不會被拉到門外）
-  const doorBlock = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, H), new THREE.MeshBasicMaterial({ visible: false }));
+  const doorBlock = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, H), new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })); // 12/19：雙面，從帳篷裡往外打的射線才擋得到
   doorBlock.position.set(0, H / 2, D / 2 - 0.05);
   group.add(doorBlock);
   occluders.push(doorBlock);
@@ -161,7 +162,7 @@ export function createTentRoom() {
     outdoor: false,
     occluders,
     entrances: [{ to: 'forest_main', x: 0, z: D / 2 - 0.05, r: 0.6, label: t('回到營火') }],
-    spawn: { x: 0, z: 2.9, ry: Math.PI, camYaw: 0.45, camPitch: 0.42 },
+    spawn: { x: 0, z: 2.5, ry: 0, camYaw: -0.35, camPitch: 0.3 }, // 🪟 12/19：進來先看到紗網門外的營火廣場（鏡頭在帳篷裡、看向門口）
     cameraDistance: 4.2,
     focusMode: true, // 進入時預設靜音、顯示番茄鐘
     noStargaze: true,
