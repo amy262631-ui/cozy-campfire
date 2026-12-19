@@ -2179,7 +2179,7 @@ async function init() {
     const r0 = await net.request('pasteStart', {});
     if (!r0?.ok) return hud.toast(r0?.reason === 'noFish' ? t('要有 3 條 ★1～★3 的魚才能打魚漿') : t('現在不能打魚漿'));
     modal.close();
-    actions.perform('shuck', 60); // 旁邊的人看到雙手在忙
+    actions.perform('paste', 60); // 🍢 旁邊的人看到：一手抱白碗、一手擠魚丸（作者 21:02）
     bubbles.show('self', '🍢', { emoji: true });
     net.emoji('🍢');
     const res = await playFishPaste({ audio, pawColor: FUR_PALETTES[profile?.fur ?? 0]?.fur }); // 🐾 貓掌跟自己的毛色一樣

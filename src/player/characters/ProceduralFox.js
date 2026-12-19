@@ -630,6 +630,21 @@ export class ProceduralFox {
     this.oysterProp.add(oTop, oBot);
     this.knifeProp.visible = this.oysterProp.visible = false;
     torso.add(this.knifeProp, this.oysterProp);
+    // 🍢 12/19 打魚漿（作者 21:02「拿一個碗，另一隻手感覺在擠丸子」「固定白碗藍邊」）：白碗＋藍邊＋一團魚漿；另一隻手擠出小魚丸
+    this.pasteBowl = new THREE.Group();
+    const pbMat = mat(0xf7f0e4, 0.6);
+    const pbBody = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), pbMat);
+    pbBody.material.side = THREE.DoubleSide;
+    const pbRim = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.011, 6, 20), mat(0x5b8fc7, 0.6));
+    pbRim.rotation.x = Math.PI / 2;
+    const pbPaste = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 8), mat(0xfbf6ee, 0.5));
+    pbPaste.scale.set(1, 0.42, 1);
+    pbPaste.position.y = -0.01;
+    this.pastePaste = pbPaste;
+    this.pasteBowl.add(pbBody, pbRim, pbPaste);
+    this.pasteBall = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 8), mat(0xffffff, 0.45));
+    this.pasteBowl.visible = this.pasteBall.visible = false;
+    torso.add(this.pasteBowl, this.pasteBall);
     this.rakeProp = new THREE.Group();
     const rPole = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.9, 6), mat(0xb08a5a));
     rPole.position.y = 0.45;
@@ -1552,6 +1567,31 @@ export class ProceduralFox {
       this.oysterTop.rotation.z = Math.max(0, twist) * 0.25; // 殼被撬得一開一合
       this.knifeProp.position.set(0.05, 0.47, 0.38);
       this.knifeProp.rotation.set(-0.3, -0.6, twist * 0.9);
+    } else if (P === 'paste') {
+      // 🍢 打魚漿：站著低頭，左手把白碗抱在胸前；右手在碗口握一握 → 虎口冒出一顆小魚丸 → 往旁邊輕輕一丟（約 1.3 秒一顆）
+      const pt = this.poseTime;
+      const cyc = (pt / 1.3) % 1;
+      const squeeze = cyc < 0.6 ? Math.abs(Math.sin((cyc / 0.6) * Math.PI * 3)) : 0; // 握 3 下
+      const toss = cyc >= 0.6 ? (cyc - 0.6) / 0.4 : 0;
+      torsoY = -0.02;
+      torsoRX = 0.12;
+      headRX = 0.22;
+      armsT[0].set(-0.08, 0.34, 0.4);
+      armsT[1].set(0.08 + toss * 0.1, 0.46 + squeeze * 0.025 + toss * 0.08, 0.46 - toss * 0.04);
+      torsoRZ = squeeze * 0.03;
+      eyesOpen = squeeze > 0.8 ? 0.15 : 1;
+      tailWag = Math.sin(pt * 6) * 0.35;
+      this.pasteBowl.position.set(-0.03, 0.36, 0.5);
+      this.pasteBowl.rotation.set(0.45, 0, 0.08); // 往前傾一點，旁邊的人看得到碗裡的魚漿
+      this.pastePaste.scale.set(1 + squeeze * 0.06, 0.42 - squeeze * 0.05, 1 + squeeze * 0.06);
+      // 魚丸：握到第 3 下才冒出來，丟的時候往右前方飛出去、變小不見
+      const show = cyc > 0.4;
+      this.pasteBall.visible = show;
+      if (show) {
+        const grow = Math.min(1, (cyc - 0.4) / 0.2);
+        this.pasteBall.scale.setScalar(0.4 + grow * 0.6 - toss * 0.5);
+        this.pasteBall.position.set(0.08 + toss * 0.24, 0.52 + toss * 0.1 - toss * toss * 0.25, 0.5 + toss * 0.1);
+      }
     } else if (P === 'rake') {
       // 🪏 挖貝：拿著長耙子往後扒沙，一下一下，屁股翹起來、尾巴甩
       const pt = this.poseTime;
@@ -1625,6 +1665,8 @@ export class ProceduralFox {
     this.canProp.visible = P === 'water';
     this.knifeProp.visible = this.oysterProp.visible = P === 'shuck'; // 🦪 12/18
     this.rakeProp.visible = P === 'rake';
+    this.pasteBowl.visible = P === 'paste';
+    if (P !== 'paste') this.pasteBall.visible = false;
 
     // 舉著魚到處走：雙手一直舉高，魚在頭上扭來扭去
     if (this.heldFish.visible && P !== 'showOff' && !sitting) {
