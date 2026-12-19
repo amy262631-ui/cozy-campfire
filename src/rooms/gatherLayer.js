@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { GATHER_SPOTS, GATHER_R, BUG_WANDER, BUG_CATCH_R, isNight } from '../game/gathering.js';
+import { GATHER_SPOTS, GATHER_R, BUG_WANDER, BUG_CATCH_R, isNight, SPOT_OPEN, spotXZ } from '../game/gathering.js';
+import { shrimpOpen } from '../game/shrimpPond.js';
+SPOT_OPEN.pond = shrimpOpen; // 🦐 蝦池開了，池子那邊的採集點搬家
 import { t } from '../i18n/i18n.js';
 import { makeRadialTexture } from '../scene/textures.js';
 import { buildClamSpot } from './aquaModels.js';
@@ -250,8 +252,9 @@ function mergeSpot(b) {
 
 export function createGatherLayer(group, roomId, rand) {
   const spots = [];
-  GATHER_SPOTS.forEach((sp, i) => {
-    if (sp.room !== roomId) return;
+  GATHER_SPOTS.forEach((sp0, i) => {
+    if (sp0.room !== roomId) return;
+    const sp = { ...sp0, ...spotXZ(sp0) }; // 🦐 蝦池開了，池子那邊的採集點搬家
     if (sp.type === 'clam' && !aquaOpen()) return; // 🐚 12/18 才有
     const b = BUILDERS[sp.type](rand);
     mergeSpot(b);

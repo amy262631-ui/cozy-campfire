@@ -64,6 +64,7 @@ export const TENT_SHAPES = {
   igloo: { price: 800, style: 'classic', from: '2026-11-15' }, // 🐻‍❄️ 北極熊雪屋（作者 11/12：800，屋裡直接有冰塊燈、雪地毯、窗外飄雪）
   whale: { price: 0, style: 'classic', from: '2026-11-27', fish: true }, // 🐳 藍鯨帳篷：買不到，⛵ 坐船釣到藍鯨寶寶才送
   houseboat: { price: 1500, style: 'log', from: '2026-11-15', pass: 1 }, // 作者 11/15：改成有月票才能買 // ⛵ 船屋（地中海配色）
+  machiya: { price: 800, style: 'log', from: '2027-01-14' }, // 🏯 緣日二層町屋（有二樓）
 };
 
 /** 帳篷的公開代號：不能把 vid（等同登入憑證）給別人看，所以給雜湊過的代號 */

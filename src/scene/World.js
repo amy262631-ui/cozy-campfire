@@ -12,7 +12,14 @@ const PLAY_RADIUS = 18; // 玩家可活動的最大半徑（再外面就是濃�
  * @param {THREE.Object3D & { fog?: any, background?: any }} scene 要放進去的容器（RoomManager 傳入森林房間的 Group）
  * @param {{ clearings?: { x: number, z: number, r: number }[] }} [options] clearings：不長樹、不放石頭的空地（子房間入口）
  */
-export function createWorld(scene, { clearings = [] } = {}) {
+/**
+ * @param {{ maxR?: (x: number, z: number) => number, clear?: (x: number, z: number) => boolean }} [options.wide]
+ *   🏮 12/19 緣日廣場：某些方向的邊界可以走更遠（maxR），那一塊的樹、石頭拿掉（clear）。
+ *   拿掉的樹照樣抽亂數（縮成 0），別的樹、石頭的位置和顏色都不變
+ */
+export function createWorld(scene, { clearings = [], wide = null } = {}) {
+  const maxR = (x, z) => (wide?.maxR ? wide.maxR(x, z) : PLAY_RADIUS);
+  const cleared = (x, z) => !!wide?.clear?.(x, z);
   const inClearing = (x, z, pad = 0) => clearings.some((c) => (c.x - x) ** 2 + (c.z - z) ** 2 < (c.r + pad) ** 2);
   const rand = seededRandom(20261030);
   const colliders = []; // { x, z, r }
@@ -227,7 +234,10 @@ export function createWorld(scene, { clearings = [] } = {}) {
   treeSpots.forEach((t, i) => {
     dummy.position.set(t.x, 0, t.z);
     dummy.rotation.set(0, t.rot, 0);
-    dummy.scale.set(t.s, t.s * (0.9 + rand() * 0.3), t.s);
+    const gone = cleared(t.x, t.z); // 🏮 緣日廣場那一塊的樹拿掉（亂數照抽）
+    const sy = t.s * (0.9 + rand() * 0.3);
+    if (gone) dummy.scale.setScalar(0.0001);
+    else dummy.scale.set(t.s, sy, t.s);
     dummy.updateMatrix();
     trunkMesh.setMatrixAt(i, dummy.matrix);
     const col = pineA.clone().lerp(pineB, rand());
@@ -235,7 +245,7 @@ export function createWorld(scene, { clearings = [] } = {}) {
       tier.setMatrixAt(i, dummy.matrix);
       tier.setColorAt(i, col);
     }
-    if (Math.hypot(t.x, t.z) < PLAY_RADIUS + 2) colliders.push({ x: t.x, z: t.z, r: 0.25 * t.s + 0.1 });
+    if (!gone && Math.hypot(t.x, t.z) < maxR(t.x, t.z) + 2) colliders.push({ x: t.x, z: t.z, r: 0.25 * t.s + 0.1 });
   });
   for (const m of [trunkMesh, ...tiers]) {
     m.castShadow = true;
@@ -255,6 +265,7 @@ export function createWorld(scene, { clearings = [] } = {}) {
     const s = 0.12 + rand() * 0.35;
     if (inClearing(Math.sin(a) * r, Math.cos(a) * r, 0.5)) continue;
     const it = { x: Math.sin(a) * r, y: s * 0.35, z: Math.cos(a) * r, s, rx: rand() * 3, ry: rand() * 3, rz: rand() * 3 };
+    if (cleared(it.x, it.z)) continue; // 🏮 緣日廣場不放石頭（亂數已經抽過，別的石頭位置不變）
     rockItems.push(it);
     if (s > 0.25) colliders.push({ x: it.x, z: it.z, r: s * 0.9 });
   }
@@ -496,9 +507,10 @@ export function createWorld(scene, { clearings = [] } = {}) {
         }
       }
       const d = Math.hypot(pos.x, pos.z);
-      if (d > PLAY_RADIUS) {
-        pos.x *= PLAY_RADIUS / d;
-        pos.z *= PLAY_RADIUS / d;
+      const R = maxR(pos.x, pos.z); // 🏮 緣日廣場那個方向可以走到 23.5 公尺
+      if (d > R) {
+        pos.x *= R / d;
+        pos.z *= R / d;
       }
     },
   });

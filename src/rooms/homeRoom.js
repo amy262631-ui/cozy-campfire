@@ -55,6 +55,9 @@ const GADGET_HINT = {
   coffee: ['☕', '煮咖啡', '煮一杯咖啡'],
   photo: ['📸', '拍照', '在照片牆前拍一張'],
   nyfire: ['🎆', '點火', '點燃迷你煙火'], // 🎆 12/6 跨年：迷你桌面煙火筒
+  gffeed: ['🐟', '餵金魚', '撒一點飼料給金魚'], // 🏮 緣日金魚缸
+  ennyoyo: ['🎈', '彈一彈', '拉一下水風船'],
+  enndaruma: ['🔴', '搖一搖', '輕輕推一下達摩'],
   mount: ['🐟', '做標本', '把釣過的魚做成標本'], // 🐛 12/17 漏了這行 → 走近魚拓標本牆每一格都出錯，人整個卡住
 };
 /** 保險：以後有家具漏了提示，也只顯示「✨ 互動」，不會卡死 */
@@ -69,6 +72,9 @@ export function gadgetKind(id) {
   if (id === 'pass_starlamp') return 'starlamp';
   if (id === 'pass_coffee') return 'coffee';
   if (id === 'ny_firework') return 'nyfire'; // 🎆 按 E 噴小火花
+  if (id === 'enn_tank') return 'gffeed'; // 🏮 緣日金魚缸：按 E 餵金魚
+  if (id === 'enn_yoyo') return 'ennyoyo'; // 🎈 水風船：彈一彈
+  if (id === 'enn_daruma') return 'enndaruma'; // 🔴 達摩：搖一搖
   if (id === 'mer_lucky' || id === 'mer_fuku' || id === 'mer_kuji' || id === 'mer_mochi' || id === 'ny_rack') return id; // 🐻 招財熊老闆系列、🧧 福氣春聯燈籠架（main.js merJanGadget）
   if (id === 'pass_photowall') return 'photo';
   if (id === 'fish_mount') return 'mount'; // 🐟 魚拓標本牆：按 E 做標本
@@ -718,8 +724,9 @@ export function createHomeRoom() {
       stack.forEach((it, lv) => {
         const mts = it.i === 'fish_mount' ? mountsFor(it) : null;
         const pk = it.i === 'pickle_jar' && home.pk > 0 ? 1 : 0; // 🏺 醃好了 → 陶缸上冒 ✨
-        const rk = `${it.i}|${it.c ?? 0}|${it.fish ?? ''}|${rackSig}${mts ? `|${JSON.stringify(mts)}` : ''}${pk ? '|pk' : ''}`;
-        const m = reuse.get(rk)?.pop() ?? buildFurniture(it.i, { rack: home.rack, color: it.c, fish: it.fish, mounts: mts, ready: pk });
+        const gf = it.i === 'enn_tank' ? home.gfTank ?? [] : null; // 🏮 緣日金魚缸：帶回家的金魚
+        const rk = `${it.i}|${it.c ?? 0}|${it.fish ?? ''}|${rackSig}${mts ? `|${JSON.stringify(mts)}` : ''}${pk ? '|pk' : ''}${gf ? `|${gf.join(',')}` : ''}`;
+        const m = reuse.get(rk)?.pop() ?? buildFurniture(it.i, { rack: home.rack, color: it.c, fish: it.fish, mounts: mts, ready: pk, gf });
         m.userData.reuseKey = rk;
         m.visible = true;
         m.userData.upHidden = m.userData.underHidden = false;

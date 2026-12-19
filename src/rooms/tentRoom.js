@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makeResolver, lowpoly, shadowAll, makeCushionSeats } from './shared.js';
 import { t } from '../i18n/i18n.js';
+import { createTentWindow } from './tentWindow.js';
 
 /**
  * 專注帳篷（tent_focus）：昏黃煤油燈、地毯、靠墊、矮桌。
@@ -33,10 +34,9 @@ export function createTentRoom() {
   }
   // 後牆
   const triShape = new THREE.Shape([new THREE.Vector2(-W, 0), new THREE.Vector2(W, 0), new THREE.Vector2(0, H)]);
-  const back = new THREE.Mesh(new THREE.ShapeGeometry(triShape), canvas);
-  back.position.z = -D / 2;
-  group.add(back);
-  occluders.push(back);
+  // 🪟 12/19 後牆換成跟帳篷一樣形狀的紗窗，看得到外面營火旁的人影（tentWindow.js）
+  void triShape;
+  const win = createTentWindow(group, { W, H, D, canvas });
   // 前牆：中間留門
   for (const side of [-1, 1]) {
     const half = new THREE.Shape([
@@ -178,6 +178,7 @@ export function createTentRoom() {
     audio: { fire: 0.12, wind: 0.5, ambient: 0.5, water: 0, music: 0.6, song: 1 },
     resolveCollision,
 
+    win, // 🪟 紗窗：main.js 設人數、開關
     seatTaken: null, // main.js 填：坐墊有沒有別人坐
     onAction(name, actions) {
       if (name === 'interact' && cushions.interact(actions, this.seatTaken)) return true;
@@ -203,6 +204,7 @@ export function createTentRoom() {
       // 煤油燈輕微搖曳
       lamp.intensity = 7 * (0.93 + Math.sin(t * 2.3) * 0.04 + Math.sin(t * 7.1) * 0.03);
       lampGroup.rotation.z = Math.sin(t * 0.6) * 0.03;
+      win.update(dt, t);
     },
   };
 }

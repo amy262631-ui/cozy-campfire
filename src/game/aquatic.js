@@ -156,6 +156,7 @@ export const NW_GAP = { trash: 2.0, spots: 0.9, live: 1.6 }; // 採集點、木�
 export function nwSpotFree(kind, avoid, rand = Math.random, lowTide = false) {
   for (let i = 0; i < 20; i++) {
     const p = nwSpot(kind, rand, lowTide);
+    if (avoid.block?.(p)) continue; // 🦐 1/8 蝦池開了：岸邊靠池子那段不冒螃蟹（免得擋在湖那側的座位前）
     const ok = Object.entries(NW_GAP).every(([k, r]) => (avoid[k] ?? []).every((q) => Math.hypot(q.x - p.x, q.z - p.z) >= r));
     if (ok) return p;
   }

@@ -1,6 +1,6 @@
 import { t } from '../i18n/i18n.js';
 import * as THREE from 'three';
-import { POND, POND_SHRIMP, POND_BY_ID, POND_BAITS, POND_BAIT_BY_ID, BAIT_PRICE, BAIT_USES, baitFresh, POND_SEATS } from '../game/shrimpPond.js';
+import { POND, POND_SHRIMP, POND_BY_ID, POND_BAITS, POND_BAIT_BY_ID, BAIT_PRICE, BAIT_USES, baitFresh, POND_SEATS, seatLane } from '../game/shrimpPond.js';
 import { GATHER_ITEMS } from '../game/gathering.js';
 import { DISH_BY_ID, dishName } from '../game/cooking.js';
 import { canMake } from '../game/materials.js';
@@ -42,11 +42,11 @@ export function setupShrimpGame(ctx) {
   root.insertAdjacentHTML(
     'beforeend',
     `<div class="sg" id="sg" hidden><div class="sg-card">
-      <div class="sg-head"><b>${t('🎣 釣蝦')}</b><span class="sg-match" id="sg-match"></span><button type="button" class="sg-x" id="sg-x" aria-label="${t('關閉')}">✕</button></div>
+      <div class="sg-head"><b>${t('🎣 釣蝦')}</b><button type="button" class="sg-help" id="sg-help">${t('📖 教學')}</button><span class="sg-match" id="sg-match"></span><button type="button" class="sg-x" id="sg-x" aria-label="${t('關閉')}">✕</button></div>
       <div class="sg-baits" id="sg-baits"></div>
       <div class="sg-fresh"><i id="sg-fresh"></i></div>
       <div class="sg-msg" id="sg-msg"></div>
-      <div class="sg-btns"><button type="button" class="sg-hang" id="sg-hang"></button><button type="button" class="sg-pull" id="sg-pull">${t('⬆ 拉！')}</button></div>
+      <div class="sg-btns"><button type="button" class="sg-hang" id="sg-hang"></button><button type="button" class="sg-flick" id="sg-flick">${t('〰️ 抖一下')}</button><button type="button" class="sg-pull" id="sg-pull">${t('🎣 揚竿！')}</button></div>
     </div></div>`,
   );
   const el = root.querySelector('#sg');
@@ -73,8 +73,13 @@ export function setupShrimpGame(ctx) {
     last: 0,
   };
   if (/[?&]shrimp=1/.test(location.search)) window.__shrimpS = S; // 本機測試用（網址 ?shrimp=1 才有）
-  const newSpot = () => ({ x: rnd(0.12, 0.88), y: rnd(0.15, 0.85), r: rnd(0.09, 0.13), life: rnd(30, 60), bub: rnd(1, 4) });
-  S.spots = [newSpot(), newSpot(), newSpot(), newSpot()];
+  // 🦐 12/19 池子變大、每人一格釣區 → 蝦窩生在自己的釣區裡（一格 1～2 個）
+  const newSpot = () => {
+    const L = S.lane ?? { x0: 0.12, x1: 0.88, y0: 0.15, y1: 0.85 };
+    const r = rnd(0.07, 0.1);
+    return { x: rnd(L.x0 + r * 0.6, L.x1 - r * 0.6), y: rnd(L.y0 + r, L.y1 - r), r, life: rnd(30, 60), bub: rnd(1, 4) };
+  };
+  S.spots = [newSpot(), newSpot()];
 
   const fresh = () => (S.hang ? baitFresh(S.hang.b, (Date.now() - S.hang.at) / 1000) : 0);
   const msg = (s) => ($('#sg-msg').textContent = s);
@@ -114,6 +119,8 @@ export function setupShrimpGame(ctx) {
     const seat = POND_SEATS[sr.s];
     lake.shrimpSpot = seat;
     S.seat = seat;
+    S.lane = seatLane(seat, PW, PD);
+    S.spots = [newSpot(), newSpot()];
     actions.start('shrimp');
     S.open = true;
     el.hidden = false;
@@ -149,6 +156,7 @@ export function setupShrimpGame(ctx) {
     renderMatch();
     S.last = performance.now();
     requestAnimationFrame(loop);
+    setTimeout(() => S.open && teach(), 600);
   }
   function close() {
     if (!S.open) return;
@@ -183,15 +191,47 @@ export function setupShrimpGame(ctx) {
     if (r.basket) set({ basket: r.basket });
     S.hang = { b, at: r.at - ((r.now ?? Date.now()) - Date.now()) };
     // 從自己坐的那一邊、往池心一點的地方下餌
-    const sx = Math.max(0.1, Math.min(0.9, (S.seat.x - POND.x) / PW + 0.5));
-    const sz = Math.max(0.1, Math.min(0.9, (S.seat.z - POND.z) / PD + 0.5));
-    S.bx = sx + (0.5 - sx) * 0.35;
-    S.by = sz + (0.5 - sz) * 0.35;
+    // 🦐 12/19 自己那一格釣區的中間下餌
+    const L = seatLane(S.seat, PW, PD);
+    S.lane = L;
+    S.bx = (L.x0 + L.x1) / 2;
+    S.by = (L.y0 + L.y1) / 2;
+    S.flicks = [];
     S.phase = 'wait';
     rig.ripple(wx(S.bx), wz(S.by), true);
     audio.sfx('splash');
     msg(t('在池底慢慢拖著餌，找蝦子躲的地方'));
     renderBaits();
+  }
+  /**
+   * 〰️ 12/19 抖一下（作者同意）：餌在蝦窩上等的時候輕輕抖竿逗蝦 → 蝦比較快來咬；4 秒內抖超過 2 下會把蝦嚇跑（蝦窩換地方）
+   *   試探、在吃的時候抖＝動到餌，蝦跑掉（跟拖餌一樣）
+   */
+  function flick() {
+    if (!S.hang || S.phase === 'busy' || S.phase === 'show' || S.phase === 'none') return msg(t('先掛餌下去'));
+    S.dip = Math.max(S.dip, 0.18);
+    rig.ripple(wx(S.bx), wz(S.by));
+    audio.sfx('tap');
+    if (S.phase === 'nibble' || S.phase === 'tug') {
+      S.phase = 'wait';
+      S.pt = 0;
+      return msg(t('蝦子在咬的時候不要抖！被嚇跑了'));
+    }
+    if (S.phase === 'sink') return;
+    const now = performance.now();
+    S.flicks = (S.flicks ?? []).filter((x) => now - x < 4000).concat(now);
+    if (S.flicks.length > 2) {
+      S.flicks = [];
+      S.pt = 0;
+      const i = S.spots.findIndex((sp) => Math.hypot(sp.x - S.bx, sp.y - S.by) < sp.r);
+      if (i >= 0) S.spots[i] = newSpot();
+      return msg(t('抖太多下，蝦子都嚇跑了⋯⋯慢慢再找'));
+    }
+    if (S.pt > 0) {
+      S.pt *= 0.55; // 在蝦窩上：等的時間少一半左右
+      return msg(t('〰️ 逗一下⋯⋯好像有蝦靠過來了'));
+    }
+    msg(t('〰️ 抖了一下，這裡好像沒有蝦'));
   }
   async function pull() {
     if (S.phase === 'none') return msg(t('先掛餌下去'));
@@ -282,8 +322,9 @@ export function setupShrimpGame(ctx) {
       const sp = 0.45; // 每秒幾公尺（慢慢拖）
       const ox = S.bx;
       const oy = S.by;
-      S.bx = Math.max(0.04, Math.min(0.96, S.bx + (dx * sp * dt) / PW));
-      S.by = Math.max(0.04, Math.min(0.96, S.by + (dz * sp * dt) / PD));
+      const L = S.lane ?? (S.seat ? seatLane(S.seat, PW, PD) : { x0: 0.04, x1: 0.96, y0: 0.04, y1: 0.96 }); // 🦐 12/19 只能在自己的釣區裡拖
+      S.bx = Math.max(L.x0, Math.min(L.x1, S.bx + (dx * sp * dt) / PW));
+      S.by = Math.max(L.y0, Math.min(L.y1, S.by + (dz * sp * dt) / PD));
       mv = Math.hypot(S.bx - ox, S.by - oy);
     }
     const f = fresh();
@@ -340,7 +381,7 @@ export function setupShrimpGame(ctx) {
             S.pt = 0.55 + f * 0.45; // 沉下去的時間（越新鮮越久，比較好拉）
             rig.ripple(wx(S.bx), wz(S.by), true);
             audio.sfx('splash');
-            msg(t('沉下去了！快拉！'));
+            msg(t('沉下去了！快揚竿！'));
           }
         }
       }
@@ -390,6 +431,36 @@ export function setupShrimpGame(ctx) {
   $('#sg-x').addEventListener('click', close);
   $('#sg-hang').addEventListener('click', hangBait);
   $('#sg-pull').addEventListener('click', pull);
+  $('#sg-flick').addEventListener('click', flick);
+  $('#sg-help').addEventListener('click', () => teach(true));
+  // 🎣 12/19 手機：在畫面上往上滑＝揚竿（跟按按鈕一樣）
+  {
+    let sy = null;
+    window.addEventListener('pointerdown', (e) => S.open && !e.target.closest?.('.sg, .fish-modal') && (sy = e.clientY), true);
+    window.addEventListener('pointerup', (e) => {
+      if (S.open && sy != null && sy - e.clientY > 60) pull();
+      sy = null;
+    }, true);
+  }
+  /** 📖 第一次坐下來自動教學（新的抖一下、揚竿、自己的釣區）；右上「📖 教學」可以再看 */
+  function teach(force = false) {
+    try {
+      if (!force && localStorage.getItem('cc_sg_tut2')) return;
+      localStorage.setItem('cc_sg_tut2', '1');
+    } catch {
+      /* 記不住就每次教 */
+    }
+    modal.open(
+      t('🎣 釣蝦怎麼玩'),
+      `<ol class="sg-tut">
+        <li>${t('🪝 選一種餌，按「掛餌下去」')}</li>
+        <li>${t('🧭 用搖桿（電腦方向鍵）在自己前面那一格慢慢拖餌，找冒小泡泡的蝦窩')}</li>
+        <li>${t('〰️ 停在蝦窩上可以按「抖一下」逗蝦，比較快來咬；抖太多下會嚇跑')}</li>
+        <li>${t('👀 浮標輕點＝在試探、連點＝在吃：這時候不要動、不要抖！')}</li>
+        <li>${t('🎣 浮標整個沉下去，馬上按「揚竿！」（手機也可以往上滑），太早太晚蝦都會跑')}</li>
+      </ol>`,
+    );
+  }
   $('#sg-baits').addEventListener('click', (e) => {
     const b = e.target.closest('[data-b]');
     if (!b) return;

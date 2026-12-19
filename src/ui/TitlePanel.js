@@ -26,11 +26,20 @@ export class TitlePanel {
     this.tab = 'mine';
   }
 
-  async open() {
+  /** frame：🎒 12/19 從背包打開時，外面包背包框（分頁列一直在）＝{ wrap(html), bind(body) } */
+  async open(frame = null) {
     const r = await this.request('titleInfo', {});
     if (!r?.ok) return this.toast(r?.reason === 'later' ? t('🗓️ 12/11（五）開放') : t('沒拿到稱號，再試一次吧'));
     this.data = r;
-    this.modal.open(t('🏅 稱號 {n}／{total}', { n: r.own.length, total: titleShownTotal(isOpen) }), this.#html(), (body) => this.#bind(body));
+    this.frame = frame;
+    this.modal.open(t('🏅 稱號 {n}／{total}', { n: r.own.length, total: titleShownTotal(isOpen) }), this.#outer(), (body) => this.#bindAll(body));
+  }
+  #outer() {
+    return this.frame ? this.frame.wrap(this.#html()) : this.#html();
+  }
+  #bindAll(body) {
+    this.frame?.bind(body);
+    this.#bind(body);
   }
 
   /** 緞帶（跟頭上的顏色一樣） */
@@ -86,8 +95,8 @@ export class TitlePanel {
     for (const b of body.querySelectorAll('[data-ttab]'))
       b.addEventListener('click', () => {
         this.tab = b.dataset.ttab;
-        body.innerHTML = this.#html();
-        this.#bind(body);
+        body.innerHTML = this.#outer();
+        this.#bindAll(body);
         body.querySelector('.ttl-tab.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
       });
     for (const b of body.querySelectorAll('[data-tw]'))
@@ -101,8 +110,8 @@ export class TitlePanel {
         this.data.wear = r.wear;
         this.onWear?.(r.ti ?? '');
         this.toast(r.wear ? t('🏅 戴上「{t}」了！', { t: titleLabel(r.ti || r.wear) }) : t('拿掉稱號了'));
-        body.innerHTML = this.#html();
-        this.#bind(body);
+        body.innerHTML = this.#outer();
+        this.#bindAll(body);
       });
   }
 }

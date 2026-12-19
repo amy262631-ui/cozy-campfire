@@ -25,8 +25,8 @@ const GIFTS = [
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 export class GiftPanel {
-  constructor({ getInfo, getUrl, onCopy, onShareLink, onShareImage, onContact, onPreview, root = document.getElementById('ui') }) {
-    Object.assign(this, { getInfo, getUrl, onCopy, onShareLink, onShareImage, onContact, onPreview });
+  constructor({ getInfo, getUrl, onCopy, onShareLink, onShareImage, onContact, onPreview, onAddFriend, root = document.getElementById('ui') }) {
+    Object.assign(this, { getInfo, getUrl, onCopy, onShareLink, onShareImage, onContact, onPreview, onAddFriend });
     root.insertAdjacentHTML(
       'beforeend',
       `
@@ -182,6 +182,10 @@ export class GiftPanel {
         this.onPreview?.(kind, id, el.dataset.how);
       });
     }
-    this.note.innerHTML = `${esc(t('已經有 {n} 位朋友透過你的連結來玩。每位朋友第一次來、待滿 {m} 分鐘，你和朋友都多 {g} 顆松果。只傳圖片的話，請朋友掃圖上的 QR Code 才算喔', { m: info.stay, g: info.gain, n: info.refs }))}<div class="gift-id">${esc(t('🆔 你的玩家編號：{id}（找作者補發東西時，請給這組編號）', { id: info.code }))}</div>`;
+    // 👫 12/19 透過你的連結來的朋友（名字＋還不是好友的可以直接加）
+    const refs = info.refList ?? [];
+    const refHtml = refs.length ? `<div class="gift-refs"><b>${esc(t('👫 透過你的連結來的朋友'))}</b>${refs.map((r) => `<span class="gift-ref">${esc(r.name)}${r.fr ? ' 👫' : `<button type="button" class="mini-btn" data-addfr="${esc(r.hid)}">${esc(t('➕ 加好友'))}</button>`}</span>`).join('')}</div>` : '';
+    this.note.innerHTML = `${esc(t('已經有 {n} 位朋友透過你的連結來玩。每位朋友第一次來、待滿 {m} 分鐘，你和朋友都多 {g} 顆松果。只傳圖片的話，請朋友掃圖上的 QR Code 才算喔', { m: info.stay, g: info.gain, n: info.refs }))}${refHtml}<div class="gift-id">${esc(t('🆔 你的玩家編號：{id}（找作者補發東西時，請給這組編號）', { id: info.code }))}</div>`;
+    for (const b of this.note.querySelectorAll('[data-addfr]')) b.addEventListener('click', () => (this.onAddFriend?.({ hid: b.dataset.addfr }), (b.disabled = true)));
   }
 }

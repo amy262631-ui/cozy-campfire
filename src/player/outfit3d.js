@@ -6,6 +6,7 @@ import { mergeStatic } from '../scene/mergeStatic.js';
 import { OUTFIT_BY_ID, splitColor, colorOf } from '../game/outfits.js';
 import { downPattern, chefPattern, addChefTrim, addDownTrim, buildChefHat, buildApron } from './outfitChef.js'; // 👨‍🍳 2027/1 廚師套裝、🧥 羽絨背心
 import { buildHair } from './hair3d.js';
+import { happiPattern, buildFoxMask } from './outfitEnnichi.js'; // 🏮 12/19 緣日：法被、狐狸面具
 import { buildHeartDress, buildHeartClip, buildHeartWand } from './outfitHeart.js'; // 💖 12/18 愛心蝴蝶結魔法少女
 import { buildDress, buildMagicDress, buildMagicPin, buildFlowerCrown, buildStarCape, buildMagicWand2, buildMaidApron, buildMaidHead, buildMaidNeckBow } from './outfitMagic.js'; // 🪄🎀 12/18 魔法少女三套、女僕
 import { buildPicnicBasket, buildRoundBag, buildBearBag, buildToteBag, buildTackleBox, buildMessengerBag, buildPearlNecklace } from './outfitBags.js'; // 👜 12/18 手提包
@@ -298,6 +299,9 @@ export function buildOutfit(id, opts = {}) {
       break;
     case 'hclip':
       buildHeartClip(add, sphere, mat, o, g);
+      break;
+    case 'foxmask':
+      buildFoxMask(add, sphere, mat, o, g); // 🏮 緣日狐狸面具
       break;
     case 'hwand':
       buildHeartWand(add, sphere, mat, o, g);
@@ -929,6 +933,7 @@ export function buildOutfit(id, opts = {}) {
         else if (o.deco === 'tang') tangPattern(g2, o.c1, o.c2); // 👘 12/11 賀年唐裝：紅底金團花（outfitCNY.js）
         else if (o.deco === 'kimono') kimonoPattern(g2, o.c1, o.c2, open); // 👘 2027/1 月票和服小外套（outfitJan.js）
         else if (o.deco === 'haori') haoriPattern(g2, o.c1, o.c2); // 👘 2027/1 月票羽織
+        else if (o.deco === 'happi') happiPattern(g2, o.c1, o.c2); // 🏮 緣日祭典法被
         else if (o.deco === 'berry') {
           // 🍓 白色小圓點（交錯排）
           g2.fillStyle = hex(o.c2);

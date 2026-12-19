@@ -13,9 +13,11 @@ const day = (at) => {
   return `${d.getMonth() + 1}/${d.getDate()}`;
 };
 
-export async function openBottleBook({ modal, request, toast, back }) {
+export async function openBottleBook({ modal, request, toast, back, frame = null }) {
+  // 🎒 12/19 frame：從背包打開時包背包框（上面的分頁列一直在，就不用「← 回背包」）
   const r = await request('myBottles', {});
   if (!r?.ok) return toast(t('現在打不開，等一下再試'));
+  let sub = 'mine'; // 🎒 12/19 分兩頁：我丟的／收藏的（作者確認的示意圖）
   const draw = (mine, kept) => {
     const mineHtml = mine.length
       ? mine
@@ -42,9 +44,11 @@ export async function openBottleBook({ modal, request, toast, back }) {
       : `<div class="dex-note">${t('撿到喜歡的信，按「📌 收藏」就會放在這裡')}</div>`;
     modal.open(
       t('📜 我的漂流瓶'),
-      `<h4 class="bb-h">${t('🍾 我丟出去的信')}</h4>${mineHtml}<h4 class="bb-h">${t('📌 收藏的信（{n}／30）', { n: kept.length })}</h4>${keptHtml}
-       <button type="button" class="mini-btn bb-back">${t('← 回背包')}</button>`,
+      (frame ? frame.wrap : (x) => x)(`<div class="ttl-tabs bb-tabs"><button type="button" class="ttl-tab${sub === 'mine' ? ' on' : ''}" data-bsub="mine">${t('🍾 我丟出去的信')} <small>${mine.length}</small></button><button type="button" class="ttl-tab${sub === 'kept' ? ' on' : ''}" data-bsub="kept">${t('📌 收藏的信（{n}／30）', { n: kept.length })}</button></div>${sub === 'mine' ? mineHtml : keptHtml}
+       ${frame ? '' : `<button type="button" class="mini-btn bb-back">${t('← 回背包')}</button>`}`),
       (body) => {
+        frame?.bind(body);
+        for (const b of body.querySelectorAll('[data-bsub]')) b.addEventListener('click', () => ((sub = b.dataset.bsub), draw(mine, kept)));
         body.querySelector('.bb-back')?.addEventListener('click', () => back?.());
         for (const b of body.querySelectorAll('[data-del]'))
           b.addEventListener('click', async () => {

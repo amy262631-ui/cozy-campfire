@@ -26,6 +26,7 @@ export class PomodoroPanel {
         <div class="pomo-buttons">
           <button type="button" id="pomo-start">${t('開始')}</button>
           <button type="button" id="pomo-reset">${t('重設')}</button>
+          <button type="button" id="pomo-win" title="${t('看得到營火旁的人影')}">🪟 ${t('窗外')}</button>
         </div>
         <div class="pomo-rounds" id="pomo-rounds"></div>
       </div>
@@ -35,12 +36,19 @@ export class PomodoroPanel {
     this.$ = (id) => root.querySelector(id);
     this.$('#pomo-start').addEventListener('click', () => this.toggle());
     this.$('#pomo-reset').addEventListener('click', () => this.reset());
+    // 🪟 12/19 紗窗開關（main.js 接 onWindow）
+    this.$('#pomo-win').addEventListener('click', () => this.onWindow?.());
     this.el.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.render();
   }
 
   show(visible) {
     this.el.classList.toggle('show', visible);
+  }
+
+  /** 🪟 窗外開著嗎（按鈕亮不亮） */
+  setWindow(on) {
+    this.$('#pomo-win').classList.toggle('on', !!on);
   }
 
   toggle() {

@@ -22,6 +22,8 @@ import { buildFireSeats, SEAT_LIFT } from './fireSeats.js';
 import { pickHint, pickPrompt, createTrashLayer } from './trashLayer.js';
 import { createXevBox, createSnowman } from './xmasEvent3d.js';
 import { createNyBox } from './nyBox.js';
+import { createEnnichi } from './ennichi3d.js'; // 🏮 營地緣日
+import { zoneMaxR, inEnnichiZone } from '../game/ennichi.js';
 import { EMOTE_IDS } from '../social/emotes.js';
 /** 🪺 12/15：還沒餵過小鴨的人，河邊的按鈕會提示「有驚喜」，餵過一次就不再顯示 */
 const DUCK_FED_KEY = 'cozy-duck-fed';
@@ -505,7 +507,9 @@ export function createForestRoom() {
   const shrinePos = polar(SHRINE_ANGLE, SHRINE_R);
   const world = createWorld(group, {
     clearings: [...defs.map((d) => ({ x: d.build.x, z: d.build.z, r: 3.2 })), { x: shrinePos.x, z: shrinePos.z, r: 4.2 }, CAIRN_GARDEN_CLEARING, WISH_TREE_CLEARING, SHOP_CLEARING, ...POND_CLEARINGS, ...EXTRA_CLEARINGS],
+    wide: { maxR: zoneMaxR, clear: (x, z) => inEnnichiZone(x, z) }, // 🏮 12/19 緣日廣場：大湖後面拓寬（平常也開著）
   });
+  const ennichi = createEnnichi(group, world.colliders);
 
   const campfire = new Campfire();
   group.add(campfire.group);
@@ -698,6 +702,7 @@ export function createForestRoom() {
     trash,
     xevBox,
     nyBox,
+    ennichi, // 🏮 緣日（__cozy 測試用）
     snowman,
     /** 手機的 F 按鈕：在水邊變成「釣魚」、釣魚中變成「拉竿」 */
     roastHint(actions) {
@@ -811,6 +816,14 @@ export function createForestRoom() {
           return true;
         }
       }
+      // 🏮 緣日：攤位前面、看板前面按 E
+      if (name === 'interact' && actions.state === 'free' && !carrying) {
+        const k = ennichi.nearWhat(actions.player.position);
+        if (k) {
+          actions.onEnnichi?.(k);
+          return true;
+        }
+      }
       if (name === 'interact' && actions.state === 'free' && !carrying && nearShop(actions.player.position)) {
         actions.onShop?.();
         return true;
@@ -903,6 +916,7 @@ export function createForestRoom() {
       if (ci >= 0) return ['🗿', t('石塔')];
       if (wishTree.near(pos)) return ['🌳', t('大樹')];
       if (nearShop(pos)) return ['🏪', t('小舖')];
+      { const k = ennichi.nearWhat(pos); if (k) return k === 'goldfish' ? ['🐠', t('撈金魚')] : k === 'shoot' ? ['🎯', t('射的')] : k === 'photo' ? ['📸', t('探頭拍照')] : ['🏮', t('緣日')]; } // 🏮
       return null;
     },
 
@@ -935,6 +949,13 @@ export function createForestRoom() {
       if (cairnGarden.nearPile(pos)) return t('<kbd>E</kbd> 撿一顆石頭');
       if (ci >= 0) return t('<kbd>E</kbd> 看石塔紀錄（{n} 顆）', { n: cairnGarden.cairns[ci].stones.length });
       if (wishTree.near(pos)) return t('<kbd>E</kbd> 心願大樹・掛一個裝飾');
+      {
+        const k = ennichi.nearWhat(pos); // 🏮 緣日
+        if (k === 'goldfish') return t('<kbd>E</kbd> 🐠 撈金魚');
+        if (k === 'shoot') return t('<kbd>E</kbd> 🎯 射的');
+        if (k === 'board') return t('<kbd>E</kbd> 🏮 緣日看板・任務');
+        if (k === 'photo') return t('<kbd>E</kbd> 📸 把臉放進洞裡拍照');
+      }
       if (nearShop(pos)) return t('<kbd>E</kbd> 營地小舖・買帳篷和家具');
       return actions.nearFire ? t('<kbd>E</kbd> 添柴火　<kbd>F</kbd> 烤棉花糖') : null;
     },
@@ -945,6 +966,7 @@ export function createForestRoom() {
       treasures.update(dt, t, actions?.player?.position);
       xevBox.update(dt, t);
       nyBox.update(dt, t);
+      ennichi.update(dt, t);
       snowman.update(dt, t);
       shrine.update(dt, t);
       cairnGarden.update(dt, t);

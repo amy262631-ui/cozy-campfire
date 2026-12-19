@@ -1,3 +1,4 @@
+import { ENNICHI_DATES, ennLampId } from './ennichiDates.js'; // 🏮 緣日紀念燈籠（每一場一個）
 /**
  * 家具目錄（前端、伺服器共用；這裡只放資料，不放 3D 模型和翻譯）。
  * 伺服器 server/homes.js 直接讀這份，價格、疊放規則只要改這裡。
@@ -233,6 +234,19 @@ export const FURNITURE_CATALOG = [
   { id: 'xm_sleigh', icon: '🛷', zh: '聖誕老人雪橇擺飾', cat: 'xmas', cat2: 'deco', gift: 'santa', season: 'xmas', color: false, seat: 0.3, seatX: -0.08, seatRot: -Math.PI / 2 }, // 🛷 12/8 作者「要能坐，只是 1 人」（雪橇椅才是 2 人）
   // 🎆 2027 跨年（作者 12/6）：活動期間第一張繪馬送的小禮物；按 E 噴小火花（模型在 furnitureNY.js）
   { id: 'ny_firework', icon: '🎆', zh: '迷你桌面煙火筒', cat: 'deco', kind: 'small', gift: 'ny', color: false },
+  // 🏮 營地緣日（作者 12/19）：第一次把撈到的金魚帶回家送金魚缸（帶回家的金魚最新 5 條在裡面游）；全營地目標達成送紀念燈籠（每一場一個，木牌寫日期；模型在 furnitureEnnichi.js）
+  { id: 'enn_tank', icon: '🐟', zh: '緣日金魚缸', cat: 'deco', gift: 'enn', color: false },
+  // 🛠️ 緣日手作（垃圾做的；在緣日看板做，小舖買不到；模型在 furnitureEnnichi.js）
+  { id: 'enn_pinwheel', icon: '🎐', zh: '寶特瓶風車', cat: 'deco', kind: 'small', gift: 'enncraft', color: false },
+  { id: 'enn_canlamps', icon: '🥫', zh: '鋁罐燈籠串', cat: 'light', gift: 'enncraft', color: false },
+  { id: 'enn_tirepond', icon: '🛞', zh: '輪胎金魚盆', cat: 'deco', gift: 'enncraft', color: false },
+  // 🎁 緣日限定小物（射的獎品、抽籤、兌換架；模型在 furnitureEnnichi.js）
+  { id: 'enn_yoyo', icon: '🎈', zh: '水風船溜溜球', cat: 'toy', kind: 'small', gift: 'ennprize', color: false },
+  { id: 'enn_ramune', icon: '🫧', zh: '彈珠汽水擺飾', cat: 'deco', kind: 'small', gift: 'ennprize', color: false },
+  { id: 'enn_daruma', icon: '🔴', zh: '迷你達摩', cat: 'deco', kind: 'small', gift: 'ennprize', color: false },
+  { id: 'enn_gflamp', icon: '🐠', zh: '金魚提燈', cat: 'light', kind: 'small', gift: 'ennprize', color: false },
+  { id: 'enn_foxdoll', icon: '🦊', zh: '小狐狸公仔', cat: 'toy', kind: 'small', gift: 'ennprize', color: false },
+  ...ENNICHI_DATES.map(([fri]) => ({ id: ennLampId(fri), icon: '🏮', zh: '緣日紀念燈籠', cat: 'light', kind: 'small', gift: 'enn', color: false, ennTag: `${fri.slice(0, 4)}.${Number(fri.slice(5, 7))}.${Number(fri.slice(8, 10))}` })),
   // 🌅 早安卡：來營地滿 7 天的大禮（11/09，每輪送一件，依序；只有這裡拿得到）
   { id: 'login_lantern', icon: '🏮', zh: '星星紙燈籠', cat: 'light', kind: 'small', gift: 'login' },
   { id: 'login_terrarium', icon: '🪴', zh: '玻璃小花園', cat: 'plant', kind: 'small', gift: 'login' },
@@ -502,7 +516,7 @@ export const LOFT_FRONT = 0.2;
 export const loftRows = (grid) => Math.floor(((LOFT_FRONT + 2.4) * grid) / 6 / 0.8 + 1e-6);
 export const isLoftCell = (z) => z >= LOFT_Z;
 /** 這頂帳篷有沒有二樓 */
-export const hasLoft = (home) => home?.shape === 'cabin' || home?.shape === 'treehouse' || home?.shape === 'houseboat'; // 🏡 雙層小木屋、🌳 私人樹屋、⛵ 船屋有二樓
+export const hasLoft = (home) => home?.shape === 'cabin' || home?.shape === 'treehouse' || home?.shape === 'houseboat' || home?.shape === 'machiya'; // 🏯 緣日二層町屋也有二樓 // 🏡 雙層小木屋、🌳 私人樹屋、⛵ 船屋有二樓
 
 // ---------- 帳篷擴建 ----------
 /** 帳篷地板一開始 6×6 格，用松果一次擴一圈，最大 20×20 */

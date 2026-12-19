@@ -418,6 +418,7 @@ export class ShopPanel {
     // 👟 作者 11/29：鞋子多了好幾款 → 分類：衣服、鞋子、帽子＋魚簍
     // 👨‍🍳 2027/1：廚師套裝、🧥 冬天各一區（set），時間到才出現（買過的照樣看得到）
     const groups = [
+      [t('🏮 緣日'), (o) => o.set === 'ennichi'], // 🏮 12/19 緣日（1/14 開賣）
       [t('🔍 偵探組'), (o) => o.set === 'detective'], // 🔍🩺 12/18（12/19 開賣）
       [t('🩺 助手組'), (o) => o.set === 'watson'],
       [t('🎀 女僕裝'), (o) => o.set === 'maid'],
@@ -618,6 +619,7 @@ export class ShopPanel {
             : !isBigYard(y.id) && !isDoorYard(y.id) && smFull
               ? `<button type="button" disabled>${t('小型已滿 3 個')}</button>`
               : `<button type="button" data-yard="${y.id}" data-on="1">${isBigYard(y.id) && yd.on ? t('換成這個') : t('擺出來')}</button>`
+          : y.craft ? `<button type="button" disabled>${t('🛠️ 緣日看板手作')}</button>` // 🏮 緣日手作：小舖買不到
           : `<button type="button" data-buy="yard_${y.id}" ${coins == null || coins < y.price ? 'disabled' : ''}>🌰 ${y.price}</button>`;
         return `<div class="yard-row${placed ? ' on' : ''}"><span class="yr-icon">${y.icon}</span><div class="yr-txt"><b>${t(y.zh)}</b><small>${t(y.note)}</small></div>${act}</div>`;
       };

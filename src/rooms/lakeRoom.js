@@ -164,7 +164,7 @@ export function createLakeRoom() {
 
   // 🎄 作者 11/18：湖畔釣魚區也有聖誕風：碼頭兩邊一串小燈、岸邊幾棵小聖誕樹
   /** 🎣 作者 12/12「那邊太擠，清出樹木」：釣蝦場開了以後，岸上右後方那一塊不放石頭、小聖誕樹 */
-  const pondClear = (x, z) => shrimpOpen() && x > 1.0 && x < 9.4 && z > 3.9 && z < 8.7;
+  const pondClear = (x, z) => shrimpOpen() && x > 0.9 && x < 11.8 && z > 3.3 && z < 8.7; // 🦐 12/19 池子變大＋攤位搬到右邊
   const decoStrings = [-1, 1].map((side) => ({ x0: side * 0.8, z0: 2.5, x1: side * 0.8, z1: DOCK_END + 0.1, y: 0.07, n: 22 }));
   const decoSpots = [{ x: -2.4, z: 3.6, s: 1 }, { x: 2.6, z: 4.2, s: 0.9 }, { x: -4.6, z: 5.4, s: 1.1 }, { x: 4.8, z: 5.8, s: 1 }].filter((p) => !pondClear(p.x, p.z));
   const xmasDeco = buildXmasExtras({
@@ -255,7 +255,7 @@ export function createLakeRoom() {
   }
 
   // 🍁 作者 12/12「碼頭楓樹要考慮釣蝦池位置」：燈籠柱、楓樹、落葉一律不進釣蝦場（含樹冠 1.3 公尺），原本在那塊的兩棵挪到左岸和右邊更外面
-  const inPond = (x, z, m = 0) => x > 1.0 - m && x < 9.4 + m && z > 3.9 - m && z < 8.7 + m;
+  const inPond = (x, z, m = 0) => x > 0.9 - m && x < 11.8 + m && z > 3.3 - m && z < 8.7 + m; // 🦐 12/19 池子變大＋攤位搬到右邊
   const SEASON_SPOTS = [{ x: -2.4, z: 3.6, s: 1 }, { x: -4.6, z: 5.4, s: 1.1 }, { x: -7.2, z: 6.6, s: 1.1 }, { x: -6.2, z: 3.3, s: 0.9 }, { x: -3.2, z: 7.6, s: 1 }, { x: 11.4, z: 4.4, s: 0.9 }].filter((p) => !inPond(p.x, p.z, 1.3));
   // 🧧🍁 作者 12/12：1/1～元宵 碼頭兩邊換成一串紅燈籠、聖誕樹的位置放燈籠柱；元宵後楓樹、落葉、飄楓葉、松樹變紅橘色
   const season = buildSeasonDecor({

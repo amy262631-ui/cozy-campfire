@@ -87,7 +87,11 @@ export const DISHES = [
   { id: 'bitter_clam_soup', icon: '🥣', zh: '苦瓜蛤蜊湯', need: [{ id: 'bitter_green', n: 1 }, { id: 'tl_asari', n: 2 }, { id: 'scallion', n: 1 }], aq: true, from: '2026-12-25' },
   { id: 'gold_clam_soup', icon: '🌟', zh: '黃金文蛤湯', need: [{ id: 'tl_goldclam', n: 1 }, { id: 'scallion', n: 1 }], aq: true, from: '2026-12-25' },
   { id: 'salt_razor', icon: '🧂', zh: '鹽烤竹蟶', need: [{ id: 'tl_razor', n: 2 }], sea: { salt: 1 }, aq: true, from: '2026-12-25' },
-  { id: 'scallion_octo', icon: '🐙', zh: '蔥爆小章魚', need: [{ id: 'tl_octopus', n: 1 }, { id: 'scallion', n: 1 }, { id: 'garlic', n: 1 }], aq: true, from: '2026-12-25' },
+  { id: 'scallion_octo', icon: '🐙', zh: '蔥爆小章魚', need: [{ id: 'tl_octopus', n: 1 }, { id: 'scallion', n: 1 }, { id: 'garlic', n: 1 }], aq: true, from: '2026-12-25' },  // ---- 🏮 12/19 營地緣日的祭典小吃：煮不出來，只能在緣日看板用 🎫 祭典券換（enn: true）；換到放進「我的料理」，可以吃、請客、捐博物館 ----
+  { id: 'apple_candy', icon: '🍎', zh: '蘋果糖', need: [], enn: true, from: '2027-01-14' },
+  { id: 'cotton_candy', icon: '🍭', zh: '棉花糖', need: [], enn: true, from: '2027-01-14' },
+  { id: 'yakisoba', icon: '🍜', zh: '炒麵', need: [], enn: true, from: '2027-01-14' },
+  { id: 'fest_corn', icon: '🌽', zh: '醬烤玉米', need: [], enn: true, from: '2027-01-14' },
 ];
 /** 現在煮得出來嗎（每月限定看月份、水產看 12/18） */
 export const dishOn = (d) => (!d.month || monthOn(d.month)) && (!d.aq || aquaItemOpen(d)) && (d.aq || !d.from || isOpen(d)); // 🥒 12/18 一般料理有 from 也照日期開
@@ -159,6 +163,10 @@ const BASE_FX = {
   loofah_clam: ['gather', 2],
   miso_clam: ['gather', 1],
   garlic_razor: ['speed', 2],
+  apple_candy: ['speed', 1], // 🏮 緣日小吃
+  cotton_candy: ['idle', 1],
+  yakisoba: ['gather', 1],
+  fest_corn: ['speed', 1],
   bitter_clam_soup: ['fish', 2], // 🫧 12/18 挖貝改版料理
   gold_clam_soup: ['fish', 2],
   salt_razor: ['speed', 2],

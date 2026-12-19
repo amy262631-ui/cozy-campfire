@@ -37,6 +37,8 @@ const SIT_POSES = new Set(['sit', 'roast', 'blanket', 'lookUp', 'reel', 'sleep',
 const FEET_STAND = [[-0.13, 0.07, 0.04], [0.13, 0.07, 0.04]];
 const FEET_SIT = [[-0.14, 0.07, 0.3], [0.14, 0.07, 0.3]]; // 坐下時腳伸到前面
 const ARMS_REST = [[-0.29, 0.36, 0.1], [0.29, 0.36, 0.1]];
+const BAG_OUT = 0.06; // 👗 穿大裙子時，手提包再往外一點（手本身也張開 ARM_OUT）
+const ARM_OUT = 0.08; // 👗 12/19 作者「包包外移但手跟它分開」→ 拿包包那隻手一起往外張開，包包還是掛在手上
 const ARMS_ROAST = [[-0.1, 0.42, 0.3], [0.17, 0.44, 0.3]];
 const ARMS_HOLD = [[-0.2, 0.5, 0.28], [0.2, 0.5, 0.28]];
 const ARMS_WINDUP = [[-0.2, 0.68, 0.06], [0.2, 0.68, 0.06]];
@@ -1009,12 +1011,19 @@ export class ProceduralFox {
     // ✋ 12/18 手拿（醫生提包、魔杖）：掛在右手上，跟著手一起擺（手是壓扁的球，抵銷壓扁）
     if (this.outfit.hand) this.outfit.hand.parent?.remove(this.outfit.hand);
     this.outfit.hand = null;
+    this._armOut = 0;
     const handArm = this.arms?.[1];
     if (wear.hand && handArm) {
       const hg = buildOutfit(wearRaw.hand);
       if (hg) {
         const k = hg.scale.x; // 👜 12/18 手提包自己放大一點（outfit3d 設的），一起算進去
         hg.scale.set(k / handArm.scale.x, k / handArm.scale.y, k / handArm.scale.z);
+        // 👗 12/19 作者「女僕裝裙子較大，遮擋手提包」→ 穿大裙子（女僕、愛心魔法少女、魔法少女洋裝）時，手提包往外移，掛在裙子外面
+        //   （魔杖不用：拿在手上、本來就在裙子上面）
+        const wide = ['maiddress', 'hdress', 'mgdress'].includes(OUTFIT_BY_ID[splitColor(wearRaw.coat ?? '')[0]]?.kind);
+        const bag = OUTFIT_BY_ID[splitColor(wearRaw.hand)[0]]?.kind;
+        this._armOut = wide && bag && !['mgwand', 'hwand'].includes(bag) ? ARM_OUT : 0;
+        if (this._armOut) hg.position.x += BAG_OUT / handArm.scale.x;
         handArm.add(hg);
         this.outfit.hand = hg;
       }
@@ -1073,7 +1082,7 @@ export class ProceduralFox {
       g.traverse((o) => o.isMesh && (o.castShadow = true));
       this.head.add(g);
       this.outfit.clip = g;
-    } else if (co?.kind === 'mgpin' || co?.kind === 'hclip') { // 💖 hclip＝愛心蝴蝶結髮夾（12/18）
+    } else if (co?.kind === 'mgpin' || co?.kind === 'hclip' || co?.kind === 'foxmask') { // 🦊 狐狸面具也掛在頭的右前側 // 💖 hclip＝愛心蝴蝶結髮夾（12/18）
       // 🪄 12/18 魔法少女髮夾（🔥 小火苗、🌙 彎月）：頭的右前側；戴假髮時跟著頭髮蓬度往外一點
       const g = buildOutfit(wearRaw.clip);
       if (g) {
@@ -1641,7 +1650,12 @@ export class ProceduralFox {
     this.head.rotation.z += (headRZ - this.head.rotation.z) * k;
     this.tail.rotation.y = tailWag;
     this.feet.forEach((f, i) => f.position.lerp(feetT[i], moving ? 1 : k));
-    this.arms.forEach((a, i) => a.position.lerp(armsT[i], P === 'throw' ? 1 - Math.exp(-20 * dt) : k));
+    this.arms.forEach((a, i) => {
+      let tg = armsT[i];
+      // 👗 穿大裙子拿手提包：那隻手往外張開一點（包包看得到、手也還拿著包包）；忙著做別的事（包包收起來）就不用
+      if (i === 1 && this._armOut && this.outfit?.hand?.visible) tg = (this._armTg ??= new THREE.Vector3()).copy(tg).add(this._armV ?? (this._armV = new THREE.Vector3(this._armOut, 0.02, 0)));
+      a.position.lerp(tg, P === 'throw' ? 1 - Math.exp(-20 * dt) : k);
+    });
     // 🛏️ 躺平：整個人往後倒，頭朝後面（床頭）
     const lie = P === 'sleep';
     this.root.rotation.x += ((lie ? -Math.PI / 2 : 0) - this.root.rotation.x) * k;

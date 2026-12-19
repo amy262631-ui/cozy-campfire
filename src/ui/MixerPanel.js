@@ -133,9 +133,18 @@ export class MixerPanel {
     this.tip2.hidden = true;
   }
 
-  setNote(text) {
+  setNote(text, focus = false) {
     this.note.textContent = text ?? '';
     this.note.style.display = text ? '' : 'none';
+    // 🔊 12/19 專注帳篷：「進專注帳篷自動靜音」開關（預設關＝有聲音）
+    if (focus) {
+      const lab = document.createElement('label');
+      lab.className = 'mixer-focus';
+      lab.innerHTML = `<input type="checkbox" ${this.audio.prefs.focusMute ? 'checked' : ''}> ${t('進專注帳篷自動靜音')}`;
+      lab.querySelector('input').addEventListener('change', (e) => (this.audio.setFocusMute(e.target.checked, true), this.refresh()));
+      this.note.appendChild(document.createElement('br'));
+      this.note.appendChild(lab);
+    }
   }
 
   refresh() {

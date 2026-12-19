@@ -75,6 +75,7 @@ import { setupSpiritMeet } from './social/spiritMeet.js'; // 🤝 12/18 兩個�
 import { CagePanel } from './ui/CagePanel.js'; // 🪤 12/11 水底籠子
 import { setupNightWater } from './ui/NightWaterUI.js'; // 🔦 12/11 夜間照水
 import { setupTidal } from './ui/TidalUI.js'; // 🦪 12/25 潮間帶
+import { setupEnnichi } from './ui/EnnichiUI.js'; // 🏮 營地緣日
 import { setupShrimpGame } from './ui/ShrimpGame.js'; // 🎣 12/12 釣蝦場（1/15 開）
 import { setupOctopus } from './ui/OctopusGame.js'; // 🐙🦑 12/12 章魚壺、夜釣（1/8 開）
 import { RideAgainBtn } from './ui/RideAgainBtn.js'; // 🚲 12/9 營地下車後再騎上去
@@ -360,6 +361,13 @@ async function init() {
   setInterval(() => ritual && mixer.allowTip(!ritual.kidMode), 4000); // 🎵 12/15 作者：新手小任務做完才亮「有新歌」
   new LanguagePicker();
   const pomodoro = new PomodoroPanel({ audio, hud });
+  pomodoro.onWindow = () => {
+    const w = roomMgr?.current?.win;
+    if (!w) return;
+    w.setOpen(!w.open);
+    pomodoro.setWindow(w.open);
+    hud.toast(w.open ? t('🪟 打開紗窗：看得到營火旁的人影') : t('🪟 放下帆布簾：專心一下'));
+  };
 
   const zzz = new ZzzBubbles(scene);
   const actions = new ActionStateMachine({ player, campfire, world, cameraRig, hud, zzz, scene });
@@ -389,6 +397,8 @@ async function init() {
 
   let roomMgr = null;
   const placeName = () => PLACE[roomMgr?.current.id] ?? '營火旁';
+  let focusPopTimer = 0; // 🪟 專注帳篷紗窗：問營火廣場人數的計時器
+  net.on('plazaView', (list) => roomMgr?.current?.win?.setPeople(list, true)); // 🪟 營火廣場大家真的在做什麼
   const refreshOnline = () => {
     hud.setOnline(net.status, remotes.count + 1, placeName());
     hud.setChannel(net.online ? net.ch : 0);
@@ -1066,6 +1076,7 @@ async function init() {
       openSupport();
     },
     onPreview: (kind, id, how) => previewItem(kind, id, how),
+    onAddFriend: (d) => addFriend(d), // 👫 12/19 邀請頁：透過你連結來的朋友，直接加好友
   });
   // 「🔥 約朋友」和「🎁 邀朋友送禮」合成同一個地方
   hud.onInvite = () => giftPanel.open();
@@ -1268,6 +1279,48 @@ async function init() {
   const LOOK_CAT = { daily: 'task', weekly: 'task', quest: 'task', newbie: 'task', date: 'friend', xmas: 'event', cny: 'event', sleigh: 'event', ny: 'event', redpack: 'event', week: 'feat', eco: 'feat', cook: 'feat', fish: 'shop', pass: 'shop', sponsor: 'shop' };
   const LOOK_CAT_NAME = { task: () => t('📒 任務'), friend: () => t('👫 朋友'), event: () => t('🎉 活動限定'), feat: () => t('🏆 成就'), shop: () => t('🛒 小舖') };
   const lookCat = (o) => LOOK_CAT_NAME[LOOK_CAT[o.src] ?? 'task']();
+  /** 👕 12/19 作者「衣櫃依分類放，圍巾一排、領結一排，不然找一條特定顏色的圍巾要翻好久」：同一格（slot）裡再照種類分組 */
+  const WD_GROUPS = [
+    ['🧶', '毛線帽', ['beanie']],
+    ['🎩', '帽子', ['straw', 'beret', 'cap', 'bucket', 'bowler', 'witch', 'chefhat', 'deerstalker', 'santa']],
+    ['👑', '花冠・皇冠', ['crown', 'pinecrown', 'mgcrown']],
+    ['🍄', '趣味頭套', ['mushroom', 'acorn', 'marsh', 'liondance', 'antlers', 'ny2027']],
+    ['🎀', '耳罩・頭飾', ['earmuff', 'mhead']],
+    ['🧣', '圍巾', ['scarf']],
+    ['🎀', '領結', ['bowtie', 'mnbow']],
+    ['🔺', '領巾', ['bandana']],
+    ['📿', '項鍊・項圈', ['beads', 'pendant', 'jar', 'pearlneck', 'bell']],
+    ['🎒', '背包', ['backpack', 'pinepack', 'shell', 'cloud', 'creel']],
+    ['🦋', '翅膀', ['wings']],
+    ['🧥', '披風・斗篷', ['cape', 'mgcape']],
+    ['🏮', '睡袋・燈架', ['bedroll', 'lanternpack']],
+    ['📎', '髮夾', ['clip', 'mgpin', 'hclip']],
+    ['🦊', '面具', ['foxmask']],
+    ['💄', '妝容・貼紙', ['makeup']],
+    ['🎅', '鬍子', ['beard']],
+    ['🦺', '背心・外套', ['vest', 'lifejacket']],
+    ['👗', '洋裝', ['maiddress', 'mgdress', 'hdress']],
+    ['👜', '包包', ['docbag', 'bagpicnic', 'baground', 'bagbear', 'bagtote', 'bagtackle', 'bagmess']],
+    ['🪄', '魔杖', ['mgwand', 'hwand']],
+  ];
+  const WD_GROUP_OF = Object.fromEntries(WD_GROUPS.flatMap(([ic, zh, kinds], i) => kinds.map((k) => [k, i])));
+  /** 卡片照種類分組：只有一組就照舊一整片；兩組以上每組一排（標題＋那一排卡片） */
+  const wdGrouped = (list, card) => {
+    const groups = new Map();
+    for (const o of list) {
+      const g = WD_GROUP_OF[o.kind] ?? 99;
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(o);
+    }
+    if (groups.size < 2) return `<div class="dex-grid">${list.map(card).join('')}</div>`;
+    return [...groups.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([g, os]) => {
+        const [ic, zh] = WD_GROUPS[g] ?? ['✨', '其他'];
+        return `<div class="wd-group"><b class="wd-gh">${ic} ${t(zh)} <small>${os.length}</small></b><div class="dex-grid wd-row">${os.map(card).join('')}</div></div>`;
+      })
+      .join('');
+  };
   const howOf = (o) => { const k = o.src === 'sponsor' && o.month >= '2026-12' ? 'pass' : o.src === 'fish' && !open1204() ? 'fishSoon' : o.src; return HOW[k] ? k : 'daily'; }; // 沒寫拿法的新造型也不會讓整頁壞掉 // 12 月起的假髮：月票用松果買
   // 🎄 聖誕造型：聖誕期間、或已經拿到的才顯示（11 月先不出現，也不算在總數裡）
   /** 🙈 12/18 作者「之後 ??? 都是開放後才出現，免得大家提早知道（爆雷）」：月票、贊助的造型要到那個月才出現在圖鑑（有 from 的本來就等 from） */
@@ -1280,7 +1333,7 @@ async function init() {
     const w = innerWidth;
     const h = innerHeight;
     // 💻 作者 12/2：電腦版衣櫃放右邊、人物在左邊空間的中間；📱 手機：人往上移，下半部留給衣櫃
-    if (w >= 900) camera.setViewOffset(w, h, Math.min(240, w * 0.14), h * 0.04, w, h);
+    if (w >= 900) camera.setViewOffset(w, h, Math.min(330, w * 0.2), h * 0.04, w, h); // 🎒 12/19 衣櫃變寬 → 人物再往左一點
     else camera.setViewOffset(w, h, 0, h * 0.25, w, h);
   };
   function openWardrobe() {
@@ -1354,7 +1407,7 @@ async function init() {
   fishingUI.extraTabs.push({
     id: 'outfit',
     label: t('👒 造型'),
-    title: () => (wardrobe ? t('👕 衣櫃') : t('👒 造型 {n}／{total}', { n: look.outfits.length, total: OUTFITS.filter(showOutfit).length })),
+    title: () => (wardrobe ? t('👕 衣櫃') : t('👒 造型 {n}／{total}', { n: OUTFITS.filter((o) => showOutfit(o) && !o.gone && look.outfits.includes(o.id)).length, total: OUTFITS.filter((o) => showOutfit(o) && !o.gone).length }) /* 12/19：合併掉的舊色（gone）不算，免得出現 118／111 */),
     render: () => {
       document.body.classList.toggle('wd-full', lookSlot === 'rod'); // 🎣 作者 12/3「改釣竿不用看人物」：釣竿分頁整個畫面都給清單
       if (wardrobe) wardrobeCam(); // 🎒 選到「背」轉背面，其他轉回正面
@@ -1363,17 +1416,18 @@ async function init() {
       const owned = new Set(look.outfits);
       const today = look.daily ? OUTFIT_BY_ID[look.daily] : null;
       const week = look.weekly ? OUTFIT_BY_ID[look.weekly] : null;
-      const cards = OUTFITS.filter((o) => o.slot === lookSlot && (!o.hold || owned.has(o.id)) && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || owned.has(o.id)) && (o.src !== 'fish' || open1204() || owned.has(o.id)) && (o.src !== 'redpack' || open1204() || owned.has(o.id)) && (o.src !== 'week' || open1204() || owned.has(o.id)) && (o.src !== 'newbie' || owned.has(o.id)) && (isOpen(o) || owned.has(o.id)) && (lookMonthOn(o) || owned.has(o.id)) && (!wardrobe || owned.has(o.id)) && (!o.gone || owned.has(o.id)))
-        .map((o) => {
+      const wdList = OUTFITS.filter((o) => o.slot === lookSlot && (!o.hold || owned.has(o.id)) && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || owned.has(o.id)) && (o.src !== 'fish' || open1204() || owned.has(o.id)) && (o.src !== 'redpack' || open1204() || owned.has(o.id)) && (o.src !== 'week' || open1204() || owned.has(o.id)) && (o.src !== 'newbie' || owned.has(o.id)) && (isOpen(o) || owned.has(o.id)) && (lookMonthOn(o) || owned.has(o.id)) && (!wardrobe || owned.has(o.id)) && (!o.gone || owned.has(o.id)));
+      const wdCard = (o) => {
           const has = owned.has(o.id);
           const worn = look.wear?.[o.slot] === o.id;
           const tag = o.src === 'fish' ? (o.set === 'chef' ? t('👨‍🍳 廚師套裝') : o.set === 'winter' ? t('🧥 冬天') : t('🎣 釣客造型')) : o.src === 'weekly' ? t('每週限定') : o.src === 'date' ? t('營火之約') : o.src === 'eco' ? t('淨灘小隊') : o.src === 'sponsor' && o.month < '2026-12' ? t('{m} 贊助限定', { m: o.month }) : o.src === 'sponsor' || o.src === 'pass' ? t('{m} 月票限定', { m: o.month }) : o.src === 'xmas' ? t('聖誕限定') : o.src === 'cny' ? t('🧧 新年限定') : o.src === 'sleigh' ? t('🛷 聖誕老人送的') : o.src === 'cook' ? t('煮失敗紀念') : o.src === 'redpack' ? t('🧧 撒松果') : o.src === 'week' ? t('🏆 週冠軍') : o.src === 'newbie' ? t('🌱 新手禮') : o.id === look.daily ? t('今天的') : t('每日');
           return has
             ? `<div class="dex-card outfit${worn ? ' worn' : ''}" data-id="${o.id}"><i class="dex-emoji">${o.icon}</i><b>${t(o.zh)}</b><small>${lookCat(o)}・${tag}</small>${o.colors ? (worn && wardrobe ? `<span class="wd-cols">${o.colors.map((cc, i) => `<button type="button" class="wd-col${(look.wearC?.[o.id] | 0) === i ? ' on' : ''}${ownColsOf(look, o).includes(i) ? '' : ' buy'}" data-wcol="${i}" data-wid="${o.id}" style="background:${wdSw(o, cc)}" title="${t(o.czh?.[i] ?? '')}${ownColsOf(look, o).includes(i) ? '' : `・🌰 ${o.price}`}" aria-label="${t(o.czh?.[i] ?? '')}">${ownColsOf(look, o).includes(i) ? '' : '<i>🛒</i>'}</button>`).join('')}</span>` : `<small class="wd-colnote">${o.src === 'fish' ? (ownColsOf(look, o).length ? t('🎨 {n} 色・一色一買（有 {h} 色）', { n: o.colors.length, h: ownColsOf(look, o).length }) : t('🎨 {n} 色・一色一買', { n: o.colors.length })) : t('🎨 可換 {n} 色', { n: o.colors.length })}</small>`) : ''}<em>${!wardrobe ? t('👕 點一下去衣櫃試穿') : worn ? t('穿著中・點一下脫掉') : t('點一下穿上')}</em></div>`
             : `<div class="dex-card unknown" title="${HOW[howOf(o)][0]}"><i class="dex-emoji">${o.icon}</i><b>${t('？？？')}</b><small>${lookCat(o)}・${tag}</small><em>${HOW[howOf(o)][1]}</em></div>`;
-        })
-        .join('');
-      return `
+        };
+      const cards = wdList.length ? wdGrouped(wdList, wdCard) : '';
+
+      return `${wardrobe ? bagTabBar('look') : ''}
         <div class="outfit-today">
           ${today ? (look.dailyGot ? t('✅ 今天的每日造型「{name}」已經拿到了', { name: outfitName(today.id) }) : t('🎁 今天的每日造型：{name}（朋友點你的連結進來玩 1 分鐘就拿到）', { name: outfitName(today.id) })) : ''}
           ${week ? `<br>${look.weeklyGot ? t('✅ 這週限定「{name}」已經拿到了', { name: outfitName(week.id) }) : t('🌟 這週限定：{name}（朋友透過你的連結來玩就拿到）', { name: outfitName(week.id) })}` : ''}
@@ -1382,10 +1436,12 @@ async function init() {
         </div>
         <div class="dex-note wd-cats">${t('造型怎麼拿：📒 做任務・👫 跟朋友玩・🎉 活動限定・🏆 完成成就・🛒 小舖用松果買')}</div>
         ${slotTabs()}
-        ${wardrobe && !cards ? `<div class="dex-note wd-empty">${t('這一類還沒有造型，看看其他分類，或去圖鑑看怎麼拿')}</div>` : `<div class="dex-grid">${cards}</div>`}
+        ${wardrobe && !cards ? `<div class="dex-note wd-empty">${t('這一類還沒有造型，看看其他分類，或去圖鑑看怎麼拿')}</div>` : cards}
         ${wardrobe ? `<button type="button" class="help-manual-btn wd-all" id="wd-all">${t('📖 看還沒拿到的造型')}</button>` : `<div class="creel-total">${net.online ? t('造型可以同時戴帽子、背背包、圍圍巾，其他人都看得到 ✨') : t('單人模式：連上伺服器才能領造型')}</div>`}`;
     },
     bind: (body) => {
+      // 🎒 12/19 衣櫃上面也有背包分頁列（切到別頁＝離開衣櫃、留在背包框）
+      for (const b of body.querySelectorAll('.bag2-tabs [data-bag]')) b.addEventListener('click', () => b.dataset.bag !== 'look' && bagGo(b.dataset.bag));
       for (const b of body.querySelectorAll('[data-slot]')) {
         b.addEventListener('click', async () => {
           lookSlot = b.dataset.slot;
@@ -2450,7 +2506,7 @@ async function init() {
             .join('')}</details>`
         : '';
       // 📖 食譜圖卡（12/15 作者：改成時下手遊樣式）：能煮的排前面、沒煮過的是剪影；點一張，下面滑出詳細＋煮
-      const can = (d) => canMake(basket, d.need) && seaHave(d) && (homeAt ? homeCanCook(d, homeAt) : !d.grill || grill) && dishOn(d);
+      const can = (d) => !d.enn && canMake(basket, d.need) && seaHave(d) && (homeAt ? homeCanCook(d, homeAt) : !d.grill || grill) && dishOn(d); // 🏮 祭典小吃煮不出來
       const list = DISHES.filter((d) => (dishOn(d) || cooked.has(d.id)) && fxOk(d.id) && (!cookOnly || can(d)));
       const rank = (d) => (can(d) ? 0 : cooked.has(d.id) ? 1 : 2);
       list.sort((a, b) => rank(a) - rank(b));
@@ -2459,7 +2515,7 @@ async function init() {
       const cards = list
         .map((d) => {
           const known = cooked.has(d.id);
-          const icons = d.need.map((sp) => `<em class="${haveOf(basket, sp) >= sp.n ? '' : 'miss'}">${specLabel(sp, t).split(' ')[0]}</em>`).join('');
+          const icons = d.enn ? '<em>🎫</em>' : d.need.map((sp) => `<em class="${haveOf(basket, sp) >= sp.n ? '' : 'miss'}">${specLabel(sp, t).split(' ')[0]}</em>`).join('');
           return `<button type="button" class="dish-card${can(d) ? ' ok' : ''}${known ? '' : ' lock'}${d.id === cookSel ? ' sel' : ''}" data-pick="${d.id}">${can(d) ? `<span class="dc-badge">${t('可煮')}</span>` : ''}<i class="dc-ic">${d.icon}</i><b class="dc-nm">${known ? dishName(d, t) : '？？？'}</b><span class="dc-mt">${icons}</span></button>`;
         })
         .join('');
@@ -2469,7 +2525,7 @@ async function init() {
         const known = cooked.has(d.id);
         const ok = can(d) && here;
         const max = ok && !d.big ? Math.min(menuTimes(d.need), ...Object.entries(d.sea ?? {}).map(([k, c]) => Math.floor((pot?.sea?.[k] ?? 0) / c))) : 1;
-        const tag = d.grill ? `<small class="grill-tag">${t('🍖 門口烤肉爐限定')}</small>` : homeAt === 'oven' && !homeCanCook(d, 'oven') ? `<small class="grill-tag">${t('🥧 烤箱做不了，用瓦斯爐或灶台')}</small>` : d.month ? `<small class="grill-tag">${t('🗓️ {m} 月限定', { m: d.month })}</small>` : '';
+        const tag = d.enn ? `<small class="grill-tag">${t('🏮 緣日限定：在緣日看板用 🎫 祭典券換')}</small>` : d.grill ? `<small class="grill-tag">${t('🍖 門口烤肉爐限定')}</small>` : homeAt === 'oven' && !homeCanCook(d, 'oven') ? `<small class="grill-tag">${t('🥧 烤箱做不了，用瓦斯爐或灶台')}</small>` : d.month ? `<small class="grill-tag">${t('🗓️ {m} 月限定', { m: d.month })}</small>` : '';
         const needs = d.need
           .map((sp) => {
             const have = haveOf(basket, sp);
@@ -2479,7 +2535,7 @@ async function init() {
           })
           .concat(Object.entries(d.sea ?? {}).map(([k, c]) => `<span class="cs-need ${(pot?.sea?.[k] ?? 0) >= c ? 'ok' : 'no'}"><b>${SEASON_BY_ID[k]?.icon ?? ''}</b>${t(SEASON_BY_ID[k]?.zh ?? k)} <i>${pot?.sea?.[k] ?? 0}／${c}</i></span>`))
           .join('');
-        const why = !here ? t('到營火旁的料理鍋才能煮') : !net.online ? t('連線中斷，重新連上後再煮') : !ok ? t('材料還不夠') : '';
+        const why = d.enn ? t('🎫 緣日看板換') : !here ? t('到營火旁的料理鍋才能煮') : !net.online ? t('連線中斷，重新連上後再煮') : !ok ? t('材料還不夠') : '';
         return `<div class="cs-row"><i class="cs-big">${known ? d.icon : '❔'}</i><div><b class="cs-nm">${known ? dishName(d, t) : t('？？？（還沒煮過）')}</b>${tag}${known ? fxTag(d.id) : `<small class="fx-tag">${t('第一次煮出來送松果')}</small>`}${dishes[d.id] ? `<small class="cs-sub">${t('背包裡 {n} 份', { n: dishes[d.id] })}</small>` : ''}</div></div>
           <div class="cs-needs">${needs}</div>
           <div class="cs-act">${max > 1 ? `<div class="cs-step"><button type="button" data-step="-1">－</button><span>1</span><button type="button" data-step="1">＋</button></div>` : ''}<input type="hidden" data-cookn="${d.id}" value="1" data-max="${max}"><button type="button" class="cs-go" data-cook="${d.id}" ${ok && net.online ? '' : 'disabled'}>${ok ? t('煮！') : why}</button></div>`;
@@ -2681,18 +2737,34 @@ async function init() {
   net.on('bottleReply', () => (bottleNew = true));
   net.on('awayNews', (v) => v?.reply?.length && (bottleNew = true));
   /** 🎒 背包（11/07 作者：吃料理不用再進圖鑑或造型）：🍱 料理、🧺 採集籃、👒 造型 */
+  // 🎒 12/19 背包改版第 2 批（作者 13:38 確認示意圖）：衣櫃、稱號、漂流瓶也在同一個背包框裡打開，上面的分頁列一直都在
+  const bagTabsOf = () => [
+    ['dish', '🍱', t('料理')],
+    ['basket', '🧺', t('採集')],
+    ['fish', '🐟', t('魚')],
+    ['furn', '🪑', t('家具')],
+    ['look', '👕', t('衣櫃')],
+    ...(open1211() ? [['title', '🏅', t('稱號')]] : []), // 🏅 12/7 稱號櫃（12/11 開）
+    ['bottle', '📜', t('漂流瓶'), bottleNew], // 📜 12/15 我的漂流瓶（有新回信亮紅點）
+  ];
+  const bagTabBar = (tab) => `<div class="bag2-tabs" role="tablist">${bagTabsOf().map(([id, icon, label, dot]) => `<button type="button" role="tab" aria-selected="${id === tab}" data-bag="${id}" class="${id === tab ? 'on' : ''}"><i>${icon}</i><span>${label}</span>${dot ? '<b class="bag2-dot"></b>' : ''}</button>`).join('')}</div>`;
+  /** 稱號、漂流瓶：外面包一層背包框（分頁列＋內容） */
+  const bagFrame = (tab) => ({
+    wrap: (inner) => `<div class="bag2 bag2-${tab}">${bagTabBar(tab)}<div class="bag2-list">${inner}</div></div>`,
+    bind: (body) => body.querySelectorAll('.bag2-tabs [data-bag]').forEach((b) => b.addEventListener('click', () => bagGo(b.dataset.bag))),
+  });
+  /** 點背包上面的分頁：衣櫃、稱號、漂流瓶也留在背包框裡 */
+  const bagGo = (id) => {
+    if (wardrobe && id !== 'look') exitWardrobe();
+    if (id === 'look') return modal.close(), openWardrobe();
+    if (id === 'title') return titlePanel.open(bagFrame('title'));
+    if (id === 'bottle') return (bottleNew = false), openBottleBook({ modal, request: (e, d) => net.request(e, d), toast: (m) => hud.toast(m), back: () => openBag('dish'), frame: bagFrame('bottle') });
+    return openBag(id);
+  };
   function openBag(tab = 'dish') {
     if (!net.online) return hud.toast(t('連上伺服器才能打開背包'));
     // 🎒 12/18 作者「背包雜亂、要像時下遊戲；手機、網頁、平板都要」：一排小圖示分頁（圖示＋兩三個字）、格子變乾淨、說明固定在下面、高度固定
-    const tabs = [
-      ['dish', '🍱', t('料理')],
-      ['basket', '🧺', t('採集')],
-      ['fish', '🐟', t('魚')],
-      ['furn', '🪑', t('家具')],
-      ['look', '👕', t('衣櫃')],
-      ...(open1211() ? [['title', '🏅', t('稱號')]] : []), // 🏅 12/7 稱號櫃（12/11 開）
-      ['bottle', '📜', t('漂流瓶'), bottleNew], // 📜 12/15 我的漂流瓶（有新回信亮紅點）
-    ];
+    const tabs = bagTabsOf();
     // 11/09 作者：背包改成一般遊戲那種「格子＋縮圖」：大圖示、右下角數量、下面小字名稱；點一格看說明（料理可以吃）
     //   rar＝稀有度：2 格子底下一條綠色、3 以上紫色（一眼看得出哪些比較珍貴；採集★★★、魚★4／★5、大份料理）
     const cell = (icon, name, n, key, rar = 0) => `<button type="button" class="inv-cell${rar >= 3 ? ' r3' : rar >= 2 ? ' r2' : ''}" data-inv="${key}" title="${name}" aria-label="${name} ×${n}"><i>${icon}</i><em>${n}</em><small>${name}</small></button>`;
@@ -2838,9 +2910,7 @@ async function init() {
       (body) => {
         for (const b of body.querySelectorAll('[data-bag]'))
           b.addEventListener('click', async () => {
-            if (b.dataset.bag === 'look') return modal.close(), openWardrobe();
-            if (b.dataset.bag === 'title') return titlePanel.open(); // 🏅 稱號櫃
-            if (b.dataset.bag === 'bottle') return (bottleNew = false), openBottleBook({ modal, request: (e, d) => net.request(e, d), toast: (m) => hud.toast(m), back: () => openBag('dish') });
+            if (['look', 'title', 'bottle'].includes(b.dataset.bag)) return bagGo(b.dataset.bag); // 🎒 12/19 第 2 批：留在背包框裡
             if (b.dataset.bag === 'fish') {
               const r = await net.request('potInfo', {});
               if (r?.ok) bagFish = { fk: r.fk ?? {}, rel: r.rel ?? { tot: 0, g: 0 } };
@@ -4105,6 +4175,7 @@ async function init() {
   actions.onCage = (s) => cagePanel.open(s);
   setupShrimpGame({ net, hud, audio, actions, player, input, cameraRig, modal, lake: rooms.lake_dock, found, setCoins, get: () => ({ basket }), set: (o) => ((o.basket && (basket = o.basket)), o.gdex && (gdex = new Set(o.gdex)), o.dishes && (dishes = o.dishes), o.cooked && (cooked = new Set(o.cooked))) }); // 🎣 12/12 釣蝦場
   rooms.lake_dock.tidal.refresh = setupTidal({ net, hud, audio, actions, player, lake: rooms.lake_dock, modal, confirmBuy: () => confirmBuy, coins: () => pinecones, found, markFound: (id) => gdex.add(id), setBasket: (b) => (basket = b), inLake: () => roomMgr?.current?.id === 'lake_dock', tears: () => eggFx.tears(() => player.character, 3000, () => actions.state === 'cry') }).refresh; // 🦪 12/25 潮間帶（ui/TidalUI.js）
+  setupEnnichi({ net, hud, audio, actions, modal, setCoins, player, confirmBuy: () => confirmBuy, coins: () => pinecones, nightLayer: () => rooms.lake_dock.nightWater, onCraft: (q) => { if (q.basket) basket = q.basket; if (q.dishes) dishes = q.dishes; if (q.home && myHome) Object.assign(myHome, q.home); } }); // 🏮 營地緣日（ui/EnnichiUI.js）
   net.on('tideFx', ({ id, k }) => {
     // 😭 別人撬牡蠣、挖貝失敗：噴淚
     const r = remotes.get(id);
@@ -5555,7 +5626,7 @@ async function init() {
     if (!net.online) return hud.toast(t('還沒連上伺服器，等一下再試'));
     const info = await net.request('merInfo', {});
     if (!info?.ok) return;
-    const tabs = (v) => `<div class="shop-cats mer-tabs">${[['sell', t('💰 賣東西')], ['trade', t('🔄 交換限定擺飾')]].map(([id, l]) => `<button type="button" data-mtab="${id}" class="${merTab === id ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    const tabs = (v) => `<div class="shop-cats mer-tabs">${[['sell', t('💰 賣東西')], ['trade', t('🔄 交換限定擺飾')], ...(v.enn?.on ? [['enn', t('🏮 緣日材料')]] : [])].map(([id, l]) => `<button type="button" data-mtab="${id}" class="${merTab === id ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     const sellHtml = (v) => {
       const left = v.cap - v.sold;
       return `<div class="dex-note">${t('🐻 「今天我在收這幾樣，拿來賣給我吧！」')}</div>
@@ -5634,7 +5705,20 @@ async function init() {
         <div class="dex-note">${t('換到的擺飾會放進帳篷的背包；魚、料理會從最多的那種開始拿')}</div>`;
     };
     const draw = (body, v) => {
-      body.innerHTML = tabs(v) + (merTab === 'trade' ? tradeHtml(v) : sellHtml(v));
+      if (merTab === 'enn' && !v.enn?.on) merTab = 'sell';
+      // 🏮 1/14 起：緣日手作的限量材料（每人每天各 2 個）
+      const ennHtml = (vv) => `<div class="dex-note">${t('🐻 「緣日手作要用的材料，每天限量，一人各 2 個喔！」')}</div>${(vv.enn?.list ?? []).map((m) => `<div class="mer-row"><span class="mer-ic">${m.icon}</span><span class="mer-nm">${escapeHtml(t(m.zh))}<small>${t('一個 {p} 🌰・我有 {n} 個・今天還能買 {l} 個', { p: m.price, n: m.have, l: m.left })}</small></span><button type="button" class="mini-btn" data-enn="${m.id}" ${m.left > 0 ? '' : 'disabled'}>${t('買 1 個')}</button></div>`).join('')}<div class="dex-note">${t('材料拿去緣日看板的「🛠️ 緣日手作」做屋台攤位、小神轎')}</div>`;
+      body.innerHTML = tabs(v) + (merTab === 'trade' ? tradeHtml(v) : merTab === 'enn' ? ennHtml(v) : sellHtml(v));
+      body.querySelectorAll('[data-enn]').forEach((b) =>
+        b.addEventListener('click', async () => {
+          b.disabled = true;
+          const r = await net.request('merEnn', { id: b.dataset.enn });
+          if (!r?.ok) return (b.disabled = false), hud.toast(r?.reason === 'far' ? t('熊老闆走遠了，靠近一點再買') : r?.reason === 'limit' ? t('今天這樣買完了，明天再來！') : r?.reason === 'poor' ? t('松果不夠喔 🌰') : t('沒買成，再試一次吧'));
+          audio.sfx('ding');
+          hud.toast(t('🐻 「拿去吧！做個漂亮的東西」'), 2500);
+          draw(body, r);
+        }),
+      );
       // 🧸 12/5 施工區 10：交換站的擺飾 3D 預覽（視窗關掉、切到「賣東西」會自己釋放）
       if (merTab === 'trade') {
         merPv.set(merPick);
@@ -6499,7 +6583,7 @@ async function init() {
       sc.add(rim);
       const c = new ProceduralFox({ fur: 2, species: 1 });
       c.setOutfit(slot === 'all' ? id : { [slot]: id }); // 🧪 'all'＝一次穿好幾件（?debug 預覽整套用）
-      c.update(0.016, 0, 0);
+      for (let i = 0; i < 20; i++) c.update(0.05, 0, 0); // 姿勢跑到定位（👗 大裙子拿包包，手會張開）
       sc.add(c.root);
       const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
       // 👟 鞋子看腳、其他看上半身（作者 12/4：小舖造型要有預覽圖）
@@ -7670,11 +7754,19 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       setCharScale(cs, remotes);
       treePanel.close();
       pomodoro.show(!!room.focusMode);
+      // 🪟 專注帳篷紗窗：每 20 秒問一次營火廣場幾個人（只有人數）
+      clearInterval(focusPopTimer);
+      if (room.win) {
+        pomodoro.setWindow(room.win.open);
+        const ask = () => net.online && net.request('plazaPop', {}).then((r) => r && room.win.setPop(r.n)); // 剛進來先排人數，之後伺服器每 1.5 秒送真的位置（plazaView）
+        ask();
+        focusPopTimer = setInterval(ask, 20000);
+      }
       mobile?.setRoom(room.id);
       fishingUI.showTools(room.id === 'lake_dock');
       social.setChatEnabled(!room.focusMode);
       shrinePanel.close();
-      mixer.setNote(room.focusMode ? t('專注帳篷：聲音預設關閉。需要的話可以按「取消靜音」或拉動滑桿。') : null);
+      mixer.setNote(room.focusMode ? t('專注帳篷：聲音照常開著；想要安靜可以按「一鍵靜音」，或勾下面這個，以後進來自動靜音。') : null, !!room.focusMode); // 🔊 12/19 玩家建議：聲音基本開著
       for (const id of Object.keys(rooms)) document.body.classList.toggle(`room-${id}`, id === room.id);
       refreshOnline();
     },
@@ -9728,6 +9820,22 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       return hud.toast(on ? t('🪩 星空打開了，抬頭看看 ✨') : t('🪩 關掉星空了'));
     }
     if (merJanGadget(id, g, { hud, audio, popEmoji })) return; // 🐻 招財熊老闆系列
+    if (id === 'ennyoyo') {
+      g.mesh?.userData.bounce?.();
+      audio.sfx('plop');
+      return hud.toast(t('🎈 啪噠、啪噠，水風船彈了好幾下'));
+    }
+    if (id === 'enndaruma') {
+      g.mesh?.userData.wobble?.();
+      audio.sfx('tap');
+      return hud.toast(t('🔴 達摩搖搖晃晃，又站回來了！'));
+    }
+    if (id === 'gffeed') {
+      // 🏮 緣日金魚缸：撒飼料，金魚游上來搶（furnitureEnnichi.js）
+      g.mesh?.userData.feed?.();
+      audio.sfx('plop');
+      return hud.toast(t('🐟 撒了一點飼料，金魚游上來搶著吃！'));
+    }
     if (id === 'nyfire') {
       // 🎆 12/6 跨年：迷你桌面煙火筒噴 2.5 秒小火花（furnitureNY.js）
       g.mesh?.userData.burst?.();
@@ -10916,7 +11024,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
 
   // 方便在瀏覽器 console 除錯（開發模式或網址加 ?debug）
   if (import.meta.env.DEV || params.has('debug')) {
-    window.__cozy = { lookPic: wigPicture, renderGarden: (r) => renderGarden(r, { tent: { mine: r.mine, hid: undefined, name: '' } }), // 🧪 renderGarden：?debug 截圖菜園用
+    window.__cozy = { lookPic: wigPicture, furnPic: (id, o = {}) => snapshot(`${id}|dbg${JSON.stringify(o)}`, () => buildFurniture(id, o)), // 🧪 家具縮圖（?debug）
+      shapePic: (id) => shopItemInfo(`shape_${id}`)?.img, // 🧪 帳篷造型縮圖（?debug）
+      yardPic: (id) => snapshot(`yard_${id}`, () => buildYard(id)), // 🧪 門口擺設縮圖（?debug）
+      wardrobeOpen: (slot, dex) => ((lookSlot = slot), dex ? fishingUI.openCreel('outfit') : openWardrobe()), // 🧪 衣櫃／造型圖鑑截圖（?debug）
+      renderGarden: (r) => renderGarden(r, { tent: { mine: r.mine, hid: undefined, name: '' } }), // 🧪 renderGarden：?debug 截圖菜園用
     startBuild: () => startBuild(), buildStamp, buildBulk, selectFurn: (c, l) => selectFurn(c, l), eggFx, eggFx2, newYear, owlFx, _setEgg: (v) => (myEgg = v), guestPanel, redpack, rpFx, teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
   }
 }

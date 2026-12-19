@@ -244,6 +244,9 @@ export const OUTFITS = [
   { id: 'hm_dress', slot: 'coat', kind: 'hdress', c1: HEART_COLS[0][0], c2: HEART_COLS[0][1], c3: HEART_COLS[0][2], colors: HEART_COLS, czh: HEART_CZH, icon: '👗', zh: '愛心蝴蝶結魔法洋裝', src: 'pass', set: 'heart', month: '2026-12', stay: true, from: '2026-12-25', price: 450 },
   { id: 'hm_clip', slot: 'clip', kind: 'hclip', c1: HEART_COLS[0][0], c2: HEART_COLS[0][1], c3: HEART_COLS[0][2], colors: HEART_COLS, czh: HEART_CZH, icon: '🎀', zh: '愛心蝴蝶結髮夾', src: 'pass', set: 'heart', month: '2026-12', stay: true, from: '2026-12-25', price: 180 },
   { id: 'hm_wand', slot: 'hand', kind: 'hwand', c1: HEART_COLS[0][0], c2: HEART_COLS[0][1], c3: HEART_COLS[0][2], colors: HEART_COLS, czh: HEART_CZH, icon: '🪄', zh: '愛心魔法杖', src: 'pass', set: 'heart', month: '2026-12', stay: true, from: '2026-12-25', price: 250 },
+  // 🏮 12/19 營地緣日（作者 10:24 確認示意圖；1/14 開賣、之後一直賣；模型在 player/outfitEnnichi.js）
+  { id: 'enn_foxmask', slot: 'clip', kind: 'foxmask', c1: 0xf6f3ec, c2: 0xd8342c, icon: '🦊', zh: '緣日狐狸面具', src: 'fish', set: 'ennichi', from: '2027-01-14', price: 200 },
+  { id: 'enn_happi', slot: 'coat', kind: 'vest', deco: 'happi', c1: 0x26355a, c2: 0xf3efe6, icon: '🎽', zh: '祭典法被', src: 'fish', set: 'ennichi', from: '2027-01-14', price: 350 },
 ];
 // 🪄 hold：12/18 作者「魔法少女三套明年推，先隱藏銷售，後面要改設計」→ 小舖、衣櫃、月票每月造型都先不出現（有的人照樣看得到自己的）
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish' && !o.gone); // gone：不賣了（12/18 女僕圍裙併進洋裝）

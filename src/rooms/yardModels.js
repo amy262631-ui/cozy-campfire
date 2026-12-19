@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { buildFurniture } from '../game/furniture.js';
 import { nyText } from '../game/furnitureNY27.js';
+import { buildYardEnnichi } from './yardEnnichi.js'; // 🏮 緣日手作：屋台、小神轎
 
 /**
  * 🚙 門口擺設的 3D 模型（原尺寸；營地裡會跟帳篷一起縮小）。
@@ -675,11 +676,11 @@ export function buildYard(id) {
       break;
     }
     default:
-      box(0.5, 0.5, 0.5, mat(0xffffff), 0, 0.25);
+      if (!buildYardEnnichi(id, { g, add, box, cyl, mat, glowMat })) box(0.5, 0.5, 0.5, mat(0xffffff), 0, 0.25);
   }
   g.traverse((o) => o.isMesh && (o.castShadow = true));
   return g;
 }
 
 /** 擺設佔多大（營地裡擋路用，原尺寸的半徑） */
-export const yardRadius = (id) => ({ jeep: 1.6, camper: 2.2, airstream: 2.4, tarp: 1.6, hammock: 1.4, canoe: 1.3, picnic: 1.0, bench: 0.95, bistro: 0.95, firestool: 0.9, swing: 1.35, jp_garden: 1.25, jp_fence: 0.9, jp_lantern: 0.4, jp_torii: 0.05, eu_lamp: 0.25, eu_planter: 0.45, eu_rosearch: 0.05, eu_fountain: 1.1, cn_redlanterns: 0.1, cn_lions: 0.8, cn_bamboo: 0.7, cn_pavilion: 1.15 })[id] ?? 0.6; // ⛩️ 小鳥居中間走得過去
+export const yardRadius = (id) => ({ jeep: 1.6, camper: 2.2, airstream: 2.4, tarp: 1.6, hammock: 1.4, canoe: 1.3, picnic: 1.0, bench: 0.95, bistro: 0.95, firestool: 0.9, swing: 1.35, jp_garden: 1.25, jp_fence: 0.9, jp_lantern: 0.4, jp_torii: 0.05, eu_lamp: 0.25, eu_planter: 0.45, eu_rosearch: 0.05, eu_fountain: 1.1, cn_redlanterns: 0.1, cn_lions: 0.8, cn_bamboo: 0.7, cn_pavilion: 1.15, enn_yatai: 1.1, enn_mikoshi: 1.0 })[id] ?? 0.6; // ⛩️ 小鳥居中間走得過去

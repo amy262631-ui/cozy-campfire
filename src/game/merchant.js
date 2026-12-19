@@ -38,7 +38,7 @@ const SHELL_POOL = GATHER_ITEMS.filter((x) => x.type === 'shell' && x.rarity <= 
 const TREASURE_POOL = GATHER_ITEMS.filter((x) => x.type === 'treasure' && x.rarity <= 2 && !isLimited(x) && !x.from);
 // 🦐 12/18 水產：每天多收一種蜆仔／蝦子（★1～★2）
 const AQUA_POOL = AQUA_ITEMS.filter((x) => x.rarity <= 2 && !x.rare && x.type !== 'jelly'); // 水母是拿來看的，不收
-const DISH_POOL = DISHES.filter((d) => !d.month && !d.aq && !d.grill && !d.big && !['moon_soup', 'star_pudding', 'gold_tart', 'lions_mane_soup'].includes(d.id)); // 要稀有材料的不收
+const DISH_POOL = DISHES.filter((d) => !d.month && !d.aq && !d.grill && !d.big && !d.enn && !['moon_soup', 'star_pudding', 'gold_tart', 'lions_mane_soup'].includes(d.id)); // 要稀有材料的不收
 /** 🐟 一般的魚（哪裡都釣得到、不是垃圾或魚王、★1～★3）；魚簍用魚的編號存 */
 const FISH_POOL = FISH.map((f, i) => i).filter((i) => {
   const f = FISH[i];

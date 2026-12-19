@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildMidShape } from './midShapes.js';
+import { buildMachiya } from './machiya.js'; // 🏯 緣日二層町屋
 import { t } from '../i18n/i18n.js';
 import { LOFT_FRONT } from './furnitureCatalog.js';
 import { tzFmt } from './tzFmt.js'; // 🧠 12/18 日期格式重複用（記憶體爆掉的原因）
@@ -32,6 +33,8 @@ export const TENT_SHAPES = [
   // 🐳 藍鯨帳篷（作者 11/19）：小舖買不到，⛵ 坐船釣到藍鯨寶寶才送（fish: true）
   { id: 'whale', icon: '🐳', name: t('藍鯨帳篷'), price: 0, kind: 'round', R: 3.8, light: 2.6, style: 'classic', from: '2026-11-27', fish: true },
   { id: 'houseboat', icon: '⛵', name: t('船屋'), price: 1500, kind: 'rect', W: 3.4, D: 3.4, light: 3.6, style: 'log', loft: true, from: '2026-11-15', pass: 1 }, // 作者 11/12：兩層（跟雙層小木屋一樣有樓梯、閣樓）
+  // 🏮 12/19 營地緣日商品（作者 10:24 確認示意圖）：兩層町屋（跟雙層小木屋一樣有樓梯、閣樓；外型在 machiya.js）
+  { id: 'machiya', icon: '🏯', name: t('二層町屋'), price: 800, kind: 'rect', W: 3.4, D: 3.4, light: 3.4, style: 'log', loft: true, from: '2027-01-14' },
 ];
 
 /** 🎄 這個造型現在有沒有在賣（from：台北日期開賣）；測試：網址加 ?xmas=1 提早看到 */
@@ -241,6 +244,7 @@ export function buildTentShell(shapeId, mats, { outside = false, noPole = false,
   if (sh.id === 'cabin') buildCabin(sh, mats, add, outside);
   if (sh.id === 'igloo') buildIgloo(sh, mats, add, outside, plus, g);
   if (sh.id === 'houseboat') buildHouseboat(sh, mats, add, outside);
+  if (sh.id === 'machiya') buildMachiya(sh, mats, add, outside, buildCabin); // 🏯
   if (sh.id === 'stardome') buildStarDome(sh, mats, add, outside, g);
   if (sh.id === 'treehouse') {
     if (outside) buildTreeHouseOutside(mats, add, noSwing);

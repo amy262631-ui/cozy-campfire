@@ -29,6 +29,7 @@ import { createGroupEmote } from './handlers/groupEmote.js';
 import { fixSleigh } from './handlers/sleighFix.js';
 import { EGG_N, EGG_BITS } from '../src/game/emoteEggs.js';
 import { createNewYear } from './handlers/newYear.js';
+import { createEnnichi } from './handlers/ennichi.js'; // 🏮 營地緣日
 import { createHomeLayouts } from './handlers/homeLayouts.js';
 import { makeMaze } from '../src/game/maze.js'; // 🌀 12/13 作者的迷宮配置（/api/maze）
 import { packItems, LAYOUT_SLOTS } from '../src/game/homeLayouts.js';
@@ -47,8 +48,9 @@ import { NB_FD as NB_FD0, NB_DAYS, NB_GIFTS, nbNextDay } from '../src/game/newbi
 const NB_FD = process.env.NB_FD_TEST || NB_FD0; // 本機測試可以改（Render 不要設）
 /** 🍀 稀有魚保底（作者 12/2）：連續這麼多條沒有 ★4 以上，下一條保證 ★4 以上（釣魚大賽中不保底） */
 const PITY_N = 30;
-import { GATHER_SPOTS, GATHER_ITEMS, isLimited, gatherDexItems, regrowMs, GATHER_FIRST_GAIN, GATHER_DEX_BONUS, gatherItemAt, isNight, GATHER_R, NET_PRICE, BUG_WANDER, BUG_CATCH_R } from '../src/game/gathering.js';
+import { SPOT_OPEN, spotXZ, GATHER_SPOTS, GATHER_ITEMS, isLimited, gatherDexItems, regrowMs, GATHER_FIRST_GAIN, GATHER_DEX_BONUS, gatherItemAt, isNight, GATHER_R, NET_PRICE, BUG_WANDER, BUG_CATCH_R } from '../src/game/gathering.js';
 import { shrimpOpen } from '../src/game/shrimpPond.js';
+SPOT_OPEN.pond = shrimpOpen; // 🦐 12/19 蝦池開了，池子那邊的 4 個採集點搬到左邊海岸
 import { aquaOpen, clamPick, clamRegrowMs, CLAM_TOGETHER_R, CAGE_SPOTS, CAGE_NEAR, aqTankFish, NW_GAP } from '../src/game/aquatic.js';
 import { SOURCES, cleanSource, sourceFrom } from '../src/game/sources.js';
 import { ANNOUNCE_TPL, ANNOUNCE_MAX, ANNOUNCE_LATE_MS } from '../src/game/announce.js';
@@ -479,6 +481,7 @@ const publicHome = (h) =>
         gifts: h.gifts ?? [],
         rack: h.rack ?? [],
         mounts: h.mounts ?? [], // 🐟 魚拓標本 [{ f, s, d }]
+        gfTank: h.gfTank ?? [], // 🏮 緣日金魚缸裡游的金魚（最新 5 條）
         pk: pickleState(h.pickle ?? []).ready, // 🏺 醃好幾顆鹹鴨蛋（陶缸上冒 ✨）
         song: h.song ?? null, // 📀 帳篷點的歌（null＝還沒點過 → 預設星空搖籃曲）
         cinv: h.cinv ?? {},
@@ -740,6 +743,16 @@ function tickTreasures() {
     io.to(key(c.ch, 'forest_main')).emit('treasures', { list: publicTreasures(c), fresh: true });
   }
 }
+// 🪟 12/19 專注帳篷紗窗（日本玩家「Ambient Social Presence」；作者 13:43「他是想要看到真實的互動，感覺有人陪伴」）：
+//   專注帳篷裡有人，就每 1.5 秒把「同分流營火廣場」大家的位置、面向、動作、毛色送過去（不送名字、聊天；最多 12 人）
+setInterval(() => {
+  for (const c of channels.values()) {
+    if (!c.rooms.get('tent_focus')?.players.size) continue;
+    const pr = c.rooms.get('forest_main');
+    const list = pr ? [...pr.players.values()].slice(0, 12).map((p) => [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10, Math.round((p.ry ?? 0) * 100) / 100, p.a ?? 'idle', p.fur ?? 0]) : [];
+    io.to(key(c.ch, 'tent_focus')).emit('plazaView', list);
+  }
+}, 1500);
 setInterval(tickTreasures, 5000);
 
 // ---------- ♻️ 垃圾：湖邊、帳篷營地路邊、中央營火區偶爾冒出來，同一分流誰看到誰撿 ----------
@@ -1918,6 +1931,29 @@ function tickXev() {
   console.log('[聖誕] 🛷 雪橇灑禮物');
 }
 setInterval(tickXev, 15000);
+// 🏮 12/19 營地緣日（撈金魚、祭典券、每晚 3 題、全營地目標）→ server/handlers/ennichi.js
+const enn = createEnnichi({
+  get io() {
+    return io;
+  },
+  get totals() {
+    return totals;
+  },
+  get players() {
+    return players;
+  },
+  saveJson: (f, d) => saveJson(f, d),
+  socketsOf: (v) => socketsOf(v),
+  grantGift: (v, id) => grantGift(v, id),
+  homeOf: (v) => (homes[v] ??= newHome()),
+  get homes() {
+    return homes;
+  },
+  publicHome: (h) => publicHome(h),
+  get titles() {
+    return titles;
+  },
+});
 // 🎆 12/6 作者：2027 跨年活動 → server/handlers/newYear.js
 const ny = createNewYear({
   get io() {
@@ -5751,6 +5787,28 @@ io.on('connection', (socket) => {
 
   // 🎆 跨年：心願大樹下領 2027 髮箍、營火旁木箱拿仙女棒（handlers/newYear.js）
   socket.on('nyHat', (data, ack) => ack?.(ny.claimHat(socket, player, wal, roomId)));
+  // 🏮 營地緣日：看板面板、撈金魚（開始／撈完／帶回家或換祭典券）（handlers/ennichi.js）
+  // 🪟 12/19 專注帳篷的紗窗（日本玩家建議）：同分流營火廣場現在幾個人（只給人數，不給名字、位置）
+  socket.on('plazaPop', (_d, ack) => ack?.({ n: Math.min(8, channels.get(player?.ch)?.rooms.get('forest_main')?.players.size ?? 0) }));
+  socket.on('ennInfo', (_d, ack) => ack?.(enn.info(wal, player?.vid)));
+  socket.on('gfStart', (_d, ack) => {
+    const r = enn.start(player, wal, roomId);
+    if (r.ok && r.paid) socket.emit('wallet', { pc: wal.pc, delta: -r.paid, reason: 'goldfish' });
+    ack?.(r);
+  });
+  socket.on('gfEnd', (data, ack) => ack?.(enn.end(socket, player, wal, data ?? {})));
+  socket.on('gfDecide', (data, ack) => ack?.(enn.decide(socket, wal, data ?? {})));
+  socket.on('ennBuy', (data, ack) => ack?.(enn.buy(socket, wal, data ?? {})));
+  socket.on('ennCraft', (data, ack) => ack?.(enn.craft(socket, wal, data ?? {})));
+  socket.on('shootStart', (_d, ack) => {
+    const r = enn.shootStart(player, wal, roomId);
+    if (r.ok && r.paid) socket.emit('wallet', { pc: wal.pc, delta: -r.paid, reason: 'shoot' });
+    ack?.(r);
+  });
+  socket.on('shootEnd', (data, ack) => ack?.(enn.shootEnd(socket, player, wal, data ?? {})));
+  socket.on('ennLot', (_d, ack) => ack?.(enn.lottery(socket, wal)));
+  socket.on('ennSwap', (data, ack) => ack?.(enn.exchange(socket, wal, data ?? {})));
+  socket.on('ennSnack', (data, ack) => ack?.(enn.snack(socket, wal, data ?? {})));
   socket.on('nySpark', (data, ack) => ack?.(ny.spark(socket, player, roomId, rkey, data ?? {})));
   socket.on('nyInfo', (data, ack) => ack?.({ ok: !!wal, on: ny.on(), day: ny.day(), hat: !!wal?.outfits?.includes('ny_2027'), wish: !!wal?.ny?.w }));
 
@@ -5878,7 +5936,7 @@ io.on('connection', (socket) => {
     const yardId = id.startsWith('yard_') ? id.slice(5) : null;
     if (yardId) {
       const y = YARD_BY_ID[yardId];
-      if (!y) return ack?.({ ok: false, reason: 'unknown' });
+      if (!y || y.craft) return ack?.({ ok: false, reason: 'unknown' }); // 🏮 緣日手作的擺設買不到（只能做）
       if (!h.tent) return ack?.({ ok: false, reason: 'noTent' });
       normYard((h.yard ??= { own: [], on: null, sm: [] }));
       if (h.yard.own.includes(yardId)) return ack?.({ ok: false, reason: 'owned' });
@@ -6980,7 +7038,7 @@ io.on('connection', (socket) => {
   socket.on('gather', (data = {}, ack) => {
     if (!wal || !player) return ack?.({ ok: false });
     const i = Math.floor(num(data.i, -1, GATHER_SPOTS.length, -1));
-    const spot = GATHER_SPOTS[i];
+    const spot = GATHER_SPOTS[i] && { ...GATHER_SPOTS[i], ...spotXZ(GATHER_SPOTS[i]) }; // 🦐 蝦池開了會搬家
     if (!spot || spot.room !== roomId) return ack?.({ ok: false });
     const isBug = spot.type === 'bug';
     if (isBug && !wal.net) return ack?.({ ok: false, reason: 'noNet' });
@@ -7028,7 +7086,14 @@ io.on('connection', (socket) => {
   });
   socket.on('giftInfo', (data, ack) => {
     if (!wal || !player?.vid) return ack?.({ ok: false });
-    ack?.({ ok: true, code: homeId(player.vid), shared: !!wal.shared, refs: wal.refs ?? 0, gifts: homes[player.vid]?.gifts ?? [], gain: REF_GAIN, stay: Math.round(REF_STAY_MS / 60000), chal: chalView(), rules: { share: Math.max(1, Math.round(SHARE_STAY_MS / 60000)), date: Math.max(1, Math.round(DATE_STAY_MS / 60000)), net: Math.max(1, Math.round(SAMENET_STAY_MS / 60000)), netDaily: SAMENET_DAILY }, ...outfitView(wal) });
+    // 👫 12/19 玩家問「從哪裡知道透過我連結來玩的朋友叫什麼名字」：朋友的 refGot＝邀請人 → 掃一遍列出來（名字用現在的名字；最多 50 位）
+    const refList = [];
+    for (const [v, w] of Object.entries(players)) {
+      if (w?.refGot !== player.vid) continue;
+      refList.push({ hid: homeId(v), name: nameOfVid(v) || '旅人', fr: friendsOf(wal).includes(v) });
+      if (refList.length >= 50) break;
+    }
+    ack?.({ ok: true, refList, code: homeId(player.vid), shared: !!wal.shared, refs: wal.refs ?? 0, gifts: homes[player.vid]?.gifts ?? [], gain: REF_GAIN, stay: Math.round(REF_STAY_MS / 60000), chal: chalView(), rules: { share: Math.max(1, Math.round(SHARE_STAY_MS / 60000)), date: Math.max(1, Math.round(DATE_STAY_MS / 60000)), net: Math.max(1, Math.round(SAMENET_STAY_MS / 60000)), netDaily: SAMENET_DAILY }, ...outfitView(wal) });
   });
 
   // 帳篷營地：列出大家的帳篷
@@ -7178,7 +7243,7 @@ io.on('connection', (socket) => {
     const atShrimp = data.at === 'pond' && roomId === 'lake_dock' && shrimp.nearGrill(player); // 🎣 釣蝦場的烤蝦爐
     if (roomId !== 'forest_main' && !atGrill && !atHome && !atShrimp) return ack?.({ ok: false, reason: 'notHere' });
     const d = DISH_BY_ID[String(data.id ?? '')];
-    if (!d) return ack?.({ ok: false, reason: 'unknown' });
+    if (!d || d.enn) return ack?.({ ok: false, reason: 'unknown' }); // 🏮 祭典小吃煮不出來（只能用祭典券換）
     if (atHome && !homeCanCook(d, at)) return ack?.({ ok: false, reason: at === 'oven' ? 'oven' : 'grill' });
     if (d.grill && !atGrill) return ack?.({ ok: false, reason: 'grill' });
     if ((d.pond && !atShrimp) || (atShrimp && !d.pond && !d.pondOk)) return ack?.({ ok: false, reason: 'pond' }); // 🎣 烤蝦爐只烤蝦
@@ -9563,6 +9628,7 @@ io.on('connection', (socket) => {
       monthly: mon ? { id: mon.id, got: !!got[mon.id], ok: !got[mon.id] && can(mon) } : null,
       bonus: { id: MER_BONUS, got: !!got[MER_BONUS], n: MER_TRADES.filter((x) => got[x.id]).length, of: MER_TRADES.length },
       job: jobOpen ? { ...job, done: wal?.merJob === dayKey(), ok: wal?.merJob !== dayKey() && can(job) } : null,
+      enn: enn.matView(wal), // 🏮 1/14 起：緣日手作的限量材料（祭典紅布、金箔紙）
     };
   };
   // 拿走材料＋魚＋料理（魚和料理從堆最多的開始拿；黑暗料理不收）
@@ -9594,6 +9660,10 @@ io.on('connection', (socket) => {
     const m = chan?.merchant?.n;
     return !!(m && player && m.room === roomId && Math.hypot(player.x - m.x, player.z - m.z) < MER_NEAR + 1.5); // 位置有延遲，放寬一點
   };
+  socket.on('merEnn', (data = {}, ack) => {
+    const r = enn.matBuy(socket, wal, data, merNear());
+    ack?.(r.ok ? { ...r, ...merView() } : r);
+  });
   socket.on('merInfo', (data, ack) => {
     if (!wal) return ack?.({ ok: false });
     ack?.(merView());
@@ -9798,6 +9868,7 @@ io.on('connection', (socket) => {
     spiritGain('fire');
     snowHelp(); // ⛄ B 添柴順便幫雪人
     chal('wood'); // 📒 添柴
+    enn.ev(socket, wal, 'wood'); // 🏮 緣日任務：添柴
     tcount('wood', 1, 60); // 🪵 12/7 守火人（一天最多算 60 根）
     pushNews('fire');
   });

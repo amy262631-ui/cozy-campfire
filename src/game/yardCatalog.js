@@ -39,6 +39,9 @@ export const YARD_ITEMS = [
   { id: 'cn_lions', icon: '🦁', zh: '一對石獅子', price: 90, note: '守在門口的兩隻小石獅子', style: 'cn', from: '2026-11-27' },
   { id: 'cn_bamboo', icon: '🎍', zh: '竹林小景', price: 280, note: '一叢高高的竹子配上石頭', style: 'cn', from: '2026-11-27' },
   { id: 'cn_pavilion', icon: '🏯', zh: '小涼亭', price: 420, note: '紅柱黑瓦的小亭子，裡面有石桌和兩張石凳，可以坐下來喝茶', style: 'cn', from: '2026-11-27', pass: 1 }, // 作者 11/19：荷花池跟室內錦鯉池太像，改成小涼亭
+  // ---- 🏮 12/19 營地緣日手作（作者 10:24：用垃圾＋熊老闆限量材料＋松果，在緣日看板做；小舖買不到）----
+  { id: 'enn_yatai', icon: '🏮', zh: '屋台攤位', price: 0, craft: 'enn', note: '縮小版的緣日攤位，紅白布簾、屋簷一排小燈，櫃台上有蘋果糖和棉花糖', from: '2027-01-14' },
+  { id: 'enn_mikoshi', icon: '⛩️', zh: '小神轎', price: 0, craft: 'enn', note: '金色屋頂、頂上一隻鳳凰的小神轎，晚上金色微微發亮', from: '2027-01-14' },
 ];
 export const YARD_BY_ID = Object.fromEntries(YARD_ITEMS.map((x) => [x.id, x]));
 /**
@@ -48,7 +51,7 @@ export const YARD_BY_ID = Object.fromEntries(YARD_ITEMS.map((x) => [x.id, x]));
  * 存檔：homes[vid].yard = { own: [...買過的], on: 大型 id 或 null, sm: [小型 id，最多 3 個] }
  * 舊存檔的 seat（門口桌椅）、以前放在 on 的小東西，用 normYard() 自動搬到 sm，不會不見。
  */
-export const YARD_BIG = new Set(['hammock', 'canoe', 'tarp', 'jeep', 'camper', 'airstream', 'jp_garden', 'jp_torii', 'eu_rosearch', 'eu_fountain', 'cn_bamboo', 'cn_pavilion']);
+export const YARD_BIG = new Set(['hammock', 'canoe', 'tarp', 'jeep', 'camper', 'airstream', 'jp_garden', 'jp_torii', 'eu_rosearch', 'eu_fountain', 'cn_bamboo', 'cn_pavilion', 'enn_yatai', 'enn_mikoshi']);
 export const YARD_SMALL_MAX = 3;
 export const isBigYard = (id) => YARD_BIG.has(id);
 /** 🎄 門口裝飾（拱門、門上花圈）：另外一格 dc，可以同時擺 */

@@ -182,7 +182,9 @@ export const TITLES = [
   { id: 'dumbo', hint: "牠拍了拍耳朵，好像在跟你打招呼。", icon: '🐘', zh: '小飛象來了', cat: 'aqua', how: '拉到小飛象章魚', has: (f) => !!f.gd.oc_dumbo, prog: (f) => [f.gd.oc_dumbo ? 1 : 0, 1] },
   { id: 'kraken', hint: "拉上來的那一刻，船斜了一邊。", icon: '🌊', zh: '船都歪了', cat: 'aqua', how: '釣到大王魷魚', has: (f) => !!f.gd.sq_giant, prog: (f) => [f.gd.sq_giant ? 1 : 0, 1] },
   { id: 'takoCook', hint: "翻、翻、翻，竹籤比筷子還順手。", icon: '🍡', zh: '章魚燒職人', cat: 'aqua', how: "煮章魚、小管料理 {n} 次", howN: 30, prog: (f) => [f.ocCook, 30] },
-  { id: 'detective', icon: '🔍', zh: '營地偵探', cat: 'grant', grant: true, how: '作者頒發：謝謝你幫營地抓蟲' },
+  { id: 'detective', icon: '🔍', zh: '營地偵探', cat: 'grant', grant: true, how: '作者頒發：謝謝你幫營地抓蟲' },  // 🏮 12/19 營地緣日（1/15 第一場）
+  { id: 'gfFan', from: '2027-01-14', hint: "紙網輕輕一抬，水面晃了一圈。", icon: '🐠', zh: '撈金魚高手', cat: 'fun', how: "緣日撈到 {n} 條金魚", howN: 30, prog: (f) => [f.gf, 30] },
+  { id: 'gfGold', from: '2027-01-14', hint: "一道金光從網子上跳過去——這次沒跑掉。", icon: '✨', zh: '金色好運', cat: 'fun', how: '撈到金色金魚', has: (f) => f.gfGold > 0, prog: (f) => [Math.min(1, f.gfGold), 1] },
 ];
 /** 🐮 社牛：一天在幾個不同玩家的帳篷留言才算一天 */
 export const SOCIAL_N = 10;
@@ -296,6 +298,8 @@ export function factsOf(w) {
     tdP: w?.cnt?.tdP ?? 0,
     tdC: w?.cnt?.tdC ?? 0,
     tdB: w?.cnt?.tdB ?? 0, // 🫧 找泡泡連續點對最多幾次
+    gf: w?.cnt?.gf ?? 0, // 🐠 緣日撈到幾條金魚
+    gfGold: w?.cnt?.gfGold ?? 0,
     bitter: (w?.crops?.bitter_green ?? 0) + (w?.crops?.bitter_white ?? 0) + (w?.crops?.bitter_wild ?? 0),
     sponge: w?.cnt?.sponge ?? 0,
     trellis: w?.cnt?.trellis ?? 0,

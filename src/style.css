@@ -8568,7 +8568,7 @@ body.wardrobe :is(.tent-rail, .home-tools, .guest-tools, .social-buttons, .chat-
     padding-right: 24px;
   }
   body.wardrobe .fish-modal-card {
-    width: 440px;
+    width: clamp(500px, 48vw, 600px); /* 🎒 12/19 作者「電腦版衣櫃比較窄，不能克服嗎」：440 → 最多 600（背包分頁列字不會被截） */
     height: min(78vh, 720px);
     max-height: min(78vh, 720px);
     border-radius: 22px;
@@ -9271,7 +9271,7 @@ body:not(.touch) .stamp-bar { top: auto; bottom: 22px; } /* 電腦：放在下�
 .sg-fresh { height: 6px; margin-top: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
 .sg-fresh i { display: block; height: 100%; width: 0; transition: width 0.3s; }
 .sg-msg { min-height: 20px; margin: 6px 2px; font-size: 13px; text-align: center; }
-.sg-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sg-btns { display: grid; grid-template-columns: 1fr 0.8fr 1fr; gap: 8px; } /* 🦐 12/19 掛餌｜抖一下｜揚竿 */
 .sg-btns button { padding: 10px 6px; border-radius: 14px; border: none; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
 .sg-hang { background: rgba(255, 255, 255, 0.14); color: inherit; }
 .sg-pull { background: linear-gradient(#ffcf5a, #f29a2a); color: #3a2010; }
@@ -9685,7 +9685,7 @@ body.wardrobe .fish-modal { touch-action: none; }
 body.wardrobe .fish-modal-card { touch-action: pan-y; }
 body.wardrobe .wd-rot { display: flex; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(50vh + 10px); align-items: center; gap: 10px; padding: 4px 8px; border-radius: 999px; background: rgba(30, 22, 16, 0.6); font-size: 12px; color: #f6e7cf; pointer-events: auto; }
 @media (min-width: 900px) {
-  body.wardrobe .wd-rot { left: calc((100vw - 488px) / 2); bottom: 40px; }
+  body.wardrobe .wd-rot { left: calc((100vw - clamp(500px, 48vw, 600px) - 48px) / 2); bottom: 40px; }
 }
 /* 🎋 12/19 瓜和菜一起種：有瓜棚的格子上下兩塊（上＝地上的菜、下＝棚子上的瓜） */
 .garden-grid .gwrap { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -9744,3 +9744,72 @@ body.wardrobe .wd-rot { display: flex; position: absolute; left: 50%; transform:
 @media (min-width: 700px) { .fish-modal-card:has(.g2) { width: min(600px, 92vw); max-width: none; } }
 /* 視窗開著的時候，右上的「🎁 拆禮物」「🎆 領髮箍」先藏起來（不要蓋住視窗） */
 body:has(.fish-modal.show) .xev-chip { display: none; }
+/* 👫 12/19 邀請頁：透過你連結來的朋友 */
+.gift-refs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 4px; }
+.gift-refs > b { flex: 1 1 100%; font-size: 13px; }
+.gift-ref { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px; background: rgba(255, 245, 230, 0.08); font-size: 12.5px; }
+.gift-ref .mini-btn { margin: 0; padding: 2px 8px; font-size: 11.5px; }
+
+/* 🦐 12/19 釣蝦：抖一下、教學 */
+.sg-flick { background: rgba(140, 200, 255, 0.18); color: inherit; }
+.sg-help { margin-left: 6px; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255, 220, 170, 0.35); background: transparent; color: inherit; font: inherit; font-size: 11.5px; cursor: pointer; }
+.sg-tut { margin: 4px 0 0; padding-left: 20px; line-height: 1.7; font-size: 14px; }
+
+/* 🐠 12/19 撈金魚小遊戲（ui/GoldfishGame.js） */
+.gf-box { width: min(420px, 94vw); }
+.gf-hud { display: flex; align-items: center; gap: 10px; margin: 2px 0 6px; }
+.gf-hp { flex: 1; height: 10px; border-radius: 6px; background: #1a1410; border: 1px solid #8a6a4a; overflow: hidden; }
+.gf-hp i { display: block; height: 100%; width: 100%; background: #f5efe0; transition: width 0.15s; }
+.gf-hp i.low { background: #ff7a5a; }
+.gf-n { font-weight: 700; min-width: 3em; text-align: right; }
+.gf-cv { width: 100%; aspect-ratio: 320 / 220; border-radius: 12px; border: 3px solid #e0453a; touch-action: none; display: block; background: #2f6fa8; }
+/* 🏮 緣日看板面板（ui/EnnichiUI.js） */
+.enn-head { font-weight: 700; color: #b8322a; margin-bottom: 6px; }
+.enn-mine { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; margin-bottom: 8px; }
+.enn-mine b { font-size: 17px; }
+.enn-sub { display: block; margin: 10px 0 4px; }
+.enn-task { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.05); margin-bottom: 4px; font-size: 14px; }
+.enn-task.done { opacity: 0.65; }
+.enn-task small { white-space: nowrap; }
+.enn-bar { position: relative; height: 18px; border-radius: 9px; background: rgba(0, 0, 0, 0.12); overflow: hidden; }
+.enn-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ff8a4a, #ffcf5a); }
+.enn-bar span { position: relative; display: block; text-align: center; font-size: 12px; line-height: 18px; font-weight: 700; }
+.enn-bag { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.enn-fish { padding: 4px 8px; border-radius: 10px; background: rgba(0, 0, 0, 0.06); border-left: 4px solid var(--c); font-size: 13px; }
+.enn-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.enn-two .mini-btn { display: flex; flex-direction: column; gap: 2px; padding: 10px 6px; font-size: 15px; }
+.enn-two small { font-size: 11px; opacity: 0.8; font-weight: 400; }
+.enn-wide { width: 100%; margin-top: 8px; }
+
+/* 🎫 12/19 緣日：小吃、兌換架按鈕（ui/EnnichiUI.js） */
+.enn-snacks { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin: 6px 0; }
+.enn-snacks .mini-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; font-size: 13px; }
+.enn-snacks small { font-size: 11px; opacity: 0.8; }
+.sh-ammo { font-size: 14px; }
+
+/* 👕 12/19 衣櫃照種類分組（圍巾一排、領結一排）：手機一組一排可以左右滑，平板、電腦照常排滿 */
+.wd-group { margin: 8px 0 4px; }
+.wd-gh { display: block; font-size: 13px; margin: 0 2px 4px; }
+.wd-gh small { opacity: 0.6; font-weight: 400; }
+@media (max-width: 599px) {
+  .wd-row { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 4px; }
+  .wd-row > .dex-card { flex: 0 0 31%; scroll-snap-align: start; }
+}
+
+/* 🪟 12/19 番茄鐘的「窗外」開關 */
+#pomo-win { opacity: 0.6; }
+#pomo-win.on { opacity: 1; }
+
+/* 🎒 12/19 背包改版第 2 批：衣櫃上面也有背包分頁列；稱號、漂流瓶在背包框裡 */
+body.wardrobe .fish-modal-body > .bag2-tabs { margin: -4px -4px 8px; }
+body.wardrobe .fish-modal-body .wd-cats { display: none; }
+.bag2-title .ttl-now, .bag2-bottle .bb-h:first-child { margin-top: 4px; }
+/* 🎒 12/19 衣櫃改用背包分頁列：圖鑑那排（魚、造型、水中生物⋯）收起來 */
+body.wardrobe .fish-modal-body .harrow-wrap:has(> .dex-icons),
+body.wardrobe .fish-modal-body .dex-tabs.dex-icons { display: none; }
+@media (min-width: 900px) {
+  body.wardrobe .fish-modal-body .dex-grid { grid-template-columns: repeat(4, 1fr); } /* 寬了就一排 4 個 */
+}
+@media (min-width: 900px) and (max-width: 1279px) {
+  body.wardrobe .bag2-tabs button { flex-direction: column; gap: 1px; padding: 5px 0 4px; font-size: 12px; } /* 小筆電：圖示放字上面，字不被截 */
+}

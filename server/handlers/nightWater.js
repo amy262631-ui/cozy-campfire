@@ -12,12 +12,13 @@
  */
 import { tideNow, OYSTER_POSTS } from '../../src/game/tidal.js'; // 🦪 12/25 潮間帶
 import { GATHER_SPOTS } from '../../src/game/gathering.js';
+import { shrimpOpen } from '../../src/game/shrimpPond.js'; // 🦐 蝦池開了，螃蟹不冒在池子湖那側的座位前
 import { nightWaterOn, nwPick, nwSpotFree, CAGE_SPOTS, nwSpeed, nwMax, NW_LIFE, NW_EVERY, NW_NEAR, AQUA_FIRST_GAIN, AQUA_BY_ID, jellyNet, JELLY_HOLD_MS, JELLY_MIN_MS } from '../../src/game/aquatic.js';
 
 export function createNightWater({ channels, io, key, players, saveJson, discover, giveTo }) {
   let seq = 0;
   const ROOM = 'lake_dock';
-  const LAKE_FIXED = [...GATHER_SPOTS.filter((s) => s.room === ROOM), ...CAGE_SPOTS, ...OYSTER_POSTS.map(([x, z]) => ({ x, z })), { x: -7.6, z: 2.3 }]; // 石頭、貝殼、蜆仔點、籠子木樁、🦪 潮間帶木樁、工具攤
+  const LAKE_FIXED = [...GATHER_SPOTS.filter((s) => s.room === ROOM).flatMap((s) => (s.mv ? [s, { x: s.mv[0], z: s.mv[1] }] : [s])), ...CAGE_SPOTS, ...OYSTER_POSTS.map(([x, z]) => ({ x, z })), { x: -7.6, z: 2.3 }]; // 石頭、貝殼、蜆仔點、籠子木樁、🦪 潮間帶木樁、工具攤
   /** torches：湖畔開著手電筒的人（socket id；作者 12/12「旁邊的玩家看得到嗎」→ 大家看得到彼此的光） */
   const view = (c) => ({ on: nightWaterOn(), list: (c.nw ?? []).map((x) => [x.k, x.id, x.x, x.z, x.hold && x.hold.until > Date.now() ? 1 : 0]), torches: [...(c.rooms.get(ROOM)?.players ?? [])].filter(([, p]) => p.torch).map(([id]) => id) });
   const send = (c) => io.to(key(c.ch, ROOM)).emit('nightWater', view(c));
@@ -46,7 +47,7 @@ export function createNightWater({ channels, io, key, players, saveJson, discove
       else if (c.nw.length < nwMax(n) && now >= c.nwNext) {
         const it = nwPick(n);
         // 不跟垃圾、採集點、籠子木樁、其他螃蟹水母擠在一起（作者 12/11）
-        const p = nwSpotFree(it.type, { trash: c.trash?.shore ?? [], spots: LAKE_FIXED, live: c.nw }, Math.random, tideNow().low); // 🦪 退水時水母不冒在變成濕沙的地方
+        const p = nwSpotFree(it.type, { trash: c.trash?.shore ?? [], spots: LAKE_FIXED, live: c.nw, block: (p) => p.z > 2.6 && p.x > 0.6 && p.x < 11.6 && shrimpOpen() }, Math.random, tideNow().low); // 🦪 退水時水母不冒在變成濕沙的地方
         if (p) {
           c.nw.push({ k: ++seq, id: it.id, ...p, exp: now + (NW_LIFE[0] + Math.random() * (NW_LIFE[1] - NW_LIFE[0])) * 1000 });
           c.nwNext = now + ((NW_EVERY[0] + Math.random() * (NW_EVERY[1] - NW_EVERY[0])) * 1000) / nwSpeed(n);

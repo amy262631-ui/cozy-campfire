@@ -49,16 +49,17 @@ export function createNightWaterLayer(group, waterY) {
   const others = new Map(); // 別人的手電筒：socket id → 光（群組）
   let remoteOf = () => null;
   /** 從 (x, z) 面向 r 的手電筒照不照得到這一隻（前方 3 公尺、左右約 50 度內；貼很近也算） */
-  const inBeam = (o, x, z, r) => {
+  const inBeam = (o, x, z, r, strong = false) => {
     const dx = o.obj.position.x - x;
     const dz = o.obj.position.z - z;
     const d = Math.hypot(dx, dz);
     if (d < 0.9) return true;
-    if (d > 3.2) return false;
-    return (dx * Math.sin(r) + dz * Math.cos(r)) / d > 0.62;
+    if (d > (strong ? 5 : 3.2)) return false; // 🔦 強光手電筒（緣日商店）：照到 5 公尺、比較寬
+    return (dx * Math.sin(r) + dz * Math.cos(r)) / d > (strong ? 0.45 : 0.62);
   };
+  let strong = false;
   /** 自己的手電筒照到（撈得到） */
-  const lit = (o) => torchOn && !!me && inBeam(o, me.position.x, me.position.z, me.rotationY ?? 0);
+  const lit = (o) => torchOn && !!me && inBeam(o, me.position.x, me.position.z, me.rotationY ?? 0, strong);
   /** 誰的燈照到都算（畫面上亮起來） */
   const litAny = (o) => {
     if (lit(o)) return true;
@@ -142,6 +143,14 @@ export function createNightWaterLayer(group, waterY) {
     clear() {
       for (const o of [...live.values()]) drop(o);
       this.setTorches([]);
+    },
+    /** 🔦 強光手電筒：光照更遠更寬（自己的燈換成大一號的光） */
+    setStrong(v) {
+      if (strong === !!v || !torchG.parent) return;
+      strong = !!v;
+      for (const c of [...torchG.children]) (torchG.remove(c), c.traverse((x) => (x.geometry?.dispose(), x.material?.dispose())));
+      torchG.add(makeTorch(strong ? 1.35 : 1));
+      if (strong) torchG.children[0].children[1].scale.set(2.4, 4.6, 1), (torchG.children[0].children[1].position.z = 2.3);
     },
     get torchOn() {
       return torchOn;

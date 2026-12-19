@@ -24,21 +24,22 @@ export function shrimpOpen(now = new Date()) {
 }
 
 // ---------- 場地（湖畔碼頭岸上，右後方的空地） ----------
-export const POND = { x: 5.6, z: 5.85, w: 6.4, d: 2.2 }; // 池子中心、寬（x）、深（z）（作者 12/12「池子有點小」2.6×1.6 → 3.4×2.2；「再長一點，10 個人餌太近」「10 人比例不合理」→ 6.4×2.2，座位只排在長邊，一邊 5 個、間隔 1.45 公尺）
-export const BAIT_STALL = { x: 1.55, z: 5.2 }; // 🏪 餌料攤
-export const POND_SIGN = { x: 8.6, z: 8.15 }; // 🪧 告示牌（教學、排行榜）
-export const POND_GRILL = { x: 1.6, z: 7.2 }; // 🔥 烤蝦爐
+export const POND = { x: 5.6, z: 6.05, w: 8.4, d: 3.6 }; // 🦐 12/19 作者「池子寬一點，10 人浮標太近」：6.4×2.2 → 8.4×3.6，每個座位前面一格自己的釣區（SEAT_LANE） // 池子中心、寬（x）、深（z）（作者 12/12「池子有點小」2.6×1.6 → 3.4×2.2；「再長一點，10 個人餌太近」「10 人比例不合理」→ 6.4×2.2，座位只排在長邊，一邊 5 個、間隔 1.45 公尺）
+export const BAIT_STALL = { x: 10.9, z: 5.0 }; // 🏪 餌料攤（12/19 池子變大，搬到池子右邊）
+export const POND_SIGN = { x: 10.6, z: 3.3 }; // 🪧 告示牌（教學、排行榜）
+export const POND_GRILL = { x: 10.9, z: 7.0 }; // 🔥 烤蝦爐
 export const NEAR_STALL = 1.3;
 /**
  * 🪑 作者 12/12：池邊固定 10 個座位（坐滿要等人走）
  *   長邊兩排：前面（靠岸上）5、後面（靠湖）5，間隔 1.45 公尺；每個位子：坐的地方（池邊往外 0.45）、面向池子
  */
+const SEAT_DX = [-3.4, -1.7, 0, 1.7, 3.4]; // 12/19 池子變大：間隔 1.45 → 1.7
 export const POND_SEATS = (() => {
   const hd = POND.d / 2;
   const out = 0.45;
   const list = [];
-  for (const dx of [-2.9, -1.45, 0, 1.45, 2.9]) list.push({ x: POND.x + dx, z: POND.z + hd + out });
-  for (const dx of [-2.9, -1.45, 0, 1.45, 2.9]) list.push({ x: POND.x + dx, z: POND.z - hd - out });
+  for (const dx of SEAT_DX) list.push({ x: POND.x + dx, z: POND.z + hd + out });
+  for (const dx of SEAT_DX) list.push({ x: POND.x + dx, z: POND.z - hd - out });
   return list.map((p, s) => ({ s, ...p, face: p.z > POND.z ? Math.PI : 0 })); // 兩排都正對池子
 })();
 export const SEAT_REACH = 1.3; // 離座位多近可以坐
@@ -54,7 +55,17 @@ export function pondSeat(x, z) {
 }
 /** 依距離排好的座位（伺服器找空位用） */
 export const seatsByDist = (x, z) => POND_SEATS.map((p) => [p, Math.hypot(x - p.x, z - p.z)]).filter(([, d]) => d < SEAT_REACH + 0.6).sort((a, b) => a[1] - b[1]).map(([p]) => p);
-export const nearPond = (x, z, r = 2.6) => Math.hypot(x - POND.x, z - POND.z) <= r;
+export const nearPond = (x, z, r = 5) => Math.hypot(x - POND.x, z - POND.z) <= r; // 12/19 池子變大 2.6 → 5
+/**
+ * 🦐 12/19 每個座位自己的釣區（浮標只能在這格裡移動，10 個人一起釣也不會疊在一起）：
+ *   x＝座位左右各 0.85（相鄰座位剛好分界）、z＝靠自己這一半的池子；回傳 0～1 的池子座標範圍 { x0, x1, y0, y1 }
+ */
+export function seatLane(seat, PW = POND.w - 0.35, PD = POND.d - 0.35) {
+  const half = 0.85;
+  const cx = (seat.x - POND.x) / PW + 0.5;
+  const land = seat.z > POND.z;
+  return { x0: Math.max(0.03, cx - half / PW), x1: Math.min(0.97, cx + half / PW), y0: land ? 0.53 : 0.04, y1: land ? 0.96 : 0.47 };
+}
 
 // ---------- 蝦子（資料在 pondShrimpData.js：採集籃、圖鑑也要用，那個檔不 import 別人，避免互相引用） ----------
 import { POND_SHRIMP } from './pondShrimpData.js';
@@ -101,7 +112,7 @@ export function pondCatch(bait, fresh, n = 1, rand = Math.random) {
 
 // ---------- 比賽 ----------
 export const MATCH_SEC = 300; // 一場 5 分鐘
-export const MATCH_JOIN_R = 6; // 池子附近多遠可以加入
+export const MATCH_JOIN_R = 7; // 池子附近多遠可以加入
 /** 週排行榜的週（每週五 0 點重算；回傳那個週五的日期） */
 const TP_LOCALE = { timeZone: 'Asia/Taipei', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' };
 export function shrimpWeek(now = new Date()) {

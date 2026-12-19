@@ -494,6 +494,14 @@ export class AudioEngine {
     this.#applyGains(0.15);
   }
 
+  /** 🔊 專注帳篷要不要自動靜音（記住；現在在專注帳篷就馬上套用） */
+  setFocusMute(on, inFocus = false) {
+    this.prefs.focusMute = !!on;
+    if (inFocus) this.focusMuted = !!on;
+    this.#savePrefs();
+    this.#applyGains(0.3);
+  }
+
   setMuted(muted) {
     this.prefs.muted = muted;
     this.focusMuted = false; // 手動開關時，解除帳篷的預設靜音
@@ -512,7 +520,8 @@ export class AudioEngine {
    */
   setRoomPreset(preset, { focusMode = false } = {}) {
     this.preset = { ...preset };
-    this.focusMuted = focusMode;
+    // 🔊 12/19 玩家建議「專注帳篷聲音基本開著，需要再關」：預設不靜音；勾了「進專注帳篷自動靜音」（prefs.focusMute）才靜音
+    this.focusMuted = focusMode && !!this.prefs.focusMute;
     this._shared = preset.song == null; // 樹屋、帳篷：歌由點唱機決定（setSharedSong）
     this._sharedSong = undefined;
     this.#applySong();
