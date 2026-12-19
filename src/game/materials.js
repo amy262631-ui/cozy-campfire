@@ -11,7 +11,7 @@ import { CROPS, CROP_BY_ID } from './garden.js';
 import { TRASH, TRASH_BY_ID } from './trash.js';
 
 /** ♻️ 回收材料（11/07）：回收桶選「留著做手作」，垃圾就放進採集籃，可以做回收手作家具 */
-export const MATERIAL_TYPES = [...GATHER_TYPES, { id: 'veg', icon: '🥕', zh: '蔬菜' }, { id: 'trash', icon: '♻️', zh: '回收材料' }, { id: 'egg', icon: '🥚', zh: '雞蛋' }];
+export const MATERIAL_TYPES = [...GATHER_TYPES, { id: 'veg', icon: '🥕', zh: '蔬菜' }, { id: 'trash', icon: '♻️', zh: '回收材料' }, { id: 'egg', icon: '🥚', zh: '雞蛋' }, { id: 'food', icon: '🍢', zh: '加工食材' }];
 /** 🐔 小肥雞下的蛋（11/27 起） */
 export const EGGS = [
   { id: 'egg', icon: '🥚', zh: '雞蛋', type: 'egg', rarity: 1 },
@@ -27,13 +27,18 @@ export const GARDEN_EXTRAS = [
   { id: 'loofah_sponge', icon: '🧽', zh: '菜瓜布', type: 'trash', rarity: 2, hint: '老絲瓜曬乾做的，手作家具的材料' },
   { id: 'bamboo', icon: '🎋', zh: '竹子', type: 'trash', rarity: 1, hint: '拆瓜棚拿回來的，手作家具的材料' },
 ];
-const EXTRA_BY_ID = Object.fromEntries(GARDEN_EXTRAS.map((x) => [x.id, x]));
+/** 🍢 12/19 打魚漿小遊戲做的魚丸（3 條魚 → 1 份；打得好＝Q 彈魚丸 2 顆，煮出來效果時間長一半） */
+export const FISH_FOODS = [
+  { id: 'fishball', icon: '🍢', zh: '魚丸', type: 'food', rarity: 1, hint: '保冷箱的魚打成漿做的，可以煮魚丸料理' },
+  { id: 'fishball_q', icon: '⭐', zh: 'Q彈魚丸', type: 'food', rarity: 2, hint: '打得很好的魚丸，煮出來的料理效果時間長一半' },
+];
+const EXTRA_BY_ID = Object.fromEntries([...GARDEN_EXTRAS, ...FISH_FOODS].map((x) => [x.id, x]));
 export const MATERIAL_TYPE_BY_ID = Object.fromEntries(MATERIAL_TYPES.map((x) => [x.id, x]));
 
 /** 材料的資料（採集品或蔬菜） */
 export const materialOf = (id) =>
   GATHER_BY_ID[id] ?? (CROP_BY_ID[id] ? { ...CROP_BY_ID[id], type: 'veg', rarity: 1 } : TRASH_BY_ID[id] ? { ...TRASH_BY_ID[id], type: 'trash' } : (EGG_BY_ID[id] ?? EXTRA_BY_ID[id] ?? null));
-export const ALL_MATERIAL_IDS = [...Object.keys(GATHER_BY_ID), ...CROPS.map((c) => c.id), ...TRASH.map((x) => x.id), ...EGGS.map((x) => x.id), ...GARDEN_EXTRAS.map((x) => x.id)];
+export const ALL_MATERIAL_IDS = [...Object.keys(GATHER_BY_ID), ...CROPS.map((c) => c.id), ...TRASH.map((x) => x.id), ...EGGS.map((x) => x.id), ...GARDEN_EXTRAS.map((x) => x.id), ...FISH_FOODS.map((x) => x.id)];
 
 /** 這些材料只能被「指定」使用，不會被「某一類」拿走（在 crafting.js、cooking.js 裡登記） */
 export const RESERVED = new Set();

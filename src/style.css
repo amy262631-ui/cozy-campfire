@@ -9819,10 +9819,45 @@ body.wardrobe .fish-modal-body .dex-tabs.dex-icons { display: none; }
 /* 🔄 12/19 背包保冷箱「拿魚來做」 */
 .fcraft { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; padding: 8px; border-radius: 12px; background: rgba(120, 170, 200, 0.1); border: 1px solid rgba(140, 190, 220, 0.25); }
 .fcraft > small { font-size: 11.5px; opacity: 0.8; }
-.fcraft-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.fcraft-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .fcraft-b { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(40, 30, 22, 0.6); color: inherit; font: inherit; cursor: pointer; }
 .fcraft-b i { font-style: normal; font-size: 20px; }
 .fcraft-b b { font-size: 13px; }
 .fcraft-b small { font-size: 10.5px; opacity: 0.75; }
 .fcraft-b:disabled { opacity: 0.4; cursor: default; }
 .fcraft-use { font-size: 11px; opacity: 0.7; line-height: 1.45; }
+
+/* 🍢 12/19 打魚漿小遊戲 */
+.fp-open { margin: 0 0 6px; width: 100%; }
+.fpaste { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; background: rgba(10, 8, 6, 0.55); touch-action: none; user-select: none; -webkit-user-select: none; }
+.fp-card { width: min(380px, 94vw); padding: 14px; border-radius: 18px; background: #2c2119; border: 1px solid rgba(255, 220, 170, 0.25); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; gap: 8px; color: #fff3e0; }
+.fp-top { display: flex; align-items: center; gap: 8px; }
+.fp-top b { font-size: 17px; flex: 1; }
+.fp-step { font-size: 13px; opacity: 0.75; }
+.fp-x { border: 0; background: rgba(255, 255, 255, 0.1); color: inherit; width: 32px; height: 32px; border-radius: 50%; font-size: 15px; cursor: pointer; }
+.fp-tip { font-size: 14px; min-height: 40px; line-height: 1.4; }
+.fp-stage { position: relative; height: 210px; border-radius: 14px; overflow: hidden; background: linear-gradient(#4a3424, #3a281b); }
+.fp-board { position: absolute; left: 6%; right: 6%; bottom: 10px; height: 46px; border-radius: 10px; background: linear-gradient(#c79a62, #a87a45); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.15); }
+.fp-bowl { position: absolute; left: 50%; bottom: 34px; width: 46%; height: 82px; transform: translateX(-50%); border-radius: 0 0 90px 90px / 0 0 70px 70px; background: linear-gradient(#fbf6ee, #ddd3c4); box-shadow: inset 0 10px 0 rgba(0, 0, 0, 0.08); }
+.fp-bowl.hit { animation: fpHit 0.25s ease-out; }
+@keyframes fpHit { 30% { transform: translateX(-50%) translateY(4px) scaleX(1.05); } }
+.fp-paste { position: absolute; left: 14%; right: 14%; top: 8px; height: 26px; border-radius: 50%; background: #f4efe6; opacity: 0; transform-origin: bottom; transition: transform 0.2s; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.06); }
+.fp-pot { position: absolute; right: 4%; top: 10px; width: 26%; height: 70px; border-radius: 10px 10px 30px 30px; background: #6c7a86; }
+.fp-water { position: absolute; left: 6px; right: 6px; top: 6px; height: 18px; border-radius: 50%; background: #9fd3e8; }
+.fp-steam { position: absolute; left: 0; right: 0; top: -18px; text-align: center; font-size: 13px; opacity: 0.7; animation: fpSteam 2s infinite; }
+@keyframes fpSteam { 50% { transform: translateY(-4px); opacity: 0.35; } }
+.fp-fish { position: absolute; left: 50%; bottom: 58px; transform-origin: center; margin-left: -34px; font-size: 68px; line-height: 1; transition: transform 0.08s; }
+.fp-fx { position: absolute; inset: 0; pointer-events: none; }
+.fp-fx span { position: absolute; left: 50%; top: 32%; transform: translateX(-50%); font-weight: 700; font-size: 20px; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6); animation: fpPop 0.7s ease-out forwards; white-space: nowrap; }
+@keyframes fpPop { to { transform: translate(-50%, -34px); opacity: 0; } }
+.fp-ball, .fp-ring { display: none; position: absolute; left: 30%; top: 46%; width: 90px; height: 90px; border-radius: 50%; transform: translate(-50%, -50%) scale(0); }
+.fp-ball { background: radial-gradient(circle at 35% 30%, #fffdf8, #e9e0d0); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25); }
+.fp-ball.drop { transition: all 0.42s ease-in; left: 83% !important; top: 18% !important; transform: translate(-50%, -50%) scale(0.25) !important; }
+.fp-ring { border: 3px dashed rgba(140, 230, 150, 0.85); }
+.fp-meter { display: none; position: relative; height: 22px; border-radius: 11px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.fp-zone { position: absolute; top: 0; bottom: 0; background: rgba(110, 220, 120, 0.55); }
+.fp-needle { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: #fff; border-radius: 2px; box-shadow: 0 0 6px #fff; }
+.fp-bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.fp-bar i { display: block; height: 100%; width: 0; background: #ffb86b; transition: width 0.15s; }
+.fp-btn { padding: 14px; border-radius: 14px; border: 0; background: linear-gradient(#ffb86b, #f08a3c); color: #3a1c08; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; touch-action: none; }
+.fp-btn:active { transform: scale(0.97); }

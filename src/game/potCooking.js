@@ -113,6 +113,15 @@ export const POT_RECIPES = [
   { id: 'fried_egg', icon: '🍳', zh: '荷包蛋', need: ['egg'], fx: ['speed', 1], from: '2026-12-16' }, // 12/16 作者：只放一顆蛋不要變成炒時蔬
   // 12/16 作者：名字跟材料對不上的組合（原本都掉進「家常炒時蔬」）→ 各自一道；效果跟家常炒時蔬一樣。alias＝同一道料理的另一種放法（不另外算圖鑑）
   { id: 'salt_side', icon: '🧂', zh: '鹹蛋小菜', need: ['salt_egg'], fx: ['speed', 1], from: '2026-12-16' },
+  // 🍢 12/19 魚丸料理（作者：魚肉二次處理變魚丸 → 新料理）；Q 彈魚丸做的＝效果強一級、時間長一半（long）
+  { id: 'fb_soup', icon: '🍲', zh: '魚丸湯', need: ['fishball', 'moon_radish'], fx: ['fish', 1] },
+  { id: 'fb_soup_q', icon: '🍲', zh: 'Q彈魚丸湯', need: ['fishball_q', 'moon_radish'], fx: ['fish', 2], long: true },
+  { id: 'fb_oden', icon: '🍢', zh: '關東煮', need: ['fishball', 'egg', 'moon_radish'], fx: ['idle', 1] },
+  { id: 'fb_oden_q', icon: '🍢', zh: 'Q彈關東煮', need: ['fishball_q', 'egg', 'moon_radish'], fx: ['idle', 2], long: true },
+  { id: 'fb_misua', icon: '🍜', zh: '魚丸絲瓜麵線', need: ['fishball', 'loofah'], fx: ['gather', 1] },
+  { id: 'fb_misua_q', icon: '🍜', zh: 'Q彈魚丸絲瓜麵線', need: ['fishball_q', 'loofah'], fx: ['gather', 2], long: true },
+  { id: 'fb_hotpot', icon: '🥘', zh: '魚丸火鍋', need: ['fishball', 'cabbage', '@mush'], fx: ['speed', 1] },
+  { id: 'fb_hotpot_q', icon: '🥘', zh: 'Q彈魚丸火鍋', need: ['fishball_q', 'cabbage', '@mush'], fx: ['speed', 2], long: true },
   { id: 'salt_side2', alias: 'salt_side', need: ['salt_egg', 'salt_egg'], from: '2026-12-16' },
   { id: 'salt_steam', icon: '🥚', zh: '鹹蛋蒸蛋', need: ['egg', 'salt_egg'], fx: ['speed', 1], from: '2026-12-16' },
   { id: 'white_rice', icon: '🍚', zh: '白飯', need: ['rice', 'rice'], fx: ['speed', 1], from: '2026-12-16' },
@@ -347,7 +356,7 @@ export function potDish(id) {
       const fx = r.fx[0] === 'burnt' ? r.fx : [r.fx[0], fl ? 2 : r.fx[1]];
       // 稀有魚（★★★★ 以上）做的魚料理也比較強
       if (hasF && FISH[fi].rarity >= 4 && fx[0] !== 'burnt') fx[1] = 2;
-      d = { id, icon: r.icon, zh: r.zh, fishI: hasF ? fi : null, fl: fl || null, pot: true, base: hasF ? `${rid}.${fi}` : rid, recipe: rid, kind: r.kind ?? '', fx, color: 0xd88a4a };
+      d = { id, icon: r.icon, zh: r.zh, fishI: hasF ? fi : null, fl: fl || null, pot: true, base: hasF ? `${rid}.${fi}` : rid, recipe: rid, kind: r.kind ?? '', fx, color: 0xd88a4a, long: !!r.long };
     }
   }
   cache.set(id, d);

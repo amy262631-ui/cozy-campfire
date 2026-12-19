@@ -146,7 +146,7 @@ const ACTION_STATES = new Set([
   'boat', // ⛵ 坐在船上
   'shrimp', // 🎣 1/15 坐在釣蝦池邊
 ]);
-const EMOJIS = new Set(['😊', '😂', '🥰', '👍', '❤️', '🎉', '😴', '🥺', '😮', '🔥', '✨', '🍡', '🎵', '🌠', '🍵', '☕']); // 🎵 彈吉他／鋼琴、🌠 看到流星、🍵☕ 喝茶（家具小功能用，表情面板不顯示）
+const EMOJIS = new Set(['😊', '😂', '🥰', '👍', '❤️', '🎉', '😴', '🥺', '😮', '🔥', '✨', '🍡', '🎵', '🌠', '🍵', '☕', '🍢']); // 🍢 12/19 打魚漿（旁邊的人看得到） // 🎵 彈吉他／鋼琴、🌠 看到流星、🍵☕ 喝茶（家具小功能用，表情面板不顯示）
 const MAX_WISHES = 40;
 const MAX_NOTES = 60;
 /** 舊的留言、繪馬不刪，留著給大家翻頁看（最多這麼多則） */
@@ -6314,7 +6314,7 @@ io.on('connection', (socket) => {
     if (!list.length) delete h.dine[k];
     // 😋 跟自己吃料理一樣有飽飽效果
     const fx = DISH_FX[dish];
-    if (fx) wal.buff = { k: fx[0], lv: fx[1], until: Date.now() + BUFF_MS, d: dish };
+    if (fx) wal.buff = { k: fx[0], lv: fx[1], until: Date.now() + BUFF_MS * (DISH_BY_ID[dish]?.long ? 1.5 : 1), d: dish };
     // 主人 +1 松果（一天最多 10 顆）＋通知
     h.dineGain = h.dineGain?.d === d0 ? h.dineGain : { d: d0, n: 0 };
     const gain = h.dineGain.n < 10 ? 1 : 0;
@@ -7384,7 +7384,7 @@ io.on('connection', (socket) => {
     if (!wal.dish[d.id]) delete wal.dish[d.id];
     // 😋 飽飽小效果：10 分鐘，一次一種（吃新的換掉舊的）
     const fx = DISH_FX[d.id];
-    if (fx) wal.buff = { k: fx[0], lv: fx[1], until: now + BUFF_MS, d: d.id };
+    if (fx) wal.buff = { k: fx[0], lv: fx[1], until: now + BUFF_MS * (d.long ? 1.5 : 1), d: d.id }; // ⭐ 12/19 Q 彈魚丸料理：時間長一半
     saveJson('players.json', players);
     io.to(rkey).emit('ate', { id: socket.id, dish: d.id });
     ack?.({ ok: true, buff: wal.buff ?? null, ...dishView() });
@@ -9256,6 +9256,40 @@ io.on('connection', (socket) => {
     saveJson('players.json', players);
     console.log(`[拿魚來做] ${player.name} ${cfg.zh} ×${n}（用了 ${n * cfg.fish} 條魚）`);
     ack?.({ ok: true, k, n, used: n * cfg.fish, fk: wal.fk ?? {}, bait: wal.bait ?? 0, fert: wal.fert ?? 0, dough: wal.sbait?.dough ?? 0 });
+  });
+  // 🍢 12/19 打魚漿小遊戲（作者：自己打漿、旁邊的人看得到、Q 彈的料理效果比較好）：
+  //   pasteStart 記開始時間（一場至少 15 秒才算數），pasteDone { q }：3 條 ★1～★3 魚 → 魚丸 1 份；Q 彈＝Q彈魚丸 2 顆；不限次數、不發松果
+  socket.on('pasteStart', (_d, ack) => {
+    if (!wal || !player?.vid) return ack?.({ ok: false });
+    const pool = craftableFish(wal.fk, FISH);
+    if (pool.reduce((a, x) => a + x[1], 0) < 3) return ack?.({ ok: false, reason: 'noFish' });
+    socket.data.pasteAt = Date.now();
+    ack?.({ ok: true });
+  });
+  socket.on('pasteDone', (data = {}, ack) => {
+    if (!wal || !player?.vid) return ack?.({ ok: false });
+    const t0 = socket.data.pasteAt ?? 0;
+    socket.data.pasteAt = 0;
+    if (!t0 || Date.now() - t0 < 15000) return ack?.({ ok: false, reason: 'tooFast' });
+    const pool = craftableFish(wal.fk, FISH);
+    if (pool.reduce((a, x) => a + x[1], 0) < 3) return ack?.({ ok: false, reason: 'noFish' });
+    let left = 3;
+    for (const [id] of pool) {
+      if (left <= 0) break;
+      const take = Math.min(left, wal.fk[id]);
+      wal.fk[id] -= take;
+      if (!wal.fk[id]) delete wal.fk[id];
+      left -= take;
+    }
+    const q = !!data.q;
+    const id = q ? 'fishball_q' : 'fishball';
+    const n = q ? 2 : 1;
+    wal.bk ??= {};
+    wal.bk[id] = (wal.bk[id] ?? 0) + n;
+    bump(q ? 'pasteQ' : 'paste');
+    saveJson('players.json', players);
+    console.log(`[打魚漿] ${player.name} ${q ? 'Q彈魚丸 ×2' : '魚丸 ×1'}`);
+    ack?.({ ok: true, id, n, fk: wal.fk ?? {}, basket: wal.bk });
   });
   socket.on('buyFeed', (_d, ack) => {
     if (!player || !wal || !player.vid) return ack?.({ ok: false, reason: 'noWallet' });

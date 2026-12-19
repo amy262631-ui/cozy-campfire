@@ -134,6 +134,7 @@ import { OUTFITS, OUTFIT_BY_ID, OUTFIT_SLOTS, withColors } from './game/outfits.
 import { GATHER_ITEMS, GATHER_BY_ID, GATHER_TYPES, GATHER_DEX_BONUS, NET_PRICE, isNight, taipeiMonth, isLimited, gatherOpen, inSeason, gatherDexItems } from './game/gathering.js';
 import { CROPS, CROP_BY_ID, WATER_MAX, OVERRIPE_MS } from './game/garden.js';
 import { FISH_CRAFT, craftableFish } from './game/fishCraft.js';
+import { playFishPaste } from './ui/FishPasteGame.js';
 import { haveOf, canMake, specLabel, materialOf, EGGS, GARDEN_EXTRAS, takeMaterials } from './game/materials.js';
 import { RECIPES } from './game/crafting.js';
 import { LegendShow } from './rooms/legendShow.js';
@@ -2172,6 +2173,26 @@ async function init() {
     potCat = 'fish';
     fishingUI.openCreel('cook');
   };
+  // 🍢 12/19 打魚漿小遊戲（作者：自己打漿；旁邊的人看得到在打魚漿；3 條魚 → 魚丸，打得好＝Q 彈魚丸 2 顆）
+  const startFishPaste = async () => {
+    if (!net.online) return hud.toast(t('連上伺服器才能打魚漿'));
+    const r0 = await net.request('pasteStart', {});
+    if (!r0?.ok) return hud.toast(r0?.reason === 'noFish' ? t('要有 3 條 ★1～★3 的魚才能打魚漿') : t('現在不能打魚漿'));
+    modal.close();
+    actions.perform('shuck', 60); // 旁邊的人看到雙手在忙
+    bubbles.show('self', '🍢', { emoji: true });
+    net.emoji('🍢');
+    const res = await playFishPaste({ audio });
+    actions.endPerform?.();
+    if (!res) return hud.toast(t('下次再來打魚漿吧'));
+    const r = await net.request('pasteDone', { q: res.q });
+    if (!r?.ok) return hud.toast(r?.reason === 'tooFast' ? t('打太快了，魚漿還沒打好') : r?.reason === 'noFish' ? t('魚不夠了') : t('沒做成，再試一次吧'));
+    basket = r.basket ?? basket;
+    if (bagFish) bagFish = { ...bagFish, fk: r.fk ?? bagFish.fk };
+    if (pot) pot = { ...pot, fk: r.fk ?? pot.fk, basket: r.basket ?? pot.basket };
+    audio.sfx('bell');
+    hud.toast(r.id === 'fishball_q' ? t('⭐ Q 彈魚丸 ×2 放進採集籃了！煮出來的料理效果時間長一半') : t('🍢 魚丸 ×1 放進採集籃了！可以拿去營火料理鍋煮'), 4500);
+  };
   let potDone = null; // 剛煮好的結果卡
   const potHas = (tok) => {
     const [k, id] = tok.split(':');
@@ -2200,7 +2221,7 @@ async function init() {
     ['sea', t('🧂 調味料')],
   ];
   const potItems = () => {
-    if (potCat === 'fish') return Object.keys(pot?.fk ?? {}).map((i) => `f:${i}`).sort((a, b) => FISH[a.slice(2)].rarity - FISH[b.slice(2)].rarity);
+    if (potCat === 'fish') return [...Object.keys(pot?.basket ?? {}).filter((id) => materialOf(id)?.type === 'food').map((id) => `m:${id}`), ...Object.keys(pot?.fk ?? {}).map((i) => `f:${i}`).sort((a, b) => FISH[a.slice(2)].rarity - FISH[b.slice(2)].rarity)]; // 🍢 魚丸放在魚那一類最前面
     if (potCat === 'weird')
       return [
         ...Object.keys(pot?.tbag ?? {}).map((id) => `t:${id}`),
@@ -2277,7 +2298,8 @@ async function init() {
       }).join('')}`;
     } else {
       const items = potItems().filter((tok) => potHas(tok) > 0 || potSel.includes(tok));
-      list = items.length
+      const pasteBtn = potCat === 'fish' ? `<button type="button" class="mini-btn fp-open" data-fpaste>${t('🍢 打魚漿（3 條魚 → 魚丸）')}</button>` : ''; // 🍢 12/19
+      list = pasteBtn + (items.length
         ? `<div class="inv-grid">${items
             .map((tok) => {
               const x = tokInfo(tok);
@@ -2285,7 +2307,7 @@ async function init() {
               return `<button type="button" class="inv-cell ${n > 0 ? '' : 'off'}" data-potin="${tok}" ${n > 0 && potSel.length < POT_MAX ? '' : 'disabled'}><i>${x.icon}</i><em>${n}</em><small>${escapeHtml(x.name)}${x.star ? `<br>${x.star}` : ''}</small></button>`;
             })
             .join('')}</div>`
-        : `<div class="dex-note">${potCat === 'fish' ? t('保冷箱裡還沒有魚。從現在開始釣到的魚，都會放進保冷箱喔 🧊') : potCat === 'weird' ? t('還沒有怪東西。釣魚偶爾會釣到舊皮鞋、破襪子⋯⋯') : t('這一類還沒有材料')}</div>`;
+        : `<div class="dex-note">${potCat === 'fish' ? t('保冷箱裡還沒有魚。從現在開始釣到的魚，都會放進保冷箱喔 🧊') : potCat === 'weird' ? t('還沒有怪東西。釣魚偶爾會釣到舊皮鞋、破襪子⋯⋯') : t('這一類還沒有材料')}</div>`);
     }
     // 🍳 12/15 新版自由料理（作者：時下手遊樣式）：中間一口大鍋、4 格材料在鍋子四角；材料盤一格一格；開煮固定在最下面
     return `<div class="pot-stage${potSel.length ? ' hot' : ''}"><div class="ps-steam">♨ ♨</div><div class="ps-pot"></div><div class="ps-fire">🔥</div>${slots}</div>
@@ -2492,6 +2514,7 @@ async function init() {
   function bindPot(body) {
     const re = () => fishingUI.openCreel('cook');
     for (const b of body.querySelectorAll('[data-potcat]')) b.addEventListener('click', () => ((potCat = b.dataset.potcat), re()));
+    body.querySelector('[data-fpaste]')?.addEventListener('click', () => startFishPaste());
     for (const b of body.querySelectorAll('[data-potin]')) b.addEventListener('click', () => (potSel.length < POT_MAX && potSel.push(b.dataset.potin), audio.sfx('tap'), re()));
     for (const b of body.querySelectorAll('[data-potout]')) b.addEventListener('click', () => (potSel.splice(Number(b.dataset.potout), 1), re()));
     for (const b of body.querySelectorAll('[data-seain]')) b.addEventListener('click', () => ((potSea[b.dataset.seain] = (potSea[b.dataset.seain] ?? 0) + 1), audio.sfx('tap'), re()));
@@ -2877,7 +2900,7 @@ async function init() {
       const have = { dough: t('有 {n} 次', { n: cr.dough ?? 0 }), feed: t('有 {n} 包', { n: cr.bait ?? 0 }), fert: t('有 {n} 包', { n: cr.fert ?? 0 }) };
       const craftHtml = `<div class="fcraft"><b>${t('🔄 拿魚來做')}</b><small>${t('只用 ★1～★3 的魚，從最多的那種先拿（可以做的魚 {n} 條）', { n: craftN })}</small><div class="fcraft-row">${Object.entries(FISH_CRAFT)
         .map(([k, c]) => `<button type="button" class="fcraft-b" data-fcraft="${k}" ${craftN < c.fish ? 'disabled' : ''}><i>${c.icon}</i><b>${t(c.zh)}</b><small>${t('{n} 條魚', { n: c.fish })}・${have[k]}</small></button>`)
-        .join('')}</div><small class="fcraft-use">${t('🦐 蝦粉團：釣蝦場用（一包 5 次）・🪱 魚飼料：釣魚時「🪱 魚餌」・🌱 魚肥：菜園點格子「施魚肥」少等 1 小時')}</small></div>`;
+        .join('')}<button type="button" class="fcraft-b" data-fpaste ${craftN < 3 ? 'disabled' : ''}><i>🍢</i><b>${t('打魚漿')}</b><small>${t('{n} 條魚', { n: 3 })}・${t('小遊戲')}</small></button></div><small class="fcraft-use">${t('🦐 蝦粉團：釣蝦場用（一包 5 次）・🪱 魚飼料：釣魚時「🪱 魚餌」・🌱 魚肥：菜園點格子「施魚肥」少等 1 小時')}</small></div>`;
       html = list.length
         ? `<div class="dex-note">${t('🧊 釣到的魚都放在保冷箱，每種最多 99 條。可以拿去「🍲 營火料理」煮，或放生回湖裡。')}</div>${craftHtml}<div class="rel-line">${relLine}${relNote}${extra ? `<button type="button" class="mini-btn rel-all" data-relall="${KEEP}">${t('🌊 每種只留 {k} 條，其他 {n} 條一起放生', { k: KEEP, n: extra })}</button>` : ''}</div><div class="inv-grid">${list.map((x) => cell('🐟', t(x.f.name), x.n, `f${x.i}`, (x.f.rarity ?? 0) - 2)).join('')}</div>`
         : `<div class="dex-note">${t('保冷箱裡還沒有魚。去湖邊或營火河畔釣魚吧 🎣')}</div>`;
@@ -3010,6 +3033,7 @@ async function init() {
           });
         }
         bindBin(body.querySelectorAll('.bin-dark [data-bin]'), body);
+        body.querySelector('[data-fpaste]')?.addEventListener('click', () => startFishPaste()); // 🍢 打魚漿小遊戲
         // 🔄 12/19 拿魚來做：按一下做 1 份
         for (const b of body.querySelectorAll('[data-fcraft]'))
           b.addEventListener('click', async () => {
