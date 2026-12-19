@@ -3631,6 +3631,20 @@ app.post('/api/warn', express.json(), (req, res) => {
  *   { q: 玩家編號或名字, slot: 1～3, seed?: 從哪個種子開始試 } → 他進自己帳篷按「我的配置 → 套用」就整間換好
  *   需要：原木隔間牆、大餐桌、終點地墊、小餐桌 6 張（死路裡的假終點）；背包不夠的，套用時會跳過；回傳要買幾件
  */
+// 🔑 12/20 作者：玩家忘記密碼 → 後台幫他設一組新的（角色、資料都不動；同時解除「錯太多次鎖 10 分鐘」）
+app.post('/api/resetPass', express.json(), (req, res) => {
+  if (!keyOk(req)) return res.status(403).json({ ok: false, reason: '密碼不對' });
+  const lower = String(req.body?.user ?? '').trim().toLowerCase();
+  const rec = accounts[lower];
+  if (!rec) return res.json({ ok: false, reason: '找不到這個帳號（帳號名稱不分大小寫）' });
+  const pass = String(req.body?.pass ?? '');
+  if (validateCredentials(rec.u, pass) === 'badPass') return res.json({ ok: false, reason: '新密碼要 6～64 個字' });
+  Object.assign(rec, hashPassword(pass));
+  saveJson('accounts.json', accounts);
+  loginFails.delete(lower);
+  console.log(`[帳號] 作者幫 ${rec.u} 重設密碼`);
+  res.json({ ok: true, user: rec.u, name: nameOfVid(rec.vid) });
+});
 app.post('/api/maze', express.json(), (req, res) => {
   if (!keyOk(req)) return res.status(403).json({ ok: false, reason: '密碼不對' });
   const q = String(req.body?.q ?? '').trim();
@@ -3923,6 +3937,7 @@ app.get('/admin', (req, res) => {
 <body>${staffNav(req, 'admin')}<h2>🛠️ 營地管理</h2><p class="hint">可以用名字、「玩家編號」或「帳號名稱」找人（名字大家會改，同名的會列出來讓你選；編號不會變，最準）。玩家用遊戲裡「✉️ 聯絡作者」寄信時會自動附上玩家編號；編號也顯示在「🔥 約朋友」和「👫 好友」視窗裡。</p>
 <div class="tabs">${[['on', `🟢 現在在線（${onRows.length}）`], ['chat', `💬 聊天（${Math.min(chatLog.length, 600)}）`], ['notes', `📝 留言板・繪馬・🍾 漂流瓶${bottles.some((b) => b.hidden && b.rep?.length) ? `（🚩${bottles.filter((b) => b.hidden && b.rep?.length).length}）` : ''}`], ['mail', `✉️ 來信${support.filter((x) => !x.re).length ? `（${support.filter((x) => !x.re).length} 則沒回）` : ''}`], ['inv', '👫 邀請紀錄'], ['shout', '📣 大聲公'], ['ban', `⛔ 停權／禁言${banRows ? `（${banRows.split('<tr>').length - 1}）` : ''}`], ['grant', '🎁 補償紀錄'], ['money', '💸 退款・自己人']].map(([k, v]) => `<button type="button" data-tab="${k}">${v}</button>`).join('')}</div>
 <div class="box"><b>🔍 查玩家</b><br><input id="q" placeholder="名字、玩家編號 或 帳號名稱" size="28"> <button id="find">查詢</button><div id="card"></div></div>
+<div class="box"><b>🔑 幫玩家重設密碼</b> <small>（玩家忘記密碼時用：角色和資料都不動，只換密碼；跟玩家說新密碼後，請他登入後自己記好）</small><br><input id="rpu" placeholder="帳號名稱" size="16"> <input id="rpp" placeholder="新密碼（6 個字以上）" size="18"> <button id="rpgo">重設</button> <span id="rpres"></span></div>
 <div class="box"><b>🌀 迷宮配置</b> <small>（幫一頂帳篷產生「只有一條路」的原木牆迷宮，存進他的「💾 我的配置」那一格；他進帳篷按套用就整間換好。原本那一格會被蓋掉）</small><br><input id="mzq" size="16" placeholder="玩家編號或名字"> 存到第 <select id="mzs"><option>1</option><option>2</option><option selected>3</option></select> 格 種子 <input id="mzseed" size="5" value="1"> <button id="mzgo">🌀 產生</button> <span id="mzres"></span></div>
 <div class="box"><b>📢 全營地公告</b> <small>（所有分流、所有地方的人畫面上方跳出 15 秒，聊天紀錄也有；之後 10 分鐘內才進來的人也看得到。套版會照玩家的語言顯示，自己打的字會自動翻譯給外國玩家）</small><br>${Object.entries(ANNOUNCE_TPL).map(([k, v]) => `<button type="button" data-atpl="${k}" style="margin:3px 4px 3px 0">${escH(v)}</button>`).join('')}<br><input id="atext" maxlength="${ANNOUNCE_MAX}" size="56" placeholder="點上面的套版，或自己打字（最多 ${ANNOUNCE_MAX} 字）"> <button id="asend">📢 發公告</button> <span id="ares"></span>${announces.length ? `<div style="margin-top:6px;font-size:13px;color:#bba">最近發過：${announces.slice(-5).reverse().map((a) => `<br>${new Date(a.at).toLocaleString('zh-TW', { timeZone: STATS_TZ, hour12: false })}　${escH(a.tpl ? ANNOUNCE_TPL[a.tpl] : a.text)}`).join('')}</div>` : ''}</div>
 <div class="box" id="gbox" hidden><b>🎁 發補償／收回：<span id="gname"></span></b><br>
@@ -3956,6 +3971,16 @@ app.get('/admin', (req, res) => {
     b.addEventListener('click', function () { aTpl = b.dataset.atpl; $('atext').value = b.textContent; $('atext').focus(); });
   });
   $('atext').addEventListener('input', function () { aTpl = ''; });
+  $('rpgo').addEventListener('click', function () {
+    var u = $('rpu').value.trim(), pw = $('rpp').value;
+    if (!u || pw.length < 6) return alert('填帳號名稱，新密碼至少 6 個字');
+    if (!confirm('要把帳號 ' + u + ' 的密碼換成新的嗎？舊密碼會不能用')) return;
+    fetch('/api/resetPass' + K, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user: u, pass: pw }) }).then(function (r) { return r.json(); }).then(function (r) {
+      if (!r.ok) return alert(r.reason);
+      $('rpres').textContent = '✅ ' + r.user + '（' + r.name + '）的密碼換好了';
+      $('rpp').value = '';
+    });
+  });
   $('mzgo').addEventListener('click', function () {
     var q = $('mzq').value.trim();
     if (!q) return alert('先填玩家編號或名字');
