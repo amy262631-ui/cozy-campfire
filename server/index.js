@@ -56,7 +56,7 @@ import { aquaOpen, nightWaterOn, clamPick, clamRegrowMs, CLAM_TOGETHER_R, CAGE_S
 import { SOURCES, cleanSource, sourceFrom } from '../src/game/sources.js';
 import { ANNOUNCE_TPL, ANNOUNCE_MAX, ANNOUNCE_LATE_MS } from '../src/game/announce.js';
 import { GATHER_BY_ID, treasureTime, TREASURE_MAX, taipeiMonth } from '../src/game/gathering.js';
-import { giftInfo, basketCat, GIFT_DAILY_CAP, GIFT_MIN_DAYS, GIFT_SEND_MAX, GIFT_MAX_N } from '../src/game/gifts.js';
+import { giftInfo, basketCat, GIFT_DAILY_CAP, GIFT_MIN_DAYS, GIFT_SEND_MAX, GIFT_MAX_N, giftBag, giftOwn } from '../src/game/gifts.js';
 import { recycleValue } from '../src/game/furnitureCatalog.js'; // ♻️ 12/18 家具回收
 const PEARL_PRICE = 70; // 🫧 12/18 熊老闆收珍珠的價錢（一顆）
 const RELEASE_SPIRIT_PER = 10; // 🌊 12/19 放生每 10 條小精靈 +1
@@ -10696,7 +10696,7 @@ io.on('connection', (socket) => {
     const got = tw.grc?.d === dk ? tw.grc.v : 0;
     const gotN = tw.grcN?.d === dk ? tw.grcN.v : 0;
     const left = Math.max(0, sameNetAs(to) ? Math.min(GIFT_DAILY_CAP - got, SAMENET_GIFT_CAP - gotN) : GIFT_DAILY_CAP - got); // 🔗 同網路：上限 20
-    ack?.({ ok: true, left, cap: sameNetAs(to) ? SAMENET_GIFT_CAP : GIFT_DAILY_CAP, account: hasAccount(), age: walletAge(wal), tent: !!homes[to]?.tent, sent: wal.gsc?.d === dk ? wal.gsc.n : 0 });
+    ack?.({ ok: true, own: { fish: giftOwn(wal, 'fish'), tool: giftOwn(wal, 'tool') }, left, cap: sameNetAs(to) ? SAMENET_GIFT_CAP : GIFT_DAILY_CAP, account: hasAccount(), age: walletAge(wal), tent: !!homes[to]?.tent, sent: wal.gsc?.d === dk ? wal.gsc.n : 0 });
   });
   /** 🔗 作者 11/29：送的人跟收的人是不是同一個網路（分身之間互送，每天收禮上限從 50 降到 20）
    *  作者 12/1：同網路送禮改跟一般一樣（家人、同學一起玩不要被少算）→ 上限跟 GIFT_DAILY_CAP 一樣；同網路的互送紀錄（grcN）還是照記，/stats 看得到 */
@@ -10763,23 +10763,35 @@ io.on('connection', (socket) => {
     const h = homes[me];
     const th = homes[to];
     if (cat === 'furn' && !th?.tent) return ack?.({ ok: false, reason: 'noTent' });
-    const store = cat === 'dish' ? (wal.dish ??= {}) : cat === 'furn' ? h?.inv : (wal.bk ??= {});
-    if (!store || (store[id] ?? 0) < n) return ack?.({ ok: false, reason: 'none' });
+    // 🐟🎣 12/20 魚、魚餌、調味料：放在身上不同的地方（保冷箱、魚餌背包、調味料），giftBag 統一拿、放
+    const myBag = giftBag(wal, cat, id);
+    const theirBag = giftBag(tw, cat, id);
+    if (myBag) {
+      if (myBag.have < n) return ack?.({ ok: false, reason: 'none' });
+      if (!theirBag || theirBag.room < n) return ack?.({ ok: false, reason: 'full' });
+    }
+    const store = myBag ? {} : cat === 'dish' ? (wal.dish ??= {}) : cat === 'furn' ? h?.inv : (wal.bk ??= {});
+    if (!myBag && (!store || (store[id] ?? 0) < n)) return ack?.({ ok: false, reason: 'none' });
     // 🪑 家具：擺在家裡的不能送（只送收在背包的），免得送出去家裡的東西不見
     // 🎨 作者 11/29「家具送禮有顏色可以送」：c＝送哪個顏色（0＝原色）；有配色的送過去顏色照樣保留
     const c = cat === 'furn' && hasColors(CATALOG_BY_ID[id]) ? Math.floor(num(data.c, 0, ALL_COLORS.length - 1, 0)) : 0;
     if (ALL_COLORS[c]?.pass) return ack?.({ ok: false, reason: 'passColor' }); // 🎫 月票限定配色不能送（作者 11/29）
     if (cat === 'furn' && available(h, id, c) < n) return ack?.({ ok: false, reason: 'placed' });
-    store[id] -= n;
-    if (store[id] <= 0) delete store[id];
+    if (myBag) {
+      myBag.add(-n);
+      theirBag.add(n);
+    } else {
+      store[id] -= n;
+      if (store[id] <= 0) delete store[id];
+    }
     const ck = `${id}~${c}`;
     if (c) {
       h.cinv[ck] -= n;
       if (h.cinv[ck] <= 0) delete h.cinv[ck];
     }
     // 放進對方那邊
-    const dest = cat === 'dish' ? (tw.dish ??= {}) : cat === 'furn' ? (th.inv ??= {}) : (tw.bk ??= {});
-    dest[id] = (dest[id] ?? 0) + n;
+    const dest = myBag ? null : cat === 'dish' ? (tw.dish ??= {}) : cat === 'furn' ? (th.inv ??= {}) : (tw.bk ??= {});
+    if (dest) dest[id] = (dest[id] ?? 0) + n;
     if (c) {
       th.cinv ??= {};
       th.cinv[ck] = (th.cinv[ck] ?? 0) + n;
@@ -10805,7 +10817,7 @@ io.on('connection', (socket) => {
     pushBadge(to);
     chal('gift', 1, { who: to }); // 📒 送朋友禮物
     giftTally(to);
-    ack?.({ ok: true, left: GIFT_DAILY_CAP - tw.grc.v, basket: wal.bk ?? {}, dishes: wal.dish ?? {}, home: cat === 'furn' ? publicHome(h) : null });
+    ack?.({ ok: true, left: GIFT_DAILY_CAP - tw.grc.v, basket: wal.bk ?? {}, dishes: wal.dish ?? {}, home: cat === 'furn' ? publicHome(h) : null, own: { fish: giftOwn(wal, 'fish'), tool: giftOwn(wal, 'tool') } });
   });
 
   // ---------- ✉️ 聯絡作者（自動附上玩家編號；作者在 /admin 回覆） ----------

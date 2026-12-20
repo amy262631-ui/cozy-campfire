@@ -9934,6 +9934,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         // 🪑 家裡擺了幾個：只能送收在背包的那些；🎨 每個顏色分開一行（11/29 起有配色的也能送，顏色跟著過去）
         for (const v of furVariants(id)) own.push({ id, c: v.c, n: v.n, placed: v.n - v.spare, spare: v.spare });
       }
+    else if (cat === 'fish' || cat === 'tool') own.push(...(info.own?.[cat] ?? [])); // 🐟🎣 12/20 保冷箱的魚、魚餌、調味料（伺服器給的）
     else for (const [id, n] of Object.entries(basket ?? {})) n > 0 && basketCat(id) === cat && own.push({ id, n });
     const rows = own
       .map((o) => ({ ...o, g: giftInfo(cat, o.id) }))
@@ -9982,6 +9983,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
                   noTent: t('對方還沒有帳篷，家具先不能送'),
                   notFriend: t('要互相加好友才能送禮'),
                   tooFast: t('慢慢來 🙂'),
+                  full: t('{name} 那邊放不下了（滿了）', { name }),
+                  none: t('你身上的不夠喔'),
                 })[res?.reason] ?? t('沒有成功，再試一次'),
                 4000,
               );
@@ -9990,6 +9993,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
             basket = res.basket ?? basket;
             dishes = res.dishes ?? dishes;
             if (res.home) setMyHome(res.home);
+            if (cat === 'fish' || cat === 'tool') {
+              // 🐟🎣 12/20 魚、魚餌、調味料：保冷箱、魚餌背包重新讀一次
+              loadPot();
+              net.request('lureInfo', {}).then(setLure);
+            }
             audio.sfx('bell');
             hud.toast(t('🎁 送給 {name} 了：{icon} {item}', { name, icon: g.icon, item: t(g.zh) + colorTag(c) }), 4000);
             openDm(hid);
@@ -10002,6 +10010,10 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     basket = g.basket ?? basket;
     dishes = g.dishes ?? dishes;
     if (g.home) setMyHome(g.home);
+    if (g.cat === 'fish' || g.cat === 'tool') {
+      loadPot(); // 🐟🎣 12/20 收到魚、魚餌、調味料
+      net.request('lureInfo', {}).then(setLure);
+    }
     audio.sfx('bell');
     hud.toast(t('🎁 {name} 送你 {icon} {item} ×{n}！', { name: g.name, icon: g.icon, item: t(g.zh) + colorTag(g.c), n: g.n }), 6000);
   });
