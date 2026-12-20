@@ -6475,6 +6475,7 @@ export const EN = {
   "看得到營火旁的人影": "See silhouettes by the campfire",
   "🪟 打開紗窗：看得到營火旁的人影": "🪟 Window open: you can see silhouettes by the campfire",
   "🪟 打開紗網門：看得到外面營火廣場的大家": "🪟 Mesh door open: you can see everyone at the campfire plaza",
+  "蛋和食材": "Eggs & ingredients",
   "加碼：去迷霧森林最裡面，走出迷霧迷宮": "Bonus: go deep into the Misty Forest and get through the Mist Maze",
   "🌳 {name} 走到大樹下了！": "🌳 {name} reached the great tree!",
   "🌳 來到大樹下了，在這裡等朋友吧": "🌳 You're at the great tree — wait for your friends here",

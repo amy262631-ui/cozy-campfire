@@ -28,6 +28,12 @@ for (const file of ['src/game/furniture.js', 'src/rooms/yardModels.js']) {
     else seen.set(m[1], line);
   }
 }
+// 🎁 12/20 採集籃裡每一樣東西都要能送禮（作者：「不能漏」）→ 新東西要分到 gifts.js 的一類
+{
+  const { ALL_MATERIAL_IDS } = await import(new URL('src/game/materials.js', root));
+  const { basketCat, giftInfo } = await import(new URL('src/game/gifts.js', root));
+  for (const id of ALL_MATERIAL_IDS) if (!basketCat(id) || !giftInfo(basketCat(id), id)) bad.push(`採集籃的「${id}」不能送禮：請在 src/game/gifts.js 的 GIFT_EXTRA 登記分類和價值`);
+}
 if (bad.length) {
   console.log('❌ 有重複的 id：');
   for (const b of bad) console.log(`   ${b}`);

@@ -10743,7 +10743,7 @@ io.on('connection', (socket) => {
     const id = String(data.id ?? '');
     const n = Math.floor(num(data.n, 1, GIFT_MAX_N, 1));
     const info = giftInfo(cat, id);
-    if (!info || (['gather', 'veg', 'trash'].includes(cat) && basketCat(id) !== cat)) return ack?.({ ok: false, reason: 'unknown' });
+    if (!info || (['gather', 'veg', 'trash', 'food'].includes(cat) && basketCat(id) !== cat)) return ack?.({ ok: false, reason: 'unknown' });
     const now = Date.now();
     if (now - lastGift < 2000) return ack?.({ ok: false, reason: 'tooFast' });
     const dk = dayKey();
