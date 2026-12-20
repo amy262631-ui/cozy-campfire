@@ -436,7 +436,10 @@ async function init() {
   let roomMgr = null;
   const placeName = () => PLACE[roomMgr?.current.id] ?? '營火旁';
   // 🪟 12/19 專注帳篷紗網門外＝真的營火廣場（作者 14:04「沒有虛假」「名字、聊天泡泡都顯示」「感受到旁邊有人陪伴」）
-  const plaza = new RemotePlayers(rooms.forest_main.group, zzz); // 廣場上的人（只在帳篷裡時用，放在廣場 group 裡）
+  // 🐛 12/20 作者「專注帳篷裡有隱形人的 Zzz」：廣場上的人在營火旁打瞌睡，Zzz 以前冒在整個場景（帳篷裡也看得到）
+  //   → 廣場的人用自己的 Zzz，放在廣場 group 裡（只有紗網門外看得到）
+  const plazaZzz = new ZzzBubbles(rooms.forest_main.group);
+  const plaza = new RemotePlayers(rooms.forest_main.group, plazaZzz); // 廣場上的人（只在帳篷裡時用，放在廣場 group 裡）
   const plazaSig = new Map();
   const focusPortal = createFocusPortal({ renderer, scene, camera, forest: rooms.forest_main, win: rooms.tent_focus.win, plaza, lowPower });
   const plazaOff = () => {
@@ -11425,6 +11428,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     updateNearFade(camera, compactPortrait());
     updateDozeZzz(dt);
     zzz.update(dt);
+    plazaZzz.update(dt);
     bubbles.update(dt, headOf);
     pomodoro.update(dt);
     audio.setFireStrength(campfire.strength);
