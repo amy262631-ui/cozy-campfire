@@ -3586,6 +3586,17 @@ app.post('/api/delNote', express.json(), (req, res) => {
   if (!keyOk(req)) return res.status(403).json({ ok: false, reason: '密碼不對' });
   const kind = req.body?.kind === 'wishes' ? 'wishes' : 'notes';
   const at = Number(req.body?.at);
+  if (req.body?.kind === 'home') {
+    // 🏕️ 12/20 作者：自己帳篷留言本的留言，後台也能看、能刪
+    const av = campMeta.author, h = av && homes[av];
+    const before = h?.notes?.length ?? 0;
+    if (h?.notes) h.notes = h.notes.filter((x) => x.at !== at);
+    if (!h?.notes || h.notes.length === before) return res.json({ ok: false, reason: '找不到（可能已經刪了）' });
+    saveJson('homes.json', homes);
+    io.to(`home:${av}`).emit('homeUpdate', { owner: homeId(av), home: publicHome(h) });
+    console.log('[管理] 刪掉作者帳篷留言本一則');
+    return res.json({ ok: true });
+  }
   const before = shared[kind].length;
   shared[kind] = shared[kind].filter((x) => x.at !== at);
   if (shared[kind].length === before) return res.json({ ok: false, reason: '找不到（可能已經刪了）' });
@@ -3935,6 +3946,8 @@ app.get('/admin', (req, res) => {
   const noteRow = (kind) => (x) => `<tr><td>${t(x.at)}</td><td>${x.hid ? `<a href="#" data-q="${escH(x.hid)}">${escH(x.name)}</a>` : `<a href="#" data-q="${escH(x.name)}">${escH(x.name)}</a>`}</td><td style="text-align:left">${escH(x.text)}</td><td><button data-del="${kind}:${x.at}">🗑️ 刪掉</button></td></tr>`;
   const noteRows = shared.notes.slice(-60).reverse().map(noteRow('notes')).join('');
   const wishRows = shared.wishes.slice(-30).reverse().map(noteRow('wishes')).join('');
+  const authorHome = campMeta.author && homes[campMeta.author];
+  const homeNoteRows = (authorHome?.notes ?? []).slice().reverse().map((x) => noteRow('home')({ at: x.at, hid: x.v, name: x.n, text: x.t })).join('');
   const banRows = Object.entries(bans.v).filter(([, b]) => !b.until || b.until > Date.now()).map(([vid, b]) => `<tr><td><a href="#" data-q="${escH(homeId(vid))}">${escH(nameOfVid(vid))}</a><br><small>${escH(homeId(vid))}</small></td><td>${b.t === 'ban' ? '⛔ 停權' : '🔇 禁言'}</td><td>${b.until ? t(b.until) : '永久'}</td><td style="text-align:left">${escH(b.note ?? '')}</td></tr>`).join('');
   const grantRows = grants.slice(-50).reverse().map((g) => `<tr><td>${t(g.at)}</td><td>${escH(g.name)}<br><small>${escH(g.hid)}</small></td><td>${escH(g.what)}</td><td style="text-align:left">${escH(g.note)}</td></tr>`).join('');
   res.send(`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>營地管理</title>
@@ -3962,6 +3975,7 @@ app.get('/admin', (req, res) => {
 <div class="wrap" style="max-height:480px;overflow:auto"><table><tr><th>時間</th><th>在哪裡</th><th>玩家</th><th>說了什麼</th></tr>${chatRows || '<tr><td colspan="4">還沒有人聊天（這版上線後才開始記）</td></tr>'}</table></div>
 </section><section class="tab" data-tab="notes"><h3 id="notes">📝 告示牌留言（最近 60 張）</h3><p class="hint">有人亂寫可以直接刪掉，大家的畫面會馬上更新。這版之後貼的留言才有玩家編號（點名字可以直接查到人）。</p>
 <div class="wrap" style="max-height:420px;overflow:auto"><table><tr><th>時間</th><th>玩家</th><th>留言</th><th></th></tr>${noteRows || '<tr><td colspan="4">沒有留言</td></tr>'}</table></div>
+<h3 id="homenotes">🏕️ 作者帳篷的留言本（${authorHome?.notes?.length ?? 0} 則，最多留 30 則）</h3><p class="hint">大家在你帳篷裡留言本寫的。點名字可以查他、停權；刪掉的話帳篷裡也會馬上不見。${campMeta.author ? '' : '（還沒設定作者角色，看不到）'}</p><div class="wrap" style="max-height:360px;overflow:auto"><table><tr><th>時間</th><th>玩家</th><th>留言</th><th></th></tr>${homeNoteRows || '<tr><td colspan="4">沒有留言</td></tr>'}</table></div>
 <h3 id="bottles">🍾 漂流瓶（最近 150 封，新的在上面）</h3><p class="hint">玩家在湖邊寫的信，別人撈到漂流瓶時會讀到。2 個人檢舉就自動收起來（變淡的那幾封），看過沒問題可以「放回去」。</p><div class="wrap" style="max-height:360px;overflow:auto"><table><tr><th>時間</th><th>玩家</th><th>信</th><th>狀態</th><th></th></tr>${bottleRows || '<tr><td colspan="5">還沒有人丟漂流瓶</td></tr>'}</table></div>
 <h3>🎋 繪馬（最近 30 塊）</h3><div class="wrap" style="max-height:300px;overflow:auto"><table><tr><th>時間</th><th>玩家</th><th>內容</th><th></th></tr>${wishRows || '<tr><td colspan="4">沒有繪馬</td></tr>'}</table></div>
 </section><section class="tab" data-tab="ban"><h3 id="bans">⛔ 停權／🔇 禁言名單</h3><div class="wrap"><table><tr><th>玩家</th><th>種類</th><th>到什麼時候</th><th>原因</th></tr>${banRows || '<tr><td colspan="4">沒有人</td></tr>'}</table></div>
