@@ -1,4 +1,5 @@
 import { t } from '../i18n/i18n.js';
+import { modBtn } from './ModTools.js';
 import { trButton, bindTranslate } from '../network/chatTranslate.js';
 import { localPage, pagerHtml, bindPager } from './pager.js';
 import { addCloseX } from './CloseX.js';
@@ -227,7 +228,7 @@ export class ShrinePanel {
       <div class="ema-list">
         ${
           list.length
-            ? list.map((w) => `<div class="ema-item"><span>${esc(w.text)}</span><small>— ${esc(w.name)}</small>${trButton(w.text)}</div>`).join('')
+            ? list.map((w) => `<div class="ema-item"><span>${esc(w.text)}</span><small>— ${esc(w.name)}</small>${trButton(w.text)}${modBtn({ kind: 'wishes', key: w.at, hid: w.hid, name: w.name, text: w.text })}</div>`).join('')
             : '<div class="shrine-sub">' + t('還沒有人掛繪馬，寫下第一個願望吧！') + '</div>'
         }
       </div>

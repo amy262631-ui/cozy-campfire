@@ -498,6 +498,7 @@ const publicHome = (h) =>
         frame: h.frame ?? 'gold', // 🔭 星空圓頂屋的骨架顏色
         name: h.name ?? '',
         tn: h.tn ?? '', tnc: h.tnc ?? 0, // 🏷️ 帳篷名、取過幾次（12/8）
+        au: (campMeta.author && h === homes[campMeta.author]) || undefined, // 🛡️ 12/20 作者的帳篷（管理員在留言本看得到 🛡️）
         likes: h.likes?.length ?? 0,
         notes: liveHomeNotes(h.notes), // 12/5：留言本跟著改名
         gifts: h.gifts ?? [],

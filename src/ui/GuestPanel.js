@@ -2,6 +2,7 @@ import { t } from '../i18n/i18n.js';
 import { fitLeftStack } from './fitLeftStack.js';
 import { addCloseX } from './CloseX.js';
 import { translateChatEx } from '../network/chatTranslate.js';
+import { modBtn } from './ModTools.js';
 
 /**
  * 帳篷裡的「按讚」「留言本」：拜訪別人的帳篷時可以按讚、留一句話；主人看得到大家的留言。
@@ -217,7 +218,7 @@ export class GuestPanel {
     this.list.innerHTML = notes.length
       ? [...notes]
           .reverse()
-          .map((n, i) => `<div class="guest-note" data-gi="${i}"><b>${esc(n.n)}${this.mine && n.v ? ` <small class="guest-id">${esc(n.v)}</small>` : ''}</b><span>${esc(n.t)}</span>${this.mine ? `<button type="button" class="guest-del" data-gdel="${n.at}" title="${t('刪掉這則留言？')}">🗑️</button>` : ''}</div>`)
+          .map((n, i) => `<div class="guest-note" data-gi="${i}"><b>${esc(n.n)}${this.mine && n.v ? ` <small class="guest-id">${esc(n.v)}</small>` : ''}</b><span>${esc(n.t)}</span>${this.mine ? `<button type="button" class="guest-del" data-gdel="${n.at}" title="${t('刪掉這則留言？')}">🗑️</button>` : h.au ? modBtn({ kind: 'home', key: n.at, hid: n.v, name: n.n, text: n.t }) : ''}</div>`)
           .join('')
       : `<div class="guest-empty">${this.mine ? t('還沒有人留言，開放參觀後旅人就能來留言') : t('還沒有人留言，當第一個吧')}</div>`;
     // 🌐 作者 11/28：別國語言的留言自動翻成自己的語言（每則下面多一行；伺服器翻過的大家共用，翻不了就只顯示原文）

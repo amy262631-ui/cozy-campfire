@@ -135,6 +135,7 @@ import { GATHER_ITEMS, GATHER_BY_ID, GATHER_TYPES, GATHER_DEX_BONUS, NET_PRICE, 
 import { CROPS, CROP_BY_ID, WATER_MAX, OVERRIPE_MS } from './game/garden.js';
 import { FISH_CRAFT, craftableFish } from './game/fishCraft.js';
 import { playBake } from './ui/BakeGame.js';
+import { initModTools, setModOn, modBtn, openModSheet, openModPeople } from './ui/ModTools.js';
 import { playFishPaste } from './ui/FishPasteGame.js';
 import { haveOf, canMake, specLabel, materialOf, EGGS, GARDEN_EXTRAS, FISH_FOODS, DRIED, takeMaterials } from './game/materials.js';
 import { sdoughable } from './game/seafood.js';
@@ -629,6 +630,32 @@ async function init() {
     },
   });
   social.onDisabled = () => hud.toast(t('專注帳篷裡不能聊天，專心一下吧 📖'));
+  // 🛡️ 12/20 營地管理員：按鈕只有名單上的人看得到（伺服器也會再擋）
+  initModTools({
+    request: (e, d) => net.request(e, d),
+    toast: (m) => hud.toast(m, 3500),
+    people: () =>
+      [...remotes.players.entries()]
+        .filter(([, p]) => !p.npc)
+        .map(([sid, p]) => ({ sid, name: p.name, d: p.group ? p.group.position.distanceTo(player.position) : 99 }))
+        .sort((a, b) => a.d - b.d),
+  });
+  {
+    const fb = document.getElementById('friend-btn');
+    const mb = document.createElement('button');
+    mb.type = 'button';
+    mb.className = 'social-btn mod-only';
+    mb.innerHTML = `🛡️<small>${t('管理')}</small>`;
+    mb.addEventListener('click', () => openModPeople());
+    fb?.after(mb);
+    // 聊天紀錄點名字
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest?.('.chat-line[data-sid] > b');
+      if (!b || !document.body.classList.contains('is-mod')) return;
+      const line = b.parentElement;
+      openModSheet({ sid: line.dataset.sid, name: b.textContent, text: line.dataset.text });
+    });
+  }
   social.onFriends = () => openFriends();
 
   // ---------- 地藏祈福處 ----------
@@ -5843,7 +5870,7 @@ async function init() {
     modal.open(
       t('🍾 瓶子裡有一封信！'),
       `<div class="btl-paper">${escapeHtml(text)}<small>—— ${escapeHtml(name)}</small><div class="btl-tr" id="btl-tr" hidden></div></div>
-       <div class="btl-row"><button type="button" class="mini-btn" id="btl-heart" ${hearted ? 'disabled' : ''}>${hearted ? t('💗 已經送過了') : t('💗 回一顆愛心')}</button><button type="button" class="mini-btn" id="btl-keep">${t('📌 收藏')}</button><button type="button" class="mini-btn" id="btl-rep">${t('🚩 檢舉')}</button></div>
+       <div class="btl-row"><button type="button" class="mini-btn" id="btl-heart" ${hearted ? 'disabled' : ''}>${hearted ? t('💗 已經送過了') : t('💗 回一顆愛心')}</button>${modBtn({ kind: 'bottle', key: k, name, text })}<button type="button" class="mini-btn" id="btl-keep">${t('📌 收藏')}</button><button type="button" class="mini-btn" id="btl-rep">${t('🚩 檢舉')}</button></div>
        ${replyBoxHtml({ name, replied })}
        <div class="dex-note">${replied ? '' : `${t('✉️ 回信只有寫信的人看得到')}<br>`}${t('想寫信給別人？釣魚時按旁邊的「🍾 寫信」')}</div>`,
       (body) => {
@@ -7812,6 +7839,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       }
       // 🌱 來了幾天：第二天開「今日小靈感」，第三天全部打開（老玩家直接全開，不跳提示）
       myAuthor = !!w.author;
+      setModOn(!!w.mod); // 🛡️ 12/20 營地管理員
       myEgg = w.eg ?? 0;
       myAge = w.age ?? 99;
       if (myAge >= 1) ritual?.skipIntroIfVeteran(); // 老玩家換新裝置：不用再跑新手小任務
@@ -7926,7 +7954,14 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     el.textContent = until ? t('⛔ 你的帳號暫停使用，到 {d} 才能再進來', { d: new Date(until).toLocaleDateString() }) : t('⛔ 你的帳號已經被停止使用');
     document.body.appendChild(el);
   }
-  net.on('banned', ({ until } = {}) => showBanned(until));
+  net.on('banned', ({ until, reason } = {}) => {
+    showBanned(until);
+    if (reason) document.getElementById('ban-card')?.insertAdjacentText('beforeend', `\n${t('原因：{r}', { r: t(reason) })}`); // 🛡️ 12/20 管理員停權會寫原因
+  });
+  net.on('modOn', ({ on } = {}) => {
+    setModOn(on);
+    if (!on) hud.toast(t('🛡️ 你的管理員身分已經結束了，謝謝你的幫忙'), 4000);
+  });
   // ⚠️ 作者 11/18：營地管理員的警告（後台送的）。5 秒後才能按「我知道了」，按了告訴伺服器看過了
   //   作者：大陸的小朋友用簡體字比較有感 → 瀏覽器是 zh-CN／zh-Hans／zh-SG，或後台勾了「用簡體字」，就用簡體
   function showWarn(w = {}) {
@@ -7964,9 +7999,9 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   }
   net.on('warned', (w) => showWarn(w));
   // 🔇 被禁言：不能聊天、大聲公、留言、繪馬、密頻
-  net.on('muted', ({ until } = {}) => {
+  net.on('muted', ({ until, reason } = {}) => {
     if (until === -1) return hud.toast(t('✅ 你可以再聊天了'));
-    hud.toast(until ? t('🔇 你暫時不能說話，到 {d} 才可以', { d: new Date(until).toLocaleString() }) : t('🔇 你已經不能在營地說話了'), 4000);
+    hud.toast((until ? t('🔇 你暫時不能說話，到 {d} 才可以', { d: new Date(until).toLocaleString() }) : t('🔇 你已經不能在營地說話了')) + (reason ? `（${t('原因：{r}', { r: t(reason) })}）` : ''), 5000);
   });
   net.on('caught', ({ id, name, fish, size, rank, shiny }) => {
     const f = FISH[fish];
@@ -8013,6 +8048,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (id === net.id) return;
     if (id !== 'staff') bubbles.show(id, text); // 💬 12/9 作者從後台公開說話：沒有人物，只出現在聊天框
     const line = social.addLog(name, text);
+    // 🛡️ 12/20 管理員：點聊天紀錄裡的名字 → 管理
+    if (id !== 'staff' && line) {
+      line.dataset.sid = id;
+      line.dataset.text = text;
+    }
     // 別國語言：自動翻成自己的語言（聊天紀錄下面多一行，頭上的泡泡換成翻譯）
     // 作者 11/28：翻不了的那句後面出現 🌐，按了再翻一次
     const tryTr = (again) =>
