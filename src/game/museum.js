@@ -81,7 +81,8 @@ export const MUSEUM_ALL_PC = 50;
 /** 🌟 傳說目擊牆：不能捐，傳說經過時第一個遇見的人自動寫上 */
 const MUSEUM_LEGEND = LEGENDS.map((L) => ({ id: `legend_${L.id}`, legend: L.id, type: 'legend', icon: L.icon, zh: L.zh, rarity: 3, ...MORE2 }));
 /** 料理 id（背包裡的）是不是這一格的料理 */
-export const dishFits = (it, dishId) => (it.dish ? dishId === it.dish : !!it.pot && (dishId === `p.${it.pot}` || dishId.startsWith(`p.${it.pot}.`) || dishId.startsWith(`p.${it.pot}~`)));
+// 🥧 12/20 小烤箱烤出來的 ⭐ 金黃版（id 後面多 .g）也算那一道
+export const dishFits = (it, dishId) => (it.dish ? dishId === it.dish || dishId === `${it.dish}.g` : !!it.pot && (dishId === `p.${it.pot}` || dishId.startsWith(`p.${it.pot}.`) || dishId.startsWith(`p.${it.pot}~`)));
 
 const ALL_CATS = [
   ...GATHER_TYPES.filter((x) => !x.aq).map((x) => ({ id: x.id, icon: x.icon, zh: x.zh })), // 🦐 12/11 水中生物先不放標本櫃（不改到總格數）
