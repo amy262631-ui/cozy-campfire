@@ -10943,6 +10943,52 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       const el = document.getElementById(id);
       if (el) dstack.appendChild(el);
     }
+    // 🪟 12/20 小視窗模式（日本玩家小雞：視窗切一半、一邊工作一邊開著，字和按鈕把畫面蓋住）
+    //   視窗窄於 1000 或矮於 700 自動切成精簡介面：字小一點、少用的按鈕收進「⋯」、不重要的字藏起來、聊天紀錄只留兩行
+    //   右上「🔍」可以自己選：自動／精簡／標準（記在這台電腦）
+    {
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'more-chip d-more';
+      more.textContent = '⋯';
+      more.title = t('更多');
+      more.addEventListener('click', () => {
+        const open = document.body.classList.toggle('m-more');
+        more.textContent = open ? '✕' : '⋯';
+      });
+      document.getElementById('online')?.appendChild(more);
+      const KEY = 'cc_ui_size';
+      const pref = () => {
+        try {
+          return localStorage.getItem(KEY) || 'auto';
+        } catch {
+          return 'auto';
+        }
+      };
+      const apply = () => {
+        const p = pref();
+        const sw = p === 'small' || (p === 'auto' && (innerWidth < 1000 || innerHeight < 700));
+        document.body.classList.toggle('sw', sw);
+        document.body.classList.toggle('sw-xs', sw && (innerWidth < 640 || innerHeight < 480)); // 很小的視窗：再收一點
+        if (!sw) document.body.classList.remove('m-more'), (more.textContent = '⋯');
+        sizeBtn.textContent = { auto: '🔍', small: '🔎', normal: '🖥️' }[p];
+      };
+      const sizeBtn = document.createElement('button');
+      sizeBtn.type = 'button';
+      sizeBtn.className = 'ui-size-btn';
+      sizeBtn.title = t('介面大小');
+      sizeBtn.addEventListener('click', () => {
+        const next = { auto: 'small', small: 'normal', normal: 'auto' }[pref()];
+        try {
+          localStorage.setItem(KEY, next);
+        } catch {}
+        apply();
+        hud.toast({ auto: t('🔍 介面大小：自動（視窗小的時候自動變精簡）'), small: t('🔎 介面大小：一直用精簡介面'), normal: t('🖥️ 介面大小：一直用標準介面') }[next], 3000);
+      });
+      document.getElementById('lang')?.before(sizeBtn);
+      addEventListener('resize', apply);
+      apply();
+    }
     // 電腦版：右上角一欄（專注計時器在上、湖畔動態在下），才不會和左上那排按鈕疊在一起
     const rstack = document.createElement('div');
     rstack.className = 'r-stack';

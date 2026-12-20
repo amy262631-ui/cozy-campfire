@@ -9911,3 +9911,72 @@ body.is-mod .chat-line[data-sid] > b { text-decoration: underline dotted; cursor
 .mod-rules { background: #0003; border-radius: 10px; padding: 8px 10px; font-size: 13px; }
 .mod-rules ol { margin: 6px 0 0; padding-left: 20px; line-height: 1.7; }
 .mod-people { display: flex; flex-wrap: wrap; gap: 6px; max-height: 50vh; overflow: auto; }
+
+/* ==========================================================
+   🪟 12/20 電腦小視窗：精簡介面（日本玩家小雞：視窗切一半一邊工作，字和按鈕把畫面蓋住）
+   作者：盡量精簡，不要因為變小就很擠 → 少用的收起來、字小一點、聊天兩行
+   ========================================================== */
+.ui-size-btn { position: absolute; top: 16px; right: 212px; z-index: 12; pointer-events: auto; padding: 8px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(12, 16, 28, 0.55); color: #fff; font-size: 14px; cursor: pointer; }
+body.touch .ui-size-btn, body:not(.sw) .d-more { display: none !important; }
+body.sw {
+  --chip-fs: 12px;
+  --chip-pad: 3px 9px;
+  --info-fs: 12px;
+}
+/* 左上：只留標題，標語藏起來 */
+body.sw .title-sub { display: none; }
+body.sw .title { top: 10px !important; left: 12px !important; }
+body.sw .title-main { font-size: 16px; }
+body.sw .fire-meter { display: none !important; }
+/* 按鈕列：放到標題下面、用整個寬度排，才不會被擠成直的一長串 */
+body.sw:not(.touch) .d-stack { top: 58px; left: 12px; max-width: calc(100vw - 24px); gap: 5px; }
+body.sw .online { padding: 4px 8px; row-gap: 5px; column-gap: 5px; max-width: calc(100vw - 150px); }
+body.sw .online .me-chip { max-width: 96px !important; }
+body.sw:not(.m-more) .d-stack .invite-chip,
+body.sw:not(.m-more) .d-stack .dex-chip,
+body.sw:not(.m-more) .d-stack .news-chip,
+body.sw:not(.m-more) .d-stack .look-chip,
+body.sw:not(.m-more) .d-stack .spirit-chip,
+body.sw:not(.m-more) .d-stack .pass-chip,
+body.sw:not(.m-more) .d-stack .acct-chip,
+body.sw:not(.m-more) .d-stack .ch-chip,
+body.sw:not(.m-more) .d-stack .shopinfo-chip,
+body.sw:not(.m-more) .d-stack .help-chip,
+body.sw:not(.m-more) .d-stack .quest-chip,
+body.sw:not(.m-more) .d-stack #online-text,
+body.sw:not(.m-more) .d-stack .online > i,
+body.sw:not(.m-more) #fish-board-btn { display: none !important; }
+body.sw .d-more { display: inline-flex !important; min-width: 30px; padding: var(--chip-pad) !important; font-size: var(--chip-fs) !important; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(12, 16, 28, 0.55); color: #fff; cursor: pointer; justify-content: center; }
+/* 營火時間、累計、小活動那幾行：一行就好，太長用「⋯」 */
+body.sw .d-stack .today,
+body.sw .d-stack .event-line,
+body.sw .d-stack .mini-line,
+body.sw .d-stack .nb-line { max-width: min(420px, calc(100vw - 160px)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; }
+body.sw .d-stack .today, body.sw .d-stack .lake-news, body.sw .d-stack .event-line { display: none !important; }
+/* 右上：語言、聲音只留圖示 */
+body.sw .lang { right: 62px; top: 10px; }
+body.sw .lang-toggle { padding: 6px 9px; }
+body.sw .lang-label, body.sw .mixer-label { display: none; }
+body.sw .mixer { top: 10px; right: 12px; }
+body.sw .mixer-toggle { padding: 6px 9px; }
+body.sw .ui-size-btn { top: 10px; right: 110px; padding: 6px 9px; font-size: 13px; }
+/* 新手小任務卡片：小一點、放左邊按鈕列下面 */
+body.sw:not(.touch) .ritual { top: auto; bottom: 64px; left: auto; right: 12px; width: 200px; padding: 8px 10px; font-size: 12px; }
+body.sw .ritual * { font-size: 12px !important; }
+/* 跳出來的提示、公告：窄一點、字小一點 */
+body.sw:not(.touch) .toasts { top: 120px; }
+body.sw .toast { font-size: 12.5px; padding: 6px 12px; max-width: min(420px, 80vw); }
+/* 左下：聊天紀錄只留最近兩行、按鈕只留圖示 */
+body.sw .chat-log { max-height: 52px; overflow: hidden; justify-content: flex-end; }
+body.sw .chat-line { font-size: 12px; padding: 2px 8px; }
+body.sw .social { left: 12px; bottom: 10px; }
+body.sw .social-btn small { display: none; }
+body.sw .social-btn { padding: 6px 9px !important; min-width: 0 !important; }
+/* 右下：鍵盤說明藏起來（在「❓」說明裡看得到） */
+body.sw .hint { display: none !important; }
+/* 很小的視窗（像 545×370）：小任務卡片、右上禮物按鈕也收起來 */
+body.sw-xs:not(.touch) .ritual { display: none; }
+body.sw .sound-unlock { font-size: 11.5px; padding: 4px 10px; top: 52px !important; right: 12px !important; }
+body.sw .xev-chip { transform: scale(0.8); transform-origin: top right; }
+body.sw-xs .chat-log { max-height: 26px; }
+body.sw-xs .title-main { font-size: 14px; }
