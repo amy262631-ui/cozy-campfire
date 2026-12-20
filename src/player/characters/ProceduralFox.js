@@ -1674,6 +1674,11 @@ export class ProceduralFox {
       this.heldFish.rotation.z = Math.sin(t * 9) * 0.15;
       this.heldFish.position.y = this.fishY ?? 1.42;
     }
+    // 🧥 12/20 有袖子的外套（粗花呢、廚師服）：舉魚時手在頭裡面，袖口會從頭頂穿出來變兩顆黑點 → 舉魚時先藏起來
+    if (this.outfit.sleeves?.length) {
+      const hide = this.heldFish.visible && (P === 'showOff' || !sitting);
+      for (const b of this.outfit.sleeves) b.visible = !hide;
+    }
 
     // 😴 掛機打瞌睡（坐著、釣魚、看星星時沒操作）：頭慢慢垂下、一點一點，眼睛閉起來
     if (this.doze && !moving) {
