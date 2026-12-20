@@ -367,6 +367,24 @@ const dms = asObject(savedDms);
 const bans = asObject(savedBans);
 bans.v ??= {};
 bans.n ??= {};
+/**
+ * 🛡️ 12/20 作者：營地管理員（後台設定名單；遊戲裡可以刪留言、禁言 1 小時～3 天、停權 1～3 天、檢舉給作者）
+ *   mods.json：{ list: { vid: { at, name } }, log: [操作紀錄], rep: [檢舉], day: { vid: { d, n } } }
+ *   刪掉的留言原文存在紀錄裡 30 天（撤回時放回去）
+ */
+const mods = asObject(await storage.load('mods.json'));
+mods.list ??= {};
+mods.log ??= [];
+mods.rep ??= [];
+mods.day ??= {};
+let modSeq = Math.max(0, ...mods.log.map((x) => x.id ?? 0), ...mods.rep.map((x) => x.id ?? 0));
+const MOD_MAX = 5; // 最多幾位管理員
+const MOD_DAY_MAX = 20; // 每位每天最多禁言＋停權幾次（帳號被盜也不會亂停一堆人）
+const MOD_KEEP_MS = 30 * 86400000; // 刪掉的原文留多久
+const MOD_MUTE_H = [1, 3, 6, 12, 24, 48, 72];
+const MOD_BAN_H = [24, 48, 72];
+const MOD_REASONS = ['罵人', '洗版', '色情', '詐騙', '其他'];
+const isMod = (vid) => !!vid && !!mods.list[vid];
 /** 這個人現在有沒有被停權／禁言（過期的自動不算） */
 const banOf = (vid, kind) => {
   const b = vid && bans.v[vid];
@@ -3758,6 +3776,126 @@ app.post('/api/ban', express.json(), (req, res) => {
   console.log(`[管理] ${t === 'ban' ? '停權' : '禁言'} ${name}（${days ? `${days} 天` : '永久'}）${req.body?.net ? '＋網路' : ''}`);
   res.json({ ok: true, ...playerCard(vid) });
 });
+// ---------- 🛡️ 管理員（12/20） ----------
+const saveMods = () => saveJson('mods.json', mods);
+const modSocks = (vid) => [...io.sockets.sockets.values()].filter((s) => s.data.vid === vid);
+const modTell = (vid) => {
+  for (const s of modSocks(vid)) s.emit('modOn', { on: isMod(vid) });
+};
+const modLog = (e) => {
+  const x = { id: ++modSeq, at: Date.now(), ...e };
+  mods.log.push(x);
+  const cut = Date.now() - MOD_KEEP_MS;
+  for (const y of mods.log) if (y.at < cut && y.undo) delete y.undo;
+  if (mods.log.length > 800) mods.log = mods.log.slice(-800);
+  if (mods.rep.length > 400) mods.rep = mods.rep.slice(-400);
+  saveMods();
+  console.log(`[管理員] ${x.mn} ${x.act} ${x.tn ?? ''}｜${x.reason ?? ''}`);
+  return x;
+};
+/** 留言、繪馬、作者帳篷留言本、漂流瓶：誰寫的（vid） */
+const contentVid = (kind, it) => (!it ? null : kind === 'bottle' ? it.v : kind === 'home' ? vidOfHidAny(it.v) : vidOfHidAny(it.hid));
+const contentList = (kind) => (kind === 'notes' || kind === 'wishes' ? shared[kind] : kind === 'home' ? homes[campMeta.author]?.notes : kind === 'bottle' ? bottles : null);
+const contentKey = (kind, it) => (kind === 'bottle' ? it.k : it.at);
+const contentFind = (kind, key) => contentList(kind)?.find((x) => contentKey(kind, x) === Number(key)) ?? null;
+const contentSave = (kind) => {
+  if (kind === 'notes' || kind === 'wishes') {
+    saveJson(`${kind}.json`, shared[kind]);
+    if (kind === 'notes') emitAllChannels('forest_main', 'notes', { notes: liveNotes(recent(shared.notes, MAX_NOTES)) });
+    else emitAllChannels('forest_main', 'wishes', { wishes: liveNotes(recent(shared.wishes, MAX_WISHES)) });
+  } else if (kind === 'home') {
+    const av = campMeta.author;
+    saveJson('homes.json', homes);
+    if (homes[av]) io.to(`home:${av}`).emit('homeUpdate', { owner: homeId(av), home: publicHome(homes[av]) });
+  } else if (kind === 'bottle') saveBottles();
+};
+/** 拿掉一則 → 回傳拿掉的那則（撤回時放回去） */
+const contentTake = (kind, key) => {
+  const arr = contentList(kind);
+  const i = arr ? arr.findIndex((x) => contentKey(kind, x) === Number(key)) : -1;
+  if (i < 0) return null;
+  const [it] = arr.splice(i, 1);
+  contentSave(kind);
+  return it;
+};
+const contentPut = (kind, it) => {
+  const arr = contentList(kind);
+  if (!arr || arr.some((x) => contentKey(kind, x) === contentKey(kind, it))) return false;
+  arr.push(it);
+  arr.sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+  contentSave(kind);
+  return true;
+};
+const MOD_KIND_ZH = { notes: '告示牌留言', wishes: '繪馬', home: '作者帳篷留言本', bottle: '漂流瓶' };
+/** 禁言／停權（管理員用）：不把作者設的、更重的處罰改輕 */
+const modPunish = (modVid, vid, t, hours, reason) => {
+  const until = Date.now() + hours * 3600000;
+  const prev = bans.v[vid] && (bans.v[vid].until === 0 || bans.v[vid].until > Date.now()) ? { ...bans.v[vid] } : null;
+  if (prev && (prev.t === 'ban' || t === 'mute') && (prev.until === 0 || prev.until >= until)) return { ok: false, reason: 'already' };
+  const at = Date.now();
+  bans.v[vid] = { t, until, at, note: `🛡️ ${reason}`, name: nameOfVid(vid), by: modVid };
+  for (const s of modSocks(vid)) {
+    if (t === 'ban') {
+      s.emit('banned', { until, reason });
+      setTimeout(() => s.disconnect(true), 800);
+    } else s.emit('muted', { until, reason });
+  }
+  saveJson('bans.json', bans);
+  return { ok: true, until, at, prev };
+};
+/** 撤回一筆管理員操作 → '' 成功，不然回原因 */
+const modUndo = (id, by = '作者') => {
+  const x = mods.log.find((e) => e.id === Number(id));
+  if (!x) return '找不到這筆';
+  if (x.undone) return '已經撤回過了';
+  if (x.act === 'del') {
+    if (!x.undo) return '超過 30 天，原文已經清掉了';
+    if (!contentPut(x.kind, x.undo)) return '放不回去（可能已經在了）';
+  } else if (x.act === 'mute' || x.act === 'ban') {
+    const b = bans.v[x.v];
+    if (b && b.at === x.bat) {
+      if (x.prev) bans.v[x.v] = x.prev;
+      else delete bans.v[x.v];
+      saveJson('bans.json', bans);
+      for (const s of modSocks(x.v)) s.emit('muted', { until: -1 });
+    }
+  } else return '這筆不用撤回';
+  x.undone = Date.now();
+  x.undoBy = by;
+  saveMods();
+  console.log(`[管理員] ${by} 撤回 #${x.id}（${x.mn} ${x.act} ${x.tn ?? ''}）`);
+  return '';
+};
+/** 後台：加／移除管理員 { op: 'add'|'del', q } */
+app.post('/api/mod', express.json(), (req, res) => {
+  if (!keyOk(req)) return res.status(403).json({ ok: false, reason: '密碼不對' });
+  const vid = findVid(req.body?.q);
+  if (!vid) return res.json({ ok: false, reason: '找不到這個玩家（可以用帳號名稱、玩家編號）' });
+  if (req.body?.op === 'del') delete mods.list[vid];
+  else {
+    if (vid === campMeta.author) return res.json({ ok: false, reason: '這是作者自己的角色' });
+    if (!mods.list[vid] && Object.keys(mods.list).length >= MOD_MAX) return res.json({ ok: false, reason: `最多 ${MOD_MAX} 位` });
+    mods.list[vid] = { at: Date.now(), name: nameOfVid(vid) };
+  }
+  saveMods();
+  modTell(vid);
+  console.log(`[管理員] 作者${req.body?.op === 'del' ? '移除' : '加了'} ${nameOfVid(vid)}`);
+  res.json({ ok: true });
+});
+app.post('/api/modUndo', express.json(), (req, res) => {
+  if (!keyOk(req)) return res.status(403).json({ ok: false, reason: '密碼不對' });
+  const why = modUndo(req.body?.id);
+  res.json(why ? { ok: false, reason: why } : { ok: true });
+});
+/** 後台：檢舉處理好了 { id } */
+app.post('/api/modRep', express.json(), (req, res) => {
+  if (!keyOk(req)) return res.status(403).json({ ok: false, reason: '密碼不對' });
+  const r = mods.rep.find((x) => x.id === Number(req.body?.id));
+  if (!r) return res.json({ ok: false, reason: '找不到' });
+  r.done = r.done ? 0 : Date.now();
+  saveMods();
+  res.json({ ok: true, done: !!r.done });
+});
 /** 🏷️ 標成自己人／取消（作者 11/15）：作者測試、家人買的訂單不算進 /stats 收入 */
 app.post('/api/selfOrder', express.json(), (req, res) => {
   if (!keyOk(req)) return res.status(403).json({ ok: false, reason: '密碼不對' });
@@ -3948,12 +4086,19 @@ app.get('/admin', (req, res) => {
   const wishRows = shared.wishes.slice(-30).reverse().map(noteRow('wishes')).join('');
   const authorHome = campMeta.author && homes[campMeta.author];
   const homeNoteRows = (authorHome?.notes ?? []).slice().reverse().map((x) => noteRow('home')({ at: x.at, hid: x.v, name: x.n, text: x.t })).join('');
+  // 🛡️ 12/20 管理員頁
+  const qa = (v, n) => (v ? `<a href="#" data-q="${escH(homeId(v))}">${escH(n || nameOfVid(v))}</a>` : escH(n ?? ''));
+  const ACT_ZH = { del: '🗑️ 刪掉', mute: '🔇 禁言', ban: '⛔ 停權', report: '📮 檢舉' };
+  const modListRows = Object.entries(mods.list).map(([v, m]) => `<tr><td>${qa(v)}<br><small>${escH(homeId(v))}</small></td><td>${t(m.at)}</td><td>${mods.log.filter((x) => x.mod === v && x.act !== 'report').length}</td><td>${mods.day[v]?.d === dayKey() ? mods.day[v].n : 0}／${MOD_DAY_MAX}</td><td><button data-moddel="${escH(homeId(v))}">移除</button></td></tr>`).join('');
+  const modLogRows = mods.log.slice(-300).reverse().map((x) => `<tr data-mod="${escH(x.mod)}"${x.undone ? ' style="opacity:.5"' : ''}><td>${t(x.at)}</td><td>${qa(x.mod, x.mn)}</td><td>${ACT_ZH[x.act] ?? x.act}${x.kind ? `<br><small>${MOD_KIND_ZH[x.kind] ?? ''}</small>` : ''}${x.hours ? `<br><small>${x.hours >= 24 ? `${x.hours / 24} 天` : `${x.hours} 小時`}</small>` : ''}</td><td>${qa(x.v, x.tn)}</td><td style="text-align:left">${escH(x.reason ?? '')}${x.note ? `：${escH(x.note)}` : ''}${x.text ? `<br><small>「${escH(x.text)}」</small>` : ''}</td><td>${x.act === 'report' ? '' : x.undone ? `已撤回<br><small>${escH(x.undoBy ?? '')}</small>` : `<button data-undo="${x.id}">↩️ 撤回</button>`}</td></tr>`).join('');
+  const repOpen = mods.rep.filter((r) => !r.done).length;
+  const modRepRows = mods.rep.slice(-200).reverse().map((r) => `<tr${r.done ? ' style="opacity:.5"' : ''}><td>${t(r.at)}</td><td>${qa(r.by, r.bn)}</td><td>${qa(r.v, r.tn)}</td><td style="text-align:left">${escH(r.reason)}${r.note ? `：${escH(r.note)}` : ''}${r.text ? `<br><small>「${escH(r.text)}」</small>` : ''}</td><td><button data-rep="${r.id}">${r.done ? '改回沒處理' : '✅ 處理好了'}</button></td></tr>`).join('');
   const banRows = Object.entries(bans.v).filter(([, b]) => !b.until || b.until > Date.now()).map(([vid, b]) => `<tr><td><a href="#" data-q="${escH(homeId(vid))}">${escH(nameOfVid(vid))}</a><br><small>${escH(homeId(vid))}</small></td><td>${b.t === 'ban' ? '⛔ 停權' : '🔇 禁言'}</td><td>${b.until ? t(b.until) : '永久'}</td><td style="text-align:left">${escH(b.note ?? '')}</td></tr>`).join('');
   const grantRows = grants.slice(-50).reverse().map((g) => `<tr><td>${t(g.at)}</td><td>${escH(g.name)}<br><small>${escH(g.hid)}</small></td><td>${escH(g.what)}</td><td style="text-align:left">${escH(g.note)}</td></tr>`).join('');
   res.send(`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>營地管理</title>
 <style>body{font-family:system-ui,sans-serif;background:#1d1714;color:#f5e6d3;padding:16px;max-width:1100px;margin:auto}.tabs{position:sticky;top:0;z-index:5;background:#1d1714;padding:8px 0;display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid #3a2e27;margin:10px 0}.tabs button{background:#2c231e;color:#f5e6d3;border:1px solid #4a3a30;border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer}.tabs button.on{background:#ff9a4a;color:#2a1a10;border-color:#ff9a4a;font-weight:700}section.tab{display:none}section.tab.on{display:block}section.tab h3{margin-top:8px}h3{color:#ffb46b;margin-top:26px}table{border-collapse:collapse;font-size:13px;width:100%}th,td{padding:6px 8px;border-bottom:1px solid #3a2e27;text-align:left;vertical-align:top}th{color:#ffb46b}small{opacity:.6}.wrap{overflow-x:auto}.box{background:#2a211c;border-radius:12px;padding:12px 14px;margin:8px 0}input,select,button{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid #4a3b31;background:#1d1714;color:#f5e6d3}button{background:#f08a3c;color:#2a1608;border:none;font-weight:700;cursor:pointer}a{color:#ffd08a}#card p{margin:4px 0}.ok{color:#9be29b}.err{color:#ff9a8a}p.hint{opacity:.7;font-size:13px}.re{background:#3a2e27;border-radius:8px;padding:6px 8px;white-space:pre-wrap;max-width:360px}textarea{font:inherit;border-radius:8px;border:1px solid #4a3b31;background:#1d1714;color:#f5e6d3;padding:6px}</style></head>
 <body>${staffNav(req, 'admin')}<h2>🛠️ 營地管理</h2><p class="hint">可以用名字、「玩家編號」或「帳號名稱」找人（名字大家會改，同名的會列出來讓你選；編號不會變，最準）。玩家用遊戲裡「✉️ 聯絡作者」寄信時會自動附上玩家編號；編號也顯示在「🔥 約朋友」和「👫 好友」視窗裡。</p>
-<div class="tabs">${[['on', `🟢 現在在線（${onRows.length}）`], ['chat', `💬 聊天（${Math.min(chatLog.length, 600)}）`], ['notes', `📝 留言板・繪馬・🍾 漂流瓶${bottles.some((b) => b.hidden && b.rep?.length) ? `（🚩${bottles.filter((b) => b.hidden && b.rep?.length).length}）` : ''}`], ['mail', `✉️ 來信${support.filter((x) => !x.re).length ? `（${support.filter((x) => !x.re).length} 則沒回）` : ''}`], ['inv', '👫 邀請紀錄'], ['shout', '📣 大聲公'], ['ban', `⛔ 停權／禁言${banRows ? `（${banRows.split('<tr>').length - 1}）` : ''}`], ['grant', '🎁 補償紀錄'], ['money', '💸 退款・自己人']].map(([k, v]) => `<button type="button" data-tab="${k}">${v}</button>`).join('')}</div>
+<div class="tabs">${[['on', `🟢 現在在線（${onRows.length}）`], ['chat', `💬 聊天（${Math.min(chatLog.length, 600)}）`], ['notes', `📝 留言板・繪馬・🍾 漂流瓶${bottles.some((b) => b.hidden && b.rep?.length) ? `（🚩${bottles.filter((b) => b.hidden && b.rep?.length).length}）` : ''}`], ['mail', `✉️ 來信${support.filter((x) => !x.re).length ? `（${support.filter((x) => !x.re).length} 則沒回）` : ''}`], ['inv', '👫 邀請紀錄'], ['shout', '📣 大聲公'], ['ban', `⛔ 停權／禁言${banRows ? `（${banRows.split('<tr>').length - 1}）` : ''}`], ['mod', `🛡️ 管理員${repOpen ? `<b style="color:#e5484d">（📮${repOpen}）</b>` : ''}`], ['grant', '🎁 補償紀錄'], ['money', '💸 退款・自己人']].map(([k, v]) => `<button type="button" data-tab="${k}">${v}</button>`).join('')}</div>
 <div class="box"><b>🔍 查玩家</b><br><input id="q" placeholder="名字、玩家編號 或 帳號名稱" size="28"> <button id="find">查詢</button><div id="card"></div></div>
 <div class="box"><b>🔑 幫玩家重設密碼</b> <small>（玩家忘記密碼時用：角色和資料都不動，只換密碼；跟玩家說新密碼後，請他登入後自己記好）</small><br><input id="rpu" placeholder="帳號名稱" size="16"> <input id="rpp" placeholder="新密碼（6 個字以上）" size="18"> <button id="rpgo">重設</button> <span id="rpres"></span></div>
 <div class="box"><b>🌀 迷宮配置</b> <small>（幫一頂帳篷產生「只有一條路」的原木牆迷宮，存進他的「💾 我的配置」那一格；他進帳篷按套用就整間換好。原本那一格會被蓋掉）</small><br><input id="mzq" size="16" placeholder="玩家編號或名字"> 存到第 <select id="mzs"><option>1</option><option>2</option><option selected>3</option></select> 格 種子 <input id="mzseed" size="5" value="1"> <button id="mzgo">🌀 產生</button> <span id="mzres"></span></div>
@@ -3979,6 +4124,11 @@ app.get('/admin', (req, res) => {
 <h3 id="bottles">🍾 漂流瓶（最近 150 封，新的在上面）</h3><p class="hint">玩家在湖邊寫的信，別人撈到漂流瓶時會讀到。2 個人檢舉就自動收起來（變淡的那幾封），看過沒問題可以「放回去」。</p><div class="wrap" style="max-height:360px;overflow:auto"><table><tr><th>時間</th><th>玩家</th><th>信</th><th>狀態</th><th></th></tr>${bottleRows || '<tr><td colspan="5">還沒有人丟漂流瓶</td></tr>'}</table></div>
 <h3>🎋 繪馬（最近 30 塊）</h3><div class="wrap" style="max-height:300px;overflow:auto"><table><tr><th>時間</th><th>玩家</th><th>內容</th><th></th></tr>${wishRows || '<tr><td colspan="4">沒有繪馬</td></tr>'}</table></div>
 </section><section class="tab" data-tab="ban"><h3 id="bans">⛔ 停權／🔇 禁言名單</h3><div class="wrap"><table><tr><th>玩家</th><th>種類</th><th>到什麼時候</th><th>原因</th></tr>${banRows || '<tr><td colspan="4">沒有人</td></tr>'}</table></div>
+</section><section class="tab" data-tab="mod"><h3>🛡️ 營地管理員（${Object.keys(mods.list).length}／${MOD_MAX} 位）</h3><p class="hint">名單上的人在遊戲裡會多出「🛡️」按鈕：刪留言（告示牌、繪馬、你帳篷的留言本、漂流瓶）、禁言 1 小時～3 天、停權 1～3 天、檢舉給你。不能管你和其他管理員；每人每天最多禁言＋停權 ${MOD_DAY_MAX} 次。發松果、重設密碼、擋網路、永久停權只有你能做。</p>
+<div class="box"><input id="modq" placeholder="帳號名稱或玩家編號" size="20"> <button id="modadd">加為管理員</button></div>
+<div class="wrap"><table><tr><th>管理員</th><th>加入</th><th>做過幾件</th><th>今天禁言停權</th><th></th></tr>${modListRows || '<tr><td colspan="5">還沒有管理員</td></tr>'}</table></div>
+<h3>📮 檢舉箱（${repOpen} 件還沒處理）</h3><p class="hint">管理員檢舉給你的。點名字可以查他、停權、擋網路。</p><div class="wrap" style="max-height:420px;overflow:auto"><table><tr><th>時間</th><th>誰檢舉</th><th>檢舉誰</th><th>原因</th><th></th></tr>${modRepRows || '<tr><td colspan="5">沒有檢舉</td></tr>'}</table></div>
+<h3>📜 管理員做過的事（最近 300 件）</h3><p class="hint">刪掉的留言 30 天內都能撤回放回去；撤回禁言、停權＝馬上解除（如果你後來又改過他的處罰，就不會動到）。</p><div class="box">只看：<select id="modf"><option value="">全部</option>${Object.entries(mods.list).map(([v, m]) => `<option value="${escH(v)}">${escH(nameOfVid(v) || m.name)}</option>`).join('')}</select></div><div class="wrap" style="max-height:520px;overflow:auto"><table><tr><th>時間</th><th>管理員</th><th>做了什麼</th><th>對誰</th><th>原因</th><th></th></tr>${modLogRows || '<tr><td colspan="6">還沒有</td></tr>'}</table></div>
 </section><section class="tab" data-tab="grant"><h3>🎁 補償紀錄</h3><div class="wrap"><table><tr><th>時間</th><th>玩家</th><th>送了</th><th>備註</th></tr>${grantRows || '<tr><td colspan="4">還沒有</td></tr>'}</table></div></section></section>
 <script>
 (function () {
@@ -3990,6 +4140,35 @@ app.get('/admin', (req, res) => {
     b.addEventListener('click', function () { aTpl = b.dataset.atpl; $('atext').value = b.textContent; $('atext').focus(); });
   });
   $('atext').addEventListener('input', function () { aTpl = ''; });
+  // 🛡️ 管理員
+  var modPost = function (u, body) {
+    return fetch(u + K, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(function (r) {
+      if (!r.ok) return alert(r.reason || '沒成功');
+      location.hash = 'mod';
+      location.reload();
+    });
+  };
+  $('modadd').addEventListener('click', function () {
+    var q = $('modq').value.trim();
+    if (q && confirm('把 ' + q + ' 加為營地管理員？他在遊戲裡會馬上看到管理按鈕')) modPost('/api/mod', { op: 'add', q: q });
+  });
+  document.querySelectorAll('[data-moddel]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (confirm('移除這位管理員？他的管理按鈕會馬上消失')) modPost('/api/mod', { op: 'del', q: b.dataset.moddel });
+    });
+  });
+  document.querySelectorAll('[data-undo]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (confirm('撤回這一筆？（刪掉的留言放回去／禁言停權解除）')) modPost('/api/modUndo', { id: Number(b.dataset.undo) });
+    });
+  });
+  document.querySelectorAll('[data-rep]').forEach(function (b) {
+    b.addEventListener('click', function () { modPost('/api/modRep', { id: Number(b.dataset.rep) }); });
+  });
+  $('modf').addEventListener('change', function () {
+    var v = this.value;
+    document.querySelectorAll('tr[data-mod]').forEach(function (tr) { tr.style.display = !v || tr.dataset.mod === v ? '' : 'none'; });
+  });
   $('rpgo').addEventListener('click', function () {
     var u = $('rpu').value.trim(), pw = $('rpp').value;
     if (!u || pw.length < 6) return alert('填帳號名稱，新密碼至少 6 個字');
@@ -5465,7 +5644,7 @@ io.on('connection', (socket) => {
       name: player.name, // 隨機名字撞名時，伺服器換過的名字
       reward: player.rw,
       newsDay: campMeta.newsDay, // 📰 公告日期＝推上去那天
-      wallet: wal ? { pc: wal.pc, streak: wal.streak, daily, author: isAuthorW(wal, myVid) || undefined, eg: eggBits(wal) || undefined, nb: open1204() && wal.fd >= NB_FD && wal.nbd ? { d: wal.nbd, next: nbNextDay(wal.nbd) } : null, age: walletAge(wal), dex: dexView(wal), shiny: wal.shiny ?? {}, look: wal.look ?? null, outfit: outfitView(wal), basket: wal.bk ?? {}, gdex: gdexOf(wal), ...trashView(wal), dishes: wal.dish ?? {}, cooked: Object.keys(wal.cooked ?? {}), buff: activeBuff(wal.buff) ? wal.buff : null, net: !!wal.net, pass: passView(wal), xev: xevView(wal) } : null,
+      wallet: wal ? { pc: wal.pc, streak: wal.streak, daily, author: isAuthorW(wal, myVid) || undefined, mod: isMod(myVid) || undefined, eg: eggBits(wal) || undefined, nb: open1204() && wal.fd >= NB_FD && wal.nbd ? { d: wal.nbd, next: nbNextDay(wal.nbd) } : null, age: walletAge(wal), dex: dexView(wal), shiny: wal.shiny ?? {}, look: wal.look ?? null, outfit: outfitView(wal), basket: wal.bk ?? {}, gdex: gdexOf(wal), ...trashView(wal), dishes: wal.dish ?? {}, cooked: Object.keys(wal.cooked ?? {}), buff: activeBuff(wal.buff) ? wal.buff : null, net: !!wal.net, pass: passView(wal), xev: xevView(wal) } : null,
       myHome: publicHome(homes[player.vid]),
       plotNote, // 🏕️ 「你的帳篷有了固定門牌／搬到 X 區 N 號了」
       code: player.vid ? homeId(player.vid) : null, // 邀請連結用的公開代號
@@ -7414,6 +7593,49 @@ io.on('connection', (socket) => {
       if (shared) saveJson('players.json', players);
     }
     ack?.({ ok: true, first, gain, shared, made, bake: bakeQ, out: outId, basket: wal.bk, sea: wal.sea ?? {}, ...dishView() });
+  });
+  // 🛡️ 12/20 管理員在遊戲裡：{ act: 'del'|'mute'|'ban'|'report'|'who', kind, key（留言）, sid（聊天、附近的人）, hid, hours, reason, note }
+  socket.on('mod', (d = {}, ack) => {
+    if (!player || !isMod(player.vid)) return ack?.({ ok: false, reason: 'notMod' });
+    const act = String(d.act ?? '');
+    const kind = ['notes', 'wishes', 'home', 'bottle'].includes(d.kind) ? d.kind : null;
+    const item = kind ? contentFind(kind, d.key) : null;
+    const vid = d.sid ? io.sockets.sockets.get(String(d.sid))?.data?.vid : d.hid ? vidOfHidAny(String(d.hid)) : contentVid(kind, item);
+    const reason = MOD_REASONS.includes(d.reason) ? d.reason : '其他';
+    const note = String(d.note ?? '').slice(0, 120);
+    const me = { mod: player.vid, mn: player.name };
+    const protectedVid = (v) => v && (v === campMeta.author || isMod(v));
+    if (act === 'who') return ack?.({ ok: true, name: vid ? nameOfVid(vid) : '', prot: protectedVid(vid) || vid === player.vid, muted: !!banOf(vid, 'mute') });
+    if (act === 'del') {
+      if (!item) return ack?.({ ok: false, reason: 'gone' });
+      if (protectedVid(contentVid(kind, item)) && contentVid(kind, item) !== player.vid) return ack?.({ ok: false, reason: 'prot' });
+      const it = contentTake(kind, d.key);
+      if (!it) return ack?.({ ok: false, reason: 'gone' });
+      const v = contentVid(kind, it);
+      modLog({ ...me, act: 'del', kind, v, tn: v ? nameOfVid(v) : it.name ?? it.n ?? '', text: String(it.text ?? it.t ?? '').slice(0, 200), undo: it, reason, note });
+      return ack?.({ ok: true });
+    }
+    if (!vid) return ack?.({ ok: false, reason: 'who' });
+    if (vid === player.vid || protectedVid(vid)) return ack?.({ ok: false, reason: 'prot' });
+    if (act === 'report') {
+      const text = item ? String(item.text ?? item.t ?? '').slice(0, 200) : String(d.text ?? '').slice(0, 200);
+      mods.rep.push({ id: ++modSeq, at: Date.now(), by: player.vid, bn: player.name, v: vid, tn: nameOfVid(vid), reason, note, text, kind: kind ?? (d.sid ? 'chat' : '') });
+      modLog({ ...me, act: 'report', v: vid, tn: nameOfVid(vid), reason, note, text });
+      return ack?.({ ok: true });
+    }
+    if (act === 'mute' || act === 'ban') {
+      const hours = Number(d.hours);
+      if (!(act === 'mute' ? MOD_MUTE_H : MOD_BAN_H).includes(hours)) return ack?.({ ok: false, reason: 'hours' });
+      const today = dayKey();
+      const day = mods.day[player.vid]?.d === today ? mods.day[player.vid] : (mods.day[player.vid] = { d: today, n: 0 });
+      if (day.n >= MOD_DAY_MAX) return ack?.({ ok: false, reason: 'limit' });
+      const r = modPunish(player.vid, vid, act, hours, reason);
+      if (!r.ok) return ack?.(r);
+      day.n++;
+      modLog({ ...me, act, v: vid, tn: nameOfVid(vid), hours, until: r.until, bat: r.at, prev: r.prev, reason, note });
+      return ack?.({ ok: true, until: r.until, left: MOD_DAY_MAX - day.n });
+    }
+    ack?.({ ok: false });
   });
   // 🥧 12/20 開始烤（記時間：出爐太快的不算）
   socket.on('bakeStart', (_d, ack) => {
