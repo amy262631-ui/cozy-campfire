@@ -110,7 +110,8 @@ export const myDishes = (dishes = {}) => [
 /** 🥧 11/14：帳篷裡的「小烤箱」只能做這些（甜點、烤的）；瓦斯爐、灶台做烤肉爐限定以外的全部 */
 export const BAKE_DISHES = new Set(['roast_sweetpotato', 'roast_corn', 'berry_pie', 'carrot_cake', 'berry_daifuku', 'roast_chestnut', 'honey_cookie', 'petal_jelly', 'star_pudding', 'gold_tart', 'popcorn', 'gingerbread']);
 /** 在家的哪種爐子能不能做這道（at：stove／oven） */
-export const homeCanCook = (d, at) => !!d && !d.grill && (at === 'oven' ? BAKE_DISHES.has(d.id) : at === 'stove');
+// 🥧 12/20 作者「有些特殊料理得要家裡烤爐」：料理寫 bake: true ＝只有帳篷裡的小烤箱能做（營火鍋、瓦斯爐、烤肉爐都不行）
+export const homeCanCook = (d, at) => !!d && !d.grill && (at === 'oven' ? BAKE_DISHES.has(d.id) || !!d.bake : at === 'stove' && !d.bake);
 /** 第一次煮出某道料理送的松果（大鍋菜特別多） */
 export const dishFirstGain = (d) => (d.big ? 10 : 3);
 /** 🧂 12/18 有的料理要用調味料（sea: { salt: 1 }）：sea＝玩家有的調味料次數 { salt: 5 } */

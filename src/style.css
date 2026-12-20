@@ -9458,6 +9458,15 @@ body .bulk-bar.idle { left: auto; right: 10px; top: 118px; bottom: auto; transfo
 .pot-cats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .pot-cats button { flex: none; border-radius: 99px; }
 .pot-cats button.on { background: #f6ead6; color: #3a2210; }
+.pot-cats .pc-n { font-style: normal; margin-left: 4px; padding: 0 6px; border-radius: 99px; background: #00000040; font-size: 0.82em; }
+.pot-cats button.on .pc-n { background: #3a221022; }
+/* 🕘 12/20 最近用過的材料 */
+.pot-recent { margin: 4px 0 8px; }
+.pot-recent > small { display: block; opacity: 0.8; margin: 0 0 4px 2px; }
+.pot-recent .inv-grid { display: flex; overflow-x: auto; scrollbar-width: none; }
+.pot-recent .inv-cell { flex: none; width: 62px; }
+/* 🍳 12/20 料理視窗打開時，跳出來的小字（密頻、聊天）移到最上面，不蓋住料理按鈕 */
+body:has(.fish-modal.show.solo) .toasts { top: 4px; }
 .inv-grid { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 7px; }
 .inv-grid .inv-cell { border-radius: 14px; border: 2px solid #7a5a3c; background: linear-gradient(#5a4130, #47321f); box-shadow: 0 3px 0 #00000055; }
 .inv-grid .inv-cell em { top: auto; bottom: 3px; right: 4px; background: none; text-shadow: 0 1px 2px #000; }

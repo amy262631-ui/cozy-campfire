@@ -2118,10 +2118,12 @@ async function init() {
   let cooked = new Set();
   let eatBusy = false;
   /** 料理的效果小標籤：👟 腳步輕快 Lv2・走路變快 */
+  /** ⭐ 12/20 作者：Q 彈料理時間長一半，畫面要寫對 */
+  const buffMin = (d) => (d?.long ? t('15 分鐘（Q 彈多一半）') : t('10 分鐘'));
   const fxTag = (id) => {
     const fx = DISH_FX[id];
     const b = fx && BUFFS[fx[0]];
-    return b ? `<small class="fx-tag">${b.icon} ${t(b.zh)}${fx[1] > 1 ? ' ★★' : ' ★'}・${t(b.desc)}・${t('10 分鐘')}</small>` : '';
+    return b ? `<small class="fx-tag">${b.icon} ${t(b.zh)}${fx[1] > 1 ? ' ★★' : ' ★'}・${t(b.desc)}・${buffMin(DISH_BY_ID[id])}</small>` : '';
   };
   // ---------- 😋 吃料理的小效果（10 分鐘） ----------
   let buff = null;
@@ -2179,7 +2181,7 @@ async function init() {
   let pot = null; // 伺服器給的 { fk, sea, basket, tbag, fc, crops, cnt, pc, dishes, cooked }
   let potSel = []; // 鍋子裡的材料 token
   let potSea = {}; // 加了幾份調味料
-  let potCat = 'veg';
+  let potCat = 'proc'; // 12/20：預設先看加工食材（空的會自動換到有東西的分類）
   /** 🐟 背包「魚」→「🍲 拿去煮」：直接打開料理鍋的魚那一類 */
   const openPotFish = () => {
     potCat = 'fish';
@@ -2221,25 +2223,29 @@ async function init() {
     return { icon: m?.icon ?? '❔', name: t(m?.zh ?? id), star: '' };
   };
   const seaN = () => Object.values(potSea).reduce((a, b) => a + b, 0);
+  // 🍳 12/20 作者：常用的排前面；空的分類不顯示、按鈕上寫數量；魚丸、蝦米、干貝放「🍢 加工食材」
   const POT_CATS = [
-    ['veg', t('🥬 蔬菜')],
-    ['fruit', t('🍓 果實')],
-    ['mush', t('🍄 蘑菇')],
-    ['flower', t('🌼 花')],
-    ...(isOpen({ from: HEN_FROM }) ? [['egg', t('🥚 蛋')]] : []),
+    ['proc', t('🍢 加工食材')],
     ['fish', t('🐟 魚')],
-    ['weird', t('🥾 怪東西')],
+    ['veg', t('🥬 蔬菜')],
+    ['mush', t('🍄 蘑菇')],
+    ['fruit', t('🍓 果實')],
+    ...(isOpen({ from: HEN_FROM }) ? [['egg', t('🥚 蛋')]] : []),
     ...(isOpen({ from: '2026-12-13' }) ? [['aqua', t('🦐 水中生物')]] : []),
+    ['flower', t('🌼 花')],
+    ['weird', t('🥾 怪東西')],
     ['sea', t('🧂 調味料')],
   ];
-  const potItems = () => {
-    if (potCat === 'fish') return [...Object.keys(pot?.basket ?? {}).filter((id) => materialOf(id)?.type === 'food').map((id) => `m:${id}`), ...Object.keys(pot?.fk ?? {}).map((i) => `f:${i}`).sort((a, b) => FISH[a.slice(2)].rarity - FISH[b.slice(2)].rarity)]; // 🍢 魚丸放在魚那一類最前面
+  const potItems = (cat = potCat) => {
+    const potCat = cat;
+    if (potCat === 'proc') return Object.keys(pot?.basket ?? {}).filter((id) => ['food', 'dried'].includes(materialOf(id)?.type)).map((id) => `m:${id}`);
+    if (potCat === 'fish') return [...Object.keys(pot?.fk ?? {}).map((i) => `f:${i}`).sort((a, b) => FISH[a.slice(2)].rarity - FISH[b.slice(2)].rarity)]; // 🍢 12/20 魚丸移到「🍢 加工食材」
     if (potCat === 'weird')
       return [
         ...Object.keys(pot?.tbag ?? {}).map((id) => `t:${id}`),
         ...Object.keys(pot?.basket ?? {}).filter((id) => ['bug', 'stone', 'shell', 'treasure', 'trash'].includes(materialOf(id)?.type)).map((id) => `m:${id}`),
       ];
-    if (potCat === 'aqua') return Object.keys(pot?.basket ?? {}).filter((id) => (POT_AQ_TYPES.includes(materialOf(id)?.type) || materialOf(id)?.type === 'dried') && !POT_AQ_NO.has(id)).map((id) => `m:${id}`); // 🦐 桃花水母不能吃
+    if (potCat === 'aqua') return Object.keys(pot?.basket ?? {}).filter((id) => POT_AQ_TYPES.includes(materialOf(id)?.type) && !POT_AQ_NO.has(id)).map((id) => `m:${id}`); // 🦐 桃花水母不能吃
     return Object.keys(pot?.basket ?? {}).filter((id) => materialOf(id)?.type === potCat).map((id) => `m:${id}`);
   };
   const specText = (sp) =>
@@ -2258,9 +2264,9 @@ async function init() {
     !isOpen({ from: '2026-11-19' })
       ? '' // 🗓️ 11/20 跟小精靈更新一起開（網址 ?open1120=1 可以先看）
       : `<div class="pot-tabs">${[
-      ['menu', t('🍲 一般食譜')], // 作者 11/27：改名「一般食譜／自由料理／自由料理圖鑑」
+      ['menu', t('🍲 食譜')], // 作者 11/27：改名「一般食譜／自由料理／自由料理圖鑑」；12/20 名字短一點（手機好按）
       ['pot', t('🍳 自由料理')],
-      ['book', t('📖 自由料理圖鑑')],
+      ['book', t('📖 圖鑑')],
     ]
       .map(([id, label]) => `<button type="button" class="${cookView === id ? 'on' : ''}" data-cookview="${id}">${label}</button>`)
       .join('')}</div>`;
@@ -2269,6 +2275,27 @@ async function init() {
     const others = [...remotes.players.values()].filter((r) => !r.npc && !r.mc); // 熊老闆的攤車不是玩家
     if (!others.length || !(dishes?.[id] > 0)) return '';
     return `<select class="mini-sel" data-gift="${id}"><option value="">${t('🎁 送給⋯')}</option>${others.map((r) => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join('')}</select>`;
+  };
+  /** 這一類現在還有幾樣可以放（12/20：分類按鈕上寫數量、空的不顯示） */
+  const catLeft = (cat) => potItems(cat).reduce((a, tok) => a + Math.max(0, potHas(tok)), 0);
+  /** 🕘 最近用過的材料（12/20 作者：常煮同一道的人不用每次翻分類） */
+  const RECENT_K = 'cc_pot_recent';
+  const potRecent = () => {
+    try {
+      return JSON.parse(localStorage.getItem(RECENT_K) || '[]').filter((x) => typeof x === 'string');
+    } catch {
+      return [];
+    }
+  };
+  const potRecentAdd = (tok) => {
+    try {
+      localStorage.setItem(RECENT_K, JSON.stringify([tok, ...potRecent().filter((x) => x !== tok)].slice(0, 12)));
+    } catch {}
+  };
+  const potCell = (tok) => {
+    const x = tokInfo(tok);
+    const n = potHas(tok);
+    return `<button type="button" class="inv-cell ${n > 0 ? '' : 'off'}" data-potin="${tok}" ${n > 0 && potSel.length < POT_MAX ? '' : 'disabled'}><i>${x.icon}</i><em>${n}</em><small>${escapeHtml(x.name)}${x.star ? `<br>${x.star}` : ''}</small></button>`;
   };
   function potHtml() {
     if (!pot) return `<div class="dex-note">${t('讀取中⋯')}</div>`;
@@ -2284,7 +2311,7 @@ async function init() {
       ].filter(Boolean);
       return `<div class="pot-result ${d?.dark ? 'dark' : ''}"><div class="big">${d?.icon ?? '🍲'}</div><b>${dishName(d, t)}</b>
         <div>${tags.map((x) => `<span class="tag">${x}</span>`).join('')}</div>
-        ${b ? `<small>${t('吃了：')}${b.icon} ${t(b.zh)}・${t(b.desc)}・${t('10 分鐘')}</small>` : ''}
+        ${b ? `<small>${t('吃了：')}${b.icon} ${t(b.zh)}・${t(b.desc)}・${buffMin(d)}</small>` : ''}
         ${potDone.locked ? `<small class="pot-lock">${t('🤔 好像差一點點⋯⋯這個組合要先解鎖，去料理圖鑑看看條件吧')}</small>` : ''}
         <div class="pot-btns"><button type="button" class="mini-btn" data-eat="${potDone.dish}">${t('😋 現在吃')}</button>${giftSelHtml(potDone.dish)}<button type="button" class="mini-btn" data-potagain>${t('🍳 再煮一鍋')}</button></div></div>`;
     }
@@ -2301,6 +2328,8 @@ async function init() {
       .map(([k, n]) => `<button type="button" class="pot-sea" data-seaout="${k}">${SEASON_BY_ID[k].icon} ${t(SEASON_BY_ID[k].zh)} ×${n}</button>`)
       .join('');
     let list;
+    // 這一類空了 → 自動換到第一個有東西的分類（空的分類不顯示）
+    if (potCat !== 'sea' && !catLeft(potCat) && !potItems().some((tok) => potSel.includes(tok))) potCat = POT_CATS.find(([id]) => id !== 'sea' && catLeft(id))?.[0] ?? potCat;
     if (potCat === 'sea') {
       list = `<div class="dex-note">${t('調味料：{n} 🌰 一包，一包可以用 {u} 次；一鍋最多加 {m} 份', { n: SEASON_PRICE, u: SEASON_USES, m: SEASON_MAX })}</div>${SEASONINGS.map((s) => {
         const have = (pot.sea?.[s.id] ?? 0) - (potSea[s.id] ?? 0);
@@ -2310,21 +2339,21 @@ async function init() {
       }).join('')}`;
     } else {
       const items = potItems().filter((tok) => potHas(tok) > 0 || potSel.includes(tok));
-      const pasteBtn = potCat === 'fish' ? `<button type="button" class="mini-btn fp-open" data-fpaste>${t('🍢 打魚漿（3 條魚 → 魚丸）')}</button>` : ''; // 🍢 12/19
+      const pasteBtn = potCat === 'fish' || potCat === 'proc' ? `<button type="button" class="mini-btn fp-open" data-fpaste>${t('🍢 打魚漿（3 條魚 → 魚丸）')}</button>` : ''; // 🍢 12/19
       list = pasteBtn + (items.length
         ? `<div class="inv-grid">${items
-            .map((tok) => {
-              const x = tokInfo(tok);
-              const n = potHas(tok);
-              return `<button type="button" class="inv-cell ${n > 0 ? '' : 'off'}" data-potin="${tok}" ${n > 0 && potSel.length < POT_MAX ? '' : 'disabled'}><i>${x.icon}</i><em>${n}</em><small>${escapeHtml(x.name)}${x.star ? `<br>${x.star}` : ''}</small></button>`;
-            })
+            .map(potCell)
             .join('')}</div>`
         : `<div class="dex-note">${potCat === 'fish' ? t('保冷箱裡還沒有魚。從現在開始釣到的魚，都會放進保冷箱喔 🧊') : potCat === 'weird' ? t('還沒有怪東西。釣魚偶爾會釣到舊皮鞋、破襪子⋯⋯') : t('這一類還沒有材料')}</div>`);
     }
+    const rec = potRecent().filter((tok) => potHas(tok) > 0).slice(0, 6);
+    const recentHtml = rec.length ? `<div class="pot-recent"><small>${t('🕘 最近用過')}</small><div class="inv-grid">${rec.map(potCell).join('')}</div></div>` : '';
     // 🍳 12/15 新版自由料理（作者：時下手遊樣式）：中間一口大鍋、4 格材料在鍋子四角；材料盤一格一格；開煮固定在最下面
     return `<div class="pot-stage${potSel.length ? ' hot' : ''}"><div class="ps-steam">♨ ♨</div><div class="ps-pot"></div><div class="ps-fire">🔥</div>${slots}</div>
       <div class="pot-seas"><button type="button" class="pot-sea add${potCat === 'sea' ? ' on' : ''}" data-potcat="sea">${t('🧂 調味料')}</button>${seaChips || `<small>${t('（還沒加調味料）')}</small>`}</div>
-      <div class="pot-cats">${POT_CATS.filter(([id]) => id !== 'sea').map(([id, label]) => `<button type="button" class="${potCat === id ? 'on' : ''}" data-potcat="${id}">${label}</button>`).join('')}</div>
+      ${recentHtml}<div class="pot-cats">${POT_CATS.filter(([id]) => id !== 'sea' && (catLeft(id) > 0 || (id === potCat && potItems().some((tok) => potSel.includes(tok)))))
+        .map(([id, label]) => `<button type="button" class="${potCat === id ? 'on' : ''}" data-potcat="${id}">${label}<em class="pc-n">${catLeft(id)}</em></button>`)
+        .join('') || `<small>${t('（採集籃、保冷箱都還沒有材料）')}</small>`}</div>
       ${list}
       <div class="pot-bar"><small>${here ? t('放 1～4 樣材料，煮出什麼試試看！用了會扣掉') : t('到中央營火的料理鍋、自家門口的烤肉爐，或帳篷裡的爐子旁邊才能煮')}</small>
       <button type="button" class="cs-go pot-go" data-potgo ${potSel.length && here && net.online ? '' : 'disabled'}>${t('🔥 開煮！')}</button></div>`;
@@ -2344,7 +2373,7 @@ async function init() {
     if (!b) return '';
     const hasF = r.need.includes('F') || !!r.fishT;
     const up = k !== 'burnt' && lv < 2;
-    return `<small class="fx-tag">${t('吃了：')}${b.icon} ${t(b.zh)}・${fxVal(k, lv)}・${t('10 分鐘')}${up ? `<br>${hasF ? t('🧂 加調味料、或用 ★4 以上的魚：{v}', { v: fxVal(k, 2) }) : t('🧂 加調味料：{v}', { v: fxVal(k, 2) })}` : ''}</small>`;
+    return `<small class="fx-tag">${t('吃了：')}${b.icon} ${t(b.zh)}・${fxVal(k, lv)}・${buffMin(r)}${up ? `<br>${hasF ? t('🧂 加調味料、或用 ★4 以上的魚：{v}', { v: fxVal(k, 2) }) : t('🧂 加調味料：{v}', { v: fxVal(k, 2) })}` : ''}</small>`;
   };
   const potCount = (tok) => {
     const [k, id] = tok.split(':');
@@ -2527,7 +2556,7 @@ async function init() {
     const re = () => fishingUI.openCreel('cook');
     for (const b of body.querySelectorAll('[data-potcat]')) b.addEventListener('click', () => ((potCat = b.dataset.potcat), re()));
     body.querySelector('[data-fpaste]')?.addEventListener('click', () => startFishPaste());
-    for (const b of body.querySelectorAll('[data-potin]')) b.addEventListener('click', () => (potSel.length < POT_MAX && potSel.push(b.dataset.potin), audio.sfx('tap'), re()));
+    for (const b of body.querySelectorAll('[data-potin]')) b.addEventListener('click', () => (potSel.length < POT_MAX && (potSel.push(b.dataset.potin), potRecentAdd(b.dataset.potin)), audio.sfx('tap'), re()));
     for (const b of body.querySelectorAll('[data-potout]')) b.addEventListener('click', () => (potSel.splice(Number(b.dataset.potout), 1), re()));
     for (const b of body.querySelectorAll('[data-seain]')) b.addEventListener('click', () => ((potSea[b.dataset.seain] = (potSea[b.dataset.seain] ?? 0) + 1), audio.sfx('tap'), re()));
     for (const b of body.querySelectorAll('[data-seaout]'))
@@ -2575,6 +2604,7 @@ async function init() {
   fishingUI.extraTabs.push({
     id: 'cook',
     label: t('🍲 料理'),
+    solo: true, // 🍳 12/20 作者：料理視窗上面不放其他圖鑑
     title: () => t('🍲 營火料理 {n}／{total}', { n: DISHES.filter((d) => !dishLimited(d) && cooked.has(d.id)).length, total: DISHES.filter((d) => !dishLimited(d) && (dishOn(d) || cooked.has(d.id))).length }), // 🥒 12/18 還沒開的新料理不算進總數
     render: () => {
       // 🍡 作者 11/27「烤焦棉花糖數量一直卡住（4/10）」：上次停在自由料理／圖鑑，下次打開料理時直接顯示舊資料（只有切分頁才重拿）
@@ -2597,7 +2627,7 @@ async function init() {
             .join('')}</details>`
         : '';
       // 📖 食譜圖卡（12/15 作者：改成時下手遊樣式）：能煮的排前面、沒煮過的是剪影；點一張，下面滑出詳細＋煮
-      const can = (d) => !d.enn && canMake(basket, d.need) && seaHave(d) && (homeAt ? homeCanCook(d, homeAt) : !d.grill || grill) && dishOn(d); // 🏮 祭典小吃煮不出來
+      const can = (d) => !d.enn && !d.pond && canMake(basket, d.need) && seaHave(d) && (homeAt ? homeCanCook(d, homeAt) : !d.grill && !d.bake || grill && !d.bake) && dishOn(d); // 🏮 祭典小吃煮不出來
       const list = DISHES.filter((d) => (dishOn(d) || cooked.has(d.id)) && fxOk(d.id) && (!cookOnly || can(d)));
       const rank = (d) => (can(d) ? 0 : cooked.has(d.id) ? 1 : 2);
       list.sort((a, b) => rank(a) - rank(b));
@@ -2610,13 +2640,29 @@ async function init() {
           return `<button type="button" class="dish-card${can(d) ? ' ok' : ''}${known ? '' : ' lock'}${d.id === cookSel ? ' sel' : ''}" data-pick="${d.id}">${can(d) ? `<span class="dc-badge">${t('可煮')}</span>` : ''}<i class="dc-ic">${d.icon}</i><b class="dc-nm">${known ? dishName(d, t) : '？？？'}</b><span class="dc-mt">${icons}</span></button>`;
         })
         .join('');
+      // 🙅 12/20 作者：不能只寫「材料還不夠」，要寫清楚真正的原因（月份限定、要烤肉爐、缺哪樣、缺調味料⋯）
+      const cookWhy = (d, grill, homeAt, here) => {
+        if (d.enn) return t('🎫 緣日小吃：到緣日看板用祭典券換');
+        if (!dishOn(d)) return d.month ? t('🗓️ {m} 月限定，現在還不能煮', { m: d.month }) : t('🗓️ 還沒開放');
+        if (homeAt === 'oven' && !homeCanCook(d, 'oven')) return t('🥧 小烤箱做不了這道，用瓦斯爐或灶台');
+        if (d.grill && !grill) return t('🍖 這道要在自家門口的烤肉爐煮');
+        if (d.bake && homeAt !== 'oven') return t('🥧 這道要用自己帳篷裡的小烤箱烤');
+        if (d.pond) return t('🎣 這道要在釣蝦場的烤蝦爐烤');
+        if (!here) return t('📍 到營火料理鍋、門口烤肉爐或帳篷裡的爐子旁邊才能煮');
+        const miss = d.need.filter((sp) => haveOf(basket, sp) < sp.n).map((sp) => `${specLabel(sp, t)} ×${sp.n - haveOf(basket, sp)}`);
+        if (miss.length) return t('還缺：{x}', { x: miss.join('、') });
+        const sm = Object.entries(d.sea ?? {}).filter(([k, c]) => (pot?.sea?.[k] ?? 0) < c).map(([k]) => `${SEASON_BY_ID[k]?.icon ?? ''} ${t(SEASON_BY_ID[k]?.zh ?? k)}`);
+        if (sm.length) return t('還缺調味料：{x}（到「🍳 自由料理」→「🧂 調味料」買）', { x: sm.join('、') });
+        if (!net.online) return t('連線中斷，重新連上後再煮');
+        return '';
+      };
       cookSheetOf = (id) => {
         const d = DISH_BY_ID[id];
         if (!d) return '';
         const known = cooked.has(d.id);
         const ok = can(d) && here;
         const max = ok && !d.big ? Math.min(menuTimes(d.need), ...Object.entries(d.sea ?? {}).map(([k, c]) => Math.floor((pot?.sea?.[k] ?? 0) / c))) : 1;
-        const tag = d.enn ? `<small class="grill-tag">${t('🏮 緣日限定：在緣日看板用 🎫 祭典券換')}</small>` : d.grill ? `<small class="grill-tag">${t('🍖 門口烤肉爐限定')}</small>` : homeAt === 'oven' && !homeCanCook(d, 'oven') ? `<small class="grill-tag">${t('🥧 烤箱做不了，用瓦斯爐或灶台')}</small>` : d.month ? `<small class="grill-tag">${t('🗓️ {m} 月限定', { m: d.month })}</small>` : '';
+        const tag = d.enn ? `<small class="grill-tag">${t('🏮 緣日限定：在緣日看板用 🎫 祭典券換')}</small>` : d.grill ? `<small class="grill-tag">${t('🍖 門口烤肉爐限定')}</small>` : d.bake ? `<small class="grill-tag">${t('🥧 帳篷小烤箱限定')}</small>` : homeAt === 'oven' && !homeCanCook(d, 'oven') ? `<small class="grill-tag">${t('🥧 烤箱做不了，用瓦斯爐或灶台')}</small>` : d.month ? `<small class="grill-tag">${t('🗓️ {m} 月限定', { m: d.month })}</small>` : '';
         const needs = d.need
           .map((sp) => {
             const have = haveOf(basket, sp);
@@ -2626,7 +2672,7 @@ async function init() {
           })
           .concat(Object.entries(d.sea ?? {}).map(([k, c]) => `<span class="cs-need ${(pot?.sea?.[k] ?? 0) >= c ? 'ok' : 'no'}"><b>${SEASON_BY_ID[k]?.icon ?? ''}</b>${t(SEASON_BY_ID[k]?.zh ?? k)} <i>${pot?.sea?.[k] ?? 0}／${c}</i></span>`))
           .join('');
-        const why = d.enn ? t('🎫 緣日看板換') : !here ? t('到營火旁的料理鍋才能煮') : !net.online ? t('連線中斷，重新連上後再煮') : !ok ? t('材料還不夠') : '';
+        const why = cookWhy(d, grill, homeAt, here);
         return `<div class="cs-row"><i class="cs-big">${known ? d.icon : '❔'}</i><div><b class="cs-nm">${known ? dishName(d, t) : t('？？？（還沒煮過）')}</b>${tag}${known ? fxTag(d.id) : `<small class="fx-tag">${t('第一次煮出來送松果')}</small>`}${dishes[d.id] ? `<small class="cs-sub">${t('背包裡 {n} 份', { n: dishes[d.id] })}</small>` : ''}</div></div>
           <div class="cs-needs">${needs}</div>
           <div class="cs-act">${max > 1 ? `<div class="cs-step"><button type="button" data-step="-1">－</button><span>1</span><button type="button" data-step="1">＋</button></div>` : ''}<input type="hidden" data-cookn="${d.id}" value="1" data-max="${max}"><button type="button" class="cs-go" data-cook="${d.id}" ${ok && net.online ? '' : 'disabled'}>${ok ? t('煮！') : why}</button></div>`;
@@ -2703,7 +2749,7 @@ async function init() {
             const times = res.made > 1 ? ` ×${res.made}` : '';
             hud.toast((res.first ? t('🍲 第一次煮出「{icon} {name}」！+{n} 🌰', { icon: d.icon, name: dishName(d, t), n: res.gain }) : t('🍲 煮好了：{icon} {name}', { icon: d.icon, name: dishName(d, t) })) + times, 4500);
             if (res.shared) setTimeout(() => hud.toast(t('🥢 大菜分給附近的 {n} 個人一起吃了', { n: res.shared }), 4000), 1200);
-          } else hud.toast(res?.reason === 'notHere' ? t('到營火旁的料理鍋才能煮') : res?.reason === 'oven' ? t('🥧 烤箱做不了，用瓦斯爐或灶台') : res?.reason === 'grill' ? t('這道要用自家門口的烤肉爐做') : res?.reason === 'sea' ? t('調味料不夠喔，先到「🍳 自由料理鍋」→「🧂 調味料」買一包') : t('材料不夠喔'));
+          } else hud.toast(res?.reason === 'notHere' ? t('到營火旁的料理鍋才能煮') : res?.reason === 'oven' ? t('🥧 烤箱做不了，用瓦斯爐或灶台') : res?.reason === 'grill' ? t('這道要用自家門口的烤肉爐做') : res?.reason === 'bake' ? t('🥧 這道要用自己帳篷裡的小烤箱烤') : res?.reason === 'season' ? t('🗓️ 現在還不是這道料理的月份') : res?.reason === 'sea' ? t('調味料不夠喔，先到「🍳 自由料理鍋」→「🧂 調味料」買一包') : t('材料不夠喔'));
           fishingUI.openCreel('cook');
         });
       }

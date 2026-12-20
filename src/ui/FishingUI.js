@@ -284,7 +284,9 @@ export class FishingUI {
       this._modal = 'creel';
       this._tab = tab;
       this.el.modalTitle.textContent = extra.title();
-      this.el.modalBody.innerHTML = this.#tabsHtml(tab) + extra.render();
+      // 🍳 12/20 作者：料理是「做事」不是「看圖鑑」→ solo 的頁上面不放其他圖鑑那一排（營火鍋、烤肉爐、家裡爐子打開都一樣）
+      this.el.modal.classList.toggle('solo', !!extra.solo);
+      this.el.modalBody.innerHTML = (extra.solo ? '' : this.#tabsHtml(tab)) + extra.render();
       this.#bindTabs();
       extra.bind?.(this.el.modalBody);
       this.el.modal.classList.add('show');
@@ -293,6 +295,7 @@ export class FishingUI {
     }
     this._tab = 'fish';
     this._modal = 'creel';
+    this.el.modal.classList.remove('solo');
     const sub = (this._fsub = (sub0 === 'pathx' ? 'path' : sub0) ?? this._fsub ?? 'all'); // all＝一般、shiny＝✨ 異色、month＝🗓️ 每月限定
     const total = Object.values(this.creel).reduce((s, e) => s + e.count, 0);
     const found = this.dexCount;
@@ -407,6 +410,7 @@ export class FishingUI {
       <div class="creel-total">${t('總共釣了 {n} 次（11/20 起釣到的魚會放進保冷箱，可以拿去「🍳 自由料理鍋」煮）', { n: total })}</div>`;
     this.#bindTabs();
     for (const b of this.el.modalBody.querySelectorAll('[data-fsub]')) b.addEventListener('click', () => this.openCreel('fish', b.dataset.fsub));
+    this.el.modal.classList.remove('solo');
     this.el.modal.classList.add('show');
   }
 
@@ -437,6 +441,7 @@ export class FishingUI {
       this.el.modalBody.innerHTML =
         tabs + top + (rows || `<div class="creel-total">${t('這週還沒有人上榜，快去釣一條！')}</div>`) + `<div class="creel-total">${t('每週一凌晨重新開始・每人只算這週最大的一條')}<br>${t('前 3 名下週名字前有 🏆，第 1 名送 🏅 週冠軍金牌')}</div>`;
       for (const b of this.el.modalBody.querySelectorAll('[data-btab]')) b.addEventListener('click', () => this.openBoard(b.dataset.btab));
+      this.el.modal.classList.remove('solo');
       this.el.modal.classList.add('show');
       return;
     }
@@ -454,6 +459,7 @@ export class FishingUI {
         .join('');
       this.el.modalBody.innerHTML = tabs + (rows || `<div class="creel-total">${t('還沒有紀錄')}</div>`) + `<div class="creel-total">${t('打破紀錄時，上方會跑一則消息讓大家知道')}</div>`;
       for (const b of this.el.modalBody.querySelectorAll('[data-btab]')) b.addEventListener('click', () => this.openBoard(b.dataset.btab));
+      this.el.modal.classList.remove('solo');
       this.el.modal.classList.add('show');
       return;
     }
@@ -474,6 +480,7 @@ export class FishingUI {
         : t('每種魚只算你釣過最大的一條');
     this.el.modalBody.innerHTML = tabs + list + `<div class="creel-total">${note}</div>`;
     for (const b of this.el.modalBody.querySelectorAll('[data-btab]')) b.addEventListener('click', () => this.openBoard(b.dataset.btab));
+    this.el.modal.classList.remove('solo');
     this.el.modal.classList.add('show');
   }
 

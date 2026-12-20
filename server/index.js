@@ -7350,6 +7350,7 @@ io.on('connection', (socket) => {
     if (!d || d.enn) return ack?.({ ok: false, reason: 'unknown' }); // 🏮 祭典小吃煮不出來（只能用祭典券換）
     if (atHome && !homeCanCook(d, at)) return ack?.({ ok: false, reason: at === 'oven' ? 'oven' : 'grill' });
     if (d.grill && !atGrill) return ack?.({ ok: false, reason: 'grill' });
+    if (d.bake && !(atHome && at === 'oven')) return ack?.({ ok: false, reason: 'bake' }); // 🥧 12/20 小烤箱限定
     if ((d.pond && !atShrimp) || (atShrimp && !d.pond && !d.pondOk)) return ack?.({ ok: false, reason: 'pond' }); // 🎣 烤蝦爐只烤蝦
     if (!dishOn(d)) return ack?.({ ok: false, reason: 'season' }); // 🗓️ 每月限定、🦐 12/18 水產
     wal.bk ??= {};
