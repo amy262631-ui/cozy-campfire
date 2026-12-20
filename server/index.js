@@ -7666,9 +7666,11 @@ io.on('connection', (socket) => {
     const b = mazeBoardNow();
     // 🪑 休息點繼續（今天走過第 1、2 關的人）：從那個休息點開始，這一趟不算排行榜
     const cp = wal?.mz?.cp?.day === b.wk ? wal.mz.cp.s : 0;
-    const resume = !!d.resume && cp > 0;
-    socket.data.maze = { wk: b.wk, t0: Date.now(), last: Date.now(), s: resume ? cp : 0, resumed: resume };
-    ack?.({ ok: true, wk: b.wk, cp, resumed: resume, best: b.rows.find((r) => r.v === player.vid)?.ms ?? 0, done: wal?.mz?.done === mazeWeek(), chest: wal?.mz?.ch === mazeWeek(), names: b.names.slice(0, MAZE_NAMES_N) });
+    const doneToday = wal?.mz?.day === b.wk;
+    const tree = !!d.tree && doneToday; // 🌳 12/20 作者：今天走完的人可以直接到大樹下等朋友（不拿獎勵、不算排行榜）
+    const resume = !tree && !!d.resume && cp > 0;
+    socket.data.maze = { wk: b.wk, t0: Date.now(), last: Date.now(), s: tree ? 3 : resume ? cp : 0, resumed: resume || tree };
+    ack?.({ ok: true, wk: b.wk, cp, doneToday, tree, resumed: resume, best: b.rows.find((r) => r.v === player.vid)?.ms ?? 0, done: wal?.mz?.done === mazeWeek(), chest: wal?.mz?.ch === mazeWeek(), names: b.names.slice(0, MAZE_NAMES_N) });
   });
   socket.on('mazeStage', (d = {}, ack) => {
     const mz = socket.data.maze;
@@ -7709,6 +7711,7 @@ io.on('connection', (socket) => {
     saveJson('mazeboard.json', mazeBoard);
     saveJson('players.json', players);
     titles.check(socket, wal);
+    socket.to(rkey).emit('mazeArrive', { name: player.name }); // 🌳 在大樹下等的朋友看得到誰到了
     console.log(`[迷宮] ${player.name} 走完 ${(ms / 1000).toFixed(1)} 秒${mz.resumed ? '（休息點繼續）' : `，第 ${rank} 名`}`);
     bump('mazeDone');
     ack?.({ ok: true, s, ms, rank, resumed: !!mz.resumed, nth: firstToday ? b.first : 0, firstTime, best: mine ? Math.min(mine.ms, ms) : ms, names: b.names.slice(0, MAZE_NAMES_N) });

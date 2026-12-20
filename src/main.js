@@ -8205,14 +8205,23 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     net.request('mazeStart', {}).then((r) => {
       if (!r?.ok) return;
       mazeRoom.setNames(r.names ?? []);
-      // 🪑 今天走過休息點：可以從那裡繼續（不算排行榜），或從頭開始
-      if (r.cp > 0)
+      // 🪑 今天走過休息點：可以從那裡繼續（不算排行榜）；🌳 今天走完了：可以直接到大樹下等朋友；或從頭開始（陪朋友走）
+      if (r.cp > 0 || r.doneToday)
         return modal.open(
           t('🧭 要從哪裡開始？'),
-          `<div class="dex-note">${t('你今天走到過第 {n} 個休息點', { n: r.cp })}</div><div class="yard-opts" style="flex-direction:column;gap:8px"><button type="button" class="mini-btn" id="mz-resume">${t('🪑 從第 {n} 個休息點繼續（這趟不算排行榜）', { n: r.cp })}</button><button type="button" class="mini-btn ghost" id="mz-fresh">${t('🧭 從頭開始（可以上排行榜）')}</button></div>`,
+          `<div class="yard-opts" style="flex-direction:column;gap:8px"><button type="button" class="mini-btn ghost" id="mz-fresh">${t('🧭 從頭走（陪朋友走、或挑戰更快的成績）')}</button>${r.cp > 0 ? `<button type="button" class="mini-btn" id="mz-resume">${t('🪑 從第 {n} 個休息點繼續（這趟不算排行榜）', { n: r.cp })}</button>` : ''}${r.doneToday ? `<button type="button" class="mini-btn" id="mz-tree">${t('🌳 直接到大樹下等朋友（不拿獎勵、不算排行榜）')}</button>` : ''}</div>`,
           (body) => {
             body.querySelector('#mz-fresh').addEventListener('click', () => modal.close());
-            body.querySelector('#mz-resume').addEventListener('click', async () => {
+            body.querySelector('#mz-tree')?.addEventListener('click', async () => {
+              modal.close();
+              const r2 = await net.request('mazeStart', { tree: true }).catch(() => null);
+              if (!r2?.tree) return;
+              player.position.set(0, 0, -124);
+              player.rotationY = Math.PI;
+              mazeRoom.stage = 3;
+              hud.toast(t('🌳 來到大樹下了，在這裡等朋友吧'), 3000);
+            });
+            body.querySelector('#mz-resume')?.addEventListener('click', async () => {
               modal.close();
               const r2 = await net.request('mazeStart', { resume: true }).catch(() => null);
               if (!r2?.resumed) return;
@@ -8243,6 +8252,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (r.nth) setTimeout(() => hud.toast(t('🎉 你是今天第 {n} 位走到這裡的旅人，名字刻在大樹旁的名牌上了', { n: r.nth }), 4500), 2500);
     setTimeout(() => hud.toast(t('🎁 大樹下的寶箱可以打開喔'), 4000), 5000);
   };
+  // 🌳 有人走到大樹下（同一個迷宮裡的人都會收到）
+  net.on('mazeArrive', ({ name } = {}) => {
+    if (roomMgr?.current?.id !== 'maze' || !name) return;
+    hud.toast(t('🌳 {name} 走到大樹下了！', { name }), 3500);
+  });
   mazeRoom.onNote = (text) => {
     audio.sfx('tap');
     hud.toast(`📜 「${text}」`, 4500);
