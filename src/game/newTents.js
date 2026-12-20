@@ -49,13 +49,19 @@ function toastShape(W, WALL) {
   const len = d.length();
   d.normalize();
   const n = new THREE.Vector2(-d.y, d.x).multiplyScalar(-1); // 往屋子裡面
-  const N = 3;
-  for (let i = 0; i < N; i++) {
-    const a = p1.clone().addScaledVector(d, (len * i) / N);
-    const b = p1.clone().addScaledVector(d, (len * (i + 1)) / N);
-    const c = a.clone().add(b).multiplyScalar(0.5).addScaledVector(n, 0.26);
-    s.quadraticCurveTo(c.x, c.y, b.x, b.y);
-  }
+  // 12/20 作者：缺口改成一個大大的 C（不要很多波浪）→ 一道往裡凹的圓弧
+  const BITE = 0.48; // 凹多深
+  const r = (len * len) / 4 / (2 * BITE) + BITE / 2;
+  const mid = p1.clone().add(p2).multiplyScalar(0.5);
+  const o = mid.clone().addScaledVector(n, BITE - r); // 圓心在屋子外面
+  const ang = (v) => Math.atan2(v.y - o.y, v.x - o.x);
+  const aIn = ang(mid.clone().addScaledVector(n, BITE));
+  const a1 = ang(p1);
+  const a2 = ang(p2);
+  // 走經過「最凹那一點」的那一邊
+  const norm = (x) => ((x % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  const cw = norm(a1 - aIn) < norm(a1 - a2);
+  s.absarc(o.x, o.y, r, a1, a2, cw);
   s.lineTo(W, WALL);
   s.lineTo(W, 0);
   s.closePath();
