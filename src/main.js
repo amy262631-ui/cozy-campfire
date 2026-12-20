@@ -2469,7 +2469,7 @@ async function init() {
     return seaOk(d, pot?.sea);
   };
   async function potCookNow(items, sea, n = 1) {
-    const res = await net.request('potCook', { items, sea, n });
+    const res = await net.request('potCook', { items, sea, n, grill: atGrill() ? grillAt.hid : undefined });
     if (res?.ok) {
       pot = res;
       dishes = res.dishes;
@@ -2643,9 +2643,9 @@ async function init() {
       // 🙅 12/20 作者：不能只寫「材料還不夠」，要寫清楚真正的原因（月份限定、要烤肉爐、缺哪樣、缺調味料⋯）
       const cookWhy = (d, grill, homeAt, here) => {
         if (d.enn) return t('🎫 緣日小吃：到緣日看板用祭典券換');
-        if (!dishOn(d)) return d.month ? t('🗓️ {m} 月限定，現在還不能煮', { m: d.month }) : t('🗓️ 還沒開放');
+        if (!dishOn(d)) return d.month ? t('🗓️ {m} 月限定，目前不能煮', { m: d.month }) : t('🗓️ 還沒開放');
         if (homeAt === 'oven' && !homeCanCook(d, 'oven')) return t('🥧 小烤箱做不了這道，用瓦斯爐或灶台');
-        if (d.grill && !grill) return t('🍖 這道要在自家門口的烤肉爐煮');
+        if (d.grill && !grill) return t('🍖 這道要在帳篷營地的烤肉爐煮（自己家、別人家門口都可以）');
         if (d.bake && homeAt !== 'oven') return t('🥧 這道要用自己帳篷裡的小烤箱烤');
         if (d.pond) return t('🎣 這道要在釣蝦場的烤蝦爐烤');
         if (!here) return t('📍 到營火料理鍋、門口烤肉爐或帳篷裡的爐子旁邊才能煮');
@@ -2738,7 +2738,7 @@ async function init() {
           b.disabled = true;
           const at = homeCookAt();
           const n = Number(body.querySelector(`[data-cookn="${b.dataset.cook}"]`)?.value) || 1; // 🍲 一次煮幾份
-          const res = await net.request('cook', at ? { id: b.dataset.cook, at, n } : { id: b.dataset.cook, n });
+          const res = await net.request('cook', at ? { id: b.dataset.cook, at, n } : { id: b.dataset.cook, n, grill: atGrill() ? grillAt.hid : undefined });
           if (res?.ok) {
             basket = res.basket;
             dishes = res.dishes;
@@ -4941,15 +4941,14 @@ async function init() {
         } else if (pic) opts.push({ label: t('桌上現在有 {n} 份{name}', { n: pic.n, name: dishName(DISH_BY_ID[pic.dish], t) }), off: true });
       } else if (use === 'grill') {
         opts.push(
-          mine
-            ? {
-                label: t('🍖 用烤肉爐做料理'),
-                fn: () => {
-                  grillAt = { x: yard.col.x, z: yard.col.z };
-                  fishingUI.openCreel('cook');
-                },
-              }
-            : { label: t('這是 {name} 的烤肉爐', { name: owner }), off: true },
+          // 🍖 12/20 作者：別人家門口的烤肉爐也可以烤
+          {
+            label: mine ? t('🍖 用烤肉爐做料理') : t('🍖 借 {name} 的烤肉爐做料理', { name: owner }),
+            fn: () => {
+              grillAt = { x: yard.col.x, z: yard.col.z, hid };
+              fishingUI.openCreel('cook');
+            },
+          },
         );
       } else if (use === 'bike') opts.push({ label: t('🚲 騎上去（營地裡跑比較快）'), fn: () => actions.ride() });
       else if (use === 'canoe') opts.push({ label: t('🛶 划到湖畔碼頭'), fn: () => hud.onGo('lake_dock') });

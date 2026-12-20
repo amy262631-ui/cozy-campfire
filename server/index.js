@@ -7340,7 +7340,7 @@ io.on('connection', (socket) => {
   socket.on('cook', (data = {}, ack) => {
     if (!wal || !player) return ack?.({ ok: false });
     // 🍖 自家門口有烤肉爐：在帳篷營地也能煮（烤肉爐限定的料理只能在這裡做）
-    const atGrill = roomId === 'campground' && hasYard(homes[player.vid], 'bbq');
+    const atGrill = roomId === 'campground' && hasYard(homes[(data.grill && vidOfHid(String(data.grill))) || player.vid], 'bbq'); // 🍖 12/20 作者：別人家門口的烤肉爐也能烤
     // 🍳 11/14：自己帳篷裡有瓦斯爐／灶台（stove）或小烤箱（oven）也能煮
     const at = data.at === 'oven' ? 'oven' : data.at === 'stove' ? 'stove' : null;
     const atHome = !!at && roomId === 'home' && homeOwner === player.vid && (homes[player.vid]?.items ?? []).some((it) => CATALOG_BY_ID[it.i]?.cook === at);
@@ -7519,7 +7519,7 @@ io.on('connection', (socket) => {
   });
   socket.on('potCook', (data = {}, ack) => {
     if (!wal || !player || !isOpen({ from: '2026-11-19' })) return ack?.({ ok: false, reason: 'later' }); // 🗓️ 11/20 才開
-    const atGrill = roomId === 'campground' && hasYard(homes[player.vid], 'bbq');
+    const atGrill = roomId === 'campground' && hasYard(homes[(data.grill && vidOfHid(String(data.grill))) || player.vid], 'bbq'); // 🍖 12/20 作者：別人家門口的烤肉爐也能烤
     const atHome = roomId === 'home' && homeOwner === player.vid && (homes[player.vid]?.items ?? []).some((it) => CATALOG_BY_ID[it.i]?.cook);
     if (roomId !== 'forest_main' && !atGrill && !atHome) return ack?.({ ok: false, reason: 'notHere' });
     const items = (Array.isArray(data.items) ? data.items : []).slice(0, POT_MAX + 1).map(String);
