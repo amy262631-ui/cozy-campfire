@@ -7675,7 +7675,8 @@ io.on('connection', (socket) => {
   socket.on('mazeStage', (d = {}, ack) => {
     const mz = socket.data.maze;
     const s = Number(d.s);
-    if (!player || !wal || roomId !== 'maze' || !mz || mz.wk !== mazeDay() || s !== mz.s + 1 || s > 3) return ack?.({ ok: false });
+    // 過了半夜還在走的人照樣算（以前換日就不算了）；記到走完那天的排行榜
+    if (!player || !wal || roomId !== 'maze' || !mz || s !== mz.s + 1 || s > 3) return ack?.({ ok: false });
     const now = Date.now();
     if (now - mz.last < MAZE_STAGES[s - 1].min * (process.env.MAZE_TEST === '1' ? 50 : 1000)) return ack?.({ ok: false, reason: 'fast' }); // 走太快（傳送、作弊）不算（本機測試 MAZE_TEST 縮短）
     mz.s = s;
