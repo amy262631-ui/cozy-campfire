@@ -6475,6 +6475,8 @@ export const EN = {
   "看得到營火旁的人影": "See silhouettes by the campfire",
   "🪟 打開紗窗：看得到營火旁的人影": "🪟 Window open: you can see silhouettes by the campfire",
   "🪟 打開紗網門：看得到外面營火廣場的大家": "🪟 Mesh door open: you can see everyone at the campfire plaza",
+  "少用的按鈕在「⋯」裡；點 🔍 可以換介面大小": "Less-used buttons are under \"⋯\"; tap 🔍 to change the interface size",
+  "視窗變小了，畫面自動變精簡 ✨": "The window got small, so the screen is now compact ✨",
   "🖥️ 介面大小：一直用標準介面": "🖥️ Interface size: Always standard",
   "🔎 介面大小：一直用精簡介面": "🔎 Interface size: Always compact",
   "🔍 介面大小：自動（視窗小的時候自動變精簡）": "🔍 Interface size: Auto (compact when the window is small)",

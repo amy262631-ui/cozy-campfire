@@ -10972,12 +10972,43 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         document.body.classList.toggle('sw-xs', sw && (innerWidth < 640 || innerHeight < 480)); // 很小的視窗：再收一點
         if (!sw) document.body.classList.remove('m-more'), (more.textContent = '⋯');
         sizeBtn.textContent = { auto: '🔍', small: '🔎', normal: '🖥️' }[p];
+        if (sw) sizeTip();
       };
+      // 💡 12/20 作者：第一次縮小視窗 → 🔍 亮燈＋泡泡教學（這台電腦只跳一次；點了或 15 秒後收起來）
+      const TIP_K = 'cc_glow_uisize';
+      let tipOn = false;
+      const tipSeen = () => {
+        try {
+          return !!localStorage.getItem(TIP_K);
+        } catch {
+          return true;
+        }
+      };
+      const tipOff = () => {
+        if (!tipOn) return;
+        tipOn = false;
+        try {
+          localStorage.setItem(TIP_K, '1');
+        } catch {}
+        sizeBtn.classList.remove('tut-glow');
+        sizeBtn.querySelector('.fc-bubble')?.remove();
+        more.classList.remove('tut-glow');
+      };
+      const sizeTip = () => {
+        if (tipOn || tipSeen()) return;
+        tipOn = true;
+        sizeBtn.classList.add('tut-glow', 'fc-tip-host');
+        more.classList.add('tut-glow');
+        sizeBtn.insertAdjacentHTML('beforeend', `<span class="fc-bubble below">${t('視窗變小了，畫面自動變精簡 ✨')}<br>${t('少用的按鈕在「⋯」裡；點 🔍 可以換介面大小')}</span>`);
+        setTimeout(tipOff, 15000);
+      };
+      more.addEventListener('click', tipOff);
       const sizeBtn = document.createElement('button');
       sizeBtn.type = 'button';
       sizeBtn.className = 'ui-size-btn';
       sizeBtn.title = t('介面大小');
       sizeBtn.addEventListener('click', () => {
+        tipOff();
         const next = { auto: 'small', small: 'normal', normal: 'auto' }[pref()];
         try {
           localStorage.setItem(KEY, next);
