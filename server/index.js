@@ -7898,19 +7898,22 @@ io.on('connection', (socket) => {
     if (!r) return ack?.({ ok: false, reason: 'bad' });
     // 🍳 12/20 作者：丟的材料剛好是食譜上的一道（綠苦瓜＋鹹鴨蛋＝鹹蛋苦瓜）→ 自動做那一道，不要變家常炒時蔬／黑暗料理
     //    照食譜那邊的規矩煮（烤肉爐限定、每月限定、要調味料的不行就照舊煮自由料理）
-    if ((r.dark || r.recipe?.basic) && !seaN) {
-      const d = bookMatch(items);
-      const cookFn = d && socket.listeners('cook')[0];
-      if (cookFn) {
-        const own = homes[player.vid]?.items ?? [];
-        const homeAt = atHome ? ['stove', 'oven'].find((a) => own.some((it) => CATALOG_BY_ID[it.i]?.cook === a) && homeCanCook(d, a)) : undefined;
-        let res = null;
-        if (!atHome || homeAt) cookFn({ id: d.id, n: data.n, grill: data.grill, at: homeAt }, (x) => (res = x));
-        if (res?.ok) {
-          console.log(`[料理] ${player.name} 自由料理認出食譜：${d.zh}`);
-          return ack?.({ ...potView(), ok: true, dish: res.out, first: res.first, firstKind: res.first, gain: res.gain, made: res.made, book: true });
-        }
+    //    12/20 21:05：自由料理的「萬用」食譜（例：花果醬＝任意水果×2＋花）比不上食譜上指定材料的那道（榛果蜂蜜餅乾＝榛果×2＋花）→ 食譜優先
+    //    做不了的（烤肉爐限定、月份、調味料⋯）照舊煮自由料理，但結果卡告訴玩家「這組是哪道、要去哪裡做」（bookHint）
+    let bookHint = null;
+    const bd = !seaN ? bookMatch(items) : null;
+    const exact = (rr) => (rr?.need ?? []).filter((x) => !String(x).startsWith('@')).length;
+    if (bd && (r.dark || r.recipe?.basic || (!r.recipe?.kind && bd.need.filter((x) => x.id).reduce((a, x) => a + x.n, 0) > exact(r.recipe)))) {
+      const cookFn = socket.listeners('cook')[0];
+      const own = homes[player.vid]?.items ?? [];
+      const homeAt = atHome ? ['stove', 'oven'].find((a) => own.some((it) => CATALOG_BY_ID[it.i]?.cook === a) && homeCanCook(bd, a)) : undefined;
+      let res = null;
+      if (cookFn && (!atHome || homeAt)) cookFn({ id: bd.id, n: data.n, grill: data.grill, at: homeAt }, (x) => (res = x));
+      if (res?.ok) {
+        console.log(`[料理] ${player.name} 自由料理認出食譜：${bd.zh}`);
+        return ack?.({ ...potView(), ok: true, dish: res.out, first: res.first, firstKind: res.first, gain: res.gain, made: res.made, book: true });
       }
+      bookHint = { id: bd.id, why: atHome && !homeAt ? 'home' : res?.reason ?? 'other' };
     }
     // 🍲 作者 11/27：同樣的材料一次煮好幾份（n＝1～10，材料或調味料不夠就煮到夠的為止）
     const times = Math.floor(num(data.n, 1, 10, 1));
@@ -7961,7 +7964,7 @@ io.on('connection', (socket) => {
     }
     io.to(rkey).emit('cooked', { id: socket.id, name: player.name, dish: r.id, n: made, chef: chefLook(wal.wear) });
     if (r.recipe && POT_BY_ID[r.recipe.id] && (kind === 'hidden' || kind === 'unlock') && firstKind) console.log(`[料理] ${player.name} 第一次煮出隱藏食譜 ${r.recipe.zh}`);
-    ack?.({ ok: true, dish: r.id, first: firstDish, firstKind, gain, made, locked: r.locked?.id ?? null, ...potView() });
+    ack?.({ ok: true, dish: r.id, first: firstDish, firstKind, gain, made, locked: r.locked?.id ?? null, bookHint, ...potView() });
   });
   // 🌟 看到森林傳說：記次數，第一次送松果（同一次經過只算一次）
   let lastLegend = null;

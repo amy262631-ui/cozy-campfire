@@ -2346,6 +2346,7 @@ async function init() {
         <div>${tags.map((x) => `<span class="tag">${x}</span>`).join('')}</div>
         ${b ? `<small>${t('吃了：')}${b.icon} ${t(b.zh)}・${t(b.desc)}・${buffMin(d)}</small>` : ''}
         ${potDone.locked ? `<small class="pot-lock">${t('🤔 好像差一點點⋯⋯這個組合要先解鎖，去料理圖鑑看看條件吧')}</small>` : ''}
+        ${potDone.bookHint && DISH_BY_ID[potDone.bookHint.id] ? `<small class="pot-lock">💡 ${t('這組材料是食譜「{name}」：', { name: t(DISH_BY_ID[potDone.bookHint.id].zh) })}${({ grill: t('要在烤肉爐做'), bake: t('要用家裡的小烤箱做'), season: t('現在不是它的季節'), sea: t('要用調味料，去「料理食譜」點它來做'), pond: t('要在釣蝦場的烤蝦爐做'), home: t('家裡的爐子做不了這道'), oven: t('家裡的爐子做不了這道') })[potDone.bookHint.why] ?? t('去「料理食譜」點它來做')}</small>` : ''}
         <div class="pot-btns"><button type="button" class="mini-btn" data-eat="${potDone.dish}">${t('😋 現在吃')}</button>${giftSelHtml(potDone.dish)}<button type="button" class="mini-btn" data-potagain>${t('🍳 再煮一鍋')}</button></div></div>`;
     }
     const slots = [0, 1, 2, 3]
