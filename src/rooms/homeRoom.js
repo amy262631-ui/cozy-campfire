@@ -377,6 +377,8 @@ export function createHomeRoom() {
     if (s && (!g || Math.hypot(lastPos.x - s.x, lastPos.z - s.z) <= g.d)) return { seat: s };
     return g ? { gadget: g } : null;
   };
+  /** 🍽️ 這張餐桌上有沒有擺料理 */
+  const dineHasDish = (cell) => !!cell && (home?.dine?.[`${cell.x},${cell.z}`]?.length ?? 0) > 0;
   /** 🍵 坐著的位置旁邊（1.4 公尺內、同一層）有沒有茶具 */
   const teaNear = () => {
     if (!rest) return null;
@@ -1721,6 +1723,12 @@ export function createHomeRoom() {
       }
       if (actions.state === 'eat' && name === 'interact') return true; // 吃到一半按 E：不理它
       // 🍽️ 坐在餐桌椅子上按 E：吃一份／（主人）擺料理
+      // 🍵 12/20 玩家回報「喝茶有時可以有時不行」：茶壺、馬克杯常擺在餐桌上，坐餐桌椅按 E 以前一律算吃料理
+      //   → 桌上沒料理、旁邊有茶具：喝茶（主人、朋友都能喝）；桌上有料理：照舊吃一份
+      if (actions.state === 'sofa' && name === 'interact' && actions.dineSeat && rest && !dineHasDish(actions.dineSeat) && teaNear()) {
+        actions.onGadget?.('tea', mine, teaNear());
+        return true;
+      }
       if (actions.state === 'sofa' && name === 'interact' && actions.dineSeat && rest) {
         actions.onGadget?.('dine', mine, { cell: actions.dineSeat, seated: true });
         return true;
@@ -1793,6 +1801,7 @@ export function createHomeRoom() {
       return false;
     },
     interactHint(actions) {
+      if (actions?.state === 'sofa' && actions.dineSeat && rest && !dineHasDish(actions.dineSeat) && teaNear()) return ['🍵', t('喝茶')];
       if (actions?.state === 'sofa' && actions.dineSeat) return ['🍽️', mine ? t('擺料理') : t('吃一份')];
       if (actions?.state === 'sofa' && rest && teaNear()) return ['🍵', t('喝茶')];
       if (actions?.state === 'piano') return ['🎹', t('再彈一段')];
