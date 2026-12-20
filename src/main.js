@@ -10165,6 +10165,23 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     );
   }
   actions.onGadget = async (id, mine, g) => {
+    // ⛺ 12/20 吐司麵包屋：烤窯烤一片吐司（窯口火變大，1 秒多後吐司咻一聲跳到盤子上）、麵包籃聞一聞
+    if (id === 'toastoven') {
+      if (!g?.mesh?.userData.pop?.()) return hud.toast(t('🍞 吐司還在烤，等一下下～'));
+      audio.sfx('tap');
+      setTimeout(() => {
+        audio.sfx('bell');
+        popEmoji('🍞');
+        hud.toast(pick([t('🍞 叮！香噴噴的吐司出爐了'), t('🍞 外酥內軟，烤得剛剛好'), t('🧈 抹上奶油，好香～'), t('🍞 吐司跳出來了！小心燙')]), 3500);
+      }, 1500);
+      return;
+    }
+    if (id === 'breadbasket') {
+      g?.mesh?.userData.pop?.();
+      audio.sfx('tap');
+      popEmoji(pick(['🥐', '🥖', '🍞']));
+      return hud.toast(pick([t('🥐 深呼吸⋯⋯是剛出爐的麵包香'), t('🥖 法國麵包比你還高耶'), t('🥐 可頌捲捲的，好可愛'), t('🍞 今天也要吃飽飽喔')]), 3500);
+    }
     if (id === 'cook') return mine ? fishingUI.openCreel('cook') : hud.toast(t('這是主人的廚房，香香的 🍳'));
     if (id === 'dine') return openDine(g.cell, mine, !!g.seated);
     if (id === 'book') {

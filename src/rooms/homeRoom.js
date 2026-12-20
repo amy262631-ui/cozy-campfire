@@ -27,6 +27,8 @@ export const cellCenter = (gx, gz, grid = GRID_BASE) => {
 };
 
 const GADGET_HINT = {
+  toastoven: ['🍞', '烤吐司', '用烤窯烤一片吐司'], // ⛺ 12/20 吐司麵包屋
+  breadbasket: ['🥐', '聞一聞', '聞聞麵包香'],
   radio: ['📻', '換歌', '轉收音機換一首歌'],
   guitar: ['🎸', '彈奏', '彈一段木吉他'],
   telescope: ['🔭', '看星星', '用望遠鏡看星星'],
@@ -176,6 +178,7 @@ export function createHomeRoom() {
   const entrance = { to: 'forest_main', x: 0, z: R - 0.05, r: 0.5, label: t('回到營火') };
   const spawn = { x: 0, z: 2.75, ry: Math.PI, camYaw: 0.25, camPitch: 0.62 };
   let shellUpdate = null; // ❄️ 雪屋窗外飄雪之類的動畫
+  let shellGadgets = []; // ⛺ 帳篷本身的小互動
   function buildShape(id, g = GRID_BASE, frame = 'gold', plus = false) {
     const sh = shapeOf(id);
     const key = `${sh.id}|${g}|${sh.id === 'stardome' ? frame : ''}|${plus ? 1 : 0}`;
@@ -197,6 +200,10 @@ export function createHomeRoom() {
     const noPole = g % 2 === 1;
     const body = buildTentShell(sh.id, mats, { noPole, frame, plus });
     shellUpdate = body.userData.update ?? null;
+    // ⛺ 12/20 帳篷本身的小互動（吐司麵包屋的烤窯…）：位置跟著擴建放大
+    shellGadgets = (body.userData.gadgets ?? []).map((q) => ({ id: q.id, item: '', x: q.x * k + offX, z: q.z * k, loft: false, mesh: q.mesh, shell: true }));
+    for (let i = gadgets.length - 1; i >= 0; i--) if (gadgets[i].shell) gadgets.splice(i, 1);
+    gadgets.push(...shellGadgets);
     body.scale.set(k, ky, k);
     body.traverse((o) => {
       if (o.userData.pole) o.scale.set(1 / k, 1, 1 / k); // 中柱維持原本的粗細
@@ -711,6 +718,7 @@ export function createHomeRoom() {
     tickers.length = 0;
     seats.length = 0;
     gadgets.length = 0;
+    gadgets.push(...shellGadgets);
     stoves.length = 0;
     rest = null;
     const rows2 = loftShape && hasLoft(home) ? loftRows(grid) : 0;
