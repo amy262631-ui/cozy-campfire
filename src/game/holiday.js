@@ -13,6 +13,11 @@
  */
 import { taipeiDay } from './dailySpecial.js';
 import { tzFmt } from './tzFmt.js'; // 🧠 12/18 日期格式重複用（記憶體爆掉的原因）
+import { mazeOpen } from './mistMaze.js';
+
+/** 🧭 12/20 作者：週末的假日活動多一題「加碼」：去迷霧森林走出迷霧迷宮（讓大家知道有迷宮）；不算在「3 題都做完」裡 */
+export const HOL_MAZE_TASK = { id: 'hm_maze', icon: '🧭', zh: '加碼：去迷霧森林最裡面，走出迷霧迷宮', ev: 'mazeDone', n: 1, bonus: true };
+export const holBonus = (now = new Date()) => (mazeOpen(now) ? [HOL_MAZE_TASK] : []);
 
 export const HOLIDAY_FROM = '2026-11-28'; // 第一場：11/28（六）
 export const HOL_START = 10;
@@ -180,7 +185,7 @@ export const HOLIDAYS = {
     peak: '⏰ 整點小高潮：每到整點，營火廣場的大聖誕樹下冒出 1 個 🎁 大禮物，先拿到的 +20 🌰',
   },
 };
-export const HOL_TASK_BY_ID = Object.fromEntries(Object.values(HOLIDAYS).flatMap((h) => h.tasks.map((q) => [q.id, q])));
+export const HOL_TASK_BY_ID = { ...Object.fromEntries(Object.values(HOLIDAYS).flatMap((h) => h.tasks.map((q) => [q.id, q]))), [HOL_MAZE_TASK.id]: HOL_MAZE_TASK };
 
 /** 第幾週（從 11/28 那週算，四週輪一次）：0＝大掃除／雞蛋節、1＝釣魚大會／料理日、2＝森林尋寶／河畔同樂、3＝桌遊同樂會／交朋友 */
 export function holWeek(day) {

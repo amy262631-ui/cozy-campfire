@@ -32,7 +32,7 @@ import { SpiritGames, SPIRIT_GAMES } from './game/spiritGames.js';
 import { AudioEngine } from './audio/AudioEngine.js';
 import { SONGS } from './audio/music.js';
 import { CHALLENGE_BY_ID } from './game/dailyChallenge.js';
-import { HOLIDAYS, HOL_TASK_BY_ID, HOL_TASK_GAIN, HOL_STEP_GAIN, HOL_START, HOL_END } from './game/holiday.js';
+import { HOLIDAYS, HOL_TASK_BY_ID, HOL_TASK_GAIN, HOL_STEP_GAIN, HOL_START, HOL_END, HOL_MAZE_TASK } from './game/holiday.js';
 import { DAILY_BY_ID, WEEKLY_BY_ID, CAT_TROPHY, CAT_NAME, WEEKLY_PLANT_AT, WEEKLY_BAIT_AT, DAILY_GAIN, STAMP_ALL_PC, DAILY_DUP_PC, WEEKLY_DUP_PC } from './game/quests.js';
 import { RoomManager } from './rooms/RoomManager.js';
 import { createForestRoom } from './rooms/forestRoom.js';
@@ -4202,7 +4202,10 @@ async function init() {
         body = `<div class="qb-big">🎉 ${t('現在沒有假日活動')}</div><div class="dex-note">${nx ? t('下一場：{m}/{d} {h}:00 {icon} {name}', { m: mm, d: dd, h: HOL_START, icon: nx.icon, name: t(nx.zh) }) : ''}</div><div class="dex-note">${t('週六、週日 10:00～18:00 有全營地一起完成的主題活動，做完拿主題獎盃和小家具。')}</div>`;
       } else {
         const left = Math.max(1, Math.round(h.endIn / 60000));
-        const rows = def.tasks.map((q, i) => qRow({ icon: q.icon, zh: q.zh }, h.tasks[i], qStamp(h.tasks[i].have >= h.tasks[i].need, `+${HOL_TASK_GAIN}🌰`))).join('');
+        const rows =
+          def.tasks.map((q, i) => qRow({ icon: q.icon, zh: q.zh }, h.tasks[i], qStamp(h.tasks[i].have >= h.tasks[i].need, `+${HOL_TASK_GAIN}🌰`))).join('') +
+          // 🧭 12/20 加碼題：走出迷霧迷宮（不算在 3 題裡）
+          (h.bonus ?? []).map((b) => qRow({ icon: HOL_MAZE_TASK.icon, zh: HOL_MAZE_TASK.zh }, b, qStamp(b.have >= b.need, `+${HOL_TASK_GAIN}🌰`))).join('');
         const steps = h.steps.map((s, i) => `${s} ${i === h.steps.length - 1 ? '🏆' : '🎁'}${h.got[i] ? '✔' : ''}`).join(' ・ ');
         body = `<div class="qb-hero qb-${h.id}"><b>${def.icon} ${t(def.zh)}</b><small>${t('還有 {h} 小時 {m} 分', { h: Math.floor(left / 60), m: left % 60 })}${h.peak ? `・${t('⏰ 整點小高潮中！')}` : ''}</small></div>
           <div class="qb-camp"><b>🌍 ${t(def.goal.zh, { n: h.goal })}</b>${qBar(h.n, h.goal)}<div class="qb-ms"><span>${Math.min(h.n, h.goal)}／${h.goal}</span><span>${steps}</span></div></div>

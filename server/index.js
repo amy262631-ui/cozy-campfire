@@ -88,7 +88,7 @@ import { cleanNameText, AUTHOR_MARK } from '../src/game/nameRules.js';
 import { hasColors, ALL_COLORS, fishFits, LOGIN_GIFTS, isLoftCell, ITEMS_CAP, ALL_ITEMS_CAP, roomFor, MOUNT_PRICE, MOUNT_WALLS_MAX, fixWallSides } from '../src/game/furnitureCatalog.js';
 import { YARD_BY_ID, hasYard, isBigYard, isDoorYard, normYard, YARD_SMALL_MAX } from '../src/game/yardCatalog.js';
 import { SIGN_BY_ID } from '../src/game/signCatalog.js';
-import { HOLIDAYS, HOL_TASK_GAIN, HOL_STEP_GAIN, HOL_GOLD_GAIN, holidayNow, nextHoliday, holGoal, taipeiHM } from '../src/game/holiday.js';
+import { HOLIDAYS, HOL_TASK_GAIN, HOL_STEP_GAIN, HOL_GOLD_GAIN, holidayNow, nextHoliday, holGoal, taipeiHM, holBonus } from '../src/game/holiday.js';
 import { bountyOf, BOUNTY_FROM, BOUNTY_STAMP } from '../src/game/bounty.js';
 import { RP, RP_OUTFIT, splitPack, rpTitle } from '../src/game/redpack.js';
 import { grantTitleList, TITLE_BY_ID, SOCIAL_N } from '../src/game/titles.js';
@@ -1819,7 +1819,7 @@ function holView(vid) {
   const me = holMine(vid, H);
   const g = holGoal(H);
   const lastDone = !!st.got[g.steps.length - 1];
-  return { id: H.id, endIn: H.endIn, peak: H.peak, n: st.n, goal: g.n, steps: g.steps, got: st.got, joined: !!st.who[vid], all: me.all, late: g.late ?? 3, lateHave: lastDone ? (st.tro?.[vid] ? -1 : (st.late?.[vid] ?? 0)) : 0, tasks: def.tasks.map((q) => ({ id: q.id, have: Math.min(me.n[q.id] ?? 0, q.n), need: q.n })) };
+  return { id: H.id, endIn: H.endIn, peak: H.peak, n: st.n, goal: g.n, steps: g.steps, got: st.got, joined: !!st.who[vid], all: me.all, late: g.late ?? 3, lateHave: lastDone ? (st.tro?.[vid] ? -1 : (st.late?.[vid] ?? 0)) : 0, tasks: def.tasks.map((q) => ({ id: q.id, have: Math.min(me.n[q.id] ?? 0, q.n), need: q.n })), bonus: holBonus().map((q) => ({ id: q.id, have: Math.min(me.n[q.id] ?? 0, q.n), need: q.n })) };
 }
 /** 假日活動的事件（questEv 一開始呼叫）；回傳這次做完的題目 */
 function holEv(vid, ev, k = 1) {
@@ -1832,7 +1832,7 @@ function holEv(vid, ev, k = 1) {
   let moved = false;
   const me = holMine(vid, H);
   const st = holState(H);
-  for (const q of def.tasks) {
+  for (const q of [...def.tasks, ...holBonus()]) {
     if (q.ev !== ev || (me.n[q.id] ?? 0) >= q.n) continue;
     me.n[q.id] = Math.min(q.n, (me.n[q.id] ?? 0) + kk);
     moved = true;
@@ -7713,6 +7713,7 @@ io.on('connection', (socket) => {
     saveJson('players.json', players);
     titles.check(socket, wal);
     socket.to(rkey).emit('mazeArrive', { name: player.name }); // 🌳 在大樹下等的朋友看得到誰到了
+    questEv(player.vid, 'mazeDone'); // 🎉 假日活動加碼題
     console.log(`[迷宮] ${player.name} 走完 ${(ms / 1000).toFixed(1)} 秒${mz.resumed ? '（休息點繼續）' : `，第 ${rank} 名`}`);
     bump('mazeDone');
     ack?.({ ok: true, s, ms, rank, resumed: !!mz.resumed, nth: firstToday ? b.first : 0, firstTime, best: mine ? Math.min(mine.ms, ms) : ms, names: b.names.slice(0, MAZE_NAMES_N) });
