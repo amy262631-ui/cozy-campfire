@@ -8204,6 +8204,27 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     mazeT0 = Date.now();
     net.request('mazeStart', {}).then((r) => {
       if (!r?.ok) return;
+      mazeRoom.setNames(r.names ?? []);
+      // 🪑 今天走過休息點：可以從那裡繼續（不算排行榜），或從頭開始
+      if (r.cp > 0)
+        return modal.open(
+          t('🧭 要從哪裡開始？'),
+          `<div class="dex-note">${t('你今天走到過第 {n} 個休息點', { n: r.cp })}</div><div class="yard-opts" style="flex-direction:column;gap:8px"><button type="button" class="mini-btn" id="mz-resume">${t('🪑 從第 {n} 個休息點繼續（這趟不算排行榜）', { n: r.cp })}</button><button type="button" class="mini-btn ghost" id="mz-fresh">${t('🧭 從頭開始（可以上排行榜）')}</button></div>`,
+          (body) => {
+            body.querySelector('#mz-fresh').addEventListener('click', () => modal.close());
+            body.querySelector('#mz-resume').addEventListener('click', async () => {
+              modal.close();
+              const r2 = await net.request('mazeStart', { resume: true }).catch(() => null);
+              if (!r2?.resumed) return;
+              const sp = mazeRoom.restSpawn(r2.cp);
+              player.position.set(sp.x, 0, sp.z);
+              player.rotationY = sp.ry;
+              mazeRoom.stage = r2.cp;
+              mazeT0 = Date.now();
+              hud.toast(t('🪑 從休息點繼續，加油！'), 3000);
+            });
+          },
+        );
       setTimeout(() => hud.toast(r.done ? t('🧭 這週你已經走出來過了，再挑戰看看能不能更快！') : t('🧭 三關迷宮：跟著發光蘑菇走，走到最裡面有一棵明亮的大樹'), 4500), 1200);
     });
     mazeHud.classList.add('show');
@@ -8217,10 +8238,16 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (s < 3) return hud.toast(s === 1 ? t('✨ 第 1 關過了！前面有休息的長椅，下一關要跟著螢火蟲') : t('✨ 第 2 關過了！最後一關很暗，找到 2 顆星星石，門才會打開'), 4500);
     popEmoji('🌳');
     if (!r?.ok) return hud.toast(t('🌳 走到迷霧的盡頭了！'), 4000);
-    hud.toast(t('🌳 走出迷宮了！花了 {time}・本週第 {rank} 名', { time: fmtMs(r.ms), rank: r.rank }), 6000);
-    if (r.nth) setTimeout(() => hud.toast(t('🎉 你是本週第 {n} 位走到這裡的旅人', { n: r.nth }), 4500), 2500);
+    if (r.names) mazeRoom.setNames(r.names);
+    hud.toast(r.resumed ? t('🌳 走出迷宮了！（從休息點繼續的這趟不算排行榜）') : t('🌳 走出迷宮了！花了 {time}・今天第 {rank} 名', { time: fmtMs(r.ms), rank: r.rank }), 6000);
+    if (r.nth) setTimeout(() => hud.toast(t('🎉 你是今天第 {n} 位走到這裡的旅人，名字刻在大樹旁的名牌上了', { n: r.nth }), 4500), 2500);
     setTimeout(() => hud.toast(t('🎁 大樹下的寶箱可以打開喔'), 4000), 5000);
   };
+  mazeRoom.onNote = (text) => {
+    audio.sfx('tap');
+    hud.toast(`📜 「${text}」`, 4500);
+  };
+  mazeRoom.onHint = () => hud.toast(t('👣 迷路了嗎？地上亮起一段足跡，跟著走看看'), 4000);
   mazeRoom.onStar = (n) => {
     audio.sfx(n >= 2 ? 'bell' : 'tap');
     hud.toast(n >= 2 ? t('⭐ 兩顆星星石都亮了！星光門打開了') : t('⭐ 星星石亮了（{n}/2），再找一顆', { n }), 3500);
@@ -8239,8 +8266,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   mazeRoom.onBoard = async () => {
     const r = await net.request('mazeBoard', {}).catch(() => null);
     if (!r?.ok) return;
-    const rows = r.rows.map((x, i) => `<div class="mz-row${x.me ? ' me' : ''}"><b>${['🥇', '🥈', '🥉'][i] ?? i + 1}</b><span>${escapeHtml(x.n)}</span><em>${fmtMs(x.ms)}</em></div>`).join('') || `<div class="dex-note">${t('這週還沒有人走出來，你可以當第一個！')}</div>`;
-    modal.open(t('🏆 本週迷宮排行榜'), `<div class="dex-note">${t('本週已經有 {n} 位旅人走到大樹下・路線每週一換', { n: r.first })}</div><div class="mz-board">${rows}</div>${r.me ? `<div class="dex-note">${t('你的最好成績：第 {rank} 名・{time}', { rank: r.me.rank, time: fmtMs(r.me.ms) })}</div>` : ''}`);
+    const rows = r.rows.map((x, i) => `<div class="mz-row${x.me ? ' me' : ''}"><b>${['🥇', '🥈', '🥉'][i] ?? i + 1}</b><span>${escapeHtml(x.n)}</span><em>${fmtMs(x.ms)}</em></div>`).join('') || `<div class="dex-note">${t('今天還沒有人走出來，你可以當第一個！')}</div>`;
+    modal.open(t('🏆 今天的迷宮排行榜'), `<div class="dex-note">${t('今天已經有 {n} 位旅人走到大樹下・路線每天換', { n: r.first })}</div><div class="mz-board">${rows}</div>${r.me ? `<div class="dex-note">${t('你的最好成績：第 {rank} 名・{time}', { rank: r.me.rank, time: fmtMs(r.me.ms) })}</div>` : ''}`);
   };
   roomMgr.onSwitched = (room, res) => {
     // 🛟 12/5（作者：平板畫面會跑回營火）：記住現在在哪裡；畫面被瀏覽器收回、自動重新整理後回到原地（不只自己的帳篷）

@@ -189,6 +189,10 @@ export const TITLES = [
   { id: 'detective', icon: '🔍', zh: '營地偵探', cat: 'grant', grant: true, how: '作者頒發：謝謝你幫營地抓蟲' },  // 🏮 12/19 營地緣日（1/15 第一場）
   { id: 'gfFan', from: '2027-01-14', hint: "紙網輕輕一抬，水面晃了一圈。", icon: '🐠', zh: '撈金魚高手', cat: 'fun', how: "緣日撈到 {n} 條金魚", howN: 30, prog: (f) => [f.gf, 30] },
   { id: 'gfGold', from: '2027-01-14', hint: "一道金光從網子上跳過去——這次沒跑掉。", icon: '✨', zh: '金色好運', cat: 'fun', how: '撈到金色金魚', has: (f) => f.gfGold > 0, prog: (f) => [Math.min(1, f.gfGold), 1] },
+  // 🧭 12/20 迷霧迷宮（作者：前 10 名小稱號）
+  { id: 'mz1', from: '2026-12-26', hint: "霧散開的那一刻，大樹的光暖暖的。", icon: '🌳', zh: '走出迷霧', cat: 'play', how: '走出迷霧迷宮（三關走完）', has: (f) => f.mz >= 1, prog: (f) => [f.mz, 1] },
+  { id: 'mz10', from: '2026-12-26', hint: "閉著眼睛也知道哪裡會有螢火蟲。", icon: '🧭', zh: '迷宮常客', cat: 'play', how: "走出迷霧迷宮 {n} 次", howN: 10, prog: (f) => [f.mz, 10] },
+  { id: 'mzTop', from: '2026-12-26', hint: "排行榜上，你的名字閃了一下。", icon: '🏅', zh: '迷宮前十名', cat: 'play', how: '迷霧迷宮當天排行榜前 10 名（從頭走完）', has: (f) => f.mzTop >= 1, prog: (f) => [f.mzTop, 1] },
 ];
 /** 🐮 社牛：一天在幾個不同玩家的帳篷留言才算一天 */
 export const SOCIAL_N = 10;
@@ -269,6 +273,8 @@ export function factsOf(w) {
     trash: Object.values(w?.tdex ?? {}).reduce((a, b) => a + (b || 0), 0), // 以前撿的都算
     water: w?.cnt?.water ?? 0,
     rel: w?.rel?.tot ?? 0, // 🌊 12/19 放生累計（以前放生的都算）
+    mz: w?.mz?.ever ?? 0, // 🧭 12/20 走出迷霧迷宮幾次
+    mzTop: w?.mz?.top ?? 0, // 🧭 進過幾次當天前 10 名
     stone: w?.cnt?.stone ?? 0,
     msg: w?.cnt?.msg ?? 0,
     bath: w?.cnt?.bath ?? 0,

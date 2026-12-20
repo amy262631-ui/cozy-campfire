@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { makeSign, lowpoly } from './shared.js';
 import { t } from '../i18n/i18n.js';
-import { MAZE_STAGES, MAZE_MEADOW, MAZE_PLAZA, MAZE_REST, MAZE_CS, makeMistMaze, mazeWalls, starGate, cellPos, stageRect, mazeWeek } from '../game/mistMaze.js';
+import { MAZE_STAGES, MAZE_MEADOW, MAZE_PLAZA, MAZE_REST, MAZE_CS, MAZE_HINT_SEC, makeMistMaze, mazeWalls, starGate, cellPos, stageRect, mazeDay } from '../game/mistMaze.js';
 
 /**
  * 🧭 迷霧迷宮（maze）：迷霧森林深處的木拱門進來，週末才開（作者 12/20）
@@ -15,6 +15,20 @@ const FOGS = [
   { z: -70, color: 0x15222a, d: 0.06 }, // 2️⃣
   { z: -119, color: 0x0d1420, d: 0.075 }, // 3️⃣
   { z: -125, color: 0x4a6488, d: 0.012 }, // 🌳 終點（亮）
+];
+
+/** 📜 死路裡的小紙條（作者 12/20）：一句提示或冷笑話 */
+const NOTES = [
+  '這裡是死路喔～回頭看看吧 🙈',
+  '前一個旅人也在這裡迷路了，留下這張紙條 📜',
+  '小提示：卡住的時候，試試一直靠著同一邊的牆走',
+  '為什麼迷宮不會感冒？因為它到處都是「出口」……咦，這裡不是 🤧',
+  '螢火蟲聚在一起的地方，通常是對的路 ✨',
+  '休息一下吧，迷霧不會跑掉的 🍵',
+  '傳說最裡面那棵大樹，會記住每個走到它面前的人 🌳',
+  '這張紙條沒有用，但你找到它了，很厲害 👍',
+  '星星石會發藍光，靠近就會亮起來 ⭐',
+  '迷路也是冒險的一部分 🧭',
 ];
 
 export function createMazeRoom() {
@@ -55,6 +69,21 @@ export function createMazeRoom() {
   let starsOn = 0;
   const glowBits = []; // 會一閃一閃的（蘑菇、螢火蟲）
   const fireflies = { mesh: null, pts: [] };
+  let notes = []; // 📜 死路紙條 { x, z, text, read }
+  let toExit = []; // 每一關：每一格往出口走的下一格（足跡提示用）
+  // 👣 足跡：8 個發光小腳印，平常藏起來
+  const pawM = new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0, depthWrite: false });
+  const paws = Array.from({ length: 8 }, () => {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(0.16, 12), pawM);
+    m.rotation.x = -Math.PI / 2;
+    m.scale.set(0.8, 1.2, 1);
+    m.visible = false;
+    group.add(m);
+    return m;
+  });
+  let pawT = 0; // 足跡還亮幾秒
+  let stageT = 0; // 在這一關待了幾秒
+  let lastHint = -999;
 
   const HEDGE = [lowpoly(0x58944a), lowpoly(0x3a6a44), lowpoly(0x34465a)];
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -82,9 +111,26 @@ export function createMazeRoom() {
     return path.reverse();
   }
 
-  /** 蓋這一週的迷宮（每週一換；進來的時候檢查） */
+  /** 這一關每一格往出口的下一格（從出口倒著找） */
+  function nextToExit(m) {
+    const n = m.n;
+    const nx = Array.from({ length: n }, () => Array(n).fill(null));
+    const q = [[m.outX, 0]];
+    nx[0][m.outX] = [m.outX, -1]; // 出口那格：再往北走就出去了
+    while (q.length) {
+      const [x, y] = q.shift();
+      const go = (a, b) => a >= 0 && b >= 0 && a < n && b < n && !nx[b][a] && ((nx[b][a] = [x, y]), q.push([a, b]));
+      if (!m.south[y][x]) go(x, y - 1);
+      if (!m.south[y + 1][x]) go(x, y + 1);
+      if (!m.east[y][x]) go(x - 1, y);
+      if (!m.east[y][x + 1]) go(x + 1, y);
+    }
+    return nx;
+  }
+  /** 蓋今天的迷宮（每天換；進來的時候檢查） */
   function build(wk) {
     week = wk;
+    notes = [];
     mazeGroup.clear();
     const keep = walls.filter((w) => w.fixed); // 廣場、休息點、大樹的牆不會換
     walls.length = 0;
@@ -109,6 +155,29 @@ export function createMazeRoom() {
       mazeGroup.add(inst);
       if (s > 0) occluders.push(inst);
       const path = solution(m);
+      toExit[s] = nextToExit(m);
+      // 📜 死路紙條：不在對的路上的死路，每關 2～3 張
+      {
+        const onPath = new Set(path.map(([x, y]) => `${x},${y}`));
+        const ends = [];
+        for (let y = 0; y < m.n; y++)
+          for (let x = 0; x < m.n; x++) {
+            const open = [!m.south[y][x] && y > 0, !m.south[y + 1][x] && y < m.n - 1, !m.east[y][x], !m.east[y][x + 1]].filter(Boolean).length;
+            if (open === 1 && !onPath.has(`${x},${y}`) && !m.stars.some((c) => c.x === x && c.y === y)) ends.push([x, y]);
+          }
+        const pick = ends.filter((_, i) => i % Math.max(1, Math.floor(ends.length / 3)) === 0).slice(0, 3);
+        const paperM = lowpoly(0xf4ead2);
+        pick.forEach(([x, y], i) => {
+          const p = cellPos(s, x, y);
+          const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.26), paperM);
+          paper.rotation.set(-Math.PI / 2, 0, (i - 1) * 0.5);
+          paper.position.set(p.x, 0.02, p.z);
+          const pin = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 5), lowpoly(0xd84a3a));
+          pin.position.set(p.x, 0.04, p.z);
+          mazeGroup.add(paper, pin);
+          notes.push({ x: p.x, z: p.z, text: NOTES[(x * 7 + y * 13 + s * 5 + wk.length) % NOTES.length], read: false });
+        });
+      }
       if (s === 0) {
         // 1️⃣ 發光蘑菇：對的路上每隔 2 格一朵（迷路的時候跟著蘑菇走）
         const mm = new THREE.MeshBasicMaterial({ color: 0x9ff0e0 });
@@ -359,12 +428,46 @@ export function createMazeRoom() {
   board.position.set(3.4, 0, 4.4);
   board.rotation.y = -0.5;
   meadow.add(board);
-  const boardSign = makeSign(t('🏆 本週排行榜'), { height: 0.22 });
+  const boardSign = makeSign(t('🏆 今天的排行榜'), { height: 0.22 });
   boardSign.position.set(3.4, 2.55, 4.4);
   meadow.add(boardSign);
   const treeSign = makeSign(t('🌳 迷霧的盡頭'), { height: 0.3 });
   treeSign.position.set(0, 2.6, 1.9);
   meadow.add(treeSign);
+  // 🪵 大樹名牌：今天最先走到這裡的旅人（作者 12/20）
+  const plaqueC = document.createElement('canvas');
+  plaqueC.width = 512;
+  plaqueC.height = 384;
+  const plaqueTex = new THREE.CanvasTexture(plaqueC);
+  plaqueTex.colorSpace = THREE.SRGBColorSpace;
+  const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.2), new THREE.MeshBasicMaterial({ map: plaqueTex }));
+  plaque.position.set(-1.6, 1.5, 1.05);
+  plaque.rotation.y = 0.35;
+  meadow.add(plaque);
+  const plaquePost = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1, 0.1), wood);
+  plaquePost.position.set(-1.6, 0.5, 1);
+  meadow.add(plaquePost);
+  const drawPlaque = (names = []) => {
+    const g = plaqueC.getContext('2d');
+    g.fillStyle = '#8a5d36';
+    g.fillRect(0, 0, 512, 384);
+    g.strokeStyle = '#5a3a20';
+    g.lineWidth = 14;
+    g.strokeRect(7, 7, 498, 370);
+    g.fillStyle = '#ffe9c0';
+    g.font = '700 28px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    g.textAlign = 'center';
+    g.fillText(t('🌳 今天走到這裡的旅人'), 256, 52);
+    g.font = '500 26px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    if (!names.length) g.fillText(t('（還沒有人，你會是第一個！）'), 256, 200);
+    names.slice(0, 12).forEach((n, i) => {
+      const col = i < 6 ? 0 : 1;
+      g.textAlign = 'left';
+      g.fillText(`${i + 1}. ${String(n).slice(0, 8)}`, 34 + col * 240, 104 + (i % 6) * 44);
+    });
+    plaqueTex.needsUpdate = true;
+  };
+  drawPlaque();
   const exitSign = makeSign(t('🍄 回迷霧森林'), { height: 0.22 });
   exitSign.position.set(-3.2, 2.2, M.r - 1.2);
   meadow.add(exitSign);
@@ -466,14 +569,25 @@ export function createMazeRoom() {
     get week() {
       return week;
     },
+    onNote: null,
+    onHint: null,
+    setNames: drawPlaque,
+    /** 🪑 休息點繼續：第 s 個休息點的位置（長椅旁邊） */
+    restSpawn(s) {
+      const r = MAZE_REST[s - 1];
+      return { x: 0, z: (r.minZ + r.maxZ) / 2 + 2, ry: Math.PI };
+    },
     get starsOn() {
       return starsOn;
     },
-    /** 進來時：這週的路線（週一換） */
+    /** 進來時：今天的路線（每天換） */
     ensureWeek() {
-      const wk = mazeWeek();
+      const wk = mazeDay();
       if (wk !== week) build(wk);
       room.stage = 0;
+      stageT = 0;
+      lastHint = -999;
+      for (const nt of notes) nt.read = false;
       starsOn = 0;
       for (const s of stars) {
         s.on = false;
@@ -529,8 +643,50 @@ export function createMazeRoom() {
         const r = stageRect(s);
         if (p.z < r.minZ - 0.6 && s === room.stage) {
           room.stage = s + 1;
+          stageT = 0;
+          lastHint = -999;
           room.onStage?.(s + 1);
         }
+      }
+      // 📜 走到死路紙條旁邊：讀一句
+      for (const nt of notes)
+        if (!nt.read && Math.hypot(p.x - nt.x, p.z - nt.z) < 1.1) {
+          nt.read = true;
+          room.onNote?.(t(nt.text));
+        }
+      // 👣 在這一關待太久：亮一段足跡（從現在這格往出口走 8 步），每 60 秒一次
+      const cur = room.stage;
+      if (cur < 3) {
+        const r = stageRect(cur);
+        const inside = p.x > r.minX && p.x < r.maxX && p.z > r.minZ && p.z < r.maxZ;
+        if (inside) stageT += dt;
+        if (inside && stageT > MAZE_HINT_SEC[cur] && stageT - lastHint > 60) {
+          lastHint = stageT;
+          const S = MAZE_STAGES[cur];
+          const W = S.n * MAZE_CS;
+          let cx = Math.floor((p.x + W / 2) / MAZE_CS);
+          let cy = Math.floor((p.z - (S.z0 - W)) / MAZE_CS);
+          const nx = toExit[cur];
+          paws.forEach((pw) => (pw.visible = false));
+          for (let i = 0; i < paws.length && nx?.[cy]?.[cx]; i++) {
+            const [ax, ay] = nx[cy][cx];
+            const a = cellPos(cur, cx, cy);
+            const b = ay < 0 ? { x: a.x, z: a.z - MAZE_CS } : cellPos(cur, ax, ay);
+            const pw = paws[i];
+            pw.visible = true;
+            pw.position.set((a.x + b.x) / 2 + (i % 2 ? 0.18 : -0.18), 0.03, (a.z + b.z) / 2);
+            pw.rotation.z = -Math.atan2(b.x - a.x, -(b.z - a.z));
+            if (ay < 0) break;
+            [cx, cy] = [ax, ay];
+          }
+          pawT = 12;
+          room.onHint?.();
+        }
+      }
+      if (pawT > 0) {
+        pawT -= dt;
+        pawM.opacity = Math.min(1, pawT / 2) * (0.6 + Math.sin(time * 4) * 0.25);
+        if (pawT <= 0) paws.forEach((pw) => (pw.visible = false));
       }
       // 星星石
       for (const s of stars)
@@ -571,6 +727,6 @@ export function createMazeRoom() {
       void camera;
     },
   };
-  build(mazeWeek());
+  build(mazeDay());
   return room;
 }

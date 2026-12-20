@@ -3,7 +3,7 @@ import { weekKey } from './quests.js';
 
 /**
  * 🧭 迷霧迷宮（作者 12/20：週末都有；三個階段越來越難、越來越美；終點一棵明亮的大樹可以休息）
- *   伺服器、畫面共用：路線每週一換（大家這週走同一張）、三關的位置、寶箱獎勵
+ *   伺服器、畫面共用：路線每天換（週六、週日不一樣；同一天大家走同一張）、三關的位置、寶箱獎勵（每週一次）
  *
  *   地圖由南往北（-z）：入口廣場 → 1️⃣ 迷霧樹籬 → 休息點 → 2️⃣ 螢火蟲森林 → 休息點 → 3️⃣ 星光小徑 → 🌳 終點草原
  */
@@ -34,8 +34,13 @@ export function mazeOpen(now = new Date()) {
   const d = taipeiDay(now);
   return d.key >= MAZE_FROM && (d.wd === 6 || d.wd === 0);
 }
-/** 這週的鑰匙（星期一的日期）：路線、排行榜、寶箱都照這個 */
+/** 這週的鑰匙（星期一的日期）：寶箱每週一次照這個 */
 export const mazeWeek = (now = new Date()) => weekKey(taipeiDay(now).key);
+/** 🗺️ 12/20 作者「週六、週日地圖盡量不要一樣」：路線、排行榜、大樹名牌每天換（照台北日期） */
+export const mazeDay = (now = new Date()) => taipeiDay(now).key;
+export const MAZE_NAMES_N = 12; // 大樹名牌：今天最先走到的幾位
+/** 走太久的足跡提示：每一關待超過幾秒，就出現一段發光足跡（之後每 60 秒再一次） */
+export const MAZE_HINT_SEC = [90, 150, 200];
 
 const rng = (seed) => {
   let a = seed >>> 0;
