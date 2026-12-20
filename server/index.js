@@ -66,7 +66,7 @@ import { FISH_CRAFT, FERT_MAX, DOUGH_MAX, craftableFish } from '../src/game/fish
 import { DRY_MS as DRY_MS_SERVER, dryCap, dryable, dryState, DRY_OUT, GLOW_MAX, JELLY_GLOW, sdoughable, SEABOX_N, SEABOX_FURN, seaBoxItems, takeFrom } from '../src/game/seafood.js';
 import { canMake, takeMaterials, materialOf } from '../src/game/materials.js';
 import { RECIPE_BY_ID } from '../src/game/crafting.js';
-import { DISH_BY_ID, dishFirstGain, BUFF_MS, DISH_FX, activeBuff, homeCanCook, dishOn, seaOk } from '../src/game/cooking.js';
+import { DISH_BY_ID, dishFirstGain, BUFF_MS, DISH_FX, activeBuff, homeCanCook, dishOn, seaOk, OVEN_GAME, goldId } from '../src/game/cooking.js';
 import { HEN_FROM, COOP_PRICE, HEN_PRICE, HEN_MAX, FEED_PER_DAY, GOLD_EGG, HEN_COLORS, fatOf, fatNext, eggsOf, eggIn, canFeed, henMigrate, feedWait, layOnFeed, layMorning, morningPending } from '../src/game/hens.js';
 import { LEGENDS, LEGEND_BY_ID, LEGEND_GAIN, legendHour, taipeiHour } from '../src/game/legendRules.js';
 import { OWL_HOURS, OWL_STAY_MS, OWL_EVERY_MS, OWL_POOP_MS, OWL_NEAR } from '../src/game/owl.js';
@@ -7356,17 +7356,33 @@ io.on('connection', (socket) => {
     wal.bk ??= {};
     if (!canMake(wal.bk, d.need)) return ack?.({ ok: false, reason: 'need' });
     if (!seaOk(d, wal.sea)) return ack?.({ ok: false, reason: 'sea' }); // 🧂 12/18 鹽烤竹蟶要用 1 次鹽
+    // 🥧 12/20 小烤箱出爐小遊戲：gold＝金黃版（效果長一半）、ok＝普通、burnt＝烤焦變黑暗料理；沒玩（直接烤）＝普通
+    let bakeQ = null;
+    if (atHome && at === 'oven' && OVEN_GAME.has(d.id) && data.bake) {
+      const since = Date.now() - (socket.data.bakeAt ?? 0);
+      if (since < 3000 || since > 180000) return ack?.({ ok: false, reason: 'tooFast' });
+      socket.data.bakeAt = 0;
+      bakeQ = ['gold', 'ok', 'burnt'].includes(data.bake) ? data.bake : 'ok';
+    }
+    const outId = bakeQ === 'gold' ? goldId(d.id) : bakeQ === 'burnt' ? 'p.d_coal' : d.id;
     // 🍲 作者 11/27：一次煮好幾份（n＝1～10，材料不夠就煮到夠的為止）；大菜一次只煮一份（會分給旁邊的人）
     const want = d.big ? 1 : Math.floor(num(data.n, 1, 10, 1));
     wal.dish ??= {};
     wal.cooked ??= {};
-    const first = !wal.cooked[d.id];
+    const first = !wal.cooked[d.id] && bakeQ !== 'burnt';
     let made = 0;
     while (made < want && canMake(wal.bk, d.need) && seaOk(d, wal.sea)) {
       takeMaterials(wal.bk, d.need);
       for (const [k, n] of Object.entries(d.sea ?? {})) (wal.sea[k] -= n) <= 0 && delete wal.sea[k]; // 🧂 用掉調味料
-      wal.dish[d.id] = (wal.dish[d.id] ?? 0) + 1;
-      wal.cooked[d.id] = (wal.cooked[d.id] ?? 0) + 1;
+      wal.dish[outId] = (wal.dish[outId] ?? 0) + 1;
+      if (bakeQ === 'burnt') {
+        // 💀 烤焦＝煮失敗：跟自由料理鍋的黑暗料理一樣算次數（灰頭土臉造型、黑暗料理研究家稱號）
+        wal.cooked[outId] = (wal.cooked[outId] ?? 0) + 1;
+        wal.cnt ??= {};
+        wal.cnt.dark = (wal.cnt.dark ?? 0) + 1;
+        if (wal.cnt.dark >= SOOTY_AT) grantOutfit(player.vid, 'sooty', 'cook');
+        if (wal.cnt.dark === 30) titles.check(socket, wal);
+      } else wal.cooked[d.id] = (wal.cooked[d.id] ?? 0) + 1;
       made++;
       bump('cooks');
       if (d.need.length >= 3) chal('cook3');
@@ -7382,7 +7398,7 @@ io.on('connection', (socket) => {
       wal.cnt.chefSet = (wal.cnt.chefSet ?? 0) + made;
       titles.check(socket, wal);
     }
-    io.to(rkey).emit('cooked', { id: socket.id, name: player.name, dish: d.id, n: made, chef: chefLook(wal.wear) });
+    io.to(rkey).emit('cooked', { id: socket.id, name: player.name, dish: outId, n: made, chef: chefLook(wal.wear) });
     // 🍲 大菜（營火大鍋菜、營火麻辣鍋）：附近 6 公尺內的每個人都分到一份
     let shared = 0;
     if (d.big) {
@@ -7397,7 +7413,13 @@ io.on('connection', (socket) => {
       }
       if (shared) saveJson('players.json', players);
     }
-    ack?.({ ok: true, first, gain, shared, made, basket: wal.bk, sea: wal.sea ?? {}, ...dishView() });
+    ack?.({ ok: true, first, gain, shared, made, bake: bakeQ, out: outId, basket: wal.bk, sea: wal.sea ?? {}, ...dishView() });
+  });
+  // 🥧 12/20 開始烤（記時間：出爐太快的不算）
+  socket.on('bakeStart', (_d, ack) => {
+    if (!wal || roomId !== 'home' || homeOwner !== player?.vid) return ack?.({ ok: false });
+    socket.data.bakeAt = Date.now();
+    ack?.({ ok: true });
   });
   let lastEat = 0;
   // 🗑️ 背包丟掉（作者 11/20：黑暗料理太多了）：料理、採集籃選數量丟；kind 'dark'＝黑暗料理一次丟 n 份（數量多的先丟）。不給松果

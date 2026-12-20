@@ -134,6 +134,7 @@ import { OUTFITS, OUTFIT_BY_ID, OUTFIT_SLOTS, withColors } from './game/outfits.
 import { GATHER_ITEMS, GATHER_BY_ID, GATHER_TYPES, GATHER_DEX_BONUS, NET_PRICE, isNight, taipeiMonth, isLimited, gatherOpen, inSeason, gatherDexItems } from './game/gathering.js';
 import { CROPS, CROP_BY_ID, WATER_MAX, OVERRIPE_MS } from './game/garden.js';
 import { FISH_CRAFT, craftableFish } from './game/fishCraft.js';
+import { playBake } from './ui/BakeGame.js';
 import { playFishPaste } from './ui/FishPasteGame.js';
 import { haveOf, canMake, specLabel, materialOf, EGGS, GARDEN_EXTRAS, FISH_FOODS, DRIED, takeMaterials } from './game/materials.js';
 import { sdoughable } from './game/seafood.js';
@@ -151,7 +152,7 @@ const wdSw = (o, cc) => (cc[1] != null && o.colors.every((x) => x[0] === cc[0]) 
 import { SOOTY_AT, SEASONINGS, SEASON_BY_ID, SEASON_PRICE, SEASON_USES, SEASON_MAX, POT_MAX, POT_RECIPES, DARK, FLAVORS, FLAVOR_TOTAL, unlockHave, unlockLabel, potResult, POT_AQ_TYPES, POT_AQ_NO } from './game/potCooking.js';
 import { initAwayNews, replyBoxHtml, bindReplyBox } from './ui/AwayNews.js';
 import { openBottleBook } from './ui/BottleBook.js'; // 📜 12/15 我的漂流瓶
-import { DISHES, DISH_BY_ID, dishName, myDishes as ownedDishes, activeBuff, DISH_FX, BUFFS, BUFF_MS, homeCanCook, dishOn, dishLimited, seaOk } from './game/cooking.js';
+import { DISHES, DISH_BY_ID, dishName, myDishes as ownedDishes, activeBuff, DISH_FX, BUFFS, BUFF_MS, homeCanCook, dishOn, dishLimited, seaOk, OVEN_GAME } from './game/cooking.js';
 import { museumItems, museumCats, MUSEUM_BY_ID, dishFits } from './game/museum.js';
 import { autoLayout } from './game/autoLayout.js';
 import { TRASH, TRASH_BY_ID, RECYCLE_DAILY_CAP } from './game/trash.js';
@@ -2615,6 +2616,7 @@ async function init() {
       const grill = atGrill();
       const homeAt = homeCookAt();
       const here = atPot() || grill || !!homeAt;
+      if (homeAt === 'oven') tipOnce('bake', t('🥧 小烤箱可以烤甜點！莓果派、紅蘿蔔蛋糕、星砂布丁、金色漿果塔、薑餅人有出爐小遊戲：變成金黃色的時候按「出爐」，就是效果更久的「⭐ 金黃版」')); // 12/20 第一次用小烤箱
       const mine = ownedDishes(dishes).filter((d) => fxOk(d.id));
       // 🍱 我的料理：收進一個可以打開的小抽屜（12/15 新版料理介面：食譜圖卡為主）
       const myDishes = mine.length
@@ -2673,7 +2675,9 @@ async function init() {
           .concat(Object.entries(d.sea ?? {}).map(([k, c]) => `<span class="cs-need ${(pot?.sea?.[k] ?? 0) >= c ? 'ok' : 'no'}"><b>${SEASON_BY_ID[k]?.icon ?? ''}</b>${t(SEASON_BY_ID[k]?.zh ?? k)} <i>${pot?.sea?.[k] ?? 0}／${c}</i></span>`))
           .join('');
         const why = cookWhy(d, grill, homeAt, here);
-        return `<div class="cs-row"><i class="cs-big">${known ? d.icon : '❔'}</i><div><b class="cs-nm">${known ? dishName(d, t) : t('？？？（還沒煮過）')}</b>${tag}${known ? fxTag(d.id) : `<small class="fx-tag">${t('第一次煮出來送松果')}</small>`}${dishes[d.id] ? `<small class="cs-sub">${t('背包裡 {n} 份', { n: dishes[d.id] })}</small>` : ''}</div></div>
+        // 🥧 12/20 作者：營火鍋那邊提示「在家裡用小烤箱烤會不一樣」
+        const ovenTip = OVEN_GAME.has(d.id) ? `<small class="grill-tag oven-tip">${homeAt === 'oven' ? t('🥧 用小烤箱烤：有出爐小遊戲，金黃剛好＝⭐ 金黃版（效果時間長一半）') : t('🥧 在家裡的小烤箱烤，有機會烤出「⭐ 金黃版」（效果時間長一半）')}</small>` : '';
+        return `<div class="cs-row"><i class="cs-big">${known ? d.icon : '❔'}</i><div><b class="cs-nm">${known ? dishName(d, t) : t('？？？（還沒煮過）')}</b>${tag}${ovenTip}${known ? fxTag(d.id) : `<small class="fx-tag">${t('第一次煮出來送松果')}</small>`}${dishes[d.id] ? `<small class="cs-sub">${t('背包裡 {n} 份', { n: dishes[d.id] })}</small>` : ''}</div></div>
           <div class="cs-needs">${needs}</div>
           <div class="cs-act">${max > 1 ? `<div class="cs-step"><button type="button" data-step="-1">－</button><span>1</span><button type="button" data-step="1">＋</button></div>` : ''}<input type="hidden" data-cookn="${d.id}" value="1" data-max="${max}"><button type="button" class="cs-go" data-cook="${d.id}" ${ok && net.online ? '' : 'disabled'}>${ok ? t('煮！') : why}</button></div>`;
       };
@@ -2738,15 +2742,29 @@ async function init() {
           b.disabled = true;
           const at = homeCookAt();
           const n = Number(body.querySelector(`[data-cookn="${b.dataset.cook}"]`)?.value) || 1; // 🍲 一次煮幾份
-          const res = await net.request('cook', at ? { id: b.dataset.cook, at, n } : { id: b.dataset.cook, n, grill: atGrill() ? grillAt.hid : undefined });
+          // 🥧 12/20 小烤箱：甜點有出爐小遊戲（一次烤好幾份也只玩一次，結果全部一樣）
+          let bake;
+          if (at === 'oven' && OVEN_GAME.has(b.dataset.cook)) {
+            const d0 = DISH_BY_ID[b.dataset.cook];
+            const r0 = await net.request('bakeStart', {});
+            if (!r0?.ok) return hud.toast(t('現在不能烤'));
+            bubbles.show('self', '🥧', { emoji: true });
+            net.emoji('🥧');
+            const q = await playBake({ audio, icon: d0.icon, name: dishName(d0, t) });
+            if (q === null) return fishingUI.openCreel('cook');
+            if (q !== 'skip') bake = q;
+          }
+          const res = await net.request('cook', at ? { id: b.dataset.cook, at, n, bake } : { id: b.dataset.cook, n, grill: atGrill() ? grillAt.hid : undefined });
           if (res?.ok) {
             basket = res.basket;
             dishes = res.dishes;
             cooked = new Set(res.cooked);
             if (pot && res.sea) pot.sea = res.sea; // 🧂 用掉的鹽
-            const d = DISH_BY_ID[b.dataset.cook];
+            const d = DISH_BY_ID[res.out ?? b.dataset.cook] ?? DISH_BY_ID[b.dataset.cook];
             audio.sfx('bell');
             const times = res.made > 1 ? ` ×${res.made}` : '';
+            if (res.bake === 'gold') setTimeout(() => hud.toast(t('⭐ 烤得剛好！金黃版吃了效果時間長一半'), 4000), 1500);
+            else if (res.bake === 'burnt') setTimeout(() => hud.toast(t('💀 烤焦了，變成黑暗料理⋯⋯下次早一點出爐'), 4000), 1500);
             hud.toast((res.first ? t('🍲 第一次煮出「{icon} {name}」！+{n} 🌰', { icon: d.icon, name: dishName(d, t), n: res.gain }) : t('🍲 煮好了：{icon} {name}', { icon: d.icon, name: dishName(d, t) })) + times, 4500);
             if (res.shared) setTimeout(() => hud.toast(t('🥢 大菜分給附近的 {n} 個人一起吃了', { n: res.shared }), 4000), 1200);
           } else hud.toast(res?.reason === 'notHere' ? t('到營火旁的料理鍋才能煮') : res?.reason === 'oven' ? t('🥧 烤箱做不了，用瓦斯爐或灶台') : res?.reason === 'grill' ? t('這道要用自家門口的烤肉爐做') : res?.reason === 'bake' ? t('🥧 這道要用自己帳篷裡的小烤箱烤') : res?.reason === 'season' ? t('🗓️ 現在還不是這道料理的月份') : res?.reason === 'sea' ? t('調味料不夠喔，先到「🍳 自由料理鍋」→「🧂 調味料」買一包') : t('材料不夠喔'));

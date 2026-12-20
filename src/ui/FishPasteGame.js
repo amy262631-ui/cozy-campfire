@@ -4,7 +4,7 @@ import { t } from '../i18n/i18n.js';
  * 🍢 打魚漿小遊戲（作者 12/19：「打魚漿能不能有互動畫面，自己打漿」）
  *   畫面：作者 20:41～20:43 選「從上面往下看、省去細節」；貓掌只有掌（不要手腕），顏色跟玩家毛色一樣
  *   約 30 秒、手機單手：
- *   1 🔪 剁魚肉（8 秒）：連點，點越多剁越細（20 下滿分）— 咚咚咚
+ *   1 🔪 剁魚肉（最多 8 秒）：連點，畫面一段一段變（大塊 → 小塊 → 碎碎 → 魚泥），剁 18 下變成魚泥就直接下一步（12/20 作者：剁到一半畫面沒變、一直剁很無趣）
  *   2 👋 摔打（5 次）：Q 度條指針左右跑，跑到綠色區按下去 — 啪
  *   3 🐾 擠魚丸（3 顆）：按住魚丸在貓掌前變大，跟綠圈一樣大時放開 → 飛進鍋子 — 噗通
  *   回傳 Promise<{ score: 0～1, q: 是否 Q 彈 } | null>（中途關掉＝null）
@@ -91,19 +91,39 @@ export function playFishPaste({ audio, pawColor = 0xf4b27e } = {}) {
       scene.innerHTML = `${TABLE}<rect x="40" y="40" width="240" height="140" rx="22" fill="#d9a96c" stroke="#b9864d" stroke-width="4"/>
         <path class="fp-fillet" d="M80 110q40-30 90-12q6 12 0 24q-50 18-90-12z" fill="#ffe1d9"/>
         <g class="fp-mince"></g>
+        <ellipse class="fp-mush" cx="215" cy="110" rx="0" ry="0" fill="#ffd9cf" stroke="#f2bfb2" stroke-width="2"/>
         <g class="fp-knife"><rect x="150" y="54" width="30" height="74" rx="4" fill="#d4dce2" transform="rotate(20 165 91)"/><rect x="176" y="26" width="12" height="34" rx="5" fill="#6b4226" transform="rotate(20 165 91)"/></g>`;
       const fillet = $('.fp-fillet');
       const mince = $('.fp-mince');
       const knife = $('.fp-knife');
+      const mush = $('.fp-mush');
       let taps = 0;
       let t0 = 0;
       const DUR = 8000;
+      const FULL = 18; // 剁 18 下＝魚泥（滿分），直接下一步
+      const STAGE = [[4, t('切成大塊了，繼續！')], [9, t('變小塊了！')], [14, t('碎碎的了，快好了！')], [FULL, t('✨ 變成魚泥了！')]];
       onDown = () => {
         if (!t0) t0 = performance.now();
         taps++;
         sfx('chop');
         replay(knife);
-        fillet.style.transform = `scaleX(${Math.max(0.15, 1 - taps * 0.045)})`;
+        fillet.style.transform = `scaleX(${Math.max(0, 1 - taps / 12)})`;
+        const st = STAGE.find(([n]) => n === taps);
+        if (st) tip.textContent = st[1];
+        // 後半段：碎肉慢慢黏成一團魚泥（畫面一直在變）
+        if (taps >= 10) {
+          const k = Math.min(1, (taps - 9) / (FULL - 9));
+          mush.setAttribute('rx', 20 + k * 30);
+          mush.setAttribute('ry', 12 + k * 18);
+          mince.style.opacity = String(1 - k);
+        }
+        if (taps >= FULL) {
+          scores[0] = 1;
+          onDown = null;
+          bar.style.width = '100%';
+          cancelAnimationFrame(raf);
+          return setTimeout(slap, 700);
+        }
         if (taps <= 26) {
           const c = document.createElementNS(SVG_NS, 'circle');
           c.setAttribute('cx', 180 + Math.random() * 70);
@@ -119,7 +139,7 @@ export function playFishPaste({ audio, pawColor = 0xf4b27e } = {}) {
         const el = t0 ? performance.now() - t0 : 0;
         bar.style.width = `${Math.min(100, (el / DUR) * 100)}%`;
         if (el >= DUR) {
-          scores[0] = Math.min(1, taps / 20);
+          scores[0] = Math.min(1, taps / FULL);
           onDown = null;
           return setTimeout(slap, 300);
         }

@@ -98,13 +98,24 @@ export const dishOn = (d) => (!d.month || monthOn(d.month)) && (!d.aq || aquaIte
 /** 限定料理（不算進全收集） */
 export const dishLimited = (d) => !!(d.month || d.aq || d.duck);
 const BASE_BY_ID = Object.fromEntries(DISHES.map((d) => [d.id, d]));
+/** 🥧 12/20 作者：這幾道用家裡的小烤箱烤有出爐小遊戲（營火鍋照樣能做普通版）；烤得剛好＝「⭐ 金黃版」，id 是「原本 id.g」，效果時間長一半 */
+export const OVEN_GAME = new Set(['berry_pie', 'carrot_cake', 'star_pudding', 'gold_tart', 'gingerbread']);
+export const goldId = (id) => `${id}.g`;
+const goldCache = new Map();
+const goldDish = (k) => {
+  if (!k.endsWith('.g')) return null;
+  const b = BASE_BY_ID[k.slice(0, -2)];
+  if (!b || !OVEN_GAME.has(b.id)) return null;
+  if (!goldCache.has(k)) goldCache.set(k, { ...b, id: k, base: b.id, gold: true, long: true });
+  return goldCache.get(k);
+};
 /** 🍳 自由料理鍋煮出來的料理（id 是 p. 開頭）也查得到 */
-export const DISH_BY_ID = new Proxy(BASE_BY_ID, { get: (o, k) => (typeof k === 'string' ? o[k] ?? potDish(k) ?? undefined : o[k]) });
+export const DISH_BY_ID = new Proxy(BASE_BY_ID, { get: (o, k) => (typeof k === 'string' ? o[k] ?? goldDish(k) ?? potDish(k) ?? undefined : o[k]) });
 /** 料理的名字（tr 是翻譯函式）：一般料理就是 tr(zh)；料理鍋的會帶魚名、口味 */
-export const dishName = (d, tr) => (!d ? '' : d.pot ? (tr ? potName(d, tr) : potName(d)) : tr ? tr(d.zh) : d.zh);
+export const dishName = (d, tr) => (!d ? '' : d.pot ? (tr ? potName(d, tr) : potName(d)) : d.gold ? (tr ? tr('⭐ 金黃{name}', { name: tr(d.zh) }) : `⭐ 金黃${d.zh}`) : tr ? tr(d.zh) : d.zh);
 /** 背包裡有的料理（原本的排前面，料理鍋的照 id 排） */
 export const myDishes = (dishes = {}) => [
-  ...DISHES.filter((d) => dishes[d.id] > 0),
+  ...DISHES.flatMap((d) => [d, ...(OVEN_GAME.has(d.id) ? [goldDish(goldId(d.id))] : [])]).filter((d) => dishes[d.id] > 0),
   ...Object.keys(dishes).filter((id) => id.startsWith('p.') && dishes[id] > 0).sort().map(potDish).filter(Boolean),
 ];
 /** 🥧 11/14：帳篷裡的「小烤箱」只能做這些（甜點、烤的）；瓦斯爐、灶台做烤肉爐限定以外的全部 */
@@ -210,7 +221,7 @@ const BASE_FX = {
   squid_rings: ['speed', 2],
   squid_noodle: ['gather', 2],
 };
-export const DISH_FX = new Proxy(BASE_FX, { get: (o, k) => (typeof k === 'string' ? o[k] ?? potDish(k)?.fx ?? undefined : o[k]) });
+export const DISH_FX = new Proxy(BASE_FX, { get: (o, k) => (typeof k === 'string' ? o[k] ?? (goldDish(k) && o[goldDish(k).base]) ?? potDish(k)?.fx ?? undefined : o[k]) });
 /** 現在的效果（沒有或過期回傳 null）：{ k, lv, until, v, ...BUFFS[k] } */
 export function activeBuff(b, now = Date.now()) {
   if (!b || !BUFFS[b.k] || !(b.until > now)) return null;
