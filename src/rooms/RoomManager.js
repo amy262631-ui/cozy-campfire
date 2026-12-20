@@ -125,6 +125,7 @@ export class RoomManager {
     if (this.holdExit?.()) return null; // 🛠️ 作者 11/27：布置中不會因為走到門口就被送出帳篷（要按「離開」才出去）
     const p = this.player.position;
     for (const e of room.entrances ?? []) {
+      if (e.closed?.()) continue; // 🧭 12/20 週末才開的入口
       if (Math.hypot(p.x - e.x, p.z - e.z) < e.r) return e.to;
     }
     return null;

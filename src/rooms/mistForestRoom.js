@@ -8,6 +8,7 @@ import { createGatherLayer, buildDecor } from './gatherLayer.js';
 import { t } from '../i18n/i18n.js';
 import { buildSnowfall, buildXmasExtras } from './xmasDecor.js';
 import { buildSeasonDecor } from './seasonDecor.js';
+import { mazeOpen } from '../game/mistMaze.js';
 
 const MIST_COLOR = 0x1c2a33;
 
@@ -51,6 +52,7 @@ export function createMistForestRoom() {
   for (let i = 0; i < 70; i++) {
     const a = (i / 70) * Math.PI * 2 + rand() * 0.08;
     if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.16) continue; // 入口留空
+    if (Math.abs(Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI))) < 0.14) continue; // 🧭 12/20 最裡面：迷霧迷宮的木拱門
     trees.push({ x: Math.sin(a) * (MIST_R + 1 + rand() * 6), z: Math.cos(a) * (MIST_R + 1 + rand() * 6), s: 1 + rand() * 0.8 });
   }
   const free = (x, z, r) => GATHER_SPOTS.filter((p) => p.room === 'mist_forest').every((p) => Math.hypot(p.x - x, p.z - z) > r) && Math.hypot(x, z) > 3.2 && !(Math.abs(x) < 1.6 && z > 4);
@@ -185,6 +187,31 @@ export function createMistForestRoom() {
   const mini = buildMiniLayer();
   group.add(mini.group);
 
+  // 🧭 12/20 迷霧迷宮入口（最裡面的木拱門）：週六、週日才開，其他天掛「週末才開」
+  const mazeArch = new THREE.Group();
+  const archWood = lowpoly(0x6a4a30);
+  for (const sx of [-1.3, 1.3]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 3.2, 8), archWood);
+    post.position.set(sx, 1.6, 0);
+    mazeArch.add(post);
+  }
+  const archBeam = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.26, 0.32), archWood);
+  archBeam.position.y = 3.2;
+  const vine = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.08, 6, 20, Math.PI), lowpoly(0x3f6b3a));
+  vine.position.y = 2.9;
+  const archGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.8), new THREE.MeshBasicMaterial({ color: 0x9fd6ff, transparent: true, opacity: 0.25, depthWrite: false }));
+  archGlow.position.y = 1.45;
+  mazeArch.add(archBeam, vine, archGlow);
+  mazeArch.position.set(0, 0, -MIST_R + 0.4);
+  group.add(mazeArch);
+  const mazeSign = makeSign(t('🧭 迷霧迷宮'), { height: 0.3 });
+  mazeSign.position.set(0, 3.8, -MIST_R + 0.4);
+  group.add(mazeSign);
+  const closedSign = makeSign(t('🔒 週末才開'), { height: 0.22, bg: 'rgba(60, 30, 20, 0.8)' });
+  closedSign.position.set(0, 1.7, -MIST_R + 0.6);
+  group.add(closedSign);
+  let lastClosedTip = 0;
+
   const resolveCollision = makeResolver(colliders, { type: 'circle', r: MIST_R });
 
   return {
@@ -195,7 +222,11 @@ export function createMistForestRoom() {
     background: new THREE.Color(MIST_COLOR),
     outdoor: true,
     occluders,
-    entrances: [{ to: 'forest_main', x: 0, z: MIST_R - 0.4, r: 0.8, label: t('回到營火') }],
+    entrances: [
+      { to: 'forest_main', x: 0, z: MIST_R - 0.4, r: 0.8, label: t('回到營火') },
+      { to: 'maze', x: 0, z: -MIST_R + 0.6, r: 0.9, label: t('🧭 迷霧迷宮'), closed: () => !mazeOpen() },
+    ],
+    returnSpawn: { maze: { x: 0, z: -MIST_R + 2.6, ry: 0, camYaw: 0, camPitch: 0.4 } },
     spawn: { x: 0, z: MIST_R - 2.4, ry: Math.PI, camYaw: 0, camPitch: 0.42 },
     cameraDistance: 6,
     audio: { fire: 0, wind: 0.7, ambient: 1, water: 0, music: 0.45, song: 0 },
@@ -229,6 +260,15 @@ export function createMistForestRoom() {
 
     update(dt, time, _camera, actions) {
       snowfall.update(dt, time, _camera?.position);
+      // 🧭 迷宮拱門：開的時候發淡淡藍光；關著走近跳一次提示
+      const open = mazeOpen();
+      archGlow.visible = open;
+      closedSign.visible = !open;
+      const pp = actions?.player?.position;
+      if (!open && pp && Math.hypot(pp.x, pp.z + MIST_R - 0.6) < 1.6 && time - lastClosedTip > 8) {
+        lastClosedTip = time;
+        actions.hud?.toast(t('🧭 迷霧迷宮週六、週日才開，週末再來吧！'));
+      }
       xmasDeco.update(dt, time);
       season.update(dt, time, _camera?.position);
       for (let i = 0; i < MOTE_N; i++) {

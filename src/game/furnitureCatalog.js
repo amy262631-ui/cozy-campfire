@@ -399,6 +399,8 @@ export const FURNITURE_CATALOG = [
   { id: 'dry_tray', icon: '🧺', zh: '竹篩曬盤', price: 60, cat: 'kitchen', kind: 'small', color: false, from: '2026-12-20' }, // 蝦蟹 → 蝦米、蜆牡蠣 → 干貝（跟醃缸一樣按 E）
   { id: 'jelly_glow', icon: '🪼', zh: '水母夜光燈', cat: 'light', kind: 'small', craft: true, from: '2026-12-20' }, // 手作：3 隻水母
   { id: 'mer_crabnet', icon: '🦀', zh: '螃蟹浮球網架', cat: 'deco', mer: true, from: '2026-12-20' }, // 熊老闆海鮮箱第一次送
+  // 🧭 12/20 迷霧迷宮：第一次打開終點大樹下的寶箱送（不賣）
+  { id: 'mz_sapling', icon: '🌱', zh: '發光小樹苗', cat: 'light', kind: 'small', gift: 'maze', color: false },
 ];
 /** 🐟 做一個標本（或換成更大的）要幾顆松果；一個帳篷最多幾面標本牆 */
 export const MOUNT_PRICE = 200;

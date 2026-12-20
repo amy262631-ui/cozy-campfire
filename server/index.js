@@ -32,6 +32,7 @@ import { createNewYear } from './handlers/newYear.js';
 import { createEnnichi } from './handlers/ennichi.js'; // 🏮 營地緣日
 import { createHomeLayouts } from './handlers/homeLayouts.js';
 import { makeMaze } from '../src/game/maze.js'; // 🌀 12/13 作者的迷宮配置（/api/maze）
+import { mazeOpen, mazeWeek, MAZE_STAGES, MAZE_CHEST_PC, MAZE_PRIZE, MAZE_BOARD_N } from '../src/game/mistMaze.js'; // 🧭 12/20 迷霧迷宮
 import { packItems, LAYOUT_SLOTS } from '../src/game/homeLayouts.js';
 import { merchantWants, merBag, MER_CAP, MER_NEAR, merOn, MER_TRADES, MER_TRADE_BY_ID, merTradeToday, merMonthly, merPool, MER_BONUS, merJobToday } from '../src/game/merchant.js';
 import { merWeekOn, merWeekKey, merNews, merOldShelf, merOldLeft, MER_SETS, OLD_PER_WEEK } from '../src/game/merWeekly.js';
@@ -124,6 +125,7 @@ const ROOM_DEFS = {
   tent_social: { label: '交流帳篷', capacity: 40 },
   campground: { label: '帳篷營地', capacity: 60 },
   mist_forest: { label: '迷霧森林', capacity: 60 },
+  maze: { label: '迷霧迷宮', capacity: 60 }, // 🧭 12/20 週末才開
 };
 /** 分流：每個分流最多幾人、平常開幾個、最多開到幾個 */
 const CHANNEL_MAX = Number(process.env.CHANNEL_MAX) || 100;
@@ -385,6 +387,14 @@ const MOD_MUTE_H = [1, 3, 6, 12, 24, 48, 72];
 const MOD_BAN_H = [24, 48, 72];
 const MOD_REASONS = ['罵人', '洗版', '色情', '詐騙', '其他'];
 const isMod = (vid) => !!vid && !!mods.list[vid];
+/** 🧭 12/20 迷霧迷宮排行榜：{ wk, rows: [{ v, n, ms }]（每人最好的一次，快的在前）, first: 這週走到終點的人數 } */
+const mazeBoard = asObject(await storage.load('mazeboard.json'));
+const mazeBoardNow = () => {
+  const wk = mazeWeek();
+  if (mazeBoard.wk !== wk) Object.assign(mazeBoard, { wk, rows: [], first: 0 });
+  mazeBoard.rows ??= [];
+  return mazeBoard;
+};
 /** 這個人現在有沒有被停權／禁言（過期的自動不算） */
 const banOf = (vid, kind) => {
   const b = vid && bans.v[vid];
@@ -5817,6 +5827,7 @@ io.on('connection', (socket) => {
       return ack?.({ ok: true, ...homeSnapshot() });
     }
     if (!ROOM_DEFS[next]) return ack?.({ ok: false, reason: 'unknown' });
+    if (next === 'maze' && !mazeOpen()) return ack?.({ ok: false, reason: 'closed' }); // 🧭 週末才開
     // 🏕️ 帳篷營地：要去哪一區（沒說就去自己帳篷那一區）
     const prevZone = campZone;
     const wantZone = next === 'campground' ? Math.floor(num(data.zone, 0, 59, homes[player.vid]?.plot?.z ?? 0)) : campZone;
@@ -7647,6 +7658,65 @@ io.on('connection', (socket) => {
     if (now - lastHomeFx < 800) return;
     lastHomeFx = now;
     socket.to(rkey).emit('homeFx', { id: socket.id, g: d.g });
+  });
+  // 🧭 12/20 迷霧迷宮：進來開始算時間 → 每過一關報一次（太快的不算）→ 走完記排行榜 → 樹下寶箱每週一次
+  socket.on('mazeStart', (_d, ack) => {
+    if (!player || roomId !== 'maze') return ack?.({ ok: false });
+    socket.data.maze = { wk: mazeWeek(), t0: Date.now(), last: Date.now(), s: 0 };
+    const b = mazeBoardNow();
+    ack?.({ ok: true, wk: b.wk, best: b.rows.find((r) => r.v === player.vid)?.ms ?? 0, done: wal?.mz?.done === b.wk, chest: wal?.mz?.ch === b.wk });
+  });
+  socket.on('mazeStage', (d = {}, ack) => {
+    const mz = socket.data.maze;
+    const s = Number(d.s);
+    if (!player || !wal || roomId !== 'maze' || !mz || mz.wk !== mazeWeek() || s !== mz.s + 1 || s > 3) return ack?.({ ok: false });
+    const now = Date.now();
+    if (now - mz.last < MAZE_STAGES[s - 1].min * (process.env.MAZE_TEST === '1' ? 50 : 1000)) return ack?.({ ok: false, reason: 'fast' }); // 走太快（傳送、作弊）不算（本機測試 MAZE_TEST 縮短）
+    mz.s = s;
+    mz.last = now;
+    if (s < 3) return ack?.({ ok: true, s, ms: now - mz.t0 });
+    // 走完三關
+    const ms = now - mz.t0;
+    const b = mazeBoardNow();
+    const firstTime = !wal.mz?.ever;
+    const firstWeek = wal.mz?.done !== b.wk;
+    wal.mz = { ...(wal.mz ?? {}), done: b.wk, ever: (wal.mz?.ever ?? 0) + 1 };
+    if (firstWeek) b.first = (b.first ?? 0) + 1;
+    const mine = b.rows.find((r) => r.v === player.vid);
+    if (!mine) b.rows.push({ v: player.vid, n: player.name, ms });
+    else if (ms < mine.ms) Object.assign(mine, { ms, n: player.name });
+    b.rows.sort((a, c) => a.ms - c.ms);
+    if (b.rows.length > 200) b.rows.length = 200;
+    saveJson('mazeboard.json', mazeBoard);
+    saveJson('players.json', players);
+    const rank = b.rows.findIndex((r) => r.v === player.vid) + 1;
+    console.log(`[迷宮] ${player.name} 走完 ${(ms / 1000).toFixed(1)} 秒，第 ${rank} 名`);
+    bump('mazeDone');
+    ack?.({ ok: true, s, ms, rank, nth: firstWeek ? b.first : 0, firstTime, best: mine ? Math.min(mine.ms, ms) : ms });
+  });
+  socket.on('mazeChest', (_d, ack) => {
+    if (!player || !wal || roomId !== 'maze') return ack?.({ ok: false });
+    const wk = mazeWeek();
+    if (wal.mz?.done !== wk) return ack?.({ ok: false, reason: 'notDone' });
+    if (wal.mz?.ch === wk) return ack?.({ ok: false, reason: 'opened' });
+    wal.mz = { ...wal.mz, ch: wk };
+    award(MAZE_CHEST_PC, 'maze', true);
+    let prize = null;
+    if (!wal.mz.prize) {
+      // 第一次開：送限定小物（發光小樹苗）
+      const h = (homes[player.vid] ??= newHome());
+      h.inv[MAZE_PRIZE] = (h.inv[MAZE_PRIZE] ?? 0) + 1;
+      wal.mz.prize = 1;
+      prize = MAZE_PRIZE;
+      saveJson('homes.json', homes);
+    }
+    saveJson('players.json', players);
+    ack?.({ ok: true, pc: MAZE_CHEST_PC, prize, home: prize ? publicHome(homes[player.vid]) : undefined });
+  });
+  socket.on('mazeBoard', (_d, ack) => {
+    const b = mazeBoardNow();
+    const me = b.rows.findIndex((r) => r.v === player?.vid);
+    ack?.({ ok: true, wk: b.wk, first: b.first ?? 0, rows: b.rows.slice(0, MAZE_BOARD_N).map((r) => ({ n: r.n, ms: r.ms, me: r.v === player?.vid })), me: me >= 0 ? { rank: me + 1, ms: b.rows[me].ms } : null });
   });
   // 🥧 12/20 開始烤（記時間：出爐太快的不算）
   socket.on('bakeStart', (_d, ack) => {

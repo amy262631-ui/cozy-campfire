@@ -3639,6 +3639,17 @@ export function buildFurniture(id, opts = {}) {
       };
       break;
     }
+    case 'mz_sapling': {
+      // 🌱 12/20 迷霧迷宮的發光小樹苗（終點那棵大樹的縮小版）：陶盆＋細樹幹＋三團發暖光的樹冠＋幾顆小燈籠
+      cyl(0.11, 0.08, 0.14, mat(0xb9714a), 0, 0.07, 0, 14);
+      cyl(0.1, 0.1, 0.015, mat(0x5a3e2a), 0, 0.14, 0, 14);
+      cyl(0.012, 0.018, 0.22, mat(0x6b4a32), 0, 0.25, 0, 6);
+      const cm = new THREE.MeshStandardMaterial({ color: 0xffe7a3, emissive: 0xffc860, emissiveIntensity: 0.9, roughness: 0.9 });
+      for (const [x, y, z, r] of [[0, 0.42, 0, 0.11], [0.08, 0.37, 0.02, 0.07], [-0.08, 0.38, -0.01, 0.075]]) add(new THREE.IcosahedronGeometry(r, 1), cm, x, y, z);
+      const lm = new THREE.MeshBasicMaterial({ color: 0xffc56a });
+      for (const [x, y, z] of [[0.1, 0.3, 0.05], [-0.09, 0.31, -0.06], [0.02, 0.32, -0.1]]) add(new THREE.SphereGeometry(0.014, 8, 6), lm, x, y, z);
+      break;
+    }
     case 'mer_crabnet': {
       // 🦀 12/19 熊老闆海鮮箱的螃蟹浮球網架：兩根木樁拉一張漁網，網上掛紅白浮球、一隻紅色大螃蟹玩偶和幾顆貝殼
       const wood = mat(0x7a5232);

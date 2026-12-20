@@ -130,6 +130,7 @@ import { todaySpecial, isOpen, taipeiDay, open1204, openNext, open1211 } from '.
 import { NB_GIFTS, NB_DAYS } from './game/newbie.js';
 import { FishingUI } from './ui/FishingUI.js';
 import { createMistForestRoom } from './rooms/mistForestRoom.js';
+import { createMazeRoom } from './rooms/mazeRoom.js'; // 🧭 12/20 迷霧迷宮（週末）
 import { OUTFITS, OUTFIT_BY_ID, OUTFIT_SLOTS, withColors } from './game/outfits.js';
 import { GATHER_ITEMS, GATHER_BY_ID, GATHER_TYPES, GATHER_DEX_BONUS, NET_PRICE, isNight, taipeiMonth, isLimited, gatherOpen, inSeason, gatherDexItems } from './game/gathering.js';
 import { CROPS, CROP_BY_ID, WATER_MAX, OVERRIPE_MS } from './game/garden.js';
@@ -173,7 +174,7 @@ const IDLE_AFTER = Number(params.get('idle')) || 60;
 const MODEL_URL = params.get('model') || DEFAULT_MODEL_URL;
 
 /** 線上人數顯示用的地點名稱 */
-const PLACE = { forest_main: '營火旁', tent_focus: '帳篷裡', treehouse_music: '樹屋上', lake_dock: '湖畔', tent_social: '交流帳篷裡', campground: '帳篷營地', home: '帳篷裡', mist_forest: '迷霧森林' };
+const PLACE = { forest_main: '營火旁', tent_focus: '帳篷裡', treehouse_music: '樹屋上', lake_dock: '湖畔', tent_social: '交流帳篷裡', campground: '帳篷營地', home: '帳篷裡', mist_forest: '迷霧森林', maze: '迷霧迷宮' };
 
 async function init() {
   // 🔗 11/17 從嵌入的網站按「用瀏覽器打開」過來：用一次性代碼把原本的角色、進度接過來，再重新整理一次
@@ -280,6 +281,7 @@ async function init() {
     campground: createCampgroundRoom(), // 帳篷營地：大家的帳篷排在一起
     home: createHomeRoom(), // 我的帳篷（每個人的帳篷共用這個房間，進來時換上主人的擺設）
     mist_forest: createMistForestRoom(), // 迷霧森林：採蘑菇、果實、野花，晚上有螢火蟲
+    maze: createMazeRoom(), // 🧭 迷霧迷宮：週六、週日才開（迷霧森林最裡面的木拱門）
   };
   const { world, campfire } = forest;
   if (lowPower) campfire.light.castShadow = false; // 省電模式不算影子
@@ -8170,6 +8172,73 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       refreshOnline();
     },
   });
+  // ---------- 🧭 12/20 迷霧迷宮（作者：週末都有、三關越來越難越美、終點大樹可以休息、寶箱松果、排行榜） ----------
+  const mazeRoom = rooms.maze;
+  const mazeHud = document.createElement('div');
+  mazeHud.className = 'maze-hud';
+  document.getElementById('ui')?.appendChild(mazeHud);
+  let mazeT0 = 0;
+  let mazeTimer = 0;
+  const fmtMs = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+  const mazeTick = () => {
+    if (roomMgr?.current?.id !== 'maze') return mazeStop();
+    const s = mazeRoom.stage;
+    mazeHud.textContent = s >= 3 ? t('🌳 迷霧的盡頭') : `🧭 ${t('第 {s}／3 關', { s: s + 1 })} ・ ${fmtMs(Date.now() - mazeT0)}${s === 2 ? ` ・ ⭐ ${mazeRoom.starsOn}/2` : ''}`;
+  };
+  const mazeStop = () => {
+    clearInterval(mazeTimer);
+    mazeTimer = 0;
+    mazeHud.classList.remove('show');
+  };
+  function mazeEnter(room, res) {
+    if (room.id !== 'maze') return mazeStop();
+    if (res && !res.ok) {
+      hud.toast(res.reason === 'closed' ? t('🧭 迷霧迷宮週六、週日才開，週末再來吧！') : t('進不去，等一下再試試'), 3500);
+      setTimeout(() => roomMgr.switchTo('mist_forest', switchOnServer), 400);
+      return;
+    }
+    mazeRoom.ensureWeek();
+    mazeT0 = Date.now();
+    net.request('mazeStart', {}).then((r) => {
+      if (!r?.ok) return;
+      setTimeout(() => hud.toast(r.done ? t('🧭 這週你已經走出來過了，再挑戰看看能不能更快！') : t('🧭 三關迷宮：跟著發光蘑菇走，走到最裡面有一棵明亮的大樹'), 4500), 1200);
+    });
+    mazeHud.classList.add('show');
+    clearInterval(mazeTimer);
+    mazeTimer = setInterval(mazeTick, 500);
+    mazeTick();
+  }
+  mazeRoom.onStage = async (s) => {
+    audio.sfx('bell');
+    const r = await net.request('mazeStage', { s }).catch(() => null);
+    if (s < 3) return hud.toast(s === 1 ? t('✨ 第 1 關過了！前面有休息的長椅，下一關要跟著螢火蟲') : t('✨ 第 2 關過了！最後一關很暗，找到 2 顆星星石，門才會打開'), 4500);
+    popEmoji('🌳');
+    if (!r?.ok) return hud.toast(t('🌳 走到迷霧的盡頭了！'), 4000);
+    hud.toast(t('🌳 走出迷宮了！花了 {time}・本週第 {rank} 名', { time: fmtMs(r.ms), rank: r.rank }), 6000);
+    if (r.nth) setTimeout(() => hud.toast(t('🎉 你是本週第 {n} 位走到這裡的旅人', { n: r.nth }), 4500), 2500);
+    setTimeout(() => hud.toast(t('🎁 大樹下的寶箱可以打開喔'), 4000), 5000);
+  };
+  mazeRoom.onStar = (n) => {
+    audio.sfx(n >= 2 ? 'bell' : 'tap');
+    hud.toast(n >= 2 ? t('⭐ 兩顆星星石都亮了！星光門打開了') : t('⭐ 星星石亮了（{n}/2），再找一顆', { n }), 3500);
+  };
+  mazeRoom.onChest = async () => {
+    const r = await net.request('mazeChest', {}).catch(() => null);
+    if (!r?.ok) return hud.toast(r?.reason === 'opened' ? t('🎁 這週的寶箱已經開過了，下週路線換了再來！') : r?.reason === 'notDone' ? t('🎁 要從入口走完三關，寶箱才打得開喔') : t('🎁 打不開，等一下再試試'), 3500);
+    audio.sfx('bell');
+    popEmoji('🎁');
+    hud.toast(t('🎁 打開寶箱：🌰 {n} 顆松果！', { n: r.pc }), 4000);
+    if (r.prize) {
+      if (r.home) setMyHome({ ...r.home });
+      setTimeout(() => hud.toast(t('🌱 還有限定小物「發光小樹苗」！放在家具背包裡'), 5000), 1800);
+    }
+  };
+  mazeRoom.onBoard = async () => {
+    const r = await net.request('mazeBoard', {}).catch(() => null);
+    if (!r?.ok) return;
+    const rows = r.rows.map((x, i) => `<div class="mz-row${x.me ? ' me' : ''}"><b>${['🥇', '🥈', '🥉'][i] ?? i + 1}</b><span>${escapeHtml(x.n)}</span><em>${fmtMs(x.ms)}</em></div>`).join('') || `<div class="dex-note">${t('這週還沒有人走出來，你可以當第一個！')}</div>`;
+    modal.open(t('🏆 本週迷宮排行榜'), `<div class="dex-note">${t('本週已經有 {n} 位旅人走到大樹下・路線每週一換', { n: r.first })}</div><div class="mz-board">${rows}</div>${r.me ? `<div class="dex-note">${t('你的最好成績：第 {rank} 名・{time}', { rank: r.me.rank, time: fmtMs(r.me.ms) })}</div>` : ''}`);
+  };
   roomMgr.onSwitched = (room, res) => {
     // 🛟 12/5（作者：平板畫面會跑回營火）：記住現在在哪裡；畫面被瀏覽器收回、自動重新整理後回到原地（不只自己的帳篷）
     try {
@@ -8197,6 +8266,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       setTimeout(() => roomMgr.switchTo(homeRoom.exitTo, switchOnServer), 400);
       return;
     }
+    // 🧭 迷霧迷宮：週末才開；進來開始計時
+    mazeEnter(room, res);
     // 帳篷營地：拿大家的帳篷清單
     if (room.id === 'campground') refreshCamp();
     // 迷霧森林、湖邊：拿自己的採集點狀態
@@ -9691,7 +9762,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       .sort((a, b) => (b.f.unread ? 1 : 0) - (a.f.unread ? 1 : 0) || (b.f.online ? 1 : 0) - (a.f.online ? 1 : 0) || (b.f.last?.at ?? 0) - (a.f.last?.at ?? 0) || a.i - b.i)
       .map((x) => x.f);
     // 📍 作者 11/30：好友現在在哪裡（對方有開「分享位置」才看得到）
-    const ROOM_ZH = { forest_main: '中央大營火', tent_focus: '專注帳篷', treehouse_music: '森林樹屋', lake_dock: '湖畔碼頭', tent_social: '交流帳篷', campground: '帳篷營地', mist_forest: '迷霧森林' };
+    const ROOM_ZH = { forest_main: '中央大營火', tent_focus: '專注帳篷', treehouse_music: '森林樹屋', lake_dock: '湖畔碼頭', tent_social: '交流帳篷', campground: '帳篷營地', mist_forest: '迷霧森林', maze: '迷霧迷宮' };
     const locTxt = (l) =>
       !l
         ? ''
