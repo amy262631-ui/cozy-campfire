@@ -7638,6 +7638,16 @@ io.on('connection', (socket) => {
     }
     ack?.({ ok: false });
   });
+  // ⛺ 12/20 帳篷本身的小互動（吐司麵包屋的烤窯、麵包籃…）：同一頂帳篷裡的人都看得到動畫（作者：朋友去也能互動比較好玩）
+  const HOME_FX = new Set(['toastoven', 'breadbasket']);
+  let lastHomeFx = 0;
+  socket.on('homeFx', (d = {}) => {
+    if (!player || roomId !== 'home' || !rkey || !HOME_FX.has(d.g)) return;
+    const now = Date.now();
+    if (now - lastHomeFx < 800) return;
+    lastHomeFx = now;
+    socket.to(rkey).emit('homeFx', { id: socket.id, g: d.g });
+  });
   // 🥧 12/20 開始烤（記時間：出爐太快的不算）
   socket.on('bakeStart', (_d, ack) => {
     if (!wal || roomId !== 'home' || homeOwner !== player?.vid) return ack?.({ ok: false });

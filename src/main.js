@@ -7958,6 +7958,14 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     showBanned(until);
     if (reason) document.getElementById('ban-card')?.insertAdjacentText('beforeend', `\n${t('原因：{r}', { r: t(reason) })}`); // 🛡️ 12/20 管理員停權會寫原因
   });
+  // ⛺ 12/20 別人在同一頂帳篷按了烤窯、麵包籃 → 我這邊也播動畫和聲音
+  net.on('homeFx', ({ g } = {}) => {
+    if (roomMgr?.current.id !== 'home') return;
+    const gd = rooms.home.gadgets?.find((x) => x.id === g);
+    if (!gd?.mesh?.userData.pop?.()) return;
+    audio.sfx('tap');
+    if (g === 'toastoven') setTimeout(() => audio.sfx('bell'), 1500);
+  });
   net.on('modOn', ({ on } = {}) => {
     setModOn(on);
     if (!on) hud.toast(t('🛡️ 你的管理員身分已經結束了，謝謝你的幫忙'), 4000);
@@ -10168,6 +10176,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     // ⛺ 12/20 吐司麵包屋：烤窯烤一片吐司（窯口火變大，1 秒多後吐司咻一聲跳到盤子上）、麵包籃聞一聞
     if (id === 'toastoven') {
       if (!g?.mesh?.userData.pop?.()) return hud.toast(t('🍞 吐司還在烤，等一下下～'));
+      net.socket?.emit('homeFx', { g: id }); // 同一頂帳篷的人都看得到
       audio.sfx('tap');
       setTimeout(() => {
         audio.sfx('bell');
@@ -10178,6 +10187,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     }
     if (id === 'breadbasket') {
       g?.mesh?.userData.pop?.();
+      net.socket?.emit('homeFx', { g: id });
       audio.sfx('tap');
       popEmoji(pick(['🥐', '🥖', '🍞']));
       return hud.toast(pick([t('🥐 深呼吸⋯⋯是剛出爐的麵包香'), t('🥖 法國麵包比你還高耶'), t('🥐 可頌捲捲的，好可愛'), t('🍞 今天也要吃飽飽喔')]), 3500);
