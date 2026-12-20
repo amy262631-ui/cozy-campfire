@@ -67,7 +67,7 @@ import { FISH_CRAFT, FERT_MAX, DOUGH_MAX, craftableFish } from '../src/game/fish
 import { DRY_MS as DRY_MS_SERVER, dryCap, dryable, dryState, DRY_OUT, GLOW_MAX, JELLY_GLOW, sdoughable, SEABOX_N, SEABOX_FURN, seaBoxItems, takeFrom } from '../src/game/seafood.js';
 import { canMake, takeMaterials, materialOf } from '../src/game/materials.js';
 import { RECIPE_BY_ID } from '../src/game/crafting.js';
-import { DISH_BY_ID, dishFirstGain, BUFF_MS, DISH_FX, activeBuff, homeCanCook, dishOn, seaOk, OVEN_GAME, goldId } from '../src/game/cooking.js';
+import { DISH_BY_ID, dishFirstGain, BUFF_MS, DISH_FX, activeBuff, homeCanCook, dishOn, seaOk, OVEN_GAME, goldId, bookMatch } from '../src/game/cooking.js';
 import { HEN_FROM, COOP_PRICE, HEN_PRICE, HEN_MAX, FEED_PER_DAY, GOLD_EGG, HEN_COLORS, fatOf, fatNext, eggsOf, eggIn, canFeed, henMigrate, feedWait, layOnFeed, layMorning, morningPending } from '../src/game/hens.js';
 import { LEGENDS, LEGEND_BY_ID, LEGEND_GAIN, legendHour, taipeiHour } from '../src/game/legendRules.js';
 import { OWL_HOURS, OWL_STAY_MS, OWL_EVERY_MS, OWL_POOP_MS, OWL_NEAR } from '../src/game/owl.js';
@@ -7896,6 +7896,22 @@ io.on('connection', (socket) => {
     for (const [k, n] of Object.entries(sea)) if ((wal.sea?.[k] ?? 0) < n) return ack?.({ ok: false, reason: 'sea' });
     const r = potResult(items, sea, wal);
     if (!r) return ack?.({ ok: false, reason: 'bad' });
+    // 🍳 12/20 作者：丟的材料剛好是食譜上的一道（綠苦瓜＋鹹鴨蛋＝鹹蛋苦瓜）→ 自動做那一道，不要變家常炒時蔬／黑暗料理
+    //    照食譜那邊的規矩煮（烤肉爐限定、每月限定、要調味料的不行就照舊煮自由料理）
+    if ((r.dark || r.recipe?.basic) && !seaN) {
+      const d = bookMatch(items);
+      const cookFn = d && socket.listeners('cook')[0];
+      if (cookFn) {
+        const own = homes[player.vid]?.items ?? [];
+        const homeAt = atHome ? ['stove', 'oven'].find((a) => own.some((it) => CATALOG_BY_ID[it.i]?.cook === a) && homeCanCook(d, a)) : undefined;
+        let res = null;
+        if (!atHome || homeAt) cookFn({ id: d.id, n: data.n, grill: data.grill, at: homeAt }, (x) => (res = x));
+        if (res?.ok) {
+          console.log(`[料理] ${player.name} 自由料理認出食譜：${d.zh}`);
+          return ack?.({ ...potView(), ok: true, dish: res.out, first: res.first, firstKind: res.first, gain: res.gain, made: res.made, book: true });
+        }
+      }
+    }
     // 🍲 作者 11/27：同樣的材料一次煮好幾份（n＝1～10，材料或調味料不夠就煮到夠的為止）
     const times = Math.floor(num(data.n, 1, 10, 1));
     const enough = () => Object.entries(want).every(([tok, n]) => { const [bag, id] = bagOf(tok); return (bag[id] ?? 0) >= n; }) && Object.entries(sea).every(([k, n]) => (wal.sea?.[k] ?? 0) >= n);

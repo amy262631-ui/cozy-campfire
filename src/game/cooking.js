@@ -4,7 +4,7 @@
  * ⚠️ id 存檔用，不能改。
  */
 import { RESERVED, materialOf } from './materials.js';
-import { potDish, potName } from './potCooking.js';
+import { potDish, potName, parseToken } from './potCooking.js';
 import { monthOn } from './season.js';
 import { aquaItemOpen } from './aquatic.js';
 import { isOpen } from './dailySpecial.js';
@@ -226,4 +226,28 @@ export const DISH_FX = new Proxy(BASE_FX, { get: (o, k) => (typeof k === 'string
 export function activeBuff(b, now = Date.now()) {
   if (!b || !BUFFS[b.k] || !(b.until > now)) return null;
   return { ...BUFFS[b.k], k: b.k, lv: b.lv, until: b.until, d: b.d, v: BUFFS[b.k].v[(b.lv ?? 1) - 1] };
+}
+
+/**
+ * 🍳 12/20 作者：自由料理丟的材料「剛好」是食譜上的一道（例：綠苦瓜＋鹹鴨蛋＝鹹蛋苦瓜）→ 自動認出來做那一道（不要變家常炒時蔬）
+ * tokens＝自由料理鍋的材料（'m:id'）；只看材料、數量要剛好一樣；回傳食譜料理或 null
+ */
+export function bookMatch(tokens) {
+  const its = tokens.map(parseToken);
+  if (!its.length || its.some((x) => !x || x.k !== 'm')) return null;
+  for (const d of DISHES) {
+    if (d.enn || !d.need?.length || d.need.reduce((s, x) => s + x.n, 0) !== its.length || !dishOn(d)) continue;
+    const left = [...its];
+    const need = [...d.need].sort((a, b) => (a.id ? 0 : 1) - (b.id ? 0 : 1)); // 先對指定的材料，再對「某一類」
+    const ok = need.every((nd) => {
+      for (let i = 0; i < nd.n; i++) {
+        const j = left.findIndex((x) => (nd.id ? x.id === nd.id : x.type === nd.type));
+        if (j < 0) return false;
+        left.splice(j, 1);
+      }
+      return true;
+    });
+    if (ok && !left.length) return d;
+  }
+  return null;
 }
