@@ -7671,6 +7671,13 @@ io.on('connection', (socket) => {
   // ⛺ 12/20 帳篷本身的小互動（吐司麵包屋的烤窯、麵包籃…）：同一頂帳篷裡的人都看得到動畫（作者：朋友去也能互動比較好玩）
   const HOME_FX = new Set(['toastoven', 'breadbasket']);
   let lastHomeFx = 0;
+  // 🚲 12/22 坐上誰的後座：告訴同一個地方的人（別人畫面裡才知道後座要黏在哪台車；只靠距離找，車騎快時網路慢半拍會找不到）
+  socket.on('pillionOn', (d = {}) => {
+    if (!player || !rkey) return;
+    const of = String(d.of ?? '').slice(0, 40);
+    if (!of) return;
+    socket.to(rkey).emit('pillionOn', { id: socket.id, of });
+  });
   // 🚲 12/22 雙載跨區（日本玩家：「後ろの人はワープできません」）：騎車的人換區時，叫後座的人一起換到同一區
   socket.on('pillionCarry', (d = {}) => {
     if (!player || roomId !== 'campground' || !rkey) return;

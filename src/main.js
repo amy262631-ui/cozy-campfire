@@ -6011,14 +6011,25 @@ async function init() {
     const r = riderNear();
     if (!r) return false;
     actions.pillion(r.id);
+    net.socket?.emit('pillionOn', { of: r.id }); // 讓大家知道我坐誰的車
     audio.sfx('tap');
     hud.toast(t('🚲 坐上 {name} 的後座！按 E 下車', { name: r.name }), 3500);
     return true;
   };
   /** 別人畫面裡：坐後座的人要黏在哪台腳踏車（最近的騎車的人，可能是我自己） */
+  net.on('pillionOn', ({ id, of } = {}) => {
+    const p = remotes.get(id);
+    if (p) p.pillionOf = of;
+  });
   RemotePlayers.riderNear = (p) => {
+    // 先看他說坐誰的車（12/22：只靠距離的話，車騎快時後座慢半拍、離太遠就找不到 → 飄在後面）
+    if (p.pillionOf) {
+      if (p.pillionOf === net.id && actions.state === 'ride') return { x: player.position.x, z: player.position.z, ry: player.rotationY };
+      const r = remotes.get(p.pillionOf);
+      if (r && r.state === 'ride') return { x: r.pos.x, z: r.pos.z, ry: r.ry };
+    }
     let best = null;
-    let bd = 2.5;
+    let bd = 6;
     const tx = p.target.x;
     const tz = p.target.z;
     if (actions.state === 'ride') {
@@ -6033,10 +6044,11 @@ async function init() {
     return best;
   };
   let pillionCarryUntil = 0;
+  let pillionSaid = 0;
   net.on('pillionCarry', ({ from, zone, how } = {}) => {
     if (actions.state !== 'pillion' || actions.pillionOf !== from || roomMgr.current !== rooms.campground) return;
-    pillionCarryUntil = performance.now() + 5000;
-    switchZone(zone, how);
+    pillionCarryUntil = performance.now() + 6000;
+    switchZone(zone, how).then(() => net.socket?.emit('pillionOn', { of: from })); // 到新的區再跟大家說一次
   });
   const pillionSeen = new Set();
   const pillionTick = () => {
@@ -6062,7 +6074,8 @@ async function init() {
       return;
     }
     const r = remotes.get(actions.pillionOf);
-    if (!r && performance.now() < pillionCarryUntil) return; // 🚲 正在跟著換區，騎車的人等一下就會出現
+    if ((!r || r.state !== 'ride') && performance.now() < pillionCarryUntil) return; // 🚲 正在跟著換區：騎車的人等一下才會出現，剛出現時狀態也還沒跟上（12/22 作者：跨過去後座被放下來）
+    if (performance.now() - pillionSaid > 5000) (pillionSaid = performance.now()), net.socket?.emit('pillionOn', { of: actions.pillionOf }); // 後來才進來的人也知道
     if (!r || r.state !== 'ride') {
       actions.stop();
       return hud.toast(t('🚲 到站了，下車囉'));
