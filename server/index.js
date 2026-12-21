@@ -9685,7 +9685,7 @@ io.on('connection', (socket) => {
       if (me) return ack?.(view());
       if (br.started || now >= br.signEnd) return ack?.({ ok: false, reason: 'late' });
       if (roomId !== 'lake_dock') return ack?.({ ok: false, reason: 'place' });
-      if (boatNow()) return ack?.({ ok: false, reason: 'inBoat' });
+      // 🚣 12/21 作者：在釣魚船上也能報名，時間到再送回來 → 不擋了（出發前 5 秒 braceKick 自動下船、換坐比賽船；租的船剩下的時間照常留著）
       br.sign.set(vid, { sid: socket.id, name: player.name, next: 0, done: null }); // 出發時怎麼放船：socket.data.braceGo
       bump('braceSign');
       console.log(`[划船競速] ${player.name} 報名（共 ${br.sign.size} 人）`);
