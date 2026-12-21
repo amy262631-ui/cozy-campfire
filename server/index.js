@@ -8348,6 +8348,24 @@ io.on('connection', (socket) => {
     saveJson('homes.json', homes);
     ack?.({ ...gardenInfo(player.vid), basket: wal.bk });
   });
+  // 🎋 12/21 作者：「瓜棚損壞都拆除，增加一鍵拆除」→ 壞掉（剩 0 次）而且上面沒有瓜的，一次全部拆掉，每個拿回 1 根竹子
+  socket.on('gardenTrellisOffAll', (data, ack) => {
+    if (!player?.vid || !wal) return ack?.({ ok: false });
+    const h = homes[player.vid];
+    if (!h?.tr) return ack?.({ ok: false, reason: 'none' });
+    fixVine(h);
+    let n = 0;
+    for (let i = 0; i < h.tr.length; i++) if (h.tr[i] === 0 && !h.vn?.[i]?.c) (h.tr[i] = null), n++;
+    if (!n) return ack?.({ ok: false, reason: 'none' });
+    while (h.tr.length && h.tr[h.tr.length - 1] == null) h.tr.pop();
+    if (!h.tr.length) delete h.tr;
+    wal.bk ??= {};
+    wal.bk.bamboo = (wal.bk.bamboo ?? 0) + n;
+    saveJson('players.json', players);
+    saveJson('homes.json', homes);
+    console.log(`[瓜棚] ${player.name} 一鍵拆了 ${n} 個壞瓜棚`);
+    ack?.({ ...gardenInfo(player.vid), basket: wal.bk, n });
+  });
   socket.on('gardenHarvest', (data = {}, ack) => {
     if (!player?.vid || !wal) return ack?.({ ok: false });
     const h = homes[player.vid];

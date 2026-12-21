@@ -4665,8 +4665,10 @@ async function init() {
       ? `<div class="g-sum"><button type="button" class="g-go" id="garden-harvest-all" ${readyN ? '' : 'disabled'}>🧺 ${readyN ? t('收成 {n} 格', { n: readyN }) : t('還沒有能收的')}</button><button type="button" id="g-empty" ${emptyG.length + emptyV.length ? '' : 'disabled'}>🌱 ${t('空 {n} 格', { n: emptyG.length + emptyV.length })}</button><span>🎋 ${t('瓜棚 {n}', { n: trN })}</span></div>`
       : `<div class="g-sum"><button type="button" class="g-go" id="garden-water-all" ${waterN ? '' : 'disabled'}>💧 ${waterN ? t('全部澆水（{n} 格）', { n: waterN }) : t('現在沒有能澆的')}</button></div>`;
     const desc = `<div class="dex-note g-desc" hidden>${mine ? t('種子用松果買（越慢長的越貴），種下去等幾小時就能收成，放著不收也不會枯掉。朋友路過可以幫忙澆水，少等 30 分鐘、收成多一個。收成的蔬菜可以拿去營火旁煮料理，或當手作家具的材料。') + ' ' + t('🎋 竹瓜棚：一個 🌰 {p}，可以收成 {n} 次，用完會壞，拆掉會拿回 1 根竹子，再蓋新的', { p: res.trp ?? 30, n: res.trn ?? 5 }) : t('幫朋友的菜澆水，可以少等 30 分鐘、收成多一個 💧')}</div>`;
+    // 🎋 12/21 一鍵拆壞的瓜棚：剩 0 次、上面沒有瓜的
+    const brokenTr = mine ? Array.from({ length: N }, (_, i) => i).filter((i) => res.tr?.[i] === 0 && !vineOf(i)).length : 0;
     const expand = mine && res.next ? `<button type="button" class="gp gp-add" id="garden-expand" ${(pinecones ?? 0) < res.next ? 'disabled' : ''}><i>➕</i>${t('開墾第 {n} 格', { n: N + 1 })}<small>🌰 ${res.next}</small></button>` : '';
-    const html = `<div class="g2"><div class="g-top">${hen}<button type="button" class="g-chip" id="g-help">❓ ${t('說明')}</button>${mine ? `<button type="button" class="g-chip" id="g-multi">☐ ${t('多選')}</button>` : ''}</div>${desc}${sum}<div class="g-grid">${Array.from({ length: N }, (_, i) => cardHtml(i)).join('')}${expand}</div>${!mine && !all.length ? `<div class="dex-note">${t('菜園現在空空的')}</div>` : ''}<div class="g-sheet" id="g-sheet" hidden></div></div>`;
+    const html = `<div class="g2"><div class="g-top">${hen}<button type="button" class="g-chip" id="g-help">❓ ${t('說明')}</button>${mine ? `<button type="button" class="g-chip" id="g-multi">☐ ${t('多選')}</button>` : ''}${brokenTr ? `<button type="button" class="g-chip bad" id="g-troff">🎋 ${t('拆掉壞的瓜棚 ×{n}', { n: brokenTr })}</button>` : ''}</div>${desc}${sum}<div class="g-grid">${Array.from({ length: N }, (_, i) => cardHtml(i)).join('')}${expand}</div>${!mine && !all.length ? `<div class="dex-note">${t('菜園現在空空的')}</div>` : ''}<div class="g-sheet" id="g-sheet" hidden></div></div>`;
     modal.open((mine ? t('🥕 我的小菜園') : t('🥕 {name} 的小菜園', { name: plot.tent.name || t('旅人') })) + ` ${N}/${res.max}`, html, (body) => {
       const hid = plot.tent.hid;
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -4863,6 +4865,16 @@ async function init() {
           refreshCamp();
         } else hud.toast(r?.reason === 'busy' ? t('上面還有瓜在長，收成後再拆') : t('現在不能拆'));
       };
+      body.querySelector('#g-troff')?.addEventListener('click', async () => {
+        const r = await net.request('gardenTrellisOffAll');
+        if (r?.ok) {
+          basket = r.basket ?? basket;
+          audio.sfx('tap');
+          hud.toast(t('🎋 拆好 {n} 個壞瓜棚，拿回 {n} 根竹子（在採集籃）', { n: r.n }), 4000);
+          renderGarden(r, plot);
+          refreshCamp();
+        } else hud.toast(t('沒有可以拆的壞瓜棚'));
+      });
       body.querySelector('#garden-expand')?.addEventListener('click', async () => {
         if (!(await confirmBuy.ask({ icon: '🌱', name: t('開墾第 {n} 格菜園', { n: N + 1 }), price: res.next, coins: pinecones }))) return;
         const r = await net.request('gardenExpand');
