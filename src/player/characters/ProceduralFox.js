@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createCarriedStone } from '../../rooms/cairns.js';
+import { octoFxUpdate, inkFace, buildHeldAqua } from './octoFx.js';
 import { createRoastStick, createLogProp, createBlanket, createFishingRod, swapRodSkin, twinkleRod, donenessColor } from '../props.js';
 import { makeSparks } from '../../fx/sparks.js';
 import { paintCols } from '../../game/rods.js';
@@ -31,7 +32,7 @@ import { buildYard } from '../../rooms/yardModels.js';
  */
 
 const UP_Y = new THREE.Vector3(0, 1, 0);
-const SIT_POSES = new Set(['sit', 'roast', 'blanket', 'lookUp', 'reel', 'sleep', 'eat', 'ride', 'piano', 'kotatsu']); // ♨️ 1/15 暖桌
+const SIT_POSES = new Set(['sit', 'roast', 'blanket', 'lookUp', 'reel', 'sleep', 'eat', 'ride', 'piano', 'kotatsu', 'tug', 'tugPull', 'tugDrag', 'squid', 'squidReel', 'squidLunge']); // ♨️ 1/15 暖桌、🐙 12/21 船上拔河／夜釣
 
 // 兩隻腳（像小人一樣站著，手是另外兩顆小丸子）
 const FEET_STAND = [[-0.13, 0.07, 0.04], [0.13, 0.07, 0.04]];
@@ -914,6 +915,11 @@ export class ProceduralFox {
     }
   }
 
+  /** 🐙 12/21 被章魚噴墨：臉上墨汁往下流幾秒 */
+  inkFace(sec = 5) {
+    inkFace(this, sec);
+  }
+
   setProp(name, visible) {
     if (name === 'bike') {
       // 🚲 騎門口的腳踏車：腳踏車放在腳下（角色整個抬高坐在座墊上）
@@ -1129,6 +1135,16 @@ export class ProceduralFox {
     this.heldFish.add(mesh);
   }
 
+  /** 🐙🦑 12/21 舉在頭上的章魚、小管（kind 'octo'｜'squid'） */
+  setHeldAqua(kind, color) {
+    const key = `aq:${kind}:${color}`;
+    if (this._heldKey === key) return;
+    this._heldKey = key;
+    for (const c of this.heldFish.children) disposeFishMesh(c);
+    this.heldFish.clear();
+    this.heldFish.add(buildHeldAqua(kind, color));
+  }
+
   getHandWorldPosition(target = new THREE.Vector3()) {
     return this.log.getWorldPosition(target);
   }
@@ -1254,6 +1270,7 @@ export class ProceduralFox {
     this.poseTime += dt;
     twinkleRod(this.rod, t);
     this.sparks?.update(dt);
+    octoFxUpdate(this, dt, t); // 🐙 12/21 拔河冒汗、臉上墨汁往下流
     if (this._stir && !this._stir.update(dt)) this._stir = null; // 🍳 廚師翻炒
     // ✋ 12/18 作者「釣魚或一些動作，包包還在嗎」：右手要拿別的東西時（釣竿、烤棉花糖、舉魚、搬柴、吃東西、捕蟲網、翻炒、騎車、裹毯子），手上的提包／魔杖先收起來，做完自動拿回來
     if (this.outfit?.hand) {
@@ -1327,6 +1344,40 @@ export class ProceduralFox {
         this.rod.group.rotation.x = -1.0 + Math.sin(t * 23) * 0.07;
         this.rod.group.rotation.y = Math.sin(t * 9) * 0.08;
         tailWag = Math.sin(t * 9) * 0.5;
+      } else if (P === 'tug' || P === 'tugPull' || P === 'tugDrag') {
+        // 🐙 12/21 章魚拔河（作者 1～5）：雙手一前一後握繩子、身體往後仰、腳往前蹬
+        //   tugPull＝按「拉！」用力往後扯（頭上冒汗）；tugDrag＝章魚吸緊，被往前拖一下（眼睛睜大）
+        const pull = P === 'tugPull';
+        const drag = P === 'tugDrag';
+        const shake = Math.sin(t * 21) * 0.012;
+        armsT[0].set(-0.08, 0.46, drag ? 0.5 : pull ? 0.2 : 0.38);
+        armsT[1].set(0.1, 0.44 + shake, drag ? 0.44 : pull ? 0.08 : 0.24);
+        feetT[0].z += drag ? 0 : 0.06;
+        feetT[1].z += drag ? 0 : 0.06;
+        torsoRX = drag ? 0.26 : pull ? -0.42 + shake : -0.2 + shake;
+        headRX = drag ? 0.16 : pull ? -0.16 : -0.06;
+        eyesOpen = pull ? 0.35 : drag ? 1.35 : 1.12;
+        tailWag = Math.sin(t * (pull ? 14 : 5)) * (pull ? 0.6 : 0.25);
+      } else if (P === 'squid' || P === 'squidReel' || P === 'squidLunge') {
+        // 🦑 12/21 夜釣小管：一手拿竿、一手轉捲線器；牠往下衝的時候竿子被拉彎、人往前傾
+        ARMS_ROAST.forEach((p, i) => armsT[i].set(...p));
+        if (P === 'squidReel') {
+          armsT[1].x += Math.cos(t * 14) * 0.035; // 右手轉捲線器
+          armsT[1].y += Math.sin(t * 14) * 0.035;
+          torsoRX = -0.12;
+          this.rod.group.rotation.x = -0.85 + Math.sin(t * 17) * 0.03;
+          tailWag = Math.sin(t * 7) * 0.35;
+        } else if (P === 'squidLunge') {
+          armsT[0].z += 0.1;
+          armsT[1].z += 0.1;
+          torsoRX = 0.24 + Math.sin(t * 25) * 0.03;
+          headRX = 0.14;
+          eyesOpen = 1.35;
+          this.rod.group.rotation.x = -0.15 + Math.sin(t * 25) * 0.06; // 竿尖被往水裡拉
+        } else {
+          headRX = 0.08;
+          this.rod.group.rotation.x = -0.6 + Math.sin(t * 1.1) * 0.025;
+        }
       } else if (P === 'blanket') {
         ARMS_BLANKET.forEach((p, i) => armsT[i].set(...p));
         headRX = 0.18;
@@ -1675,7 +1726,7 @@ export class ProceduralFox {
       this.heldFish.position.y = this.fishY ?? 1.42;
     }
     // 🧥 12/20 有袖子的外套（粗花呢、廚師服）：舉魚時手在頭裡面，袖口會從頭頂穿出來變兩顆黑點 → 舉魚時先藏起來
-    if (this.outfit.sleeves?.length) {
+    if (this.outfit?.sleeves?.length) {
       const hide = this.heldFish.visible && (P === 'showOff' || !sitting);
       for (const b of this.outfit.sleeves) b.visible = !hide;
     }

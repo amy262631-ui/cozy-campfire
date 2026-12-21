@@ -1,5 +1,6 @@
 import { AUTHOR_MARK } from '../game/nameRules.js';
 import { fireSeatY } from '../rooms/fireSeats.js';
+import { HELD_AQUA } from '../game/octopus.js';
 import * as THREE from 'three';
 import { t } from '../i18n/i18n.js';
 import { spawnHuu, huuWait } from '../fx/huuBubble.js';
@@ -33,6 +34,7 @@ const SNAP_DIST = 4; // 一次跳太遠（例如重連）就直接瞬移
 /** 遠端玩家的動作狀態 → 角色姿勢 */
 const POSE_OF = {
   addWood: 'throw', roast: 'roast', eat: 'eat', ride: 'ride', blanket: 'blanket', stargaze: 'lookUp', fish: 'roast', reel: 'reel', showFish: 'showOff', shrimp: 'roast', octo: 'reel', // 🎣 1/15 釣蝦、🐙 1/8 拉章魚壺
+  tug: 'tug', tugPull: 'tugPull', tugDrag: 'tugDrag', squid: 'squid', squidReel: 'squidReel', squidLunge: 'squidLunge', octoShow: 'showOff', // 🐙🦑 12/21 拔河、夜釣、舉起來
   wave: 'wave', salute: 'salute', bye: 'bye', pray: 'pray', wish: 'pray', dance: 'dance', clap: 'clap', jump: 'jump', heart: 'heart', bow: 'bow', think: 'think', cry: 'cry', // 表情動作
   pick: 'pick', catch: 'catch', plant: 'plant', water: 'water', // 採摘、揮網、種菜、澆水
   shuck: 'shuck', rake: 'rake', // 🦪 12/18 潮間帶：撬牡蠣、挖貝
@@ -217,11 +219,13 @@ class RemotePlayer {
     }
     c.setProp('stick', t.a === 'roast');
     c.setProp('blanket', t.a === 'blanket');
-    c.setProp('rod', t.a === 'fish' || t.a === 'reel' || t.a === 'shrimp');
+    c.setProp('rod', t.a === 'fish' || t.a === 'reel' || t.a === 'shrimp' || t.a.startsWith?.('squid'));
     c.setProp?.('bike', t.a === 'ride'); // 🚲 騎門口的腳踏車
     // 舉著魚：坐著炫耀（showFish），或舉著魚到處走（走路、站著時也帶著魚的代碼）
-    const holdsFish = !!t.e && t.e !== STONE_FLAG;
-    if (holdsFish) {
+    const aq = t.a === 'octoShow' ? HELD_AQUA[t.e] : null; // 🐙🦑 12/21 舉著章魚、小管
+    if (aq) c.setHeldAqua?.(aq[0], aq[1].color);
+    const holdsFish = !!aq || (!!t.e && t.e !== STONE_FLAG);
+    if (holdsFish && !aq) {
       const { index, size, shiny } = unpackFish(t.e);
       c.setHeldFish?.(index, size, shiny);
     }

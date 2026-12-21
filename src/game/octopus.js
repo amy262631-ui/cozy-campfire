@@ -101,6 +101,8 @@ export const SQUID = [
   { id: 'sq_giant', icon: '🦑', zh: '大王魷魚', rarity: 3, color: 0xb8402a, rare: true, dist: 14, power: 1, every: [1.6, 2.4], hint: '傳說中的大傢伙，拉上來船都斜了' },
 ];
 export const SQUID_BY_ID = Object.fromEntries(SQUID.map((x) => [x.id, x]));
+/** 🐙🦑 12/21 舉在頭上給別人看：網路上傳這個清單的位置（章魚在前、小管在後；只能往後加） */
+export const HELD_AQUA = [...OCTO.map((x) => ['octo', x]), ...SQUID.map((x) => ['squid', x])];
 /** 集魚燈光：一團幾公尺、待多久、同時幾團 */
 export const SQ_R = 2.4;
 export const SQ_LIFE = [240, 420];

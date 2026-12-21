@@ -150,6 +150,7 @@ const ACTION_STATES = new Set([
   'sofa', 'sleep', 'bounce', 'piano', // 🛋️ 坐沙發、躺床、🛏️ 彈簧床、🎹 彈鋼琴
   'boat', // ⛵ 坐在船上
   'shrimp', // 🎣 1/15 坐在釣蝦池邊
+  'tug', 'tugPull', 'tugDrag', 'squid', 'squidReel', 'squidLunge', 'octoShow', // 🐙🦑 12/21 船上拔河、夜釣、舉起來
 ]);
 const EMOJIS = new Set(['😊', '😂', '🥰', '👍', '❤️', '🎉', '😴', '🥺', '😮', '🔥', '✨', '🍡', '🎵', '🌠', '🍵', '☕', '🍢']); // 🍢 12/19 打魚漿（旁邊的人看得到） // 🎵 彈吉他／鋼琴、🌠 看到流星、🍵☕ 喝茶（家具小功能用，表情面板不顯示）
 const MAX_WISHES = 40;
@@ -9272,7 +9273,7 @@ io.on('connection', (socket) => {
     if (!wal || !player || roomId !== 'lake_dock' || !chan) return ack?.({ ok: false });
     const r = octo.end(chan, wal, player.vid, socket.id, data);
     if (r.err) return ack?.({ ok: false, reason: r.err });
-    if (r.ink) tcount('octoInk', 1, 10); // 一天最多算 10 次（故意放手刷不起來）
+    if (r.ink) tcount('octoInk', 1, 10), socket.to(key(chan, 'lake_dock')).emit('octoInk', { id: socket.id }); // 一天最多算 10 次（故意放手刷不起來）；🖤 12/21 大家看到他臉上的墨
     if (r.caught) bump('octoCatch'), tcount('octo'), data.pf && tcount('octoPf'), chal('gather');
     ack?.({ ok: true, ...r, gdex: gdexOf(wal), pc: wal.pc });
   });
@@ -9288,7 +9289,7 @@ io.on('connection', (socket) => {
     if (!wal || !player || roomId !== 'lake_dock' || !chan) return ack?.({ ok: false });
     const r = octo.sqEnd(chan, wal, player.vid, socket.id, data);
     if (r.err) return ack?.({ ok: false, reason: r.err });
-    if (r.ink) tcount('octoInk', 1, 10); // 一天最多算 10 次（故意放手刷不起來）
+    if (r.ink) tcount('octoInk', 1, 10), socket.to(key(chan, 'lake_dock')).emit('octoInk', { id: socket.id }); // 一天最多算 10 次（故意放手刷不起來）；🖤 12/21 大家看到他臉上的墨
     if (r.caught) bump('squidCatch'), tcount('squid'), chal('gather');
     ack?.({ ok: true, ...r, gdex: gdexOf(wal), pc: wal.pc });
   });

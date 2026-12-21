@@ -1,6 +1,6 @@
 import { t } from '../i18n/i18n.js';
 import { AQUA_BY_ID } from '../game/aquatic.js';
-import { OCTO_POTS, OCTO_LEAD, OCTO_PERFECT, OCTO_GOOD, OCTO_INK_AT, octoMaxBeats, octoBeatLen, SQ_REEL, SQ_GREEN, SQ_SLACK_SEC, octoOpen } from '../game/octopus.js';
+import { OCTO_POTS, OCTO_LEAD, OCTO_PERFECT, OCTO_GOOD, OCTO_INK_AT, octoMaxBeats, octoBeatLen, SQ_REEL, SQ_GREEN, SQ_SLACK_SEC, octoOpen, HELD_AQUA } from '../game/octopus.js';
 import { aquaToast } from './AquaDex.js';
 import { haptic } from '../fx/haptics.js'; // 📳 12/13 作者：拉章魚也震
 
@@ -59,8 +59,10 @@ export function setupOctopus({ net, hud, audio, actions, player, lake, found, se
     clearTimeout(G.jt);
     G.jt = setTimeout(() => (j.className = 'oc-judge'), 520);
   };
+  // 🐙🦑 12/21 人物動作（作者 1～5）：拉章魚壺 tug／tugPull（拉！）／tugDrag（被拖）；夜釣 squid／squidReel（收線）／squidLunge（牠往下衝）
   const setPose = (pull) => {
-    lake.octoPose = pull ? 'reel' : 'roast';
+    if (G.mode === 'squid') lake.octoPose = G.burst > 0 || G.warn > 0 ? 'squidLunge' : pull ? 'squidReel' : 'squid';
+    else lake.octoPose = pull === 'drag' ? 'tugDrag' : pull ? 'tugPull' : 'tug';
   };
 
   function open(mode, r, at) {
@@ -110,14 +112,25 @@ export function setupOctopus({ net, hud, audio, actions, player, lake, found, se
     const mode = G.mode;
     const sp = G.sp;
     if (res === 'ok') layer.pull.caught(), haptic([30, 60, 30]);
-    else if (res === 'ink') layer.pull.ink(), showInk(), haptic([80, 50, 20]);
+    else if (res === 'ink') layer.pull.ink(), showInk(), player.character?.inkFace?.(5), haptic([80, 50, 20]); // 🖤 12/21 臉上墨汁往下流
     else layer.pull.cancel();
     setPose(res === 'ok');
+    if (res === 'ok') {
+      // 🐙🦑 12/21 拉上來：舉在頭上 1.6 秒（大家看得到），再放下來
+      const k = HELD_AQUA.findIndex(([, x]) => x.id === sp.id);
+      setTimeout(() => {
+        if (k >= 0) player.character?.setHeldAqua?.(HELD_AQUA[k][0], HELD_AQUA[k][1].color);
+        lake.octoShowI = Math.max(0, k);
+        lake.octoPose = 'showOff';
+      }, 500);
+    }
     setTimeout(() => {
       el.hidden = true;
+      player.character?.setProp?.('fish', false);
       if (actions.state === 'octo') actions.stop();
       lake.octoFace = null;
-    }, res === 'ok' ? 900 : 500);
+      lake.octoPose = null;
+    }, res === 'ok' ? 2100 : 500);
     const r = await net.request(mode === 'pot' ? 'octoEnd' : 'squidEnd', { tok: G.tok, ok: res === 'ok', ink: res === 'ink', pf: res === 'ok' && mode === 'pot' && G.pf });
     if (res === 'ink') {
       audio.sfx('escape');
@@ -165,6 +178,8 @@ export function setupOctopus({ net, hud, audio, actions, player, lake, found, se
     G.streak++;
     G.pf = false;
     judge(text, cls);
+    G.pose = PULL_POSE;
+    setPose('drag'); // 🐙 被章魚往前拖一下
     haptic(10);
     audio.sfx('splash');
     layer.pull.set(G.prog / G.r.need, 0.5);
@@ -233,7 +248,7 @@ export function setupOctopus({ net, hud, audio, actions, player, lake, found, se
     if (actions.state !== 'octo' || !lake.boat) return finish('quit');
     if (G.pose > 0 && (G.pose -= dt) <= 0) setPose(G.mode === 'squid' && G.hold);
     if (G.mode === 'pot') potTick(now);
-    else sqTick(dt);
+    else sqTick(dt), G.pose <= 0 && setPose(G.hold);
     if (G.done) return;
     draw();
     G.raf = requestAnimationFrame(loop);

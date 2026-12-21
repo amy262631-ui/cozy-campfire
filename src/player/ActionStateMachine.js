@@ -461,7 +461,9 @@ export class ActionStateMachine {
       case 'octo':
         // 🐙🦑 1/8 船上拉章魚壺、夜釣（ui/OctopusGame.js；room.octoPose：拉的那一下 'reel'，平常 'roast'）
         r.locked = true;
-        r.pose = this.room?.octoPose ?? 'reel';
+        r.pose = this.room?.octoPose ?? 'tug';
+        this.character.setProp('rod', r.pose.startsWith('squid')); // 🦑 12/21 夜釣拿竿子；拉章魚壺是握繩子
+        this.character.setProp('fish', r.pose === 'showOff'); // 🐙 拉上來舉在頭上
         if (this.room?.octoFace != null) r.faceAngle = this.room.octoFace;
         break;
       case 'fish': {

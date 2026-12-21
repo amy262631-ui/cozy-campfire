@@ -463,6 +463,7 @@ async function init() {
     }
     if (m.s) plaza.applyStates(m.s, net.id);
   });
+  net.on('octoInk', ({ id } = {}) => remotes.get(id)?.character?.inkFace?.(5)); // 🖤 12/21 別人被章魚噴墨
   net.on('lakeGlow', (m) => roomMgr?.current?.id === 'lake_dock' && rooms.lake_dock?.lakeGlow?.set(m?.list ?? [])); // 🌊 12/19 有人放生水母
   net.on('plazaChat', ({ id, text } = {}) => roomMgr?.current?.id === 'tent_focus' && focusPortal.say(id, text));
   const refreshOnline = () => {
@@ -8739,13 +8740,18 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
 
   /** 要送給伺服器的狀態 */
   let dozing = false; // 😴 掛機打瞌睡中（坐著、釣魚、看星星這些不能裹毯子的時候）
+  /** 🐙🦑 12/21 船上拔河、夜釣：別人看到一樣的動作 */
+  const octoNetPose = () => {
+    const p = rooms.lake_dock.octoPose;
+    return p === 'showOff' ? 'octoShow' : p || 'octo';
+  };
   function netState(actionState) {
     return {
       ...player.getNetworkState(),
-      actionState: actionState ?? ((actions.state === 'fish' && fishing.netAction) || player.actionState), // 拉竿、舉魚
+      actionState: actionState ?? ((actions.state === 'fish' && fishing.netAction) || (actions.state === 'octo' && octoNetPose()) || player.actionState), // 拉竿、舉魚、🐙 12/21 拔河夜釣
       doneness: actions.state === 'roast' ? actions.doneness : actions.state === 'eat' ? actions.eatDone : actions.state === 'sofa' && actions.seat?.treeSwing ? (actions.seat.treeSwing.userData.level || 1) / 2 : 0, // 🪢 樹屋鞦韆：盪的段數（別人看到一樣的力道） // 吃棉花糖：讓別人看到烤得怎樣的反應
       // 舉起來的魚（魚種＋公分）：釣魚中舉著、或舉著到處走；不然就是頭上頂著石頭
-      extra: fishing.netExtra || (trophy ? packFish(trophy.index, trophy.size, trophy.shiny) : 0) || (forest.carrying ? STONE_FLAG : 0),
+      extra: (actions.state === 'octo' && rooms.lake_dock.octoPose === 'showOff' ? rooms.lake_dock.octoShowI ?? 0 : 0) || fishing.netExtra || (trophy ? packFish(trophy.index, trophy.size, trophy.shiny) : 0) || (forest.carrying ? STONE_FLAG : 0),
       zz: dozing, // 😴 坐著、釣魚、看星星時掛機打瞌睡
     };
   }
