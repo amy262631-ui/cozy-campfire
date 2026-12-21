@@ -6035,6 +6035,8 @@ async function init() {
   const pillionSeen = new Set();
   const pillionTick = () => {
     if (actions.state === 'ride') {
+      // 💡 12/22 作者：「第一次騎顯示可以雙載」
+      tipOnce('rideDouble', t('💡 腳踏車可以雙載！朋友走到你旁邊按 E（手機按互動鈕）就能坐你的後座'));
       // 騎車的人：有朋友坐上後座就說一聲
       for (const o of remotes.players.values())
         if (o.state === 'pillion' && !pillionSeen.has(o.id) && Math.hypot(o.pos.x - player.position.x, o.pos.z - player.position.z) < 0.9) {

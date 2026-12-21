@@ -6475,6 +6475,7 @@ export const EN = {
   "看得到營火旁的人影": "See silhouettes by the campfire",
   "🪟 打開紗窗：看得到營火旁的人影": "🪟 Window open: you can see silhouettes by the campfire",
   "🪟 打開紗網門：看得到外面營火廣場的大家": "🪟 Mesh door open: you can see everyone at the campfire plaza",
+  "💡 腳踏車可以雙載！朋友走到你旁邊按 E（手機按互動鈕）就能坐你的後座": "💡 Bikes fit two! A friend can walk up and press E (the action button on phones) to ride on your back seat",
   "下車": "Get off",
   "🚲 坐在後座　·　<kbd>E</kbd> 下車": "🚲 On the back seat · <kbd>E</kbd> to hop off",
   "⚠️ 滿了，再拿到的會拿不到，先用掉或送朋友": "⚠️ Full. You won’t get more until you use some or gift them",
