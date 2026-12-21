@@ -151,6 +151,7 @@ const ACTION_STATES = new Set([
   'boat', // ⛵ 坐在船上
   'shrimp', // 🎣 1/15 坐在釣蝦池邊
   'tug', 'tugPull', 'tugDrag', 'squid', 'squidReel', 'squidLunge', 'octoShow', // 🐙🦑 12/21 船上拔河、夜釣、舉起來
+  'pillion', // 🚲 12/21 坐腳踏車後座
 ]);
 const EMOJIS = new Set(['😊', '😂', '🥰', '👍', '❤️', '🎉', '😴', '🥺', '😮', '🔥', '✨', '🍡', '🎵', '🌠', '🍵', '☕', '🍢']); // 🍢 12/19 打魚漿（旁邊的人看得到） // 🎵 彈吉他／鋼琴、🌠 看到流星、🍵☕ 喝茶（家具小功能用，表情面板不顯示）
 const MAX_WISHES = 40;

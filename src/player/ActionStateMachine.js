@@ -158,6 +158,14 @@ export class ActionStateMachine {
     this.character.setProp?.('bike', true);
   }
 
+  /** 🚲 12/21 坐朋友腳踏車的後座（作者：腳踏車雙載）：位置每一幀由 main.js 跟著騎車的人；E 下車 */
+  pillion(riderId) {
+    if (this.state !== 'free') this.#exit(true);
+    this.state = 'pillion';
+    this.pillionOf = riderId;
+    this.t = 0;
+  }
+
   /** 給房間用：結束目前動作 */
   stop() {
     if (this.state !== 'free') this.#exit(true);
@@ -173,6 +181,10 @@ export class ActionStateMachine {
   handleAction(name) {
     const s = this.state;
     if (s === 'addWood') return; // 丟木柴中不接受其他指令
+    if (s === 'pillion') {
+      if (name === 'interact') this.#exit(true); // 🚲 後座：E 自己先下車（其他按鍵不理）
+      return;
+    }
     // 🎣 玩家回報（11/30）：釣河神時誤按空白鍵，人跑去看星星、魚就跑了。釣魚中空白鍵、Z 都不理（收竿請按 E）
     if (s === 'fish' && (name === 'stargaze' || name === 'blanket')) {
       if (!this.room?.fishing?.busy && performance.now() - (this._fishKeyTip ?? 0) > 8000) {
@@ -382,6 +394,11 @@ export class ActionStateMachine {
       case 'ride':
         r.pose = 'ride';
         r.speedMul = 1.35;
+        break;
+
+      case 'pillion': // 🚲 12/21 坐後座：不能自己走，位置跟著騎車的人
+        r.locked = true;
+        r.pose = 'pillion';
         break;
 
       case 'eat':

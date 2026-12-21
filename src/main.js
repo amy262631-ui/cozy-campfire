@@ -5969,12 +5969,64 @@ async function init() {
     openMerchant();
   });
   document.getElementById('ui').appendChild(merBtn);
-  actions.beforeInteract = () => {
+  // ---------- 🚲 12/21 腳踏車雙載（作者）：朋友在騎腳踏車，走近按 E 坐後座；騎車的人下車，後座也一起下來 ----------
+  const PILLION_NEAR = 1.4;
+  let pillionTip = 0;
+  const riderNear = () => {
+    for (const r of remotes.players.values())
+      if (!r.npc && r.state === 'ride' && Math.hypot(r.pos.x - player.position.x, r.pos.z - player.position.z) < PILLION_NEAR) {
+        // 後座已經有人了就不行
+        let taken = false;
+        for (const o of remotes.players.values()) if (o !== r && o.state === 'pillion' && Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) < 0.8) taken = true;
+        if (!taken) return r;
+      }
+    return null;
+  };
+  const tryPillion = () => {
+    const r = riderNear();
+    if (!r) return false;
+    actions.pillion(r.id);
+    audio.sfx('tap');
+    hud.toast(t('🚲 坐上 {name} 的後座！按 E 下車', { name: r.name }), 3500);
+    return true;
+  };
+  const pillionSeen = new Set();
+  const pillionTick = () => {
+    if (actions.state === 'ride') {
+      // 騎車的人：有朋友坐上後座就說一聲
+      for (const o of remotes.players.values())
+        if (o.state === 'pillion' && !pillionSeen.has(o.id) && Math.hypot(o.pos.x - player.position.x, o.pos.z - player.position.z) < 0.9) {
+          pillionSeen.add(o.id);
+          hud.toast(t('🚲 {name} 坐上你的後座了！', { name: o.name }), 3000);
+        }
+      return;
+    }
+    pillionSeen.clear();
+    if (actions.state !== 'pillion') {
+      // 第一次遇到朋友騎腳踏車經過：提醒可以坐後座
+      if (actions.state === 'free' && performance.now() - pillionTip > 4000) {
+        pillionTip = performance.now();
+        const r = riderNear();
+        if (r) tipOnce('pillion', t('💡 {name} 在騎腳踏車，走近按 E（手機按互動鍵）可以坐後座', { name: r.name }));
+      }
+      return;
+    }
+    const r = remotes.get(actions.pillionOf);
+    if (!r || r.state !== 'ride') {
+      actions.stop();
+      return hud.toast(t('🚲 到站了，下車囉'));
+    }
+    player.position.set(r.pos.x - Math.sin(r.ry) * 0.42, player.position.y, r.pos.z - Math.cos(r.ry) * 0.42);
+    player.rotationY = r.ry + Math.PI / 2;
+    player.velocity?.set?.(0, 0, 0);
+  };
+  const merBefore = () => {
     if (merBtn.hidden || roomMgr.current?.interactHint?.(actions)) return false; // 12/8 作者：熊老闆旁邊有東西可以採／撿，E 先採（找熊老闆按 🛒 按鈕）
     merBtn.hidden = true;
     openMerchant();
     return true;
   };
+  actions.beforeInteract = () => tryPillion() || merBefore(); // 🚲 先看旁邊有沒有朋友在騎腳踏車
   const merNearMe = () => {
     for (const r of remotes.players.values()) if (r.mc && Math.hypot(r.pos.x - player.position.x, r.pos.z - player.position.z) < MER_NEAR) return true;
     return false;
@@ -11475,6 +11527,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     baitTick(dt);
     legendShow.update(dt, roomMgr.current.id);
     placeFurnPop();
+    pillionTick();
     const action = actions.update(dt, input.hasMoveInput);
     player.update(dt, input, cameraRig.yaw, room, elapsed, action);
     // 🍄 蘑菇彈跳：角色跳起來（只是畫面上跳，位置不變）

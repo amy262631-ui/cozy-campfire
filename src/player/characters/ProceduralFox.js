@@ -32,7 +32,7 @@ import { buildYard } from '../../rooms/yardModels.js';
  */
 
 const UP_Y = new THREE.Vector3(0, 1, 0);
-const SIT_POSES = new Set(['sit', 'roast', 'blanket', 'lookUp', 'reel', 'sleep', 'eat', 'ride', 'piano', 'kotatsu', 'tug', 'tugPull', 'tugDrag', 'squid', 'squidReel', 'squidLunge']); // ♨️ 1/15 暖桌、🐙 12/21 船上拔河／夜釣
+const SIT_POSES = new Set(['sit', 'roast', 'blanket', 'lookUp', 'reel', 'sleep', 'eat', 'ride', 'piano', 'kotatsu', 'tug', 'tugPull', 'tugDrag', 'squid', 'squidReel', 'squidLunge', 'pillion']); // 🚲 12/21 坐後座 // ♨️ 1/15 暖桌、🐙 12/21 船上拔河／夜釣
 
 // 兩隻腳（像小人一樣站著，手是另外兩顆小丸子）
 const FEET_STAND = [[-0.13, 0.07, 0.04], [0.13, 0.07, 0.04]];
@@ -1408,6 +1408,14 @@ export class ProceduralFox {
         torsoRX = -0.06;
         headRX = -0.62;
         tailWag = Math.sin(t * 1.0) * 0.2;
+      } else if (P === 'pillion') {
+        // 🚲 12/21 側坐在後座：一手往前扶著騎車的人、一手撐在座位上，腳晃晃
+        armsT[0].set(-0.12, 0.46, 0.18);
+        armsT[1].set(0.2, 0.3, -0.06);
+        feetT[0].z += Math.sin(t * 3) * 0.04;
+        feetT[1].z -= Math.sin(t * 3) * 0.04;
+        headRX = -0.04;
+        tailWag = Math.sin(t * 4) * 0.4;
       } else if (P === 'ride') {
         armsT[0].set(-0.16, 0.5, 0.32);
         armsT[1].set(0.16, 0.5, 0.32);
@@ -1796,7 +1804,7 @@ export class ProceduralFox {
     // 🛏️ 躺平：整個人往後倒，頭朝後面（床頭）
     const lie = P === 'sleep';
     this.root.rotation.x += ((lie ? -Math.PI / 2 : 0) - this.root.rotation.x) * k;
-    const riding = P === 'ride';
+    const riding = P === 'ride' || P === 'pillion'; // 🚲 後座也坐高一點
     this._baseY = (this._baseY ?? this.root.position.y) + ((lie ? 0.2 : riding ? 0.4 : 0) - (this._baseY ?? this.root.position.y)) * k;
     // 🧧 作者 12/2：搶松果時小跳一下（hop() 開始，0.35 秒）
     let hopY = 0;

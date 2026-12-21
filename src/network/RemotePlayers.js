@@ -34,6 +34,7 @@ const SNAP_DIST = 4; // 一次跳太遠（例如重連）就直接瞬移
 /** 遠端玩家的動作狀態 → 角色姿勢 */
 const POSE_OF = {
   addWood: 'throw', roast: 'roast', eat: 'eat', ride: 'ride', blanket: 'blanket', stargaze: 'lookUp', fish: 'roast', reel: 'reel', showFish: 'showOff', shrimp: 'roast', octo: 'reel', // 🎣 1/15 釣蝦、🐙 1/8 拉章魚壺
+  pillion: 'pillion', // 🚲 12/21 坐後座
   tug: 'tug', tugPull: 'tugPull', tugDrag: 'tugDrag', squid: 'squid', squidReel: 'squidReel', squidLunge: 'squidLunge', octoShow: 'showOff', // 🐙🦑 12/21 拔河、夜釣、舉起來
   wave: 'wave', salute: 'salute', bye: 'bye', pray: 'pray', wish: 'pray', dance: 'dance', clap: 'clap', jump: 'jump', heart: 'heart', bow: 'bow', think: 'think', cry: 'cry', // 表情動作
   pick: 'pick', catch: 'catch', plant: 'plant', water: 'water', // 採摘、揮網、種菜、澆水
