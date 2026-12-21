@@ -10,7 +10,7 @@ import { ProceduralFox } from './player/characters/ProceduralFox.js';
 import { createFishingRod } from './player/props.js';
 import { ROD_SHOP, rodPerk, rodPerkLines, PAINT_ROD, PAINT_STAR, PAINT_RODS, ROD_PALETTE, PAINT_DEFAULT, paintSkin, isPaintRod } from './game/rods.js';
 import { AUTHOR_MARK } from './game/nameRules.js';
-import { LURES, LURE_IDS, RELEASE_PER, RELEASE_DAY_MAX, ALL_LURES, BUG_BAIT } from './game/lures.js';
+import { LURES, LURE_IDS, RELEASE_PER, RELEASE_DAY_MAX, ALL_LURES, BUG_BAIT, LURE_BAG_MAX } from './game/lures.js';
 import { XEV_GIFTS, XEV_BOX_GAIN, boxDays, SNOWMAN } from './game/xmasEvent.js';
 import { ThirdPersonCamera } from './camera/ThirdPersonCamera.js';
 import { ZzzBubbles } from './fx/ZzzBubbles.js';
@@ -134,7 +134,7 @@ import { createMazeRoom } from './rooms/mazeRoom.js'; // 🧭 12/20 迷霧迷宮
 import { OUTFITS, OUTFIT_BY_ID, OUTFIT_SLOTS, withColors } from './game/outfits.js';
 import { GATHER_ITEMS, GATHER_BY_ID, GATHER_TYPES, GATHER_DEX_BONUS, NET_PRICE, isNight, taipeiMonth, isLimited, gatherOpen, inSeason, gatherDexItems } from './game/gathering.js';
 import { CROPS, CROP_BY_ID, WATER_MAX, OVERRIPE_MS } from './game/garden.js';
-import { FISH_CRAFT, craftableFish } from './game/fishCraft.js';
+import { FISH_CRAFT, craftableFish, FERT_MAX, DOUGH_MAX } from './game/fishCraft.js';
 import { playBake } from './ui/BakeGame.js';
 import { initModTools, setModOn, modBtn, openModSheet, openModPeople } from './ui/ModTools.js';
 import { playFishPaste } from './ui/FishPasteGame.js';
@@ -2934,6 +2934,7 @@ async function init() {
     ['fish', '🐟', t('魚')],
     ['furn', '🪑', t('家具')],
     ['look', '👕', t('衣櫃')],
+    ['bait', '🪱', t('魚餌')], // 🪱 12/22 作者：背包看得到魚餌（夜光餌滿了不知道）
     ...(open1211() ? [['title', '🏅', t('稱號')]] : []), // 🏅 12/7 稱號櫃（12/11 開）
     ['bottle', '📜', t('漂流瓶'), bottleNew], // 📜 12/15 我的漂流瓶（有新回信亮紅點）
   ];
@@ -2948,9 +2949,33 @@ async function init() {
     if (wardrobe && id !== 'look') exitWardrobe();
     if (id === 'look') return modal.close(), openWardrobe();
     if (id === 'title') return titlePanel.open(bagFrame('title'));
+    if (id === 'bait') return openBaitBag();
     if (id === 'bottle') return (bottleNew = false), openBottleBook({ modal, request: (e, d) => net.request(e, d), toast: (m) => hud.toast(m), back: () => openBag('dish'), frame: bagFrame('bottle') });
     return openBag(id);
   };
+  /**
+   * 🪱 12/22 背包「魚餌」分頁（作者：「我背包怎樣看魚餌？我夜光滿了」）
+   *   列出魚飼料、夜光餌、深水餌、活餌（蟲）、蝦粉團、魚肥：有幾包／上限，滿了紅字提醒（再拿到的會拿不到）
+   */
+  async function openBaitBag() {
+    const f = bagFrame('bait');
+    const [li, pi] = await Promise.all([net.request('lureInfo', {}), net.request('potInfo', {})]);
+    if (li?.lures) lureBag = li.lures;
+    const c = pi?.craft ?? {};
+    const bugN = haveOf(basket ?? {}, BUG_BAIT.need[0]);
+    const row = (icon, name, n, max, hint) => {
+      const full = max && n >= max;
+      return `<div class="bait-row${full ? ' full' : ''}"><i>${icon}</i><span><b>${name}</b><small>${hint}</small>${full ? `<small class="bait-full">${t('⚠️ 滿了，再拿到的會拿不到，先用掉或送朋友')}</small>` : ''}</span><em>${max ? `${n}／${max}` : `×${n}`}</em></div>`;
+    };
+    const rows = [
+      row('🐟', t('魚飼料'), c.bait ?? 0, 20, t('撒下去魚會聚過來')),
+      ...Object.values(LURES).map((L) => row(L.icon, t(L.zh), lureBag[L.id] ?? 0, LURE_BAG_MAX, t(L.hint))),
+      row(BUG_BAIT.icon, t(BUG_BAIT.zh), Math.floor(bugN / 3), 0, t('採集籃的蟲，3 隻掛一次（現在 {n} 隻）', { n: bugN })),
+      row('🦐', t('蝦粉團'), c.dough ?? 0, DOUGH_MAX, t('釣蝦場用的餌（次數）')),
+      row('🌱', t('魚肥'), c.fert ?? 0, FERT_MAX, t('菜園施肥用')),
+    ].join('');
+    modal.open(t('🎒 背包'), f.wrap(`<p class="hint">${t('釣魚時按「🪱 魚餌」掛上；滿了可以從「🎁 送禮 → 🎣 釣具和調味料」送給朋友')}</p>${rows}`), f.bind);
+  }
   // 💡 12/19 拿魚來做的亮燈小教學（作者：不算大更新，第一次點開背包的魚有引導）：
   //   新手小任務做完、保冷箱有 10 條以上能用的魚 → 🎒 背包按鈕亮燈＋泡泡 → 背包裡「🐟 魚」分頁亮 → 魚分頁「🔄 拿魚來做」亮一次就結束
   const FC_TIP = 'cc_tip_fishcraft';
@@ -3200,7 +3225,7 @@ async function init() {
         jfGlowBag(body, tab); // 💡 12/19 放生水母亮燈引導
         for (const b of body.querySelectorAll('[data-bag]'))
           b.addEventListener('click', async () => {
-            if (['look', 'title', 'bottle'].includes(b.dataset.bag)) return bagGo(b.dataset.bag); // 🎒 12/19 第 2 批：留在背包框裡
+            if (['look', 'title', 'bottle', 'bait'].includes(b.dataset.bag)) return bagGo(b.dataset.bag); // 🎒 12/19 第 2 批：留在背包框裡
             if (b.dataset.bag === 'fish') {
               const r = await net.request('potInfo', {});
               if (r?.ok) bagFish = { fk: r.fk ?? {}, rel: r.rel ?? { tot: 0, g: 0 }, craft: r.craft ?? {} };
