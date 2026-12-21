@@ -539,6 +539,7 @@ export class ProceduralFox {
     );
     face.scale.set(...HEAD_SCALE);
     head.add(face);
+    this.faceMesh = face; // 🖤 12/21 噴墨：在臉上蓋一層一樣形狀的墨漬（octoFx.js）
     this.eyesClosed = false;
 
     this.#buildEars(head, add, { fur, furDark, pink, cream });
@@ -1563,6 +1564,44 @@ export class ProceduralFox {
       tailWag = Math.sin(t * 11) * 0.6;
       this.heldFish.rotation.z = Math.sin(t * 9) * 0.15; // 魚在手上扭來扭去
       this.heldFish.position.y = (this.fishY ?? 1.42) + bounce * 0.03;
+    } else if (P === 'snow') {
+      // ⛄ 12/21 堆雪人（作者 1～3）：0～0.75 秒兩手往前推雪球、身體前傾、腳一步一步蹬；之後兩手輪流在雪人身上拍拍，手邊飛出小雪花
+      const pt = this.poseTime;
+      if (pt < 0.75) {
+        const step = Math.sin(pt * 16);
+        armsT[0].set(-0.14, 0.44, 0.4 + Math.max(0, step) * 0.04);
+        armsT[1].set(0.14, 0.44, 0.4 + Math.max(0, -step) * 0.04);
+        feetT[0].z += step * 0.08;
+        feetT[1].z -= step * 0.08;
+        feetT[0].y += Math.max(0, step) * 0.04;
+        feetT[1].y += Math.max(0, -step) * 0.04;
+        torsoRX = 0.32;
+        headRX = 0.1;
+        torsoY = Math.abs(step) * 0.03;
+      } else {
+        const pat = Math.sin((pt - 0.75) * 18);
+        armsT[0].set(-0.13, 0.5 + Math.max(0, pat) * 0.12, 0.36);
+        armsT[1].set(0.13, 0.5 + Math.max(0, -pat) * 0.12, 0.36);
+        torsoRX = 0.12;
+        eyesOpen = 0.12; // 笑眼
+        tailWag = Math.sin(t * 9) * 0.5;
+        const k = Math.floor((pt - 0.75) * 18 / Math.PI); // 每拍一下噴一點雪花
+        if (k !== this._patK) {
+          this._patK = k;
+          this.sparks ??= makeSparks(this.root, 30);
+          this._sparkAt ??= new THREE.Vector3();
+          this.sparks.emit(this._sparkAt.set(k % 2 ? 0.13 : -0.13, 0.55, 0.42), [0xffffff, 0xe6f4ff], 7, { speed: 0.7, up: 0.6, life: 0.7, size: 0.03 });
+        }
+      }
+    } else if (P === 'snowCheer') {
+      // ⛄ 雪人完成一段：雙手在頭的兩邊舉高揮一揮（藏在頭後面會看不到）、跳一跳
+      const wave = Math.sin(this.poseTime * 14) * 0.05;
+      armsT[0].set(-0.4 + wave, 0.92, 0.12);
+      armsT[1].set(0.4 - wave, 0.92, 0.12);
+      torsoY = Math.abs(Math.sin(this.poseTime * 8)) * 0.1;
+      headRX = -0.2;
+      eyesOpen = 0.12;
+      tailWag = Math.sin(t * 12) * 0.7;
     } else if (P === 'pick') {
       // 0~0.4 蹲下伸手、0.4~0.75 用力往上拔（身體往後仰一下）、之後開心地拿起來
       const pt = this.poseTime;

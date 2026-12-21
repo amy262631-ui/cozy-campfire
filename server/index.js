@@ -146,7 +146,7 @@ const SPECIES_COUNT = 6; // 狐狸、貓、熊、兔、熊貓、柴犬
 const ACTION_STATES = new Set([
   'idle', 'walk', 'run', 'addWood', 'roast', 'eat', 'ride', 'blanket', 'stargaze', 'fish', 'reel', 'showFish', 'octo', // 🐙 拉章魚壺
   'wave', 'salute', 'bye', 'pray', 'wish', 'dance', 'clap', 'jump', 'heart', 'bow', 'think', 'cry', // 表情動作（11/30 多 7 個）
-  'pick', 'catch', 'plant', 'water', 'shuck', 'rake', 'paste', // 採摘、揮網捕蟲、種菜、澆水、🦪 撬牡蠣、挖貝、🍢 打魚漿
+  'pick', 'catch', 'plant', 'water', 'shuck', 'rake', 'paste', 'snow', 'snowCheer', // ⛄ 12/21 堆雪人 // 採摘、揮網捕蟲、種菜、澆水、🦪 撬牡蠣、挖貝、🍢 打魚漿
   'sofa', 'sleep', 'bounce', 'piano', // 🛋️ 坐沙發、躺床、🛏️ 彈簧床、🎹 彈鋼琴
   'boat', // ⛵ 坐在船上
   'shrimp', // 🎣 1/15 坐在釣蝦池邊

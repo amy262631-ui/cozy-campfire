@@ -4456,8 +4456,9 @@ async function init() {
   actions.onSnowPush = async () => {
     if (snowBusy) return;
     const face = Math.atan2(forest.snowman.pos.x - player.position.x, forest.snowman.pos.z - player.position.z);
-    if (!actions.perform('pick', 1.6, face)) return;
+    if (!actions.perform('snow', 1.6, face)) return; // ⛄ 12/21 堆雪人專用動作（推雪球→拍拍）
     if (!net.online) return hud.toast(t('連上伺服器才能一起堆'));
+    const stageBefore = forest.snowman.state?.stage ?? null;
     snowBusy = true;
     setTimeout(() => (snowBusy = false), 1500);
     const res = await net.request('snowPush');
@@ -4472,6 +4473,8 @@ async function init() {
     if (!res?.ok) return hud.toast(res?.reason === 'cd' ? t('⛄ 休息一下再堆（每 4 秒可以堆一下）') : res?.reason === 'done' ? t('⛄ 雪人已經堆好了！') : res?.reason === 'far' ? t('再靠近雪人一點') : t('還不能堆喔'));
     forest.snowman.set(res);
     audio.sfx('tap');
+    // ⛄ 12/21 這一下剛好堆好一段：拍完雙手舉高歡呼
+    if (stageBefore != null && res.stage > stageBefore) setTimeout(() => actions.perform('snowCheer', 1.4, face), 1650);
     const goal = res.steps[Math.min(res.stage, res.steps.length - 1)];
     if (res.stage < res.steps.length) hud.toast(t('⛄ 堆了一下！{n}／{goal}（今天還能堆 {left} 下）', { n: res.n, goal, left: res.left ?? 0 }), 1500);
   };
