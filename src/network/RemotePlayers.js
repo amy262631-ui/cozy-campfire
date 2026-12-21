@@ -489,6 +489,7 @@ export class RemotePlayers {
   pushOut(pos, radius) {
     for (const p of this.players.values()) {
       if (p.npc) continue; // 營地居民會自己讓路，不推人
+      if (p.state === 'pillion' || p.state === 'ride') continue; // 🚲 12/22 雙載：後座跟騎車的人貼在一起，不要互相推（會一直閃、撞來撞去）
       const dx = pos.x - p.pos.x;
       const dz = pos.z - p.pos.z;
       const min = radius + 0.3;
