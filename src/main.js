@@ -139,7 +139,7 @@ import { playBake } from './ui/BakeGame.js';
 import { initModTools, setModOn, modBtn, openModSheet, openModPeople } from './ui/ModTools.js';
 import { playFishPaste } from './ui/FishPasteGame.js';
 import { haveOf, canMake, specLabel, materialOf, EGGS, GARDEN_EXTRAS, FISH_FOODS, DRIED, takeMaterials } from './game/materials.js';
-import { sdoughable } from './game/seafood.js';
+import { sdoughable, dryable, DRY_OUT } from './game/seafood.js';
 import { RECIPES } from './game/crafting.js';
 import { LegendShow } from './rooms/legendShow.js';
 import { HEN_COLORS, HEN_MAX, COOP_PRICE, FEED_PER_DAY, HEN_FROM, canFeed } from './game/hens.js';
@@ -10461,7 +10461,30 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (!mine) return hud.toast(t('🧺 主人曬的海味，香香的'));
       if (!net.online) return hud.toast(t('還沒連上伺服器，等一下再試'));
       tipOnce('dry', t('💡 竹篩曬盤：蝦（釣蝦場的蝦也可以）、蟹曬成蝦米，蜆、牡蠣曬成干貝（4 小時）。可以煮蝦米炒高麗菜、干貝粥、海味炊飯'));
-      const r = await net.request('dry', {});
+      // 🦐🐚 12/21 作者：讓玩家自己選要曬蝦米還是干貝
+      const nOf = (out) => dryable(basket, materialOf).filter(([i]) => DRY_OUT[materialOf(i).type] === out).reduce((s, [, n]) => s + n, 0);
+      const nS = nOf('dried_shrimp');
+      const nC = nOf('dried_scallop');
+      let want = 'none';
+      if (nS || nC) {
+        want = await new Promise((done) => {
+          modal.open(
+            t('🧺 竹篩曬盤'),
+            `<p class="hint">${t('先收曬好的，再把海鮮攤上去（4 小時曬好）。要曬哪一種？')}</p><div class="yard-opts">
+              <button type="button" class="mini-btn" data-dw="shrimp" ${nS ? '' : 'disabled'}>${t('🦐 曬蝦米（蝦、蟹 ×{n}）', { n: nS })}</button>
+              <button type="button" class="mini-btn" data-dw="scallop" ${nC ? '' : 'disabled'}>${t('🐚 曬干貝（蜆、牡蠣 ×{n}）', { n: nC })}</button>
+              <button type="button" class="mini-btn" data-dw="none">${t('只收曬好的')}</button></div>`,
+            (body) => {
+              for (const b of body.querySelectorAll('[data-dw]'))
+                b.addEventListener('click', () => {
+                  modal.close();
+                  done(b.dataset.dw);
+                });
+            },
+          ); // 關掉視窗不選＝什麼都不做（這個 Promise 就放著）
+        });
+      }
+      const r = await net.request('dry', { want });
       if (!r?.ok) return hud.toast(t('現在打不開，等一下再試'));
       if (r.basket) basket = r.basket;
       const bits = [];

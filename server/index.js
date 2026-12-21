@@ -6816,7 +6816,9 @@ io.on('connection', (socket) => {
     ack?.({ ok: true, got: ready, put, cap, noSalt, salt: wal.sea?.salt ?? 0, eggs: wal.bk.duck_egg ?? 0, ...pickleState(left, now), basket: wal.bk });
   });
   // 🧺 12/19 竹篩曬盤（作者：海鮮的去處 1；跟醃缸一樣）：按一下＝先收曬好的乾貨，再把採集籃的蝦、蟹、蜆、牡蠣（★1～★2）攤上去
+  // 🦐🐚 12/21 作者：讓玩家選「曬蝦米／曬干貝」（原本誰最多先曬誰，蜆多的人永遠只拿到干貝）→ want：'shrimp'｜'scallop'｜'none'（只收曬好的）
   socket.on('dry', (_d, ack) => {
+    const want = { shrimp: 'dried_shrimp', scallop: 'dried_scallop', none: '-' }[_d?.want] ?? null;
     const h = player?.vid ? homes[player.vid] : null;
     if (!wal || !h) return ack?.({ ok: false, reason: 'noWallet' });
     const cap = dryCap(h);
@@ -6834,6 +6836,7 @@ io.on('connection', (socket) => {
     let room = Math.max(0, cap - left.length);
     let put = 0;
     for (const [id] of dryable(wal.bk, materialOf)) {
+      if (want && DRY_OUT[materialOf(id).type] !== want) continue;
       while (room > 0 && wal.bk[id] > 0) {
         wal.bk[id]--;
         left.push([now, DRY_OUT[materialOf(id).type]]);
