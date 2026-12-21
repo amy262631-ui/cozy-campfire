@@ -17,7 +17,8 @@ import { addScrollArrows } from './scrollArrows.js'; // ◀ ▶ 12/9 電腦版�
  *   request(event, data) → Promise   onWear(ti)：戴好了（更新自己頭上）   toast(msg)
  */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const ribClass = (x) => (x.rp ? `rp${x.rp}` : x.cat);
+// 🐛 12/21 分類名加 c- 前綴：「social」跟畫面左下角聊天列的 .social 撞名 → 營地留言家的緞帶飛到視窗左下角（日本玩家回報）
+const ribClass = (x) => (x.rp ? `rp${x.rp}` : `c-${x.cat}`);
 
 export class TitlePanel {
   constructor({ modal, request, onWear, toast }) {
