@@ -25,6 +25,7 @@ const PROMPTS = {
   seat: t('<kbd>F</kbd> 烤棉花糖　<kbd>E</kbd> 添柴火　<kbd>Z</kbd> 裹毯　·　移動＝起身'),
   seatBlanket: t('<kbd>Z</kbd> 拿掉毯子　<kbd>E</kbd> 添柴火　·　移動＝起身'),
   ride: t('🚲 騎腳踏車中　·　<kbd>E</kbd> 下車'),
+  pillion: t('🚲 坐在後座　·　<kbd>E</kbd> 下車'), // 12/22
 };
 /** 手機畫面小：提示短一點（按鍵會換成按鈕圖示） */
 const PROMPTS_SHORT = {
@@ -39,7 +40,8 @@ const PROMPTS_SHORT = {
   sleep: null,
   seat: null,
   seatBlanket: null,
-  ride: null,
+  ride: null, // 手機：右下角互動鈕變「🛑 下車」（main.js）
+  pillion: null,
 };
 
 /**
