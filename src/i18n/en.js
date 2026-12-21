@@ -6475,6 +6475,7 @@ export const EN = {
   "看得到營火旁的人影": "See silhouettes by the campfire",
   "🪟 打開紗窗：看得到營火旁的人影": "🪟 Window open: you can see silhouettes by the campfire",
   "🪟 打開紗網門：看得到外面營火廣場的大家": "🪟 Mesh door open: you can see everyone at the campfire plaza",
+  "🗓️ {d} 開放": "🗓️ Opens {d}",
   "拆掉壞的瓜棚 ×{n}": "Remove broken trellises ×{n}",
   "🎋 拆好 {n} 個壞瓜棚，拿回 {n} 根竹子（在採集籃）": "🎋 Removed {n} broken trellises and got {n} bamboo back (in your basket)",
   "沒有可以拆的壞瓜棚": "No broken trellises to remove",

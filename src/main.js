@@ -2679,7 +2679,8 @@ async function init() {
       // 🙅 12/20 作者：不能只寫「材料還不夠」，要寫清楚真正的原因（月份限定、要烤肉爐、缺哪樣、缺調味料⋯）
       const cookWhy = (d, grill, homeAt, here) => {
         if (d.enn) return t('🎫 緣日小吃：到緣日看板用祭典券換');
-        if (!dishOn(d)) return d.month ? t('🗓️ {m} 月限定，目前不能煮', { m: d.month }) : t('🗓️ 還沒開放');
+        // 🗓️ 12/21 作者：只寫「還沒開放」玩家不知道要等多久 → 有開放日就寫日期
+        if (!dishOn(d)) return d.month ? t('🗓️ {m} 月限定，目前不能煮', { m: d.month }) : d.from ? t('🗓️ {d} 開放', { d: d.from.slice(5).replace('-', '/').replace(/^0/, '').replace('/0', '/') }) : t('🗓️ 還沒開放');
         if (homeAt === 'oven' && !homeCanCook(d, 'oven')) return t('🥧 小烤箱做不了這道，用瓦斯爐或灶台');
         if (d.grill && !grill) return t('🍖 這道要在帳篷營地的烤肉爐煮（自己家、別人家門口都可以）');
         if (d.bake && homeAt !== 'oven') return t('🥧 這道要用自己帳篷裡的小烤箱烤');

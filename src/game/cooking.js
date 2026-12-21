@@ -79,7 +79,7 @@ export const DISHES = [
   { id: 'oyster_omelet', icon: '🍳', zh: '蚵仔煎', need: [{ type: 'oyster', n: 2 }, { id: 'egg', n: 1 }, { id: 'cabbage', n: 1 }], aq: true, from: '2026-12-25' },
   { id: 'oyster_misua', icon: '🍜', zh: '蚵仔麵線', need: [{ type: 'oyster', n: 2 }, { id: 'garlic', n: 1 }, { id: 'scallion', n: 1 }], aq: true, from: '2026-12-25' },
   { id: 'fried_oyster', icon: '🍤', zh: '炸牡蠣', need: [{ id: 'tl_bigoyster', n: 1 }, { id: 'egg', n: 1 }], aq: true, from: '2026-12-25' },
-  { id: 'clam_soup', icon: '🥣', zh: '文蛤湯', need: [{ id: 'aq_hamaguri', n: 2 }, { id: 'scallion', n: 1 }], aq: true, from: '2026-12-25' },
+  { id: 'clam_soup', icon: '🥣', zh: '文蛤湯', need: [{ id: 'aq_hamaguri', n: 2 }, { id: 'scallion', n: 1 }], aq: true, from: '2026-12-21' }, // 🐛 12/21 作者：文蛤 12/13 就摸得到，料理卻鎖到 12/25 → 提早開
   { id: 'loofah_clam', icon: '🥒', zh: '絲瓜蛤蜊', need: [{ id: 'loofah', n: 1 }, { id: 'tl_asari', n: 2 }, { id: 'garlic', n: 1 }], aq: true, from: '2026-12-25' },
   { id: 'miso_clam', icon: '🍲', zh: '味噌蛤蜊湯', need: [{ id: 'tl_asari', n: 2 }, { id: 'scallion', n: 1 }], aq: true, from: '2026-12-25' },
   { id: 'garlic_razor', icon: '🥢', zh: '蒜蓉蒸竹蟶', need: [{ id: 'tl_razor', n: 2 }, { id: 'garlic', n: 1 }], aq: true, from: '2026-12-25' },
