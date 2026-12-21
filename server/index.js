@@ -1811,15 +1811,27 @@ function skipMax(vid) {
   const inBonus = (players[vid].sk?.d === dayKey() ? players[vid].sk.n : 0) > SKIP_PER_DAY;
   return SKIP_PER_DAY + (notDone || inBonus ? HOL_SKIP_BONUS : 0);
 }
+/**
+ * 🧭 12/21 作者：迷宮加碼題「整天都算」（原本跟著假日活動 10～18 點）→ 自己記：w.mzb＝今天做完的日期
+ *   迷宮有開的週末一天一次 +HOL_TASK_GAIN；假日活動分頁有沒有在活動時間都看得到這一題
+ */
+const mazeBonusView = (vid) => holBonus().map((q) => ({ id: q.id, have: players[vid]?.mzb === dayKey() ? 1 : 0, need: q.n }));
+function mazeBonusDone(vid) {
+  const w = players[vid];
+  if (!w || !holBonus().length || w.mzb === dayKey()) return [];
+  w.mzb = dayKey();
+  giveTo(vid, HOL_TASK_GAIN, 'quest');
+  return [['h', holBonus()[0].id]];
+}
 function holView(vid) {
   const H = holNow();
-  if (!H) return { next: nextHoliday() };
+  if (!H) return { next: nextHoliday(), bonus: mazeBonusView(vid) };
   const def = HOLIDAYS[H.id];
   const st = holState(H);
   const me = holMine(vid, H);
   const g = holGoal(H);
   const lastDone = !!st.got[g.steps.length - 1];
-  return { id: H.id, endIn: H.endIn, peak: H.peak, n: st.n, goal: g.n, steps: g.steps, got: st.got, joined: !!st.who[vid], all: me.all, late: g.late ?? 3, lateHave: lastDone ? (st.tro?.[vid] ? -1 : (st.late?.[vid] ?? 0)) : 0, tasks: def.tasks.map((q) => ({ id: q.id, have: Math.min(me.n[q.id] ?? 0, q.n), need: q.n })), bonus: holBonus().map((q) => ({ id: q.id, have: Math.min(me.n[q.id] ?? 0, q.n), need: q.n })) };
+  return { id: H.id, endIn: H.endIn, peak: H.peak, n: st.n, goal: g.n, steps: g.steps, got: st.got, joined: !!st.who[vid], all: me.all, late: g.late ?? 3, lateHave: lastDone ? (st.tro?.[vid] ? -1 : (st.late?.[vid] ?? 0)) : 0, tasks: def.tasks.map((q) => ({ id: q.id, have: Math.min(me.n[q.id] ?? 0, q.n), need: q.n })), bonus: mazeBonusView(vid) };
 }
 /** 假日活動的事件（questEv 一開始呼叫）；回傳這次做完的題目 */
 function holEv(vid, ev, k = 1) {
@@ -1832,7 +1844,7 @@ function holEv(vid, ev, k = 1) {
   let moved = false;
   const me = holMine(vid, H);
   const st = holState(H);
-  for (const q of [...def.tasks, ...holBonus()]) {
+  for (const q of def.tasks) {
     if (q.ev !== ev || (me.n[q.id] ?? 0) >= q.n) continue;
     me.n[q.id] = Math.min(q.n, (me.n[q.id] ?? 0) + kk);
     moved = true;
@@ -2123,6 +2135,7 @@ function questEv(vid, ev, k = 1, opt = {}) {
   const d = dayKey();
   const ctx = questCtx(vid);
   const done = holEv(vid, ev, k); // 🎉 假日活動
+  if (ev === 'mazeDone') done.push(...mazeBonusDone(vid)); // 🧭 12/21 迷宮加碼題整天都算
   const holMoved = done.length > 0;
   let moved = false;
   // 📅 每日

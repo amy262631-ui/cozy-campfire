@@ -12,7 +12,7 @@ export const DRY_CAP = 6; // 一個曬盤放幾樣
 export const DRY_TRAYS_MAX = 3;
 export const dryCap = (h) => DRY_CAP * Math.min(DRY_TRAYS_MAX, h?.inv?.dry_tray ?? 0);
 /** 什麼曬成什麼 */
-export const DRY_OUT = { shrimp: 'dried_shrimp', crab: 'dried_shrimp', clam: 'dried_scallop', oyster: 'dried_scallop' };
+export const DRY_OUT = { shrimp: 'dried_shrimp', crab: 'dried_shrimp', clam: 'dried_scallop', oyster: 'dried_scallop', pondshrimp: 'dried_shrimp' }; // 🦐 12/21 釣蝦場的蝦也能曬
 const okSea = (m, id) => m && !m.rare && (m.rarity ?? 1) <= 2 && id !== 'tl_pearl';
 /** 採集籃裡能曬的：[[id, 個數]]，最多的先放 */
 export const dryable = (bk, materialOf) =>
@@ -39,7 +39,7 @@ export const sdoughable = (bk, materialOf) =>
 
 // ---- 5 🧺 熊老闆海鮮箱 ----
 export const SEABOX_N = 10;
-export const SEABOX_TYPES = ['clam', 'shrimp', 'crab', 'oyster'];
+export const SEABOX_TYPES = ['clam', 'shrimp', 'crab', 'oyster', 'pondshrimp', 'octo', 'squid']; // 🐙 12/21 作者：釣蝦場的蝦、章魚、小管也收（★1～★2）
 export const SEABOX_FURN = 'mer_crabnet';
 export const seaBoxItems = (bk, materialOf) =>
   Object.entries(bk ?? {})

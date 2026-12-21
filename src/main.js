@@ -4200,7 +4200,9 @@ async function init() {
       if (!def) {
         const nx = h.next && HOLIDAYS[h.next.id];
         const [, mm, dd] = (h.next?.day ?? '').split('-').map(Number);
-        body = `<div class="qb-big">🎉 ${t('現在沒有假日活動')}</div><div class="dex-note">${nx ? t('下一場：{m}/{d} {h}:00 {icon} {name}', { m: mm, d: dd, h: HOL_START, icon: nx.icon, name: t(nx.zh) }) : ''}</div><div class="dex-note">${t('週六、週日 10:00～18:00 有全營地一起完成的主題活動，做完拿主題獎盃和小家具。')}</div>`;
+        // 🧭 12/21 迷宮加碼題整天都算：活動時間外也列出來
+        const mzRow = (h.bonus ?? []).map((b) => qRow({ icon: HOL_MAZE_TASK.icon, zh: HOL_MAZE_TASK.zh }, b, qStamp(b.have >= b.need, `+${HOL_TASK_GAIN}🌰`))).join('');
+        body = `${mzRow}<div class="qb-big">🎉 ${t('現在沒有假日活動')}</div><div class="dex-note">${nx ? t('下一場：{m}/{d} {h}:00 {icon} {name}', { m: mm, d: dd, h: HOL_START, icon: nx.icon, name: t(nx.zh) }) : ''}</div><div class="dex-note">${t('週六、週日 10:00～18:00 有全營地一起完成的主題活動，做完拿主題獎盃和小家具。')}</div>`;
       } else {
         const left = Math.max(1, Math.round(h.endIn / 60000));
         const rows =
@@ -6003,10 +6005,10 @@ async function init() {
     const seaBlock = (v) => {
       const sv = v.sea;
       if (!sv) return '';
-      tipOnce('seabox', t('💡 熊老闆新的「🧺 海鮮箱」：每週交 10 樣蜆、蝦、蟹、牡蠣，第一次送螃蟹浮球網架'));
+      tipOnce('seabox', t('💡 熊老闆新的「🧺 海鮮箱」：每週交 10 樣蜆、蝦、蟹、牡蠣、章魚、小管，第一次送螃蟹浮球網架'));
       const f = FURNITURE_BY_ID[sv.furn];
       const prize = sv.first ? `${f?.icon ?? '🦀'} ${escapeHtml(f?.name ?? '')}` : `⚓ ${t('深水餌')} ×1`;
-      return `<div class="mer-trade mer-job mer-sea"><span class="mer-ic">🧺</span><div class="mer-tinfo"><b>${t('海鮮箱（每週一次）')}</b><small>${t('交任意 {need} 樣海鮮（蜆、蝦、蟹、牡蠣），送你 {prize}', { need: sv.need, prize })}・${t('現在有 {n} 樣', { n: sv.n })}</small></div>
+      return `<div class="mer-trade mer-job mer-sea"><span class="mer-ic">🧺</span><div class="mer-tinfo"><b>${t('海鮮箱（每週一次）')}</b><small>${t('交任意 {need} 樣海鮮（蜆、蝦、蟹、牡蠣、章魚、小管），送你 {prize}', { need: sv.need, prize })}・${t('現在有 {n} 樣', { n: sv.n })}</small></div>
         ${sv.done ? `<span class="mer-done">${t('✅ 這週交過了')}</span>` : `<button type="button" class="mini-btn mer-go" data-sea="1" ${sv.n >= sv.need ? '' : 'disabled'}>${t('交給他')}</button>`}</div>`;
     };
     const jobBlock = (v) => seaBlock(v) + jobBlock0(v);
@@ -10436,7 +10438,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       // 🧺 12/19 竹篩曬盤：按一下＝先收曬好的蝦米、干貝，再把蝦、蟹、蜆、牡蠣攤上去
       if (!mine) return hud.toast(t('🧺 主人曬的海味，香香的'));
       if (!net.online) return hud.toast(t('還沒連上伺服器，等一下再試'));
-      tipOnce('dry', t('💡 竹篩曬盤：蝦、蟹曬成蝦米，蜆、牡蠣曬成干貝（4 小時）。可以煮蝦米炒高麗菜、干貝粥、海味炊飯'));
+      tipOnce('dry', t('💡 竹篩曬盤：蝦（釣蝦場的蝦也可以）、蟹曬成蝦米，蜆、牡蠣曬成干貝（4 小時）。可以煮蝦米炒高麗菜、干貝粥、海味炊飯'));
       const r = await net.request('dry', {});
       if (!r?.ok) return hud.toast(t('現在打不開，等一下再試'));
       if (r.basket) basket = r.basket;
