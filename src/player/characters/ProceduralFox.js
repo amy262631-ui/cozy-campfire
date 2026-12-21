@@ -1814,8 +1814,8 @@ export class ProceduralFox {
       for (const a of this.arms) a.position.y += hopY * 0.8; // 手舉起來一點
     }
     this.root.position.y = this._baseY + hopY;
-    if (riding) {
-      // 踩腳踏車：腳一上一下（手握把手在上面的姿勢裡）
+    if (P === 'ride') {
+      // 踩腳踏車：腳一上一下（手握把手在上面的姿勢裡）；🐛 12/22 後座不踩（別人畫面裡後座的人在移動，腳會跟著踩）
       const ph = t * 9 * Math.min(1, speed / 2);
       this.feet[0].position.y = 0.12 + Math.max(0, Math.sin(ph)) * 0.08;
       this.feet[1].position.y = 0.12 + Math.max(0, Math.sin(ph + Math.PI)) * 0.08;

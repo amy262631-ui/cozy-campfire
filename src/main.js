@@ -6015,6 +6015,23 @@ async function init() {
     hud.toast(t('🚲 坐上 {name} 的後座！按 E 下車', { name: r.name }), 3500);
     return true;
   };
+  /** 別人畫面裡：坐後座的人要黏在哪台腳踏車（最近的騎車的人，可能是我自己） */
+  RemotePlayers.riderNear = (p) => {
+    let best = null;
+    let bd = 2.5;
+    const tx = p.target.x;
+    const tz = p.target.z;
+    if (actions.state === 'ride') {
+      const d = Math.hypot(player.position.x - tx, player.position.z - tz);
+      if (d < bd) (bd = d), (best = { x: player.position.x, z: player.position.z, ry: player.rotationY });
+    }
+    for (const r of remotes.players.values())
+      if (r !== p && r.state === 'ride') {
+        const d = Math.hypot(r.pos.x - tx, r.pos.z - tz);
+        if (d < bd) (bd = d), (best = { x: r.pos.x, z: r.pos.z, ry: r.ry });
+      }
+    return best;
+  };
   const pillionSeen = new Set();
   const pillionTick = () => {
     if (actions.state === 'ride') {

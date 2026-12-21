@@ -196,6 +196,15 @@ class RemotePlayer {
     this.pos.x += (t.x - this.pos.x) * k;
     this.pos.z += (t.z - this.pos.z) * k;
     this.ry = lerpAngle(this.ry, t.ry, 1 - Math.exp(-ROT_SMOOTH * dt));
+    // 🚲 12/22 坐後座的人：直接黏在旁邊騎車的人後座（各自用網路位置慢慢移，後座會慢半拍飄在後面像放風箏）
+    if (t.a === 'pillion') {
+      const r = RemotePlayers.riderNear?.(this);
+      if (r) {
+        this.pos.x = r.x - Math.sin(r.ry) * 0.42;
+        this.pos.z = r.z - Math.cos(r.ry) * 0.42;
+        this.ry = r.ry + Math.PI / 2;
+      }
+    }
 
     // 用實際位移估算速度，讓走路動畫的快慢自然
     const v = dt > 0 ? Math.hypot(this.pos.x - prevX, this.pos.z - prevZ) / dt : 0;
