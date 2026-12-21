@@ -7671,6 +7671,15 @@ io.on('connection', (socket) => {
   // ⛺ 12/20 帳篷本身的小互動（吐司麵包屋的烤窯、麵包籃…）：同一頂帳篷裡的人都看得到動畫（作者：朋友去也能互動比較好玩）
   const HOME_FX = new Set(['toastoven', 'breadbasket']);
   let lastHomeFx = 0;
+  // 🚲 12/22 雙載跨區（日本玩家：「後ろの人はワープできません」）：騎車的人換區時，叫後座的人一起換到同一區
+  socket.on('pillionCarry', (d = {}) => {
+    if (!player || roomId !== 'campground' || !rkey) return;
+    const to = String(d.to ?? '');
+    const z = Number(d.zone);
+    const peer = io.sockets.sockets.get(to);
+    if (!peer || !Number.isInteger(z) || z < 0 || z > 200 || !peer.rooms.has(rkey)) return;
+    peer.emit('pillionCarry', { from: socket.id, zone: z, how: d.how === 'next' || d.how === 'prev' ? d.how : null });
+  });
   socket.on('homeFx', (d = {}) => {
     if (!player || roomId !== 'home' || !rkey || !HOME_FX.has(d.g)) return;
     const now = Date.now();

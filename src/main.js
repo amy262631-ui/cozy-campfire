@@ -6032,6 +6032,12 @@ async function init() {
       }
     return best;
   };
+  let pillionCarryUntil = 0;
+  net.on('pillionCarry', ({ from, zone, how } = {}) => {
+    if (actions.state !== 'pillion' || actions.pillionOf !== from || roomMgr.current !== rooms.campground) return;
+    pillionCarryUntil = performance.now() + 5000;
+    switchZone(zone, how);
+  });
   const pillionSeen = new Set();
   const pillionTick = () => {
     if (actions.state === 'ride') {
@@ -6056,6 +6062,7 @@ async function init() {
       return;
     }
     const r = remotes.get(actions.pillionOf);
+    if (!r && performance.now() < pillionCarryUntil) return; // 🚲 正在跟著換區，騎車的人等一下就會出現
     if (!r || r.state !== 'ride') {
       actions.stop();
       return hud.toast(t('🚲 到站了，下車囉'));
@@ -8549,6 +8556,10 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   async function switchZone(z, how) {
     if (z === campZone || z < 0 || zoneBusy) return;
     if (!net.online) return hud.toast(t('連上伺服器才能換區'));
+    // 🚲 12/22 騎車載人換區：後座的人一起過去
+    if (actions.state === 'ride')
+      for (const o of remotes.players.values())
+        if (o.state === 'pillion' && Math.hypot(o.pos.x - player.position.x, o.pos.z - player.position.z) < 1.2) net.socket?.emit('pillionCarry', { to: o.id, zone: z, how });
     zoneBusy = true;
     campZone = z;
     camp.setZone(z);
