@@ -11709,7 +11709,13 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     }
     spiritGames.update(dt);
     boardUI.update(dt, elapsed);
-    if (!actions.seat && !actions.boat && actions.state !== 'pillion') remotes.pushOut(player.position, player.radius); // 🚲 12/22 坐後座不被推 // 坐在圓木上不要被旁邊的人推走
+    if (!actions.seat && !actions.boat && actions.state !== 'pillion') {
+      const { x, z } = player.position;
+      remotes.pushOut(player.position, player.radius);
+      const px = player.position.x - x;
+      const pz = player.position.z - z;
+      if (px || pz) (player.position.x = x), (player.position.z = z), player.moveBy(px, pz, roomMgr.current); // 🐛 12/22 被別人擠到牆的另一邊：推開也要檢查牆
+    } // 🚲 12/22 坐後座不被推 // 坐在圓木上不要被旁邊的人推走
     spiritMeet.update(dt); // 🤝 12/18 先決定誰跟誰玩，下面小精靈更新時才會飛過去
     remotes.update(dt, elapsed, updateSpirits(dt));
     rpFx.update(dt);

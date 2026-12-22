@@ -48,8 +48,7 @@ export class Player {
     this.velocity.x += (dirX * speed - this.velocity.x) * k;
     this.velocity.z += (dirZ * speed - this.velocity.z) * k;
 
-    this.position.addScaledVector(this.velocity, dt);
-    world.resolveCollision(this.position, this.radius);
+    this.moveBy(this.velocity.x * dt, this.velocity.z * dt, world);
 
     const planarSpeed = Math.hypot(this.velocity.x, this.velocity.z);
     const turnK = 1 - Math.exp(-TURN_SPEED * dt);
@@ -66,6 +65,20 @@ export class Player {
 
     this.mesh.position.copy(this.position);
     this.mesh.rotation.y = this.rotationY;
+  }
+
+  /**
+   * 移動一段距離，邊走邊檢查牆。
+   * 🐛 12/22 作者「我家迷宮有的裝置可以穿牆」：畫面不順的裝置一步跨 0.3 公尺以上，薄薄的隔間牆還沒擋到就過去了
+   *   → 拆成每小步最多 0.1 公尺，每一步都檢查（被別人推開也走這裡）
+   */
+  moveBy(dx, dz, world) {
+    const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.1));
+    for (let i = 0; i < n; i++) {
+      this.position.x += dx / n;
+      this.position.z += dz / n;
+      world.resolveCollision(this.position, this.radius);
+    }
   }
 
   /** 換成另一個角色外觀（進場畫面選動物時） */
