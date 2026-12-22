@@ -6,6 +6,7 @@ import { CATALOG_BY_ID, stackAt, stackY, stackOffset, gridOf, GRID_BASE, LOFT_Z,
 import { DISH_BY_ID } from '../game/cooking.js';
 import { styleOf, tentTexture } from '../game/tentStyles.js';
 import { FLOOR_BY_ID, WALL_BY_ID, floorTexture, tinted } from '../game/homeDeco.js';
+import { mergeFurniture, compactItem, isStill, showParts, dropMerged } from './furnBatch.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { shapeOf, buildTentShell, buildTentFloor, tentBounds, tentDoorZ, CABIN } from '../game/tentShapes.js';
 import { t } from '../i18n/i18n.js';
@@ -140,7 +141,10 @@ function fitScale(sh, g) {
   // 圓形帳篷：四個角離牆 WALL_GAP（圓形的四邊還是會有弧形的空地，格子是方的）
   return { k: Math.max(1, (half * Math.SQRT2 + WALL_GAP) / sh.R), x: 0 };
 }
-export function createHomeRoom() {
+/** 按了以後裡面的零件會變的家具（福袋、籤筒、煙火⋯）：不合 */
+const COMPACT_NO = new Set(['mer_lucky', 'mer_fuku', 'mer_kuji', 'mer_mochi', 'ny_rack', 'nyfire', 'ennyoyo', 'enndaruma', 'xmtree', 'glowtree', 'snowglobe', 'tv', 'starlamp', 'photo', 'mount', 'pickle', 'dry']);
+/** @param lite 手機、平板：不會動的家具合起來畫（furnBatch.js） */
+export function createHomeRoom({ lite = false } = {}) {
   const group = new THREE.Group();
   group.name = 'home';
   const occluders = [];
@@ -531,6 +535,7 @@ export function createHomeRoom() {
   }
   function setUnderLoft(on) {
     underLoft = on;
+    if (fused) fused.loft.visible = !on;
     for (const m of furnitureGroup.children) {
       const c = m.userData.cell;
       if (!c || !isLoftCell(c.z)) continue;
@@ -544,7 +549,16 @@ export function createHomeRoom() {
    *   布置模式時拆開（拖曳、選取要一件一件），布置完再合
    */
   let batch = null;
+  let fused = null; // ⚡ 12/22 手機平板：所有不會動的家具（furnBatch.js）
+  let parked = null; // 重畫時先收著，家具沒變就直接拿回來用
   function unbatch() {
+    if (fused) {
+      furnitureGroup.remove(fused.group);
+      showParts(fused);
+      dropMerged(parked);
+      parked = fused;
+      fused = null;
+    }
     if (batch) {
       furnitureGroup.remove(batch);
       batch.traverse((o) => o.isMesh && o.geometry.dispose());
@@ -555,6 +569,17 @@ export function createHomeRoom() {
   function rebatch() {
     unbatch();
     if (building) return;
+    if (lite) {
+      const still = furnitureGroup.children.filter((m) => m.userData.cell && m.userData.reuseKey && !gadgetKind(m.userData.item) && !rockingChairs.includes(m));
+      fused = mergeFurniture(still, furnitureGroup, (m) => isLoftCell(m.userData.cell.z), parked);
+      if (parked && fused?.group !== parked.group) dropMerged(parked);
+      parked = null;
+      if (fused) {
+        fused.loft.visible = !underLoft;
+        furnitureGroup.add(fused.group);
+        return;
+      }
+    }
     const list = furnitureGroup.children.filter((m) => {
       const c = m.userData.cell;
       const k = CATALOG_BY_ID[m.userData.item]?.kind;
@@ -740,6 +765,7 @@ export function createHomeRoom() {
         const rk = `${it.i}|${it.c ?? 0}|${it.fish ?? ''}|${rackSig}${mts ? `|${JSON.stringify(mts)}` : ''}${pk ? '|pk' : ''}${gf ? `|${gf.join(',')}` : ''}`;
         const m = reuse.get(rk)?.pop() ?? buildFurniture(it.i, { rack: home.rack, color: it.c, fish: it.fish, mounts: mts, ready: pk, gf });
         m.userData.reuseKey = rk;
+        if (lite && !COMPACT_NO.has(gadgetKind(it.i)) && (it.i === 'rocking' || it.i === 'xm_reindeer' || m.userData.tick || gadgetKind(it.i) || !isStill(m))) compactItem(m, { lamp: gadgetKind(it.i) === 'lamp' }); // ⚡ 會動、可以互動的：自己裡面合
         m.visible = true;
         m.userData.upHidden = m.userData.underHidden = false;
         // 展示櫃裡的東西：跟著櫃子的方向排在架子上
@@ -1346,9 +1372,9 @@ export function createHomeRoom() {
     setBuild(on) {
       building = on;
       if (on) unbatch(); // 布置時一件一件（拖曳、選取）
-      else rebatch();
       if (!on) buildFloor = 1;
-      showGrid();
+      showGrid(); // 二樓的家具先放回來，再合起來畫（12/22：順序反了會畫兩次）
+      if (!on) rebatch();
       if (!on) selector.visible = false;
     },
     /** 🏡 小木屋：布置一樓或二樓 */

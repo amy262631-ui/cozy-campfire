@@ -105,7 +105,7 @@ export const CATS = FURNITURE_CATS.map(withName);
 const matCache = new Map();
 /** 共用的材質（快取裡的）：清掉家具時不能丟 */
 const SHARED = new WeakSet();
-const share = (m) => (SHARED.add(m), m);
+export const share = (m) => (SHARED.add(m), m);
 /** 🧹 施工區 19：別的檔案共用的材質／幾何（例如餐桌上的盤子）也標成共用，清家具時不會被丟掉又重新上傳 */
 export const markShared = (...xs) => (xs.forEach((x) => x && SHARED.add(x)), xs[0]);
 /**

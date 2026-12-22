@@ -280,7 +280,7 @@ async function init() {
     lake_dock: createLakeRoom(),
     tent_social: createSocialTentRoom(),
     campground: createCampgroundRoom(), // 帳篷營地：大家的帳篷排在一起
-    home: createHomeRoom(), // 我的帳篷（每個人的帳篷共用這個房間，進來時換上主人的擺設）
+    home: createHomeRoom({ lite: lowPower }), // 我的帳篷（每個人的帳篷共用這個房間，進來時換上主人的擺設）
     mist_forest: createMistForestRoom(), // 迷霧森林：採蘑菇、果實、野花，晚上有螢火蟲
     maze: createMazeRoom(), // 🧭 迷霧迷宮：週六、週日才開（迷霧森林最裡面的木拱門）
   };
