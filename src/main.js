@@ -2933,6 +2933,13 @@ async function init() {
   net.on('awayNews', (v) => v?.reply?.length && (bottleNew = true));
   /** 🎒 背包（11/07 作者：吃料理不用再進圖鑑或造型）：🍱 料理、🧺 採集籃、👒 造型 */
   // 🎒 12/19 背包改版第 2 批（作者 13:38 確認示意圖）：衣櫃、稱號、漂流瓶也在同一個背包框裡打開，上面的分頁列一直都在
+  // 12/22 外文分類名稱太長會被切掉 → 分頁列用短的（中文不變）
+  const BAG_SHORT = {
+    en: { dish: 'Food', furn: 'Decor', look: 'Outfits', bottle: 'Bottles' },
+    ja: { look: '服' },
+    ko: { bottle: '유리병' },
+    ru: { dish: 'Еда', basket: 'Сбор', look: 'Наряды', bait: 'Наживка', bottle: 'Письма' },
+  };
   const bagTabsOf = () => [
     ['dish', '🍱', t('料理')],
     ['basket', '🧺', t('採集')],
@@ -2942,7 +2949,7 @@ async function init() {
     ['bait', '🪱', t('魚餌')], // 🪱 12/22 作者：背包看得到魚餌（夜光餌滿了不知道）
     ...(open1211() ? [['title', '🏅', t('稱號')]] : []), // 🏅 12/7 稱號櫃（12/11 開）
     ['bottle', '📜', t('漂流瓶'), bottleNew], // 📜 12/15 我的漂流瓶（有新回信亮紅點）
-  ];
+  ].map(([id, icon, label, ...x]) => [id, icon, BAG_SHORT[lang]?.[id] ?? label, ...x]);
   const bagTabBar = (tab) => `<div class="bag2-tabs" role="tablist">${bagTabsOf().map(([id, icon, label, dot]) => `<button type="button" role="tab" aria-selected="${id === tab}" data-bag="${id}" class="${id === tab ? 'on' : ''}"><i>${icon}</i><span>${label}</span>${dot ? '<b class="bag2-dot"></b>' : ''}</button>`).join('')}</div>`;
   /** 稱號、漂流瓶：外面包一層背包框（分頁列＋內容） */
   const bagFrame = (tab) => ({
@@ -4314,6 +4321,7 @@ async function init() {
   let xev = null;
   // 🎁 12/17 作者：上線沒看到任何拆禮物的資訊 → 還沒拆就跳提示（每天一次）＋上方一顆會發亮的「🎁 拆禮物」，按了自己走過去；拆完就收起來
   let xevChip = null;
+  const kidBusy = () => !!(ritual?.newbie && ritual.active && ritual.task?.kid);
   let xevToldDay = '';
   const goXevBox = () => {
     xevChip?.classList.remove('tip-glow');
@@ -4342,10 +4350,14 @@ async function init() {
       xevChip.addEventListener('click', goXevBox);
       document.getElementById('ui').append(xevChip);
     }
+    xevChip.classList.toggle('tip-glow', !kidBusy());
     const d = taipeiDay().key;
     if (xevToldDay === d) return;
     xevToldDay = d;
-    setTimeout(() => {
+    setTimeout(function tell() {
+      if (kidBusy()) return void setTimeout(tell, 12000); // 12/22 新手任務還在做：先不提示（畫面上不要有兩個「帶我去」），做完再說
+      if (!xevChip) return; // 等的時候已經拆了
+      xevChip.classList.add('tip-glow');
       const el = hud.toast(xev?.hasRod ? t('🎄 大聖誕樹下有你今天的禮物，還沒拆喔！') : t('🎄 營火廣場的大聖誕樹下，有你的聖誕禮物！拆開送「🎄 拐杖糖聖誕釣竿」'), 8000);
       if (!el) return;
       el.classList.add('wrap');
@@ -4378,7 +4390,8 @@ async function init() {
     const d = taipeiDay().key;
     if (snowToldDay === d) return;
     snowToldDay = d;
-    setTimeout(() => {
+    setTimeout(function tell() {
+      if (kidBusy()) return void setTimeout(tell, 15000); // 新手任務做完再說
       const el = hud.toast(done ? t('⛄ 大雪人堆好了！去祈福處旁邊摸摸它 +10 🌰') : s.rush ? t('⛄ 最後衝刺！大雪人還差 {left} 下，今晚每堆一下算 {mul} 下', { left: Math.max(0, (s.steps?.at(-1) ?? 0) - s.n), mul: SNOWMAN.rushMul }) : t('⛄ 12/23～12/25 大家一起在祈福處旁邊堆大雪人！每完成一段，有參加的人 +10 🌰（每人每天可以堆 {n} 下）', { n: SNOWMAN.dayCap }), 9000);
       if (!el) return;
       el.classList.add('wrap');
@@ -4509,6 +4522,19 @@ async function init() {
     const goal = res.steps[Math.min(res.stage, res.steps.length - 1)];
     if (res.stage < res.steps.length) hud.toast(t('⛄ 堆了一下！{n}／{goal}（今天還能堆 {left} 下）', { n: res.n, goal, left: res.left ?? 0 }), 1500);
   };
+  // 🌅 12/22 開著遊戲過半夜：伺服器補今天的簽到
+  net.on('dayGift', ({ pc, gain, streak, daily, lures: lu, nb }) => {
+    setCoins(pc, gain);
+    if (nb) setNewbie(nb);
+    myStreak = streak;
+    if (lu) {
+      lureBag = lu;
+      if (shopPanelRef) shopPanelRef.lureBag = lureBag;
+    }
+    // 今天有送東西（第 7 天大禮、連續 3 天造型、新手禮）才跳登入卡，平常只說一句、不打斷正在玩的
+    if (daily?.ld && (daily.gift || daily.nb?.got || daily.xmas?.got || daily.cny?.got) && actions.state !== 'fish') return showDailyCard(daily, null);
+    hud.toast(t('🌅 新的一天！連續第 {d} 天來營地，送你 {n} 顆松果 🌰', { d: streak, n: gain }), 6000);
+  });
   net.on('snow', (v) => forest.snowman.set(v));
   // ⛄ 12/18 作者「差一點點時大家合力完成」：B 釣魚、採集、添柴順便幫雪人；A 12/25 晚上 8 點最後衝刺
   net.on('snowHelp', ({ n, cap, total }) => hud.toast(t('⛄ 順便幫大雪人堆了一下！（今天 {n}／{cap}，全營地 {total} 下）', { n, cap, total }), 2500));
@@ -11529,7 +11555,14 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (autoWalk.kind === 'lake' && rid === 'lake_dock') Object.assign(autoWalk, { kind: 'dock', best: Infinity, stuckT: 0, tries: 0 });
     const okRoom = autoWalk.kind === 'dock' ? rid === 'lake_dock' : rid === 'forest_main';
     if ((autoWalk.kind === 'xbox' || autoWalk.kind === 'snow' || autoWalk.kind === 'nytree') && rid !== 'forest_main') return; // 🎁⛄ 換房間中，等到了營火廣場再走
+    // 🐛 12/22 坐著（烤完棉花糖還坐在木頭上）按「帶我去」沒反應 → 還沒開始走以前先幫他站起來；丟木頭的動作等它做完
+    if (!input.userMoving && okRoom && actions.state !== 'free' && !autoWalk.go) {
+      if (actions.state === 'addWood') return;
+      autoWalk.go = true;
+      actions.stop();
+    }
     if (input.userMoving || !okRoom || actions.state !== 'free') return stopAutoWalk();
+    autoWalk.go = true;
     const p = player.position;
     const tg = autoWalk.kind === 'nytree' ? forest.wishTree.pos : autoWalk.kind === 'snow' ? forest.snowman.pos : autoWalk.kind === 'xbox' ? forest.xevBox.pos : autoWalk.kind === 'seat' ? ritualState.freeSeat() : autoWalk.kind === 'lake' ? ritualState.lakeGate : autoWalk.kind === 'dock' ? ritualState.dockEnd : { x: 0, z: 0 };
     const stopAt = autoWalk.kind === 'nytree' ? 2.6 : autoWalk.kind === 'snow' ? 2.4 : autoWalk.kind === 'xbox' ? 1.3 : autoWalk.kind === 'seat' ? 0.75 : autoWalk.kind === 'lake' ? 0 : autoWalk.kind === 'dock' ? 0.8 : 2.4;

@@ -10013,3 +10013,10 @@ body.sw-xs .toast, body.sw-xs .toast.wrap { max-width: 56vw; font-size: 11px; }
 .bait-row > em { font-style: normal; font-weight: 700; font-size: 15px; white-space: nowrap; }
 .bait-row.full { background: rgba(255, 110, 90, 0.14); box-shadow: inset 0 0 0 1px rgba(255, 120, 100, 0.45); }
 .bait-row.full > em, .bait-full { color: #ff9a86; opacity: 1 !important; }
+
+/* 12/22 手機：「🧭 去哪裡」開著時，右上的「🎁 拆禮物」「🎆 領髮箍」先藏起來（原本蓋住湖畔碼頭） */
+body:has(.go-menu:not([hidden])) .xev-chip { visibility: hidden; }
+/* 12/22 外文地名比較長：人數放到地名下面，不要疊在字上 */
+:root:not(:lang(zh)) .go-n { position: static; order: 5; align-self: flex-start; }
+:root:not(:lang(zh)) .dex-tabs.dex-icons button small { white-space: normal; overflow: visible; line-height: 1.1; }
+:root:not(:lang(zh)) .bag2-tabs button span { font-size: 9.5px; letter-spacing: -0.02em; }

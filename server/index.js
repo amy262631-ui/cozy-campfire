@@ -5533,82 +5533,101 @@ io.on('connection', (socket) => {
     if (lastAnnounce && Date.now() - lastAnnounce.at < ANNOUNCE_LATE_MS) setTimeout(() => socket.connected && socket.emit('announce', lastAnnounce), 3500); // 📢 剛發的公告，晚進來的也看得到
     let daily = null;
     if (wal) {
-      const d = dayKey();
-      if (wal.last !== d) {
-        const yesterday = dayKey(new Date(Date.now() - 86400000));
-        // 來源統計：昨天第一次來的人，今天又回來了
-        if (wal.fd === yesterday && wal.src && stats[yesterday]?.src?.[wal.src] && !data.staff) {
-          stats[yesterday].src[wal.src].d1 = (stats[yesterday].src[wal.src].d1 ?? 0) + 1;
-          saveJson('stats.json', stats);
-        }
-        wal.streak = wal.last === yesterday ? wal.streak + 1 : 1;
-        wal.last = d;
-        // 🌅 每日登入卡（11/09 作者）：來營地「第幾天」一輪 7 天，漏一天不歸零、接著算
-        //    第 1～6 天 3～8 顆；第 7 天大禮 30 顆＋一件限定小家具（照順序一輪一件，拿完就只送松果）
-        wal.ld = ((wal.ld ?? 0) % 7) + 1;
-        let gift = null;
-        let gain = 2 + wal.ld;
-        if (wal.ld === 7) {
-          gain = 30;
-          const next = LOGIN_GIFTS.find((id) => !(homes[myVid]?.gifts ?? []).includes(id));
-          if (next) gift = grantGift(myVid, next);
-        }
-        earnLog('daily', gain, myVid); // 🌰 12/18 松果來源：每日登入
-        wal.pc += gain;
-        wal.tot += gain;
-        saveJson('players.json', players);
-        const tomorrow = dayKey(new Date(Date.now() + 86400000));
-        // 🎄 聖誕期間：連續上線每滿 3 天送 1 款聖誕造型（斷一天重算）
-        let xmas = null;
-        if (isXmasDay(d)) {
-          wal.xs = wal.xsd === yesterday ? (wal.xs ?? 0) + 1 : 1;
-          wal.xsd = d;
-          const owned = wal.outfits ?? [];
-          let got = null;
-          if (wal.xs % XMAS_STREAK === 0) {
-            const next = XMAS_OUTFITS.find((o) => !owned.includes(o.id));
-            if (next) got = grantOutfit(myVid, next.id, 'xmas');
+      // 🌅 每日簽到（12/22 拆成函式：上線時一次；一直開著過半夜的人，在下面每分鐘的計時裡補，不用重新連線）
+      const signIn = () => {
+        let daily = null;
+        const d = dayKey();
+        if (wal.last !== d) {
+          const yesterday = dayKey(new Date(Date.now() - 86400000));
+          // 來源統計：昨天第一次來的人，今天又回來了
+          if (wal.fd === yesterday && wal.src && stats[yesterday]?.src?.[wal.src] && !data.staff) {
+            stats[yesterday].src[wal.src].d1 = (stats[yesterday].src[wal.src].d1 ?? 0) + 1;
+            saveJson('stats.json', stats);
           }
-          const left = XMAS_OUTFITS.filter((o) => !(wal.outfits ?? []).includes(o.id));
-          xmas = { n: wal.xs % XMAS_STREAK || XMAS_STREAK, need: XMAS_STREAK, got, next: left[0]?.id ?? null, left: left.length };
-          saveJson('players.json', players);
-        }
-        // 🦁 12/11 新年（1/1～2/20）：連續上線每滿 3 天送 1 款過年造型（跟聖誕一樣；斷一天重算，送過的不收回）
-        let cny = null;
-        if (cnyShopDay(d)) {
-          wal.cs = wal.csd === yesterday ? (wal.cs ?? 0) + 1 : 1;
-          wal.csd = d;
-          let got = null;
-          if (wal.cs % XMAS_STREAK === 0) {
-            const next = CNY_OUTFITS.find((o) => !(wal.outfits ?? []).includes(o.id));
-            if (next) got = grantOutfit(myVid, next.id, 'cny');
+          wal.streak = wal.last === yesterday ? wal.streak + 1 : 1;
+          wal.last = d;
+          // 🌅 每日登入卡（11/09 作者）：來營地「第幾天」一輪 7 天，漏一天不歸零、接著算
+          //    第 1～6 天 3～8 顆；第 7 天大禮 30 顆＋一件限定小家具（照順序一輪一件，拿完就只送松果）
+          wal.ld = ((wal.ld ?? 0) % 7) + 1;
+          let gift = null;
+          let gain = 2 + wal.ld;
+          if (wal.ld === 7) {
+            gain = 30;
+            const next = LOGIN_GIFTS.find((id) => !(homes[myVid]?.gifts ?? []).includes(id));
+            if (next) gift = grantGift(myVid, next);
           }
-          const left = CNY_OUTFITS.filter((o) => !(wal.outfits ?? []).includes(o.id));
-          if (got || left.length) cny = { n: wal.cs % XMAS_STREAK || XMAS_STREAK, need: XMAS_STREAK, got, next: left[0]?.id ?? null, left: left.length };
+          earnLog('daily', gain, myVid); // 🌰 12/18 松果來源：每日登入
+          wal.pc += gain;
+          wal.tot += gain;
           saveJson('players.json', players);
-        }
-        // 🌱 新手 7 天禮（作者 12/2）：來的第幾天（不用連續）
-        let nb = null;
-        if (open1204() && wal.fd && wal.fd >= NB_FD && (wal.nbd ?? 0) < NB_DAYS) {
-          wal.nbd = (wal.nbd ?? 0) + 1;
-          const g = NB_GIFTS[wal.nbd];
-          let got = null;
-          if (g?.type === 'outfit') got = grantOutfit(myVid, g.id, 'newbie') ? g.id : null;
-          else if (g?.type === 'lure') {
-            wal.lures = { ...(wal.lures ?? {}), [g.id]: Math.min(LURE_BAG_MAX, (wal.lures?.[g.id] ?? 0) + g.n) };
-            got = g.id;
-          } else if (g?.type === 'furn') {
-            const h = (homes[myVid] ??= newHome());
-            h.inv[g.id] = (h.inv[g.id] ?? 0) + 1;
-            saveJson('homes.json', homes);
-            got = g.id;
+          const tomorrow = dayKey(new Date(Date.now() + 86400000));
+          // 🎄 聖誕期間：連續上線每滿 3 天送 1 款聖誕造型（斷一天重算）
+          let xmas = null;
+          if (isXmasDay(d)) {
+            wal.xs = wal.xsd === yesterday ? (wal.xs ?? 0) + 1 : 1;
+            wal.xsd = d;
+            const owned = wal.outfits ?? [];
+            let got = null;
+            if (wal.xs % XMAS_STREAK === 0) {
+              const next = XMAS_OUTFITS.find((o) => !owned.includes(o.id));
+              if (next) got = grantOutfit(myVid, next.id, 'xmas');
+            }
+            const left = XMAS_OUTFITS.filter((o) => !(wal.outfits ?? []).includes(o.id));
+            xmas = { n: wal.xs % XMAS_STREAK || XMAS_STREAK, need: XMAS_STREAK, got, next: left[0]?.id ?? null, left: left.length };
+            saveJson('players.json', players);
           }
-          const nd = nbNextDay(wal.nbd);
-          nb = { d: wal.nbd, got: got ? wal.nbd : null, next: nd, inDays: nd ? nd - wal.nbd : null };
-          saveJson('players.json', players);
+          // 🦁 12/11 新年（1/1～2/20）：連續上線每滿 3 天送 1 款過年造型（跟聖誕一樣；斷一天重算，送過的不收回）
+          let cny = null;
+          if (cnyShopDay(d)) {
+            wal.cs = wal.csd === yesterday ? (wal.cs ?? 0) + 1 : 1;
+            wal.csd = d;
+            let got = null;
+            if (wal.cs % XMAS_STREAK === 0) {
+              const next = CNY_OUTFITS.find((o) => !(wal.outfits ?? []).includes(o.id));
+              if (next) got = grantOutfit(myVid, next.id, 'cny');
+            }
+            const left = CNY_OUTFITS.filter((o) => !(wal.outfits ?? []).includes(o.id));
+            if (got || left.length) cny = { n: wal.cs % XMAS_STREAK || XMAS_STREAK, need: XMAS_STREAK, got, next: left[0]?.id ?? null, left: left.length };
+            saveJson('players.json', players);
+          }
+          // 🌱 新手 7 天禮（作者 12/2）：來的第幾天（不用連續）
+          let nb = null;
+          if (open1204() && wal.fd && wal.fd >= NB_FD && (wal.nbd ?? 0) < NB_DAYS) {
+            wal.nbd = (wal.nbd ?? 0) + 1;
+            const g = NB_GIFTS[wal.nbd];
+            let got = null;
+            if (g?.type === 'outfit') got = grantOutfit(myVid, g.id, 'newbie') ? g.id : null;
+            else if (g?.type === 'lure') {
+              wal.lures = { ...(wal.lures ?? {}), [g.id]: Math.min(LURE_BAG_MAX, (wal.lures?.[g.id] ?? 0) + g.n) };
+              got = g.id;
+            } else if (g?.type === 'furn') {
+              const h = (homes[myVid] ??= newHome());
+              h.inv[g.id] = (h.inv[g.id] ?? 0) + 1;
+              saveJson('homes.json', homes);
+              got = g.id;
+            }
+            const nd = nbNextDay(wal.nbd);
+            nb = { d: wal.nbd, got: got ? wal.nbd : null, next: nd, inDays: nd ? nd - wal.nbd : null };
+            saveJson('players.json', players);
+          }
+          daily = { nb, gain, streak: wal.streak, ld: wal.ld, gift, xmas, cny, next: LOGIN_GIFTS.find((id) => !(homes[myVid]?.gifts ?? []).includes(id)) ?? null, tmr: dailyOutfit(tomorrow).id };
         }
-        daily = { nb, gain, streak: wal.streak, ld: wal.ld, gift, xmas, cny, next: LOGIN_GIFTS.find((id) => !(homes[myVid]?.gifts ?? []).includes(id)) ?? null, tmr: dailyOutfit(tomorrow).id };
-      }
+        return daily;
+      };
+      const passDaily = (daily) => {
+        const d = dayKey();
+        const pp = passCatchUp(wal, d);
+        if (pp) {
+          wal.pd = d;
+          earnLog('passDaily', pp.gain, wal === players[player?.vid] ? player?.vid : null); // 🌰 12/18 松果來源：月票每天
+          wal.pc += pp.gain;
+          wal.tot += pp.gain;
+          saveJson('players.json', players);
+          daily = { ...(daily ?? { gain: 0, streak: wal.streak }), pass: pp.gain, passDays: pp.days, tier: pp.tier };
+        }
+        return daily;
+      };
+      daily = signIn();
       // 🌱 12/5 施工區 12：老玩家回溯補領「新手 7 天禮」（每個帳號只做一次，wal.nbBack 記下來）
       //   原本只給 11/28 以後才來的人 → 更早來的老玩家拿不到。來營地已經過了幾天（第一次來那天算第 1 天，沒有紀錄的當作超過 7 天）
       //   就補到第幾天；造型、家具已經有的不重複給；夜光餌放進魚餌背包（最多 20）
@@ -5644,21 +5663,19 @@ io.on('connection', (socket) => {
       // 🔥 營火月票：每天第一次進來多領松果
       // 作者 11/29「不常上線，買月票其實也沒什麼松果」→ 月票期間沒來的那幾天也補給你（下次進來一次領；到期後第一次進來也會補）
       if (socket.data.netKey) [wal.nk, wal.nkAt] = [socket.data.netKey, Date.now()]; // 🔗 作者 11/29：/stats「同網路的帳篷」用（網路的雜湊，不是 IP）
-      const pp = passCatchUp(wal, d);
-      if (pp) {
-        wal.pd = d;
-        earnLog('passDaily', pp.gain, wal === players[player?.vid] ? player?.vid : null); // 🌰 12/18 松果來源：月票每天
-        wal.pc += pp.gain;
-        wal.tot += pp.gain;
-        saveJson('players.json', players);
-        daily = { ...(daily ?? { gain: 0, streak: wal.streak }), pass: pp.gain, passDays: pp.days, tier: pp.tier };
-      }
+      daily = passDaily(daily);
       // 在營地待著，每 5 分鐘撿到松果（每天有上限）
       clearInterval(sitTimer);
       let minutes = 0;
       sitTimer = setInterval(() => {
         if (!player || !wal) return;
         minutes++;
+        // 🌅 12/22 開著遊戲過了半夜：0:05 以後補今天的簽到（跨年 0:00 在放煙火，晚一點再跳）
+        if (wal.last !== dayKey() && dayKey(new Date(Date.now() - 5 * 60e3)) === dayKey()) {
+          const x = passDaily(signIn());
+          if (x) socket.emit('dayGift', { pc: wal.pc, gain: (x.gain ?? 0) + (x.pass ?? 0), streak: wal.streak, daily: x, lures: wal.lures ?? {}, nb: x.nb ? { d: x.nb.d, next: x.nb.next } : null });
+          console.log(`[簽到] ${player.name} 開著過半夜，補今天的簽到`);
+        }
         // 🏅 12/7 作者「掛機時間很長也要有稱呼」：累積在營地幾分鐘（同一個人開兩台只算一次）；整點檢查稱號
         if (Date.now() - (wal.minAt ?? 0) >= 50000) {
           wal.minAt = Date.now();
