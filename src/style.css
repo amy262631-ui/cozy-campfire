@@ -10023,7 +10023,7 @@ body:has(.go-menu:not([hidden])) .xev-chip { visibility: hidden; }
 
 /* 🎁 12/22 密頻禮物卡：真的送禮才有（金色緞帶、置中），跟打字的泡泡分得開 */
 .dm-msg.gift, .dm-msg.gift.me { align-self: center; max-width: 100%; margin: 8px 0; }
-.dm-gcard { position: relative; display: grid; justify-items: center; gap: 3px; min-width: 190px; max-width: 260px; padding: 12px 18px 10px; border-radius: 16px; background: linear-gradient(180deg, #4a3418, #2e2010); border: 2px solid #e9bf5b; box-shadow: 0 0 0 3px rgba(233, 191, 91, 0.18), 0 4px 14px rgba(0, 0, 0, 0.35); color: #fff3d6; text-align: center; overflow: hidden; }
+.dm-gcard { position: relative; display: grid; justify-items: center; gap: 3px; min-width: 210px; max-width: 270px; padding: 12px 18px 10px 34px; border-radius: 16px; background: linear-gradient(180deg, #4a3418, #2e2010); border: 2px solid #e9bf5b; box-shadow: 0 0 0 3px rgba(233, 191, 91, 0.18), 0 4px 14px rgba(0, 0, 0, 0.35); color: #fff3d6; text-align: center; overflow: hidden; }
 .dm-gcard::before { content: ''; position: absolute; inset: 0 auto 0 14px; width: 9px; background: linear-gradient(90deg, #c8942f, #ffe08a, #c8942f); opacity: 0.55; }
 .gc-who { font-size: 13px; color: #ffdf94; }
 .gc-icon { font-style: normal; font-size: 38px; line-height: 1.15; }
