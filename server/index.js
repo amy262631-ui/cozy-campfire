@@ -10672,7 +10672,7 @@ io.on('connection', (socket) => {
         const read = w.dmr?.[f] ?? 0;
         const last = list.at(-1);
         const online = socketsOf(f).length > 0;
-        return { hid: homeId(f), name: nameOfVid(f), plot: homes[f]?.tent ? homes[f].plot ?? null : null, online, loc: online && !players[f].locOff && !(players[f].locHide ?? []).includes(me) && friendsOf(players[f]).includes(me) ? locOf(f) : null, away: players[f].last ? Math.max(0, Math.round((Date.parse(`${dayKey()}T00:00:00Z`) - Date.parse(`${players[f].last}T00:00:00Z`)) / 86400000)) : null, mutual: friendsOf(players[f]).includes(me) || authorPair(me, f), fr: isFriend(me, f), sids: socketsOf(f).map((s) => s.id), unread: list.filter((m) => m.f !== me && m.at > read).length, last: last ? { t: last.t.slice(0, 40), at: last.at, me: last.f === me } : null };
+        return { hid: homeId(f), name: nameOfVid(f), plot: homes[f]?.tent ? homes[f].plot ?? null : null, online, loc: online && !players[f].locOff && !(players[f].locHide ?? []).includes(me) && friendsOf(players[f]).includes(me) ? locOf(f) : null, away: players[f].last ? Math.max(0, Math.round((Date.parse(`${dayKey()}T00:00:00Z`) - Date.parse(`${players[f].last}T00:00:00Z`)) / 86400000)) : null, mutual: friendsOf(players[f]).includes(me) || authorPair(me, f), fr: isFriend(me, f), sids: socketsOf(f).map((s) => s.id), unread: list.filter((m) => m.f !== me && m.at > read).length, last: last ? { t: last.t.slice(0, 40), at: last.at, me: last.f === me, g: last.g ? 1 : undefined } : null };
       })
       .sort((a, b) => b.unread - a.unread || b.online - a.online || (b.last?.at ?? 0) - (a.last?.at ?? 0));
     const reqs = (w.frq ?? []).filter((f) => players[f]).map((f) => ({ hid: homeId(f), name: nameOfVid(f) }));
@@ -10788,7 +10788,7 @@ io.on('connection', (socket) => {
     players[me].dmr ??= {};
     players[me].dmr[f] = Date.now();
     saveJson('players.json', players);
-    ack?.({ ok: true, locAll: !players[me].locOff, locTo: !(players[me].locHide ?? []).includes(f), name: nameOfVid(f), hid: homeId(f), plot: homes[f]?.tent ? homes[f].plot ?? null : null, mutual: isFriend(me, f) || authorPair(me, f), fr: isFriend(me, f), online: socketsOf(f).length > 0, msgs: list.map((m) => ({ me: m.f === me, t: m.t, at: m.at })), badge: socialBadge(me) });
+    ack?.({ ok: true, locAll: !players[me].locOff, locTo: !(players[me].locHide ?? []).includes(f), name: nameOfVid(f), hid: homeId(f), plot: homes[f]?.tent ? homes[f].plot ?? null : null, mutual: isFriend(me, f) || authorPair(me, f), fr: isFriend(me, f), online: socketsOf(f).length > 0, msgs: list.map((m) => ({ me: m.f === me, t: m.t, at: m.at, g: m.g ? 1 : undefined })), badge: socialBadge(me) });
   });
   let lastDm = 0;
   socket.on('dmSend', (data = {}, ack) => {
@@ -10943,7 +10943,7 @@ io.on('connection', (socket) => {
     if (cat === 'furn') saveJson('homes.json', homes);
     bump('gifts');
     for (const so of socketsOf(to)) {
-      so.emit('dm', { hid: homeId(me), name: nameOfVid(me), t: text, at: now });
+      so.emit('dm', { hid: homeId(me), name: nameOfVid(me), t: text, at: now, g: 1 });
       so.emit('giftGot', { name: nameOfVid(me), icon: info.icon, zh: info.zh, c, n, cat, basket: tw.bk ?? {}, dishes: tw.dish ?? {}, home: cat === 'furn' ? publicHome(th) : null });
     }
     pushBadge(to);

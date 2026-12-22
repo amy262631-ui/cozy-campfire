@@ -25,10 +25,22 @@ function dayLabel(at) {
   return new Intl.DateTimeFormat(loc, { timeZone: TZ, month: 'numeric', day: 'numeric', weekday: 'short' }).format(new Date(at));
 }
 
+/**
+ * 🎁 真的送禮＝禮物卡（作者 12/22：有人複製文字假裝送禮）。m.g 是伺服器記的，打字、複製貼上永遠只是一般泡泡
+ *   文字格式（伺服器 giftSend）：🎁 圖示 名字（顏色圖示 顏色） ×數量
+ */
+function giftCardHtml(m, name) {
+  const x = /^🎁 (\S+) (.+?)(?:（(\S+) (.+?)）)? ×(\d+)$/u.exec(m.t);
+  const [, icon, zh, ci, cz, n] = x ?? [null, '🎁', m.t.replace(/^🎁 /u, '')];
+  const who = m.me ? t('🎀 你送給 {name}', { name }) : t('🎀 {name} 送你', { name });
+  return `<div class="dm-gcard${m.me ? ' me' : ''}"><small class="gc-who">${esc(who)}</small><i class="gc-icon">${esc(icon)}</i><b class="gc-name">${esc(t(zh))}${cz ? `<em>${esc(ci)} ${esc(t(cz))}</em>` : ''}${n ? `<span class="gc-n">×${n}</span>` : ''}</b><small class="gc-ok">${m.me ? t('✅ 已送到對方背包') : t('✅ 已放進你的背包')}・${hhmm(m.at)}</small></div>`;
+}
+
 function msgHtml(m, prev, name) {
   const day = !prev || dayKey(prev.at) !== dayKey(m.at) ? `<div class="dm-day"><span>${dayLabel(m.at)}</span></div>` : '';
+  if (m.g) return `${day}<div class="dm-msg gift${m.me ? ' me' : ''}" data-at="${m.at}" data-g="1">${giftCardHtml(m, name)}</div>`;
   // 對方連續講（同一天、5 分鐘內）：後面幾則不重複頭像和名字
-  const run = !day && prev && !prev.me && !m.me && m.at - prev.at < 5 * 60e3;
+  const run = !day && prev && !prev.me && !prev.g && !m.me && m.at - prev.at < 5 * 60e3;
   const head = ''; // 12/9 作者：不要頭像（圓圈裡一個字很怪），只寫名字
   return `${day}<div class="dm-msg${m.me ? ' me' : ''}${run ? ' run' : ''}" data-at="${m.at}">${head}<div class="dm-col">${m.me || run ? '' : `<b class="dm-name">${esc(name)}</b>`}<div class="dm-row"><span class="dm-b">${esc(m.t)}</span><small class="dm-time">${hhmm(m.at)}</small></div></div></div>`;
 }
@@ -39,7 +51,7 @@ export function dmListHtml(msgs, name) {
 
 export function appendDm(list, m, name) {
   const last = [...list.querySelectorAll('.dm-msg')].at(-1);
-  const prev = last ? { at: Number(last.dataset.at) || 0, me: last.classList.contains('me') } : null;
+  const prev = last ? { at: Number(last.dataset.at) || 0, me: last.classList.contains('me'), g: !!last.dataset.g } : null;
   list.insertAdjacentHTML('beforeend', msgHtml(m, prev, name));
   return list.lastElementChild;
 }
@@ -139,7 +151,7 @@ function listTime(at) {
  *   f：friendList 的一個好友；tags：小字（已經轉好的字）；note：沒有聊過時第二行顯示的字
  */
 export function friendRowHtml(f, tags = [], note = '') {
-  const last = f.last ? `${f.last.me ? t('你：') : ''}${esc(f.last.t)}` : esc(note);
+  const last = f.last ? `${f.last.me ? t('你：') : ''}${f.last.g ? `<i class="fr-gift">${t('送禮')}</i> ` : ''}${esc(f.last.t)}` : esc(note);
   return `<button type="button" class="fr-line${f.unread ? ' has-new' : ''}" data-chat="${esc(f.hid)}">
     <span class="fr-mid"><b><i class="fr-dot${f.online ? ' on' : ''}"></i>${esc(f.name)}</b><small class="fr-last">${last}</small>${tags.length ? `<small class="fr-tags">${tags.join('・')}</small>` : ''}</span>
     <span class="fr-end">${f.last ? `<small>${listTime(f.last.at)}</small>` : ''}${f.unread ? `<i class="fr-unread">${f.unread > 99 ? '99+' : f.unread}</i>` : ''}</span>

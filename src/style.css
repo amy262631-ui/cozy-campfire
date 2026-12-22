@@ -10020,3 +10020,21 @@ body:has(.go-menu:not([hidden])) .xev-chip { visibility: hidden; }
 :root:not(:lang(zh)) .go-n { position: static; order: 5; align-self: flex-start; }
 :root:not(:lang(zh)) .dex-tabs.dex-icons button small { white-space: normal; overflow: visible; line-height: 1.1; }
 :root:not(:lang(zh)) .bag2-tabs button span { font-size: 9.5px; letter-spacing: -0.02em; }
+
+/* 🎁 12/22 密頻禮物卡：真的送禮才有（金色緞帶、置中），跟打字的泡泡分得開 */
+.dm-msg.gift, .dm-msg.gift.me { align-self: center; max-width: 100%; margin: 8px 0; }
+.dm-gcard { position: relative; display: grid; justify-items: center; gap: 3px; min-width: 190px; max-width: 260px; padding: 12px 18px 10px; border-radius: 16px; background: linear-gradient(180deg, #4a3418, #2e2010); border: 2px solid #e9bf5b; box-shadow: 0 0 0 3px rgba(233, 191, 91, 0.18), 0 4px 14px rgba(0, 0, 0, 0.35); color: #fff3d6; text-align: center; overflow: hidden; }
+.dm-gcard::before { content: ''; position: absolute; inset: 0 auto 0 14px; width: 9px; background: linear-gradient(90deg, #c8942f, #ffe08a, #c8942f); opacity: 0.55; }
+.gc-who { font-size: 13px; color: #ffdf94; }
+.gc-icon { font-style: normal; font-size: 38px; line-height: 1.15; }
+.gc-name { font-size: 16px; }
+.gc-name em { display: block; font-style: normal; font-weight: 400; font-size: 12px; opacity: 0.85; }
+.gc-n { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #e9bf5b; color: #3a2608; font-size: 14px; }
+.gc-ok { font-size: 11.5px; color: #cfe8b8; }
+.fr-gift { font-style: normal; padding: 0 6px; border-radius: 999px; background: #e9bf5b; color: #3a2608; font-size: 11px; }
+.cbuy-step { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 8px 0 4px; }
+.cbuy-step button { min-width: 44px; height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(255, 214, 140, 0.45); background: rgba(255, 255, 255, 0.08); color: inherit; font-size: 18px; }
+.cbuy-step button.cbuy-stepmax { font-size: 14px; }
+.cbuy-step button:disabled { opacity: 0.35; }
+.cbuy-stepn { min-width: 34px; text-align: center; font-size: 22px; }
+.cbuy-stepnote { display: block; text-align: center; opacity: 0.85; }

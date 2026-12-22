@@ -67,7 +67,9 @@ export const GIFT_EXTRA = {
 export const GIFT_DAILY_CAP = 50; // 每人每天收禮總價值上限（松果）
 export const GIFT_MIN_DAYS = 0; // 送禮的人要玩滿幾天（作者 11/12：加好友就能送，不用等 7 天）
 export const GIFT_SEND_MAX = 20; // 每人每天最多送幾次（防洗版）
-export const GIFT_MAX_N = 10; // 一次最多送幾個
+export const GIFT_MAX_N = 99; // 一次最多送幾個（12/22 作者：不另外限 10 個，照每天收禮的松果價值算；99 只是背包本來的上限）
+/** 這次最多能送幾個：自己有幾個、對方今天還能收多少價值（料理不算價值） */
+export const giftMaxN = (cat, value, have, left) => Math.max(1, Math.min(GIFT_MAX_N, have || 1, cat === 'dish' || !(value > 0) ? GIFT_MAX_N : Math.floor((left ?? 0) / value)));
 
 export const GIFT_CATS = [
   { id: 'gather', icon: '🍄', zh: '採集' },

@@ -19,6 +19,8 @@ export class ConfirmBuy {
       if (b) this.#done(b.dataset.cb === 'yes');
       const qb = e.target.closest('[data-cbq]');
       if (qb) this.#setQty(Number(qb.dataset.cbq));
+      const sb = e.target.closest('[data-cbs]');
+      if (sb) this.#setQty(sb.dataset.cbs === 'max' ? this.q?.max ?? 1 : this.qty + Number(sb.dataset.cbs));
       const cc = e.target.closest('[data-cbc]');
       if (cc && !cc.disabled && this.look) {
         this.color = Number(cc.dataset.cbc);
@@ -50,6 +52,14 @@ export class ConfirmBuy {
     const q = this.q;
     if (!q) return;
     this.qty = Math.max(1, Math.min(n, q.max));
+    if (q.step) {
+      // 🎁 12/22 送禮選數量：－ 3 ＋、最多
+      this.card.querySelector('.cbuy-stepn').textContent = this.qty;
+      this.card.querySelector('.cbuy-stepnote').textContent = q.note?.(this.qty) ?? '';
+      this.card.querySelector('[data-cbs="-1"]').disabled = this.qty <= 1;
+      for (const b of this.card.querySelectorAll('[data-cbs="1"],[data-cbs="max"]')) b.disabled = this.qty >= q.max;
+      return;
+    }
     const total = q.price * this.qty;
     const poor = q.coins != null && q.coins < total;
     const pr = this.card.querySelector('.cbuy-total');
@@ -66,9 +76,11 @@ export class ConfirmBuy {
     const poor = coins != null && coins < price;
     this.color = start; // 🎨 12/18 造型一色一買：已經有的顏色不能選，從第一個還沒有的開始
     this.qty = 1;
-    this.q = qty && qty.max > 1 ? { max: qty.max, price, coins } : null;
+    this.q = qty && qty.max > 1 ? { max: qty.max, price, coins, step: !!qty.step, note: qty.note } : null;
     // 🛒 數量（最多 = 還能買幾件；松果不夠的那幾個按鈕照樣按得到，會顯示還差多少）
-    const qtyRow = this.q
+    const qtyRow = this.q?.step
+      ? `<div class="cbuy-step"><button type="button" data-cbs="-1" disabled>－</button><b class="cbuy-stepn">1</b><button type="button" data-cbs="1">＋</button><button type="button" data-cbs="max" class="cbuy-stepmax">${t('最多 {n}', { n: this.q.max })}</button></div><small class="cbuy-stepnote">${this.q.note?.(1) ?? ''}</small>`
+      : this.q
       ? `<div class="cbuy-qty">${[1, 10, 50].filter((n) => n < this.q.max).map((n) => `<button type="button" data-cbq="${n}" class="${n === 1 ? 'on' : ''}">×${n}</button>`).join('')}<button type="button" data-cbq="${this.q.max}" data-cbqmax="1">${t('最多 ×{n}', { n: this.q.max })}</button><span class="cbuy-total"></span></div>`
       : '';
     this.look = colors?.length ? look : null;
