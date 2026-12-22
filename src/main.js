@@ -109,6 +109,7 @@ import { initMagicCircle } from './scene/magicCircle.js';
 import { createEggFx2 } from './scene/eggFx2.js';
 import { initNewYear } from './ui/newYearUI.js';
 import { EGG_BITS } from './game/emoteEggs.js';
+import { EMOTE_IDS } from './social/emotes.js';
 import { createOwl } from './scene/owl.js';
 import { buildBoatPreview } from './rooms/boatLayer.js';
 import { RP, RP_OUTFIT } from './game/redpack.js';
@@ -6048,6 +6049,8 @@ async function init() {
     const r = riderNear();
     if (!r) return false;
     actions.pillion(r.id);
+    pillionLostAt = 0;
+    pillionName = r.name;
     net.socket?.emit('pillionOn', { of: r.id }); // 讓大家知道我坐誰的車
     audio.sfx('tap');
     hud.toast(t('🚲 坐上 {name} 的後座！按 E 下車', { name: r.name }), 3500);
@@ -6082,10 +6085,18 @@ async function init() {
   };
   let pillionCarryUntil = 0;
   let pillionSaid = 0;
-  net.on('pillionCarry', ({ from, zone, how } = {}) => {
+  let pillionLostAt = 0; // 從什麼時候開始看不到騎車的人
+  let pillionName = '';
+  const pillionFollow = (from, zone, how) => {
     if (actions.state !== 'pillion' || actions.pillionOf !== from || roomMgr.current !== rooms.campground) return;
     pillionCarryUntil = performance.now() + 6000;
+    if (zoneBusy) return void setTimeout(() => pillionFollow(from, zone, how), 300); // 剛換過區還在忙：等一下再跟
     switchZone(zone, how).then(() => net.socket?.emit('pillionOn', { of: from })); // 到新的區再跟大家說一次
+  };
+  net.on('pillionCarry', ({ from, zone, how } = {}) => pillionFollow(from, zone, how));
+  // 騎車的人回營火、去別的地方（不是換區）：後座馬上下車
+  net.on('playerLeft', ({ id, to }) => {
+    if (actions.state === 'pillion' && id === actions.pillionOf && to && to !== 'campground') pillionLostAt = -1;
   });
   const pillionSeen = new Set();
   const pillionTick = () => {
@@ -6110,13 +6121,25 @@ async function init() {
       }
       return;
     }
-    const r = remotes.get(actions.pillionOf);
+    let r = remotes.get(actions.pillionOf);
+    if (!r && pillionName) {
+      // 騎車的人斷線重連：連線編號會變，用名字認回來
+      const back = [...remotes.players.values()].find((o) => !o.npc && o.name === pillionName && o.state === 'ride' && Math.hypot(o.pos.x - player.position.x, o.pos.z - player.position.z) < 6);
+      if (back) (r = back), (actions.pillionOf = back.id), (pillionSaid = 0);
+    }
     if ((!r || r.state !== 'ride') && performance.now() < pillionCarryUntil) return; // 🚲 正在跟著換區：騎車的人等一下才會出現，剛出現時狀態也還沒跟上（12/22 作者：跨過去後座被放下來）
     if (performance.now() - pillionSaid > 5000) (pillionSaid = performance.now()), net.socket?.emit('pillionOn', { of: actions.pillionOf }); // 後來才進來的人也知道
     if (!r || r.state !== 'ride') {
+      // 🐛 12/22 作者「一起過去但是後面下車」：一瞬間沒收到騎車的人就下車 → 看不到人等 5 秒、他下車了等 0.6 秒，真的沒有再下車
+      const now = performance.now();
+      pillionLostAt ||= now;
+      if (pillionLostAt > 0 && now - pillionLostAt < (r ? 600 : 5000)) return;
+      pillionLostAt = 0;
       actions.stop();
       return hud.toast(t('🚲 到站了，下車囉'));
     }
+    pillionLostAt = 0;
+    pillionName = r.name;
     player.position.set(r.pos.x - Math.sin(r.ry) * 0.42, player.position.y, r.pos.z - Math.cos(r.ry) * 0.42);
     player.rotationY = r.ry + Math.PI / 2;
     player.velocity?.set?.(0, 0, 0);
@@ -7676,6 +7699,12 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         return;
       }
       autoWalk = { kind, best: Infinity, stuckT: 0, sideT: 0, side: 1, tries: 0 };
+      // 🔗 12/22 點朋友連結直接到營地的新手：這幾步要在營火做 → 先回營火廣場再走
+      const at = roomMgr.current.id;
+      if (at !== 'forest_main' && !(kind === 'lake' && at === 'lake_dock')) {
+        autoWalk.hop = true;
+        roomMgr.switchTo('forest_main', switchOnServer);
+      }
       input.markActive();
     },
   });
@@ -7869,6 +7898,20 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       myName = res.name;
       hud.setMe(myName);
       net.updateJoinData({ name: res.name });
+    }
+    // 🐛 12/22 作者：朋友點連結進來，自己在沒人的營火、看到我們騎車 → 伺服器把他放在朋友那裡，畫面卻停在營火 → 畫面跟著換過去
+    if (res.withAt && rooms[res.room] && (res.room !== roomMgr.current.id || res.room === 'campground')) {
+      const [x, z, ry] = res.withAt;
+      if (res.room === 'campground') {
+        campZone = res.zone ?? 0;
+        camp.setZone(campZone);
+      }
+      roomMgr.switchTo(res.room, async () => {
+        player.position.set(x, 0, z);
+        player.rotationY = ry;
+        cameraRig.focus.set(x, 1, z);
+        return net.switchRoom(res.room, { x, z, ry, ...(res.room === 'campground' ? { zone: campZone } : {}) }); // 人已經在那裡，伺服器只回最新的名單
+      }, { force: true });
     }
     // 邀請連結只用一次（之後斷線重連不要又跑去朋友旁邊）
     if (params.has('with')) {
@@ -8609,7 +8652,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     // 🚲 12/22 騎車載人換區：後座的人一起過去
     if (actions.state === 'ride')
       for (const o of remotes.players.values())
-        if (o.state === 'pillion' && Math.hypot(o.pos.x - player.position.x, o.pos.z - player.position.z) < 1.2) net.socket?.emit('pillionCarry', { to: o.id, zone: z, how });
+        if (o.state === 'pillion' && (o.pillionOf ? o.pillionOf === net.id : Math.hypot(o.pos.x - player.position.x, o.pos.z - player.position.z) < 1.2)) net.socket?.emit('pillionCarry', { to: o.id, zone: z, how });
     zoneBusy = true;
     campZone = z;
     camp.setZone(z);
@@ -11387,6 +11430,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   };
   const fallAsleep = () => {
     if (autoSleep || dozing || roomMgr?.busy) return;
+    if (EMOTE_IDS.has(actions.state)) actions.forceFree(); // 🐛 12/22 跳舞跳到一半就離開：先停下來再裹毯子睡（以前會邊睡邊跳）
     if (actions.state === 'free') {
       forest.dropStone(player.character);
       actions.start('blanket');
@@ -11562,6 +11606,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     const rid = roomMgr.current.id;
     // 🎣 去湖邊：從營火走進湖邊的路口，換到湖畔碼頭後接著走到碼頭盡頭（作者 11/15：第 5 步釣魚也要帶我去）
     if (autoWalk.kind === 'lake' && rid === 'lake_dock') Object.assign(autoWalk, { kind: 'dock', best: Infinity, stuckT: 0, tries: 0 });
+    if (autoWalk.hop && rid !== 'forest_main') return; // 正在回營火
     const okRoom = autoWalk.kind === 'dock' ? rid === 'lake_dock' : rid === 'forest_main';
     if ((autoWalk.kind === 'xbox' || autoWalk.kind === 'snow' || autoWalk.kind === 'nytree') && rid !== 'forest_main') return; // 🎁⛄ 換房間中，等到了營火廣場再走
     // 🐛 12/22 坐著（烤完棉花糖還坐在木頭上）按「帶我去」沒反應 → 還沒開始走以前先幫他站起來；丟木頭的動作等它做完
@@ -11713,6 +11758,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       // 手機：互動按鈕跟著位置換（祈福處、告示牌），提示裡的按鍵換成按鈕圖示
       // 🛑 12/22 作者：「騎車中是否有個下車鈕」→ 騎車、坐後座時互動鈕變「下車」（原本還寫著「添柴」）
       if (actions.state === 'ride' || actions.state === 'pillion') mobile.setInteract(['🛑', t('下車')]);
+      else if (actions.state === 'free' && riderNear()) mobile.setInteract(['🚲', t('坐後座')]); // 12/22 作者：平板沒有上車按鈕，要按「拜訪」才能上
       else mobile.setInteract(actions.state === 'free' || actions.seat || (actions.state === 'sofa' && actions.dineSeat) || (roomMgr.current === rooms.home && (actions.state === 'sofa' || actions.state === 'piano')) ? // 🍵🎹 作者 11/30：手機坐著也要有「喝茶」「再彈一段」按鈕
          (roomMgr.current.interactHint?.(actions) ?? null) : null); // 坐在圓木上：互動按鈕變成「起身」
       // 🌱 12/17 作者：新手做到「烤一個棉花糖」時，手機一直亮的是「添柴」（E）→ 這一步改亮「🍡 烤」（F）
@@ -11724,7 +11770,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         const icon = mobile.keyIcon(k);
         return icon ? `<kbd class="key-icon">${icon}</kbd>` : '';
       }).replace(/(<kbd class="key-icon">([^<]+)<\/kbd>\s*)\2\s*/gu, '$1')); // 12/22 按鈕圖示跟文字開頭的圖示一樣 → 只留一個（原本「⛄ ⛄ 摸摸大雪人」）
-    } else hud.setPrompt(actions.prompt);
+    } else hud.setPrompt(actions.state === 'free' && riderNear() ? t('<kbd>E</kbd> 🚲 坐後座') : actions.prompt);
     rideAgain.show(roomMgr.current === rooms.campground && rooms.campground.canRemount(actions, !!mobile)); // 🚲 12/9
     ritual?.update(dt, elapsed, ritualState);
     // 🪨 累計旅人・石頭那一行：只在石塔、石頭堆附近顯示

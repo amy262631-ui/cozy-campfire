@@ -5740,6 +5740,7 @@ io.on('connection', (socket) => {
       spirit: spiritView(), // ✨ 小精靈
       ver: webVersion,
       ...roomSnapshot(chan, curRid(), socket.id),
+      withAt: friend ? [player.x, player.z, player.ry] : undefined, // 🔗 12/22 點朋友連結進來：站在朋友旁邊（前端要把畫面換到同一個地方）
     });
     socket.to(rkey).emit('playerJoined', publicInfo(player));
     if (friend && friend.p.id) io.to(friend.p.id).emit('friendJoined', { name: player.name });

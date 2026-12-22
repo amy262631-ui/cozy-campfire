@@ -101,10 +101,10 @@
             document.getElementById('boot').insertBefore(inv, document.querySelector('#boot .fire'));
             document.getElementById('boot-sub').textContent = W[2];
             clearTimeout(slow);
-            slow = setTimeout(function () { document.getElementById('boot-sub').textContent = t[1]; }, 12000); // 朋友連結：先說「大約 10 秒」，真的超過才說網路慢
+            slow = setTimeout(function () { var bs = document.getElementById('boot-sub'); if (bs) bs.textContent = t[1]; }, 12000); // 朋友連結：先說「大約 10 秒」，真的超過才說網路慢
           }
         } catch (e) {}
-        var slow = setTimeout(function () { document.getElementById('boot-sub').textContent = t[1]; }, 5000);
+        var slow = setTimeout(function () { var bs = document.getElementById('boot-sub'); if (bs) bs.textContent = t[1]; }, 5000);
         // 📍 來源統計：網頁一打開就記一次（還沒下載遊戲），遊戲畫面出來再記一次，算「載入完成前就離開」
         var hit = function (extra) {
           try {

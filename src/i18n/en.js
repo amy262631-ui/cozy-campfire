@@ -6480,6 +6480,8 @@ export const EN = {
   "🪟 打開紗網門：看得到外面營火廣場的大家": "🪟 Mesh door open: you can see everyone at the campfire plaza",
   "💡 腳踏車可以雙載！朋友走到你旁邊按 E（手機按互動鈕）就能坐你的後座": "💡 Bikes fit two! A friend can walk up and press E (the action button on phones) to ride on your back seat",
   "下車": "Get off",
+  "坐後座": "Hop on",
+  "<kbd>E</kbd> 🚲 坐後座": "<kbd>E</kbd> 🚲 Hop on the back",
   "🚲 坐在後座　·　<kbd>E</kbd> 下車": "🚲 On the back seat · <kbd>E</kbd> to hop off",
   "⚠️ 滿了，再拿到的會拿不到，先用掉或送朋友": "⚠️ Full. You won’t get more until you use some or gift them",
   "撒下去魚會聚過來": "Scatter it to draw fish in",
