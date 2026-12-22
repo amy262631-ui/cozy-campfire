@@ -11680,7 +11680,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       hud.setPrompt(p && p.replace(/<kbd>([^<]*)<\/kbd>/g, (_, k) => {
         const icon = mobile.keyIcon(k);
         return icon ? `<kbd class="key-icon">${icon}</kbd>` : '';
-      }));
+      }).replace(/(<kbd class="key-icon">([^<]+)<\/kbd>\s*)\2\s*/gu, '$1')); // 12/22 按鈕圖示跟文字開頭的圖示一樣 → 只留一個（原本「⛄ ⛄ 摸摸大雪人」）
     } else hud.setPrompt(actions.prompt);
     rideAgain.show(roomMgr.current === rooms.campground && rooms.campground.canRemount(actions, !!mobile)); // 🚲 12/9
     ritual?.update(dt, elapsed, ritualState);

@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 import * as storage from './storage.js';
 import { createResidents, publicNpc } from './npc.js';
 import { createMerchant } from './merchant.js';
+import { guardSocket, fixCoins } from './handlers/guard.js';
 import { createAway } from './handlers/away.js';
 import { createGroupEmote } from './handlers/groupEmote.js';
 import { fixSleigh } from './handlers/sleighFix.js';
@@ -1216,6 +1217,7 @@ function miniInfo(now = new Date()) {
 // ---------- 松果錢包（依瀏覽器的隨機代號記錄，不用帳號；名字和動物每次隨機也沒關係） ----------
 /** @type {Record<string, { pc: number, tot: number, last: string, streak: number, sd: string, sit: number }>} */
 const players = savedPlayersAll; // 👤 12/18：整包＋每人一份合起來
+for (const [v, w] of Object.entries(players)) if (w && w.pc !== undefined) fixCoins(w, w.look?.name ?? `${v.slice(0, 4)}⋯`); // 🛡️ 12/22 存檔裡松果壞掉的（不印完整代號：那個等同登入憑證）
 const MAX_WALLETS = 30000;
 
 // ---------- 👤 12/18 存檔每人一份（作者勾 H） ----------
@@ -5016,6 +5018,7 @@ io.on('connection', (socket) => {
   let session = null; // 統計用：這次來訪從什麼時候開始
   let wal = null; // 這個瀏覽器的松果錢包
   let sitTimer = null;
+  guardSocket(socket, () => wal, () => player?.name); // 🛡️ 12/22 假名稱、空白資料、松果壞掉（handlers/guard.js）
   // 🪄 12/5 施工區 14：作者帳號每次扣松果（送出 'wallet'）之後，不到 10,000 就補滿，畫面上的數字一起更新
   {
     const rawEmit = socket.emit.bind(socket);
