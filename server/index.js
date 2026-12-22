@@ -10671,7 +10671,7 @@ io.on('connection', (socket) => {
         const read = w.dmr?.[f] ?? 0;
         const last = list.at(-1);
         const online = socketsOf(f).length > 0;
-        return { hid: homeId(f), name: nameOfVid(f), plot: homes[f]?.tent ? homes[f].plot ?? null : null, online, loc: online && !players[f].locOff && !(players[f].locHide ?? []).includes(me) && friendsOf(players[f]).includes(me) ? locOf(f) : null, away: players[f].last ? Math.max(0, Math.round((Date.parse(`${dayKey()}T00:00:00Z`) - Date.parse(`${players[f].last}T00:00:00Z`)) / 86400000)) : null, mutual: friendsOf(players[f]).includes(me) || authorPair(me, f), unread: list.filter((m) => m.f !== me && m.at > read).length, last: last ? { t: last.t.slice(0, 40), at: last.at, me: last.f === me } : null };
+        return { hid: homeId(f), name: nameOfVid(f), plot: homes[f]?.tent ? homes[f].plot ?? null : null, online, loc: online && !players[f].locOff && !(players[f].locHide ?? []).includes(me) && friendsOf(players[f]).includes(me) ? locOf(f) : null, away: players[f].last ? Math.max(0, Math.round((Date.parse(`${dayKey()}T00:00:00Z`) - Date.parse(`${players[f].last}T00:00:00Z`)) / 86400000)) : null, mutual: friendsOf(players[f]).includes(me) || authorPair(me, f), fr: isFriend(me, f), sids: socketsOf(f).map((s) => s.id), unread: list.filter((m) => m.f !== me && m.at > read).length, last: last ? { t: last.t.slice(0, 40), at: last.at, me: last.f === me } : null };
       })
       .sort((a, b) => b.unread - a.unread || b.online - a.online || (b.last?.at ?? 0) - (a.last?.at ?? 0));
     const reqs = (w.frq ?? []).filter((f) => players[f]).map((f) => ({ hid: homeId(f), name: nameOfVid(f) }));
@@ -10787,7 +10787,7 @@ io.on('connection', (socket) => {
     players[me].dmr ??= {};
     players[me].dmr[f] = Date.now();
     saveJson('players.json', players);
-    ack?.({ ok: true, locAll: !players[me].locOff, locTo: !(players[me].locHide ?? []).includes(f), name: nameOfVid(f), hid: homeId(f), plot: homes[f]?.tent ? homes[f].plot ?? null : null, mutual: isFriend(me, f) || authorPair(me, f), online: socketsOf(f).length > 0, msgs: list.map((m) => ({ me: m.f === me, t: m.t, at: m.at })), badge: socialBadge(me) });
+    ack?.({ ok: true, locAll: !players[me].locOff, locTo: !(players[me].locHide ?? []).includes(f), name: nameOfVid(f), hid: homeId(f), plot: homes[f]?.tent ? homes[f].plot ?? null : null, mutual: isFriend(me, f) || authorPair(me, f), fr: isFriend(me, f), online: socketsOf(f).length > 0, msgs: list.map((m) => ({ me: m.f === me, t: m.t, at: m.at })), badge: socialBadge(me) });
   });
   let lastDm = 0;
   socket.on('dmSend', (data = {}, ack) => {
@@ -10825,7 +10825,7 @@ io.on('connection', (socket) => {
     const got = tw.grc?.d === dk ? tw.grc.v : 0;
     const gotN = tw.grcN?.d === dk ? tw.grcN.v : 0;
     const left = Math.max(0, sameNetAs(to) ? Math.min(GIFT_DAILY_CAP - got, SAMENET_GIFT_CAP - gotN) : GIFT_DAILY_CAP - got); // 🔗 同網路：上限 20
-    ack?.({ ok: true, own: { fish: giftOwn(wal, 'fish'), tool: giftOwn(wal, 'tool') }, left, cap: sameNetAs(to) ? SAMENET_GIFT_CAP : GIFT_DAILY_CAP, account: hasAccount(), age: walletAge(wal), tent: !!homes[to]?.tent, sent: wal.gsc?.d === dk ? wal.gsc.n : 0 });
+    ack?.({ ok: true, fr: isFriend(me, to), own: { fish: giftOwn(wal, 'fish'), tool: giftOwn(wal, 'tool') }, left, cap: sameNetAs(to) ? SAMENET_GIFT_CAP : GIFT_DAILY_CAP, account: hasAccount(), age: walletAge(wal), tent: !!homes[to]?.tent, sent: wal.gsc?.d === dk ? wal.gsc.n : 0 });
   });
   /** 🔗 作者 11/29：送的人跟收的人是不是同一個網路（分身之間互送，每天收禮上限從 50 降到 20）
    *  作者 12/1：同網路送禮改跟一般一樣（家人、同學一起玩不要被少算）→ 上限跟 GIFT_DAILY_CAP 一樣；同網路的互送紀錄（grcN）還是照記，/stats 看得到 */
@@ -10866,7 +10866,9 @@ io.on('connection', (socket) => {
     const cat = String(data.cat ?? '');
     // 🍲 作者 11/24：料理可以送給同一個地方、同一個分流的人（還不是好友也可以）；其他東西照舊要互相加好友
     const nearby = cat === 'dish' && data.sid && rkey && !!io.sockets.sockets.get(String(data.sid))?.rooms.has(rkey);
-    if (!isFriend(me, to) && !nearby) return ack?.({ ok: false, reason: 'notFriend' });
+    // 🪄 12/22 作者（選 B）：作者角色跟有密頻紀錄的人，不是好友也能送「料理」（不在同一個地方也可以）；其他東西作者用後台送
+    //   以前：送過一次 → 密頻留一句 → 對方跑進作者的好友清單 → 「附近的人」就沒有他、從好友那排送又被擋
+    if (!isFriend(me, to) && !nearby && !(cat === 'dish' && authorPair(me, to))) return ack?.({ ok: false, reason: 'notFriend' });
     if (!hasAccount()) return ack?.({ ok: false, reason: 'account' });
     if (walletAge(wal) < GIFT_MIN_DAYS) return ack?.({ ok: false, reason: 'young', days: GIFT_MIN_DAYS - walletAge(wal) });
     const id = String(data.id ?? '');

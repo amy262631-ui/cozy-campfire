@@ -3359,15 +3359,15 @@ async function init() {
     const g = giftInfo(cat, id);
     const r = await net.request('friendList');
     if (!r?.ok || !g) return hud.toast(t('沒有成功，再試一次'));
-    const mutual = r.friends.filter((f) => f.mutual).sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0));
+    const mutual = r.friends.filter((f) => f.mutual && !f.staff && (f.fr || cat === 'dish')).sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0)); // fr＝真的互相加好友；作者角色私訊過的人不是好友，只能送料理（12/22）
     // 🍲 作者 11/24：料理也能送給同一個地方的人（還不是好友也可以）
-    const frNames = new Set(mutual.map((f) => f.name));
-    const near = cat === 'dish' ? [...(remotes?.players?.entries?.() ?? [])].filter(([, p]) => !p.npc && p.name && !frNames.has(p.name)).map(([sid, p]) => ({ sid, name: p.name })) : [];
+    const frSids = new Set(mutual.flatMap((f) => f.sids ?? [])); // 🐛 12/22 以前比名字：跟好友同名的人會不見 → 改比連線編號
+    const near = cat === 'dish' ? [...(remotes?.players?.entries?.() ?? [])].filter(([sid, p]) => !p.npc && !p.mc && p.name && !frSids.has(sid)).map(([sid, p]) => ({ sid, name: p.name })) : [];
     const nearHtml = near.length ? `<div class="dex-note">${t('📍 在你附近的人（還不是好友也能送料理）')}</div><div class="fr-chips">${near.map((f) => `<button type="button" class="fr-chip" data-sid="${escapeHtml(f.sid)}" data-name="${escapeHtml(f.name)}"><b><i class="fr-dot on"></i>${escapeHtml(f.name)}</b></button>`).join('')}</div>` : '';
     modal.open(
       t('🎁 把 {icon} {item} 送給誰？', { icon: g.icon, item: t(g.zh) + colorTag(c) }),
       `<div class="dm-top"><button type="button" class="mini-btn ghost" id="gfp-back">‹ ${t('回到背包')}</button></div>
-      ${mutual.length ? `<div class="dex-note">${t('選一位好友，送 1 個（價值 {v} 🌰）', { v: g.value })}</div><div class="fr-chips">${mutual.map((f) => `<button type="button" class="fr-chip" data-to="${f.hid}" data-name="${escapeHtml(f.name)}"><b><i class="fr-dot${f.online ? ' on' : ''}"></i>${escapeHtml(f.name)}</b>${f.plot ? `<small>🏕️ ${plotName(f.plot)}</small>` : ''}</button>`).join('')}</div>` : `<div class="dex-note">${t('還沒有好友。點下面「👫 好友」加朋友，就能互相送禮了')}</div>`}${nearHtml}`,
+      ${mutual.length ? `<div class="dex-note">${t('選一位好友，送 1 個（價值 {v} 🌰）', { v: g.value })}</div><div class="fr-chips">${mutual.map((f) => `<button type="button" class="fr-chip" data-to="${f.hid}" data-name="${escapeHtml(f.name)}"><b><i class="fr-dot${f.online ? ' on' : ''}"></i>${escapeHtml(f.name)}</b>${f.plot ? `<small>🏕️ ${plotName(f.plot)}</small>` : ''}</button>`).join('')}</div>` : cat === 'dish' ? '' : `<div class="dex-note">${t('還沒有好友。點下面「👫 好友」加朋友，就能互相送禮了')}</div>`}${nearHtml || (cat === 'dish' ? `<div class="dex-note">${t('📍 旁邊現在沒有別人。料理可以送給同一個地方的人，不用是好友')}</div>` : '')}`,
       (body) => {
         body.querySelector('#gfp-back').addEventListener('click', () => openBag(backTab));
         for (const b of body.querySelectorAll('[data-to], [data-sid]'))
@@ -10057,7 +10057,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       `<div class="dm-top"><button type="button" class="mini-btn ghost" id="dm-back">‹ ${t('好友')}</button><small>${r.staff ? t('🛠️ 這是營地作者，可以直接回覆') : `${r.online ? t('🟢 在線上') : t('⚪ 不在線上，下次上線會看到')}・${r.hid}`}</small>${r.plot ? `<button type="button" class="mini-btn" id="dm-visit">${t('🏕️ 去他家（{p}）', { p: plotName(r.plot) })}</button>` : ''}</div>
       <div class="dm-list" id="dm-list">${msgs || `<div class="dex-note">${r.mutual ? t('打聲招呼吧 👋') : t('⏳ 對方還沒同意好友邀請，同意後才能密頻')}</div>`}</div>
       ${r.mutual ? `<div class="dm-bar">${r.staff ? '' : `<button type="button" class="dm-gift" id="dm-gift" title="${t('🎁 送禮')}" aria-label="${t('🎁 送禮')}">🎁</button>`}${dmEmojiBtn()}<input class="dm-in" id="dm-text" maxlength="200" placeholder="${t('想說的話（200 字內）')}" enterkeyhint="send" /><button type="button" class="dm-send" id="dm-send" aria-label="${t('送出')}">➤</button></div>` : ''}
-      ${r.staff ? '' : `<div class="dm-tools">${r.mutual ? `<button type="button" class="mini-btn${r.locAll && r.locTo ? '' : ' ghost'}" id="dm-loc">${!r.locAll ? t('📍 位置分享全部關閉中') : r.locTo ? t('📍 他看得到我在哪：開') : t('📍 他看得到我在哪：關')}</button>` : ''}<button type="button" class="mini-btn ghost" id="dm-del">${t('刪除好友')}</button><button type="button" class="mini-btn ghost" id="dm-block">${t('🚫 封鎖')}</button></div>`}`,
+      ${r.staff ? '' : `<div class="dm-tools">${r.mutual ? `<button type="button" class="mini-btn${r.locAll && r.locTo ? '' : ' ghost'}" id="dm-loc">${!r.locAll ? t('📍 位置分享全部關閉中') : r.locTo ? t('📍 他看得到我在哪：開') : t('📍 他看得到我在哪：關')}</button>` : ''}${r.mutual && !r.fr ? `<button type="button" class="mini-btn" id="dm-add">${t('＋ 加好友')}</button>` : ''}<button type="button" class="mini-btn ghost" id="dm-del">${r.mutual && !r.fr ? t('從清單移除') : t('刪除好友')}</button><button type="button" class="mini-btn ghost" id="dm-block">${t('🚫 封鎖')}</button></div>`}`,
       (body) => {
         const list = body.querySelector('#dm-list');
         list.scrollTop = list.scrollHeight;
@@ -10085,7 +10085,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         body.querySelector('#dm-gift')?.addEventListener('click', () => openGiftPick(hid, r.name));
         body.querySelector('#dm-visit')?.addEventListener('click', () => (modal.close(), teleportToPlot(r.plot.z, r.plot.n))); // 12/5 作者：原本只送到那一區的營地門口 → 直接到他家門口
         const drop = async (block) => {
-          if (!confirm(block ? t('封鎖 {name}？封鎖後他不能再加你好友、密你', { name: r.name }) : t('刪除好友 {name}？', { name: r.name }))) return;
+          if (!confirm(block ? t('封鎖 {name}？封鎖後他不能再加你好友、密你', { name: r.name }) : r.mutual && !r.fr ? t('把 {name} 從清單移除？（有新訊息會再出現）', { name: r.name }) : t('刪除好友 {name}？', { name: r.name }))) return;
           const q = await net.request('friendRemove', { hid, block });
           if (!q?.ok) return hud.toast(t('沒有成功，再試一次'));
           modal.close();
@@ -10098,6 +10098,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
           hud.toast(q.on ? t('📍 {name} 看得到你在哪了', { name: r.name }) : t('📍 {name} 看不到你在哪了', { name: r.name }), 3000);
           openDm(hid);
         });
+        body.querySelector('#dm-add')?.addEventListener('click', () => addFriend({ hid }));
         body.querySelector('#dm-del')?.addEventListener('click', () => drop(false));
         body.querySelector('#dm-block')?.addEventListener('click', () => drop(true));
       },
@@ -10107,6 +10108,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   async function openGiftPick(hid, name, cat = 'gather') {
     const info = await net.request('friendGiftInfo', { hid });
     if (!info?.ok) return hud.toast(t('沒有成功，再試一次'));
+    const cats = info.fr ? GIFT_CATS : GIFT_CATS.filter((c) => c.id === 'dish'); // 🪄 還不是好友（作者私訊過的人）：只能送料理
+    if (!info.fr) cat = 'dish';
     // 自己身上能送的東西
     const own = [];
     if (cat === 'dish') for (const [id, n] of Object.entries(dishes ?? {})) n > 0 && own.push({ id, n });
@@ -10141,7 +10144,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       `<div class="dm-top"><button type="button" class="mini-btn ghost" id="gf-back">‹ ${t('回到密頻')}</button></div>
       <div class="dex-note">${cat === 'dish' ? t('🍲 料理不算進每天收禮的額度，想送幾道都可以（你每天最多送 20 次）') : t('{name} 今天還可以收 <b>{n}</b> 🌰 價值的禮物（每人每天最多 {cap}，料理不算）', { name: escapeHtml(name), n: info.left, cap: info.cap ?? GIFT_DAILY_CAP })}</div>
       ${block ? `<div class="dex-note gift-block">${block}</div>` : ''}
-      <div class="shop-cats">${GIFT_CATS.map((c) => `<button type="button" data-gcat="${c.id}" class="${c.id === cat ? 'on' : ''}">${c.icon} ${t(c.zh)}</button>`).join('')}</div>
+      <div class="shop-cats">${cats.map((c) => `<button type="button" data-gcat="${c.id}" class="${c.id === cat ? 'on' : ''}">${c.icon} ${t(c.zh)}</button>`).join('')}</div>
       ${cat === 'furn' && !info.tent ? `<div class="dex-note">${t('對方還沒有帳篷，家具先不能送')}</div>` : rows || `<div class="dex-note">${t('這一類你現在沒有東西可以送')}</div>`}`,
       (body) => {
         body.querySelector('#gf-back').addEventListener('click', () => openDm(hid));
