@@ -5188,7 +5188,14 @@ io.on('connection', (socket) => {
         b.p.delete(socket.id);
         if (b.o === socket.id) b.o = null; // 船主不在：船先停著不動
         io.to(rkey).emit('boats', { list: boatList(rkey) });
-      } else if (b && b.o === socket.id) boatEnd(rkey, b, 'owner');
+      } else if (b && b.o === socket.id) {
+        // 🐛 12/22 用「去哪裡」離開湖畔也算提早下船：租的船剩下的時間留著（跟按「下船」一樣）
+        if (wal && !b.race && !b.mine && b.until - Date.now() > 30000) {
+          wal.boatCred = { k: b.k, until: b.until };
+          saveJson('players.json', players);
+        }
+        boatEnd(rkey, b, 'owner');
+      }
       else if (b) boatDropRider(rkey, b, socket.id, 'leave'), io.to(rkey).emit('boats', { list: boatList(rkey) });
     }
     room.players.delete(socket.id), player && ((player.torch = false), (player.sseat = null)), roomId === 'lake_dock' && octo.drop(chan, socket.id); // 🔦 換地方：手電筒關掉；🎣 釣蝦的位子讓出來；🐙 放開章魚壺
