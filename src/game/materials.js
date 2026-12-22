@@ -47,11 +47,13 @@ export const ALL_MATERIAL_IDS = [...Object.keys(GATHER_BY_ID), ...CROPS.map((c) 
 
 /** 這些材料只能被「指定」使用，不會被「某一類」拿走（在 crafting.js、cooking.js 裡登記） */
 export const RESERVED = new Set();
+/** 🦪 12/22 這幾種雖然有配方會指定，「任意牡蠣／任意貝」還是可以用：不然那一類全部被保留，蚵仔煎、蚵仔麵線、月光珍珠燈永遠湊不齊材料 */
+const ANY_OK = new Set(['tl_oyster', 'tl_asari', 'tl_razor']);
 
 /** 某一類材料可以用的有哪些（數量多的、常見的排前面） */
 function poolOf(basket, type) {
   return Object.entries(basket ?? {})
-    .filter(([id, n]) => n > 0 && !RESERVED.has(id) && materialOf(id)?.type === type && (materialOf(id).rarity ?? 1) < 3)
+    .filter(([id, n]) => n > 0 && (!RESERVED.has(id) || ANY_OK.has(id)) && materialOf(id)?.type === type && (materialOf(id).rarity ?? 1) < 3)
     .sort((a, b) => (materialOf(a[0]).rarity ?? 1) - (materialOf(b[0]).rarity ?? 1) || b[1] - a[1]);
 }
 

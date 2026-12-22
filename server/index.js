@@ -7028,9 +7028,10 @@ io.on('connection', (socket) => {
     if (!wal || !player || roomId !== 'forest_main') return ack?.({ ok: false });
     const d = xevDay();
     const st = snowState();
-    if (!snowBuildOn(d)) return ack?.({ ok: false, reason: d < SNOWMAN.day ? 'notToday' : 'closed' }); // 12/18 作者：12/23～12/25 才能堆
+    const over = d > SNOWMAN.end && snowmanOn(d); // ⛄ 12/22：活動過了雪人還站著（到 1/6）→ 沒參加到的人還是可以摸摸
+    if (!snowBuildOn(d) && !(over && !wal.snowJ && !wal.snowT)) return ack?.({ ok: false, reason: d < SNOWMAN.day ? 'notToday' : 'closed' }); // 12/18 作者：12/23～12/25 才能堆
     if (Math.hypot(player.x - SNOWMAN_POS.x, player.z - SNOWMAN_POS.z) > 4.5) return ack?.({ ok: false, reason: 'far' });
-    if (snowStage(st.n) >= SNOWMAN.steps.length) {
+    if (over || snowStage(st.n) >= SNOWMAN.steps.length) {
       // ⛄ 12/18 作者選 C：堆好以後，沒參加到的人摸摸雪人 +10 🌰（每人一次）
       if (wal.snowJ || wal.snowT) return ack?.({ ok: false, reason: 'done', ...snowView(), ...snowMine(wal) });
       wal.snowT = 1;

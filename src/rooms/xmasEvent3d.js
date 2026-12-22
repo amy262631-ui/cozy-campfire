@@ -281,7 +281,7 @@ export function createSnowman(group, world) {
     label.position.y = headG.visible ? headG.position.y + (hatG.visible ? 1.9 : 1.1) : top + 0.6;
     const goal = st.steps[Math.min(st.stage, st.steps.length - 1)];
     label.userData.set(done ? t('⛄ 大家一起堆的大雪人') : t('⛄ 一起堆大雪人 {n}／{goal}', { n, goal }));
-    glow.visible = !!st.on && st.build !== false && (!done || !!st.touch); // ✨ 能堆、能摸摸才發亮
+    glow.visible = !!st.on && (done ? !!st.touch : st.build !== false); // ✨ 能堆、能摸摸才發亮
   };
   return {
     group: g,
@@ -291,7 +291,7 @@ export function createSnowman(group, world) {
     },
     /** 12/18：12/23～12/25 能堆；堆好以後，沒參加到的人還能「摸摸雪人」（touch） */
     get canBuild() {
-      return st.on && st.build !== false && (st.stage < st.steps.length || !!st.touch);
+      return st.on && (st.stage < st.steps.length ? st.build !== false : !!st.touch); // 12/22：活動過了到 1/6 還能摸
     },
     get touchOnly() {
       return st.stage >= st.steps.length && !!st.touch;

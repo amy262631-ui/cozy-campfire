@@ -9999,6 +9999,7 @@ body.sw-xs .toast, body.sw-xs .toast.wrap { max-width: 56vw; font-size: 11px; }
 /* 🧭 12/20 迷霧迷宮：上面一行小計時、排行榜 */
 .maze-hud { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 54px); left: 50%; transform: translateX(-50%); z-index: 11; display: none; padding: 5px 14px; border-radius: 999px; background: rgba(12, 18, 30, 0.6); border: 1px solid rgba(160, 200, 255, 0.3); color: #e8f1ff; font-size: 13px; font-weight: 700; pointer-events: none; white-space: nowrap; }
 .maze-hud.show { display: block; }
+@media (max-width: 760px) { .maze-hud { top: calc(env(safe-area-inset-top, 0px) + 150px); white-space: nowrap; } } /* 12/22 手機：不要蓋住上面的松果、去哪裡 */
 .mz-board { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
 .mz-row { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); }
 .mz-row.me { background: rgba(255, 214, 120, 0.18); }

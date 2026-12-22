@@ -36,6 +36,14 @@ for (const file of ['src/game/furniture.js', 'src/rooms/yardModels.js']) {
   const { basketCat, giftInfo } = await import(new URL('src/game/gifts.js', root));
   for (const id of ALL_MATERIAL_IDS) if (!basketCat(id) || !giftInfo(basketCat(id), id)) bad.push(`採集籃的「${id}」不能送禮：請在 src/game/gifts.js 的 GIFT_EXTRA 登記分類和價值`);
 }
+// 🍳 12/22 每一道食譜、手作都要湊得齊材料（「任意牡蠣」整類被保留 → 蚵仔煎永遠煮不出來）
+{
+  const { ALL_MATERIAL_IDS, haveOf } = await import(new URL('src/game/materials.js', root));
+  const { DISHES } = await import(new URL('src/game/cooking.js', root));
+  const { RECIPES } = await import(new URL('src/game/crafting.js', root));
+  const all = Object.fromEntries(ALL_MATERIAL_IDS.map((id) => [id, 99]));
+  for (const x of [...DISHES, ...RECIPES]) for (const s of x.need ?? []) if (haveOf(all, s) < s.n) bad.push(`「${x.zh ?? x.id}」永遠湊不齊材料：${JSON.stringify(s)}`);
+}
 if (bad.length) {
   console.log('❌ 有重複的 id：');
   for (const b of bad) console.log(`   ${b}`);

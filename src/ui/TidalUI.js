@@ -7,7 +7,7 @@
  *     - 🧰 工具攤：打開工具清單買蚵刀、耙子（1/1 起有不鏽鋼蚵刀、黃金耙）
  */
 import { t } from '../i18n/i18n.js';
-import { TIDE_TOOLS, tideOpen, tool2Open } from '../game/tidal.js';
+import { TIDE_TOOLS, TIDE_CAP, tideNow, tideOpen, tool2Open } from '../game/tidal.js';
 import { GATHER_BY_ID } from '../game/gathering.js';
 import { aquaToast } from './AquaDex.js';
 import { shuckGame, rakeGame, saltGame } from './TideGames.js';
@@ -78,6 +78,9 @@ export function setupTidal({ net, hud, audio, actions, player, lake, modal, conf
       hud.toast(s.k === 'oyster' ? t('🔪 要有蚵刀才能撬牡蠣，到岸上的「🧰 潮間帶工具」買一把') : t('🪏 要有耙子才能挖貝，到岸上的「🧰 潮間帶工具」買一把'), 4500);
       return;
     }
+    // 🐛 12/22 這次退水已經撿滿：先說，不要玩完小遊戲才說（換一次退水就重新算）
+    const me = layer.info?.tide?.id === tideNow().id ? layer.info?.mine : null;
+    if (me && ((s.k === 'oyster' && me.o >= TIDE_CAP.oyster) || (s.k === 'dig' && me.d >= TIDE_CAP.dig))) return hud.toast(failMsg({ reason: 'cap' }), 3000);
     let q = 'ok';
     busy = true;
     if (s.k === 'rock') {
