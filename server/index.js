@@ -8459,6 +8459,37 @@ io.on('connection', (socket) => {
     console.log(`[瓜棚] ${player.name} 一鍵拆了 ${n} 個壞瓜棚`);
     ack?.({ ...gardenInfo(player.vid), basket: wal.bk, n });
   });
+  // 🎋 12/22 作者：「瓜棚跟魚肥的一鍵處理」→ which 'bad'＝壞的拆掉換新（拿回竹子）、'new'＝還沒蓋的都蓋；松果不夠就蓋到夠的那幾格
+  socket.on('gardenTrellisAll', (data = {}, ack) => {
+    if (!player?.vid || !wal) return ack?.({ ok: false });
+    const h = homes[player.vid];
+    if (!h?.tent) return ack?.({ ok: false, reason: 'noTent' });
+    if (!isOpen({ from: '2026-12-19' })) return ack?.({ ok: false, reason: 'soon' });
+    fixVine(h);
+    h.tr ??= [];
+    const bad = data?.which === 'bad';
+    const want = Array.from({ length: gardenSlotsOf(h) }, (_, i) => i).filter((i) => (bad ? h.tr[i] === 0 && !h.vn?.[i]?.c : h.tr[i] == null));
+    // data.n＝玩家在確認視窗看到的數量，不會多蓋、多扣
+    const go = want.slice(0, Math.min(Math.floor(wal.pc / TRELLIS.price), Math.floor(num(data?.n, 0, GARDEN_MAX, 0))));
+    if (!go.length) {
+      if (!h.tr.length) delete h.tr;
+      return ack?.({ ok: false, reason: want.length && wal.pc < TRELLIS.price ? 'poor' : 'none' });
+    }
+    for (const i of go) {
+      h.tr[i] = TRELLIS.uses;
+      tcount('trellis');
+      bump('buys');
+    }
+    for (let i = 0; i < h.tr.length; i++) h.tr[i] ??= null;
+    wal.pc -= TRELLIS.price * go.length;
+    wal.bk ??= {};
+    if (bad) wal.bk.bamboo = (wal.bk.bamboo ?? 0) + go.length;
+    saveJson('players.json', players);
+    saveJson('homes.json', homes);
+    socket.emit('wallet', { pc: wal.pc, delta: 0 });
+    console.log(`[瓜棚] ${player.name} 一鍵${bad ? '換新' : '蓋'}了 ${go.length} 個`);
+    ack?.({ ...gardenInfo(player.vid), basket: wal.bk, n: go.length });
+  });
   socket.on('gardenHarvest', (data = {}, ack) => {
     if (!player?.vid || !wal) return ack?.({ ok: false });
     const h = homes[player.vid];
@@ -8540,6 +8571,25 @@ io.on('connection', (socket) => {
     saveJson('homes.json', homes);
     saveJson('players.json', players);
     ack?.({ ...gardenInfo(player.vid), fert: wal.fert });
+  });
+  // 🌱 12/22 一鍵施肥：地上、棚子上還在長、沒施過的都施 1 包；魚肥不夠就先給還要等最久的
+  socket.on('gardenFertAll', (data, ack) => {
+    if (!player?.vid || !wal) return ack?.({ ok: false });
+    const h = homes[player.vid];
+    fixVine(h);
+    const now = Date.now();
+    const list = [...(h?.garden ?? []), ...(h?.vn ?? [])].filter((sl) => sl?.c && !sl.fz && readyAtOf(sl) > now).sort((a, b) => readyAtOf(b) - readyAtOf(a));
+    if (!list.length) return ack?.({ ok: false, reason: 'done' });
+    const go = list.slice(0, Math.max(0, wal.fert ?? 0));
+    if (!go.length) return ack?.({ ok: false, reason: 'none' });
+    for (const sl of go) {
+      sl.fz = 1;
+      bump('fertUse');
+    }
+    wal.fert -= go.length;
+    saveJson('homes.json', homes);
+    saveJson('players.json', players);
+    ack?.({ ...gardenInfo(player.vid), n: go.length });
   });
   socket.on('gardenWater', (data = {}, ack) => {
     if (!player?.vid) return ack?.({ ok: false });

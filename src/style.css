@@ -10038,3 +10038,9 @@ body:has(.go-menu:not([hidden])) .xev-chip { visibility: hidden; }
 .cbuy-step button:disabled { opacity: 0.35; }
 .cbuy-stepn { min-width: 34px; text-align: center; font-size: 22px; }
 .cbuy-stepnote { display: block; text-align: center; opacity: 0.85; }
+
+/* 🎋🌱 12/22 菜園一鍵列（施肥、瓜棚換新、全部蓋） */
+.g-bulk { margin: 0 0 8px; flex-wrap: wrap; }
+.g-bulk .g-chip { padding: 8px 12px; font-size: 13px; }
+.g-chip.go { border-color: rgba(160, 220, 130, 0.6); background: rgba(130, 200, 100, 0.18); }
+.g-chip:disabled { opacity: 0.45; }

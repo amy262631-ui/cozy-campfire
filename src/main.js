@@ -4745,8 +4745,19 @@ async function init() {
     const desc = `<div class="dex-note g-desc" hidden>${mine ? t('種子用松果買（越慢長的越貴），種下去等幾小時就能收成，放著不收也不會枯掉。朋友路過可以幫忙澆水，少等 30 分鐘、收成多一個。收成的蔬菜可以拿去營火旁煮料理，或當手作家具的材料。') + ' ' + t('🎋 竹瓜棚：一個 🌰 {p}，可以收成 {n} 次，用完會壞，拆掉會拿回 1 根竹子，再蓋新的', { p: res.trp ?? 30, n: res.trn ?? 5 }) : t('幫朋友的菜澆水，可以少等 30 分鐘、收成多一個 💧')}</div>`;
     // 🎋 12/21 一鍵拆壞的瓜棚：剩 0 次、上面沒有瓜的
     const brokenTr = mine ? Array.from({ length: N }, (_, i) => i).filter((i) => res.tr?.[i] === 0 && !vineOf(i)).length : 0;
+    // 🎋🌱 12/22 一鍵：壞的換新、沒蓋的都蓋、全部施肥
+    const slotsN = Array.from({ length: N }, (_, i) => i);
+    const newTr = mine && trOpen ? slotsN.filter((i) => trOf(i) == null).length : 0;
+    const fertN = mine ? Math.min(res.fert ?? 0, all.filter(([i, v]) => stOf(layer(i, v)) === 'grow' && !layer(i, v).fz).length) : 0;
+    const trP = res.trp ?? 30;
+    const canTr = (n) => Math.min(n, Math.floor((pinecones ?? 0) / trP));
+    const bulk = [
+      fertN ? `<button type="button" class="g-chip go" id="g-fertall">🌱 ${t('全部施魚肥 ×{n}', { n: fertN })}</button>` : '',
+      brokenTr ? `<button type="button" class="g-chip go" id="g-trbad" ${canTr(brokenTr) ? '' : 'disabled'}>🎋 ${t('壞的換新 ×{n}', { n: canTr(brokenTr) || brokenTr })} 🌰${trP * (canTr(brokenTr) || brokenTr)}</button>` : '',
+      newTr > 1 ? `<button type="button" class="g-chip" id="g-trnew" ${canTr(newTr) ? '' : 'disabled'}>🎋 ${t('全部蓋瓜棚 ×{n}', { n: canTr(newTr) || newTr })} 🌰${trP * (canTr(newTr) || newTr)}</button>` : '',
+    ].join('');
     const expand = mine && res.next ? `<button type="button" class="gp gp-add" id="garden-expand" ${(pinecones ?? 0) < res.next ? 'disabled' : ''}><i>➕</i>${t('開墾第 {n} 格', { n: N + 1 })}<small>🌰 ${res.next}</small></button>` : '';
-    const html = `<div class="g2"><div class="g-top">${hen}<button type="button" class="g-chip" id="g-help">❓ ${t('說明')}</button>${mine ? `<button type="button" class="g-chip" id="g-multi">☐ ${t('多選')}</button>` : ''}${brokenTr ? `<button type="button" class="g-chip bad" id="g-troff">🎋 ${t('拆掉壞的瓜棚 ×{n}', { n: brokenTr })}</button>` : ''}</div>${desc}${sum}<div class="g-grid">${Array.from({ length: N }, (_, i) => cardHtml(i)).join('')}${expand}</div>${!mine && !all.length ? `<div class="dex-note">${t('菜園現在空空的')}</div>` : ''}<div class="g-sheet" id="g-sheet" hidden></div></div>`;
+    const html = `<div class="g2"><div class="g-top">${hen}<button type="button" class="g-chip" id="g-help">❓ ${t('說明')}</button>${mine ? `<button type="button" class="g-chip" id="g-multi">☐ ${t('多選')}</button>` : ''}${brokenTr ? `<button type="button" class="g-chip bad" id="g-troff">🎋 ${t('拆掉壞的瓜棚 ×{n}', { n: brokenTr })}</button>` : ''}</div>${desc}${sum}${bulk ? `<div class="g-top g-bulk">${bulk}</div>` : ''}<div class="g-grid">${Array.from({ length: N }, (_, i) => cardHtml(i)).join('')}${expand}</div>${!mine && !all.length ? `<div class="dex-note">${t('菜園現在空空的')}</div>` : ''}<div class="g-sheet" id="g-sheet" hidden></div></div>`;
     modal.open((mine ? t('🥕 我的小菜園') : t('🥕 {name} 的小菜園', { name: plot.tent.name || t('旅人') })) + ` ${N}/${res.max}`, html, (body) => {
       const hid = plot.tent.hid;
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -4943,6 +4954,30 @@ async function init() {
           refreshCamp();
         } else hud.toast(r?.reason === 'busy' ? t('上面還有瓜在長，收成後再拆') : t('現在不能拆'));
       };
+      body.querySelector('#g-fertall')?.addEventListener('click', async (e) => {
+        e.currentTarget.disabled = true;
+        const r = await net.request('gardenFertAll');
+        if (r?.ok) {
+          audio.sfx('bell');
+          for (const i of slotsN) if ((r.slots[i]?.fz && !res.slots[i]?.fz) || (r.vine?.[i]?.fz && !vineOf(i)?.fz)) camp.gardenFx?.(hid, i, 'water');
+          hud.toast(t('🌱 施了 {n} 包魚肥，都少等 1 小時！（剩 {k} 包）', { n: r.n, k: r.fert }), 4000);
+          refreshCamp();
+          renderGarden(r, plot);
+        } else hud.toast(r?.reason === 'none' ? t('沒有魚肥了，到背包「🐟 保冷箱」用魚做') : t('現在不能施肥'));
+      });
+      const trellisAll = async (which, n) => {
+        if (!n || !(await confirmBuy.ask({ icon: '🎋', name: which === 'bad' ? t('壞的瓜棚換新 ×{n}', { n }) : t('竹瓜棚 ×{n}', { n }), price: trP * n, coins: pinecones }))) return;
+        const r = await net.request('gardenTrellisAll', { which, n });
+        if (r?.ok) {
+          basket = r.basket ?? basket;
+          audio.sfx('bell');
+          hud.toast(which === 'bad' ? t('🎋 換新了 {n} 個瓜棚，拿回 {n} 根竹子（在採集籃）', { n: r.n }) : t('🎋 蓋好 {n} 個瓜棚！可以種苦瓜、絲瓜了', { n: r.n }), 4000);
+          renderGarden(r, plot);
+          refreshCamp();
+        } else hud.toast(r?.reason === 'poor' ? t('松果不夠喔') : t('現在不能蓋瓜棚'));
+      };
+      body.querySelector('#g-trbad')?.addEventListener('click', () => trellisAll('bad', canTr(brokenTr)));
+      body.querySelector('#g-trnew')?.addEventListener('click', () => trellisAll('new', canTr(newTr)));
       body.querySelector('#g-troff')?.addEventListener('click', async () => {
         const r = await net.request('gardenTrellisOffAll');
         if (r?.ok) {
