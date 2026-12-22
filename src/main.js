@@ -4322,6 +4322,12 @@ async function init() {
   // 🎁 12/17 作者：上線沒看到任何拆禮物的資訊 → 還沒拆就跳提示（每天一次）＋上方一顆會發亮的「🎁 拆禮物」，按了自己走過去；拆完就收起來
   let xevChip = null;
   const kidBusy = () => !!(ritual?.newbie && ritual.active && ritual.task?.kid);
+  /** 12/22 作者「延後」：新手任務還在做就等做完，做完再過 sec 秒才提示（剛做完那 30 秒已經有帳篷、圖鑑、明天見）；不是新手就馬上 */
+  const afterKid = (sec, fn, waited = false) => {
+    if (kidBusy()) return void setTimeout(afterKid, 3000, sec, fn, true);
+    if (waited) setTimeout(fn, sec * 1000);
+    else fn();
+  };
   let xevToldDay = '';
   const goXevBox = () => {
     xevChip?.classList.remove('tip-glow');
@@ -4354,8 +4360,8 @@ async function init() {
     const d = taipeiDay().key;
     if (xevToldDay === d) return;
     xevToldDay = d;
-    setTimeout(function tell() {
-      if (kidBusy()) return void setTimeout(tell, 12000); // 12/22 新手任務還在做：先不提示（畫面上不要有兩個「帶我去」），做完再說
+    setTimeout(afterKid, 2500, 60, () => {
+      // 12/22 新手任務還在做：先不提示（畫面上不要有兩個「帶我去」），做完 1 分鐘後再說
       if (!xevChip) return; // 等的時候已經拆了
       xevChip.classList.add('tip-glow');
       const el = hud.toast(xev?.hasRod ? t('🎄 大聖誕樹下有你今天的禮物，還沒拆喔！') : t('🎄 營火廣場的大聖誕樹下，有你的聖誕禮物！拆開送「🎄 拐杖糖聖誕釣竿」'), 8000);
@@ -4370,7 +4376,7 @@ async function init() {
         goXevBox();
       });
       el.append(b);
-    }, 2500);
+    });
   };
   // ⛄ 12/18 作者：堆雪人那幾天（12/23～12/25）一上線就提示（每天一次）＋「帶我去」自己走到雪人旁邊
   let snowToldDay = '';
@@ -4390,8 +4396,8 @@ async function init() {
     const d = taipeiDay().key;
     if (snowToldDay === d) return;
     snowToldDay = d;
-    setTimeout(function tell() {
-      if (kidBusy()) return void setTimeout(tell, 15000); // 新手任務做完再說
+    setTimeout(afterKid, 7000, 120, () => {
+      // 新手任務做完 2 分鐘後再說
       const el = hud.toast(done ? t('⛄ 大雪人堆好了！去祈福處旁邊摸摸它 +10 🌰') : s.rush ? t('⛄ 最後衝刺！大雪人還差 {left} 下，今晚每堆一下算 {mul} 下', { left: Math.max(0, (s.steps?.at(-1) ?? 0) - s.n), mul: SNOWMAN.rushMul }) : t('⛄ 12/23～12/25 大家一起在祈福處旁邊堆大雪人！每完成一段，有參加的人 +10 🌰（每人每天可以堆 {n} 下）', { n: SNOWMAN.dayCap }), 9000);
       if (!el) return;
       el.classList.add('wrap');
@@ -4404,7 +4410,7 @@ async function init() {
         goSnow();
       });
       el.append(b);
-    }, 7000); // 拆禮物的提示先跳（2.5 秒），這個晚一點
+    }); // 拆禮物的提示先跳（2.5 秒），這個晚一點
   };
   // 🐛 12/19：過了半夜 12 點還開著遊戲 → 自動拿今天的禮物狀態（盒子重新出現、右上「🎁 拆禮物」亮起來）
   setInterval(() => {
