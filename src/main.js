@@ -251,7 +251,11 @@ async function init() {
       localStorage.setItem('cozy-boot', '1');
       // 🛠️ 作者 11/27：在自己帳篷布置時被重新整理 → 重新進來後自動回到帳篷（不要丟在營火）
       if (roomMgr?.current?.id === 'home' && roomMgr.current.mine) sessionStorage.setItem('cozy-back-home', '1');
-      else if (roomMgr?.current) sessionStorage.setItem('cozy-last-room', JSON.stringify({ id: roomMgr.current.id, zone: roomMgr.current.id === 'campground' ? campZoneRef?.() ?? null : null, at: Date.now() }));
+      else if (roomMgr?.current?.id === 'home') {
+        // 🛟 在朋友的帳篷：進門時記好是哪一間了，只更新時間
+        const last = JSON.parse(sessionStorage.getItem('cozy-last-room') || 'null');
+        if (last?.hid) sessionStorage.setItem('cozy-last-room', JSON.stringify({ ...last, at: Date.now() }));
+      } else if (roomMgr?.current) sessionStorage.setItem('cozy-last-room', JSON.stringify({ id: roomMgr.current.id, zone: roomMgr.current.id === 'campground' ? campZoneRef?.() ?? null : null, at: Date.now() }));
     } catch {
       /* 無痕模式 */
     }
@@ -7952,6 +7956,17 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         sessionStorage.removeItem('cozy-last-room');
         if (last && Date.now() - last.at < 180000 && last.id !== 'forest_main') {
           const go = last.id === 'home' ? (last.mine && res.myHome?.tent ? 'home' : null) : last.id === 'campground' && last.zone != null ? `camp:${last.zone}` : last.id;
+          // 🛟 12/22 作者「自動送回朋友的帳篷」（以前會記成自己家、送錯間）；同一間 5 分鐘內又被重開＝平板撐不住 → 停在營火，不要一直重開
+          if (last.id === 'home' && last.hid) {
+            const pre = JSON.parse(sessionStorage.getItem('cozy-back-hid') || 'null');
+            const again = pre?.hid === last.hid && Date.now() - pre.at < 300000;
+            sessionStorage.setItem('cozy-back-hid', JSON.stringify({ hid: last.hid, at: Date.now() }));
+            setTimeout(() => {
+              if (again) return hud.toast(t('🛟 那間帳篷東西很多，這台裝置比較吃力，先讓你在營火休息一下'), 6000);
+              roomMgr.switchTo('home', () => net.switchRoom('home', { hid: last.hid, x: 0, z: homeRoom.spawn.z, ry: Math.PI, back: true }));
+              hud.toast(t('🛟 剛剛畫面被重新整理了，幫你回到原本的地方（這次先用省電畫質）'), 5000);
+            }, 1500);
+          }
           if (go) {
             setTimeout(() => {
               hud.onGo(go);
@@ -8515,7 +8530,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   roomMgr.onSwitched = (room, res) => {
     // 🛟 12/5（作者：平板畫面會跑回營火）：記住現在在哪裡；畫面被瀏覽器收回、自動重新整理後回到原地（不只自己的帳篷）
     try {
-      sessionStorage.setItem('cozy-last-room', JSON.stringify({ id: room.id, mine: room.id === 'home' ? !!room.mine : undefined, zone: room.id === 'campground' ? res?.zone ?? null : null, at: Date.now() }));
+      sessionStorage.setItem('cozy-last-room', JSON.stringify({ id: room.id, mine: room.id === 'home' ? !!(res?.ok ? res.mine : room.mine) : undefined, hid: room.id === 'home' && res?.ok && !res.mine ? res.owner : undefined, zone: room.id === 'campground' ? res?.zone ?? null : null, at: Date.now() }));
     } catch {
       /* 無痕模式 */
     }

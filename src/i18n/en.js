@@ -6480,6 +6480,7 @@ export const EN = {
   "🪟 打開紗網門：看得到外面營火廣場的大家": "🪟 Mesh door open: you can see everyone at the campfire plaza",
   "💡 腳踏車可以雙載！朋友走到你旁邊按 E（手機按互動鈕）就能坐你的後座": "💡 Bikes fit two! A friend can walk up and press E (the action button on phones) to ride on your back seat",
   "下車": "Get off",
+  "🛟 那間帳篷東西很多，這台裝置比較吃力，先讓你在營火休息一下": "🛟 That tent has a lot inside and it's heavy for this device, so take a rest by the campfire for now",
   "選一位好友（1 個價值 {v} 🌰，下一步可以選數量）": "Pick a friend ({v} 🌰 each, choose how many next)",
   "最多 {n}": "Max {n}",
   "🍲 料理不算進對方每天收禮的額度": "🍲 Food doesn't count toward their daily gift limit",
