@@ -7407,6 +7407,7 @@ export const EN = {
   "黃金蜆仔粥": "Golden Clam Congee",
   "月光蟹黃燒": "Moonlight Crab Roe Bake",
   "家常海味煮": "Homestyle Seafood Stew",
+  "🧧 剛剛營地重新開機，沒發完的 {n} 顆松果退還給你了": "🧧 The camp just restarted, so your {n} unshared pinecones were returned",
   "放 1～4 樣材料，煮出什麼試試看！用了會扣掉": "Add 1–4 ingredients and see what you get! They'll be used up",
   "全部澆水（{n} 格）": "Water all ({n} plots)",
   "🎋 竹瓜棚：一個 🌰 {p}，可以收成 {n} 次，用完會壞，拆掉會拿回 1 根竹子，再蓋新的": "🎋 Bamboo trellis: 🌰 {p} each, good for {n} harvests. When it breaks, remove it to get 1 bamboo back, then build a new one",

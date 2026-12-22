@@ -1318,6 +1318,7 @@ async function init() {
       hud.toast(t('🌱 新手小任務完成！送你 {n} 顆松果 🌰', { n: delta }), 5000);
       setTimeout(() => installHint?.('kid'), 40000); // 📲 作者 11/28：新手任務做完的人很投入 → 第一天就提醒加到桌面
     }
+    else if (reason === 'rpRestart') hud.toast(t('🧧 剛剛營地重新開機，沒發完的 {n} 顆松果退還給你了', { n: delta }), 6000); // 12/22
     else if (reason === 'staff') hud.toast(t('🎁 營地作者送你 {n} 顆松果！', { n: delta }), 5000);
     else if (reason === 'priceRefund') {
       // 💸 作者 12/4：造型降價，之前買貴的退差價 → 用視窗講清楚（不只是一閃而過的小提示）

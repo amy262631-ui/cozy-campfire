@@ -65,7 +65,16 @@ const gzip = (buf) => new Promise((ok, no) => zlib.gzip(buf, (err, out) => (err 
 const pack = async (data) => 'gz:' + (await gzip(JSON.stringify(data))).toString('base64');
 const unpack = (raw) => (typeof raw === 'string' && raw.startsWith('gz:') ? JSON.parse(zlib.gunzipSync(Buffer.from(raw.slice(3), 'base64')).toString('utf8')) : JSON.parse(raw));
 
+// 🤝 12/22 交棒後（handlers/handover.js）：這台不能再寫任何東西，免得蓋掉新機器的存檔
+let frozen = false;
+export const freeze = (on) => (frozen = !!on);
+const READS = new Set(['GET', 'MGET', 'SCAN']);
+/** 現在是哪一台在管存檔（新機器讀完存檔後寫上自己的名字） */
+export const getOwner = () => redis(['GET', PREFIX + '_owner']);
+export const setOwner = (id) => (remote ? redis(['SET', PREFIX + '_owner', id]).catch((err) => console.warn('[交棒] 記名字失敗：', err.message)) : null);
+
 async function redis(args, ms = 15000) {
+  if (frozen && !READS.has(args[0])) return 'OK';
   const res = await fetch(URL_.trim().replace(/^["']|["']$/g, ''), {
     signal: AbortSignal.timeout(ms), // 等太久就報錯（不要卡住不動）
     method: 'POST',

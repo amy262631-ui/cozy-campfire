@@ -25,6 +25,7 @@ import * as storage from './storage.js';
 import { createResidents, publicNpc } from './npc.js';
 import { createMerchant } from './merchant.js';
 import { guardSocket, fixCoins } from './handlers/guard.js';
+import { takeOver, createHandover, MY_ID } from './handlers/handover.js';
 import { createAway } from './handlers/away.js';
 import { createGroupEmote } from './handlers/groupEmote.js';
 import { fixSleigh } from './handlers/sleighFix.js';
@@ -331,6 +332,7 @@ function pickChannel(wanted) {
 // ---------- 存檔：留言、繪馬、石塔、排行、統計（見 storage.js；有設定 Upstash 就永久保存） ----------
 const DATA_DIR = path.resolve(__dirname, 'data');
 await storage.init(DATA_DIR);
+await takeOver(storage.remote); // 🤝 12/22 先請舊機器存好、停手，再讀存檔（handlers/handover.js）
 const asArray = (v) => (Array.isArray(v) ? v : []);
 const [savedNotes, savedWishes, savedBoard, savedCairns, savedStats, savedPlayers, savedTree, savedCairnLog, savedAccounts, savedHomes, savedIdeas, savedTotals, savedMuseum, savedOrders, savedInvites, savedGrants, savedDms, savedSupport, savedBans, savedChat, savedBottles] = await Promise.all(
   ['notes.json', 'wishes.json', 'board.json', 'cairns.json', 'stats.json', 'players.json', 'tree.json', 'cairnlog.json', 'accounts.json', 'homes.json', 'ideas.json', 'totals.json', 'museum2.json', 'orders.json', 'invites.json', 'grants.json', 'dms.json', 'support.json', 'bans.json', 'chatlog.json', 'bottles.json'].map((f) =>
@@ -1218,6 +1220,15 @@ function miniInfo(now = new Date()) {
 /** @type {Record<string, { pc: number, tot: number, last: string, streak: number, sd: string, sit: number }>} */
 const players = savedPlayersAll; // 👤 12/18：整包＋每人一份合起來
 for (const [v, w] of Object.entries(players)) if (w && w.pc !== undefined) fixCoins(w, w.look?.name ?? `${v.slice(0, 4)}⋯`); // 🛡️ 12/22 存檔裡松果壞掉的（不印完整代號：那個等同登入憑證）
+// 🧧 12/22 撒松果撒到一半伺服器重開：還沒發出去的退還給撒的人（下次上線跳提示），也不算進今天的 900
+for (const w of Object.values(players))
+  if (w?.rpHold > 0) {
+    w.pc += w.rpHold;
+    w.rpBack = (w.rpBack ?? 0) + w.rpHold;
+    if (w.rp) w.rp.ds = Math.max(0, (w.rp.ds ?? 0) - w.rpHold);
+    console.log(`[撒松果] 重開機退還 ${w.rpHold} 顆`);
+    delete w.rpHold;
+  }
 const MAX_WALLETS = 30000;
 
 // ---------- 👤 12/18 存檔每人一份（作者勾 H） ----------
@@ -2918,6 +2929,23 @@ function activatePass(vid, order) {
 
 // ---------- HTTP ----------
 const app = express();
+// 🤝 12/22 推版交棒：舊機器這一邊（io、存檔函式在後面才建立，用的時候再拿）
+const handover = createHandover({
+  get io() {
+    return io;
+  },
+  storage,
+  announce: () => io.emit('announce', { tpl: 'restart', text: '', at: Date.now() }),
+  saveAll: () => saveEverything(),
+  onRevive: () => {
+    pHash.clear(); // 停手期間的變動當作都還沒存
+    saveJson('homes.json', homes);
+    saveJson('totals.json', totals);
+    saveJson('stats.json', stats);
+    savePlayersTick(true);
+  },
+});
+app.use((req, res, next) => handover.middleware(req, res, next));
 // 🔎 12/15 記憶體偵查：每 5 分鐘數一次「打開網頁、API、新連線、開帳篷房、翻譯」各幾次，印在 [記憶體] 那行後面，對照哪一項會讓記憶體漲
 const diag5 = { page: 0, api: 0, conn: 0, poll: 0, home: 0 };
 console.log(`[記憶體] 主機 CPU ${os.cpus().length} 顆、MALLOC_CONF=${process.env.MALLOC_CONF ?? '（無）'}`); // 🔎 12/17 確認 jemalloc 分區設定
@@ -4557,6 +4585,7 @@ app.post('/api/pay/notify', express.urlencoded({ extended: false }), (req, res) 
 
 const httpServer = createServer(app);
 const io = new Server(httpServer, {
+  allowRequest: (_req, cb) => cb(null, !handover.closed), // 🤝 交棒後不收新連線（玩家畫面會一直自動重試，連到新機器）
   cors: { origin: true },
   // 11/07：原本 10 秒問一次、8 秒沒回就斷，太嚴格。免費主機偶爾卡一兩秒、手機網路晃一下，
   // 就會讓好幾個人同時斷線（11/6 20:47 那次）。改回 socket.io 的預設值，比較能撐過短暫的卡頓。
@@ -5411,6 +5440,11 @@ io.on('connection', (socket) => {
     if (wal) (player.ot = wearCodes(wal)), (player.oc = wearColorCodes(wal)); // 🎨 換色
     if (wal?.rod === XEV_ROD) [wal.rod, wal.rodX] = ['', true];
     // 🛷 這次更新前就湊齊整套的人：補送雪橇紀念擺飾
+    if (wal?.rpBack > 0) {
+      const back = wal.rpBack; // 🧧 12/22 重開機退還的：上線後說一聲
+      delete wal.rpBack;
+      setTimeout(() => socket.emit('wallet', { pc: wal.pc, delta: back, reason: 'rpRestart' }), 4000);
+    }
     if (wal && !wal.santaFill && wal.outfits?.includes('santa_beard') && wal.outfits?.includes('santa_coat')) setTimeout(() => grantGift(myVid, 'xm_sleigh'), 4000); // 🎄 以前把聖誕竿當釣竿拿的 → 改成「外觀開著」
     if ((wal?.rod && wal.rods?.includes(wal.rod)) || rodXOn(wal)) player.rd = rdOf(wal); // 🎄 釣竿皮膚（🎨 調色釣竿帶顏色）
     if (wal) {
@@ -9038,6 +9072,7 @@ io.on('connection', (socket) => {
     if (wal.pc < n) return ack?.({ ok: false, reason: 'poor', pc: wal.pc });
     const now = Date.now();
     wal.pc -= n;
+    wal.rpHold = (wal.rpHold ?? 0) + n; // 🧧 12/22 還沒發出去的：伺服器重開的話，開機時退還（見下面 players 讀進來那裡）
     const showAt = now + RP.gatherMs; // 1 分鐘集合
     const start = showAt + RP.showMs + RP.countdownMs;
     const end = start + RP.grabMs;
@@ -9075,6 +9110,7 @@ io.on('connection', (socket) => {
     const byName = player.name;
     setTimeout(() => {
       rpPacks.delete(room);
+      if (players[pack.vid] && !((players[pack.vid].rpHold = (players[pack.vid].rpHold ?? 0) - n) > 0)) delete players[pack.vid].rpHold;
       const today = dayKey();
       const list = [...pack.taps.entries()].map(([sid, r]) => ({ k: sid, taps: r.n, vid: r.vid, name: r.name }));
       const got = splitPack(n, list);
@@ -11055,6 +11091,22 @@ setInterval(() => {
   process.on('unhandledRejection', report('unhandledRejection'));
 }
 
+/** 💾 關機、交棒前：全部存好；回傳有沒有成功 */
+async function saveEverything() {
+  // ⛵ 12/22 還在租的船：剩下的時間先記給船主，重開後回租船看板可以免費再出發
+  for (const map of boatRooms.values())
+    for (const b of map.values()) {
+      const w = players[b.ov];
+      if (w && !b.race && !b.mine && b.until - Date.now() > 30000) w.boatCred = { k: b.k, until: b.until };
+    }
+  archForce['players.json'] = archForce['stats.json'] = true; // 🧠 關機前：舊資料也一定比對、有改就存
+  saveJson('players.json', players);
+  saveJson('stats.json', stats);
+  await savePlayersTick(true); // 👤 12/18 每人一份：全部看一次，有改的都寫
+  await storage.flush();
+  return !storage.remote || storage.status.ok;
+}
+
 // 重新部署或關機時：先把還沒存的資料寫完再結束（不然最後幾秒的石頭、留言會不見）
 let closing = false;
 for (const sig of ['SIGTERM', 'SIGINT']) {
@@ -11066,12 +11118,11 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
       io.emit('announce', { tpl: 'restart', text: '', at: Date.now() }); // 🔧 12/15：斷線前先跟大家說一聲（不記成 lastAnnounce，晚進來的人不會看到）
     } catch {}
     try {
-      archForce['players.json'] = archForce['stats.json'] = true; // 🧠 關機前：舊資料也一定比對、有改就存
-      saveJson('players.json', players);
-      saveJson('stats.json', stats);
-      await savePlayersTick(true); // 👤 12/18 每人一份：全部看一次，有改的都寫
-      await storage.flush();
-      console.log('[關機] 存檔完成，掰掰 👋');
+      if (handover.closed) console.log('[關機] 已經交棒給新機器，不用再存，掰掰 👋');
+      else {
+        await saveEverything();
+        console.log('[關機] 存檔完成，掰掰 👋');
+      }
     } catch (err) {
       console.error('[關機] 存檔失敗：', err.message);
     }
@@ -11252,5 +11303,6 @@ setInterval(() => {
 }, 20000);
 
 httpServer.listen(PORT, () => {
+  storage.setOwner(MY_ID); // 🤝 存檔讀完、開好了：之後由這台管存檔
   console.log(`🔥 營地伺服器已啟動：http://localhost:${PORT}`);
 });
