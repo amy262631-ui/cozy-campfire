@@ -174,7 +174,7 @@ export const POT_RECIPES = [
   // ---- 🍲 家常：沒有對到食譜、但都是正常食材的時候（不會變黑暗料理）----
   { id: 'stirfry', icon: '🥬', zh: '家常炒時蔬', basic: ['veg', 'mush', 'egg'], need: [], fx: ['speed', 1] },
   { id: 'sweet_soup', icon: '🍧', zh: '花果甜湯', basic: ['fruit', 'flower'], need: [], fx: ['gather', 1] },
-  { id: 'homefish', icon: '🐟', zh: '家常煮{fish}', basic: ['veg', 'mush'], fishT: true, need: [], fx: ['fish', 1] },
+  { id: 'homefish', icon: '🐟', zh: '家常煮{fish}', basic: ['veg', 'mush', 'food', 'dried'], fishT: true, need: [], fx: ['fish', 1] },
   // 11/19 作者：怪東西再多 6 樣＋原本的垃圾也能煮（有幾道其實還不錯吃，沒有懲罰）
   { id: 'sponge_cake', icon: '🧽', zh: '真的是海綿的海綿蛋糕', need: ['t:old_sponge', '@fruit'], kind: 'survival', fx: ['burnt', 1] },
   { id: 'yarn_pasta', icon: '🧶', zh: '毛線義大利麵', need: ['t:yarn_ball', 'tomato'], kind: 'survival', fx: ['burnt', 1] },
@@ -201,7 +201,7 @@ export const POT_RECIPES = [
   { id: 'salt_sweetpotato', icon: '🍠', zh: '金沙地瓜', need: ['sweetpotato', 'salt_egg'], kind: 'hidden', hint: '鹹香的蛋＋甜甜的根', fx: ['idle', 2], from: '2026-12-15' },
   { id: 'salt_cabbage', icon: '🥬', zh: '鹹蛋炒高麗菜', need: ['cabbage', 'salt_egg'], kind: 'hidden', hint: '鹹香的蛋＋一顆大大的葉菜', fx: ['gather', 2], from: '2026-12-15' },
   { id: 'three_egg', icon: '🥚', zh: '三色蛋', need: ['egg', 'duck_egg', 'salt_egg'], strict: true, kind: 'hidden', hint: '三種不一樣的蛋', fx: ['speed', 2], from: '2026-12-15' },
-  { id: 'homesea', icon: '🐚', zh: '家常海味煮', basic: ['clam', 'shrimp', 'crab', 'jelly', 'octo', 'squid', 'pondshrimp', 'veg', 'mush', 'egg'], need: [], fx: ['gather', 1], from: '2026-12-13' },
+  { id: 'homesea', icon: '🐚', zh: '家常海味煮', basic: ['clam', 'shrimp', 'crab', 'jelly', 'octo', 'squid', 'pondshrimp', 'oyster', 'tideshell', 'tidebig', 'tiderock', 'food', 'dried', 'veg', 'mush', 'egg'], need: [], fx: ['gather', 1], from: '2026-12-13' },
 ];
 export const POT_BY_ID = Object.fromEntries(POT_RECIPES.map((r) => [r.id, r]));
 
@@ -222,8 +222,8 @@ export const DARK = [
   { id: 'fruitsea', icon: '🫠', zh: '水果蝦湯' }, // 🦐 12/13 水中生物＋水果（水母除外，水母配水果是果凍）
 ];
 /** 🦐 自由料理能放的水中生物種類（桃花水母不能吃） */
-export const POT_AQ_TYPES = ['clam', 'shrimp', 'crab', 'jelly', 'pondshrimp', 'octo', 'squid'];
-export const POT_AQ_NO = new Set(['aq_peachjelly']);
+export const POT_AQ_TYPES = ['clam', 'shrimp', 'crab', 'jelly', 'pondshrimp', 'octo', 'squid', 'oyster', 'tideshell', 'tidebig', 'tiderock']; // 🦪 12/22 潮間帶的也能放
+export const POT_AQ_NO = new Set(['aq_peachjelly', 'tl_pearl']); // 🫧 珍珠不能吃（種類跟牡蠣一樣，要擋）
 export const DARK_BY_ID = Object.fromEntries(DARK.map((d) => [d.id, d]));
 
 /** 把 token 變成材料資料：{ k: 'm'|'f'|'t', id, type, rarity } */
@@ -237,7 +237,7 @@ export function parseToken(tok) {
   if (k === 't') return TRASH_BY_ID[id] ? { k, id, type: 'trash', rarity: TRASH_BY_ID[id].rarity } : null;
   if (k === 'm') {
     const m = materialOf(id);
-    if (POT_AQ_NO.has(id)) return null; // 🪼 桃花水母不能吃
+    if (POT_AQ_NO.has(id)) return null; // 🪼 桃花水母、🫧 珍珠不能吃
     return m ? { k, id, type: m.type, rarity: m.rarity ?? 1 } : null;
   }
   return null;
@@ -248,7 +248,7 @@ function slotScore(spec, it, strict) {
   if (spec === '*') return 1; // 任意一樣
   if (spec === 'F' || spec === 'f*') return it.k === 'f' ? 1 : 0;
   if (spec[0] === 'f' && /^f\d+$/.test(spec)) return it.k === 'f' && it.id === Number(spec.slice(1)) ? 3 : 0;
-  if (spec.startsWith('t:')) return it.k === 't' && it.id === spec.slice(2) ? 3 : 0;
+  if (spec.startsWith('t:')) return it.type === 'trash' && it.id === spec.slice(2) ? 3 : 0; // 🐛 12/22 「留著做手作」搬到採集籃的垃圾（m:）也算，不只垃圾袋（t:）
   if (spec[0] === '@') return it.k === 'm' && it.type === spec.slice(1) ? 1 : 0;
   if (spec === 'egg' && !strict && it.k === 'm' && it.id === 'duck_egg') return 2; // 🪺 12/15 作者：鴨蛋也算蛋（鹹鴨蛋不算）
   return it.k === 'm' && it.id === spec ? 3 : 0;

@@ -154,7 +154,7 @@ const wdSw = (o, cc) => (cc[1] != null && o.colors.every((x) => x[0] === cc[0]) 
 import { SOOTY_AT, SEASONINGS, SEASON_BY_ID, SEASON_PRICE, SEASON_USES, SEASON_MAX, POT_MAX, POT_RECIPES, DARK, FLAVORS, FLAVOR_TOTAL, unlockHave, unlockLabel, potResult, POT_AQ_TYPES, POT_AQ_NO } from './game/potCooking.js';
 import { initAwayNews, replyBoxHtml, bindReplyBox } from './ui/AwayNews.js';
 import { openBottleBook } from './ui/BottleBook.js'; // 📜 12/15 我的漂流瓶
-import { DISHES, DISH_BY_ID, dishName, myDishes as ownedDishes, activeBuff, DISH_FX, BUFFS, BUFF_MS, homeCanCook, dishOn, dishLimited, seaOk, OVEN_GAME } from './game/cooking.js';
+import { DISHES, DISH_BY_ID, dishName, myDishes as ownedDishes, activeBuff, DISH_FX, BUFFS, BUFF_MS, homeCanCook, dishOn, dishLimited, seaOk, OVEN_GAME, bookOver } from './game/cooking.js';
 import { museumItems, museumCats, MUSEUM_BY_ID, dishFits } from './game/museum.js';
 import { autoLayout } from './game/autoLayout.js';
 import { TRASH, TRASH_BY_ID, RECYCLE_DAILY_CAP } from './game/trash.js';
@@ -2348,6 +2348,7 @@ async function init() {
         ${b ? `<small>${t('吃了：')}${b.icon} ${t(b.zh)}・${t(b.desc)}・${buffMin(d)}</small>` : ''}
         ${potDone.locked ? `<small class="pot-lock">${t('🤔 好像差一點點⋯⋯這個組合要先解鎖，去料理圖鑑看看條件吧')}</small>` : ''}
         ${potDone.bookHint && DISH_BY_ID[potDone.bookHint.id] ? `<small class="pot-lock">💡 ${t('這組材料是食譜「{name}」：', { name: t(DISH_BY_ID[potDone.bookHint.id].zh) })}${({ grill: t('要在烤肉爐做'), bake: t('要用家裡的小烤箱做'), season: t('現在不是它的季節'), sea: t('要用調味料，去「料理食譜」點它來做'), pond: t('要在釣蝦場的烤蝦爐做'), home: t('家裡的爐子做不了這道'), oven: t('家裡的爐子做不了這道') })[potDone.bookHint.why] ?? t('去「料理食譜」點它來做')}</small>` : ''}
+        ${potDone.seaBack ? `<small class="pot-lock">${t('🧂 這道照食譜煮，用不到的調味料沒有扣掉')}</small>` : ''}
         <div class="pot-btns"><button type="button" class="mini-btn" data-eat="${potDone.dish}">${t('😋 現在吃')}</button>${giftSelHtml(potDone.dish)}<button type="button" class="mini-btn" data-potagain>${t('🍳 再煮一鍋')}</button></div></div>`;
     }
     const slots = [0, 1, 2, 3]
@@ -2420,7 +2421,7 @@ async function init() {
     let toks;
     if (sp === 'F' || sp === 'f*') toks = Object.keys(pot?.fk ?? {}).map((i) => `f:${i}`);
     else if (/^f\d+$/.test(sp)) toks = [`f:${sp.slice(1)}`];
-    else if (sp.startsWith('t:')) toks = [sp];
+    else if (sp.startsWith('t:')) toks = [sp, `m:${sp.slice(2)}`]; // 🐛 12/22 垃圾袋、採集籃（留著做手作）都算
     else if (sp[0] === '@') toks = Object.keys(pot?.basket ?? {}).filter((id) => materialOf(id)?.type === sp.slice(1)).map((id) => `m:${id}`);
     else if (sp === '*') toks = Object.keys(pot?.basket ?? {}).filter((id) => FOOD_TYPES.includes(materialOf(id)?.type)).map((id) => `m:${id}`);
     else toks = [`m:${sp}`];
@@ -2436,7 +2437,10 @@ async function init() {
     let tries = 0;
     const go = (j) => {
       if (++tries > 600) return false;
-      if (j === order.length) return potResult(out, {}, pot)?.recipe?.id === r.id;
+      if (j === order.length) {
+        const pr = potResult(out, {}, pot);
+        return pr?.recipe?.id === r.id && !bookOver(out, pr).length; // 12/22 不要挑到會變成別道食譜的組合
+      }
       const [sp, i] = order[j];
       let any = false;
       for (const tk of againCands(sp).slice(0, 6)) {

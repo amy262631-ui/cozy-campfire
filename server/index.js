@@ -67,7 +67,7 @@ import { FISH_CRAFT, FERT_MAX, DOUGH_MAX, craftableFish } from '../src/game/fish
 import { DRY_MS as DRY_MS_SERVER, dryCap, dryable, dryState, DRY_OUT, GLOW_MAX, JELLY_GLOW, sdoughable, SEABOX_N, SEABOX_FURN, seaBoxItems, takeFrom } from '../src/game/seafood.js';
 import { canMake, takeMaterials, materialOf } from '../src/game/materials.js';
 import { RECIPE_BY_ID } from '../src/game/crafting.js';
-import { DISH_BY_ID, dishFirstGain, BUFF_MS, DISH_FX, activeBuff, homeCanCook, dishOn, seaOk, OVEN_GAME, goldId, bookMatch } from '../src/game/cooking.js';
+import { DISH_BY_ID, dishFirstGain, BUFF_MS, DISH_FX, activeBuff, homeCanCook, dishOn, seaOk, OVEN_GAME, goldId, bookOver } from '../src/game/cooking.js';
 import { HEN_FROM, COOP_PRICE, HEN_PRICE, HEN_MAX, FEED_PER_DAY, GOLD_EGG, HEN_COLORS, fatOf, fatNext, eggsOf, eggIn, canFeed, henMigrate, feedWait, layOnFeed, layMorning, morningPending } from '../src/game/hens.js';
 import { LEGENDS, LEGEND_BY_ID, LEGEND_GAIN, legendHour, taipeiHour } from '../src/game/legendRules.js';
 import { OWL_HOURS, OWL_STAY_MS, OWL_EVERY_MS, OWL_POOP_MS, OWL_NEAR } from '../src/game/owl.js';
@@ -7547,7 +7547,10 @@ io.on('connection', (socket) => {
   // ---------- 🍲 營火料理 ----------
   const dishView = () => ({ dishes: wal?.dish ?? {}, cooked: Object.keys(wal?.cooked ?? {}) });
   socket.on('dishInfo', (data, ack) => ack?.(wal ? { ok: true, ...dishView() } : { ok: false }));
+  let potPick = null; // 🍳 12/22 從自由料理鍋認出食譜時，玩家真的放進鍋子的材料 { id: 數量 }：放什麼就扣什麼（只有伺服器自己會設）
   socket.on('cook', (data = {}, ack) => {
+    const pick = potPick;
+    potPick = null;
     if (!wal || !player) return ack?.({ ok: false });
     // 🍖 自家門口有烤肉爐：在帳篷營地也能煮（烤肉爐限定的料理只能在這裡做）
     const atGrill = roomId === 'campground' && hasYard(homes[(data.grill && vidOfHid(String(data.grill))) || player.vid], 'bbq'); // 🍖 12/20 作者：別人家門口的烤肉爐也能烤
@@ -7564,7 +7567,8 @@ io.on('connection', (socket) => {
     if ((d.pond && !atShrimp) || (atShrimp && !d.pond && !d.pondOk)) return ack?.({ ok: false, reason: 'pond' }); // 🎣 烤蝦爐只烤蝦
     if (!dishOn(d)) return ack?.({ ok: false, reason: 'season' }); // 🗓️ 每月限定、🦐 12/18 水產
     wal.bk ??= {};
-    if (!canMake(wal.bk, d.need)) return ack?.({ ok: false, reason: 'need' });
+    const enoughBk = () => (pick ? Object.entries(pick).every(([id, n]) => (wal.bk[id] ?? 0) >= n) : canMake(wal.bk, d.need));
+    if (!enoughBk()) return ack?.({ ok: false, reason: 'need' });
     if (!seaOk(d, wal.sea)) return ack?.({ ok: false, reason: 'sea' }); // 🧂 12/18 鹽烤竹蟶要用 1 次鹽
     // 🥧 12/20 小烤箱出爐小遊戲：gold＝金黃版（效果長一半）、ok＝普通、burnt＝烤焦變黑暗料理；沒玩（直接烤）＝普通
     let bakeQ = null;
@@ -7581,8 +7585,9 @@ io.on('connection', (socket) => {
     wal.cooked ??= {};
     const first = !wal.cooked[d.id] && bakeQ !== 'burnt';
     let made = 0;
-    while (made < want && canMake(wal.bk, d.need) && seaOk(d, wal.sea)) {
-      takeMaterials(wal.bk, d.need);
+    while (made < want && enoughBk() && seaOk(d, wal.sea)) {
+      if (pick) for (const [id, n] of Object.entries(pick)) (wal.bk[id] -= n) <= 0 && delete wal.bk[id];
+      else takeMaterials(wal.bk, d.need);
       for (const [k, n] of Object.entries(d.sea ?? {})) (wal.sea[k] -= n) <= 0 && delete wal.sea[k]; // 🧂 用掉調味料
       wal.dish[outId] = (wal.dish[outId] ?? 0) + 1;
       if (bakeQ === 'burnt') {
@@ -7934,20 +7939,25 @@ io.on('connection', (socket) => {
     //    照食譜那邊的規矩煮（烤肉爐限定、每月限定、要調味料的不行就照舊煮自由料理）
     //    12/20 21:05：自由料理的「萬用」食譜（例：花果醬＝任意水果×2＋花）比不上食譜上指定材料的那道（榛果蜂蜜餅乾＝榛果×2＋花）→ 食譜優先
     //    做不了的（烤肉爐限定、月份、調味料⋯）照舊煮自由料理，但結果卡告訴玩家「這組是哪道、要去哪裡做」（bookHint）
+    //    12/22：指定材料多的食譜先試、做不了再試下一道；放什麼扣什麼（稀有的也算）；加了調味料也認得（食譜用不到的調味料不扣）
     let bookHint = null;
-    const bd = !seaN ? bookMatch(items) : null;
-    const exact = (rr) => (rr?.need ?? []).filter((x) => !String(x).startsWith('@')).length;
-    if (bd && (r.dark || r.recipe?.basic || (!r.recipe?.kind && bd.need.filter((x) => x.id).reduce((a, x) => a + x.n, 0) > exact(r.recipe)))) {
+    for (const bd of bookOver(items, r)) {
       const cookFn = socket.listeners('cook')[0];
       const own = homes[player.vid]?.items ?? [];
       const homeAt = atHome ? ['stove', 'oven'].find((a) => own.some((it) => CATALOG_BY_ID[it.i]?.cook === a) && homeCanCook(bd, a)) : undefined;
       let res = null;
-      if (cookFn && (!atHome || homeAt)) cookFn({ id: bd.id, n: data.n, grill: data.grill, at: homeAt }, (x) => (res = x));
+      if (!seaOk(bd, sea)) res = { ok: false, reason: 'sea' }; // 🧂 要用的調味料也要自己放進鍋子
+      else if (cookFn && (!atHome || homeAt)) {
+        potPick = Object.fromEntries(Object.entries(want).map(([tok, n]) => [tok.slice(2), n]));
+        cookFn({ id: bd.id, n: data.n, grill: data.grill, at: homeAt }, (x) => (res = x));
+        potPick = null;
+      }
       if (res?.ok) {
         console.log(`[料理] ${player.name} 自由料理認出食譜：${bd.zh}`);
-        return ack?.({ ...potView(), ok: true, dish: res.out, first: res.first, firstKind: res.first, gain: res.gain, made: res.made, book: true });
+        const seaBack = Object.keys(sea).some((k) => sea[k] > (bd.sea?.[k] ?? 0));
+        return ack?.({ ...potView(), ok: true, dish: res.out, first: res.first, firstKind: res.first, gain: res.gain, made: res.made, book: true, seaBack, bookHint });
       }
-      bookHint = { id: bd.id, why: atHome && !homeAt ? 'home' : res?.reason ?? 'other' };
+      bookHint ??= { id: bd.id, why: atHome && !homeAt ? 'home' : res?.reason ?? 'other' };
     }
     // 🍲 作者 11/27：同樣的材料一次煮好幾份（n＝1～10，材料或調味料不夠就煮到夠的為止）
     const times = Math.floor(num(data.n, 1, 10, 1));

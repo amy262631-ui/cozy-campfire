@@ -79,7 +79,7 @@ export const DISHES = [
   { id: 'oyster_omelet', icon: '🍳', zh: '蚵仔煎', need: [{ type: 'oyster', n: 2 }, { id: 'egg', n: 1 }, { id: 'cabbage', n: 1 }], aq: true, from: '2026-12-25' },
   { id: 'oyster_misua', icon: '🍜', zh: '蚵仔麵線', need: [{ type: 'oyster', n: 2 }, { id: 'garlic', n: 1 }, { id: 'scallion', n: 1 }], aq: true, from: '2026-12-25' },
   { id: 'fried_oyster', icon: '🍤', zh: '炸牡蠣', need: [{ id: 'tl_bigoyster', n: 1 }, { id: 'egg', n: 1 }], aq: true, from: '2026-12-25' },
-  { id: 'clam_soup', icon: '🥣', zh: '文蛤湯', need: [{ id: 'aq_hamaguri', n: 2 }, { id: 'scallion', n: 1 }], aq: true, from: '2026-12-21' }, // 🐛 12/21 作者：文蛤 12/13 就摸得到，料理卻鎖到 12/25 → 提早開
+  { id: 'hamaguri_soup', icon: '🥣', zh: '文蛤湯', need: [{ id: 'aq_hamaguri', n: 2 }, { id: 'scallion', n: 1 }], aq: true, from: '2026-12-21' }, // 🐛 12/21 作者：文蛤 12/13 就摸得到，料理卻鎖到 12/25 → 提早開；12/22 編號原本跟蜆仔湯一樣（clam_soup），蜆仔湯被蓋掉煮不出來 → 換新編號
   { id: 'loofah_clam', icon: '🥒', zh: '絲瓜蛤蜊', need: [{ id: 'loofah', n: 1 }, { id: 'tl_asari', n: 2 }, { id: 'garlic', n: 1 }], aq: true, from: '2026-12-25' },
   { id: 'miso_clam', icon: '🍲', zh: '味噌蛤蜊湯', need: [{ id: 'tl_asari', n: 2 }, { id: 'scallion', n: 1 }], aq: true, from: '2026-12-25' },
   { id: 'garlic_razor', icon: '🥢', zh: '蒜蓉蒸竹蟶', need: [{ id: 'tl_razor', n: 2 }, { id: 'garlic', n: 1 }], aq: true, from: '2026-12-25' },
@@ -171,7 +171,7 @@ const BASE_FX = {
   oyster_omelet: ['speed', 2], // 🦪 12/25 潮間帶料理
   oyster_misua: ['idle', 2],
   fried_oyster: ['fish', 2],
-  clam_soup: ['fish', 1],
+  hamaguri_soup: ['fish', 1],
   loofah_clam: ['gather', 2],
   miso_clam: ['gather', 1],
   garlic_razor: ['speed', 2],
@@ -229,25 +229,32 @@ export function activeBuff(b, now = Date.now()) {
 }
 
 /**
- * 🍳 12/20 作者：自由料理丟的材料「剛好」是食譜上的一道（例：綠苦瓜＋鹹鴨蛋＝鹹蛋苦瓜）→ 自動認出來做那一道（不要變家常炒時蔬）
- * tokens＝自由料理鍋的材料（'m:id'）；只看材料、數量要剛好一樣；回傳食譜料理或 null
+ * 🍳 12/20 作者：自由料理丟的材料「剛好」是食譜上的一道（例：綠苦瓜＋鹹鴨蛋＝鹹蛋苦瓜）→ 自動認出來做那一道
+ * tokens＝自由料理鍋的材料（'m:id'）；只看材料、數量要剛好一樣
+ * 12/22：回傳全部對得上的食譜，指定材料越多的排越前面（番茄燉菜要贏過蔬菜串燒）；鴨蛋也算蛋（跟自由料理一樣）
  */
-export function bookMatch(tokens) {
+const exactOf = (d) => d.need.reduce((a, x) => a + (x.id ? x.n : 0), 0);
+export function bookMatches(tokens) {
   const its = tokens.map(parseToken);
-  if (!its.length || its.some((x) => !x || x.k !== 'm')) return null;
-  for (const d of DISHES) {
-    if (d.enn || !d.need?.length || d.need.reduce((s, x) => s + x.n, 0) !== its.length || !dishOn(d)) continue;
+  if (!its.length || its.some((x) => !x || x.k !== 'm')) return [];
+  const fits = (d) => {
+    if (d.enn || !d.need?.length || d.need.reduce((s, x) => s + x.n, 0) !== its.length || !dishOn(d)) return false;
     const left = [...its];
     const need = [...d.need].sort((a, b) => (a.id ? 0 : 1) - (b.id ? 0 : 1)); // 先對指定的材料，再對「某一類」
-    const ok = need.every((nd) => {
+    return need.every((nd) => {
       for (let i = 0; i < nd.n; i++) {
-        const j = left.findIndex((x) => (nd.id ? x.id === nd.id : x.type === nd.type));
+        let j = left.findIndex((x) => (nd.id ? x.id === nd.id : x.type === nd.type));
+        if (j < 0 && nd.id === 'egg') j = left.findIndex((x) => x.id === 'duck_egg');
         if (j < 0) return false;
         left.splice(j, 1);
       }
       return true;
     });
-    if (ok && !left.length) return d;
-  }
-  return null;
+  };
+  return DISHES.filter(fits).sort((a, b) => exactOf(b) - exactOf(a));
+}
+/** 這組材料要不要改做食譜上的料理：r＝potResult 的結果；回傳要依序試的食譜（空的＝照自由料理煮）。伺服器開煮、圖鑑「再煮一次」共用 */
+export function bookOver(tokens, r) {
+  const exact = (r.recipe?.need ?? []).filter((x) => !String(x).startsWith('@')).length;
+  return bookMatches(tokens).filter((d) => r.dark || r.recipe?.basic || (!r.recipe?.kind && exactOf(d) > exact));
 }

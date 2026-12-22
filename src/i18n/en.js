@@ -7407,6 +7407,7 @@ export const EN = {
   "黃金蜆仔粥": "Golden Clam Congee",
   "月光蟹黃燒": "Moonlight Crab Roe Bake",
   "家常海味煮": "Homestyle Seafood Stew",
+  "🧂 這道照食譜煮，用不到的調味料沒有扣掉": "🧂 Cooked from the recipe book. Unneeded seasoning was not used up",
   "水果蝦湯": "Fruit Shrimp Soup",
   "非常少見的蝦＋蛋＋馬鈴薯": "a very rare shrimp + egg + potato",
   "金色的蜆＋米＋青蔥": "a golden clam + rice + scallion",

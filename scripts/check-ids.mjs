@@ -8,6 +8,8 @@ const lists = [
   ['src/game/furnitureCatalog.js', 'FURNITURE_CATALOG', '家具'],
   ['src/game/yardCatalog.js', 'YARD_ITEMS', '門口擺設'],
   ['src/game/tentShapes.js', 'TENT_SHAPES', '帳篷造型'],
+  ['src/game/cooking.js', 'DISHES', '料理'], // 12/22 蜆仔湯、文蛤湯都叫 clam_soup → 蜆仔湯煮不出來
+  ['src/game/potCooking.js', 'POT_RECIPES', '自由料理'],
 ];
 const bad = [];
 for (const [file, name, label] of lists) {
@@ -39,4 +41,4 @@ if (bad.length) {
   for (const b of bad) console.log(`   ${b}`);
   process.exit(1);
 }
-console.log('✅ 家具、門口擺設、帳篷造型的 id 和模型都沒有重複');
+console.log('✅ 家具、門口擺設、帳篷造型、料理的 id 和模型都沒有重複');
