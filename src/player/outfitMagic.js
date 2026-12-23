@@ -138,8 +138,12 @@ export function buildMaidHead(add, sphere, mat, o, g) {
   const TILT = -Math.PI / 2 - 0.42; // 跨過頭頂、往前斜一點（在耳朵前面）
   const sub = new THREE.Group();
   sub.rotation.x = TILT;
-  sub.position.y = 0.02;
-  g.add(sub);
+  // 12/23 作者回報「造型破圖」：頭是扁的（左右 1.1、上下 0.95），髮帶原本是正圓 → 兩端埋進頭裡、頭頂浮起來 → 照頭的形狀一起壓扁
+  const hug = new THREE.Group();
+  hug.scale.set(1.1, 0.95, 1);
+  hug.position.y = 0.008;
+  hug.add(sub);
+  g.add(hug);
   const mesh = (geo, m) => {
     const x = new THREE.Mesh(geo, m);
     x.castShadow = true;
