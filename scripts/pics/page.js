@@ -6,6 +6,12 @@ import * as THREE from 'three';
 import { ProceduralFox } from '../../src/player/characters/ProceduralFox.js';
 import { buildOutfit } from '../../src/player/outfit3d.js';
 import { OUTFITS } from '../../src/game/outfits.js';
+import { buildFurniture } from '../../src/game/furniture.js';
+import { buildYard } from '../../src/rooms/yardModels.js';
+import { buildTentShell } from '../../src/game/tentShapes.js';
+import { styleOf, tentTexture } from '../../src/game/tentStyles.js';
+import { createFishingRod } from '../../src/player/props.js';
+import { picKeys } from './keys.js';
 
 const S = 176;
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -54,12 +60,35 @@ function onFox(o, key) {
   m.updateMatrixWorld(true);
   return shoot(g, { yaw, up: 0.16, zoom: 1, focus: m });
 }
-window.list = OUTFITS.filter((o) => !o.hold).flatMap((o) => [o.id, ...(o.colors ?? []).slice(1).map((_, i) => `${o.id}~${i + 1}`)]);
-window.take = (key) => {
-  const o = OUTFITS.find((x) => x.id === key.split('~')[0]);
-  if (o.slot === 'head' ? HEAD_ON.includes(o.kind) : ON[o.slot]) return onFox(o, key);
+window.list = picKeys();
+const tent = (id) => {
+  const sh = picKeys.shape(id);
+  const st = styleOf(sh.style ?? 'classic');
+  const tex = tentTexture(st);
+  const M = (o) => new THREE.MeshStandardMaterial({ roughness: 1, ...o });
+  return buildTentShell(id, {
+    canvas: M({ color: tex ? 0xffffff : st.canvas, map: tex, side: THREE.DoubleSide }), accent: M({ color: st.accent, flatShading: true }), accentDouble: M({ color: st.accent, side: THREE.DoubleSide }),
+    wood: M({ color: 0x7a5236, flatShading: true }), trim: M({ color: 0xf3ead8, side: THREE.DoubleSide }), gills: M({ color: 0xead9bd }), gold: M({ color: 0xf2c14e, roughness: 0.5, metalness: 0.3 }), window: new THREE.MeshBasicMaterial({ color: 0xffd98a }),
+  }, { outside: true });
+};
+window.take = (path) => {
+  const [dir, key] = path.split('/');
   const g = new THREE.Group();
-  g.add(buildOutfit(key));
-  return shoot(g, VIEW[o.slot] ?? {});
+  if (dir === 'o') {
+    const o = OUTFITS.find((x) => x.id === key.split('~')[0]);
+    if (o.slot === 'head' ? HEAD_ON.includes(o.kind) : ON[o.slot]) return onFox(o, key);
+    g.add(buildOutfit(key));
+    return shoot(g, VIEW[o.slot] ?? {});
+  }
+  if (dir === 'f') return g.add(buildFurniture(key, {})), g.children[0].userData.tick?.(0.05, 0.5), shoot(g, { yaw: 0.6, up: 0.4, zoom: 1.12 });
+  if (dir === 'y') return g.add(buildYard(key)), shoot(g, { yaw: 0.55, up: 0.3, zoom: 1.12 });
+  if (dir === 't') return g.add(tent(key)), shoot(g, { yaw: 0.45, up: 0.22, zoom: 1.12 });
+  if (dir === 'r') {
+    const r = createFishingRod(key === 'wood' ? '' : key);
+    r.group.scale.set(3.2, 3.2, 1);
+    r.group.rotation.set(-0.55, Math.atan2(1.55, -1.15), 0);
+    g.add(r.group);
+    return shoot(g, { yaw: 0.64, up: 0.4, zoom: 1.1 });
+  }
 };
 document.title = 'ok';

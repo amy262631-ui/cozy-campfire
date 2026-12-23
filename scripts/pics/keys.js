@@ -1,0 +1,17 @@
+/** 📸 要拍哪些實物圖（資料夾/檔名）：page.js 拍、check-pics.mjs 檢查，共用這份 */
+import { OUTFITS } from '../../src/game/outfits.js';
+import { FURNITURE_CATALOG } from '../../src/game/furnitureCatalog.js';
+import { PASS_MONTH_FURN } from '../../src/game/pass.js';
+import { YARD_ITEMS } from '../../src/game/yardCatalog.js';
+import { TENT_SHAPES, PASS_SHAPES } from '../../src/game/tentShapes.js';
+import { ROD_SHOP } from '../../src/game/rods.js';
+
+const month = new Set(Object.values(PASS_MONTH_FURN).flatMap((o) => Object.keys(o)));
+export const picKeys = () => [
+  ...OUTFITS.filter((o) => !o.hold).flatMap((o) => [`o/${o.id}`, ...(o.colors ?? []).slice(1).map((_, i) => `o/${o.id}~${i + 1}`)]),
+  ...FURNITURE_CATALOG.filter((f) => f.id !== 'tent' && (f.price > 0 || month.has(f.id))).map((f) => `f/${f.id}`),
+  ...YARD_ITEMS.map((y) => `y/${y.id}`),
+  ...[...TENT_SHAPES, ...PASS_SHAPES].map((x) => `t/${x.id}`),
+  'r/wood', ...ROD_SHOP.map((r) => `r/${r.id}`),
+];
+picKeys.shape = (id) => [...TENT_SHAPES, ...PASS_SHAPES].find((x) => x.id === id);
