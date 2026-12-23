@@ -17,7 +17,7 @@ import { SIGNS } from '../game/signCatalog.js';
 import { TENT_NAME_MAX, TENT_NAME_PRICE, tentNamePrice } from '../game/tentName.js'; // 🏷️ 12/8 帳篷取名
 import { addCloseX } from './CloseX.js';
 import { isXmasShop as isXmas, seasonShop } from '../game/season.js'; // 🛒 聖誕商品 12/1～1/15
-import { isOpen, open1204, openNext } from '../game/dailySpecial.js';
+import { isOpen, open1204, openNext, taipeiDay } from '../game/dailySpecial.js';
 import { FLOOR_OPTS, WALL_OPTS, DECO_COLORS, floorTexture, tinted } from '../game/homeDeco.js';
 import { haveOf, specLabel } from '../game/materials.js';
 import { decoPreviewCss } from './decoTiles.js';
