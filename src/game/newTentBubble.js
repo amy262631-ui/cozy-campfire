@@ -80,7 +80,7 @@ export function buildBubble(sh, add, outside, g, kit) {
   else bubbleInside(sh, g, kit);
 }
 const shells = (kit) => ({
-  pink: kit.mat('bbShell', 0xffb7a6, { roughness: 0.4 }),
+  pink: kit.mat('bbShell', 0xffb7a6, { roughness: 0.4, emissive: 0xff9f98, emissiveIntensity: 0.28 }),
   line: kit.mat('bbShellLine', 0xe39a8b, { roughness: 0.5 }),
   sand: kit.mat('bbSand', 0xf2dfb6, { roughness: 0.95 }),
   gold: kit.mat('bbGold', 0xe2b457, { metalness: 0.35, roughness: 0.4 }),
@@ -196,11 +196,20 @@ function bubbleInside(sh, g, kit) {
     s.rotation.x = -0.4;
     deco.add(s);
   }
-  // 門
-  const d = tentDoor(kit, 0.6, 1.1, mat('bbDoor', 0x3f9fb5), m.gold);
-  d.position.set(0, 0, R - 0.1);
-  d.rotation.y = PI;
-  deco.add(d);
+  // 門：只畫朝屋裡的那一面（站在門口時鏡頭在門外，才不會被門擋住看不到自己）
+  const flat = (w, h) => {
+    const q = new THREE.Shape();
+    q.moveTo(-w, 0);
+    q.lineTo(w, 0);
+    q.lineTo(w, h);
+    q.absarc(0, h, w, 0, PI, false);
+    return new THREE.ShapeGeometry(q, 14);
+  };
+  const door = new THREE.Group();
+  door.position.set(0, 0, R - 0.02);
+  door.rotation.y = PI;
+  door.add(mesh(flat(0.73, 1.1), m.gold), mesh(flat(0.6, 1.08), mat('bbDoor', 0x3f9fb5), 0, 0, 0.01), mesh(new THREE.CircleGeometry(0.2, 18), glow('tfWin', 0xffe2a0), 0, 1.15, 0.02));
+  g.add(door);
   mergeStatic(deco);
 
   // 🐟 游來游去的魚（後半圈來回，不會擋在鏡頭前面）

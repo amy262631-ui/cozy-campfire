@@ -142,7 +142,7 @@ function cloudInside(sh, g, kit) {
   const { mat, glow, tickersOf, gadget } = kit;
   const { R } = sh;
   const H = 2.75;
-  const white = mat('cdWhite', 0xffffff, CLOUD);
+  const white = mat('cdWhiteIn', 0xffffff, { roughness: 0.95, emissive: 0xc4d2f4, emissiveIntensity: 0.42 }); // 屋裡燈是暖色的，自己亮一點才白白的
   const cream = mat('cdCream', 0xfff6e4, { roughness: 0.6 });
   // 牆、天花板：只畫內側（鏡頭在外面看得進來）
   g.add(mesh(new THREE.CylinderGeometry(R, R, H, 44, 1, true), mat('cdWall', 0xbfe0fb, { side: THREE.BackSide, emissive: 0x7fb4e6, emissiveIntensity: 0.35 }), 0, H / 2, 0));
@@ -169,12 +169,13 @@ function cloudInside(sh, g, kit) {
 
   // 🌈 彩虹窗（後牆正中間、床的上面）
   const win = new THREE.Group();
-  win.position.set(0, 1.42, -R + 0.14);
+  win.position.set(0, 1.28, -R + 0.14);
   win.userData.fix = true;
   g.add(win);
   win.add(mesh(new THREE.ShapeGeometry(arch(0.86, 0.12), 20), glow('cdSky', 0x7db9ee), 0, -0.06, 0));
   RAINBOW.forEach((c, i) => win.add(mesh(new THREE.TorusGeometry(1.28 - 0.085 * i, 0.046, 7, 26, PI), mat(`cdBow${i}`, c, { roughness: 0.5 }), 0, 0.06, 0.05)));
   puffs(win, white, [[-1.12, 0.05, 0.08, 0.24], [-0.86, -0.03, 0.12, 0.19], [1.12, 0.05, 0.08, 0.24], [0.86, -0.03, 0.12, 0.19], [-0.24, 0.3, 0.04, 0.11], [-0.09, 0.35, 0.04, 0.14], [0.09, 0.3, 0.04, 0.1]], 12);
+  for (const c of win.children) c.position.multiplyScalar(0.84), c.scale.multiplyScalar(0.84); // 上緣不要被天花板的雲遮到（整組的 scale 留給 fix 用）
   mergeStatic(win);
 
   // ☁️ 雲朵床：靠後牆橫放，枕頭在左邊；有人躺就慢慢飄起來
@@ -206,7 +207,7 @@ function cloudInside(sh, g, kit) {
     bed.rotation.z = lift * Math.sin(time * 0.8) * 0.025;
     shadow.scale.set(1 - lift * 0.2, 0.55 - lift * 0.12, 1);
   });
-  (g.userData.seats ??= []).push({ x: 0, z: BZ, dx: -0.12, dz: 0.02, y: 0.38, a: PI / 2, sleep: true, mover: bed });
+  (g.userData.seats ??= []).push({ x: 0, z: BZ, dx: 0, dz: 0.02, y: 0.38, a: PI / 2, sleep: true, mover: bed, float: true });
   (g.userData.solids ??= []).push({ x: 0, z: BZ, dx: -0.6, dz: 0, r: 0.42 }, { x: 0, z: BZ, dx: 0, dz: 0, r: 0.42 }, { x: 0, z: BZ, dx: 0.6, dz: 0, r: 0.42 });
 
   // 🌧️ 小雨雲＋花盆：右邊牆

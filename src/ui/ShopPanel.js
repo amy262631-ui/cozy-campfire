@@ -737,7 +737,8 @@ export class ShopPanel {
       this.body.innerHTML = `${tabs}
         <div class="sp-tent"><div class="shop-pv"></div>
         <div class="sp-tent-t"><div class="shop-pv-name">${sh.icon} ${sh.name}</div><div class="shop-2f${sh.loft ? ' yes' : ''}">${sh.loft ? t('🏠 有 2F：樓梯走上去還有一層可以擺家具') : t('只有 1 樓（沒有 2F）')}</div>${action}</div></div>
-        ${sh.pass && !has ? `<div class="shop-hint">${sh.id === 'stardome' ? t('🔭 屋頂是玻璃，屋裡永遠是星空；骨架顏色可以換，也能擴建') : sh.id === 'houseboat' ? t('⛵ 地中海配色的兩層船屋，有樓梯和閣樓') : sh.id === 'teapot' ? t('🫖 屋裡可以泡茶，打開方糖罐，方糖會自己跳進杯子') : sh.id === 'train' ? t('🚃 拉一下汽笛，火車就會開動，窗外的風景一直往後跑') : sh.id === 'lighthouse' ? t('🗼 旋轉樓梯可以爬到塔頂；往上推就是往上爬') : t('🌳 大樹上的小木屋，有二樓、繩梯、陽台，屋裡有樹幹穿過')}</div><div class="shop-hint">${t('🎫 月票限定：買了永久是你的，月票到期也能繼續住')}</div>` : ''}
+        ${sh.pass && !has ? `<div class="shop-hint">${sh.id === 'stardome' ? t('🔭 屋頂是玻璃，屋裡永遠是星空；骨架顏色可以換，也能擴建') : sh.id === 'houseboat' ? t('⛵ 地中海配色的兩層船屋，有樓梯和閣樓') : sh.id === 'teapot' ? t('🫖 屋裡可以泡茶，打開方糖罐，方糖會自己跳進杯子') : sh.id === 'train' ? t('🚃 拉一下汽笛，火車就會開動，窗外的風景一直往後跑') : sh.id === 'lighthouse' ? t('🗼 旋轉樓梯可以爬到塔頂；往上推就是往上爬') : sh.id === 'bubble' ? t('🫧 住在湖底！玻璃外面游的是你自己釣過的魚') : t('🌳 大樹上的小木屋，有二樓、繩梯、陽台，屋裡有樹幹穿過')}</div><div class="shop-hint">${t('🎫 月票限定：買了永久是你的，月票到期也能繼續住')}</div>` : ''}
+        ${pick === 'cloud' && !has ? `<div class="shop-hint">${t('☁️ 躺上雲朵床會輕輕飄起來；小雨雲下完雨，花就會開')}</div>` : ''}
         ${pick === 'balloon' && !has ? `<div class="shop-hint">${t('🎈 拉繩子就會起飛；二樓有兩人座，可以一起看星星')}</div>` : ''}
         ${pick === 'stardome' && has ? `<div class="shop-sub">${t('🔭 骨架顏色（免費換）')}</div>
         <div class="shop-styles">${FRAME_COLORS.map((f) => `<button type="button" class="build-style${f.id === (home.frame ?? 'gold') ? ' on' : ''}" data-frame="${f.id}"><span>${f.icon}</span>${t(f.zh)}</button>`).join('')}</div>` : ''}

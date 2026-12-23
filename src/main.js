@@ -8369,7 +8369,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (roomMgr?.current.id !== 'home') return;
     const gd = rooms.home.gadgets?.find((x) => x.id === g);
     if (!gd?.mesh?.userData.pop?.()) return;
-    audio.sfx(g === 'trainlever' ? 'train' : g === 'ticketpunch' ? 'stone' : g === 'storybook' || g === 'flybooks' ? 'kuji' : g === 'lightwheel' ? 'needle' : g === 'balloonrope' ? 'balloon' : 'tap'); // 🚃
+    audio.sfx(g === 'trainlever' ? 'train' : g === 'ticketpunch' ? 'stone' : g === 'storybook' || g === 'flybooks' ? 'kuji' : g === 'lightwheel' ? 'needle' : g === 'balloonrope' ? 'balloon' : g === 'raincloud' ? 'splash' : g === 'bubblemachine' ? 'plunk' : g === 'pearlshell' ? 'bell' : 'tap'); // 🚃
     if (g === 'toastoven') setTimeout(() => audio.sfx('bell'), 1500);
     if (g === 'teastove') setTimeout(() => audio.sfx('splash'), 1700); // 🫖
     if (g === 'sugarjar') setTimeout(() => audio.sfx('plunk'), 900); // 🍬
@@ -10835,6 +10835,25 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       net.socket?.emit('homeFx', { g: id });
       audio.sfx('balloon');
       return hud.toast(pick([t('🎈 呼～熱氣球起飛了！看看窗外'), t('🎈 雲在腳下耶'), t('🎈 飛高高～營地的人也看得到')]), 3500);
+    }
+    // ☁️🫧 12/23 雲朵屋、湖底泡泡屋（3/1）；只好看，沒有加成
+    if (id === 'raincloud') {
+      if (!g?.mesh?.userData.pop?.()) return hud.toast(t('🌧️ 小雨雲正在下雨，花快開了'));
+      net.socket?.emit('homeFx', { g: id });
+      audio.sfx('splash');
+      return hud.toast(pick([t('🌧️ 淅瀝淅瀝～花喝飽就會開'), t('🌧️ 小雨雲很高興你叫它'), t('🌈 等一下會有小彩虹喔')]), 3500);
+    }
+    if (id === 'bubblemachine') {
+      if (!g?.mesh?.userData.pop?.()) return;
+      net.socket?.emit('homeFx', { g: id });
+      audio.sfx('plunk');
+      return hud.toast(pick([t('🫧 啵啵啵～好多泡泡'), t('🫧 抓得到嗎？'), t('🫧 魚也在看泡泡')]), 3500);
+    }
+    if (id === 'pearlshell') {
+      if (!g?.mesh?.userData.pop?.()) return hud.toast(t('🦪 珍珠貝還開著，看看魚'));
+      net.socket?.emit('homeFx', { g: id });
+      audio.sfx('bell');
+      return hud.toast(pick([t('🦪 珍珠亮亮的，魚都游過來了'), t('🐟 魚群繞著珍珠轉圈圈')]), 3500);
     }
     if (id === 'cook') return mine ? fishingUI.openCreel('cook') : hud.toast(t('這是主人的廚房，香香的 🍳'));
     if (id === 'dine') return openDine(g.cell, mine, !!g.seated);

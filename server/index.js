@@ -516,6 +516,16 @@ const saltView = (h) => {
   if (!Object.keys(h.salt).length) delete h.salt;
   return out;
 };
+/** 🫧 湖底泡泡屋：玻璃外面游的是主人自己釣過的魚（最多 6 種、每天換一批；[[魚, 公分]…]） */
+const bubbleOwner = new WeakMap();
+const bubbleFish = (h) => {
+  if (!bubbleOwner.has(h)) bubbleOwner.set(h, Object.keys(homes).find((v) => homes[v] === h));
+  const dex = players[bubbleOwner.get(h)]?.dex ?? {};
+  const list = Object.keys(dex).map(Number).filter((f) => FISH[f] && !FISH[f].junk).sort((a, b) => a - b);
+  if (list.length <= 6) return list.map((f) => [f, dex[f]]);
+  const from = (Math.floor((Date.now() + 288e5) / 864e5) * 6) % list.length;
+  return Array.from({ length: 6 }, (_, i) => list[(from + i) % list.length]).map((f) => [f, dex[f]]);
+};
 const publicHome = (h) =>
   h
     ? {
@@ -538,6 +548,7 @@ const publicHome = (h) =>
         gifts: h.gifts ?? [],
         rack: h.rack ?? [],
         mounts: h.mounts ?? [], // 🐟 魚拓標本 [{ f, s, d }]
+        fd: h.shape === 'bubble' ? bubbleFish(h) : undefined, // 🫧 泡泡屋外面游的魚
         gfTank: h.gfTank ?? [], // 🏮 緣日金魚缸裡游的金魚（最新 5 條）
         pk: pickleState(h.pickle ?? []).ready, // 🏺 醃好幾顆鹹鴨蛋（陶缸上冒 ✨）
         dk: dryState(h.dry ?? []).ready.length, // 🧺 12/19 竹篩曬盤曬好幾樣
@@ -7974,7 +7985,7 @@ io.on('connection', (socket) => {
     ack?.({ ok: false });
   });
   // ⛺ 12/20 帳篷本身的小互動（吐司麵包屋的烤窯、麵包籃…）：同一頂帳篷裡的人都看得到動畫（作者：朋友去也能互動比較好玩）
-  const HOME_FX = new Set(['toastoven', 'breadbasket', 'teastove', 'sugarjar', 'trainlever', 'ticketpunch', 'storybook', 'flybooks', 'lightwheel', 'towerscope', 'balloonrope']);
+  const HOME_FX = new Set(['toastoven', 'breadbasket', 'teastove', 'sugarjar', 'trainlever', 'ticketpunch', 'storybook', 'flybooks', 'lightwheel', 'towerscope', 'balloonrope', 'raincloud', 'bubblemachine', 'pearlshell']);
   let lastHomeFx = 0;
   // 🚲 12/22 坐上誰的後座：告訴同一個地方的人（別人畫面裡才知道後座要黏在哪台車；只靠距離找，車騎快時網路慢半拍會找不到）
   socket.on('pillionOn', (d = {}) => {

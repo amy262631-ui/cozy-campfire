@@ -1,3 +1,4 @@
+import { createFishMesh, disposeFishMesh } from '../fishing/fishModel.js'; // 🫧 泡泡屋的魚
 import * as THREE from 'three';
 import { makeResolver, lowpoly, shadowAll } from './shared.js';
 import { disposeFurniture, buildFurniture, FURNITURE_BY_ID, markShared } from '../game/furniture.js';
@@ -46,6 +47,9 @@ const GADGET_HINT = {
   flybooks: ['🕊️', '叫書飛', '叫書飛起來'],
   lightwheel: ['🛞', '開燈', '轉舵輪，點亮燈塔'], // 🗼 12/23 燈塔小屋
   towerscope: ['🔭', '看遠方', '用望遠鏡看遠方'],
+  raincloud: ['🌧️', '下雨', '請小雨雲下一場雨'], // ☁️ 3/1 雲朵屋
+  bubblemachine: ['🫧', '吹泡泡', '打開泡泡機'], // 🫧 3/1 湖底泡泡屋
+  pearlshell: ['🦪', '看珍珠', '打開珍珠貝'],
   balloonrope: ['🔥', '起飛', '拉繩子，讓熱氣球起飛'], // 🎈 12/23 熱氣球小屋
   radio: ['📻', '換歌', '轉收音機換一首歌'],
   guitar: ['🎸', '彈奏', '彈一段木吉他'],
@@ -203,6 +207,8 @@ export function createHomeRoom({ lite = false } = {}) {
   let shellBody = null;
   let shellGadgets = []; // ⛺ 帳篷本身的小互動
   let shellSeats = []; // 🚃 帳篷自帶的座位
+  let shellWatch = []; // ☁️ 每幀看有沒有人躺在這裡
+  let fishKey = null; // 🫧 泡泡屋：現在游的是哪幾條魚
   let shellSolids = []; // 🚃 帳篷自帶、會擋路的東西
   function buildShape(id, g = GRID_BASE, frame = 'gold', plus = false) {
     const sh = shapeOf(id);
@@ -245,7 +251,9 @@ export function createHomeRoom({ lite = false } = {}) {
       const p = pin(q.x, q.z);
       return { x: p.x + offX + q.dx, z: p.z + q.dz };
     };
-    shellSeats = (body.userData.seats ?? []).map((q) => ({ ...pinned(q), y: q.y + (q.loft ? CABIN.loftY * ky : 0), a: q.a, sleep: false, loft: !!q.loft, star: q.star }));
+    shellSeats = (body.userData.seats ?? []).map((q) => ({ ...pinned(q), y: q.y + (q.loft ? CABIN.loftY * ky : 0), a: q.a, sleep: !!q.sleep, mover: q.mover, float: !!q.float, loft: !!q.loft, star: q.star }));
+    shellWatch = (body.userData.watch ?? []).map((q) => ({ q, r: q.r, ...pinned(q) })); // ☁️ 雲朵床：有人躺就飄起來
+    fishKey = null; // 🫧 換了帳篷：魚重新放
     shellSolids = (body.userData.solids ?? []).map((q) => ({ ...pinned(q), r: q.r, loft: q.loft }));
     for (let i = gadgets.length - 1; i >= 0; i--) if (gadgets[i].shell) gadgets.splice(i, 1);
     gadgets.push(...shellGadgets);
@@ -315,7 +323,7 @@ export function createHomeRoom({ lite = false } = {}) {
     spawn.x = offX;
     light.position.y = sh.light * ky;
     bulb.position.y = sh.light * ky;
-    bulb.visible = sh.id !== 'balloon'; // 🎈 熱氣球有火爐，不用燈泡
+    bulb.visible = !['balloon', 'cloud', 'bubble'].includes(sh.id); // 🎈 熱氣球有火爐；☁️🫧 天花板是天空、湖水，不掛燈泡
     light.distance = 9 * k;
     lightBase = 9 * k ** 1.5;
     hasPole = (sh.id === 'bell' || sh.id === 'circus') && !noPole;
@@ -799,7 +807,10 @@ export function createHomeRoom({ lite = false } = {}) {
     }
     return best;
   };
-  heightAt.seat = (x, z, baseY = 0) => seatNear(x, z, baseY)?.y ?? null;
+  heightAt.seat = (x, z, baseY = 0) => {
+    const q = seatNear(x, z, baseY);
+    return q ? q.y + (q.float ? q.mover.position.y : 0) : null; // ☁️ 雲朵床飄起來，躺著的朋友也跟著飄
+  };
   /** ♨️ 別人坐的是不是暖桌（RemotePlayers 換成縮在棉被裡的姿勢） */
   heightAt.kotatsu = (x, z, baseY = 0) => !!seatNear(x, z, baseY)?.kotatsu;
   /** 🚿 別人是不是站在淋浴間裡（RemotePlayers 用站的姿勢） */
@@ -883,6 +894,13 @@ export function createHomeRoom({ lite = false } = {}) {
     furnitureGroup.clear();
     underLoft = false; // 重畫後下一幀再判斷一次要不要藏二樓家具
     buildShape(home.shape, gridOf(home), home.frame);
+    // 🫧 泡泡屋：玻璃外面游主人釣過的魚（伺服器給 home.fd：[[魚, 大小]…]；魚沒變就不重做）
+    const swim = shellBody?.userData.setFish;
+    const fk = JSON.stringify(home.fd ?? []);
+    if (swim && fk !== fishKey) {
+      fishKey = fk;
+      swim((home.fd ?? []).map(([f, cm]) => ({ f, k: clamp(0.42 + cm / 190, 0.45, 1.05) })), (f) => createFishMesh(f), disposeFishMesh);
+    }
     applyFloor(); // 格子數可能變了：地板花色重新算大小、木板縫線照現在的地板
     colliders.length = hasPole ? 1 : 0;
     if (hasPole) colliders[0] = { x: 0, z: 0, r: 0.12 };
@@ -2066,6 +2084,7 @@ export function createHomeRoom({ lite = false } = {}) {
     },
     update(dt, time, camera) {
       if (shellBody) shellBody.userData.star = !!(rest?.star && rest.actions.state === rest.kind); // 🎈 坐在看星座位
+      for (const w of shellWatch) w.q.on = !!this.occupied?.(w.x, w.z, w.r);
       shellUpdate?.(dt, time, camera);
       for (const m of tickers) {
         if (!m.visible) continue;
