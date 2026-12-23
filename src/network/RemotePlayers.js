@@ -8,7 +8,7 @@ import { STONE_FLAG } from '../rooms/cairns.js';
 import { ProceduralFox } from '../player/characters/ProceduralFox.js';
 import { lerpAngle } from '../player/Player.js';
 import { unpackFish } from '../fishing/fishData.js';
-import { outfitOfCode } from '../game/outfits.js';
+import { outfitOfCode, okC } from '../game/outfits.js';
 import { RP_OUTFIT } from '../game/redpack.js';
 import { SpiritFollower } from '../player/spiritFollower.js';
 import { buildMerchantCart } from '../rooms/merchantCart.js';
@@ -22,7 +22,7 @@ export const wearOfCodes = (ot, oc) => {
   for (let i = 0; i < list.length; i++) {
     const o = outfitOfCode(list[i]);
     const c = Array.isArray(oc) ? oc[i] | 0 : 0; // 🎨 12/18 換色：第幾色（跟 ot 同順序）
-    if (o) w[o.slot] = c > 0 && o.colors?.[c] ? `${o.id}~${c}` : o.id;
+    if (o) w[o.slot] = c > 0 && okC(o, c) ? `${o.id}~${c}` : o.id;
   }
   return w;
 };

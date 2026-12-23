@@ -6,6 +6,8 @@
  */
 export const WEAR_SETS = 3;
 
+import { okC } from '../../src/game/outfits.js';
+
 export function createFitting(api) {
   const { OUTFIT_BY_ID, OUTFIT_SLOTS } = api;
 
@@ -13,7 +15,7 @@ export function createFitting(api) {
   function quote(wal, vid, it) {
     const o = OUTFIT_BY_ID[String(it?.id ?? '')];
     if (!o || o.gone || o.hold) return { reason: 'unknown' };
-    const c = o.colors ? Math.min(o.colors.length - 1, Math.max(0, Math.floor(Number(it.c) || 0))) : 0;
+    const c = okC(o, Math.floor(Number(it.c) || 0)) ? Math.floor(Number(it.c) || 0) : 0;
     const had = !!wal.outfits?.includes(o.id);
     if (o.src === 'fish') {
       if (!(o.price > 0) || !(api.isOpen(o) || api.isAuthor(wal, vid))) return { reason: 'later' };
@@ -46,7 +48,7 @@ export function createFitting(api) {
     wal.outfits ??= [];
     wal.wear = { ...(wal.wear ?? {}) };
     for (const { o, c, had, pass } of list) {
-      if (o.colors) {
+      if (o.colors || o.paint) {
         if (!pass) wal.oc = { ...(wal.oc ?? {}), [o.id]: [...new Set([...(had ? api.colsOf(wal, o.id) : []), c])].sort((a, b) => a - b) };
         wal.wearC = { ...(wal.wearC ?? {}), [o.id]: c };
         if (!c) delete wal.wearC[o.id];
@@ -67,7 +69,7 @@ export function createFitting(api) {
       if (!o || o.slot !== s || !wal.outfits?.includes(o.id)) continue;
       wear[s] = o.id;
       const c = Math.floor(Number(d?.wearC?.[o.id]) || 0);
-      if (c > 0 && o.colors?.[c] && (o.src !== 'fish' || api.colsOf(wal, o.id).includes(c))) wearC[o.id] = c;
+      if (c > 0 && okC(o, c) && (o.src !== 'fish' || api.colsOf(wal, o.id).includes(c))) wearC[o.id] = c;
     }
     return { wear, wearC };
   }
