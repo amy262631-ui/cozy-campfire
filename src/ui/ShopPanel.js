@@ -644,7 +644,7 @@ export class ShopPanel {
         <div class="yard-sec">${t('🚙 大型擺設（擺 1 個）')}</div>
         <div class="yard-list">${YARD_ITEMS.filter((y) => isBigYard(y.id) && (isOpen(y) || own.includes(y.id))).map(row).join('')}</div>
         <div class="yard-sec">${t('🪑 小型擺設（最多 3 個，現在 {n} 個）', { n: yd.sm.length })}</div>
-        <div class="yard-list">${YARD_ITEMS.filter((y) => !isBigYard(y.id) && !isDoorYard(y.id) && (isOpen(y) || own.includes(y.id))).map(row).join('')}</div>
+        <div class="yard-list">${YARD_ITEMS.filter((y) => !isBigYard(y.id) && !isDoorYard(y.id) && ((isOpen(y) && seasonShop(y.season)) || own.includes(y.id))).map(row).join('')}</div>
         ${isXmas() || seasonShop('cny') || yd.dc.length || YARD_ITEMS.some((y) => isDoorYard(y.id) && own.includes(y.id)) ? `<div class="yard-sec">${seasonShop('cny') ? (isXmas() ? t('🎉 門口節慶裝飾（不佔格子，可以一起擺）') : t('🧨 門口新年裝飾（不佔格子，可以一起擺）')) : t('🎄 門口聖誕裝飾（不佔格子，可以一起擺）')}</div>
         <div class="yard-list">${YARD_ITEMS.filter((y) => isDoorYard(y.id) && ((y.season === 'cny' ? seasonShop('cny') : isXmas()) || own.includes(y.id))).map(row).join('')}</div>` : ''}
         <div class="yard-sec">${t('🏷️ 幫帳篷取名（名牌上看得到，下面一樣寫主人是你）')}</div>

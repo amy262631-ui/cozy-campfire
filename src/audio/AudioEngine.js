@@ -701,6 +701,12 @@ export class AudioEngine {
           t1 += Math.max(0.24, 0.52 - i * 0.05);
         }
         break;
+      case 'lion': // 🦁 12/23 舞獅：咚咚鏘・咚咚鏘・咚咚咚咚鏘
+        for (const [t0, k] of [[0, 1], [0.17, 1], [0.34, 0], [0.68, 1], [0.85, 1], [1.02, 0], [1.3, 1], [1.41, 1], [1.52, 1], [1.7, 0]]) {
+          if (k) tone(150, now + t0, 0.2, { to: 62, amp: 0.34 }), noise(now + t0, 0.05, 700, 0.12);
+          else tone(160, now + t0, 0.25, { to: 60, amp: 0.26 }), noise(now + t0, 0.55, 5200, 0.1), tone(1180, now + t0, 0.5, { type: 'triangle', amp: 0.035 }), tone(1730, now + t0, 0.4, { type: 'triangle', amp: 0.025 });
+        }
+        break;
       case 'balloon': // 🎈 12/23 熱氣球：火「呼～～呼～」，再一陣輕輕的風
         for (const [t0, d] of [[0.25, 1.1], [1.6, 0.8]]) noise(now + t0, d, 420, 0.3), noise(now + t0, d * 0.8, 1300, 0.08);
         noise(now + 2.8, 3.5, 600, 0.05);

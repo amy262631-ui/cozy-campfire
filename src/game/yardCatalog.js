@@ -39,6 +39,8 @@ export const YARD_ITEMS = [
   { id: 'cn_lions', icon: '🦁', zh: '一對石獅子', price: 90, note: '守在門口的兩隻小石獅子', style: 'cn', from: '2026-11-27' },
   { id: 'cn_bamboo', icon: '🎍', zh: '竹林小景', price: 280, note: '一叢高高的竹子配上石頭', style: 'cn', from: '2026-11-27' },
   { id: 'cn_pavilion', icon: '🏯', zh: '小涼亭', price: 420, note: '紅柱黑瓦的小亭子，裡面有石桌和兩張石凳，可以坐下來喝茶', style: 'cn', from: '2026-11-27', pass: 1 }, // 作者 11/19：荷花池跟室內錦鯉池太像，改成小涼亭
+  // 🦁 2027/2/1～2/20（新年）：舞獅門口擺飾（作者 12/23）：按 E 敲鼓，搖頭、吐出「恭喜發財」；模型 rooms/lionYard.js
+  { id: 'cny_lion', icon: '🦁', zh: '舞獅和小鼓', price: 400, note: '坐在門口的小舞獅。敲敲旁邊的鼓，牠會搖頭，再吐出「恭喜發財」', season: 'cny', from: '2027-02-01' },
   // ---- 🏮 12/19 營地緣日手作（作者 10:24：用垃圾＋熊老闆限量材料＋松果，在緣日看板做；小舖買不到）----
   { id: 'enn_yatai', icon: '🏮', zh: '屋台攤位', price: 0, craft: 'enn', note: '縮小版的緣日攤位，紅白布簾、屋簷一排小燈，櫃台上有蘋果糖和棉花糖', from: '2027-01-14' },
   { id: 'enn_mikoshi', icon: '⛩️', zh: '小神轎', price: 0, craft: 'enn', note: '金色屋頂、頂上一隻鳳凰的小神轎，晚上金色微微發亮', from: '2027-01-14' },
@@ -104,5 +106,6 @@ export const YARD_USES = {
   bistro: { seats: [{ x: -0.64, y: 0.45, z: 0, face: Math.PI / 2 }, { x: 0.64, y: 0.45, z: 0, face: -Math.PI / 2 }] },
   firestool: { seats: [{ x: -0.64, y: 0.35, z: 0.1, face: Math.PI / 2 }, { x: 0.64, y: 0.35, z: 0.1, face: -Math.PI / 2 }] },
   cn_pavilion: { seats: [{ x: -0.6, y: 0.5, z: 0, face: Math.PI / 2 }, { x: 0.6, y: 0.5, z: 0, face: -Math.PI / 2 }] }, // 🏯 小涼亭的兩張石凳
+  cny_lion: { use: ['lion'] }, // 🦁 敲鼓
   swing: { seats: [{ x: -0.6, y: 0.5, z: 0, face: 0, swing: true }, { x: 0.6, y: 0.5, z: 0, face: 0, swing: true }] },
 };

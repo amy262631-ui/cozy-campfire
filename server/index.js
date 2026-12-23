@@ -2092,6 +2092,7 @@ const market = createMarket({
   savePlayers: () => saveJson('players.json', players),
 });
 setInterval(() => market.tick(), 60000).unref?.();
+const lionAt = new Map(); // 🦁 每一戶的舞獅上次敲鼓的時間
 // 🧧 12/23 作者：新春紅包（壓歲錢、拜年、財神籤）→ server/handlers/cnyRed.js
 const cnyRed = createCnyRed({
   get players() {
@@ -9036,6 +9037,16 @@ io.on('connection', (socket) => {
     if (!h?.tent) return ack?.({ ok: false });
     const pic = h.picnic?.d && h.picnic.n > 0 ? { dish: h.picnic.d, n: h.picnic.n, took: h.picnic.took?.[player?.vid] === dayKey() } : null;
     ack?.({ ok: true, mine: owner === player?.vid, name: h.name ?? '', yard: normYard(h.yard)?.on ?? null, sm: h.yard?.sm ?? [], picnic: pic });
+  });
+  // 🦁 門口的舞獅：誰都能敲鼓，同一區的人都看得到（每一隻 5 秒敲一次）
+  socket.on('lionDrum', (data = {}, ack) => {
+    const owner = vidOfHid(String(data.hid ?? ''));
+    const h = owner && homes[owner];
+    if (!player || roomId !== 'campground' || !rkey || !h?.plot || !hasYard(h, 'cny_lion')) return ack?.({ ok: false });
+    if (Date.now() - (lionAt.get(owner) ?? 0) < 5000) return ack?.({ ok: false, reason: 'busy' });
+    lionAt.set(owner, Date.now());
+    io.to(rkey).emit('towerFx', { hid: homeId(owner), g: 'lion' });
+    ack?.({ ok: true });
   });
   // 📮 小郵筒：主人看誰來過、大家的留言；別人可以在郵筒留一句話
   socket.on('mailbox', (data, ack) => {

@@ -5162,7 +5162,8 @@ async function init() {
             },
           },
         );
-      } else if (use === 'bike') opts.push({ label: t('🚲 騎上去（營地裡跑比較快）'), fn: () => actions.ride() });
+      } else if (use === 'lion') opts.push({ label: t('🥁 敲鼓，叫舞獅起來'), fn: async () => (await net.request('lionDrum', { hid }))?.ok || hud.toast(t('舞獅還在表演，等一下再敲')) });
+      else if (use === 'bike') opts.push({ label: t('🚲 騎上去（營地裡跑比較快）'), fn: () => actions.ride() });
       else if (use === 'canoe') opts.push({ label: t('🛶 划到湖畔碼頭'), fn: () => hud.onGo('lake_dock') });
       else if (use === 'drive') {
         const drv = seats.find((x) => x.driver);
@@ -8263,7 +8264,15 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     showBanned(until);
     if (reason) document.getElementById('ban-card')?.insertAdjacentText('beforeend', `\n${t('原因：{r}', { r: t(reason) })}`); // 🛡️ 12/20 管理員停權會寫原因
   });
-  net.on('towerFx', ({ hid } = {}) => rooms.campground?.towerFlash?.(hid)); // 🗼 12/23 燈塔開燈
+  net.on('towerFx', ({ hid, g } = {}) => {
+    if (g === 'lion') return lionPlay(hid); // 🦁 有人敲了門口的鼓
+    rooms.campground?.towerFlash?.(hid); // 🗼 12/23 燈塔開燈
+  });
+  /** 🦁 舞獅動起來；離得近才聽得到鼓聲 */
+  const lionPlay = (hid) => {
+    const d = rooms.campground?.lionDance?.(hid, player.position) ?? Infinity;
+    if (d < 13 && roomMgr?.current.id === 'campground') audio.sfx('lion');
+  };
   // ⛺ 12/20 別人在同一頂帳篷按了烤窯、麵包籃 → 我這邊也播動畫和聲音
   net.on('homeFx', ({ g } = {}) => {
     if (roomMgr?.current.id !== 'home') return;

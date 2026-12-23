@@ -36,6 +36,11 @@ export const RECIPES = [
   // ---- 🫧 12/18 作者：珍珠的用途（12/25 開）----
   { id: 'jelly_glow', need: [{ type: 'jelly', n: 3 }] }, // 🪼 12/19 水母夜光燈（12/20 起）
   { id: 'moon_pearl_lamp', need: [{ id: 'tl_pearl', n: 1 }, { type: 'tideshell', n: 2 }, { id: 'tl_oyster', n: 2 }] }, // 名字跟以前的「珍珠貝殼燈」（pearl_lamp，河蚌珍珠）不一樣
+  // ---- 🐚🧽 2/3 貝殼、菜瓜布手作（作者 12/23）：挖貝、撬牡蠣、老絲瓜的用途 ----
+  { id: 'shell_mirror', need: [{ type: 'tideshell', n: 4 }, { id: 'driftwood', n: 1 }] },
+  { id: 'oyster_pot', need: [{ id: 'tl_oyster', n: 3 }, { type: 'flower', n: 1 }] },
+  { id: 'loofah_sheep', need: [{ id: 'loofah_sponge', n: 2 }, { type: 'flower', n: 1 }] },
+  { id: 'loofah_lamp', need: [{ id: 'loofah_sponge', n: 2 }, { type: 'shell', n: 2 }, { id: 'firefly', n: 1 }] },
   // ---- 🧴 2/1 入浴劑（作者 12/23）：泡澡時用掉一瓶 ----
   { id: 'salt_flower', need: [{ type: 'flower', n: 3 }] },
   { id: 'salt_fruit', need: [{ type: 'fruit', n: 3 }] },

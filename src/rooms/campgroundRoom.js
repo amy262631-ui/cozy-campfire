@@ -1063,7 +1063,11 @@ export function createCampgroundRoom() {
     g.userData.ticks = ticks;
     // 小型擺設：郵筒的門要朝小路（11/08 作者），模型的門在 +x，所以多轉 -90 度
     //   🛍️ 週末擺攤時，前面兩個小擺設先收起來（攤位放那裡），收攤自動擺回去
-    (tent.sm ?? []).slice(0, SMALL_SPOTS.length).forEach((id, i) => !(i === 2 && cs?.take === 'sm2') && !(tent.mk && i < 2) && place.push([id, SMALL_SPOTS[i].x * side, SMALL_SPOTS[i].z, SMALL_SPOTS[i].ry * side + (id === 'mailbox' ? -Math.PI / 2 : 0) + (i === 0 && SIDE_SEATS.has(id) ? Math.PI / 2 : 0), false]));
+    //   🦁 作者 12/23：舞獅如果在前兩格，擺攤那幾天換到第 3 格，一樣看得到（原本第 3 格的先收起來）
+    const sm = [...(tent.sm ?? [])];
+    const li = sm.indexOf('cny_lion');
+    if (tent.mk && li >= 0 && li < 2) (sm[2] = 'cny_lion'), (sm[li] = null);
+    sm.slice(0, SMALL_SPOTS.length).forEach((id, i) => !(i === 2 && cs?.take === 'sm2') && !(tent.mk && i < 2) && place.push([id, SMALL_SPOTS[i].x * side, SMALL_SPOTS[i].z, SMALL_SPOTS[i].ry * side + (id === 'mailbox' ? -Math.PI / 2 : 0) + (i === 0 && SIDE_SEATS.has(id) ? Math.PI / 2 : 0), false]));
     for (const [id, lx, lz, ry, mirror] of place) {
       if (!id) continue;
       const y = buildYard(id);
@@ -1654,6 +1658,13 @@ export function createCampgroundRoom() {
     resolveCollision,
     heightAt,
     /** 🗼 有人在燈塔裡開燈：塔頂的光變亮 */
+    /** 🦁 這戶門口的舞獅跳起來；回傳離 pos 多遠（沒有舞獅＝無限遠） */
+    lionDance(hid, pos) {
+      const p = plots.find((q) => q.tent?.hid === hid);
+      const y = p?.yards?.find((q) => q.id === 'cny_lion');
+      if (!y?.obj.userData.dance?.()) return Infinity;
+      return Math.hypot(pos.x - y.col.x, pos.z - y.col.z);
+    },
     towerFlash(hid) {
       for (const tw of towers) if (tw.userData.hid === hid) tw.userData.flash();
     },

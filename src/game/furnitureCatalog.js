@@ -408,6 +408,11 @@ export const FURNITURE_CATALOG = [
   { id: 'moon_pearl_lamp', icon: '🫧', zh: '月光珍珠燈', cat: 'light', kind: 'small', craft: true, from: '2026-12-25' },
   // 🦀 12/19 海鮮的去處（seafood.js；12/20 起）
   { id: 'dry_tray', icon: '🧺', zh: '竹篩曬盤', price: 60, cat: 'kitchen', kind: 'small', color: false, from: '2026-12-20' }, // 蝦蟹 → 蝦米、蜆牡蠣 → 干貝（跟醃缸一樣按 E）
+  // 🐚🧽 2/3 貝殼、菜瓜布手作（作者 12/23）：模型 furnitureSea.js
+  { id: 'shell_mirror', icon: '🪞', zh: '貝殼圓鏡', cat: 'deco', craft: true, color: false, from: '2027-02-03' },
+  { id: 'oyster_pot', icon: '🪴', zh: '蚵殼花盆', cat: 'plant', craft: true, color: false, from: '2027-02-03' },
+  { id: 'loofah_sheep', icon: '🐑', zh: '菜瓜布小綿羊', cat: 'toy', kind: 'small', craft: true, color: false, from: '2027-02-03' },
+  { id: 'loofah_lamp', icon: '🏮', zh: '菜瓜布吊燈', cat: 'light', craft: true, color: false, from: '2027-02-03' },
   { id: 'jelly_glow', icon: '🪼', zh: '水母夜光燈', cat: 'light', kind: 'small', craft: true, from: '2026-12-20' }, // 手作：3 隻水母
   { id: 'mer_crabnet', icon: '🦀', zh: '螃蟹浮球網架', cat: 'deco', mer: true, from: '2026-12-20' }, // 熊老闆海鮮箱第一次送
   // 🧭 12/20 迷霧迷宮：第一次打開終點大樹下的寶箱送（不賣）
