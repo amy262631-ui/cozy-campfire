@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildMidShape } from './midShapes.js';
 import { buildMachiya } from './machiya.js'; // 🏯 緣日二層町屋
 import { buildNewTent } from './newTents.js'; // ⛺ 1/14 新帳篷
+import { NEW_TENTS_READY } from './newTentFlag.js';
 import { t } from '../i18n/i18n.js';
 import { LOFT_FRONT } from './furnitureCatalog.js';
 import { tzFmt } from './tzFmt.js'; // 🧠 12/18 日期格式重複用（記憶體爆掉的原因）
@@ -37,8 +38,13 @@ export const TENT_SHAPES = [
   // 🏮 12/19 營地緣日商品（作者 10:24 確認示意圖）：兩層町屋（跟雙層小木屋一樣有樓梯、閣樓；外型在 machiya.js）
   { id: 'machiya', icon: '🏯', name: t('二層町屋'), price: 800, kind: 'rect', W: 3.4, D: 3.4, light: 3.4, style: 'log', loft: true, from: '2027-01-14' },
   // ⛺ 12/20 作者：1/14 新帳篷（一般玩家中間價格；外型在 newTents.js）
-  // 12/20 作者：吐司麵包屋等其他新帳篷做好再一起推 → 先關掉（拿掉 // 就打開）
-  // { id: 'toast', icon: '🍞', name: t('吐司麵包屋'), price: 280, kind: 'rect', W: 3.4, D: 3.4, light: 3.0, style: 'classic', from: '2027-01-14' },
+  // 12/20 作者：吐司麵包屋等其他新帳篷做好再一起推 → 總開關在 newTentFlag.js
+  ...(NEW_TENTS_READY
+    ? [
+        { id: 'toast', icon: '🍞', name: t('吐司麵包屋'), price: 280, kind: 'rect', W: 3.4, D: 3.4, light: 3.0, style: 'classic', from: '2027-01-14' },
+        { id: 'teapot', icon: '🫖', name: t('茶壺屋'), price: 320, kind: 'round', R: 3.7, light: 2.7, style: 'classic', from: '2027-01-14' },
+      ]
+    : []),
 ];
 
 /** 🎄 這個造型現在有沒有在賣（from：台北日期開賣）；測試：網址加 ?xmas=1 提早看到 */

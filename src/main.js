@@ -8249,6 +8249,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (!gd?.mesh?.userData.pop?.()) return;
     audio.sfx('tap');
     if (g === 'toastoven') setTimeout(() => audio.sfx('bell'), 1500);
+    if (g === 'teastove') setTimeout(() => audio.sfx('splash'), 1700); // 🫖
+    if (g === 'sugarjar') setTimeout(() => audio.sfx('plunk'), 900); // 🍬
   });
   net.on('modOn', ({ on } = {}) => {
     setModOn(on);
@@ -10611,6 +10613,29 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       audio.sfx('tap');
       popEmoji(pick(['🥐', '🥖', '🍞']));
       return hud.toast(pick([t('🥐 深呼吸⋯⋯是剛出爐的麵包香'), t('🥖 法國麵包比你還高耶'), t('🥐 可頌捲捲的，好可愛'), t('🍞 今天也要吃飽飽喔')]), 3500);
+    }
+    // 🫖 12/23 茶壺屋：大茶爐泡茶（水滾 → 茶壺抬起來倒茶）、方糖罐（方糖跳進杯子）；只好看，沒有加成
+    if (id === 'teastove') {
+      if (!g?.mesh?.userData.pop?.()) return hud.toast(t('🫖 茶還燙燙的，等一下下～'));
+      net.socket?.emit('homeFx', { g: id });
+      audio.sfx('tap');
+      setTimeout(() => audio.sfx('splash'), 1700);
+      setTimeout(() => {
+        popEmoji('🍵');
+        hud.toast(pick([t('🍵 呼～呼～小心燙'), t('🍵 茶香飄滿整個茶壺屋'), t('🫖 咕嚕咕嚕，泡好了'), t('🍵 喝一口，肩膀都放鬆了')]), 3500);
+      }, 2900);
+      return;
+    }
+    if (id === 'sugarjar') {
+      if (!g?.mesh?.userData.pop?.()) return;
+      net.socket?.emit('homeFx', { g: id });
+      audio.sfx('tap');
+      setTimeout(() => {
+        audio.sfx('plunk');
+        popEmoji('🍬');
+        hud.toast(pick([t('🍬 噗通！方糖跳水 10 分'), t('🍬 一顆剛剛好，兩顆更開心'), t('🍬 甜甜的，今天也辛苦了'), t('🍬 方糖說：水溫剛好！')]), 3500);
+      }, 900);
+      return;
     }
     if (id === 'cook') return mine ? fishingUI.openCreel('cook') : hud.toast(t('這是主人的廚房，香香的 🍳'));
     if (id === 'dine') return openDine(g.cell, mine, !!g.seated);

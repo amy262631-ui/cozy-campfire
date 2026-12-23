@@ -4,6 +4,7 @@
  * 帳號（選填）：帳號＋密碼 → 對應到一個訪客代號（vid）。松果、帳篷、家具都記在 vid 底下，
  * 所以登入之後，換手機、換電腦都會回來。密碼用 scrypt 加鹽雜湊，不存原始密碼。
  */
+import { NEW_TENTS_READY } from '../src/game/newTentFlag.js';
 import crypto from 'node:crypto';
 
 import { FURNITURE_CATALOG, CATALOG_BY_ID, canStackOn, stackAt, gridOf, expandPrice, maxItems, ownMax, MAX_STACK, GRID_BASE, moveStack, LOFT_Z, loftRows, hasLoft, canAddTo } from '../src/game/furnitureCatalog.js';
@@ -65,7 +66,13 @@ export const TENT_SHAPES = {
   whale: { price: 0, style: 'classic', from: '2026-11-27', fish: true }, // 🐳 藍鯨帳篷：買不到，⛵ 坐船釣到藍鯨寶寶才送
   houseboat: { price: 1500, style: 'log', from: '2026-11-15', pass: 1 }, // 作者 11/15：改成有月票才能買 // ⛵ 船屋（地中海配色）
   machiya: { price: 800, style: 'log', from: '2027-01-14' }, // 🏯 緣日二層町屋（有二樓）
-  // toast: { price: 280, style: 'classic', from: '2027-01-14' }, // 🍞 吐司麵包屋（12/20 作者）
+  // ⛺ 1/14 新帳篷（總開關 src/game/newTentFlag.js）
+  ...(NEW_TENTS_READY
+    ? {
+        toast: { price: 280, style: 'classic', from: '2027-01-14' }, // 🍞 吐司麵包屋（12/20 作者）
+        teapot: { price: 320, style: 'classic', from: '2027-01-14' }, // 🫖 茶壺屋（12/23 作者）
+      }
+    : {}),
 };
 
 /** 帳篷的公開代號：不能把 vid（等同登入憑證）給別人看，所以給雜湊過的代號 */

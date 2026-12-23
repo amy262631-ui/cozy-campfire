@@ -30,6 +30,8 @@ export const cellCenter = (gx, gz, grid = GRID_BASE) => {
 const GADGET_HINT = {
   toastoven: ['🍞', '烤吐司', '用烤窯烤一片吐司'], // ⛺ 12/20 吐司麵包屋
   breadbasket: ['🥐', '聞一聞', '聞聞麵包香'],
+  teastove: ['🫖', '泡茶', '用大茶爐泡一杯茶'], // 🫖 12/23 茶壺屋
+  sugarjar: ['🍬', '加方糖', '丟一顆方糖'],
   radio: ['📻', '換歌', '轉收音機換一首歌'],
   guitar: ['🎸', '彈奏', '彈一段木吉他'],
   telescope: ['🔭', '看星星', '用望遠鏡看星星'],
@@ -205,12 +207,30 @@ export function createHomeRoom({ lite = false } = {}) {
     const body = buildTentShell(sh.id, mats, { noPole, frame, plus });
     shellUpdate = body.userData.update ?? null;
     // ⛺ 12/20 帳篷本身的小互動（吐司麵包屋的烤窯…）：位置跟著擴建放大
-    shellGadgets = (body.userData.gadgets ?? []).map((q) => ({ id: q.id, item: '', x: q.x * k + offX, z: q.z * k, loft: false, mesh: q.mesh, shell: true }));
+    // 🫖 12/23 fix：擴建後離牆的距離不變（圓形看離中心多遠，方形看哪一邊靠牆）
+    const pin = (x, z) => {
+      if (sh.kind === 'rect') {
+        const one = (v, h) => (h - Math.abs(v) < 1.6 ? Math.sign(v) * (h * k - (h - Math.abs(v))) : v * k);
+        return { x: one(x, sh.W), z: one(z, sh.D) };
+      }
+      const r = Math.hypot(x, z) || 1;
+      const f = (sh.R * k - (sh.R - r)) / r;
+      return { x: x * f, z: z * f };
+    };
+    shellGadgets = (body.userData.gadgets ?? []).map((q) => {
+      const p = q.fix ? pin(q.x, q.z) : { x: q.x * k, z: q.z * k };
+      return { id: q.id, item: '', x: p.x + offX, z: p.z, loft: false, mesh: q.mesh, shell: true };
+    });
     for (let i = gadgets.length - 1; i >= 0; i--) if (gadgets[i].shell) gadgets.splice(i, 1);
     gadgets.push(...shellGadgets);
     body.scale.set(k, ky, k);
     body.traverse((o) => {
       if (o.userData.pole) o.scale.set(1 / k, 1, 1 / k); // 中柱維持原本的粗細
+      if (o.userData.fix) {
+        const p = pin(o.position.x, o.position.z);
+        o.position.set(p.x / k, o.position.y, p.z / k);
+        o.scale.set(1 / k, 1 / ky, 1 / k);
+      }
       // 二樓欄杆、扶手（作者 11/19：2F 欄杆很高）：維持原本離地板的高度、粗細
       if (o.userData.railOff != null) {
         o.position.y = CABIN.loftY + o.userData.railOff / ky;

@@ -101,8 +101,14 @@ function tentShell(shape, style, frame = 'gold') {
       for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
       if (!g.attributes.uv || !g.attributes.normal) ok = false;
       g.applyMatrix4(o.matrixWorld);
-      if (!byMat.has(o.material)) byMat.set(o.material, []);
-      byMat.get(o.material).push(g);
+      // 🍞 12/23 一個零件有好幾種材質（吐司屋：麵包心＋吐司邊）→ 拆開再合，不然在營地整間會看不見
+      const put = (mat, geo) => (byMat.has(mat) ? byMat.get(mat).push(geo) : byMat.set(mat, [geo]));
+      if (!Array.isArray(o.material)) return void put(o.material, g);
+      for (const { start, count, materialIndex } of o.geometry.groups) {
+        const part = new THREE.BufferGeometry();
+        for (const [n, a] of Object.entries(g.attributes)) part.setAttribute(n, new THREE.BufferAttribute(a.array.slice(start * a.itemSize, (start + count) * a.itemSize), a.itemSize));
+        put(o.material[materialIndex], part);
+      }
     });
     let parts = null;
     if (ok) {
