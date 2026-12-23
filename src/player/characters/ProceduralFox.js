@@ -9,6 +9,7 @@ import { SPECIES } from './species.js';
 import { buildAccessory } from '../accessories.js';
 import { buildOutfit, animateOutfit, addSoot } from '../outfit3d.js';
 import { OUTFIT_BY_ID, splitColor, colorOf } from '../../game/outfits.js';
+import { buildPassSleeve } from '../outfitPass.js';
 import { HAIR_VOLUME } from '../hair3d.js';
 import { buildClip, clipFit } from '../clip3d.js';
 import { animateClip } from '../clipJan.js';
@@ -1023,6 +1024,12 @@ export class ProceduralFox {
     for (const b of this.outfit.sleeves ?? []) b.parent?.remove(b);
     this.outfit.sleeves = [];
     const coatO = OUTFIT_BY_ID[wear.coat];
+    if (coatO?.kind === 'pdress' || coatO?.kind === 'psuit') {
+      for (const a of this.arms ?? []) {
+        const b = buildPassSleeve(coatO.st, splitColor(wearRaw.coat)[1] || 0, a); // 🎫 漢服寬袖、西裝袖子…
+        if (b) a.add(b), this.outfit.sleeves.push(b);
+      }
+    }
     if (coatO?.sleeve) {
       for (const a of this.arms ?? []) {
         const b = buildSleeve(colorOf(coatO, splitColor(wearRaw.coat)[1]));
@@ -1042,7 +1049,7 @@ export class ProceduralFox {
         hg.scale.set(k / handArm.scale.x, k / handArm.scale.y, k / handArm.scale.z);
         // 👗 12/19 作者「女僕裝裙子較大，遮擋手提包」→ 穿大裙子（女僕、愛心魔法少女、魔法少女洋裝）時，手提包往外移，掛在裙子外面
         //   （魔杖不用：拿在手上、本來就在裙子上面）
-        const wide = ['maiddress', 'hdress', 'mgdress'].includes(OUTFIT_BY_ID[splitColor(wearRaw.coat ?? '')[0]]?.kind);
+        const wide = ['maiddress', 'hdress', 'mgdress', 'pdress'].includes(OUTFIT_BY_ID[splitColor(wearRaw.coat ?? '')[0]]?.kind);
         const bag = OUTFIT_BY_ID[splitColor(wearRaw.hand)[0]]?.kind;
         this._armOut = wide && bag && !['mgwand', 'hwand'].includes(bag) ? ARM_OUT : 0;
         if (this._armOut) hg.position.x += BAG_OUT / handArm.scale.x;
@@ -1104,7 +1111,7 @@ export class ProceduralFox {
       g.traverse((o) => o.isMesh && (o.castShadow = true));
       this.head.add(g);
       this.outfit.clip = g;
-    } else if (co?.kind === 'mgpin' || co?.kind === 'hclip' || co?.kind === 'foxmask') { // 🦊 狐狸面具也掛在頭的右前側 // 💖 hclip＝愛心蝴蝶結髮夾（12/18）
+    } else if (co?.kind === 'mgpin' || co?.kind === 'hclip' || co?.kind === 'pclip' || co?.kind === 'foxmask') { // 🦊 狐狸面具也掛在頭的右前側 // 💖 hclip＝愛心蝴蝶結髮夾（12/18）
       // 🪄 12/18 魔法少女髮夾（🔥 小火苗、🌙 彎月）：頭的右前側；戴假髮時跟著頭髮蓬度往外一點
       const g = buildOutfit(wearRaw.clip);
       if (g) {

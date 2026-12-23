@@ -1,4 +1,5 @@
 import { buildExtraOutfit, animateNY } from './outfitNY.js';
+import { buildPassWear } from './outfitPass.js';
 import { buildCnyOutfit, addKoiCharm, tangPattern, addTangTrim } from './outfitCNY.js';
 import { kimonoPattern, addKimonoTrim, haoriPattern, addHaoriTrim, buildJanShoe } from './outfitJan.js';
 import * as THREE from 'three';
@@ -296,6 +297,12 @@ export function buildOutfit(id, opts = {}) {
     // 💖 12/18 愛心蝴蝶結魔法少女（outfitHeart.js；月票 12/25）
     case 'hdress':
       buildHeartDress(add, sphere, mat, o, g);
+      break;
+    // 🎫 12/23 2～4 月月票造型（outfitPass.js）
+    case 'pdress':
+    case 'psuit':
+    case 'pclip':
+      buildPassWear(g, o.st, cIdx || 0);
       break;
     case 'hclip':
       buildHeartClip(add, sphere, mat, o, g);

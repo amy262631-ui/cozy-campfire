@@ -97,8 +97,11 @@ export const OUTFITS = [
   { id: 'wig_cloudshort', slot: 'hair', kind: 'hair', hair: 'cloudshort', sex: 'm', c1: 0x8a5a3a, c2: 0x8a5a3a, icon: '⛅', zh: '雲朵微捲短髮', src: 'sponsor', month: '2026-11' },
   { id: 'wig_spiky', slot: 'hair', kind: 'hair', hair: 'spiky', sex: 'm', c1: 0xe0a050, c2: 0xe0a050, icon: '⚡', zh: '軟軟刺刺頭', src: 'sponsor', month: '2026-12' },
   { id: 'wig_manbun', slot: 'hair', kind: 'hair', hair: 'idol', sex: 'm', c1: 0xc99446, c2: 0x9c6a2c, icon: '✨', zh: '金髮韓系蓬鬆旁分', src: 'sponsor', month: '2027-01' }, // 作者 12/6：小揪揪看起來只是短髮 → 改照片的金髮韓系頭（id 不改）
-  { id: 'wig_quiff', slot: 'hair', kind: 'hair', hair: 'quiff', sex: 'm', c1: 0x5a6478, c2: 0x5a6478, icon: '😎', zh: '側分油頭', src: 'sponsor', month: '2027-02' },
-  { id: 'wig_bowl', slot: 'hair', kind: 'hair', hair: 'bowl', sex: 'm', c1: 0x7a4a2a, c2: 0x7a4a2a, icon: '🍉', zh: '西瓜頭', src: 'sponsor', month: '2027-03' },
+  // 作者 12/23：側分油頭、西瓜頭不滿意 → 換成逗號瀏海、書生高束髮（還沒開賣過，id 照舊）
+  { id: 'wig_quiff', slot: 'hair', kind: 'hair', hair: 'comma', sex: 'm', c1: 0x6b4530, c2: 0x6b4530, icon: '🤎', zh: '逗號瀏海', src: 'sponsor', month: '2027-02' },
+  { id: 'wig_bowl', slot: 'hair', kind: 'hair', hair: 'scholar', sex: 'm', c1: 0x2e2a33, c2: 0x4f9b82, icon: '🎋', zh: '書生高束髮', src: 'sponsor', month: '2027-03' },
+  { id: 'wig_wolf', slot: 'hair', kind: 'hair', hair: 'wolf', sex: 'm', c1: 0x8d8696, c2: 0x8d8696, icon: '🐺', zh: '狼尾短髮', src: 'sponsor', month: '2027-06' },
+  { id: 'wig_layer', slot: 'hair', kind: 'hair', hair: 'layer', sex: 'm', c1: 0x54382a, c2: 0x54382a, icon: '🍂', zh: '蓬鬆層次短髮', src: 'sponsor', month: '2027-07' },
   { id: 'wig_fluffy', slot: 'hair', kind: 'hair', hair: 'fluffy', sex: 'm', c1: 0x4a3a6a, c2: 0x4a3a6a, icon: '🌬️', zh: '蓬鬆短髮', src: 'sponsor', month: '2027-04' },
   { id: 'wig_braids', slot: 'hair', kind: 'hair', hair: 'braids', sex: 'f', c1: 0x6a4030, c2: 0xd2453c, icon: '🧶', zh: '麻花雙辮', src: 'sponsor', month: '2027-05' },
   // ---- 🎄 聖誕限定（12/1～1/6，src: 'xmas'；怎麼拿還在跟作者討論） ----
@@ -244,6 +247,16 @@ export const OUTFITS = [
   { id: 'hm_dress', slot: 'coat', kind: 'hdress', c1: HEART_COLS[0][0], c2: HEART_COLS[0][1], c3: HEART_COLS[0][2], colors: HEART_COLS, czh: HEART_CZH, icon: '👗', zh: '愛心蝴蝶結魔法洋裝', src: 'pass', set: 'heart', month: '2026-12', stay: true, from: '2026-12-25', price: 450 },
   { id: 'hm_clip', slot: 'clip', kind: 'hclip', c1: HEART_COLS[0][0], c2: HEART_COLS[0][1], c3: HEART_COLS[0][2], colors: HEART_COLS, czh: HEART_CZH, icon: '🎀', zh: '愛心蝴蝶結髮夾', src: 'pass', set: 'heart', month: '2026-12', stay: true, from: '2026-12-25', price: 180 },
   { id: 'hm_wand', slot: 'hand', kind: 'hwand', c1: HEART_COLS[0][0], c2: HEART_COLS[0][1], c3: HEART_COLS[0][2], colors: HEART_COLS, czh: HEART_CZH, icon: '🪄', zh: '愛心魔法杖', src: 'pass', set: 'heart', month: '2026-12', stay: true, from: '2026-12-25', price: 250 },
+  // 🎫 12/23 2～4 月月票造型（作者看過模擬圖「很好看」；買一次 3 色隨時換；模型在 player/outfitPass.js，st＝哪一件）
+  { id: 'st_dress', slot: 'coat', kind: 'pdress', st: 'strawDress', c1: 0xf79ab0, c2: 0xfffaf0, colors: [[0xf79ab0, 0xfffaf0], [0x6b4230, 0xfff3e0], [0xa9cf8c, 0xffffff]], czh: ['草莓粉', '巧克力', '抹茶'], icon: '🍰', zh: '草莓蛋糕洋裝', src: 'pass', set: 'straw', month: '2027-02', price: 230 },
+  { id: 'st_over', slot: 'coat', kind: 'psuit', st: 'strawOver', c1: 0xf28aa2, c2: 0xfffaf0, colors: [[0xf28aa2, 0xfffaf0], [0x5f7fa8, 0xe86a7a], [0x7a5138, 0xf6b6c4]], czh: ['粉紅', '牛仔藍', '可可'], icon: '🍓', zh: '草莓吊帶褲', src: 'pass', set: 'straw', month: '2027-02', price: 230 },
+  { id: 'st_clip', slot: 'clip', kind: 'pclip', st: 'strawClip', c1: 0xe2374a, c2: 0xf79ab0, colors: [[0xf79ab0, 0xe2374a], [0x6b4230, 0xe2374a], [0xa9cf8c, 0xe2374a]], czh: ['草莓粉', '巧克力', '抹茶'], icon: '🍓', zh: '奶油草莓髮夾', src: 'pass', set: 'straw', month: '2027-02', price: 100 },
+  { id: 'hf_dress', slot: 'coat', kind: 'pdress', st: 'hanfu', c1: 0xf08fb2, c2: 0xfff0f4, colors: [[0xf08fb2, 0xfff0f4], [0x7fbfa4, 0xf2fbf3], [0x9a86cf, 0xf6f0ff]], czh: ['櫻粉', '青綠', '藤紫'], icon: '🌸', zh: '櫻花齊胸襦裙', src: 'pass', set: 'hanfu', month: '2027-03', price: 230 },
+  { id: 'hf_robe', slot: 'coat', kind: 'pdress', st: 'robe', c1: 0xcfe4d6, c2: 0x3f7a62, colors: [[0xcfe4d6, 0x3f7a62], [0xf4ede0, 0x8a5f4a], [0x3a4468, 0xdfe3f2]], czh: ['竹青', '米白', '夜藍'], icon: '🎋', zh: '青竹書生長衫', src: 'pass', set: 'hanfu', month: '2027-03', price: 230 },
+  { id: 'hf_pin', slot: 'clip', kind: 'pclip', st: 'sakuraPin', c1: 0xffb3cf, c2: 0xe2b457, colors: [[0xffb3cf, 0xe2b457], [0xd8efdf, 0xe2b457], [0xcdb8f2, 0xe2b457]], czh: ['櫻粉', '青白', '藤紫'], icon: '🌸', zh: '櫻花珍珠髮簪', src: 'pass', set: 'hanfu', month: '2027-03', price: 100 },
+  { id: 'sc_sailor', slot: 'coat', kind: 'pdress', st: 'sailor', c1: 0x2c3d6b, c2: 0xffffff, colors: [[0x2c3d6b, 0xffffff], [0x7a2436, 0xf6e2b8], [0x7fb2d8, 0xf6c04e]], czh: ['海軍藍', '酒紅', '天空藍'], icon: '⚓', zh: '水手服百褶裙', src: 'pass', set: 'school', month: '2027-04', price: 230 },
+  { id: 'sc_blazer', slot: 'coat', kind: 'psuit', st: 'blazer', c1: 0x2c3d6b, c2: 0xf2d28a, colors: [[0x2c3d6b, 0xf2d28a], [0x6e2233, 0xf2d28a], [0x5b7d63, 0xf6e8c0]], czh: ['海軍藍', '酒紅', '森林綠'], icon: '🎓', zh: '學院西裝外套', src: 'pass', set: 'school', month: '2027-04', price: 230 },
+  { id: 'sc_clip', slot: 'clip', kind: 'pclip', st: 'schoolClip', c1: 0x2c3d6b, c2: 0xffffff, colors: [[0x2c3d6b, 0xffffff], [0x7a2436, 0xf6e2b8], [0x7fb2d8, 0xffffff]], czh: ['海軍藍', '酒紅', '天空藍'], icon: '🎀', zh: '學院蝴蝶結髮夾', src: 'pass', set: 'school', month: '2027-04', price: 100 },
   // 🏮 12/19 營地緣日（作者 10:24 確認示意圖；1/14 開賣、之後一直賣；模型在 player/outfitEnnichi.js）
   { id: 'enn_foxmask', slot: 'clip', kind: 'foxmask', c1: 0xf6f3ec, c2: 0xd8342c, icon: '🦊', zh: '緣日狐狸面具', src: 'fish', set: 'ennichi', from: '2027-01-14', price: 200 },
   { id: 'enn_happi', slot: 'coat', kind: 'vest', deco: 'happi', c1: 0x26355a, c2: 0xf3efe6, icon: '🎽', zh: '祭典法被', src: 'fish', set: 'ennichi', from: '2027-01-14', price: 350 },

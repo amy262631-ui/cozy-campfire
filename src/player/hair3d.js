@@ -43,7 +43,7 @@ const angDist = (p1, t1, p2, t2) => {
 };
 
 /** 每種髮型大概多蓬（帽子要放大、抬高多少才戴得上去） */
-export const HAIR_VOLUME = { idol: 0.09, cloudcurl: 0.1, cloudshort: 0.08, bob: 0.06, spiky: 0.05, fluffy: 0.05, bowl: 0.05, curtain: 0.05 };
+export const HAIR_VOLUME = { idol: 0.09, cloudcurl: 0.1, cloudshort: 0.08, bob: 0.06, spiky: 0.05, fluffy: 0.05, bowl: 0.05, curtain: 0.05, comma: 0.08, wolf: 0.08, scholar: 0.06, layer: 0.09 };
 
 export function buildHair(kind, c1, c2, fit = {}) {
   const g = new THREE.Group();
@@ -474,6 +474,85 @@ export function buildHair(kind, c1, c2, fit = {}) {
     cap({ bottom: back(PI * 0.24, PI * 0.47), lift: 0.04, groove: 0.012, grooveN: 24 });
     fringe({ n: 6, len: PI * 0.13, w: 0.4, seed: 101, thick: 0.04, sweep: -0.15 });
     for (const sx of [-1, 1]) lock({ phi: FRONT - sx * 1.0, th0: PI * 0.26, len: PI * 0.16, w: 0.22, thick: 0.03 });
+  }
+  // ───── 12/23 男生假髮（作者看過模擬圖選的：2 月逗號、3 月書生、6 月狼尾、7 月層次） ─────
+  /** 一片頭髮：根部寬、髮尾收成圓圓的尖，中間鼓、有兩三道髮流 */
+  const pet = ({ phi, th0, len, w, thick = 0.05, sweep = 0, tuck = 0, m = hm, lift = 0.01, hook = 0, tip = 2.6, root = 0.12 }) =>
+    add(sheet((u, v) => {
+      const wk = Math.max(0, 1 - v ** tip) ** 0.72;
+      const p = phi + (u - 0.5) * w * wk + sweep * v ** 1.5 - hook * v ** 3.6;
+      const th = th0 + len * v;
+      const rise = Math.min(1, 0.35 + v / root * 0.65);
+      const body = Math.sin(PI * u) ** 0.6 * (0.25 + 0.75 * wk) * rise;
+      const ridge = 1 - 0.13 * (0.5 - 0.5 * Math.cos(u * TAU * 3)) * Math.sin(PI * Math.min(1, v * 1.1));
+      return sph(p, th, R + lift + thick * body * ridge * Math.min(1, (1 - v) * 7) - tuck * v ** 2);
+    }, 12, 10), m); // ⚡ 一片 240 個三角形就夠圓
+  const crown = (n, th0, len, o = {}) => { // 頭頂一圈一圈的髮片（從髮旋往外放射），看得到層次
+    for (let i = 0; i < n; i++) {
+      const phi = (i / n) * TAU + (o.off ?? 0);
+      if (Math.abs((((phi - FRONT + PI) % TAU) + TAU) % TAU - PI) < (o.skip ?? 0.95)) continue; // 額頭那塊交給瀏海
+      const s = i % 2 ? 1 : -1;
+      pet({ phi, th0, len: len * (0.88 + 0.24 * hash(i + (o.seed ?? 5))), w: o.w ?? 0.75, thick: (o.thick ?? 0.05) * (0.85 + 0.3 * hash(i + 3 + (o.seed ?? 5))), sweep: (o.sweep ?? 0.25) * (o.alt ? s : 1), hook: (o.hook ?? 0) * (o.alt ? s : 1), lift: o.lift ?? 0.03, tuck: o.tuck ?? 0.01, m: i % 3 === 1 ? hm2 : hm });
+    }
+  };
+  const sides = (o = {}) => {
+    for (const sx of [-1, 1]) {
+      pet({ phi: FRONT + sx * 1.12, th0: PI * 0.17, len: PI * (o.len ?? 0.3), w: 0.5, thick: 0.06, sweep: -sx * 0.1, tuck: 0.022, m: hm });
+      pet({ phi: FRONT + sx * 1.52, th0: PI * 0.2, len: PI * (o.len ?? 0.3) * 0.94, w: 0.6, thick: 0.055, tuck: 0.02, m: hm2 });
+    }
+  };
+  const nape = (n, th0, len, o = {}) => {
+    for (let i = 0; i < n; i++) {
+      const off = (i - (n - 1) / 2) * (o.gap ?? 0.36);
+      pet({ phi: FRONT + PI + off, th0, len: len * (0.9 + 0.2 * hash(i + 40)), w: o.w ?? 0.5, thick: o.thick ?? 0.05, sweep: (i % 2 ? 0.1 : -0.1), tuck: o.tuck ?? 0.03, m: i % 2 ? hm2 : hm });
+    }
+  };
+  if (kind === 'comma') {
+    // 逗號瀏海：六四分，長的那邊一整片往下、尾巴往內勾成一個逗號
+    cap({ bottom: back(PI * 0.2, PI * 0.55), lift: 0.05, groove: 0.008, grooveN: 24 });
+    const P = FRONT + 0.42;
+    crown(9, PI * 0.0, PI * 0.36, { off: P, w: 0.95, thick: 0.05, sweep: 0.25, lift: 0.04, seed: 3 });
+    nape(6, PI * 0.34, PI * 0.27, { gap: 0.32 });
+    sides({ len: 0.34 });
+    pet({ phi: P + 0.5, th0: PI * 0.03, len: PI * 0.33, w: 0.85, thick: 0.085, sweep: 0.42, tuck: 0.012, m: hm2 });
+    pet({ phi: P + 0.14, th0: PI * 0.015, len: PI * 0.34, w: 0.7, thick: 0.1, sweep: 0.62, hook: 0.25, tuck: 0.008 });
+    pet({ phi: P - 1.05, th0: PI * 0.04, len: PI * 0.35, w: 0.85, thick: 0.085, sweep: -0.3, tuck: 0.012, m: hm2 });
+    pet({ phi: P - 0.62, th0: PI * 0.02, len: PI * 0.37, w: 0.85, thick: 0.1, sweep: -0.5, hook: -0.1, tuck: 0.01 });
+    pet({ phi: P - 0.16, th0: PI * 0.01, len: PI * 0.4, w: 0.95, thick: 0.125, sweep: -0.62, hook: -0.72, tuck: 0.006, tip: 3.4 });
+  } else if (kind === 'wolf') {
+    // 狼尾：上面短短蓬蓬有層次，後頸留一小截往外翹
+    cap({ bottom: back(PI * 0.2, PI * 0.6), lift: 0.026, groove: 0.003, grooveN: 22 });
+// 後頸（作者 12/23「後面再改一下」）：兩層圓圓的髮片疊著往下收，尾巴只輕輕往外翹
+for (let i = 0; i < 7; i++) pet({ phi: FRONT + PI + (i - 3) * 0.28, th0: PI * 0.42, len: PI * (0.36 - Math.abs(i - 3) * 0.02), w: 0.5, thick: 0.045, sweep: (i - 3) * -0.05, tuck: -0.03, tip: 1.9, root: 0.4, m: i % 2 ? hm2 : hm });
+    for (let i = 0; i < 9; i++) pet({ phi: FRONT + PI + (i - 4) * 0.33, th0: PI * 0.16, len: PI * (0.42 + 0.09 * hash(i + 60)), w: 0.62, thick: 0.05 + 0.016 * (i % 2), lift: 0.032, sweep: 0.16 * (hash(i + 70) - 0.5) * 2, tuck: 0.004, tip: 1.8, root: 0.5, m: i % 3 === 1 ? hm2 : hm });
+    for (const sx of [-1, 1]) { lock({ phi: FRONT + sx * 1.1, th0: PI * 0.18, len: PI * 0.37, w: 0.46, thick: 0.06, sweep: -sx * 0.1, curl: 0.0 }); lock({ phi: FRONT + sx * 1.5, th0: PI * 0.22, len: PI * 0.4, w: 0.5, thick: 0.06, sweep: sx * 0.1, curl: 0.05, m: hm2 }); lock({ phi: FRONT + sx * 1.9, th0: PI * 0.26, len: PI * 0.4, w: 0.5, thick: 0.055, sweep: sx * 0.12, curl: 0.07 }); }
+    crown(10, PI * 0.0, PI * 0.36, { off: 0.3, w: 0.85, thick: 0.055, sweep: 0.28, lift: 0.045, seed: 12 });
+    for (const sx of [-1, 1]) pet({ phi: FRONT + sx * 1.32, th0: PI * 0.16, len: PI * 0.42, w: 0.6, thick: 0.05, lift: 0.02, sweep: sx * 0.1, tuck: 0.01, tip: 2, root: 0.5 });
+    [[-0.78, 0.4, -0.2, 0.33], [-0.42, 0.42, -0.24, 0.35], [-0.05, 0.4, -0.22, 0.36], [0.3, 0.38, 0.2, 0.33], [0.66, 0.42, 0.22, 0.34]].forEach(([a, w, s, l], i) => pet({ phi: FRONT + a, th0: PI * 0.02, len: PI * (l + 0.035), w: w * 1.75, thick: 0.095, sweep: s, tip: 1.9, m: i % 2 ? hm2 : hm }));
+  } else if (kind === 'scholar') {
+    // 書生高束髮：頭髮往後梳、頭頂後面綁高馬尾＋長髮帶，臉旁兩撮龍鬚
+    cap({ bottom: back(PI * 0.215, PI * 0.6), lift: 0.035, groove: 0.013, grooveN: 40 });
+    const lowY = fit.hat ? -0.16 : 0; // 戴帽子：馬尾綁低一點，不撞帽子
+    const T = [0, 0.36 + lowY, -0.27 + lowY * 0.4];
+    for (let i = 0; i < 11; i++) pet({ phi: FRONT + (i - 5) * 0.22, th0: PI * 0.25, len: -PI * 0.33, w: 0.42, thick: 0.05, m: i % 2 ? hm2 : hm });
+    for (const sx of [-1, 1]) {
+      pet({ phi: FRONT + sx * 0.12, th0: PI * 0.1, len: PI * 0.33, w: 0.5, thick: 0.07, sweep: sx * 0.95, hook: sx * 0.12, tuck: 0 });
+      pet({ phi: FRONT + sx * 0.62, th0: PI * 0.13, len: PI * 0.5, w: 0.42, thick: 0.06, sweep: sx * 0.5, hook: sx * 0.12, tip: 1.8, m: hm2 });
+      pet({ phi: FRONT + sx * 0.95, th0: PI * 0.17, len: PI * 0.42, w: 0.45, thick: 0.05, sweep: sx * 0.35 });
+    }
+    tail(fit.back ? [T, [0.01, 0.46 + lowY, -0.46], [0.03, 0.32 + lowY, -0.62], [0.04, 0.12, -0.68], [0.02, -0.06, -0.7]] : [T, [0.01, 0.47 + lowY, -0.44], [0.03, 0.34 + lowY, -0.62], [0.04, 0.06, -0.65], [0.01, -0.2, -0.56], [0.04, -0.36, -0.6]], 0.12, 3); // 背背包：短一點
+    const jade = new THREE.MeshStandardMaterial({ color: 0xe8c66a, metalness: 0.45, roughness: 0.3 });
+    const ring = add(new THREE.CylinderGeometry(0.07, 0.086, 0.07, 24), acc); ring.position.set(0, 0.405 + lowY, -0.325 + lowY * 0.4); ring.rotation.x = -0.95;
+    for (const y of [-0.034, 0.034]) { const r2 = new THREE.Mesh(new THREE.TorusGeometry(y < 0 ? 0.086 : 0.072, 0.008, 8, 26), jade); r2.position.y = y; r2.rotation.x = PI / 2; ring.add(r2); }
+    for (const sx of [-1, 1]) add(sheet((u, v) => [sx * (0.05 + 0.2 * Math.sin(v * 1.7)) + (u - 0.5) * 0.05, 0.42 + lowY - v * (fit.back ? 0.5 : 0.74) + 0.07 * Math.sin(v * 3), -0.4 - 0.2 * Math.sin(v * 2.4) + (u - 0.5) * 0.02], 3, 20), new THREE.MeshStandardMaterial({ color: c2, roughness: 0.6, side: THREE.DoubleSide }));
+  } else if (kind === 'layer') {
+    // 蓬鬆層次短髮：厚厚碎瀏海蓋到眉毛，髮尾一片一片
+    cap({ bottom: back(PI * 0.24, PI * 0.56), lift: 0.05, groove: 0.008, grooveN: 22 });
+    nape(7, PI * 0.36, PI * 0.26, { gap: 0.3, w: 0.52 });
+    sides({ len: 0.36 });
+    [[-1.0, -0.1, 0.36], [-0.62, -0.18, 0.375], [-0.3, -0.2, 0.36], [0.02, -0.16, 0.39], [0.34, 0.12, 0.365], [0.66, 0.2, 0.385], [1.0, 0.12, 0.36]].forEach(([a, q, l], i) => pet({ phi: FRONT + a, th0: PI * 0.02, len: PI * l, w: 0.72, thick: 0.09 + (i % 2) * 0.018, sweep: q, hook: -q * 0.6, tuck: 0.008, tip: 2.4, m: i % 2 ? hm2 : hm }));
+    crown(10, PI * 0.0, PI * 0.38, { off: 0.2, w: 0.9, thick: 0.06, sweep: 0.3, lift: 0.05, seed: 17 });
+    [[-0.45, 0.5], [0.15, -0.35], [0.6, 0.35]].forEach(([a, q], i) => pet({ phi: FRONT + a, th0: PI * 0.005, len: PI * 0.25, w: 0.6, thick: 0.05, lift: 0.085, sweep: q, hook: q * 0.4, m: hm }));
   }
   return g;
 }
