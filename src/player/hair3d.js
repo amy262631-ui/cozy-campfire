@@ -43,7 +43,7 @@ const angDist = (p1, t1, p2, t2) => {
 };
 
 /** 每種髮型大概多蓬（帽子要放大、抬高多少才戴得上去） */
-export const HAIR_VOLUME = { idol: 0.09, cloudcurl: 0.1, cloudshort: 0.08, bob: 0.06, spiky: 0.05, fluffy: 0.05, bowl: 0.05, curtain: 0.05 };
+export const HAIR_VOLUME = { idol: 0.09, cloudcurl: 0.1, cloudshort: 0.08, bob: 0.06, spiky: 0.05, fluffy: 0.05, bowl: 0.05, curtain: 0.05, comma: 0.08, wolf: 0.08, scholar: 0.06, layer: 0.09 };
 
 export function buildHair(kind, c1, c2, fit = {}) {
   const g = new THREE.Group();
@@ -175,6 +175,11 @@ export function buildHair(kind, c1, c2, fit = {}) {
     fringe({ n: 7, sweep: 0.25, len: PI * 0.17, seed: 11, thick: 0.04 });
     for (const sx of [-1, 1]) {
       lock({ phi: FRONT - sx * 1.0, th0: PI * 0.25, len: PI * 0.3, w: 0.3, thick: 0.035, curl: 0.03 });
+      if (fit.deep) {
+        tail([[sx * 0.33, -0.06, -0.1], [sx * 0.45, -0.14, -0.1], [sx * 0.49, -0.28, -0.06], [sx * 0.46, -0.44, -0.04], [sx * 0.5, -0.54, -0.06]], 0.08, 3); // ☂️ 雨帽：綁低一點，從帽簷下面出來
+        bow(sx * 0.4, -0.1, -0.04, 0.8, sx * 1.2);
+        continue;
+      }
       tail(
         [
           [sx * 0.36, 0.2, -0.12],
@@ -244,32 +249,51 @@ export function buildHair(kind, c1, c2, fit = {}) {
     cap({ bottom: back(PI * 0.22, PI * 0.62), lift: 0.035, groove: 0.014, grooveN: 20 });
     fringe({ n: 3, phiA: FRONT - 0.85, phiB: FRONT - 0.25, len: PI * 0.17, sweep: -0.2, seed: 31, thick: 0.035 });
     fringe({ n: 3, phiA: FRONT + 0.25, phiB: FRONT + 0.85, len: PI * 0.17, sweep: 0.2, seed: 34, thick: 0.035 });
-    for (let i = 0; i < 9; i++) {
-      const a = -0.95 + (i / 8) * 1.9; // 後面左右
-      const x = Math.sin(a) * 0.4;
-      const z = -Math.cos(a) * 0.36;
-      tail(
-        [
-          // 背背包時後面的長髮收短一點，停在背包上面
-          [x * 0.95, 0.05, z * 0.95],
-          [x * 1.05, fit.back ? -0.06 : -0.12, z * 1.02],
-          [x * 1.0 + Math.sin(i) * 0.03, fit.back ? -0.14 : -0.3, z * (fit.back ? 1.12 : 1.08)],
-          [x * 1.06, (fit.back ? -0.22 : -0.46) - 0.05 * hash(i), z * (fit.back ? 1.15 : 1.05)],
-        ],
-        0.075,
-        2,
+    // 作者 12/23「銜接處可以自然無斷點嗎」：後面的長髮從頭頂一路順到髮尾，整片一體（原本是一撮一撮另外接在下緣，會有一圈斷痕）
+    {
+      const SPAN = 2.05; // 從後腦往兩邊包到耳朵後面
+      const N = 11; // 幾股波浪
+      add(
+        sheet(
+          (u, v) => {
+            const off = (u - 0.5) * 2 * SPAN;
+            const s = Math.min(N - 1e-6, u * N);
+            const n = Math.floor(s);
+            const ridge = Math.sin(PI * (s - n)) ** 0.75; // 每一股中間鼓、兩邊有溝
+            const edge = Math.min(1, (1 - Math.abs(off) / SPAN) * 7); // 兩側的邊收進頭髮裡
+            const grow = Math.min(1, v / 0.22);
+            const lift = 0.062 * Math.sqrt(edge) * (0.6 + 0.4 * grow);
+            if (v <= 0.4) return sph(FRONT + PI + off, (v / 0.4) * PI * 0.5, R + lift + 0.014 * ridge * grow);
+            const t = (v - 0.4) / 0.6;
+            // 🎒 背東西：頭髮長度不變、貼著背往裡收，讓背包直接蓋在頭髮上面（作者 12/23：不要剪短一截）
+            const w = fit.back ? Math.min(1, Math.max(0, (Math.abs(off) - 0.45) / 0.5)) : 1;
+            const long = 0.5 * (0.86 + 0.2 * hash(n + 5)) * (0.74 + 0.26 * Math.abs(edge)) * (1 - 0.3 * (1 - ridge) * t);
+            const q = Math.min(1, t / 0.5);
+            const soft = q * q * (3 - 2 * q); // 剛離開頭的那段先直直順下來，波浪慢慢才出來（不然中間會有一條折線）
+            const wave = Math.sin(t * 7.5 + 0.6) * t * soft * (0.3 + 0.7 * w);
+            const phi = FRONT + PI + off + 0.075 * wave;
+            const r = R + lift + ridge * (0.014 + 0.034 * w * Math.sin(PI * Math.min(1, t * 1.05)) * soft) + 0.016 * wave - 0.075 * t ** 3 - 0.075 * (1 - w) * Math.min(1, t / 0.4) ** 2 * (3 - 2 * Math.min(1, t / 0.4));
+            return [-r * Math.cos(phi) * HS[0], -long * t, r * Math.sin(phi) * HS[2]];
+          },
+          88,
+          30,
+        ),
       );
     }
+    // 臉頰兩邊（作者 12/23「稍微包一點臉部，這樣開開的」）：從額頭旁邊順著臉頰往下、尾巴往內收，外面再疊一股長的垂到胸前
     for (const sx of [-1, 1]) {
+      lock({ phi: FRONT + sx * 1.02, th0: PI * 0.14, len: PI * 0.6, w: 0.86, thick: 0.06, sweep: -sx * 0.16, curl: 0.012 });
+      lock({ phi: FRONT + sx * 0.8, th0: PI * 0.15, len: PI * 0.47, w: 0.52, thick: 0.05, sweep: -sx * 0.05, curl: 0.008, m: hm2 });
       tail(
         [
-          // 圍圍巾時前面兩撮收短，垂在圍巾上面
-          [sx * 0.39, 0.1, 0.12],
-          [sx * 0.43, -0.08, 0.14],
-          [sx * 0.42, fit.neck ? -0.18 : -0.26, 0.1],
-          [sx * 0.45, fit.neck ? -0.24 : -0.42, 0.06],
+          // 圍圍巾時收短，垂在圍巾上面
+          [sx * 0.35, 0.16, 0.16],
+          [sx * 0.39, -0.02, 0.2],
+          [sx * 0.36, fit.neck ? -0.14 : -0.2, 0.22],
+          [sx * 0.37, fit.neck ? -0.2 : -0.32, 0.19],
+          [sx * 0.33, fit.neck ? -0.26 : -0.44, 0.2],
         ],
-        0.065,
+        0.068,
         2,
       );
     }
@@ -287,6 +311,11 @@ export function buildHair(kind, c1, c2, fit = {}) {
     cap({ bottom: back(PI * 0.22, PI * 0.5), lift: 0.03, groove: 0.012, grooveN: 26 });
     fringe({ n: 6, len: PI * 0.17, sweep: -0.3, seed: 51, thick: 0.038 });
     for (const sx of [-1, 1]) lock({ phi: FRONT - sx * 1.0, th0: PI * 0.26, len: PI * 0.28, w: 0.16, thick: 0.022, curl: 0.03 });
+    if (fit.deep) {
+      // ☂️ 深深往後戴的雨帽：馬尾改綁低一點，從帽簷下面出來，不會從帽子穿出去
+      tail([[0, -0.02, -0.34], [0, -0.1, -0.46], [0, -0.24, -0.56], [0.01, -0.38, -0.56], [0.03, -0.52, -0.5]], 0.1, 3);
+      return g;
+    }
     tail(
       [
         [0, 0.27, -0.33],
@@ -466,6 +495,89 @@ export function buildHair(kind, c1, c2, fit = {}) {
     cap({ bottom: back(PI * 0.24, PI * 0.47), lift: 0.04, groove: 0.012, grooveN: 24 });
     fringe({ n: 6, len: PI * 0.13, w: 0.4, seed: 101, thick: 0.04, sweep: -0.15 });
     for (const sx of [-1, 1]) lock({ phi: FRONT - sx * 1.0, th0: PI * 0.26, len: PI * 0.16, w: 0.22, thick: 0.03 });
+  }
+  // ───── 12/23 男生假髮（作者看過模擬圖選的：2 月逗號、3 月書生、6 月狼尾、7 月層次） ─────
+  /** 一片頭髮：根部寬、髮尾收成圓圓的尖，中間鼓、有兩三道髮流 */
+  const pet = ({ phi, th0, len, w, thick = 0.05, sweep = 0, tuck = 0, m = hm, lift = 0.01, hook = 0, tip = 2.6, root = 0.12 }) =>
+    add(sheet((u, v) => {
+      const wk = Math.max(0, 1 - v ** tip) ** 0.72;
+      const p = phi + (u - 0.5) * w * wk + sweep * v ** 1.5 - hook * v ** 3.6;
+      const th = th0 + len * v;
+      const rise = Math.min(1, 0.35 + v / root * 0.65);
+      const body = Math.sin(PI * u) ** 0.6 * (0.25 + 0.75 * wk) * rise;
+      const ridge = 1 - 0.13 * (0.5 - 0.5 * Math.cos(u * TAU * 3)) * Math.sin(PI * Math.min(1, v * 1.1));
+      return sph(p, th, R + lift + thick * body * ridge * Math.min(1, (1 - v) * 7) - tuck * v ** 2);
+    }, 12, 10), m); // ⚡ 一片 240 個三角形就夠圓
+  const crown = (n, th0, len, o = {}) => { // 頭頂一圈一圈的髮片（從髮旋往外放射），看得到層次
+    for (let i = 0; i < n; i++) {
+      const phi = (i / n) * TAU + (o.off ?? 0);
+      if (Math.abs((((phi - FRONT + PI) % TAU) + TAU) % TAU - PI) < (o.skip ?? 0.95)) continue; // 額頭那塊交給瀏海
+      const s = i % 2 ? 1 : -1;
+      pet({ phi, th0, len: len * (0.88 + 0.24 * hash(i + (o.seed ?? 5))), w: o.w ?? 0.75, thick: (o.thick ?? 0.05) * (0.85 + 0.3 * hash(i + 3 + (o.seed ?? 5))), sweep: (o.sweep ?? 0.25) * (o.alt ? s : 1), hook: (o.hook ?? 0) * (o.alt ? s : 1), lift: o.lift ?? 0.03, tuck: o.tuck ?? 0.01, m: i % 3 === 1 ? hm2 : hm });
+    }
+  };
+  const sides = (o = {}) => {
+    for (const sx of [-1, 1]) {
+      pet({ phi: FRONT + sx * 1.12, th0: PI * 0.17, len: PI * (o.len ?? 0.3), w: 0.5, thick: 0.06, sweep: -sx * 0.1, tuck: 0.022, m: hm });
+      pet({ phi: FRONT + sx * 1.52, th0: PI * 0.2, len: PI * (o.len ?? 0.3) * 0.94, w: 0.6, thick: 0.055, tuck: 0.02, m: hm2 });
+    }
+  };
+  const nape = (n, th0, len, o = {}) => {
+    for (let i = 0; i < n; i++) {
+      const off = (i - (n - 1) / 2) * (o.gap ?? 0.36);
+      pet({ phi: FRONT + PI + off, th0, len: len * (0.9 + 0.2 * hash(i + 40)), w: o.w ?? 0.5, thick: o.thick ?? 0.05, sweep: (i % 2 ? 0.1 : -0.1), tuck: o.tuck ?? 0.03, m: i % 2 ? hm2 : hm });
+    }
+  };
+  if (kind === 'comma') {
+    // 逗號瀏海：六四分，長的那邊一整片往下、尾巴往內勾成一個逗號
+    cap({ bottom: back(PI * 0.2, PI * 0.55), lift: 0.05, groove: 0.008, grooveN: 24 });
+    const P = FRONT + 0.42;
+    crown(9, PI * 0.0, PI * 0.36, { off: P, w: 0.95, thick: 0.05, sweep: 0.25, lift: 0.04, seed: 3 });
+    nape(6, PI * 0.34, PI * 0.27, { gap: 0.32 });
+    sides({ len: 0.34 });
+    pet({ phi: P + 0.5, th0: PI * 0.03, len: PI * 0.33, w: 0.85, thick: 0.085, sweep: 0.42, tuck: 0.012, m: hm2 });
+    pet({ phi: P + 0.14, th0: PI * 0.015, len: PI * 0.34, w: 0.7, thick: 0.1, sweep: 0.62, hook: 0.25, tuck: 0.008 });
+    pet({ phi: P - 1.05, th0: PI * 0.04, len: PI * 0.35, w: 0.85, thick: 0.085, sweep: -0.3, tuck: 0.012, m: hm2 });
+    pet({ phi: P - 0.62, th0: PI * 0.02, len: PI * 0.37, w: 0.85, thick: 0.1, sweep: -0.5, hook: -0.1, tuck: 0.01 });
+    pet({ phi: P - 0.16, th0: PI * 0.01, len: PI * 0.4, w: 0.95, thick: 0.125, sweep: -0.62, hook: -0.72, tuck: 0.006, tip: 3.4 });
+  } else if (kind === 'wolf') {
+    // 狼尾：上面短短蓬蓬有層次，後頸留一小截往外翹
+    cap({ bottom: back(PI * 0.2, PI * 0.6), lift: 0.026, groove: 0.003, grooveN: 22 });
+// 後頸（作者 12/23「後面再改一下」）：兩層圓圓的髮片疊著往下收，尾巴只輕輕往外翹
+for (let i = 0; i < 7; i++) pet({ phi: FRONT + PI + (i - 3) * 0.28, th0: PI * 0.42, len: PI * (0.36 - Math.abs(i - 3) * 0.02), w: 0.5, thick: 0.045, sweep: (i - 3) * -0.05, tuck: -0.03, tip: 1.9, root: 0.4, m: i % 2 ? hm2 : hm });
+    for (let i = 0; i < 9; i++) pet({ phi: FRONT + PI + (i - 4) * 0.33, th0: PI * 0.16, len: PI * (0.42 + 0.09 * hash(i + 60)), w: 0.62, thick: 0.05 + 0.016 * (i % 2), lift: 0.032, sweep: 0.16 * (hash(i + 70) - 0.5) * 2, tuck: 0.004, tip: 1.8, root: 0.5, m: i % 3 === 1 ? hm2 : hm });
+    for (const sx of [-1, 1]) { lock({ phi: FRONT + sx * 1.1, th0: PI * 0.18, len: PI * 0.37, w: 0.46, thick: 0.06, sweep: -sx * 0.1, curl: 0.0 }); lock({ phi: FRONT + sx * 1.5, th0: PI * 0.22, len: PI * 0.4, w: 0.5, thick: 0.06, sweep: sx * 0.1, curl: 0.05, m: hm2 }); lock({ phi: FRONT + sx * 1.9, th0: PI * 0.26, len: PI * 0.4, w: 0.5, thick: 0.055, sweep: sx * 0.12, curl: 0.07 }); }
+    crown(10, PI * 0.0, PI * 0.36, { off: 0.3, w: 0.85, thick: 0.055, sweep: 0.28, lift: 0.045, seed: 12 });
+    for (const sx of [-1, 1]) pet({ phi: FRONT + sx * 1.32, th0: PI * 0.16, len: PI * 0.42, w: 0.6, thick: 0.05, lift: 0.02, sweep: sx * 0.1, tuck: 0.01, tip: 2, root: 0.5 });
+    [[-0.78, 0.4, -0.2, 0.33], [-0.42, 0.42, -0.24, 0.35], [-0.05, 0.4, -0.22, 0.36], [0.3, 0.38, 0.2, 0.33], [0.66, 0.42, 0.22, 0.34]].forEach(([a, w, s, l], i) => pet({ phi: FRONT + a, th0: PI * 0.02, len: PI * (l + 0.035), w: w * 1.75, thick: 0.095, sweep: s, tip: 1.9, m: i % 2 ? hm2 : hm }));
+  } else if (kind === 'scholar') {
+    // 書生高束髮：頭髮往後梳、頭頂後面綁高馬尾＋長髮帶，臉旁兩撮龍鬚
+    cap({ bottom: back(PI * 0.215, PI * 0.6), lift: 0.035, groove: 0.013, grooveN: 40 });
+    const lowY = fit.hat ? -0.16 : 0; // 戴帽子：馬尾綁低一點，不撞帽子
+    const T = [0, 0.36 + lowY, -0.27 + lowY * 0.4];
+    for (let i = 0; i < 11; i++) pet({ phi: FRONT + (i - 5) * 0.22, th0: PI * 0.25, len: -PI * 0.33, w: 0.42, thick: 0.05, m: i % 2 ? hm2 : hm });
+    for (const sx of [-1, 1]) {
+      pet({ phi: FRONT + sx * 0.12, th0: PI * 0.1, len: PI * 0.33, w: 0.5, thick: 0.07, sweep: sx * 0.95, hook: sx * 0.12, tuck: 0 });
+      pet({ phi: FRONT + sx * 0.62, th0: PI * 0.13, len: PI * 0.5, w: 0.42, thick: 0.06, sweep: sx * 0.5, hook: sx * 0.12, tip: 1.8, m: hm2 });
+      pet({ phi: FRONT + sx * 0.95, th0: PI * 0.17, len: PI * 0.42, w: 0.45, thick: 0.05, sweep: sx * 0.35 });
+    }
+    if (fit.deep) {
+      tail([[0, -0.02, -0.34], [0, -0.1, -0.46], [0, -0.24, -0.56], [0.01, -0.38, -0.56], [0.03, -0.52, -0.5]], 0.11, 3); // ☂️ 雨帽：綁低一點，從帽簷下面出來
+      return g;
+    }
+    tail(fit.back ? [T, [0.01, 0.46 + lowY, -0.46], [0.03, 0.32 + lowY, -0.62], [0.04, 0.12, -0.68], [0.02, -0.06, -0.7]] : [T, [0.01, 0.47 + lowY, -0.44], [0.03, 0.34 + lowY, -0.62], [0.04, 0.06, -0.65], [0.01, -0.2, -0.56], [0.04, -0.36, -0.6]], 0.12, 3); // 背背包：短一點
+    const jade = new THREE.MeshStandardMaterial({ color: 0xe8c66a, metalness: 0.45, roughness: 0.3 });
+    const ring = add(new THREE.CylinderGeometry(0.07, 0.086, 0.07, 24), acc); ring.position.set(0, 0.405 + lowY, -0.325 + lowY * 0.4); ring.rotation.x = -0.95;
+    for (const y of [-0.034, 0.034]) { const r2 = new THREE.Mesh(new THREE.TorusGeometry(y < 0 ? 0.086 : 0.072, 0.008, 8, 26), jade); r2.position.y = y; r2.rotation.x = PI / 2; ring.add(r2); }
+    for (const sx of [-1, 1]) add(sheet((u, v) => [sx * (0.05 + 0.2 * Math.sin(v * 1.7)) + (u - 0.5) * 0.05, 0.42 + lowY - v * (fit.back ? 0.5 : 0.74) + 0.07 * Math.sin(v * 3), -0.4 - 0.2 * Math.sin(v * 2.4) + (u - 0.5) * 0.02], 3, 20), new THREE.MeshStandardMaterial({ color: c2, roughness: 0.6, side: THREE.DoubleSide }));
+  } else if (kind === 'layer') {
+    // 蓬鬆層次短髮：厚厚碎瀏海蓋到眉毛，髮尾一片一片
+    cap({ bottom: back(PI * 0.24, PI * 0.56), lift: 0.05, groove: 0.008, grooveN: 22 });
+    nape(7, PI * 0.36, PI * 0.26, { gap: 0.3, w: 0.52 });
+    sides({ len: 0.36 });
+    [[-1.0, -0.1, 0.36], [-0.62, -0.18, 0.375], [-0.3, -0.2, 0.36], [0.02, -0.16, 0.39], [0.34, 0.12, 0.365], [0.66, 0.2, 0.385], [1.0, 0.12, 0.36]].forEach(([a, q, l], i) => pet({ phi: FRONT + a, th0: PI * 0.02, len: PI * l, w: 0.72, thick: 0.09 + (i % 2) * 0.018, sweep: q, hook: -q * 0.6, tuck: 0.008, tip: 2.4, m: i % 2 ? hm2 : hm }));
+    crown(10, PI * 0.0, PI * 0.38, { off: 0.2, w: 0.9, thick: 0.06, sweep: 0.3, lift: 0.05, seed: 17 });
+    [[-0.45, 0.5], [0.15, -0.35], [0.6, 0.35]].forEach(([a, q], i) => pet({ phi: FRONT + a, th0: PI * 0.005, len: PI * 0.25, w: 0.6, thick: 0.05, lift: 0.085, sweep: q, hook: q * 0.4, m: hm }));
   }
   return g;
 }

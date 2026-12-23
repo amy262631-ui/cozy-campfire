@@ -77,17 +77,7 @@ export function buildDress(add, sphere, mat, o) {
   // 腰帶
   const belt = add(new THREE.TorusGeometry(rw + 0.003, 0.018, 6, 40), mat(o.c1), 0, waistY, 0, 1, 1, 0.97);
   belt.rotation.x = Math.PI / 2;
-  // ② 泡泡袖：深色＋肩膀上一圈白荷葉＋白袖口
-  for (const s of [-1, 1]) {
-    sphere(0.09, mat(o.c1), s * 0.3, 0.47, 0.01, 1, 0.82, 1);
-    for (let k = 0; k <= 6; k++) {
-      const t = -1.2 + (k / 6) * 2.4; // 沿著袖子上緣，從前到後
-      sphere(0.022, mat(WHITE), s * (0.3 + Math.cos(t) * 0.02 - 0.01), 0.47 + 0.07 * Math.cos(t * 0.6), 0.01 + Math.sin(t) * 0.085, 1, 0.8, 1.2);
-    }
-    const cuff = add(new THREE.TorusGeometry(0.062, 0.016, 6, 16), white, s * 0.34, 0.415, 0.01);
-    cuff.rotation.z = s * 0.6;
-    cuff.rotation.y = Math.PI / 2;
-  }
+  // ② 泡泡袖：套在手上（outfitChef.js buildPuff）
   // 🤍 圍裙直接連在洋裝上（作者 12/18：圍裙跟衣服合併）
   buildMaidApron(add, sphere, mat, o);
 }

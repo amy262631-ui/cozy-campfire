@@ -97,9 +97,10 @@ export const OUTFITS = [
   { id: 'wig_cloudshort', slot: 'hair', kind: 'hair', hair: 'cloudshort', sex: 'm', c1: 0x8a5a3a, c2: 0x8a5a3a, icon: '⛅', zh: '雲朵微捲短髮', src: 'sponsor', month: '2026-11' },
   { id: 'wig_spiky', slot: 'hair', kind: 'hair', hair: 'spiky', sex: 'm', c1: 0xe0a050, c2: 0xe0a050, icon: '⚡', zh: '軟軟刺刺頭', src: 'sponsor', month: '2026-12' },
   { id: 'wig_manbun', slot: 'hair', kind: 'hair', hair: 'idol', sex: 'm', c1: 0xc99446, c2: 0x9c6a2c, icon: '✨', zh: '金髮韓系蓬鬆旁分', src: 'sponsor', month: '2027-01' }, // 作者 12/6：小揪揪看起來只是短髮 → 改照片的金髮韓系頭（id 不改）
-  { id: 'wig_quiff', slot: 'hair', kind: 'hair', hair: 'quiff', sex: 'm', c1: 0x5a6478, c2: 0x5a6478, icon: '😎', zh: '側分油頭', src: 'sponsor', month: '2027-02' },
-  { id: 'wig_bowl', slot: 'hair', kind: 'hair', hair: 'bowl', sex: 'm', c1: 0x7a4a2a, c2: 0x7a4a2a, icon: '🍉', zh: '西瓜頭', src: 'sponsor', month: '2027-03' },
-  { id: 'wig_fluffy', slot: 'hair', kind: 'hair', hair: 'fluffy', sex: 'm', c1: 0x4a3a6a, c2: 0x4a3a6a, icon: '🌬️', zh: '蓬鬆短髮', src: 'sponsor', month: '2027-04' },
+  { id: 'wig_quiff', slot: 'hair', kind: 'hair', hair: 'comma', sex: 'm', c1: 0x6b4530, c2: 0x6b4530, icon: '🤎', zh: '逗號瀏海', src: 'sponsor', month: '2027-02' },
+  { id: 'wig_bowl', slot: 'hair', kind: 'hair', hair: 'scholar', sex: 'm', c1: 0x2e2a33, c2: 0x4f9b82, icon: '🎋', zh: '書生高束髮', src: 'sponsor', month: '2027-03' },
+  { id: 'wig_wolf', slot: 'hair', kind: 'hair', hair: 'wolf', sex: 'm', c1: 0x8d8696, c2: 0x8d8696, icon: '🐺', zh: '狼尾短髮', src: 'sponsor', month: '2027-06' },
+  { id: 'wig_fluffy', slot: 'hair', kind: 'hair', hair: 'layer', sex: 'm', c1: 0x54382a, c2: 0x54382a, icon: '🍂', zh: '蓬鬆層次短髮', src: 'sponsor', month: '2027-04' },
   { id: 'wig_braids', slot: 'hair', kind: 'hair', hair: 'braids', sex: 'f', c1: 0x6a4030, c2: 0xd2453c, icon: '🧶', zh: '麻花雙辮', src: 'sponsor', month: '2027-05' },
   // ---- 🎄 聖誕限定（12/1～1/6，src: 'xmas'；怎麼拿還在跟作者討論） ----
   { id: 'xmas_santa', slot: 'head', kind: 'santa', c1: 0xd2392f, c2: 0xfffaf2, icon: '🎅', zh: '聖誕帽', src: 'xmas' },
