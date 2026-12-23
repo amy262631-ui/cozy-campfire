@@ -186,8 +186,8 @@ function teapotInside(sh, g, kit) {
   const { R } = sh;
   // 牆、壺蓋：只畫內側，鏡頭在外面也看得進來
   const wall = mat('tpWallIn', 0xfff4e0, { side: THREE.BackSide });
-  const lidIn = mat('tpLidIn', 0xa9ded6, { side: THREE.BackSide });
-  const tif = mat('tpTiffany', TIFFANY, { roughness: 0.35 });
+  const lidIn = mat('tpLidIn', 0xa2d4fb, { side: THREE.BackSide });
+  const tif = mat('tpTiffanyIn', 0x67c4fa, { roughness: 0.35 }); // 屋裡是黃光，會把蒂芬妮藍染綠 → 屋裡用藍一點的（作者 12/23：調整）
   const cream = mat('tpCream', CREAM, { roughness: 0.32 });
   const wood = mat('tpWood', 0xb98a58);
   const woodD = mat('tpDoor', 0x8d5f3a);

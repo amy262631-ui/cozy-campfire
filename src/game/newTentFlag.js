@@ -3,4 +3,4 @@
  *   作者 12/20：全部做好再一起打開 → 做完把這裡改成 true（改了也要等 from 那天才開賣）
  *   本機要看：先改成 true，看完記得改回來
  */
-export const NEW_TENTS_READY = false;
+export const NEW_TENTS_READY = true;
