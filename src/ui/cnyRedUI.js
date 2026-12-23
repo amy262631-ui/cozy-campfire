@@ -28,6 +28,7 @@ export function initCnyRed({ scene, camera, net, hud, audio, modal, afterKid, ro
   const css = document.createElement('style');
   css.textContent = CSS;
   document.head.appendChild(css);
+  const say = (m, ms) => hud.toast(m, ms)?.classList?.add('wrap'); // 句子長：手機上換行，不要被切掉
   let v = null; // 伺服器給的：{ on, i, got, left, who, god, lot }
   let chip = null;
   let popped = '';
@@ -76,7 +77,7 @@ export function initCnyRed({ scene, camera, net, hud, audio, modal, afterKid, ro
     v = r;
     setChip();
     if (v.on && today() == null && popped !== askDay) (popped = askDay), setTimeout(() => afterKid(60, popWhenFree), 4000);
-    if (v.god && !v.lot) hud.toast(t('🧧 今天初五，熊老闆扮成財神在營火廣場！去找他抽一支好運籤'), 7000);
+    if (v.god && !v.lot) say(t('🧧 今天初五，熊老闆扮成財神在營火廣場！去找他抽一支好運籤'), 7000);
   };
   // 連上線問一次；開著過半夜，換日再問一次（除夕 0 點先放煙火，晚 5 分鐘再跳紅包）
   setInterval(() => {
@@ -87,7 +88,7 @@ export function initCnyRed({ scene, camera, net, hud, audio, modal, afterKid, ro
   }, 5000);
   net.on('cnyBai', ({ name, gain }) => {
     audio.sfx('bell');
-    hud.toast(t('🧧 {name} 跟你拜年，你們各得 {n} 🌰！', { name, n: gain }), 5000);
+    say(t('🧧 {name} 跟你拜年，你們各得 {n} 🌰！', { name, n: gain }), 5000);
     if (v?.on) (v.left = Math.max(0, v.left - 1)), net.request('cnyInfo').then((r) => r?.ok && (v = r));
   });
 
@@ -115,11 +116,11 @@ export function initCnyRed({ scene, camera, net, hud, audio, modal, afterKid, ro
         const r = await net.request('cnyBai', { hid });
         if (!r?.ok) {
           const why = { again: t('你們今年已經拜過年了'), full: t('今天跟 {n} 位好友拜過年了，明天再來', { n: BAI.day }), full2: t('{name} 今天拜年拜滿了，明天再找他', { name }), net: t('你們在同一個網路，不能互相拜年領松果') };
-          return hud.toast(why[r?.reason] ?? t('沒有成功，再試一次'), 4000);
+          return say(why[r?.reason] ?? t('沒有成功，再試一次'), 4000);
         }
         v = { ...v, ...r };
         audio.sfx('bell');
-        hud.toast(t('🧧 跟 {name} 互相拜年，各得 {n} 🌰！今天還能跟 {left} 位拜年', { name, n: r.gain, left: r.left }), 5000);
+        say(t('🧧 跟 {name} 互相拜年，各得 {n} 🌰！今天還能跟 {left} 位拜年', { name, n: r.gain, left: r.left }), 5000);
         done();
       });
     },
