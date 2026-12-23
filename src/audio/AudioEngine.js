@@ -755,6 +755,10 @@ export class AudioEngine {
         for (const [k, d0] of [[0, 0], [1, 0.55], [2, 0.85]]) c.forEach((f, i) => tone(f, now + d0 + i * 0.025, 1.4 - k * 0.3, { type: 'triangle', amp: 0.06 - k * 0.01 }));
         break;
       }
+      case 'magic': // 🪄 魔法裝：亮晶晶往上爬
+        [784, 988, 1175, 1568, 1976, 2349].forEach((f, i) => tone(f, now + i * 0.11, 0.7, { type: 'triangle', amp: 0.045 }));
+        tone(1568, now + 1.1, 1.8, { amp: 0.04 });
+        break;
       case 'needle': // 點唱機：唱針落下的「喀滋」
         noise(now, 0.06, 3000, 0.3);
         noise(now + 0.07, 0.25, 1200, 0.12);
