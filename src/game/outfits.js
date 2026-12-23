@@ -101,8 +101,7 @@ export const OUTFITS = [
   { id: 'wig_quiff', slot: 'hair', kind: 'hair', hair: 'comma', sex: 'm', c1: 0x6b4530, c2: 0x6b4530, icon: '🤎', zh: '逗號瀏海', src: 'sponsor', month: '2027-02' },
   { id: 'wig_bowl', slot: 'hair', kind: 'hair', hair: 'scholar', sex: 'm', c1: 0x2e2a33, c2: 0x4f9b82, icon: '🎋', zh: '書生高束髮', src: 'sponsor', month: '2027-03' },
   { id: 'wig_wolf', slot: 'hair', kind: 'hair', hair: 'wolf', sex: 'm', c1: 0x8d8696, c2: 0x8d8696, icon: '🐺', zh: '狼尾短髮', src: 'sponsor', month: '2027-06' },
-  { id: 'wig_layer', slot: 'hair', kind: 'hair', hair: 'layer', sex: 'm', c1: 0x54382a, c2: 0x54382a, icon: '🍂', zh: '蓬鬆層次短髮', src: 'sponsor', month: '2027-07' },
-  { id: 'wig_fluffy', slot: 'hair', kind: 'hair', hair: 'fluffy', sex: 'm', c1: 0x4a3a6a, c2: 0x4a3a6a, icon: '🌬️', zh: '蓬鬆短髮', src: 'sponsor', month: '2027-04' },
+  { id: 'wig_fluffy', slot: 'hair', kind: 'hair', hair: 'layer', sex: 'm', c1: 0x54382a, c2: 0x54382a, icon: '🍂', zh: '蓬鬆層次短髮', src: 'sponsor', month: '2027-04' },
   { id: 'wig_braids', slot: 'hair', kind: 'hair', hair: 'braids', sex: 'f', c1: 0x6a4030, c2: 0xd2453c, icon: '🧶', zh: '麻花雙辮', src: 'sponsor', month: '2027-05' },
   // ---- 🎄 聖誕限定（12/1～1/6，src: 'xmas'；怎麼拿還在跟作者討論） ----
   { id: 'xmas_santa', slot: 'head', kind: 'santa', c1: 0xd2392f, c2: 0xfffaf2, icon: '🎅', zh: '聖誕帽', src: 'xmas' },
