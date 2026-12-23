@@ -7400,8 +7400,8 @@ async function init() {
       const cam = new THREE.PerspectiveCamera(28, cv.width / cv.height, 0.1, 20);
       const ht = fox.outfit?.head?.userData?.hatTop ?? 0;
       const up = Math.max(0, ht - 0.45);
-      cam.position.set(0, 1.05 + up * 0.4, 3.35 + up * 1.3);
-      cam.lookAt(0, 0.6 + up * 0.35, 0);
+      cam.position.set(0, 1.05 + up * 0.5, 3.4 + up * 1.7);
+      cam.lookAt(0, 0.6 + up * 0.42, 0);
       wigR.setSize(cv.width, cv.height, false);
       wigR.render(sc, cam);
       const x = cv.getContext('2d');

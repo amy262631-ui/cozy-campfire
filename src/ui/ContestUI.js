@@ -216,7 +216,10 @@ export function initContest({ net, hud, audio, modal, stage, foxOf, meFox, paint
   }
 
   const PAGE = { theme: themePage, join: joinPage, vote: votePage, show: showPage, rest: showPage };
+  let tip = null; // 「帶我去」那則小提示：已經走到舞台就收掉，不要蓋在畫面上
   async function open() {
+    tip?.remove();
+    tip = null;
     const r = await net.request('ctInfo', {});
     if (!r?.ok) return hud.toast(t('沒有成功，再試一次'));
     dress(r);
@@ -266,6 +269,7 @@ export function initContest({ net, hud, audio, modal, stage, foxOf, meFox, paint
       }
       const el = hud.toast(SAY[r.ph](r), 9000);
       if (!el) return;
+      tip = el;
       el.classList.add('wrap');
       const b = document.createElement('button');
       b.type = 'button';

@@ -110,6 +110,10 @@ export function createContestStage(group, world, occluders) {
       clearShow();
       list.forEach(({ make, label }, i) => {
         const fox = make();
+        // 角色身上平常藏起來的道具（毯子、釣竿、石頭…）先拿掉，不然合併後會跑出來
+        const hide = [];
+        fox.root.traverse((o) => !o.visible && hide.push(o));
+        for (const o of hide) o.traverse((m) => m.isMesh && !m.userData.shared && m.name !== 'pass' && m.geometry.dispose()), o.parent?.remove(o);
         fox.root.updateMatrixWorld(true);
         mergeStatic(fox.root);
         const x = [0, -1.12, 1.12][i];
