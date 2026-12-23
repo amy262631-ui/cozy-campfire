@@ -187,7 +187,7 @@ function bookOutside(sh, g, { mat, glow }) {
   const quill = put(new THREE.SphereGeometry(0.13, 10, 8), mat('bkQuill', 0xffffff), 1.87, 0.95, 3.35);
   quill.scale.set(0.5, 2.6, 0.2);
   quill.rotation.z = -0.35;
-  mergeStatic(root);
+  mergeStatic(root, undefined, { thin: true });
 }
 
 function bookInside(sh, g, { mat, glow, tickersOf, gadget }) {

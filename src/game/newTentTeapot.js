@@ -163,7 +163,7 @@ function teapotOutside(sh, g, kit) {
     put(new THREE.CylinderGeometry(0.2, 0.16, 0.3, 14), tif, x, 0.15, F + 0.05);
     for (let i = 0; i < 8; i++) put(new THREE.SphereGeometry(0.09, 8, 6), i % 3 ? mat('tpBush', 0x7fb36e) : mat('tpFlower0', FLOWERS[0]), x + Math.cos(i * 2.4) * 0.13, 0.38 + (i % 3) * 0.08, F + 0.05 + Math.sin(i * 2.4) * 0.13);
   }
-  mergeStatic(root);
+  mergeStatic(root, undefined, { thin: true });
   // 壺嘴的蒸氣（小舖預覽、營地是停著的，所以一開始就排好位置）
   const steam = mat('tpSteam', 0xffffff, { roughness: 1, transparent: true, opacity: 0.7, depthWrite: false });
   const puffs = [0, 1, 2, 3].map(() => {

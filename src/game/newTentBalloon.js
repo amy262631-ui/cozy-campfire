@@ -199,7 +199,7 @@ function hut(sh, g, { mat, glow }) {
   }
   sandbag(root, mat, -1.55, 0.24, 3.0, 1.15);
   sandbag(root, mat, -1.98, 0.2, 2.72, 0.95);
-  mergeStatic(root);
+  mergeStatic(root, undefined, { thin: true });
 }
 
 /** 外面的熱氣球：材質自己一份（營地裡可以單獨變半透明）；userData.tick、flash()、fade(0～1)、free() */
@@ -266,7 +266,7 @@ export function buildBalloonTop() {
     const r1 = R * fat(0.9 / H);
     body.add(mesh(rope(V(Math.sin(a) * 2.95, 2.5, Math.cos(a) * 2.95), V(Math.sin(a) * r1, Y + 0.9, Math.cos(a) * r1), 0.035), ropeM));
   }
-  mergeStatic(body);
+  mergeStatic(body, undefined, { thin: true });
   const fire = new THREE.Group();
   fire.position.y = 3.88;
   fire.add(mesh(new THREE.ConeGeometry(0.24, 0.62, 14), basic('fire', 0xffb347), 0, 0.31, 0), mesh(new THREE.ConeGeometry(0.13, 0.4, 12), basic('fireIn', 0xfff1b0), 0, 0.22, 0.12));
@@ -293,7 +293,7 @@ export function buildBalloonTop() {
     halo.material.opacity = (0.2 + k * 0.2) * alpha;
   };
   T.userData.free = () => {
-    T.traverse((o) => o.geometry?.dispose());
+    T.traverse((o) => !o.userData.keepGeo && o.geometry?.dispose()); // 大家共用的形狀留著
     for (const m of [...Object.values(own), halo.material]) m.dispose();
   };
   return T;

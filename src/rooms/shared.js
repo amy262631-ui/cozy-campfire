@@ -82,6 +82,13 @@ export function makeSign(text, { height = 0.32, bg = 'rgba(30, 20, 14, 0.7)', co
   sprite.renderOrder = 5;
   NEAR_FADE.add(sprite);
   SIGNS.add(sprite);
+  // 🧹 12/23：名牌丟掉時（帳篷更新、換區）也要從清單拿掉、圖還回去；以前一直留著，玩越久越多、越來越慢
+  sprite.material.addEventListener('dispose', () => {
+    NEAR_FADE.delete(sprite);
+    SIGNS.delete(sprite);
+    tex.dispose();
+    c.width = c.height = 1;
+  });
   return sprite;
 }
 

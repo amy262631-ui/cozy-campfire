@@ -135,7 +135,7 @@ function hut(sh, g, { mat, glow }) {
   an.add(hook, mesh(new THREE.BoxGeometry(0.5, 0.08, 0.08), am, 0, 0.32, 0), mesh(new THREE.TorusGeometry(0.11, 0.035, 6, 14), am, 0, 0.6, 0));
   root.add(an);
   for (const [x, h] of [[2.3, 0.6], [2.62, 0.42]]) cyl(0.13, 0.14, h, wood, x, h / 2, 3.0, 12);
-  mergeStatic(root);
+  mergeStatic(root, undefined, { thin: true });
 }
 
 /** 外面的高塔：材質自己一份（營地裡可以單獨變半透明）；userData.tick、userData.flash()、userData.fade(0～1) */
@@ -201,7 +201,7 @@ export function buildLighthouseTower() {
   stick(sm, 0, fy - 0.03, 0.02);
   stick(mesh(new THREE.CircleGeometry(0.2, 18), win), 0, fy - 0.82, 0.04);
   stick(mesh(new THREE.TorusGeometry(0.2, 0.05, 6, 18), blue), 0, fy - 0.82, 0.04);
-  mergeStatic(body);
+  mergeStatic(body, undefined, { thin: true });
   const beam = beams(6, 0.9, 0.13);
   beam.position.y = LY;
   T.add(beam);
@@ -223,7 +223,7 @@ export function buildLighthouseTower() {
   };
   beam.rotation.y = spin;
   T.userData.free = () => {
-    T.traverse((o) => o.geometry?.dispose());
+    T.traverse((o) => !o.userData.keepGeo && o.geometry?.dispose()); // 大家共用的形狀留著
     for (const m of [...Object.values(own), beam.userData.beam]) m.dispose();
   };
   return T;

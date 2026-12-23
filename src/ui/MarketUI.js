@@ -26,8 +26,8 @@ const CSS = `
 .mk-row > div { flex: 1; min-width: 0; line-height: 1.4; }
 .mk-row b { color: #ffd98a; white-space: nowrap; }
 .mk-row .mini-btn { flex: none; }
-.mk-thumbs { display: flex; gap: 4px; margin-top: 4px; }
-.mk-thumbs img { width: 34px; height: 34px; border-radius: 8px; }
+.mk-thumbs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.mk-thumbs span { width: 32px; height: 32px; line-height: 32px; text-align: center; font-size: 19px; border-radius: 8px; background: rgba(255,245,230,.12); }
 #modal .mk-c .yard-opts .mini-btn, .mk-c .yard-opts .mini-btn { text-align: center; justify-content: center; }
 .mk-err { min-height: 20px; color: #ffb0a0; font-size: 14px; text-align: center; }
 `;
@@ -74,7 +74,7 @@ export function initMarket({ net, hud, audio, modal, esc, pic, home, setHome, co
        <div class="dex-note" style="margin-top:14px">${r.total ? t('今天有 {n} 攤，點了直接過去', { n: r.total }) : t('還沒有人擺攤，你可以當第一個')}</div>
        ${r.list
          .map(
-           (s, k) => `<button type="button" class="mk-row" data-k="${k}"><div>${t('{name} 的小攤', { name: esc(s.name || t('旅人')) })}<div class="mk-thumbs">${s.it.map(([i, c]) => img(i, c)).join('')}</div></div><span class="mini-btn">${t('過去')}</span></button>`,
+           (s, k) => `<button type="button" class="mk-row" data-k="${k}"><div>${t('{name} 的小攤', { name: esc(s.name || t('旅人')) })}<div class="mk-thumbs">${s.it.map(([i]) => `<span>${CATALOG_BY_ID[i]?.icon ?? '🎁'}</span>`).join('')}</div></div><span class="mini-btn">${t('過去')}</span></button>`,
          )
          .join('')}${stampHtml()}`,
       (body) => {

@@ -13,6 +13,7 @@ import { slotLocal } from '../game/garden.js';
 import { pickHint, pickPrompt, createTrashLayer } from './trashLayer.js';
 import { buildYard, yardRadius } from './yardModels.js';
 import { buildSign } from './signModels.js';
+import { thinGeo, packGeo, shareGeo } from '../scene/thinGeo.js'; // ⚡ 省面數、省記憶體
 import { buildStall, STALL_SCALE } from './marketStall.js'; // 🛍️ 週末市集
 import { buildBalloonTop } from '../game/newTentBalloon.js'; // 🎈 熱氣球
 import { buildLighthouseTower } from '../game/newTentLighthouse.js'; // 🗼 燈塔
@@ -100,7 +101,10 @@ function tentShell(shape, style, frame = 'gold') {
     let ok = true;
     shell.traverse((o) => {
       if (!o.isMesh) return;
-      let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      const thin = Array.isArray(o.material) ? o.geometry : thinGeo(o.geometry); // ⚡ 小零件換省一點的
+      let g = thin.index ? thin.toNonIndexed() : thin.clone();
+      if (!g.attributes.normal) g.computeVertexNormals();
+      if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); // ⚡ 12/23 二層町屋少了這個，整間沒合起來、要畫 118 次
       for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
       if (!g.attributes.uv || !g.attributes.normal) ok = false;
       g.applyMatrix4(o.matrixWorld);
@@ -118,6 +122,7 @@ function tentShell(shape, style, frame = 'gold') {
       try {
         parts = [...byMat].map(([mat, list]) => [mergeGeometries(list), mat]);
         if (parts.some(([g]) => !g)) parts = null;
+        else parts = parts.map(([g, m]) => [packGeo(g), m]);
       } catch {
         parts = null;
       }
@@ -809,8 +814,10 @@ export function createCampgroundRoom() {
         o.material.map?.dispose();
         o.material.dispose();
       }
+      if (o.userData.ownMat) o.material.map?.dispose(), o.material.dispose(); // 🧹 12/23 門牌上的字（以前沒還，換一次就多一張）
       if (o.userData.ownGeo) o.geometry.dispose();
     });
+    g.userData.stall?.o.userData.free(); // 🛍️ 小攤上的東西也要收乾淨
   }
 
   function buildPlot(p, tent) {
@@ -1071,7 +1078,7 @@ export function createCampgroundRoom() {
     for (const [id, lx, lz, ry, mirror] of place) {
       if (!id) continue;
       const y = buildYard(id);
-      y.traverse((o) => o.isMesh && (o.userData.ownGeo = true));
+      y.traverse((o) => o.isMesh && !o.userData.keepGeo && (o.userData.ownGeo = true));
       y.scale.setScalar(yardScale(id)); // 門口擺設比帳篷大一點：可以坐、躺，跟角色的比例才對
       // 大型擺設：車頭一律朝小路；門、遮陽棚那一側朝自己的帳篷（菜園在右邊時要鏡像，座位跟著一起翻）
       if (mirror) y.scale.z *= -1;
@@ -1257,7 +1264,7 @@ export function createCampgroundRoom() {
     // 🗼 燈塔的高塔：光會轉、開燈時變亮；鏡頭和自己中間被塔擋住就變半透明
     // 🎈 熱氣球也一樣（會上下飄；拉繩時飛高一點）
     if (sh.id === 'lighthouse' || sh.id === 'balloon') {
-      const tw = sh.id === 'balloon' ? buildBalloonTop() : buildLighthouseTower();
+      const tw = shareGeo(sh.id, sh.id === 'balloon' ? buildBalloonTop() : buildLighthouseTower()); // ⚡ 形狀大家共用
       tw.position.multiplyScalar(SCALE);
       tw.scale.setScalar(SCALE);
       g.add(tw);
@@ -1804,9 +1811,12 @@ export function createCampgroundRoom() {
       flyMat.opacity = 0.55 + Math.sin(time * 1.7) * 0.3;
       lanternHalo.opacity = 0.62 + Math.sin(time * 1.3) * 0.06;
       updateFx(dt);
-      for (const p of plots) for (const o of p.g?.userData.ticks ?? []) o.userData.tick(dt, time); // 🎄 門口拱門的燈
-      // 🛍️ 小攤上的東西：走近才擺出來（一幀最多做一攤，換區才不會卡一下）
       const mp = lastActions?.player?.position;
+      for (const p of plots) {
+        const far = mp && Math.hypot(mp.x - p.x, mp.z - p.z) > 24;
+        for (const o of p.g?.userData.ticks ?? []) if (!far || !o.userData.lion) o.userData.tick(dt, time); // 🎄 門口拱門的燈；🦁 很遠的舞獅先不用動
+      }
+      // 🛍️ 小攤上的東西：走近才擺出來（一幀最多做一攤，換區才不會卡一下）
       let made = false;
       for (const p of plots) {
         const s = p.g?.userData.stall;

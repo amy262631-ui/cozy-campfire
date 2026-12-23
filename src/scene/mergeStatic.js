@@ -2,19 +2,22 @@
  * ⚡ 效能（11/20）：把一個不會動的小模型（船、小鴨⋯）裡同一種材質的小零件合成一塊
  *   畫面每一塊都要畫一次（draw call），零件很多的模型合起來，手機、平板比較不會卡
  *   keep(mesh)：回傳 true 的零件不合（例如會動的部分）
+ *   opts.thin：帳篷外觀專用（小零件換成面比較少的）
  *   opts.keepShadow：照原本零件有沒有影子（不設的話合起來的都有影子）
  */
 import * as THREE from 'three';
+import { thinGeo } from './thinGeo.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export function mergeStatic(group, keep = () => false, { keepShadow = false } = {}) {
+export function mergeStatic(group, keep = () => false, { keepShadow = false, thin = false } = {}) {
   group.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
   const buckets = new Map(); // 材質的樣子 → { mat, list: [幾何] }
   const drop = [];
   group.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o === group || keep(o) || o.material?.wireframe || Array.isArray(o.material)) return;
-    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    const src = thin ? thinGeo(o.geometry) : o.geometry; // ⚡ thin：帳篷外觀用，小零件換省一點的
+    let g = src.index ? src.toNonIndexed() : src.clone();
     if (!g.attributes.normal) g.computeVertexNormals();
     g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
     // 長得一樣的材質（顏色、亮度、透明⋯都一樣）算同一種，就算是不同的物件也合在一起

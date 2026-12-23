@@ -64,7 +64,7 @@ export function createMarket(api) {
   /** 營地畫面用：這頂帳篷的攤位擺了什麼 */
   function shelf(h) {
     const now = marketAt();
-    return now.open && h?.mk?.k === now.key && h.mk.it.length ? h.mk.it.map((x) => [x.i, x.c, x.p]) : undefined;
+    return now.open && h?.mk?.k === now.key && h.mk.it.length ? h.mk.it.map((x) => [x.i, x.c]) : undefined;
   }
   const okPlayer = (vid, acc) => {
     const w = api.players[vid];
@@ -125,7 +125,7 @@ export function createMarket(api) {
   /** 現在有哪些攤（給「逛市集」的清單）；自己的不列 */
   function list(vid) {
     const now = marketAt();
-    const out = [];
+    const out = []; // 一次最多給 20 攤（每次順序不同），手機不用一口氣畫幾百張小圖
     if (now.open)
       for (const [v, h] of Object.entries(api.homes)) {
         if (v === vid || !h?.plot || h.mk?.k !== now.key || !h.mk.it.length) continue;
@@ -136,7 +136,7 @@ export function createMarket(api) {
       const j = Math.floor(Math.random() * (i + 1));
       [out[i], out[j]] = [out[j], out[i]];
     }
-    return { ...mine(vid), list: out.slice(0, 60), total: out.length };
+    return { ...mine(vid), list: out.slice(0, 20), total: out.length };
   }
   /** 看某一攤 */
   function look(hid) {

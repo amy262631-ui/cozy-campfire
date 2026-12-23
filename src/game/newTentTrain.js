@@ -160,7 +160,7 @@ function trainOutside(sh, g, { mat, glow, tickersOf }) {
   put(new THREE.SphereGeometry(0.11, 10, 8), glow('trSigG', 0x8ff0a0), -2.3, 2.45, bz).scale.z = 1.3;
   put(new THREE.SphereGeometry(0.11, 10, 8), red, -2.3, 2.15, bz).scale.z = 1.3;
   [[1.2, 0.25, 0.9, 0.5, wood], [2.05, 0.2, 0.6, 0.4, mat('trBagB', 0x86a9b8)], [1.35, 0.66, 0.6, 0.32, red]].forEach(([x, y, w, h, m]) => box(w, h, 0.5, m, x, y, bz));
-  mergeStatic(root);
+  mergeStatic(root, undefined, { thin: true });
   // 煙
   const smoke = mat('trSmoke', 0xffffff, { roughness: 1, transparent: true, opacity: 0.7, depthWrite: false });
   const puffs = [0, 1, 2, 3].map(() => {

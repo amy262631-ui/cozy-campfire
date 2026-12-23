@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
  * ⚡ 把一堆不同顏色的小零件合成「一塊」（顏色寫進頂點），一次畫完，手機才不會卡
@@ -29,24 +29,32 @@ export function kit() {
       }
       c.set(color);
       const n = g.attributes.position.count;
-      const a = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) (a[i * 3] = c.r), (a[i * 3 + 1] = c.g), (a[i * 3 + 2] = c.b);
-      g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+      // ⚡ 顏色、方向用小格子存，記憶體少一半以上
+      const a = new Uint8Array(n * 4);
+      for (let i = 0; i < n; i++) (a[i * 4] = Math.round(c.r * 255)), (a[i * 4 + 1] = Math.round(c.g * 255)), (a[i * 4 + 2] = Math.round(c.b * 255)), (a[i * 4 + 3] = 255);
+      g.setAttribute('color', new THREE.BufferAttribute(a, 4, true));
+      const nm = g.attributes.normal;
+      const b = new Int8Array(n * 4);
+      for (let i = 0; i < n; i++) (b[i * 4] = Math.round(nm.getX(i) * 127)), (b[i * 4 + 1] = Math.round(nm.getY(i) * 127)), (b[i * 4 + 2] = Math.round(nm.getZ(i) * 127));
+      g.setAttribute('normal', new THREE.BufferAttribute(b, 4, true));
       parts.push(g);
     },
-    ball: (r, color, x, y, z, opt = {}) => api.add(new THREE.SphereGeometry(r, opt.seg ?? 16, opt.seg2 ?? 11), color, x, y, z, opt),
+    ball: (r, color, x, y, z, opt = {}) => api.add(new THREE.SphereGeometry(r, opt.seg ?? 12, opt.seg2 ?? 8), color, x, y, z, opt),
     cyl: (a, b, h, color, x, y, z, opt = {}) => api.add(new THREE.CylinderGeometry(a, b, h, opt.seg ?? 14), color, x, y, z, opt),
     box: (w, h, d, color, x, y, z, opt) => api.add(new THREE.BoxGeometry(w, h, d), color, x, y, z, opt),
     ring: (R, r, color, x, y, z, opt = {}) => api.add(new THREE.TorusGeometry(R, r, 7, opt.seg ?? 26), color, x, y, z, opt),
     /** 一圈毛球：fn(0～1) 回傳 [x, y, z] */
     fur(n, r, color, fn, opt) {
-      for (let i = 0; i < n; i++) api.ball(r, color, ...fn(i / n), { seg: 6, seg2: 5, ...opt });
+      for (let i = 0; i < n; i++) api.ball(r, color, ...fn(i / n), { seg: 5, seg2: 4, ...opt });
     },
     done(mat) {
-      const m = new THREE.Mesh(mergeGeometries(parts, false), mat);
-      for (const p of parts) p.dispose();
+      return new THREE.Mesh(api.geo(), mat);
+    },
+    /** 只要形狀（要給很多個共用時）：重複的點合在一起，記憶體再少一大截 */
+    geo() {
+      const all = mergeGeometries(parts, false);
       parts.length = 0;
-      return m;
+      return mergeVertices(all, 1e-4);
     },
   };
   return api;
