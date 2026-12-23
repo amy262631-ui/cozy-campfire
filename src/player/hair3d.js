@@ -260,15 +260,14 @@ export function buildHair(kind, c1, c2, fit = {}) {
             const lift = 0.062 * Math.sqrt(edge) * (0.6 + 0.4 * grow);
             if (v <= 0.4) return sph(FRONT + PI + off, (v / 0.4) * PI * 0.5, R + lift + 0.014 * ridge * grow);
             const t = (v - 0.4) / 0.6;
-            // 🎒 背背包：只有背包後面那幾股停在背包上面，兩邊照樣是長髮（作者 12/23「這一個怎麼短的」：以前整圈都收短，像換了一頂）
-            const w = fit.back ? Math.min(1, Math.max(0, (Math.abs(((n + 0.5) / N - 0.5) * 2 * SPAN) - 0.3) / 0.45)) : 1;
-            const LEN = 0.2 + 0.3 * w;
-            const long = LEN * (0.86 + 0.2 * hash(n + 5)) * (0.74 + 0.26 * Math.abs(edge)) * (1 - 0.3 * (1 - ridge) * t);
+            // 🎒 背東西：頭髮長度不變、貼著背往裡收，讓背包直接蓋在頭髮上面（作者 12/23：不要剪短一截）
+            const w = fit.back ? Math.min(1, Math.max(0, (Math.abs(off) - 0.45) / 0.5)) : 1;
+            const long = 0.5 * (0.86 + 0.2 * hash(n + 5)) * (0.74 + 0.26 * Math.abs(edge)) * (1 - 0.3 * (1 - ridge) * t);
             const q = Math.min(1, t / 0.5);
             const soft = q * q * (3 - 2 * q); // 剛離開頭的那段先直直順下來，波浪慢慢才出來（不然中間會有一條折線）
-            const wave = Math.sin(t * 7.5 + 0.6) * t * soft * (0.4 + 0.6 * w);
+            const wave = Math.sin(t * 7.5 + 0.6) * t * soft * (0.3 + 0.7 * w);
             const phi = FRONT + PI + off + 0.075 * wave;
-            const r = R + lift + ridge * (0.014 + 0.034 * Math.sin(PI * Math.min(1, t * 1.05)) * soft) + 0.016 * wave - 0.075 * t ** 3 + 0.06 * (1 - w) * t * t;
+            const r = R + lift + ridge * (0.014 + 0.034 * w * Math.sin(PI * Math.min(1, t * 1.05)) * soft) + 0.016 * wave - 0.075 * t ** 3 - 0.075 * (1 - w) * Math.min(1, t / 0.4) ** 2 * (3 - 2 * Math.min(1, t / 0.4));
             return [-r * Math.cos(phi) * HS[0], -long * t, r * Math.sin(phi) * HS[2]];
           },
           88,
