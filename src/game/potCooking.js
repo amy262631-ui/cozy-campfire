@@ -174,6 +174,20 @@ export const POT_RECIPES = [
   // ---- 🍲 家常：沒有對到食譜、但都是正常食材的時候（不會變黑暗料理）----
   { id: 'stirfry', icon: '🥬', zh: '家常炒時蔬', basic: ['veg', 'mush', 'egg'], need: [], fx: ['speed', 1] },
   { id: 'sweet_soup', icon: '🍧', zh: '花果甜湯', basic: ['fruit', 'flower'], need: [], fx: ['gather', 1] },
+  // 12/23 作者「很多料理很容易變成家常時蔬」（放 2 樣就有 94%）→ 對不到食譜時看主要材料，各自一道（挑哪一道在下面 homeOf）；效果跟家常炒時蔬一樣一級
+  { id: 'home_rice', icon: '🍚', zh: '什錦炊飯', basic: [], need: [], fx: ['speed', 1] },
+  { id: 'home_fried', icon: '🍛', zh: '什錦炒飯', basic: [], need: [], fx: ['speed', 1] },
+  { id: 'home_mushegg', icon: '🍳', zh: '野菇烘蛋', basic: [], need: [], fx: ['speed', 1] },
+  { id: 'home_vegegg', icon: '🍳', zh: '時蔬烘蛋', basic: [], need: [], fx: ['speed', 1] },
+  { id: 'home_gold', icon: '🧂', zh: '金沙時蔬', basic: [], need: [], fx: ['speed', 1] },
+  { id: 'home_mushveg', icon: '🍄', zh: '什錦菇菇鍋', basic: [], need: [], fx: ['speed', 1] },
+  { id: 'home_roast', icon: '🔥', zh: '營火烤蔬菜', basic: [], need: [], fx: ['speed', 1] },
+  { id: 'home_stew', icon: '🍲', zh: '田園蔬菜湯', basic: [], need: [], fx: ['speed', 1] },
+  { id: 'home_melon', icon: '🥒', zh: '清炒鮮瓜', basic: [], need: [], fx: ['speed', 1] },
+  { id: 'home_spicy', icon: '🌶️', zh: '辣炒時蔬', basic: [], need: [], fx: ['speed', 1] },
+  { id: 'home_cold', icon: '🥗', zh: '涼拌鮮蔬', basic: [], need: [], fx: ['speed', 1] },
+  { id: 'home_fruit', icon: '🍉', zh: '鮮切水果盤', basic: [], need: [], fx: ['gather', 1] },
+  { id: 'home_salad', icon: '🥗', zh: '蔬果沙拉', basic: [], need: [], fx: ['gather', 1] },
   { id: 'homefish', icon: '🐟', zh: '家常煮{fish}', basic: ['veg', 'mush', 'food', 'dried'], fishT: true, need: [], fx: ['fish', 1] },
   // 11/19 作者：怪東西再多 6 樣＋原本的垃圾也能煮（有幾道其實還不錯吃，沒有懲罰）
   { id: 'sponge_cake', icon: '🧽', zh: '真的是海綿的海綿蛋糕', need: ['t:old_sponge', '@fruit'], kind: 'survival', fx: ['burnt', 1] },
@@ -300,6 +314,40 @@ function darkOf(items) {
   return ['purple', 'coal', 'potion', 'scream'][h % 4];
 }
 
+const ROOTS = new Set(['potato', 'sweetpotato', 'corn', 'pumpkin', 'carrot', 'moon_radish']); // 適合烤、煮湯的
+const GOURDS = new Set(['bitter_green', 'bitter_white', 'bitter_wild', 'loofah']);
+const SWEET = new Set(['garden_strawberry', 'watermelon']); // 菜園種的，但是是水果
+/**
+ * 🍲 對不到食譜的正常食材：看主要材料煮成哪一道家常菜；null＝照原本的（家常炒時蔬、花果甜湯、海味、黑暗料理）
+ *   順序：只有蛋 → 有米 → 有蛋 → 有菇 → 水果 → 辣椒 → 瓜 → 根莖 → 小黃瓜 → 家常炒時蔬
+ */
+function homeOf(items) {
+  if (!items.length || !items.every((x) => x.k === 'm')) return null;
+  const n = items.length;
+  const count = (fn) => items.filter(fn).length;
+  const egg = count((x) => x.type === 'egg');
+  const mush = count((x) => x.type === 'mush');
+  const rice = count((x) => x.id === 'rice');
+  const sweet = count((x) => SWEET.has(x.id));
+  const fruit = count((x) => x.type === 'fruit');
+  const veg = count((x) => x.type === 'veg') - rice - sweet;
+  // 🍓 草莓、西瓜配採集的水果：水果盤（原本會變黑暗料理）
+  if (sweet && sweet + fruit === n) return 'home_fruit';
+  if (egg + mush + rice + sweet + veg !== n) return null; // 有別的東西（花、水產、蟲…）照原本的規則
+  if (egg === n) return items.every((x) => x.id === 'salt_egg') ? 'salt_side' : items.some((x) => x.id === 'salt_egg') ? 'salt_steam' : 'tamagoyaki';
+  if (rice === n) return 'white_rice';
+  if (rice) return egg ? 'home_fried' : 'home_rice';
+  if (egg) return items.filter((x) => x.type === 'egg').every((x) => x.id === 'salt_egg') ? 'home_gold' : veg || sweet ? 'home_vegegg' : 'home_mushegg';
+  if (mush === n) return 'wild_mush';
+  if (mush) return 'home_mushveg';
+  if (sweet) return 'home_salad';
+  if (items.some((x) => x.id === 'chili')) return 'home_spicy';
+  if (items.every((x) => GOURDS.has(x.id))) return 'home_melon';
+  if (items.every((x) => ROOTS.has(x.id))) return n < 3 ? 'home_roast' : 'home_stew';
+  if (count((x) => ROOTS.has(x.id)) >= 2 || (n >= 3 && items.some((x) => x.id === 'tomato'))) return 'home_stew';
+  if (items.some((x) => x.id === 'cucumber')) return 'home_cold';
+  return null;
+}
 /**
  * 煮煮看會變成什麼（伺服器用這個決定；前端只拿來顯示）
  * @param {string[]} tokens 材料
@@ -327,11 +375,10 @@ export function potResult(tokens, sea, w) {
     // 🍲 家常：都是正常食材（魚料理最多一條魚）就煮成家常菜
     const fishes = items.filter((x) => x.k === 'f');
     const rest = items.filter((x) => x.k !== 'f');
-    // 🥚 12/23 全部都是蛋（放 3、4 顆）：有鹹鴨蛋＝鹹蛋蒸蛋、沒有＝玉子燒，不要變成炒時蔬
-    if (!fishes.length && rest.every((x) => x.k === 'm' && x.type === 'egg')) {
+    const home = fishes.length ? null : homeOf(rest);
+    if (home) {
       const fl = flavorOf(sea);
-      const id = rest.every((x) => x.id === 'salt_egg') ? 'salt_side' : rest.some((x) => x.id === 'salt_egg') ? 'salt_steam' : 'tamagoyaki';
-      return { id: fl ? `p.${id}~${fl}` : `p.${id}`, recipe: POT_BY_ID[id], locked };
+      return { id: fl ? `p.${home}~${fl}` : `p.${home}`, recipe: POT_BY_ID[home], locked };
     }
     for (const r of POT_RECIPES) {
       if (!r.basic || (r.fishT ? fishes.length !== 1 || !rest.length : fishes.length)) continue;
