@@ -1,0 +1,138 @@
+import {THREE,M,fox} from './base.js';
+const cv=document.createElement('canvas'),RR=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});RR.shadowMap.enabled=true;RR.shadowMap.type=THREE.PCFSoftShadowMap;
+function shot(id,o,{w=560,h=640,at=[0,.7,0],d=4.05,yaw=.16,up=.13}={}){const s=new THREE.Scene();s.background=new THREE.Color(0xf6ead7);s.add(new THREE.HemisphereLight(0xffffff,0xd8c0a0,1.55));const L=new THREE.DirectionalLight(0xffffff,1.9);L.position.set(2,4,4);L.castShadow=true;L.shadow.normalBias=.012;L.shadow.mapSize.set(2048,2048);Object.assign(L.shadow.camera,{left:-1.3,right:1.3,top:1.6,bottom:-1.2});s.add(L);const f=new THREE.Mesh(new THREE.CircleGeometry(30,40),M(0xf6ead7));f.rotation.x=-Math.PI/2;f.receiveShadow=true;s.add(f);s.add(o);o.traverse(e=>{if(e.isMesh)e.castShadow=true});const c=new THREE.PerspectiveCamera(26,w/h,.1,50);c.position.set(at[0]+Math.sin(yaw)*d,at[1]+d*up,at[2]+Math.cos(yaw)*d);c.lookAt(...at);RR.setSize(w,h,false);RR.render(s,c);document.getElementById(id).src=cv.toDataURL('image/jpeg',.93)}
+/* 月票造型 2～4 月（座標跟 outfitHeart.js 一樣：身體半徑 0.352、中心 y 0.36；頭、手的中心在 0） */
+const R=.352,TAU=Math.PI*2,F=Math.PI/2;
+const C=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.82,side:THREE.DoubleSide,...o});
+const mix=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),t).getHex();
+const bodyR=y=>R*1.02*Math.sqrt(Math.max(0,1-((y-.36)/(R*.88))**2));
+const add=(g,geo,m,x=0,y=0,z=0,sx=1,sy=1,sz=1)=>{const e=new THREE.Mesh(geo,m);e.position.set(x,y,z);e.scale.set(sx,sy,sz);g.add(e);return e};
+const sp=(g,r,m,x,y,z,sx=1,sy=1,sz=1)=>add(g,new THREE.SphereGeometry(r,18,12),m,x,y,z,sx,sy,sz);
+const lat=(g,pts,m,sz=.95)=>add(g,new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(...p)),72),m,0,0,0,1,1,sz);
+const skin=(g,m,t0,t1,p0=0,pl=TAU,k=0)=>add(g,new THREE.SphereGeometry(R+k,48,18,p0,pl,t0,t1-t0),m,0,.36,0,1.02,.88,1);
+/** 身體表面上的一點：a 左右角度（0＝正前）、y 高度 */
+const on=(a,y,k=.006)=>{const r=bodyR(y)+k;return[Math.sin(a)*r,y,Math.cos(a)*r/1.02]};
+const line=(g,pts,r,m,n=30)=>add(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),n,r,7),m);
+const grp=(g,x,y,z,s=1,ry=0)=>{const o=new THREE.Group();o.position.set(x,y,z);o.scale.setScalar(s);o.rotation.y=ry;g.add(o);return o};
+function bow(g,x,y,z,s,c,tail=true){const o=grp(g,x,y,z,s),m=C(c),d=C(mix(c,0,.18));for(const k of[-1,1]){const e=sp(o,.05,m,k*.052,.006,0,1.15,.8,.45);e.rotation.z=k*.3;if(tail){const t=add(o,new THREE.BoxGeometry(.026,.075,.01),m,k*.024,-.055,-.004);t.rotation.z=k*.32}}sp(o,.02,d,0,0,.012,1,1.1,.8);return o}
+function berry(g,x,y,z,s,ry=0,c=0xe2374a){const o=grp(g,x,y,z,s,ry);const p=[[0,-.06],[.018,-.054],[.036,-.03],[.046,0],[.044,.022],[.03,.038],[0,.042]];add(o,new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(...q)),20),C(c,{roughness:.4}));for(let i=0;i<14;i++){const a=i*2.4,yy=.02-.0052*i,r=(yy>-.01?.046:.046+(yy+.01)*.62);sp(o,.0042,C(0xffe08a),Math.sin(a)*r,yy,Math.cos(a)*r,.8,1.3,.8)}for(let i=0;i<6;i++){const a=i/6*TAU;const l=sp(o,.018,C(0x5fae57),Math.sin(a)*.021,.042,Math.cos(a)*.021,.62,.3,1.35);l.rotation.y=a}add(o,new THREE.CylinderGeometry(.004,.005,.022,6),C(0x5fae57),0,.054,0);return o}
+function puff(g,x,y,z,s,c=0xfffaf0){const o=grp(g,x,y,z,s),m=C(c,{roughness:.6});for(let i=0;i<3;i++)add(o,new THREE.TorusGeometry(.028-.009*i,.017-.002*i,8,18),m,0,.006+i*.017,0).rotation.x=F;sp(o,.012,m,0,.058,0,.8,1.4,.8);return o}
+const PK=[0xffc9dc,0xffb3cf,0xffe3ec,0xf79fc2];
+function sakura(g,x,y,z,s,c,a=0,b=0){const o=grp(g,x,y,z,s);o.rotation.set(b,a,0,'YXZ');for(let i=0;i<5;i++){const q=i/5*TAU+F;const p=sp(o,.022,C(c,{roughness:.6}),Math.cos(q)*.024,Math.sin(q)*.024,0,.9,1.1,.35);p.rotation.z=q-F}sp(o,.009,C(0xffd45e),0,0,.007);for(let i=0;i<5;i++){const q=i/5*TAU+.3;sp(o,.0032,C(0xe0587e),Math.cos(q)*.016,Math.sin(q)*.016,.009)}return o}
+const beltR=(g,y,h,c,k=.008)=>lat(g,[[bodyR(y-h/2)+k,y-h/2],[bodyR(y)+k+.004,y],[bodyR(y+h/2)+k,y+h/2]],C(c),1/1.02);
+
+/* ───── 2 月 草莓 ───── */
+function strawDress(f,o){const g=new THREE.Group();f.torso.add(g);
+ skin(g,C(o.top),.62,1.87);const w=.285,rw=bodyR(w)+.005;
+ lat(g,[[rw,.2],[.45,.125],[.485,.092],[.482,.084]],C(o.sponge)); // 海綿蛋糕
+ for(let i=0;i<30;i++){const a=i/30*TAU;sp(g,.022,C(o.cream),Math.cos(a)*.478,.09,Math.sin(a)*.455,1.15,.7,1)}
+ lat(g,[[rw,.25],[.42,.17],[.462,.135],[.462,.128]],C(o.cream));
+ lat(g,[[rw,w],[rw+.045,.245],[.415,.195],[.437,.17],[.437,.163]],C(o.c1,{roughness:.55}));
+ // 往下滴的草莓醬
+ for(let i=0;i<22;i++){const a=i/22*TAU,l=[.03,.052,.036,.06,.028][i%5];sp(g,.03,C(o.c1,{roughness:.55}),Math.cos(a)*.436,.17-l*.35,Math.sin(a)*.415,.95,.6+l*13,.55).lookAt(Math.cos(a)*3,.17,Math.sin(a)*3)}
+ // 裙子上一圈奶油＋草莓
+ for(let i=0;i<8;i++){const a=(i+.5)/8*TAU,x=Math.sin(a)*.405,z=Math.cos(a)*.385;const p=puff(g,x,.212,z,.95,o.cream);p.rotation.set(Math.cos(a)*.6,0,-Math.sin(a)*.6);berry(g,Math.sin(a)*.44,.262,Math.cos(a)*.42,.82,a,o.berry)}
+ beltR(g,w+.005,.035,o.berry);
+ // 奶油領＋胸前草莓蝴蝶結
+ for(let i=0;i<18;i++){const a=i/18*TAU;sp(g,.036,C(o.cream),Math.sin(a)*.178,.592+Math.cos(a)*-.016,Math.cos(a)*.178+.012,1.1,.7,1)}
+ for(let i=0;i<3;i++)sp(g,.011,C(o.berry),...on(0,.43-i*.045,.004),1,1,.6);
+ const b=bow(g,...on(0,.505,.022),1.45,o.c1);berry(b,0,-.002,.03,.62,0,o.berry);
+ bow(g,0,.3,-.37,2.1,o.c1);
+ for(const s of[-1,1]){sp(g,.098,C(o.c1,{roughness:.6}),s*.3,.475,.01,1,.82,1);for(let i=0;i<12;i++){const a=i/12*TAU;sp(g,.02,C(o.cream),s*(.335+Math.cos(a)*.02*0)+s*Math.cos(a)*.052,.41+Math.cos(a)*-.026,.01+Math.sin(a)*.068)}}
+}
+function strawOver(f,o){const g=new THREE.Group();f.torso.add(g);
+ skin(g,C(o.top),.62,1.75);
+ for(let i=0;i<5;i++)beltR(g,.585-i*.062,.02,o.stripe,.002);
+ const m=C(o.c1,{roughness:.9});skin(g,m,1.62,2.9,0,TAU,.03);skin(g,m,1.08,1.7,F-.62,1.24,.01);skin(g,m,1.32,1.7,-F-.5,1,.01);
+ beltR(g,.335,.034,mix(o.c1,0,.12),.026);
+ for(const s of[-1,1]){line(g,[on(s*.52,.47,.014),on(s*.62,.56,.014),[s*.2,.64,.06],[s*.2,.645,-.06],on(Math.PI-s*.55,.55,.014),on(Math.PI-s*.38,.4,.014)],.017,m);const[x,y,z]=on(s*.52,.465,.026);sp(g,.02,C(0xf2c14e,{metalness:.4,roughness:.3}),x,y,z,1,1,.6);
+  // 褲管
+  add(g,new THREE.CylinderGeometry(.13,.145,.1,24,1,true),m,s*.15,.085,.02);add(g,new THREE.TorusGeometry(.146,.016,8,26),C(o.top),s*.15,.04,.02).rotation.x=F}
+ // 胸前草莓口袋
+ const k=grp(g,...on(0,.405,.018),1);add(k,new THREE.CapsuleGeometry(.05,.06,6,16),C(o.cream),0,-.005,-.008,1.15,.72,.28);berry(k,0,.012,.018,1.05,0,o.berry);
+ for(const s of[-1,1]){const[x,y,z]=on(s*.95,.24,.036);const p=add(g,new THREE.TorusGeometry(.05,.008,6,18,Math.PI),C(o.cream),x,y,z);p.rotation.set(0,s*.95,Math.PI)}
+ for(let i=0;i<7;i++){const a=.9+i*.75;if(a>5.4)break;const[x,y,z]=on(a,.2+(i%2)*.06,.034);berry(g,x,y,z,.55,a,o.berry)}
+ for(const a of f.arms){sleeve(a,o.top,.05,o.stripe)}}
+function sleeve(a,c,cuffK,cuffC,geo){const g=new THREE.Group();g.scale.set(1/a.scale.x,1/a.scale.y,1/a.scale.z);a.add(g);add(g,new THREE.SphereGeometry(.094,20,12,0,TAU,0,2),C(c));const t=add(g,new THREE.TorusGeometry(.086,.015,8,24),C(cuffC),0,.094*Math.cos(2),0);t.rotation.x=F;return g}
+function wide(a,c,edge,len=.1,rad=.13){const g=new THREE.Group();g.scale.set(1/a.scale.x,1/a.scale.y,1/a.scale.z);a.add(g);add(g,new THREE.SphereGeometry(.092,20,10,0,TAU,0,1.45),C(c));lat(g,[[.09,.015],[rad*.82,-len*.5],[rad,-len]],C(c),1);const t=add(g,new THREE.TorusGeometry(rad,.011,8,30),C(edge),0,-len,0);t.rotation.x=F}
+function strawClip(f,o){const p=new THREE.Vector3(-.25,.225,.2),g=new THREE.Group();g.position.copy(p);g.lookAt(p.clone().multiplyScalar(2));g.scale.setScalar(1.25);f.head.add(g);for(let i=0;i<7;i++){const a=i/7*TAU;sp(g,.022,C(o.cream),Math.cos(a)*.036,Math.sin(a)*.032-.012,0,1,1,.6)}berry(g,-.012,.012,.03,1,0,o.berry).rotation.z=.35;const l=berry(g,.045,-.02,.022,.62,0,o.berry);l.rotation.z=-.5;const b=bow(g,0,-.052,.012,.62,o.c1,false)}
+
+/* ───── 3 月 櫻花漢服 ───── */
+function hanfu(f,o){const g=new THREE.Group();f.torso.add(g);
+ skin(g,C(o.top),.6,1.7);
+ // 齊胸長裙：上面深、下面淺（漸層），一道一道的褶子
+ const pts=[[bodyR(.475)+.012,.478],[bodyR(.42)+.018,.42],[bodyR(.34)+.032,.34],[.42,.22],[.452,.12],[.462,.07]];
+ const geo=new THREE.LatheGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],p[1],0))).getPoints(26).map(p=>new THREE.Vector2(p.x,p.y)),96),P=geo.attributes.position,col=[],a=new THREE.Color(o.c1),b=new THREE.Color(o.c2),c=new THREE.Color();
+ for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),q=Math.atan2(z,x),d=(.48-y)/.41;const k=1+Math.sin(q*24)*.016*d;P.setX(i,x*k);P.setZ(i,z*k*.95);c.copy(a).lerp(b,Math.pow(Math.min(1,d*1.05),1.1));c.toArray(col,col.length)}
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.computeVertexNormals();add(g,geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75,side:THREE.DoubleSide}));
+ // 裙襬櫻花
+ for(let i=0;i<15;i++){const q=i*2.4,y=.1+((i*7)%5)*.03,r=.468-(y-.07)*.28;sakura(g,Math.sin(q)*r,y,Math.cos(q)*r*.95,.62+(i%3)*.2,[0xffffff,PK[1],PK[3]][i%3],q,-.25)}
+ // 交領
+ for(const s of[1,-1]){const top=s>0?.02:.012;line(g,[[s*.17,.6,-.06],[s*.16,.585,.12],on(s*.3,.53,.01+top),on(-s*.12,.475,.012+top)],.02,C(s>0?o.edge:mix(o.edge,0xffffff,.35)))}
+ // 胸前繫帶＋長長的帶子
+ beltR(g,.462,.036,o.edge,.018);const bw=bow(g,...on(.0,.462,.045),1.05,o.edge,false);
+ for(const s of[-1,1]){line(g,[[s*.012,.455,bodyR(.46)+.03],[s*.03,.36,.395],[s*.045,.24,.425],[s*.055,.13,.462]],.011,C(o.edge));sakura(g,s*.057,.125,.475,.6,PK[1],0,0)}
+ // 披帛（薄紗）
+ const V=C(o.veil,{transparent:true,opacity:.72,roughness:.5});const cu=new THREE.CatmullRomCurve3([[-.43,.16,.24],[-.45,.27,.15],[-.42,.4,.02],[-.28,.44,-.25],[0,.38,-.41],[.28,.44,-.25],[.42,.4,.02],[.45,.27,.15],[.43,.16,.24]].map(p=>new THREE.Vector3(...p))),n=60,vv=[],ix=[];for(let i=0;i<=n;i++){const p=cu.getPoint(i/n);const w=.02+.036*Math.sin(Math.PI*Math.min(1,Math.min(i,n-i)/9)*.5);vv.push(p.x,p.y+w,p.z,p.x*1.03,p.y-w,p.z*1.03);if(i<n){const k=i*2;ix.push(k,k+1,k+2,k+1,k+3,k+2)}}const vg=new THREE.BufferGeometry();vg.setAttribute('position',new THREE.Float32BufferAttribute(vv,3));vg.setIndex(ix);vg.computeVertexNormals();add(g,vg,V);
+ for(const r of f.arms)wide(r,o.top,o.edge,.1,.135)}
+function robe(f,o){const g=new THREE.Group();f.torso.add(g);
+ skin(g,C(o.c1),.6,1.75);lat(g,[[bodyR(.33)+.004,.335],[.385,.24],[.418,.13],[.43,.062]],C(o.c1));
+ lat(g,[[.4315,.09],[.4345,.06]],C(o.edge));
+ // 內襯白領＋交領
+ for(const s of[1,-1])line(g,[[s*.15,.605,-.05],[s*.142,.59,.12],on(s*.2,.535,.01),on(-s*.06,.48,.01)],.016,C(0xfffaf2));
+ for(const s of[-1,1]){const k=s<0?.026:.014;line(g,[[s*.19,.598,-.07],[s*.18,.575,.13],on(s*.36,.52,k),on(s*.06,.44,k),on(-s*.24,.35,k)],.021,C(o.edge))}
+ line(g,[[-.105,.33,.37],[-.13,.22,.405],[-.14,.075,.418]],.012,C(o.edge));
+ beltR(g,.335,.062,o.belt,.014);beltR(g,.335,.018,o.gold,.022);
+ // 玉佩＋流蘇
+ const p=grp(g,.13,.29,.385,1,.3);add(p,new THREE.CylinderGeometry(.003,.003,.05,6),C(o.gold),0,.02,0);add(p,new THREE.TorusGeometry(.022,.0095,10,24),C(0x9fe0c4,{roughness:.2,emissive:0x3c8f6c,emissiveIntensity:.2}),0,-.028,0);for(let i=-2;i<3;i++)add(p,new THREE.CylinderGeometry(.0028,.0034,.075,5),C(o.gold),i*.006,-.095,0);sp(p,.009,C(o.gold),0,-.056,0);
+ // 竹葉刺繡
+ for(const [a,y,r]of[[-.62,.2,.5],[-.5,.225,-.1],[-.72,.165,.9],[-.58,.15,.2],[2.4,.2,.4],[2.6,.17,-.3],[1.2,.14,.3],[1.35,.17,-.4]]){const q=.428-(y-.062)*.3;const l=sp(g,.034,C(o.leaf),Math.sin(a)*q,y,Math.cos(a)*q*.95,.24,1.15,.14);l.rotation.set(0,a,r,'YXZ')}
+ for(const r of f.arms)wide(r,o.c1,o.edge,.095,.13)}
+function sakuraPin(f,o){const p=new THREE.Vector3(-.265,.2,.19),g=new THREE.Group();g.position.copy(p);g.lookAt(p.clone().multiplyScalar(2));g.scale.setScalar(1.3);f.head.add(g);
+ const st=add(g,new THREE.CylinderGeometry(.005,.005,.19,8),C(0xe2b457,{metalness:.5,roughness:.3}),0,.01,-.004);st.rotation.z=1.1;
+ sakura(g,0,0,.012,1.5,PK[1]);sakura(g,.062,.03,.008,1,PK[2]);sakura(g,-.05,.036,.006,.85,PK[3]);
+ for(const [x,l]of[[-.03,.075],[0,.1],[.03,.075]]){add(g,new THREE.CylinderGeometry(.0018,.0018,l,5),C(0xe2b457),x,-.03-l/2,.012);sp(g,.0085,C(0xfff3f6,{roughness:.2}),x,-.045,.012);sp(g,.011,C(PK[3]),x,-.034-l,.012,.8,1.35,.8)}}
+
+/* ───── 4 月 學院 ───── */
+const pleat=(g,o,n=20)=>{const pts=[[bodyR(.29)+.006,.292],[bodyR(.29)+.03,.26],[.43,.17],[.452,.112]];const geo=new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(...p)),n*8),P=geo.attributes.position,col=[],a=new THREE.Color(o.c1),d=new THREE.Color(mix(o.c1,0,.35)),w=new THREE.Color(o.line),c=new THREE.Color();const ug=geo.toNonIndexed(),Q=ug.attributes.position;for(let i=0;i<Q.count;i++){const x=Q.getX(i),y=Q.getY(i),z=Q.getZ(i),q=((Math.atan2(z,x)/TAU+1)*n)%1,k=1+(.292-y)*.38*(q-.5);Q.setX(i,x*k);Q.setZ(i,z*k*.95);c.copy(q>.86||q<.02?d:a);c.toArray(col,col.length)}ug.setAttribute('color',new THREE.Float32BufferAttribute(col,3));ug.computeVertexNormals();add(g,ug,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide}));for(const y of[.135])lat(g,[[.4655,y-.007],[.458,y+.007]],C(o.line),.95)};
+function sailor(f,o){const g=new THREE.Group();f.torso.add(g);skin(g,C(o.top),.6,1.87);pleat(g,o);beltR(g,.292,.026,mix(o.c1,0,.15),.01);
+ // 水手領：前面 V、後面方形
+ const cl=(p0,pl,t0,t1,k,m)=>skin(g,m,t0,t1,p0,pl,k);const n=C(o.c1),v=C(o.line);
+ {const vv=[],ix=[];const N=40;for(let i=0;i<=N;i++){const a=-Math.PI+i/N*TAU,b=Math.abs(a);let lo;if(b>1.95)lo=.44;else if(b>1.2)lo=.44+(1.95-b)/.75*.055;else lo=.495-(1.2-b)/1.2*.075;if(b<.1)lo=.42;const f0=Math.max(.0,(.55-b)/.55);const hi=.592-f0*.14;for(const y of[hi,(hi+lo)/2,lo]){const r=bodyR(y)+.018;const x0=Math.sin(a)*r,z0=Math.cos(a)*r/1.02;vv.push(x0,y,z0)}if(i<N){const k=i*3;for(const j of[0,1])ix.push(k+j,k+j+1,k+j+3,k+j+1,k+j+4,k+j+3)}}const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(vv,3));q.setIndex(ix);q.computeVertexNormals();add(g,q,n);const L=[[],[]];for(let i=0;i<=80;i++){const a=-Math.PI+i/80*TAU,b=Math.abs(a);if(b<.1)continue;let lo;if(b>1.95)lo=.44;else if(b>1.2)lo=.44+(1.95-b)/.75*.055;else lo=.495-(1.2-b)/1.2*.075;for(const j of[0,1]){(L[j]).push(on(a,lo+.012+j*.014,.021))}}for(const j of[0,1])line(g,L[j],.0032,v,160)}
+ bow(g,...on(0,.43,.03),1.35,o.tie);
+ for(const s of[-1,1]){sp(g,.09,C(o.top),s*.3,.47,.01,1,.82,1);const c=add(g,new THREE.TorusGeometry(.064,.015,8,22),n,s*.338,.415,.01);c.rotation.set(F,0,s*.5);const c2=add(g,new THREE.TorusGeometry(.067,.004,6,22),v,s*.338,.418,.01);c2.rotation.set(F,s*0,s*.5);c2.scale.setScalar(1.18)}
+ const[x,y,z]=on(-.62,.38,.008);const an=grp(g,x,y,z,.9,-.62);line(an,[[0,.03,0],[0,-.03,0]],.0045,C(o.c1));add(an,new THREE.TorusGeometry(.01,.004,6,14),C(o.c1),0,.036,0);add(an,new THREE.TorusGeometry(.028,.005,6,16,Math.PI),C(o.c1),0,-.006,0).rotation.z=Math.PI;add(an,new THREE.BoxGeometry(.034,.007,.006),C(o.c1),0,.016,0)}
+function blazer(f,o){const g=new THREE.Group();f.torso.add(g);skin(g,C(0xfffdf8),.6,1.35);skin(g,C(o.knit),.95,1.8,0,TAU,.003);
+ skin(g,C(0xfffdf8),.6,1.18,F-.34,.68,.006);
+ for(const s of[-1,1])line(g,[on(s*.36,.53,.01),on(s*.16,.455,.012),on(0,.41,.013)],.009,C(o.line));
+ // 領帶
+ const t=C(o.tie);const kn=grp(g,...on(0,.545,.012),1);add(kn,new THREE.CylinderGeometry(.02,.015,.032,4),t,0,0,.006,1,1,.7).rotation.y=Math.PI/4;const tp=[[.553,.0],[.5,.0],[.43,0],[.36,0],[.33,0]];for(let i=0;i<5;i++){const y=.515-i*.034;const[x,yy,z]=on(0,y,.018);const b=add(g,new THREE.BoxGeometry(.034+i*.0045,.036,.008),i%2?C(o.line):t,x,yy,z);b.rotation.x=-(y-.36)*1.5}
+ // 領子
+ for(const s of[-1,1]){const c=add(g,new THREE.BoxGeometry(.085,.045,.012),C(0xffffff),s*.075,.565,.165+.045);c.rotation.set(-.75,s*.45,s*-.45)}
+ const n=C(o.c1,{roughness:.88});skin(g,n,.63,1.86,F+.36,TAU-.72,.016);lat(g,[[bodyR(.29)+.02,.3],[.372,.2],[.388,.15]],n,1/1.02);
+ for(const s of[-1,1]){line(g,[on(s*.36,.555,.022),on(s*.36,.45,.024),on(s*.36,.33,.026),on(s*.33,.24,.036),[s*.12,.16,.367]],.0065,C(o.line));
+line(g,[on(s*.37,.56,.02),on(s*.4,.47,.026),on(s*.37,.36,.024)],.019,C(mix(o.c1,0,.22)))}
+ const gd=C(0xf2c14e,{metalness:.5,roughness:.3});for(const y of[.33,.28])for(const s of[-1,1]){const[x,yy,z]=on(s*.5,y,.026);sp(g,.0125,gd,x,yy,z,1,1,.5)}
+ // 校徽（自己設計的帳篷星星）
+ const[x,y,z]=on(.78,.44,.028);const k=grp(g,x,y,z,1,.78);const sh=new THREE.Shape();sh.moveTo(-.034,.034);sh.lineTo(.034,.034);sh.lineTo(.034,-.005);sh.quadraticCurveTo(.03,-.035,0,-.046);sh.quadraticCurveTo(-.03,-.035,-.034,-.005);k.rotation.x=-.2;add(k,new THREE.ExtrudeGeometry(sh,{depth:.004,bevelEnabled:true,bevelSize:.003,bevelThickness:.002}),C(o.line));const te=new THREE.Shape();te.moveTo(0,.016);te.lineTo(.02,-.02);te.lineTo(-.02,-.02);add(k,new THREE.ExtrudeGeometry(te,{depth:.004,bevelEnabled:false}),C(o.tie),0,-.002,.006);sp(k,.005,gd,0,.024,.008);
+ skin(g,C(o.pants),2.12,2.9,0,TAU,.02);for(const s of[-1,1])add(g,new THREE.CylinderGeometry(.128,.138,.1,24,1,true),C(o.pants),s*.15,.08,.02);
+ for(const r of f.arms){const q=sleeve(r,o.c1,0,0xfffdf8)}}
+function schoolClip(f,o){const p=new THREE.Vector3(-.255,.215,.2),g=new THREE.Group();g.position.copy(p);g.lookAt(p.clone().multiplyScalar(2));g.scale.setScalar(1.25);f.head.add(g);bow(g,0,0,.004,1.25,o.c1);for(const s of[-1,1]){const q=bow(g,0,0,.02,.72,o.line,false);break}const gd=C(0xf2c14e,{metalness:.5,roughness:.3});add(g,new THREE.TorusGeometry(.017,.0045,8,20),gd,0,0,.042);sp(g,.008,gd,0,0,.044,1,1,.6);line(g,[[0,.016,.043],[0,-.016,.043]],.003,gd);line(g,[[-.016,0,.043],[.016,0,.043]],.003,gd)}
+
+const mk=(fur,s,hair,ry,...b)=>{const g=new THREE.Group();const f=fox(g,hair?{hair}:{},0,0,0,ry,fur,s);f.torso??=f.torso;for(const [fn,o]of b)fn(f,o);return g};
+const S=[{top:0xfffaf0,sponge:0xf8dc9a,cream:0xfffaf0,c1:0xf79ab0,berry:0xe2374a},{top:0xfffaf0,sponge:0x8a5a3c,cream:0xfff3e0,c1:0x6b4230,berry:0xe2374a},{top:0xfffaf0,sponge:0xf8e8b0,cream:0xffffff,c1:0xa9cf8c,berry:0xe2374a}];
+const SO=[{c1:0xf28aa2,top:0xfffaf0,stripe:0xf6b6c4,cream:0xfffaf0,berry:0xe2374a},{c1:0x5f7fa8,top:0xfffaf0,stripe:0xe86a7a,cream:0xfffaf0,berry:0xe2374a},{c1:0x7a5138,top:0xfffaf0,stripe:0xf6b6c4,cream:0xfff3e0,berry:0xe2374a}];
+const H=[{top:0xfff6f3,c1:0xf08fb2,c2:0xfff0f4,edge:0xd8567f,veil:0xffd3e2},{top:0xf4faf4,c1:0x7fbfa4,c2:0xf2fbf3,edge:0x3f8a70,veil:0xcdeedd},{top:0xfaf6ff,c1:0x9a86cf,c2:0xf6f0ff,edge:0x6a55a8,veil:0xddd0f6}];
+const HB=[{c1:0xcfe4d6,edge:0x3f7a62,belt:0x2f5c4a,gold:0xe2b457,leaf:0x4f9474},{c1:0xf4ede0,edge:0x8a5f4a,belt:0x6a4636,gold:0xe2b457,leaf:0xe59ab4},{c1:0x3a4468,edge:0xdfe3f2,belt:0x20284a,gold:0xe2b457,leaf:0x8fa3d8}];
+const A=[{top:0xffffff,c1:0x2c3d6b,line:0xffffff,tie:0xd8424c},{top:0xffffff,c1:0x7a2436,line:0xf6e2b8,tie:0x7a2436},{top:0xf6fbff,c1:0x7fb2d8,line:0xffffff,tie:0xf6c04e}];
+const AB=[{c1:0x2c3d6b,line:0xf2d28a,tie:0xb8343f,knit:0xe9dfc8,pants:0x8b8f9c},{c1:0x6e2233,line:0xf2d28a,tie:0x2c3d6b,knit:0xe9dfc8,pants:0x4a4650},{c1:0x5b7d63,line:0xf6e8c0,tie:0x8a5a34,knit:0xf4ecd8,pants:0xb39a78}];
+const HR=JSON.parse(document.body.dataset.h);
+const big={},sm={w:300,h:340};
+const set=(p,A1,A2,c,fn1,fn2,h1,h2,k1,k2)=>{shot(p+'1',mk(k1[0],k1[1],h1,.1,[fn1,A1[0]],[c,A1[0]]),big);shot(p+'2',mk(k2[0],k2[1],h2,.1,[fn2,A2[0]]),big);
+ shot(p+'3',mk(k1[0],k1[1],h1,.1,[fn1,A1[0]],[c,A1[0]]),{at:[-.12,.93,.1],d:1.75,yaw:-.62,up:.1});
+ shot(p+'4',mk(k1[0],3,null,Math.PI-.55,[fn1,A1[0]]),big);
+ for(const i of[1,2]){shot(p+'c'+i,mk(k1[0],k1[1],null,.1,[fn1,A1[i]]),sm);shot(p+'d'+i,mk(k2[0],k2[1],null,.1,[fn2,A2[i]]),sm)}};
+set('a',S,SO,strawClip,strawDress,strawOver,HR[0],HR[1],[1,3],[2,2]);
+set('b',H,HB,sakuraPin,hanfu,robe,HR[2],HR[3],[1,1],[0,0]);
+set('c',A,AB,schoolClip,sailor,blazer,HR[4],HR[5],[4,3],[3,1]);
+document.fonts.ready.then(()=>document.title='ok');
