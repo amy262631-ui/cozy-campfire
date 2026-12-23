@@ -12349,7 +12349,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
 
   // 方便在瀏覽器 console 除錯（開發模式或網址加 ?debug）
   if (import.meta.env.DEV || params.has('debug')) {
-    window.__cozy = { lookPic: wigPicture, furnPic: (id, o = {}) => snapshot(`${id}|dbg${JSON.stringify(o)}`, () => buildFurniture(id, o)), // 🧪 家具縮圖（?debug）
+    window.__cozy = { lookPic: wigPicture, poseFox, paintFox, furnPic: (id, o = {}) => snapshot(`${id}|dbg${JSON.stringify(o)}`, () => buildFurniture(id, o)), // 🧪 家具縮圖（?debug）
       shapePic: (id) => shopItemInfo(`shape_${id}`)?.img, // 🧪 帳篷造型縮圖（?debug）
       yardPic: (id) => snapshot(`yard_${id}`, () => buildYard(id)), // 🧪 門口擺設縮圖（?debug）
       wardrobeOpen: (slot, dex) => ((lookSlot = slot), dex ? fishingUI.openCreel('outfit') : openWardrobe()), // 🧪 衣櫃／造型圖鑑截圖（?debug）

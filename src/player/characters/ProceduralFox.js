@@ -38,6 +38,9 @@ const SIT_POSES = new Set(['sit', 'roast', 'blanket', 'lookUp', 'reel', 'sleep',
 // 兩隻腳（像小人一樣站著，手是另外兩顆小丸子）
 const FEET_STAND = [[-0.13, 0.07, 0.04], [0.13, 0.07, 0.04]];
 const FEET_SIT = [[-0.14, 0.07, 0.3], [0.14, 0.07, 0.3]]; // 坐下時腳伸到前面
+const DOWN = new THREE.Vector3(0, -1, 0); // 袖子平常袖口朝下
+const SLEEVE_D = new THREE.Vector3();
+const NO_TURN = new THREE.Quaternion();
 const ARMS_REST = [[-0.29, 0.36, 0.1], [0.29, 0.36, 0.1]];
 const WIDE_COAT = ['maiddress', 'hdress', 'mgdress', 'pdress', 'pcoat']; // 👗 裙襬、下擺很寬的衣服
 const BAG_OUT = 0.06; // 👗 穿大裙子時，手提包再往外一點（手本身也張開 ARM_OUT）
@@ -1808,6 +1811,28 @@ export class ProceduralFox {
       // 👗 穿大裙子拿手提包：那隻手往外張開一點（包包看得到、手也還拿著包包）；忙著做別的事（包包收起來）就不用
       if (i === 1 && this._armOut && this.outfit?.hand?.visible) tg = (this._armTg ??= new THREE.Vector3()).copy(tg).add(this._armV ?? (this._armV = new THREE.Vector3(this._armOut, 0.02, 0)));
       a.position.lerp(tg, P === 'throw' ? 1 - Math.exp(-20 * dt) : k);
+      // 🧥 12/23 作者「這是袖子跑到臉上嗎」：手舉起來時，袖子從肩膀接到手腕、貼著手，手掌露在外面（原本袖子永遠朝下，舉手就整隻手包在袖子裡）
+      const slv = this.outfit?.sleeves?.[i];
+      if (slv) {
+        const b = (slv.userData.base ??= slv.scale.clone());
+        // 舉高、或往旁邊平伸（跳舞）才算；平常垂著、拿提包照舊
+        const side = Math.min(1, Math.max(0, (Math.abs(a.position.x) - 0.32) / 0.04)) * Math.min(1, Math.max(0, (a.position.y - 0.4) / 0.04));
+        const up = Math.min(1, Math.max(0, (a.position.y - 0.47) / 0.07, side));
+        if (up) {
+          const cuff = slv.userData.wide ? 0.1 : 0.039; // 袖口離手的中心多遠（漢服寬袖比較長）
+          const d = SLEEVE_D.set(a.position.x - (i ? 0.24 : -0.24), a.position.y - 0.45, a.position.z - 0.1);
+          const st = Math.min(2.4, Math.max(0.8, d.length() / (cuff + 0.094)));
+          d.normalize();
+          slv.quaternion.setFromUnitVectors(DOWN, d).slerp(NO_TURN, 1 - up);
+          slv.position.copy(d).multiplyScalar(-(cuff * st - 0.004) * up);
+          const w = 1 - (slv.userData.wide ? 0.36 : 0.17) * up;
+          slv.scale.set(b.x * w, b.y * (1 + (st - 1) * up), b.z * w);
+        } else if (slv.position.y || slv.scale.x !== b.x) {
+          slv.quaternion.identity();
+          slv.position.set(0, 0, 0);
+          slv.scale.copy(b);
+        }
+      }
     });
     // 🛏️ 躺平：整個人往後倒，頭朝後面（床頭）
     const lie = P === 'sleep';

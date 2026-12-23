@@ -791,6 +791,7 @@ export function buildPassSleeve(st, i, arm) {
   const g = new THREE.Group();
   g.scale.set(1 / arm.scale.x, 1 / arm.scale.y, 1 / arm.scale.z);
   put(g, `${st}|${i}|arm`, ARM[st], palOf(st, i));
+  g.userData.wide = st === 'hanfu' || st === 'robe'; // 👘 寬袖：舉手時要另外算長度（ProceduralFox）
   return g;
 }
 
