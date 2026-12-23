@@ -365,15 +365,32 @@ function leafpile(g, pink = false) {
   const n = pink ? 'pp' : 'lp';
   g.scale.setScalar(0.8);
   put(g, n, (k) => {
-    k.ball(0.4, pink ? 0xf5a3c4 : 0xc8582f, 0, 0.02, 0, { s: [1, 0.72, 1], seg: 18, seg2: 10 });
+    k.add(new THREE.SphereGeometry(0.4, 22, 8, 0, TAU, 0, Math.PI / 2), pink ? 0xf5a3c4 : 0xc8582f, 0, 0, 0, { s: [1, 0.76, 1] }); // 只做上半顆，底部貼地
     let s = 7;
     const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    // 每片貼著堆的表面、方向隨意（作者 12/23：照螺旋排又朝同一邊斜，看起來像在旋轉）
+    const nrm = new THREE.Vector3();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const Z = new THREE.Vector3(0, 0, 1);
     for (let i = 0; i < 230; i++) {
-      const a = i * 2.4;
-      const q = Math.sqrt(i / 230);
-      leaf(k, Math.sin(a) * q * 0.46, 0.02 + 0.34 * (1 - q * q) * (0.9 + rnd() * 0.15), Math.cos(a) * q * 0.46, 0.07 + rnd() * 0.03, Math.floor(rnd() * 5), [-1.2 + rnd() * 1.2, a + rnd(), rnd() * 6], pink);
+      const a = rnd() * TAU;
+      const spin = rnd() * TAU;
+      const size = 0.055 + rnd() * 0.03;
+      const col = Math.floor(rnd() * 5);
+      if (i < 55) { // 散在旁邊地上的
+        const d = 0.37 + rnd() * 0.15;
+        leaf(k, Math.sin(a) * d, 0.012 + i * 0.0004, Math.cos(a) * d, size, col, [-Math.PI / 2 + (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3, spin], pink);
+        continue;
+      }
+      const h = rnd() * 0.98;
+      const w = Math.sqrt(1 - h * h);
+      const out = 1 + rnd() * 0.07;
+      nrm.set(Math.sin(a) * w + (rnd() - 0.5), h / 0.76 + (rnd() - 0.5) * 0.6, Math.cos(a) * w + (rnd() - 0.5)).normalize();
+      e.setFromQuaternion(q.setFromUnitVectors(Z, nrm).multiply(new THREE.Quaternion().setFromAxisAngle(Z, spin)));
+      leaf(k, Math.sin(a) * w * 0.4 * out, h * 0.304 * out + 0.01, Math.cos(a) * w * 0.4 * out, size, col, [e.x, e.y, e.z], pink);
     }
-    if (pink) for (const [x, y, z, c] of [[-0.26, 0.2, 0.3, 0], [0.3, 0.17, 0.3, 4], [0.02, 0.13, 0.44, 1]]) blossom(k, x, y, z, 0.075, PETAL[c], [-0.6, x, 0]);
+    if (pink) for (const [x, y, z, c] of [[-0.25, 0.17, 0.26, 0], [0.26, 0.15, 0.27, 4], [0.03, 0.09, 0.415, 1], [-0.4, 0.03, 0.27, 4]]) blossom(k, x, y, z, 0.07, PETAL[c], [y < 0.05 ? -1.3 : -0.45, Math.atan2(x, z), 0, 'YXZ']);
   }, vmat({ side: THREE.DoubleSide, ...(pink ? { emissive: 0x5a2c40, emissiveIntensity: 0.35 } : {}) }));
   const bear = group(g);
   put(bear, `${n}_bear`, (k) => {
