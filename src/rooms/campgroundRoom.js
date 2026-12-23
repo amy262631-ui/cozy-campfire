@@ -641,7 +641,8 @@ export function createCampgroundRoom() {
   /** 雞舍蓋在小火爐上的話，把小火爐搬到附近沒有雞舍的地方 */
   function fixBraziers() {
     const pens = [...penAt.values()];
-    const clear = (x, z) => pens.every((w) => Math.hypot(w.x - x, w.z - z) > 2.6);
+    const stalls = plots.map((p) => p.g?.userData.stall).filter(Boolean); // 🛍️ 小火爐也不要擠到週末小攤
+    const clear = (x, z) => pens.every((w) => Math.hypot(w.x - x, w.z - z) > 2.6) && stalls.every((w) => Math.hypot(w.x - x, w.z - z) > 1.9);
     for (const b of braziers) {
       if (clear(b.x, b.z)) continue;
       const c = brazierCand
@@ -1088,8 +1089,7 @@ export function createCampgroundRoom() {
     }
     // 🛍️ 週末市集：帳篷前面的小攤
     if (tent.mk) {
-      const lx = -2.4 * side;
-      const lz = 4.35;
+      const [lx, lz] = stallSpot(toW, side);
       const st = buildStall(tent.mk);
       st.scale.setScalar(STALL_SCALE);
       st.position.set(lx, 0, lz);
@@ -1265,6 +1265,33 @@ export function createCampgroundRoom() {
     const collider = { x: p.x, z: p.z, r: front * 0.92 };
     roomBetween(yards.map((y) => y.col)); // 🚶 12/12 作者「門口擺設有時候無法通行」
     return { g, gg, door: sp.door, out: sp.out, collider, yards, coop, coopCol: coop ? { x: coop.x, z: coop.z, r: 0.95 } : null };
+  }
+
+  /** 🛍️ 小攤放哪裡（作者 12/23「會不會跟門口擺設卡到」）：避開營地的燈柱、路燈、低的燈泡串；從原本的位置往旁邊挪最少的 */
+  function stallSpot(toW, side) {
+    const base = pathDist(...Object.values(toW(-2.4 * side, 4.35)));
+    let best = null;
+    for (const dx of [0, -0.25, 0.25, -0.5, -0.75, -1, -1.25])
+      for (const dz of [0, 0.25, -0.2, 0.5]) {
+        const x = (-2.4 + dx) * side;
+        const z = 4.35 + dz;
+        const w = toW(x, z);
+        const ax = toW(x + 1, z);
+        const az = toW(x, z + 1);
+        const at = (o) => [(o.x - w.x) * (ax.x - w.x) + (o.z - w.z) * (ax.z - w.z), (o.x - w.x) * (az.x - w.x) + (o.z - w.z) * (az.z - w.z)];
+        let bad = Math.abs(dx) + Math.abs(dz) * 1.2 + Math.max(0, Math.min(base, 1.7) - pathDist(w.x, w.z)) * 6;
+        for (const o of [...posts, ...lanterns]) {
+          const [a, b] = at(o);
+          if (Math.abs(a) < 1.12 && b > -0.55 && b < 0.72) bad += 50; // 柱子穿過攤子
+          else if (Math.abs(a) < 0.75 && b >= 0.72 && b < 1.5) bad += 1; // 擋在攤子正前面
+        }
+        for (const o of bulbs) {
+          const [a, b] = at(o);
+          if (o.y < 1.98 && Math.abs(a) < 1.08 && b > -0.48 && b < 0.66) bad += 3; // 燈泡碰到棚子
+        }
+        if (!best || bad < best.bad) best = { bad, x, z };
+      }
+    return [best.x, best.z];
   }
 
   function setTents(list = []) {
