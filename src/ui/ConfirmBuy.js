@@ -71,6 +71,11 @@ export class ConfirmBuy {
     for (const b of this.card.querySelectorAll('[data-cbq]')) b.classList.toggle('on', Number(b.dataset.cbq) === this.qty || (!!b.dataset.cbqmax && this.qty === q.max));
   }
 
+  /** 收掉（當作取消） */
+  cancel() {
+    this.#done(false);
+  }
+
   ask({ icon = '', name = '', price = 0, img = '', desc = '', coins = null, money = '', title = '', yes = '', colors = null, look = null, fixed = false, qty = null, start = 0, spin = null, yaw = 0.45 }) {
     this.#done(false); // 前一個還開著就當取消
     const poor = coins != null && coins < price;

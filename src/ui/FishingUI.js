@@ -360,7 +360,7 @@ export class FishingUI {
       const crowns = crownCount(best);
       const steps = [
         { ok: found >= 20, t: t('📖 點亮魚類圖鑑 20 種'), d: t('現在 {n}／{total} 種', { n: found, total: DEX_TOTAL }) },
-        { ok: top >= 1 && has(t('竹節魚')), t: t('🎋 買竹釣竿，釣到竹節魚'), d: top >= 1 ? t('碼頭、營火河畔都釣得到') : t('小舖「🎣 釣具」🌰 500') },
+        { ok: top >= 1 && has(t('竹節魚')), t: t('🎋 買竹釣竿，釣到竹節魚'), d: top >= 1 ? t('碼頭、營火河畔都釣得到') : t('小舖「🎣 道具」🌰 500') },
         { ok: boatFish, t: t('⛵ 出海：在船上釣到船釣限定魚'), d: t('租船或開自己的船都可以') },
         { ok: top >= 2 && has(t('銀光刀魚')), t: t('⚪ 碳纖維釣竿：營火時間釣銀光刀魚'), d: t('早晚 9:30 營火時間，在湖畔') },
         { ok: top >= 3 && has(t('黃金燈籠鮟鱇')), t: t('🌟 黃金釣竿：釣黃金燈籠鮟鱇'), d: t('晚上，營火超旺的營火河畔') },
@@ -389,7 +389,7 @@ export class FishingUI {
           return `<div class="dex-card rarity-${f.rarity}${crownCls(i, e)}"><i class="dex-fish" style="${look(f)}"></i><b>${f.name}</b><small>${rank(f)}</small><em>${t('最大 {size} 公分・×{n}', { size: e.best, n: e.count })}${crownHint(i, e)}<br>${f.note}</em></div>`;
         })
         .join('');
-      body = `<div class="dex-note">${t('拿著夠好的釣竿（小舖「🎣 釣具」）才會上鉤；好釣竿也釣得到比較便宜的竿子的魚。釣魚大賽時不會出現，不算進全收集。')}</div><div class="dex-grid">${cards}</div>`;
+      body = `<div class="dex-note">${t('拿著夠好的釣竿（小舖「🎣 道具」）才會上鉤；好釣竿也釣得到比較便宜的竿子的魚。釣魚大賽時不會出現，不算進全收集。')}</div><div class="dex-grid">${cards}</div>`;
     } else {
       this.el.modalTitle.textContent = t('📖 魚類圖鑑 {found}／{total}', { found, total: DEX_TOTAL }) + (crownOn ? `・👑 ${crownCount(best, isDexFish)}` : '');
       const cards = FISH.filter(isDexFish)

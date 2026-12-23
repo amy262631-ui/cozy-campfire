@@ -10133,3 +10133,105 @@ body.wardrobe.wd-full .wd-rot { display: none; }
 @media (max-width: 599px) {
   body.wardrobe.wd-full .dex-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* 🏪 12/23 小舖新版：5 個大分類（手機在下面、大螢幕在左邊）＋實物圖卡片；大螢幕右邊放大看 */
+.shop-card.sp2 { position: relative; display: flex; flex-direction: column; width: min(560px, 100vw); height: 92vh; height: 92dvh; max-height: none; margin-top: auto; padding: 12px 0 0; overflow: hidden; border-radius: 22px 22px 0 0; background: linear-gradient(180deg, #3a271c, #281b14); }
+.sp2 .shop-head { flex: none; flex-wrap: nowrap; justify-content: flex-start; margin: 0 54px 10px 14px; gap: 8px; }
+.sp2 .shop-title { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 17px; }
+.sp2 .shop-coins { white-space: nowrap; }
+.sp2 .shop-coins.solo { white-space: normal; text-align: right; }
+.sp-pass { flex: none; min-height: 32px; padding: 3px 12px; border: 0; border-radius: 999px; background: #f2b84b; color: #3a2412; font-size: 14px; font-weight: 700; cursor: pointer; }
+.sp-pass.on { box-shadow: 0 0 0 2px #fff2d0; }
+.sp-pass[hidden] { display: none; }
+.sp-main { flex: 1; min-height: 0; display: flex; flex-direction: column-reverse; }
+.sp2 .shop-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 12px 18px; }
+.sp-side { display: none; }
+.sp-nav { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); background: #20150f; border-top: 1px solid rgba(255, 200, 140, 0.2); }
+.sp-nav button { min-width: 0; min-height: 50px; padding: 3px 0; border: 0; border-radius: 13px; background: none; color: #cdb698; font-size: 13px; line-height: 1.2; cursor: pointer; }
+.sp-nav i { display: block; font-style: normal; font-size: 22px; line-height: 27px; }
+.sp-nav .on { background: #5a3f22; color: #ffdf9c; font-weight: 700; }
+.sp-chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0 0 9px; }
+.sp-chips.c2 { grid-template-columns: repeat(2, 1fr); } .sp-chips.c3 { grid-template-columns: repeat(3, 1fr); } .sp-chips.c4 { grid-template-columns: repeat(4, 1fr); }
+.sp-chips button { min-width: 0; min-height: 38px; padding: 4px 2px; border: 0; border-radius: 12px; background: rgba(255, 235, 205, 0.09); color: inherit; font-size: 13.5px; line-height: 1.15; cursor: pointer; }
+.sp-chips .on { background: #f2b84b; color: #3a2412; font-weight: 700; }
+.sp-tools { display: flex; gap: 6px; margin: 0 0 9px; }
+.sp-tools > * { min-height: 36px; padding: 4px 10px; border-radius: 18px; border: 1px solid rgba(255, 220, 170, 0.3); background: #33241b; color: inherit; font-size: 13px; }
+.sp-tools input { flex: 1; min-width: 0; font-size: 16px; } /* 16px：iPhone 點輸入框才不會自己放大畫面 */
+.sp-tools select { max-width: 32%; }
+.sp-tools .on { border-color: #f2b84b; color: #ffdf9c; }
+.sp2 .fit-grid { grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.sp2 .fit-card { padding: 5px 5px 8px; contain-intrinsic-size: auto 158px; }
+.sp2 .fit-card > b { font-size: 13px; }
+.sp2 .fit-card > em { font-size: 13.5px; }
+.sp2 .fit-card.poor > em { color: #b79f86; }
+.sp2 .fit-card.pick { border-color: #fff2d0; }
+.sp2 .fit-card[aria-disabled] { opacity: 0.55; cursor: default; }
+.sp2 .shop-free-btn { display: inline-block; margin-top: 4px; }
+.fit-note { display: block; font-size: 11px; opacity: 0.7; }
+.fit-cn.own { background: #5fbf74; color: #10301a; font-weight: 700; }
+.sp-none { grid-column: 1 / -1; padding: 26px 0; }
+.sp-sec { margin: 14px 2px 8px; text-align: left; font-size: 15.5px; font-weight: 700; }
+.sp-hero { display: flex; overflow: hidden; border-radius: 18px; background: #4b3524; text-align: left; cursor: pointer; }
+.sp-hero img { flex: none; width: 46%; max-width: 230px; aspect-ratio: 1 / 0.86; object-fit: cover; }
+.sp-hero > div { min-width: 0; padding: 12px 14px; align-self: center; }
+.sp-hero small { color: #f7cf86; font-size: 13px; }
+.sp-hero h3 { margin: 2px 0 4px; font-size: 20px; line-height: 1.25; }
+.sp-hero em { display: block; margin-bottom: 10px; font-style: normal; font-weight: 700; }
+.sp-hero span { display: inline-block; padding: 7px 18px; border-radius: 20px; background: #f2b84b; color: #3a2412; font-size: 14px; font-weight: 700; }
+.sp-tent { position: sticky; top: -2px; z-index: 3; margin: 0 -12px 10px; padding: 0 12px 10px; background: #33231a; box-shadow: 0 8px 10px -8px #000; }
+.sp-tent .shop-pv { height: 170px; overflow: hidden; border-radius: 16px; }
+.sp-tent .shop-pv canvas { width: 100%; height: 100%; object-fit: cover; margin: 0; }
+.sp-tent .shop-pv-name { margin: 6px 0 0; }
+.sp-gohome { display: block; width: 100%; min-height: 44px; margin: 12px 0 4px; border: 1px solid rgba(255, 210, 150, 0.35); border-radius: 14px; background: rgba(255, 235, 205, 0.07); color: inherit; font-size: 15px; cursor: pointer; }
+/* 🛒 小舖開著時的「要買這個嗎」：手機從下面跳上來 */
+@media (max-width: 899px), (max-height: 559px) {
+  body.shop-open .cbuy { align-items: flex-end; padding: 0; }
+  body.shop-open .cbuy-card { width: min(560px, 100vw); max-height: 88vh; overflow-y: auto; border-radius: 22px 22px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); animation: spUp 0.18s ease-out; }
+}
+@keyframes spUp { from { transform: translateY(40px); opacity: 0.4; } }
+@media (min-width: 600px) and (max-width: 899px) {
+  .shop-card.sp2, body.shop-open .cbuy-card { width: min(780px, 100vw); }
+  .sp2 .fit-grid { grid-template-columns: repeat(5, 1fr); }
+  .sp-chips.c5 { grid-template-columns: repeat(10, 1fr); }
+}
+@media (min-width: 900px) and (min-height: 560px) {
+  .shop-panel { --spw: min(1100px, 94vw); --sph: min(760px, 88vh); }
+  .shop-card.sp2 { width: var(--spw); height: var(--sph); margin: 0; border-radius: 24px; }
+  .sp-main { display: grid; grid-template-columns: 92px minmax(0, 1fr) 316px; gap: 12px; padding: 0 14px 14px; }
+  .sp-nav { display: flex; flex-direction: column; gap: 6px; padding: 0; background: none; border: 0; }
+  .sp-nav button { min-height: 66px; font-size: 14px; }
+  .sp-nav button:hover, .sp-chips button:hover { filter: brightness(1.15); }
+  .sp2 .shop-body { padding: 0 6px 14px 2px; }
+  .sp-side { display: grid; place-content: center; justify-items: center; gap: 8px; padding: 20px; border-radius: 20px; background: rgba(255, 235, 205, 0.06); color: #cdb698; font-size: 14px; }
+  .sp-side span { font-size: 34px; }
+  .sp2 .fit-grid { grid-template-columns: repeat(4, 1fr); gap: 11px; }
+  .sp-chips.c5 { grid-template-columns: repeat(5, 1fr); }
+  body.shop-open .cbuy { --spw: min(1100px, 94vw); --sph: min(760px, 88vh); left: auto; right: calc((100vw - var(--spw)) / 2 + 15px); top: calc((100vh - var(--sph)) / 2 + 58px); bottom: auto; width: 316px; height: calc(var(--sph) - 73px); padding: 0; background: none; }
+  body.shop-open .cbuy-card { width: 100%; height: 100%; overflow-y: auto; border-radius: 20px; background: #4b3524; box-shadow: none; }
+  body.shop-open .cbuy-img { width: 100%; height: auto; aspect-ratio: 1; max-height: 270px; object-fit: cover; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .shop-card.sp2 { width: min(860px, 100vw); height: 100vh; height: 100dvh; margin: 0; padding-top: 6px; border-radius: 0; }
+  .sp2 .shop-head { margin-bottom: 4px; }
+  .sp2 .shop-title { font-size: 15px; padding: 0; }
+  .sp2 .shop-coins { position: static !important; }
+  .sp-main { flex-direction: row; }
+  .sp-nav { display: flex; flex-direction: column; justify-content: space-between; width: 66px; padding: 2px 4px 6px; border: 0; }
+  .sp-nav button { min-height: 44px; font-size: 12px; flex: 1; }
+  .sp-nav i { font-size: 18px; line-height: 20px; }
+  .sp2 .fit-grid { grid-template-columns: repeat(5, 1fr); }
+  .sp-tent { position: static; }
+}
+.sp2 > .x-close { position: absolute; right: 12px; top: 10px; left: auto; float: none; margin: 0; }
+.sp2 .fit-cn { left: 8px; right: auto; }
+.sp2 .rod-grid { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 600px) { .sp2 .rod-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 900px) and (min-height: 560px) {
+  .sp2.noside .sp-main { grid-template-columns: 92px minmax(0, 1fr); }
+  .sp2.noside .sp-side { display: none; }
+  .sp2.noside .fit-grid { grid-template-columns: repeat(6, 1fr); }
+  .sp2.noside .rod-grid { grid-template-columns: repeat(4, 1fr); }
+  .sp-tent { display: grid; grid-template-columns: 420px 1fr; align-items: center; gap: 18px; }
+  .sp-tent .shop-pv { height: 220px; }
+}
+body.shop-open :is(.ui-size-btn, #lang, #mixer, #sound-unlock) { visibility: hidden; }

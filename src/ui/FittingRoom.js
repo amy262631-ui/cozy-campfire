@@ -28,10 +28,12 @@ export class FittingRoom {
   }
 
   /** 進衣櫃：問伺服器現在月票賣哪些、我的搭配 */
-  async enter() {
+  async enter(tryId = null) {
     this.trying = {};
     this.hist = [];
     this.kind = 'all';
+    this.filter = 'all';
+    if (tryId && this.shown().wear[OUTFIT_BY_ID[tryId]?.slot] !== tryId) setTimeout(() => this.tap(tryId), 0); // 從小舖新品點進來：直接試穿那一件
     const r = await this.d.request('fitInfo', {});
     if (!r?.ok) return;
     this.info = { sets: r.sets ?? [], pass: !!r.pass, looks: new Map((r.looks ?? []).map((x) => [x.id, x.price])) };

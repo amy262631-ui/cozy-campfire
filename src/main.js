@@ -1210,7 +1210,7 @@ async function init() {
           ? home?.tent
             ? t('回帳篷按「🛠️ 布置」擺出來')
             : t('買了帳篷就能擺出來')
-          : t('到小舖「⛺ 帳篷外觀」換上')),
+          : t('到小舖「⛺ 帳篷」換上')),
       6000,
     );
     giftPanel.refresh();
@@ -1377,13 +1377,13 @@ async function init() {
     xmas: [t('聖誕限定：11/27～1/6 連續上線每滿 3 天送一款'), t('聖誕期間連續上線 3 天')],
     cook: [t('自由料理鍋煮失敗（黑暗料理）10 次就拿到'), t('煮失敗 10 次')],
     quest: [t('😊 每週任務做完，可以挑一款臉妝（照順序）'), t('每週任務挑')],
-    fish: [t('🎣 釣客造型：到小舖「🎣 釣具」用松果買'), t('小舖釣具用松果買')],
+    fish: [t('🎣 釣客造型：到小舖「🎣 道具」用松果買'), t('小舖釣具用松果買')],
     sleigh: [t('🎅 聖誕期間整天都可能有聖誕老人雪橇飛過（每個地方大約每 5～6 小時一次，不定時）：第一次遇到送白鬍子、第二次送外套'), t('遇到聖誕老人雪橇')],
     newbie: [t('🌱 新手 7 天禮：剛來營地的新朋友，第 2 天、第 7 天送'), t('新手 7 天禮')],
     ny: [t('🎆 2027 跨年活動（12/31～1/3）：到心願大樹下免費領'), t('跨年活動免費領')],
     week: [t('🏆 每週最大魚排行第 1 名：「🏆 釣魚排行 → 📅 本週」，每週一換'), t('每週最大魚第 1 名')],
     redpack: [t('🧧 在心願大樹撒松果：累積撒滿 3,000 顆，永久拿到 👑 金冠（沒滿之前，每次撒完戴 1 小時）'), t('撒松果累積 3,000 顆')], // 12/2 修：少這行會讓圖鑑的造型頁打不開
-    fishSoon: [t('🗓️ 12/4（五）凌晨開賣：到小舖「🎣 釣具」用松果買'), t('🗓️ 12/4（五）開賣')], // 作者 11/30：還沒開賣先寫清楚，不然不知道為什麼買不到
+    fishSoon: [t('🗓️ 12/4（五）凌晨開賣：到小舖「🎣 道具」用松果買'), t('🗓️ 12/4（五）開賣')], // 作者 11/30：還沒開賣先寫清楚，不然不知道為什麼買不到
   };
   // 🗂️ 12/9 作者「拿造型的路太多、很亂」：衣櫃只分 5 類（任務／朋友／活動限定／成就／小舖），每件造型上面先寫是哪一類
   const LOOK_CAT = { daily: 'task', weekly: 'task', quest: 'task', newbie: 'task', date: 'friend', xmas: 'event', cny: 'event', sleigh: 'event', ny: 'event', redpack: 'event', week: 'feat', eco: 'feat', cook: 'feat', fish: 'shop', pass: 'shop', sponsor: 'shop' };
@@ -1477,11 +1477,11 @@ async function init() {
     if (w >= 900 || wdSide()) camera.setViewOffset(w, h, Math.min(330, w * 0.2), h * 0.04, w, h); // 🎒 12/19 衣櫃變寬 → 人物再往左一點
     else camera.setViewOffset(w, h, 0, h * 0.27, w, h); // 👒 12/23 清單變高（62%）→ 人再往上
   };
-  function openWardrobe() {
+  function openWardrobe(tryId = null) {
     wardrobe = true;
     document.body.classList.add('wardrobe');
     if (lookSlot === 'body' || lookSlot === 'rod') lookSlot = 'head';
-    fit.enter();
+    fit.enter(tryId);
     tipOnce('fitting', t('👒 還沒買的也能先試穿，搭好再一起買'));
     renderer.toneMappingExposure = roomMgr?.current?.id === 'home' ? 1.7 : 1.8; // 👒 晚上太暗看不清楚衣服顏色：試衣間亮一點，離開調回來
     fishingUI.openCreel('outfit');
@@ -1671,9 +1671,9 @@ async function init() {
   // ---------- 🎣 釣竿皮膚（作者 11/24：像皮膚，可以切原本也能切聖誕；聖誕竿＝12/24～27 四天都拿到聖誕樹下的禮物才送，不賣） ----------
   const ROD_SKINS = [
     { id: '', icon: '🎣', zh: '原本的木頭釣竿' },
-    ...ROD_SHOP.map((r) => ({ ...r, how: '小舖「🎣 釣具」用松果買' })), // 🎣 作者 11/29：釣竿收藏
-    { ...PAINT_ROD, how: '🎫 月票限定：小舖「🎣 釣具」用松果買', pass: 1 }, // 🎨 月票調色釣竿
-    { ...PAINT_STAR, how: '🎫 月票限定：小舖「🎣 釣具」用松果買', pass: 1 }, // 🌌 月票調色星河釣竿
+    ...ROD_SHOP.map((r) => ({ ...r, how: '小舖「🎣 道具」用松果買' })), // 🎣 作者 11/29：釣竿收藏
+    { ...PAINT_ROD, how: '🎫 月票限定：小舖「🎣 道具」用松果買', pass: 1 }, // 🎨 月票調色釣竿
+    { ...PAINT_STAR, how: '🎫 月票限定：小舖「🎣 道具」用松果買', pass: 1 }, // 🌌 月票調色星河釣竿
   ];
   const rodPic = (id) =>
     snapshot(`rod:${id}`, () => {
@@ -1701,7 +1701,7 @@ async function init() {
       ${slotTabs()}
       ${xCard}
       <div class="dex-grid">${cards}</div>
-      ${open1204() ? `<div class="creel-total">${t('🎣 竹、碳纖維、黃金、星河釣竿：到小舖「🎣 釣具」用松果買')}</div>` : ''}`;
+      ${open1204() ? `<div class="creel-total">${t('🎣 竹、碳纖維、黃金、星河釣竿：到小舖「🎣 道具」用松果買')}</div>` : ''}`;
   };
   async function toggleXmasRod(on = !xmasOn()) {
     if (!net.online) return hud.toast(t('連上伺服器才能換'));
@@ -4148,7 +4148,7 @@ async function init() {
       // 還沒有小精靈：介紹＋去小舖買蛋
       return modal.open(
         t('✨ 小精靈'),
-        `<div class="sp-top"><div class="sp-cv"></div><div class="sp-info"><b>${t('你還沒有小精靈')}</b><small>${t('到「🏪 營地小舖 → ✨ 小精靈」買一顆小精靈蛋（附孵蛋器），第一顆 {n} 🌰，買了馬上孵出來！', { n: sp.eggPrice })}</small></div></div>
+        `<div class="sp-top"><div class="sp-cv"></div><div class="sp-info"><b>${t('你還沒有小精靈')}</b><small>${t('到「🏪 營地小舖 → 🎣 道具 → ✨ 小精靈」買一顆小精靈蛋（附孵蛋器），第一顆 {n} 🌰，買了馬上孵出來！', { n: sp.eggPrice })}</small></div></div>
         <div class="dex-note">${t('孵出來是一顆小光點，飄在你肩膀旁邊。玩遊戲、餵料理，它就會慢慢長大，看你怎麼玩變成 💧 水滴、🔥 火苗、🍃 葉子、☁️ 雲朵、⭐ 星星或 🍄 蘑菇。')}</div>
         <div class="dex-note">${t('可以取名字、摸摸它；不養也沒關係，想養再買就好。')}</div>
         <button type="button" class="shop-buy-tent" data-eggshop>${t('🥚 去小舖買小精靈蛋')}</button>${spiritRulesBox()}`,
@@ -4197,7 +4197,7 @@ async function init() {
       })()}
       <div class="dex-note"><b>${t('🏡 收起來的小精靈')}</b>（${1 + sp.box.length}／${sp.max}）</div>
       ${sp.box.length ? `<div class="sp-box">${sp.box.map((b, i) => `<button type="button" data-pick="${i}"><b>${b.stage ? SPIRIT_BY_ID[b.t]?.icon : '✨'}</b><small>${b.nm || t(SPIRIT_NAME[b.t])}</small><em>${t('帶出門')}</em></button>`).join('')}</div>` : ''}
-      <div class="dex-note">${sp.egg ? t('🥚 蛋正在孵，大約再 {n} 分鐘', { n: Math.max(1, Math.ceil(sp.egg.left / 60000)) }) : t('想多養一隻？到「🏪 營地小舖 → ✨ 小精靈」買 🥚 孵蛋器（{n} 🌰）', { n: sp.eggPrice })}</div>
+      <div class="dex-note">${sp.egg ? t('🥚 蛋正在孵，大約再 {n} 分鐘', { n: Math.max(1, Math.ceil(sp.egg.left / 60000)) }) : t('想多養一隻？到「🏪 營地小舖 → 🎣 道具 → ✨ 小精靈」買 🥚 孵蛋器（{n} 🌰）', { n: sp.eggPrice })}</div>
       ${sp.egg ? '' : `<button type="button" class="mini-btn" data-eggshop>${t('🥚 去買孵蛋器')}</button>`}
       <div class="dex-note">${t('沒來玩也不會生病、不會離開，它會一直等你 💛')}</div>${spiritRulesBox()}`,
       (body) => {
@@ -5822,7 +5822,7 @@ async function init() {
 
   net.on('whaleTent', ({ tent }) => {
     audio.sfx('bell');
-    hud.toast(tent ? t('🐳 釣到藍鯨寶寶！送你「藍鯨帳篷」，到小舖 → ⛵ 帳篷外觀換上') : t('🐳 釣到藍鯨寶寶！送你「藍鯨帳篷」，有了帳篷就能換上'), 7000);
+    hud.toast(tent ? t('🐳 釣到藍鯨寶寶！送你「藍鯨帳篷」，到小舖 → ⛺ 帳篷換上') : t('🐳 釣到藍鯨寶寶！送你「藍鯨帳篷」，有了帳篷就能換上'), 7000);
   });
   // ⛵ 作者 11/30「釣魚時連按，誤按到下船」：
   //   1. 剛收竿／剛釣到魚的 2 秒內，按「下船」不理它（連按的那幾下不算）
@@ -5899,7 +5899,7 @@ async function init() {
   };
   /** 🐟 撒魚飼料（釣魚時右邊的圓按鈕） */
   const useBait = async () => {
-    if (!baitBag) return hud.toast(t('背包裡沒有魚飼料，到小舖「🎣 釣具」買'));
+    if (!baitBag) return hud.toast(t('背包裡沒有魚飼料，到小舖「🎣 道具」買'));
     if (!['fish', 'boat'].includes(actions.state)) return hud.toast(t('去水邊釣魚時再撒'));
     const r = await net.request('useFeed', {});
     if (!r?.ok) return hud.toast(r?.reason === 'tooMany' ? t('飼料已經夠多了，等一下再撒') : r?.reason === 'place' ? t('去水邊釣魚時再撒') : t('現在撒不了，等一下再試'));
@@ -9990,7 +9990,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     baitUntil = Date.now() + shopPanel.baitLeft;
     baitBag = r?.bait ?? baitBag;
     shopPanel.baitBag = baitBag;
-    if (shopPanel.tab === 'fish') shopPanel.refresh();
+    if (shopPanel.tab === 'bait') shopPanel.refresh();
   };
   shopPanel.onBait = async () => {
     if (await buyBait()) shopPanel.refresh?.();
@@ -10036,7 +10036,12 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   /** 🔄 12/18 造型預覽可以轉：角度、第幾色 → 照片（同一個角度、顏色拍過就直接拿） */
   const outfitYaw = (o) => (o.slot === 'back' ? Math.PI + 0.6 : o.slot === 'hand' ? 1.25 : o.slot === 'clip' ? -0.6 : 0.45);
   const outfitSpin = (o) => (yaw, c = 0) => wigPicture(c ? `${o.id}~${c}` : o.id, yaw, o.slot);
-  shopPanel.onFitting = () => (shopPanel.close(), openWardrobe()); // 👒 12/23 小舖「造型」＝直接開試衣間
+  shopPanel.onCancel = () => confirmBuy.cancel();
+  shopPanel.onFitting = (id) => {
+    shopPanel.close();
+    if (OUTFIT_BY_ID[id]) lookSlot = OUTFIT_BY_ID[id].slot;
+    openWardrobe(id);
+  }; // 👒 12/23 小舖「造型」＝直接開試衣間
   shopPanel.onBuyOutfit = async (id, wantC = null) => {
     const o = OUTFIT_BY_ID[id];
     if (!o || o.src !== 'fish') return;

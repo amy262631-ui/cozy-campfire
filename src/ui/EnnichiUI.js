@@ -180,7 +180,7 @@ export function setupEnnichi({ net, hud, audio, actions, modal, confirmBuy, coin
             if (!q?.ok) return (b.disabled = false), hud.toast(({ need: t('材料還不夠喔'), poor: t('松果不夠喔 🌰'), noTent: t('先買帳篷，才能放家具 ⛺'), have: t('已經有了'), later: t('還沒開賣喔') })[q?.reason] ?? t('沒做成，再試一次吧'));
             onCraft?.(q);
             audio?.sfx('bell');
-            hud.toast(x.kind === 'yard' ? t('🛠️ 做好{name}了！到帳篷營地的小舖「門口擺設」擺出來', { name: t(x.zh) }) : t('🛠️ 做好{name}了！放進帳篷的背包了', { name: t(x.zh) }));
+            hud.toast(x.kind === 'yard' ? t('🛠️ 做好{name}了！到帳篷營地的小舖「🏠 布置 → 門口」擺出來', { name: t(x.zh) }) : t('🛠️ 做好{name}了！放進帳篷的背包了', { name: t(x.zh) }));
             board();
           });
         for (const b of box.querySelectorAll('[data-buy]'))

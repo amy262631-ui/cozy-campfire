@@ -8,6 +8,7 @@ import { buildOutfit } from '../../src/player/outfit3d.js';
 import { OUTFITS } from '../../src/game/outfits.js';
 import { buildFurniture } from '../../src/game/furniture.js';
 import { buildYard } from '../../src/rooms/yardModels.js';
+import { buildLantern } from '../../src/rooms/lanternYard.js';
 import { buildTentShell } from '../../src/game/tentShapes.js';
 import { styleOf, tentTexture } from '../../src/game/tentStyles.js';
 import { createFishingRod } from '../../src/player/props.js';
@@ -81,7 +82,7 @@ window.take = (path) => {
     return shoot(g, VIEW[o.slot] ?? {});
   }
   if (dir === 'f') return g.add(buildFurniture(key, {})), g.children[0].userData.tick?.(0.05, 0.5), shoot(g, { yaw: 0.6, up: 0.4, zoom: 1.12 });
-  if (dir === 'y') return g.add(buildYard(key)), shoot(g, { yaw: 0.55, up: 0.3, zoom: 1.12 });
+  if (dir === 'y') return g.add(key.startsWith('lan_') ? buildLantern(key) : buildYard(key)), shoot(g, { yaw: 0.55, up: 0.3, zoom: 1.12 });
   if (dir === 't') return g.add(tent(key)), shoot(g, { yaw: 0.45, up: 0.22, zoom: 1.12 });
   if (dir === 'r') {
     const r = createFishingRod(key === 'wood' ? '' : key);

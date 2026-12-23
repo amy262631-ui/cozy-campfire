@@ -51,7 +51,7 @@ export function initLantern({ scene, camera, net, hud, audio, modal, home, setHo
         setHome(r.home);
         audio.sfx('bell');
         const name = t(YARD_BY_ID[b.dataset.lan].zh);
-        say(r.hung ? t('🏮 {name}做好了！已經掛在你的帳篷門口', { name }) : t('🏮 {name}做好了！門口最多掛 {n} 盞，到小舖「🚙 門口擺設」可以換', { name, n: LAN_MAX }), 5000);
+        say(r.hung ? t('🏮 {name}做好了！已經掛在你的帳篷門口', { name }) : t('🏮 {name}做好了！門口最多掛 {n} 盞，到小舖「🏠 布置 → 門口」可以換', { name, n: LAN_MAX }), 5000);
         refreshCamp();
         if (body.isConnected && modal.isOpen) redraw();
       });
