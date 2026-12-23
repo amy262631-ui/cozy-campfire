@@ -10,6 +10,7 @@ import { addScrollArrows } from './scrollArrows.js'; // ◀ ▶ 12/9 電腦版�
  *   上面：現在戴的（緞帶預覽）＋「不戴」
  *   下面：照玩法分類；拿到的點一下戴上（再點一次拿掉）
  *   🙈 防劇透（作者 12/7 09:48）：沒拿到的一律「？？？ 隱藏稱號」＋一句詩意或好笑的小提示，不寫怎麼拿、不給進度條（讓大家互相打聽）
+ *      12/24 作者選 A：已經開始做的才顯示「2／5」（名字、做法還是 ？？？），玩家才知道有被算到
  *   作者頒發、隱藏的沒拿到完全不顯示
  *   📑 分頁（作者 12/7 13:53「稱號很多，全部會一堆要一直往下拉」）：上面一排分類標籤；預設「我的」只列拿到的（選要戴哪個最快），
  *      各分類標籤寫「拿到幾個／共幾個」，點進去才看那一類（含隱藏的）。上次停在哪一頁，這次打開還在（同一次上線）
@@ -48,6 +49,15 @@ export class TitlePanel {
     return `<span class="ttl-rib ${ribClass(x)}${x.secret ? ' gold' : ''}">${esc(titleLabel(x.id))}</span>`;
   }
 
+  /** 📊 還沒拿到、但已經開始做的：幾分之幾 */
+  #prog(id) {
+    const [a, b] = this.data.prog?.[id] ?? [];
+    const [n, m] = this.data.day?.[id] ?? [];
+    const out = [];
+    if (a > 0 && b > 1) out.push(`<span class="ttl-bar"><i style="width:${Math.min(100, (a / b) * 100)}%"></i></span><b>${a.toLocaleString()}／${b.toLocaleString()}</b>`);
+    if (n > 0) out.push(`<b>${n >= m ? '✅ ' : ''}${t('今天 {n}／{m}', { n: Math.min(n, m), m })}</b>`);
+    return out.length ? `<div class="ttl-prog">${out.join('')}</div>` : '';
+  }
   #card(x) {
     const d = this.data;
     const own = d.own.includes(x.id);
@@ -62,6 +72,7 @@ export class TitlePanel {
     return `<div class="ttl-card lock">
       <span class="ttl-rib lock">${t('？？？ 隱藏稱號')}</span>
       <small class="ttl-hint">${t(x.hint ?? '')}</small>
+      ${this.#prog(x.id)}
     </div>`;
   }
 

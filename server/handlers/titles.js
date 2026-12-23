@@ -10,8 +10,8 @@
  *   錢包：wal.tw 戴的稱號 id、wal.tg 作者頒發的、wal.tSeen 已經通知過的（才知道哪些是新的）
  *   12/11（五）0:00 之前（open1211）全部不動作
  */
-import { TITLES, TITLE_BY_ID, factsOf, ownedTitles, hasTitle, titleCode, bestTitle } from '../../src/game/titles.js';
-import { open1211 } from '../../src/game/dailySpecial.js';
+import { TITLES, SOCIAL_N, TITLE_BY_ID, factsOf, ownedTitles, hasTitle, titleCode, bestTitle } from '../../src/game/titles.js';
+import { open1211, taipeiDay } from '../../src/game/dailySpecial.js';
 
 const WEAR_GAP_MS = 1500;
 
@@ -29,7 +29,10 @@ export function createTitles({ io, players, saveJson, socketsOf }) {
     const prog = {};
     for (const x of TITLES) if (x.prog) prog[x.id] = x.prog(f).map((n) => Math.floor(n ?? 0));
     const own = ownedTitles(f);
-    return { ok: true, own, wear: own.includes(w?.tw) ? w.tw : '', prog, ti: tiOf(w) ?? '' };
+    // 📣 12/24 社牛是「一天 10 個人」：多給今天幾個（玩家以為有留就算）
+    const n = w?.sn?.d === taipeiDay().key ? w.sn.o.length : 0;
+    const day = n ? { social1: [n, SOCIAL_N], social2: [n, SOCIAL_N] } : {};
+    return { ok: true, own, wear: own.includes(w?.tw) ? w.tw : '', prog, day, ti: tiOf(w) ?? '' };
   }
 
   function check(socket, w) {

@@ -7357,6 +7357,7 @@ export const EN = {
   "🗑️ 點不要的造型": "🗑️ Tap outfits you don't want",
   "勾了 {n} 件，之後還能拿回來": "{n} selected, you can restore them later",
   "這件你還沒有": "You don't own this yet",
+  "今天 {n}／{m}": "Today {n}/{m}",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",
