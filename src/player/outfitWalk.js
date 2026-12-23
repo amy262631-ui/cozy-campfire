@@ -115,29 +115,26 @@ function duffel(g, o) {
 /* ── 格紋翻領短靴 ── */
 function boots(g, o) {
   const m = C(o.c1, { roughness: 0.6 });
-  sp(g, 0.115, m, 0, -0.002, 0.02, 1, 0.62, 1.32);
-  add(g, new THREE.CylinderGeometry(0.088, 0.097, 0.085, 22), m, 0, 0.045, -0.022);
-  add(g, new THREE.CylinderGeometry(0.121, 0.124, 0.028, 24), C(o.sole), 0, -0.056, 0.02, 1, 1, 1.32);
-  // 翻下來的格紋
-  add(g, new THREE.CylinderGeometry(0.104, 0.108, 0.05, 26), C(o.plaid), 0, 0.082, -0.022);
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * TAU;
-    add(g, new THREE.BoxGeometry(0.011, 0.051, 0.004), C(o.p2), Math.sin(a) * 0.1075, 0.082, -0.022 + Math.cos(a) * 0.1075).rotation.y = a;
+  sp(g, 0.115, m, 0, -0.012, 0.034, 1.04, 0.56, 1.46);
+  add(g, new THREE.CylinderGeometry(0.088, 0.097, 0.085, 22), m, 0, 0.045, -0.012);
+  add(g, new THREE.CylinderGeometry(0.121, 0.124, 0.028, 24), C(o.sole), 0, -0.056, 0.034, 1.04, 1, 1.46);
+  // 翻下來的格紋：寬寬一圈往外張，穿上後才不會整圈被肚子擋住（作者 12/23 說可以）
+  const k = grp(g, 0, 0.069, 0.012);
+  k.rotation.x = -0.05;
+  const r0 = 0.112;
+  const r1 = 0.14;
+  const H = 0.062;
+  add(k, new THREE.CylinderGeometry(r0, r1, H, 28, 1, true), C(o.plaid));
+  const at = (t, u = 0.002) => r1 + (r0 - r1) * t + u;
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * TAU + 0.31;
+    line(k, [[Math.sin(a) * at(0), -H / 2, Math.cos(a) * at(0)], [Math.sin(a) * at(0.5), 0, Math.cos(a) * at(0.5)], [Math.sin(a) * at(1), H / 2, Math.cos(a) * at(1)]], 0.0062, C(o.p2), 2);
   }
-  for (const y of [0.071, 0.094]) add(g, new THREE.TorusGeometry(0.1075, 0.003, 6, 26), C(o.p3), 0, y, -0.022).rotation.x = F;
-  add(g, new THREE.TorusGeometry(0.09, 0.02, 8, 24), C(o.fur, { roughness: 1 }), 0, 0.11, -0.022).rotation.x = F;
-  for (let i = 0; i < 3; i++)
-    line(
-      g,
-      [
-        [-0.032, 0.052 - i * 0.022, 0.07 + i * 0.022],
-        [0, 0.06 - i * 0.022, 0.084 + i * 0.022],
-        [0.032, 0.052 - i * 0.022, 0.07 + i * 0.022],
-      ],
-      0.005,
-      C(o.lace),
-    );
-  bow(g, 0, 0.066, 0.09, 0.42, o.lace, true);
+  add(k, new THREE.TorusGeometry(at(0.5), 0.006, 5, 28), C(o.p2), 0, 0, 0).rotation.x = F;
+  for (const t of [0.24, 0.76]) add(k, new THREE.TorusGeometry(at(t), 0.003, 5, 28), C(o.p3), 0, (t - 0.5) * H, 0).rotation.x = F;
+  add(k, new THREE.TorusGeometry(r1 - 0.002, 0.0125, 7, 28), C(o.fur, { roughness: 1 }), 0, -H / 2, 0).rotation.x = F; // 翻領邊一圈絨毛
+  add(k, new THREE.TorusGeometry(0.1, 0.018, 7, 24), C(o.fur, { roughness: 1 }), 0, H / 2 + 0.004, 0).rotation.x = F;
+  bow(g, 0, 0.066, 0.15, 0.5, o.lace, true);
 }
 /* ── 針織開襟外套 ── */
 function cardi(g, o) {
