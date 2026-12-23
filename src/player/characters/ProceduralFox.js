@@ -15,7 +15,7 @@ import { buildClip, clipFit } from '../clip3d.js';
 import { animateClip } from '../clipJan.js';
 import { mergeStatic } from '../../scene/mergeStatic.js';
 import { createCatchMesh, fishScale, applyHoldOffset, disposeFishMesh } from '../../fishing/fishModel.js';
-import { buildSleeve, makeStir } from '../outfitChef.js'; // 👨‍🍳 2027/1 廚師服袖子
+import { buildSleeve, buildPuff, makeStir } from '../outfitChef.js'; // 👨‍🍳 2027/1 廚師服袖子
 import { buildYard } from '../../rooms/yardModels.js';
 
 /**
@@ -1034,9 +1034,10 @@ export class ProceduralFox {
         if (b) a.add(b), this.outfit.sleeves.push(b);
       }
     }
-    if (coatO?.sleeve) {
+    const puff = coatO?.kind === 'hdress' || coatO?.kind === 'maiddress'; // 🎀 泡泡短袖
+    if (coatO?.sleeve || puff) {
       for (const a of this.arms ?? []) {
-        const b = buildSleeve(colorOf(coatO, splitColor(wearRaw.coat)[1]));
+        const b = puff ? buildPuff(colorOf(coatO, splitColor(wearRaw.coat)[1]), coatO.kind === 'maiddress') : buildSleeve(colorOf(coatO, splitColor(wearRaw.coat)[1]));
         a.add(b);
         this.outfit.sleeves.push(b);
       }
@@ -1819,9 +1820,9 @@ export class ProceduralFox {
         const side = Math.min(1, Math.max(0, (Math.abs(a.position.x) - 0.32) / 0.04)) * Math.min(1, Math.max(0, (a.position.y - 0.4) / 0.04));
         const up = Math.min(1, Math.max(0, (a.position.y - 0.47) / 0.07, side));
         if (up) {
-          const cuff = slv.userData.wide ? 0.1 : 0.039; // 袖口離手的中心多遠（漢服寬袖比較長）
+          const cuff = slv.userData.cuff ?? (slv.userData.wide ? 0.1 : 0.039); // 袖口離手的中心多遠（漢服寬袖比較長）
           const d = SLEEVE_D.set(a.position.x - (i ? 0.24 : -0.24), a.position.y - 0.45, a.position.z - 0.1);
-          const st = Math.min(2.4, Math.max(0.8, d.length() / (cuff + 0.094)));
+          const st = Math.min(2.4, Math.max(0.8, d.length() / (cuff + (slv.userData.top ?? 0.094))));
           d.normalize();
           slv.quaternion.setFromUnitVectors(DOWN, d).slerp(NO_TURN, 1 - up);
           slv.position.copy(d).multiplyScalar(-(cuff * st - 0.004) * up);

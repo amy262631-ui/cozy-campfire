@@ -62,6 +62,35 @@ export function buildSleeve(o) {
   return g;
 }
 
+/** 🎀 12/24 泡泡短袖（愛心魔法洋裝、女僕洋裝）：套在手的上半截，袖口貼著手、手從袖口露出來；frill＝肩膀上一排白荷葉 */
+export function buildPuff(o, frill) {
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({ color: o.c1, roughness: 0.8 });
+  const w = new THREE.MeshStandardMaterial({ color: o.c2, roughness: 0.85 });
+  const sl = new THREE.Mesh(new THREE.SphereGeometry(0.108, 18, 12), m);
+  sl.position.y = 0.078;
+  sl.scale.y = 0.76;
+  sl.castShadow = true;
+  g.add(sl);
+  const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.016, 7, 22), w);
+  cuff.position.y = 0.012;
+  cuff.rotation.x = Math.PI / 2;
+  g.add(cuff);
+  if (frill) {
+    const geo = new THREE.SphereGeometry(0.024, 8, 6);
+    for (let k = 0; k <= 6; k++) {
+      const t = -1.2 + k * 0.4;
+      const b = new THREE.Mesh(geo, w);
+      b.position.set(0, 0.078 + Math.cos(t) * 0.084, Math.sin(t) * 0.106);
+      b.scale.set(1.2, 0.8, 1.1);
+      g.add(b);
+    }
+  }
+  g.userData.cuff = 0.004; // 舉手時袖口離手的中心多遠
+  g.userData.top = 0.16; // 袖子頂端離手的中心多遠
+  return g;
+}
+
 /** 🧥 羽絨背心：立領＋中間一條拉鍊＋拉鍊頭 */
 export function addDownTrim(add, mat, o, cz) {
   const col = add(new THREE.CylinderGeometry(0.19, 0.22, 0.09, 28, 1, true), new THREE.MeshStandardMaterial({ color: o.c1, roughness: 0.85, side: THREE.DoubleSide }), 0, 0.6, 0.01);

@@ -86,12 +86,7 @@ export function buildHeartDress(add, sphere, mat, o, g) {
   // 腰帶
   const belt = add(new THREE.TorusGeometry(rw + 0.004, 0.017, 6, 40), mat(mix(o.c2, 0x9fe1cb, 0.35)), 0, waistY, 0, 1, 1, 0.97);
   belt.rotation.x = Math.PI / 2;
-  // 泡泡短袖＋淺色袖口
-  for (const s of [-1, 1]) {
-    sphere(0.085, mat(o.c1), s * 0.3, 0.47, 0.01, 1, 0.82, 1);
-    const cuff = add(new THREE.TorusGeometry(0.06, 0.012, 6, 20), mat(o.c2), s * 0.34, 0.41, 0.01);
-    cuff.rotation.set(Math.PI / 2, 0, s * 0.5);
-  }
+  // 泡泡短袖：改成套在手上（outfitChef.js buildPuff），12/24 作者「袖子跟手看起來分開」
   // 胸前大蝴蝶結＋愛心
   const bow = new THREE.Group();
   bow.position.set(0, 0.47, bodyR(0.47) * 0.98 + 0.03);
