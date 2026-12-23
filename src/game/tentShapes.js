@@ -49,6 +49,7 @@ export const TENT_SHAPES = [
         { id: 'lighthouse', icon: '🗼', name: t('燈塔小屋'), price: 600, pass: 2, kind: 'round', R: 3.7, light: 2.6, style: 'classic', tower: true, from: '2027-02-03' },
         { id: 'cloud', icon: '☁️', name: t('雲朵屋'), price: 550, kind: 'round', R: 3.7, light: 2.7, style: 'classic', from: '2027-03-01' },
         { id: 'bubble', icon: '🫧', name: t('湖底泡泡屋'), price: 500, pass: 1, kind: 'round', R: 3.7, light: 2.7, style: 'classic', from: '2027-03-01' },
+        { id: 'moonhouse', icon: '🌙', name: t('月亮屋'), price: 600, pass: 2, kind: 'round', R: 3.7, light: 2.7, style: 'classic', from: '2027-04-01' }, // 星空月票
         // 🎈 12/23 作者：熱氣球小屋（大家都能買的大目標、有二樓；corner＝屋裡四個角是圓的）
         { id: 'balloon', icon: '🎈', name: t('熱氣球小屋'), price: 1500, kind: 'rect', W: 3.4, D: 3.4, corner: 1.0, light: 5.1, style: 'classic', loft: true, from: '2027-02-03' },
       ]

@@ -4,6 +4,7 @@ import { buildTrain } from './newTentTrain.js'; // 🚃 森林小火車
 import { buildBookHouse } from './newTentBook.js'; // 📚 書本屋
 import { buildBalloon } from './newTentBalloon.js'; // 🎈 熱氣球小屋
 import { buildCloud } from './newTentCloud.js'; // ☁️ 雲朵屋（3/1）
+import { buildMoon } from './newTentMoon.js'; // 🌙 月亮屋（4/1）
 import { buildBubble } from './newTentBubble.js'; // 🫧 泡泡屋（3/1）
 import { buildLighthouse } from './newTentLighthouse.js'; // 🗼 燈塔小屋
 
@@ -26,6 +27,7 @@ export function buildNewTent(sh, add, outside, g, { noTower = false } = {}) {
   if (sh.id === 'bookhouse') return buildBookHouse(sh, add, outside, g, { mat, glow, tickersOf, gadget }), true;
   if (sh.id === 'cloud') return buildCloud(sh, add, outside, g, { mat, glow, tickersOf, gadget }), true;
   if (sh.id === 'bubble') return buildBubble(sh, add, outside, g, { mat, glow, tickersOf, gadget }), true;
+  if (sh.id === 'moonhouse') return buildMoon(sh, add, outside, g, { mat, glow, tickersOf, gadget }), true;
   if (sh.id === 'train') return buildTrain(sh, add, outside, g, { mat, glow, tickersOf, gadget }), true;
   return false;
 }

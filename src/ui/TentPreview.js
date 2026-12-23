@@ -97,7 +97,7 @@ export class TentPreview {
       this.renderer.setSize(this.w, this.h, false);
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     }
-    const tall = /^(balloon|lighthouse)\|/.test(this.key); // 🎈🗼 很高的：站遠一點，頂端才不會被切掉
+    const tall = /^(balloon|lighthouse|moonhouse)\|/.test(this.key); // 🎈🗼 很高的：站遠一點，頂端才不會被切掉
     const d = tall ? 20 : 13.5;
     // 從正面偏一點開始轉，先看到門口
     this.camera.position.set(Math.sin(this.angle) * d, tall ? 6.5 : 5.0, Math.cos(this.angle) * d);

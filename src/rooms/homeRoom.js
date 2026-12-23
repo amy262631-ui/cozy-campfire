@@ -50,6 +50,8 @@ const GADGET_HINT = {
   raincloud: ['🌧️', '下雨', '請小雨雲下一場雨'], // ☁️ 3/1 雲朵屋
   bubblemachine: ['🫧', '吹泡泡', '打開泡泡機'], // 🫧 3/1 湖底泡泡屋
   pearlshell: ['🦪', '看珍珠', '打開珍珠貝'],
+  starcord: ['⭐', '拉星星', '拉一下星星繩'], // 🌙 4/1 月亮屋
+  orrery: ['🔭', '換季節', '轉星象儀，換一個季節的星空'],
   balloonrope: ['🔥', '起飛', '拉繩子，讓熱氣球起飛'], // 🎈 12/23 熱氣球小屋
   radio: ['📻', '換歌', '轉收音機換一首歌'],
   guitar: ['🎸', '彈奏', '彈一段木吉他'],
@@ -323,7 +325,7 @@ export function createHomeRoom({ lite = false } = {}) {
     spawn.x = offX;
     light.position.y = sh.light * ky;
     bulb.position.y = sh.light * ky;
-    bulb.visible = !['balloon', 'cloud', 'bubble'].includes(sh.id); // 🎈 熱氣球有火爐；☁️🫧 天花板是天空、湖水，不掛燈泡
+    bulb.visible = !['balloon', 'cloud', 'bubble', 'moonhouse'].includes(sh.id); // 🎈 熱氣球有火爐；☁️🫧 天花板是天空、湖水，不掛燈泡
     light.distance = 9 * k;
     lightBase = 9 * k ** 1.5;
     hasPole = (sh.id === 'bell' || sh.id === 'circus') && !noPole;

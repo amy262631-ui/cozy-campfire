@@ -8440,7 +8440,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (roomMgr?.current.id !== 'home') return;
     const gd = rooms.home.gadgets?.find((x) => x.id === g);
     if (!gd?.mesh?.userData.pop?.()) return;
-    audio.sfx(g === 'trainlever' ? 'train' : g === 'ticketpunch' ? 'stone' : g === 'storybook' || g === 'flybooks' ? 'kuji' : g === 'lightwheel' ? 'needle' : g === 'balloonrope' ? 'balloon' : g === 'raincloud' ? 'splash' : g === 'bubblemachine' ? 'plunk' : g === 'pearlshell' ? 'bell' : 'tap'); // 🚃
+    audio.sfx(g === 'trainlever' ? 'train' : g === 'ticketpunch' ? 'stone' : g === 'storybook' || g === 'flybooks' ? 'kuji' : g === 'lightwheel' ? 'needle' : g === 'balloonrope' ? 'balloon' : g === 'raincloud' ? 'splash' : g === 'bubblemachine' ? 'plunk' : g === 'pearlshell' || g === 'starcord' ? 'bell' : g === 'orrery' ? 'needle' : 'tap'); // 🚃
     if (g === 'toastoven') setTimeout(() => audio.sfx('bell'), 1500);
     if (g === 'teastove') setTimeout(() => audio.sfx('splash'), 1700); // 🫖
     if (g === 'sugarjar') setTimeout(() => audio.sfx('plunk'), 900); // 🍬
@@ -10806,6 +10806,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     );
   }
   let storyAt = 0; // 📖 上一句小故事
+  let gazeIv = 0; // 🌙 月亮屋抬頭看星空的計時
   actions.onGadget = async (id, mine, g) => {
     // ⛺ 12/20 吐司麵包屋：烤窯烤一片吐司（窯口火變大，1 秒多後吐司咻一聲跳到盤子上）、麵包籃聞一聞
     if (id === 'toastoven') {
@@ -10925,6 +10926,33 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       net.socket?.emit('homeFx', { g: id });
       audio.sfx('bell');
       return hud.toast(pick([t('🦪 珍珠亮亮的，魚都游過來了'), t('🐟 魚群繞著珍珠轉圈圈')]), 3500);
+    }
+    // 🌙 12/23 月亮屋（4/1）；只好看，沒有加成。手機鏡頭平常往下看，看不到星空 → 自己抬頭幾秒，走動或離開就回來
+    const gaze = (ms) => {
+      const p0 = player.position.clone();
+      const end = Date.now() + ms;
+      cameraRig.lookUp = true;
+      const iv = setInterval(() => {
+        if (Date.now() < end && actions.state === 'free' && roomMgr.current.id === 'home' && player.position.distanceTo(p0) < 0.12) return;
+        clearInterval(iv);
+        if (gazeIv === iv) cameraRig.lookUp = actions.state === 'stargaze';
+      }, 120);
+      clearInterval(gazeIv);
+      gazeIv = iv;
+    };
+    if (id === 'starcord') {
+      if (!g?.mesh?.userData.pop?.()) return hud.toast(t('⭐ 流星正在飛，等一下再拉'));
+      net.socket?.emit('homeFx', { g: id });
+      audio.sfx('bell');
+      gaze(4200);
+      return hud.toast(pick([t('☄️ 有流星！快許願'), t('⭐ 叮～月亮燈亮起來了'), t('☄️ 咻～你看到了嗎？')]), 3500);
+    }
+    if (id === 'orrery') {
+      if (!g?.mesh?.userData.pop?.()) return hud.toast(t('🔭 星空還在轉'));
+      net.socket?.emit('homeFx', { g: id });
+      audio.sfx('needle');
+      gaze(6500);
+      return hud.toast([t('🌸 春天的星空：北斗七星、獅子座'), t('🌻 夏天的星空：天蠍座、天鵝座'), t('🍁 秋天的星空：仙后座、飛馬座'), t('⛄ 冬天的星空：獵戶座、雙子座')][g.mesh.userData.season()], 5000);
     }
     if (id === 'cook') return mine ? fishingUI.openCreel('cook') : hud.toast(t('這是主人的廚房，香香的 🍳'));
     if (id === 'dine') return openDine(g.cell, mine, !!g.seated);
