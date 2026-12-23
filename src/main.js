@@ -1,3 +1,4 @@
+import { STORY_LINES } from './game/storyLines.js'; // 📖 書本屋
 import { randomName, isAutoName } from './social/names.js';
 import * as THREE from 'three';
 import './style.css';
@@ -8247,7 +8248,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (roomMgr?.current.id !== 'home') return;
     const gd = rooms.home.gadgets?.find((x) => x.id === g);
     if (!gd?.mesh?.userData.pop?.()) return;
-    audio.sfx(g === 'trainlever' ? 'train' : g === 'ticketpunch' ? 'stone' : 'tap'); // 🚃
+    audio.sfx(g === 'trainlever' ? 'train' : g === 'ticketpunch' ? 'stone' : g === 'storybook' || g === 'flybooks' ? 'kuji' : 'tap'); // 🚃
     if (g === 'toastoven') setTimeout(() => audio.sfx('bell'), 1500);
     if (g === 'teastove') setTimeout(() => audio.sfx('splash'), 1700); // 🫖
     if (g === 'sugarjar') setTimeout(() => audio.sfx('plunk'), 900); // 🍬
@@ -10594,6 +10595,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       (body) => body.querySelectorAll('[data-ms]').forEach((b) => b.addEventListener('click', () => pickFish(Number(b.dataset.ms)))),
     );
   }
+  let storyAt = 0; // 📖 上一句小故事
   actions.onGadget = async (id, mine, g) => {
     // ⛺ 12/20 吐司麵包屋：烤窯烤一片吐司（窯口火變大，1 秒多後吐司咻一聲跳到盤子上）、麵包籃聞一聞
     if (id === 'toastoven') {
@@ -10655,6 +10657,21 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         hud.toast(pick([t('🎫 下一站：熱可可'), t('🎫 下一站：軟綿綿雲朵'), t('🎫 下一站：烤棉花糖森林'), t('🎫 下一站：午睡車站，請小聲'), t('🎫 下一站：星星很多的地方'), t('🎫 這張票可以坐到明天的好心情')]), 4000);
       }, 700);
       return;
+    }
+    // 📚 12/23 書本屋：大故事書（翻一頁、一句小故事）、會飛的書；只好看，沒有加成
+    if (id === 'storybook') {
+      if (!g?.mesh?.userData.pop?.()) return;
+      net.socket?.emit('homeFx', { g: id });
+      audio.sfx('kuji');
+      bubbles.show('self', '📖', { emoji: true });
+      storyAt = (storyAt + 1 + Math.floor(Math.random() * (STORY_LINES.length - 1))) % STORY_LINES.length; // 不會連續兩次一樣
+      return hud.toast(`📖 「${t(STORY_LINES[storyAt])}」`, 5500);
+    }
+    if (id === 'flybooks') {
+      if (!g?.mesh?.userData.pop?.()) return hud.toast(t('🕊️ 書還在天上飛，抬頭看看'));
+      net.socket?.emit('homeFx', { g: id });
+      audio.sfx('kuji');
+      return hud.toast(pick([t('🕊️ 書們飛起來伸伸翅膀'), t('🕊️ 啪啦啪啦～小心頭頂'), t('🕊️ 看完記得飛回書架喔')]), 3500);
     }
     if (id === 'cook') return mine ? fishingUI.openCreel('cook') : hud.toast(t('這是主人的廚房，香香的 🍳'));
     if (id === 'dine') return openDine(g.cell, mine, !!g.seated);

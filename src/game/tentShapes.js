@@ -44,6 +44,7 @@ export const TENT_SHAPES = [
         { id: 'toast', icon: '🍞', name: t('吐司麵包屋'), price: 280, kind: 'rect', W: 3.4, D: 3.4, light: 3.0, style: 'classic', from: '2027-01-14' },
         { id: 'teapot', icon: '🫖', name: t('茶壺屋'), price: 320, kind: 'round', R: 3.7, light: 2.7, style: 'classic', from: '2027-01-14' },
         { id: 'train', icon: '🚃', name: t('森林小火車'), price: 380, kind: 'rect', W: 3.4, D: 3.4, light: 2.7, style: 'classic', from: '2027-01-14' },
+        { id: 'bookhouse', icon: '📚', name: t('書本屋'), price: 450, kind: 'rect', W: 3.4, D: 3.4, light: 3.1, style: 'classic', from: '2027-01-14' },
       ]
     : []),
 ];

@@ -34,6 +34,8 @@ const GADGET_HINT = {
   sugarjar: ['🍬', '加方糖', '丟一顆方糖'],
   trainlever: ['🚂', '發車', '拉下拉桿發車'], // 🚃 12/23 森林小火車
   ticketpunch: ['🎫', '剪票', '剪一張車票'],
+  storybook: ['📖', '翻故事', '翻一頁大故事書'], // 📚 12/23 書本屋
+  flybooks: ['🕊️', '叫書飛', '叫書飛起來'],
   radio: ['📻', '換歌', '轉收音機換一首歌'],
   guitar: ['🎸', '彈奏', '彈一段木吉他'],
   telescope: ['🔭', '看星星', '用望遠鏡看星星'],
@@ -223,7 +225,7 @@ export function createHomeRoom({ lite = false } = {}) {
     };
     shellGadgets = (body.userData.gadgets ?? []).map((q) => {
       const p = q.fix ? pin(q.x, q.z) : { x: q.x * k, z: q.z * k };
-      return { id: q.id, item: '', x: p.x + offX, z: p.z, loft: false, mesh: q.mesh, shell: true };
+      return { id: q.id, item: '', x: p.x + offX, z: p.z + (q.dz ?? 0), loft: false, mesh: q.mesh, shell: true };
     });
     const pinned = (q) => {
       const p = pin(q.x, q.z);
