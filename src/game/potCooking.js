@@ -59,6 +59,8 @@ export const FLAVORS = {
   ...Object.fromEntries(Object.entries(PAIR).map(([k, v]) => [`p_${k.replace('+', '_')}`, v])),
   mix: '大雜燴口味',
 };
+/** 🌟 用金蛋做的：跟口味記在同一個位置（p.xxx~gold），但不算口味、不列進口味收集 */
+export const GOLD = 'gold';
 export const FLAVOR_TOTAL = Object.keys(FLAVORS).length;
 
 /** 調味料 → 口味 id（沒加回傳 ''） */
@@ -356,6 +358,15 @@ function homeOf(items) {
  * @returns {{ id: string, recipe?: object, dark?: string, locked?: object }}
  */
 export function potResult(tokens, sea, w) {
+  const r = potBase(tokens, sea, w);
+  // 🌟 12/23 作者「金蛋稀有，效果也要 2 顆」：放了金蛋就是 ★★（本來就 ★★ 的、加了調味料的已經是了，不用再記）
+  if (r?.recipe && !r.dark && !r.id.includes('~') && tokens.includes('m:gold_egg')) {
+    const fx = potDish(r.id)?.fx;
+    if (fx && fx[0] !== 'burnt' && fx[1] < 2) r.id += `~${GOLD}`;
+  }
+  return r;
+}
+function potBase(tokens, sea, w) {
   const items = tokens.map(parseToken);
   if (!items.length || items.length > POT_MAX || items.some((x) => !x)) return null;
   let best = null;
@@ -412,7 +423,7 @@ export function potDish(id) {
     const hasF = !!r && (r.need.includes('F') || !!r.fishT);
     const fi = fishS == null ? null : Number(fishS);
     const okFish = hasF ? Number.isInteger(fi) && FISH[fi] && !FISH[fi].junk : fishS == null;
-    if (r && okFish && (!fl || FLAVORS[fl])) {
+    if (r && okFish && (!fl || FLAVORS[fl] || fl === GOLD)) {
       // 加了調味料：效果變強一級（求生料理、黑暗料理除外）
       const fx = r.fx[0] === 'burnt' ? r.fx : [r.fx[0], fl ? 2 : r.fx[1]];
       // 稀有魚（★★★★ 以上）做的魚料理也比較強
@@ -427,6 +438,6 @@ export function potDish(id) {
 /** 料理的名字（tr 是翻譯函式）：紅燒櫻花鉤吻鮭（台南口味） */
 export function potName(d, tr = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v?.[k] ?? m)) {
   let s = d.fishI != null ? tr(d.zh, { fish: FISH[d.fishI]?.name ?? '' }) : tr(d.zh);
-  if (d.fl) s += tr('（{f}）', { f: tr(FLAVORS[d.fl]) });
+  if (d.fl) s += tr('（{f}）', { f: tr(d.fl === GOLD ? '金蛋' : FLAVORS[d.fl]) });
   return s;
 }

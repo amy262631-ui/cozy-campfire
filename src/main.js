@@ -2618,19 +2618,19 @@ async function init() {
     const ck = new Set((pot.cooked ?? []).filter((k) => k.startsWith('p.')));
     const here = atPot() || atGrill() || !!homeCookAt();
     const made = (rid) => [...ck].filter((k) => k === `p.${rid}` || k.startsWith(`p.${rid}.`) || k.startsWith(`p.${rid}~`));
-    const flavorsMade = new Set([...ck].map((k) => k.split('~')[1]).filter(Boolean));
+    const flavorsMade = new Set([...ck].map((k) => k.split('~')[1]).filter((f) => FLAVORS[f]));
     const rows = (list) =>
       list
         .map((r) => {
           const m = made(r.id);
           const fishN = new Set(m.map((k) => k.split('~')[0].split('.')[2]).filter(Boolean)).size;
-          const flN = new Set(m.map((k) => k.split('~')[1]).filter(Boolean)).size;
+          const flN = new Set(m.map((k) => k.split('~')[1]).filter((f) => FLAVORS[f])).size;
           const name = r.need.includes('F') || r.fishT ? t(r.zh, { fish: t('魚') }) : t(r.zh);
           if (m.length) {
             let again = '';
             if (canAgain(r)) {
               const pk = againPick(r);
-              const fls = [...new Set(m.map((k) => k.split('~')[1]).filter(Boolean))];
+              const fls = [...new Set(m.map((k) => k.split('~')[1]).filter((f) => FLAVORS[f]))];
               again = `<div class="again-row">${pk.items ? qtySel(`data-againn="${r.id}"`, potTimes(pk.items)) : ''}${fls.length ? `<select class="mini-sel" data-againfl="${r.id}"><option value="">${t('原味')}</option>${fls.map((f) => `<option value="${f}">${t(FLAVORS[f])}</option>`).join('')}</select>` : ''}<button type="button" class="mini-btn" data-again="${r.id}" ${pk.items && here && net.online ? '' : 'disabled'}>${t('🍳 再煮一次')}</button></div>${pk.items ? '' : `<small class="again-miss">${t('還缺：')}${pk.miss.map(specText).join('、') || t('材料')}</small>`}`;
             }
             return `<div class="craft-row"><i class="dex-emoji">${r.icon}</i><div class="craft-info"><b>${name}</b><small>${[fishN ? t('做過 {n} 種魚', { n: fishN }) : '', t('口味 {n}／{all}', { n: flN, all: FLAVOR_TOTAL })].filter(Boolean).join('・')}</small>${bookFx(r)}${r.basic ? '' : `<div class="needs">${r.need.map((sp) => `<span class="need ok">${specText(sp)}</span>`).join('')}</div>`}${again}</div></div>`;
