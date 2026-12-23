@@ -3720,6 +3720,23 @@ function findByName(q) {
   hit.sort((a, b) => b.on - a.on || b.exact - a.exact);
   return hit.slice(0, 20).map((h) => ({ hid: homeId(h.vid), name: (h.nm ?? nameOfVid(h.vid)) + (h.old ? '（以前用過這個名字）' : ''), on: h.on, first: players[h.vid]?.fd ?? '' }));
 }
+/**
+ * 🐮 12/24 玩家說「都有留言卻沒拿到社牛」→ 後台查玩家看得到：算到幾天、今天幾個人；
+ *   再從大家留言本裡還留著的留言（每本最多 30 則）數出每天留了幾頂不同的帳篷，對照有沒有漏算。只看、不改資料
+ */
+const socialCard = (vid, w, hid) => {
+  const days = {};
+  for (const [owner, h] of Object.entries(homes)) {
+    if (owner === vid) continue;
+    for (const x of h?.notes ?? []) if (x.v === hid && x.at) (days[dayKey(new Date(x.at))] ??= new Set()).add(owner);
+  }
+  return {
+    n: w.cnt?.social ?? 0,
+    today: w.sn?.d === dayKey() ? w.sn.o.length : 0,
+    need: SOCIAL_N,
+    days: Object.entries(days).map(([d, o]) => [d, o.size]).sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 20),
+  };
+};
 const playerCard = (vid) => {
   const w = players[vid];
   const hid = homeId(vid);
@@ -3742,6 +3759,7 @@ const playerCard = (vid) => {
     pass: passActive(w) ? { tier: w.pass.tier ?? 'ember', until: w.pass.until, gift: !!w.pass.gift } : null, // 🎫 12/18 月票（gift＝後台送的）
     names: (w.nh ?? []).slice(-30).reverse(),
     emo: Object.fromEntries(Object.keys(EGG_BITS).map((k) => [k, [w.emo?.[k] ?? 0, !!w.eggFx?.[k]]])), // 🥚 12/6：表情做了幾次、解鎖了沒
+    social: socialCard(vid, w, hid), // 🐮 12/24 社牛進度
     chats: chatLog.filter((c) => c.hid === hid).slice(-60).reverse(),
     log: invites.filter((x) => x.ref === hid || x.friend === hid).slice(-30).reverse(),
   };
@@ -4404,6 +4422,7 @@ app.get('/admin', (req, res) => {
       (r.names && r.names.length ? '<p class="hint">📝 改名紀錄：' + r.names.map(function (x) { return new Date(x.at).toLocaleString('zh-TW', { hour12: false }) + ' ' + esc(x.from) + ' → ' + esc(x.to); }).join('<br>') + '</p>' : '<p class="hint">📝 改名紀錄：沒有（11/18 起才開始記）</p>') +
       '<p>第一次來 ' + esc(r.first || '?') + '　🌰 ' + r.pc + '　👒 ' + r.outfits + ' 款　' + (r.tent ? '⛺ 有帳篷' : '還沒帳篷') + '　邀請成功 ' + r.refs + ' 位' + (r.by ? '　被 ' + esc(r.by) + ' 邀請來的' : '') + '</p>' +
       (r.emo ? '<p class="hint">🥚 表情彩蛋（做幾次／' + ${EGG_N} + '）：' + Object.keys(r.emo).map(function (k) { var e = r.emo[k]; return ({ dance: '💃跳舞', bow: '🙇鞠躬', jump: '🦘開心跳', cry: '😭哭哭', pray: '🙏拜拜', wave: '👋打招呼', salute: '🫡敬禮', bye: '🙋掰掰', clap: '👏拍手', heart: '💕比愛心', think: '🤔想一想' })[k] + ' ' + (e[1] ? '✅ ' + e[0] : e[0]); }).join('　') + '</p>' : '') +
+      '<p class="hint">🐮 社牛（一天在 ' + r.social.need + ' 個不同玩家的帳篷留言）：已算 <b>' + r.social.n + '</b> 天（1 天＝營地社牛、5 天＝社牛之王）　今天 ' + r.social.today + '／' + r.social.need + (r.social.days.length ? '<br>留言本裡還看得到的（每本只留最近 30 則，所以可能比實際少）：' + r.social.days.map(function (x) { return x[0].slice(5) + ' ' + (x[1] >= r.social.need ? '✅' : '') + x[1] + ' 人'; }).join('、') : '') + '</p>' +
       (log ? '<div class="wrap"><table><tr><th>時間</th><th>邀請人 → 朋友</th><th></th><th>結果</th></tr>' + log + '</table></div>' : '<p class="hint">沒有邀請紀錄</p>') +
       '<div class="box" style="margin-top:10px"><b>🚫 處理這個人</b>　' + (r.ban ? '<span class="err">現在：' + (r.ban.t === 'ban' ? '⛔ 停權' : '🔇 禁言') + '（' + (r.ban.until ? '到 ' + new Date(r.ban.until).toLocaleString('zh-TW', { hour12: false }) : '永久') + '）' + (r.netBan ? '＋網路' : '') + '</span>' : '<span class="ok">現在：正常</span>') +
       '<br><input id="bnote" placeholder="原因（自己看的）" size="24"> <select id="bdays"><option value="1">1 天</option><option value="7">7 天</option><option value="30">30 天</option><option value="0">永久</option></select>' +
