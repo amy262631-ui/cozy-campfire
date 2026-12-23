@@ -255,6 +255,10 @@ function bubbleInside(sh, g, kit) {
         pos.z += (-R * 1.12 - pos.z) * e;
         if (e > 0.5) yaw = Math.sin(b) > 0 ? PI : 0;
       }
+      // 水的背景是圓頂：越高越窄，魚不要游出去（不然會被背景切掉一塊，看起來尾巴跟身體分開）
+      const far = Math.hypot(pos.x, pos.z);
+      const lim = Math.sqrt(Math.max(1, (R * 1.2) ** 2 - pos.y ** 2));
+      if (far > lim) (pos.x *= lim / far), (pos.z *= lim / far);
       f.o.position.copy(pos);
       let dy = yaw - f.o.rotation.y;
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
