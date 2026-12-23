@@ -14,7 +14,7 @@ import { open1211 } from '../game/dailySpecial.js';
  */
 const KEY = 'cozy-egg-hints';
 const MAX = 3;
-const NEAR = 7; // 跟伺服器的彩虹營火、魔法陣判定一樣：營火 7 公尺內
+const NEARS = { dance: 7, pray: 9 }; // 跟伺服器的彩虹營火、魔法陣判定一樣（12/24 拜拜放寬到 9 公尺）
 const NEED = 3;
 
 /** 營火旁要 3 個人一起做的表情 → 提示 */
@@ -53,19 +53,19 @@ export function createEggHints({ room, pos, othersDoing, caught, dexCount, toast
     toast(text, ms);
     log?.(text);
   };
-  const nearFire = () => {
+  const nearFire = (id) => {
     const p = pos();
-    return room() === 'forest_main' && p && Math.hypot(p.x, p.z) < NEAR;
+    return room() === 'forest_main' && p && Math.hypot(p.x, p.z) < NEARS[id];
   };
 
   let timer = 0;
   /** 自己按了表情 */
   function onEmote(id) {
-    if (!open1211() || !GROUP[id] || !can(id) || !nearFire()) return; // 🗓️ 12/11 開
+    if (!open1211() || !GROUP[id] || !can(id) || !nearFire(id)) return; // 🗓️ 12/11 開
     clearTimeout(timer);
     timer = setTimeout(() => {
-      if (!can(id) || !nearFire()) return;
-      const others = othersDoing(id, NEAR);
+      if (!can(id) || !nearFire(id)) return;
+      const others = othersDoing(id, NEARS[id]);
       if (others + 1 >= NEED) return; // 人已經夠了，等著看就好
       show(id, GROUP[id](NEED - 1 - others));
     }, 3500);

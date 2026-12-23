@@ -144,12 +144,13 @@ export function initMagicCircle({ net, hud, parent, inForest, lowFx = false, sfx
   idle(() => draw(), { timeout: 20000 });
   let left = 0; // 還剩幾秒
   let age = 0;
+  let flash = 0;
 
   const build = () => {
     const g = new THREE.Group();
     g.position.y = 0.04;
     const geo = new THREE.PlaneGeometry(R * 2, R * 2);
-    const mat = (map, color) => new THREE.MeshBasicMaterial({ map, color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const mat = (map, color) => new THREE.MeshBasicMaterial({ map, color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true }); // 正反面一次畫完，省一半
     draw();
     const outer = new THREE.Mesh(geo, mat(new THREE.CanvasTexture(art.outer), 0xffd27a));
     const inner = new THREE.Mesh(geo, mat(new THREE.CanvasTexture(art.inner), 0xffb8e8));
@@ -192,13 +193,14 @@ export function initMagicCircle({ net, hud, parent, inForest, lowFx = false, sfx
 
   net.on('magicCircle', ({ ms } = {}) => {
     const sec = Number.isFinite(ms) && ms > 1000 && ms <= 60000 ? ms / 1000 : 30;
-    if (!fx) {
+    const fresh = !fx;
+    if (fresh) {
       fx = build();
       age = 0;
-    }
+    } else flash = 1; // 還亮著又拜出來一次：閃一下、時間重新算（12/24 作者：下一個魔法陣不能等）
     left = sec;
     if (inForest()) {
-      hud.toast(t('✨ 大家一起拜拜，地上浮出了魔法陣！'), 4500);
+      if (fresh) hud.toast(t('✨ 大家一起拜拜，地上浮出了魔法陣！'), 4500);
       sfx?.();
     }
   });
@@ -210,9 +212,10 @@ export function initMagicCircle({ net, hud, parent, inForest, lowFx = false, sfx
       left -= dt;
       if (left <= 0) return drop();
       const k = Math.min(1, age / FADE_IN) * Math.min(1, left / FADE_OUT);
-      const breathe = 0.72 + 0.28 * Math.sin(age * 2.2);
+      flash = Math.max(0, flash - dt / 1.2);
+      const breathe = flash * 0.6 + 0.72 + 0.28 * Math.sin(age * 2.2);
       fx.outer.material.opacity = k * breathe;
-      fx.inner.material.opacity = k * (0.65 + 0.35 * Math.sin(age * 2.2 + 1.3));
+      fx.inner.material.opacity = k * (flash * 0.6 + 0.65 + 0.35 * Math.sin(age * 2.2 + 1.3));
       fx.pMat.opacity = k * 0.9;
       fx.outer.rotation.z -= dt * 0.12;
       fx.inner.rotation.z += dt * 0.2;

@@ -44,8 +44,8 @@ const ARMS_REST = [[-0.29, 0.36, 0.1], [0.29, 0.36, 0.1]];
 const BAG_OUT = 0.06; // 👗 穿大裙子時，手提包再往外一點（手本身也張開 ARM_OUT）
 const ARM_OUT = 0.08; // 👗 12/19 作者「包包外移但手跟它分開」→ 拿包包那隻手一起往外張開，包包還是掛在手上
 const ARMS_ROAST = [[-0.1, 0.42, 0.3], [0.17, 0.44, 0.3]];
-const MAGIC_L = [-0.4, 0.5, 0.08]; // 🪄 魔法陣旁邊的動作
-const MAGIC_R = [0.4, 0.84, 0.1];
+const MAGIC_L = new THREE.Vector3(-0.4, 0.5, 0.08); // 🪄 魔法陣旁邊的動作
+const MAGIC_R = new THREE.Vector3(0.4, 0.84, 0.1);
 const ARMS_HOLD = [[-0.2, 0.5, 0.28], [0.2, 0.5, 0.28]];
 const ARMS_WINDUP = [[-0.2, 0.68, 0.06], [0.2, 0.68, 0.06]];
 const ARMS_TOSS = [[-0.18, 0.6, 0.38], [0.18, 0.6, 0.38]];
@@ -1807,7 +1807,7 @@ export class ProceduralFox {
       // 👗 穿大裙子拿手提包：那隻手往外張開一點（包包看得到、手也還拿著包包）；忙著做別的事（包包收起來）就不用
       if (i === 1 && this._armOut && this.outfit?.hand?.visible) tg = (this._armTg ??= new THREE.Vector3()).copy(tg).add(this._armV ?? (this._armV = new THREE.Vector3(this._armOut, 0.02, 0)));
       // 🪄 魔法陣出現：右手（魔杖）高高舉起、左手往旁邊張開
-      if (this.magic) tg = (this._mgTg ??= new THREE.Vector3()).copy(tg).lerp((this._mgV ??= new THREE.Vector3()).set(...(i ? MAGIC_R : MAGIC_L)), this.magic.e);
+      if (this.magic) tg = (this._mgTg ??= new THREE.Vector3()).copy(tg).lerp(i ? MAGIC_R : MAGIC_L, this.magic.e);
       a.position.lerp(tg, P === 'throw' ? 1 - Math.exp(-20 * dt) : k);
       // 🧥 12/23 作者「這是袖子跑到臉上嗎」：手舉起來時，袖子從肩膀接到手腕、貼著手，手掌露在外面（原本袖子永遠朝下，舉手就整隻手包在袖子裡）
       const slv = this.outfit?.sleeves?.[i];
