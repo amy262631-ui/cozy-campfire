@@ -1,5 +1,6 @@
 import { buildExtraOutfit, animateNY } from './outfitNY.js';
 import { buildPassWear } from './outfitPass.js';
+import './outfitWalk.js'; // 👕 2、3 月一般造型（登記到 outfitPass）
 import { buildCnyOutfit, addKoiCharm, tangPattern, addTangTrim } from './outfitCNY.js';
 import { kimonoPattern, addKimonoTrim, haoriPattern, addHaoriTrim, buildJanShoe } from './outfitJan.js';
 import * as THREE from 'three';
@@ -302,7 +303,18 @@ export function buildOutfit(id, opts = {}) {
     case 'pdress':
     case 'psuit':
     case 'pclip':
+    case 'pcoat':
+    case 'pshoe':
       buildPassWear(g, o.st, cIdx || 0);
+      break;
+    case 'phat':
+      buildPassWear(g, o.st, cIdx || 0);
+      g.userData.hatTop = o.st === 'knit' ? 0.8 : 0.5;
+      g.userData.low = true; // 往後戴的帽子：戴假髮時不用抬那麼高
+      break;
+    case 'pbag':
+      buildPassWear(g, `${o.st}${opts.wide ? '_w' : opts.bare ? '_b' : ''}`, cIdx || 0); // 👜 側背包：穿大裙子、沒穿衣服時貼的位置不一樣
+      if (opts.hand) g.scale.x = -1; // 手上有拿東西就背到另一邊，才不會擠在一起
       break;
     case 'hclip':
       buildHeartClip(add, sphere, mat, o, g);

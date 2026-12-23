@@ -734,8 +734,9 @@ function bake(make, o) {
   const g = new THREE.Group();
   make(g, o);
   g.updateMatrixWorld(true);
-  const part = [[], []];
+  const part = [[], [], []]; // 一般、半透明、有織紋貼圖的
   let opacity = 1;
+  let map = null;
   const c = new THREE.Color();
   g.traverse((e) => {
     if (!e.isMesh) return;
@@ -750,12 +751,13 @@ function bake(make, o) {
       c.set(e.material.color);
       for (let i = 0; i < n; i++) ((col[i * 4] = c.r * 255), (col[i * 4 + 1] = c.g * 255), (col[i * 4 + 2] = c.b * 255));
     }
-    for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal') geo.deleteAttribute(k);
+    for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal' && !(k === 'uv' && e.material.map)) geo.deleteAttribute(k);
     geo.setAttribute('color', new THREE.BufferAttribute(col, 4, true));
     if (!geo.index) geo.setIndex([...Array(n).keys()]);
     const see = e.material.transparent;
     if (see) opacity = e.material.opacity;
-    part[see ? 1 : 0].push(geo);
+    if (e.material.map) map = e.material.map;
+    part[e.material.map ? 2 : see ? 1 : 0].push(geo);
     src.dispose();
   });
   return part
@@ -763,7 +765,7 @@ function bake(make, o) {
       (list, i) =>
         list.length && {
           geo: mergeGeometries(list),
-          mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: THREE.DoubleSide, ...(i ? { transparent: true, opacity, depthWrite: false } : {}) }),
+          mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: THREE.DoubleSide, ...(i === 2 ? { map } : i ? { transparent: true, opacity, depthWrite: false } : {}) }),
         },
     )
     .filter(Boolean);
@@ -791,3 +793,11 @@ export function buildPassSleeve(st, i, arm) {
   put(g, `${st}|${i}|arm`, ARM[st], palOf(st, i));
   return g;
 }
+
+/** 其他檔的造型也用同一套做法（outfitWalk.js 一般造型）：登記做法、3 色、袖子 */
+export function regWear(st, make, pal, arm) {
+  MAKE[st] = make;
+  PAL[st] = pal;
+  if (arm) ARM[st] = arm;
+}
+export { C, F, R, TAU, add, bodyR, bow, grp, lat, line, mix, on, skin, sleeve, sp };

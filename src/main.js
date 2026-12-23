@@ -1360,6 +1360,7 @@ async function init() {
   const xmasOn = () => !!look.rodX && !!look.rods?.includes('xmas');
   const rodLookNow = () => (xmasOn() ? 'xmas' : rodSkinOf(look.rod));
   const applyWear = () => {
+    if (wardrobe && lookSlot === 'back') wardrobeCam(); // 👜 換成側背包轉到正面、換回背包轉到背面
     const fw = wardrobe ? fit.shown() : look; // 👒 12/23 試衣間：試穿的也穿上（只有自己看得到）
     player.character.setOutfit?.(withColors(fw.wear ?? {}, fw.wearC)); // 🎨 12/18 換色
     player.character.setRodSkin?.(rodLookNow()); // 🎄 釣竿皮膚
@@ -1392,7 +1393,7 @@ async function init() {
   /** 👕 12/19 作者「衣櫃依分類放，圍巾一排、領結一排，不然找一條特定顏色的圍巾要翻好久」：同一格（slot）裡再照種類分組 */
   const WD_GROUPS = [
     ['🧶', '毛線帽', ['beanie']],
-    ['🎩', '帽子', ['straw', 'beret', 'cap', 'bucket', 'bowler', 'witch', 'chefhat', 'deerstalker', 'santa']],
+    ['🎩', '帽子', ['straw', 'beret', 'cap', 'bucket', 'bowler', 'witch', 'chefhat', 'deerstalker', 'santa', 'phat']],
     ['👑', '花冠・皇冠', ['crown', 'pinecrown', 'mgcrown']],
     ['🍄', '趣味頭套', ['mushroom', 'acorn', 'marsh', 'liondance', 'antlers', 'ny2027']],
     ['🎀', '耳罩・頭飾', ['earmuff', 'mhead']],
@@ -1401,6 +1402,7 @@ async function init() {
     ['🔺', '領巾', ['bandana']],
     ['📿', '項鍊・項圈', ['beads', 'pendant', 'jar', 'pearlneck', 'bell']],
     ['🎒', '背包', ['backpack', 'pinepack', 'shell', 'cloud', 'creel']],
+    ['👜', '側背包', ['pbag']],
     ['🦋', '翅膀', ['wings']],
     ['🧥', '披風・斗篷', ['cape', 'mgcape']],
     ['🏮', '睡袋・燈架', ['bedroll', 'lanternpack']],
@@ -1408,7 +1410,7 @@ async function init() {
     ['🦊', '面具', ['foxmask']],
     ['💄', '妝容・貼紙', ['makeup']],
     ['🎅', '鬍子', ['beard']],
-    ['🦺', '背心・外套', ['vest', 'lifejacket', 'psuit']],
+    ['🦺', '背心・外套', ['vest', 'lifejacket', 'psuit', 'pcoat']],
     ['👗', '洋裝', ['maiddress', 'mgdress', 'hdress', 'pdress']],
     ['👜', '包包', ['docbag', 'bagpicnic', 'baground', 'bagbear', 'bagtote', 'bagtackle', 'bagmess']],
     ['🪄', '魔杖', ['mgwand', 'hwand']],
@@ -1490,10 +1492,12 @@ async function init() {
     remotes.hideCam = camera.position;
     wardrobeOffset();
   }
+  /** 👜 側背包（可能帶「~第幾色」）：部位算「背後」，但要從正面、側面看 */
+  const isSideBag = (id) => typeof id === 'string' && OUTFIT_BY_ID[id.split('~')[0]]?.kind === 'pbag';
   /** 鏡頭看正面；選到「🎒 背」時轉到背面，看得到背包、翅膀、披風（作者 12/3） */
   let wardrobeBack = null;
   function wardrobeCam() {
-    const back = lookSlot === 'back';
+    const back = lookSlot === 'back' && !isSideBag(fit.shown().wear.back); // 👜 側背包掛在旁邊，看正面
     if (wardrobeBack === back && cameraRig.portrait) return;
     wardrobeBack = back;
     const dist = innerWidth >= 900 ? 4.6 : innerHeight > innerWidth ? 6.4 : 4.2; // 📱 作者 12/2：手機看不到腳 → 鏡頭拉遠一點，整個人都看得到
@@ -7330,8 +7334,8 @@ async function init() {
       const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
       // 👟 鞋子看腳、其他看上半身（作者 12/4：小舖造型要有預覽圖）
       const ht = c.outfit?.head?.userData?.hatTop ?? 0; // 👨‍🍳 高帽子（廚師帽）鏡頭往上一點，帽頂才不會被切掉
-      const lookY = slot === 'all' ? 0.62 : slot === 'feet' ? 0.45 : slot === 'hand' ? 0.26 : slot === 'coat' || slot === 'apron' ? 0.7 : slot === 'head' && ht > 0.62 ? 0.85 + (ht - 0.62) * 1.1 : 0.85;
-      const dist = slot === 'hand' ? 1.75 : slot === 'all' ? 3.1 : 2.5; // ✋ 12/18 手拿的東西小，鏡頭近一點
+      const lookY = slot === 'all' ? 0.62 + Math.max(0, ht - 0.4) * 0.45 : slot === 'feet' || isSideBag(id) ? 0.45 : slot === 'hand' ? 0.26 : slot === 'coat' || slot === 'apron' ? 0.7 : slot === 'head' && ht > 0.62 ? 0.85 + (ht - 0.62) * 1.1 : 0.85;
+      const dist = slot === 'hand' ? 1.75 : slot === 'all' ? 3.1 + Math.max(0, ht - 0.4) * 1.6 : 2.5; // ✋ 12/18 手拿的東西小，鏡頭近一點
       cam.position.set(Math.sin(yaw) * dist, lookY + (slot === 'hand' ? 0.22 : 0.45), Math.cos(yaw) * dist);
       cam.lookAt(0, lookY, 0);
       r.render(sc, cam);
@@ -9579,7 +9583,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       const img = snapshot(`wear:${id}:${sp}:${lk.fur}:${lk.tail}:${lk.ears}`, () => {
         const ch = new ProceduralFox(lk);
         ch.setOutfit({ [o.slot]: id });
-        ch.root.rotation.y = o.slot === 'back' ? 2.6 : 0.45; // 背的東西：轉到看得到背後
+        ch.root.rotation.y = isSideBag(id) ? -0.8 : o.slot === 'back' ? 2.6 : 0.45; // 背的東西：轉到看得到背後
         const g = new THREE.Group();
         g.add(ch.root);
         return g;
@@ -10028,14 +10032,14 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   // 🎣 釣竿收藏（作者 11/29）
   shopPanel.rodPic = (id) => rodPic(id);
   shopPanel.bathPic = (id) => bathPicture(snapshot, id, 0, bathLook(), true); // 🛁 2/1 浴室系列：列表直接放「自己的動物正在泡澡」的圖
-  shopPanel.outfitPic = (o) => wigPicture(o.id, o.slot === 'back' ? Math.PI + 0.6 : o.slot === 'hand' ? 1.25 : 0.45, o.slot); // ✋ 12/18 手拿的：從拿包包那一側、靠近一點看 // 👒 小舖造型預覽：穿在小動物身上（背的看背面）
+  shopPanel.outfitPic = (o) => wigPicture(o.id, isSideBag(o.id) ? 0.75 : o.slot === 'back' ? Math.PI + 0.6 : o.slot === 'hand' ? 1.25 : 0.45, o.slot); // ✋ 12/18 手拿的：從拿包包那一側、靠近一點看 // 👒 小舖造型預覽：穿在小動物身上（背的看背面）
   shopPanel.ownedRods = () => look.rods ?? [];
   shopPanel.curRod = () => look.rod || '';
   // 🧢 釣客造型（作者 11/29）：小舖買，買了直接穿上
   shopPanel.fishWear = () => ({ owned: look.outfits ?? [], wear: look.wear ?? {} });
   shopPanel.ownCols = (o) => ownColsOf(look, o); // 🎨 12/18 這件買了哪幾色
   /** 🔄 12/18 造型預覽可以轉：角度、第幾色 → 照片（同一個角度、顏色拍過就直接拿） */
-  const outfitYaw = (o) => (o.slot === 'back' ? Math.PI + 0.6 : o.slot === 'hand' ? 1.25 : o.slot === 'clip' ? -0.6 : 0.45);
+  const outfitYaw = (o) => (isSideBag(o.id) ? 0.75 : o.slot === 'back' ? Math.PI + 0.6 : o.slot === 'hand' ? 1.25 : o.slot === 'clip' ? -0.6 : 0.45);
   const outfitSpin = (o) => (yaw, c = 0) => wigPicture(c ? `${o.id}~${c}` : o.id, yaw, o.slot);
   shopPanel.onCancel = () => confirmBuy.cancel();
   shopPanel.onFitting = (id) => {

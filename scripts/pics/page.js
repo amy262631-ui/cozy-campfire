@@ -47,15 +47,15 @@ const VIEW = {
   head: { up: 0.24, zoom: 1.12, yaw: 0.4 }, back: { yaw: Math.PI + 0.5, zoom: 1.12 }, hand: { yaw: 0.6, zoom: 1.12 },
 };
 /** 穿在小動物身上拍（衣服、頭髮、臉、圍巾、鞋子）：看哪一塊 [中心高, 半徑, 角度] */
-const ON = { hair: [0.9, 0.5, 0.45], face: [0.79, 0.33, 0.12], neck: [0.55, 0.33, 0.25], coat: [0.4, 0.43, 0.35], apron: [0.38, 0.42, 0.25], feet: [0.13, 0.26, 0.5], clip: [0.95, 0.34, -0.62], head: [1.0, 0.52, 0.4] };
+const ON = { hair: [0.9, 0.5, 0.45], face: [0.79, 0.33, 0.12], neck: [0.55, 0.33, 0.25], coat: [0.4, 0.43, 0.35], apron: [0.38, 0.42, 0.25], feet: [0.13, 0.26, 0.5], clip: [0.95, 0.34, -0.62], head: [1.0, 0.52, 0.4], bag: [0.36, 0.44, 0.75] };
 const HEAD_ON = ['mhead', 'earmuff', 'antlers', 'ny2027']; // 髮箍類單獨看不出來，戴在頭上拍
-function onFox(o, key) {
+function onFox(o, key, at = o.slot) {
   const f = new ProceduralFox({ fur: 2, species: 1 });
   f.setOutfit({ [o.slot]: key });
   for (let i = 0; i < 20; i++) f.update(0.05, 0, 0);
   const g = new THREE.Group();
   g.add(f.root);
-  const [y, r, yaw] = ON[o.slot];
+  const [y, r, yaw] = ON[at];
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6));
   m.position.y = y;
   m.updateMatrixWorld(true);
@@ -77,6 +77,17 @@ window.take = (path) => {
   const g = new THREE.Group();
   if (dir === 'o') {
     const o = OUTFITS.find((x) => x.id === key.split('~')[0]);
+    if (o.kind === 'pbag') return onFox(o, key, 'bag'); // 👜 側背包：背在身上、從包包那一側拍
+    if (o.kind === 'pshoe') {
+      // 👟 有靴筒的鞋子：單獨拍一雙（穿在身上會被肚子擋住）
+      for (const s of [-1, 1]) {
+        const b = buildOutfit(key);
+        b.position.x = s * 0.14;
+        b.rotation.y = s * 0.1;
+        g.add(b);
+      }
+      return shoot(g, { yaw: 0.45, up: 0.42, zoom: 1.12 });
+    }
     if (o.slot === 'head' ? HEAD_ON.includes(o.kind) : ON[o.slot]) return onFox(o, key);
     g.add(buildOutfit(key));
     return shoot(g, VIEW[o.slot] ?? {});

@@ -39,6 +39,7 @@ const SIT_POSES = new Set(['sit', 'roast', 'blanket', 'lookUp', 'reel', 'sleep',
 const FEET_STAND = [[-0.13, 0.07, 0.04], [0.13, 0.07, 0.04]];
 const FEET_SIT = [[-0.14, 0.07, 0.3], [0.14, 0.07, 0.3]]; // 坐下時腳伸到前面
 const ARMS_REST = [[-0.29, 0.36, 0.1], [0.29, 0.36, 0.1]];
+const WIDE_COAT = ['maiddress', 'hdress', 'mgdress', 'pdress', 'pcoat']; // 👗 裙襬、下擺很寬的衣服
 const BAG_OUT = 0.06; // 👗 穿大裙子時，手提包再往外一點（手本身也張開 ARM_OUT）
 const ARM_OUT = 0.08; // 👗 12/19 作者「包包外移但手跟它分開」→ 拿包包那隻手一起往外張開，包包還是掛在手上
 const ARMS_ROAST = [[-0.1, 0.42, 0.3], [0.17, 0.44, 0.3]];
@@ -1011,11 +1012,11 @@ export class ProceduralFox {
     this.outfit ??= {};
     this.outfit.beard = beard;
     // 💇 頭髮會看同時戴了什麼：戴帽子就收起頭頂的丸子、刺刺；背背包、圍圍巾就把長髮收短一點
-    const fit = { hat: !!wear.head && !OUTFIT_BY_ID[wear.head]?.band, back: !!wear.back, neck: !!wear.neck }; // 🎀 12/18 髮箍（band）不算帽子：假髮的丸子、刺刺不用收
+    const fit = { hat: !!wear.head && !OUTFIT_BY_ID[wear.head]?.band, back: !!wear.back && OUTFIT_BY_ID[wear.back]?.kind !== 'pbag', neck: !!wear.neck, wide: WIDE_COAT.includes(OUTFIT_BY_ID[wear.coat]?.kind), bare: !wear.coat && !wear.apron, hand: !!wear.hand }; // 👜 側背包不在背後，長髮、尾巴都不用讓 // 🎀 12/18 髮箍（band）不算帽子：假髮的丸子、刺刺不用收
     for (const slot of ['head', 'back', 'neck', 'hair', 'coat', 'apron']) {
       const old = this.outfit[slot];
       if (old) old.parent?.remove(old);
-      const g = wear[slot] ? buildOutfit(wearRaw[slot], slot === 'hair' || slot === 'coat' ? fit : undefined) : null; // 🦺 背心也看有沒有圍圍巾（裝飾讓開）
+      const g = wear[slot] ? buildOutfit(wearRaw[slot], slot === 'hair' || slot === 'coat' || slot === 'back' ? fit : undefined) : null; // 🦺 背心也看有沒有圍圍巾（裝飾讓開）
       if (g) mergeOutfit(g);
       this.outfit[slot] = g;
       if (g) (slot === 'head' || slot === 'hair' ? this.head : this.torso).add(g);
@@ -1024,7 +1025,7 @@ export class ProceduralFox {
     for (const b of this.outfit.sleeves ?? []) b.parent?.remove(b);
     this.outfit.sleeves = [];
     const coatO = OUTFIT_BY_ID[wear.coat];
-    if (coatO?.kind === 'pdress' || coatO?.kind === 'psuit') {
+    if (coatO?.kind === 'pdress' || coatO?.kind === 'psuit' || coatO?.kind === 'pcoat') {
       for (const a of this.arms ?? []) {
         const b = buildPassSleeve(coatO.st, splitColor(wearRaw.coat)[1] || 0, a); // 🎫 漢服寬袖、西裝袖子…
         if (b) a.add(b), this.outfit.sleeves.push(b);
@@ -1049,7 +1050,7 @@ export class ProceduralFox {
         hg.scale.set(k / handArm.scale.x, k / handArm.scale.y, k / handArm.scale.z);
         // 👗 12/19 作者「女僕裝裙子較大，遮擋手提包」→ 穿大裙子（女僕、愛心魔法少女、魔法少女洋裝）時，手提包往外移，掛在裙子外面
         //   （魔杖不用：拿在手上、本來就在裙子上面）
-        const wide = ['maiddress', 'hdress', 'mgdress', 'pdress'].includes(OUTFIT_BY_ID[splitColor(wearRaw.coat ?? '')[0]]?.kind);
+        const wide = WIDE_COAT.includes(OUTFIT_BY_ID[splitColor(wearRaw.coat ?? '')[0]]?.kind);
         const bag = OUTFIT_BY_ID[splitColor(wearRaw.hand)[0]]?.kind;
         this._armOut = wide && bag && !['mgwand', 'hwand'].includes(bag) ? ARM_OUT : 0;
         if (this._armOut) hg.position.x += BAG_OUT / handArm.scale.x;
@@ -1072,14 +1073,14 @@ export class ProceduralFox {
     // 耳朵太長（兔耳）時帽子稍微往上
     if (this.outfit.head && this.species.ears === 'long') this.outfit.head.position.y = 0.03;
     // 🎒 背了背包、翅膀、披風：尾巴往後下方翹開，不會插進背上的東西
-    const backOn = !!this.outfit.back;
+    const backOn = fit.back;
     this.tail.rotation.x = backOn ? -0.75 : 0;
     this.tail.position.set(0, backOn ? 0.2 : 0.28, backOn ? -0.34 : -0.3);
     // 有頭髮的時候，帽子跟著頭髮的蓬度放大、往上一點，戴在頭髮上面（不會陷進頭髮裡）
     const vol = this.outfit.hair ? (HAIR_VOLUME[OUTFIT_BY_ID[wear.hair]?.hair] ?? 0.04) : 0;
     if (this.outfit.head && vol) {
       this.outfit.head.scale.setScalar(1 + vol * 1.5);
-      this.outfit.head.position.y += vol * 0.6;
+      this.outfit.head.position.y += vol * (this.outfit.head.userData.low ? 0.18 : 0.6);
     }
     // 🦌 馴鹿角：耳朵收起來（耳朵變成鹿角）；紅鼻子不管帽子怎麼縮放、移動，都對準臉上的鼻子
     const hideEars = !!this.outfit.head?.userData.hideEars;
