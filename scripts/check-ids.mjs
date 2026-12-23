@@ -50,10 +50,10 @@ for (const file of ['src/game/furniture.js', 'src/rooms/yardModels.js']) {
   const { ALL_MATERIAL_IDS, materialOf } = await import(new URL('src/game/materials.js', root));
   // 作者 12/23「很多料理很容易變成家常時蔬」：有米、有菇、有蛋的，名字不能是炒時蔬
   const base = ALL_MATERIAL_IDS.filter((id) => ['egg', 'mush', 'veg'].includes(materialOf(id)?.type));
-  for (const a of base) for (const b of ['rice', 'brown_mush', 'egg', 'gold_egg', 'duck_egg', 'salt_egg']) if (materialOf(b) && potResult([`m:${a}`, `m:${b}`], {}, {})?.id === 'p.stirfry') bad.push(`${a}＋${b} 會變成家常炒時蔬`);
+  for (const a of base) for (const b of ['rice', 'brown_mush', 'egg', 'gold_egg', 'duck_egg', 'salt_egg']) if (materialOf(b) && potResult([`m:${a}`, `m:${b}`], {}, {})?.recipe?.id === 'stirfry') bad.push(`${a}＋${b} 會變成家常炒時蔬`);
   const eggs = ALL_MATERIAL_IDS.filter((id) => materialOf(id)?.type === 'egg');
   const go = (pot) => {
-    if (pot.length && potResult(pot.map((id) => `m:${id}`), {}, {})?.id === 'p.stirfry') bad.push(`只放蛋（${pot.join('＋')}）會變成家常炒時蔬`);
+    if (pot.length && potResult(pot.map((id) => `m:${id}`), {}, {})?.recipe?.id === 'stirfry') bad.push(`只放蛋（${pot.join('＋')}）會變成家常炒時蔬`);
     if (pot.length < 4) for (const id of eggs) if (!pot.length || id >= pot.at(-1)) go([...pot, id]);
   };
   go([]);
