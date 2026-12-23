@@ -1483,7 +1483,7 @@ async function init() {
     if (lookSlot === 'body' || lookSlot === 'rod') lookSlot = 'head';
     fit.enter();
     tipOnce('fitting', t('👒 還沒買的也能先試穿，搭好再一起買'));
-    renderer.toneMappingExposure = roomMgr?.current?.id === 'home' ? 1.15 : 1.8; // 👒 晚上太暗看不清楚衣服顏色：試衣間亮一點，離開調回來
+    renderer.toneMappingExposure = roomMgr?.current?.id === 'home' ? 1.7 : 1.8; // 👒 晚上太暗看不清楚衣服顏色：試衣間亮一點，離開調回來
     fishingUI.openCreel('outfit');
     wardrobeCam();
     remotes.hideNear = player.position; // 👕 作者 12/3：擋在鏡頭前面、貼在旁邊的其他玩家先藏起來，不會擋住自己
@@ -1498,19 +1498,45 @@ async function init() {
     wardrobeBack = back;
     const dist = innerWidth >= 900 ? 4.6 : innerHeight > innerWidth ? 6.4 : 4.2; // 📱 作者 12/2：手機看不到腳 → 鏡頭拉遠一點，整個人都看得到
     let yaw = (player.rotationY ?? 0) + (back ? Math.PI : 0);
-    // 🔥 作者 12/3：坐在營火旁換衣服，鏡頭會隔著營火（火擋住下半身）→ 往旁邊轉一點，找一個不隔著營火的角度
-    if (roomMgr?.current?.id === 'forest_main') {
-      const p = player.position;
-      const clearOf = (y) => {
-        // 從自己往鏡頭那邊走，路上離營火中心（0,0）最近多少
-        const vx = Math.sin(y) * dist;
-        const vz = Math.cos(y) * dist;
-        const k = Math.max(0, Math.min(1, -(p.x * vx + p.z * vz) / (vx * vx + vz * vz)));
-        return Math.hypot(p.x + vx * k, p.z + vz * k);
-      };
-      if (clearOf(yaw) < 1.6) yaw += [0.7, -0.7, 1.1, -1.1, 1.5, -1.5].find((d) => clearOf(yaw + d) >= 1.6) ?? 0;
-    }
-    cameraRig.enterPortrait(yaw, dist);
+    // 🔥 12/3 營火、👒 12/23 帳篷柱子、化妝台鏡子：從人看出去，找一個中間沒有東西擋住的角度（只在打開、換到「背」時算一次）
+    const free = wardrobeFree(dist);
+    const best = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.5, -1.5].map((d) => [yaw + d, free(yaw + d) - Math.abs(d) * 0.3]).sort((a, b) => b[1] - a[1])[0];
+    yaw = best[0];
+    cameraRig.enterPortrait(yaw, Math.min(dist, Math.max(2.4, free(yaw) - 0.15)));
+  }
+  /** 從人往 yaw 那邊看，多遠會撞到東西（最多 far） */
+  function wardrobeFree(far) {
+    const list = [];
+    const own = new Set();
+    player.character.root.traverse((o) => own.add(o));
+    scene.traverseVisible((o) => {
+      if (!o.isMesh || own.has(o) || !o.geometry?.attributes?.position) return;
+      const m = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (m && (!m.visible || (m.transparent && m.opacity < 0.5) || m.blending === THREE.AdditiveBlending || m.side === THREE.BackSide)) return;
+      list.push(o);
+    });
+    const ray = new THREE.Raycaster();
+    ray.camera = camera;
+    const p = player.character.root.getWorldPosition(new THREE.Vector3());
+    const dir = new THREE.Vector3();
+    const from = new THREE.Vector3();
+    return (y) => {
+      let d = far;
+      const [sx, cz] = [Math.sin(y), Math.cos(y)];
+      for (const [h, side] of [[0.35, 0], [0.62, 0.24], [0.62, -0.24], [0.95, 0.22], [0.95, -0.22]]) { // 腳、身體和頭的左右兩邊
+        from.set(p.x + cz * side + sx * 0.1, p.y + h, p.z - sx * side + cz * 0.1);
+        ray.set(from, dir.set(sx, 0.12, cz).normalize());
+        ray.far = far;
+        const hit = ray.intersectObjects(list, false)[0];
+        if (hit) d = Math.min(d, hit.distance + 0.1);
+      }
+      // 營火的火焰是半透明的，另外擋（中心在 0,0）
+      if (roomMgr?.current?.id === 'forest_main') {
+        const k = Math.max(0, Math.min(far, -(p.x * sx + p.z * cz)));
+        if (Math.hypot(p.x + sx * k, p.z + cz * k) < 1.6) d = Math.min(d, Math.max(1, k - 1));
+      }
+      return d;
+    };
   }
   function exitWardrobe() {
     if (!wardrobe) return;
@@ -11021,7 +11047,9 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     audio.sfx('kuji');
     hud.toast(t('🌠 氣球變透明了，旁邊還有一個位子，找朋友一起看'), 4500);
   };
-  actions.onVanity = () => hud.onLook?.(); // 🪞 坐到化妝台前：打開換造型（作者 11/22）
+  actions.onVanity = () => setTimeout(() => openWardrobe(), 450); // 等坐定了再開，鏡頭才會避開鏡子
+  // 👒 12/23 作者：坐下直接進試衣間
+  // // 🪞 坐到化妝台前：打開換造型（作者 11/22）
   // 🎹 坐到小鋼琴前（作者 11/30）：彈一小段，頭上冒音符；再按 E 再彈一段、移動就起來
   let pianoAt = 0;
   actions.onPiano = () => {
