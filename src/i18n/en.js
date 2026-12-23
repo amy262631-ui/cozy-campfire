@@ -7079,6 +7079,8 @@ export const EN = {
   "涼拌鮮蔬": "Fresh Veggie Salad",
   "鮮切水果盤": "Fresh Fruit Platter",
   "蔬果沙拉": "Fruit and Veggie Salad",
+  "← 回小舖": "← Back to shop",
+  "👒 試衣間": "👒 Fitting room",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",

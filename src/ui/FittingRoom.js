@@ -28,9 +28,10 @@ export class FittingRoom {
   }
 
   /** 進衣櫃：問伺服器現在月票賣哪些、我的搭配 */
-  async enter(tryId = null) {
-    this.trying = {};
+  async enter(tryId = null, keep = null) {
+    this.trying = { ...keep }; // 從小舖來回逛：剛剛試穿的還在身上
     this.hist = [];
+    if (keep && Object.keys(keep).length) this.d.apply();
     this.kind = 'all';
     this.filter = 'all';
     if (tryId && this.shown().wear[OUTFIT_BY_ID[tryId]?.slot] !== tryId) setTimeout(() => this.tap(tryId), 0); // 從小舖新品點進來：直接試穿那一件

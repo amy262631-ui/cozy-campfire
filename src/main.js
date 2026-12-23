@@ -1477,11 +1477,23 @@ async function init() {
     if (w >= 900 || wdSide()) camera.setViewOffset(w, h, Math.min(330, w * 0.2), h * 0.04, w, h); // 🎒 12/19 衣櫃變寬 → 人物再往左一點
     else camera.setViewOffset(w, h, 0, h * 0.27, w, h); // 👒 12/23 清單變高（62%）→ 人再往上
   };
-  function openWardrobe(tryId = null) {
+  /** ← 12/24 從小舖進來的：上面換成「回小舖」（keep＝回小舖時身上試穿的，再進來還在） */
+  let fromShop = false;
+  let fitKeep = null;
+  const fitShopBar = () => `<div class="fit-shopbar"><button type="button" id="fit-shop">${t('← 回小舖')}</button><b>${t('👒 試衣間')}</b></div>`;
+  const backToShop = () => {
+    fitKeep = { ...fit.trying };
+    exitWardrobe();
+    fishingUI.el.modal.classList.remove('show');
+    shopPanel.resume();
+  };
+  function openWardrobe(tryId = null, shop = false) {
+    fromShop = shop;
     wardrobe = true;
     document.body.classList.add('wardrobe');
     if (lookSlot === 'body' || lookSlot === 'rod') lookSlot = 'head';
-    fit.enter(tryId);
+    fit.enter(tryId, shop ? fitKeep : null);
+    fitKeep = null;
     tipOnce('fitting', t('👒 還沒買的也能先試穿，搭好再一起買'));
     renderer.toneMappingExposure = roomMgr?.current?.id === 'home' ? 1.7 : 1.8; // 👒 晚上太暗看不清楚衣服顏色：試衣間亮一點，離開調回來
     fishingUI.openCreel('outfit');
@@ -1585,8 +1597,8 @@ async function init() {
     render: () => {
       document.body.classList.toggle('wd-full', lookSlot === 'rod'); // 🎣 作者 12/3「改釣竿不用看人物」：釣竿分頁整個畫面都給清單
       if (wardrobe) wardrobeCam(); // 🎒 選到「背」轉背面，其他轉回正面
-      if (lookSlot === 'body' || lookSlot === 'rod') return `${wardrobe ? bagTabBar('look') : ''}${lookSlot === 'body' ? renderBody() : renderRods()}`; // 分頁列也要有，✕ 才不會蓋到「整套」
-      if (wardrobe) return `${bagTabBar('look')}${fit.render()}`; // 👒 12/23 試衣間
+      if (lookSlot === 'body' || lookSlot === 'rod') return `${wardrobe ? (fromShop ? fitShopBar() : bagTabBar('look')) : ''}${lookSlot === 'body' ? renderBody() : renderRods()}`; // 分頁列也要有，✕ 才不會蓋到「整套」
+      if (wardrobe) return `${fromShop ? fitShopBar() : bagTabBar('look')}${fit.render()}`; // 👒 12/23 試衣間
       const owned = new Set(look.outfits);
       const today = look.daily ? OUTFIT_BY_ID[look.daily] : null;
       const week = look.weekly ? OUTFIT_BY_ID[look.weekly] : null;
@@ -1619,6 +1631,7 @@ async function init() {
     bind: (body) => {
       for (const im of body.querySelectorAll('.dex-pic')) im.addEventListener('error', () => ((im.hidden = true), (im.nextElementSibling.hidden = false)), { once: true }); // 圖讀不到就顯示小圖示
       if (wardrobe) fit.bind(body);
+      body.querySelector('#fit-shop')?.addEventListener('click', backToShop);
       // 🎒 12/19 衣櫃上面也有背包分頁列（切到別頁＝離開衣櫃、留在背包框）
       for (const b of body.querySelectorAll('.bag2-tabs [data-bag]')) b.addEventListener('click', () => b.dataset.bag !== 'look' && bagGo(b.dataset.bag));
       for (const b of body.querySelectorAll('[data-slot]')) {
@@ -10044,7 +10057,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   shopPanel.onFitting = (id) => {
     shopPanel.close();
     if (OUTFIT_BY_ID[id]) lookSlot = OUTFIT_BY_ID[id].slot;
-    openWardrobe(id);
+    openWardrobe(id, true);
   }; // 👒 12/23 小舖「造型」＝直接開試衣間
   shopPanel.onBuyOutfit = async (id, wantC = null) => {
     const o = OUTFIT_BY_ID[id];

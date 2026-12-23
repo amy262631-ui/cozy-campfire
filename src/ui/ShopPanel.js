@@ -329,7 +329,16 @@ export class ShopPanel {
     if (old !== tab || sub) this.body.scrollTop = 0;
   }
 
+  /** ← 12/24 作者「小舖進到搭配，沒辦法回去剛剛的小舖頁面」：從試衣間回來，停在剛剛那一頁（分類、篩選、滑到哪都一樣） */
+  resume() {
+    this.el.classList.add('show');
+    document.body.classList.add('shop-open');
+    this.render();
+    this.body.scrollTop = this._back ?? 0;
+  }
+
   close() {
+    if (this.isOpen) this._back = this.body.scrollTop;
     this.el.classList.remove('show');
     document.body.classList.remove('shop-open');
     this.onCancel?.();
