@@ -10255,3 +10255,20 @@ body.shop-open:not(.touch) .toasts { top: 8px; }
 .fit-shopbar { display: flex; align-items: center; gap: 12px; margin: -2px 48px 10px 0; }
 .fit-shopbar button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: #f2b45c; color: #3a2410; font: inherit; font-weight: 700; font-size: 15px; white-space: nowrap; cursor: pointer; }
 .fit-shopbar b { font-size: 15px; white-space: nowrap; }
+
+/* 🎨 12/24 試衣間：假髮自己選色 */
+.hair-paint { margin: 2px 0 10px; padding: 10px; border-radius: 14px; background: rgba(255, 245, 230, 0.07); }
+.hp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+.hp-parts { display: flex; gap: 6px; }
+.hair-paint button { font: inherit; color: inherit; cursor: pointer; }
+.hp-parts button { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 2px solid rgba(255, 255, 255, 0.15); background: none; white-space: nowrap; }
+.hp-parts button.on { border-color: #ffd27a; }
+.hp-parts i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.5); }
+.hp-reset { min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(255, 245, 230, 0.1); font-size: 13px; white-space: nowrap; }
+.hp-reset:disabled { opacity: 0.4; cursor: default; }
+.hp-pal { display: grid; grid-template-columns: repeat(8, 1fr); gap: 7px; justify-items: center; }
+.hp-pal button { width: 100%; max-width: 36px; aspect-ratio: 1; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.28); }
+.hp-pal button.on { border-color: #ffd27a; box-shadow: 0 0 0 2px #ffd27a; }
+.hp-free { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 9px; font-size: 13px; }
+.hp-free input { width: 48px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
+@media (min-width: 900px) { .hp-pal { grid-template-columns: repeat(12, 1fr); } }

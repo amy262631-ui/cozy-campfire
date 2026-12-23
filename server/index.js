@@ -50,7 +50,7 @@ import geoip from 'geoip-country';
 import { FISH, DEX_BONUS, dexGain, catchGain, FISH_MAX_CM, rollFish, rollSize, DEX_TOTAL, SHINY_CHANCE, SHINY_DEX_GAIN, SHINY_BONUS, SHINY_TOTAL, canShiny, isLimitedFish, isDexFish, isRodFish, crownCount } from '../src/fishing/fishData.js';
 import { BOAT_RACE, raceGrid, raceTouch, makeBoatRoute, raceCpsOf } from '../src/game/boatRace.js';
 import { RACE_LANTERNS, makeRaceRoute, HUNT_SPOTS, HUNT_COUNT, HUNT_GAIN, TOUCH_R, spotFree, HUNT_MIST, MIST_HUNT_SPOTS, huntShowTimes } from '../src/game/miniSpots.js';
-import { OUTFITS, OUTFIT_BY_ID, outfitCode, dailyOutfit, weeklyOutfit, nextDateOutfit, sponsorOutfits, XMAS_OUTFITS, XMAS_STREAK, CNY_OUTFITS, FISH_OUTFIT_OLD_PRICE, chefLook, mergedOf } from '../src/game/outfits.js';
+import { OUTFITS, OUTFIT_BY_ID, outfitCode, dailyOutfit, weeklyOutfit, nextDateOutfit, sponsorOutfits, XMAS_OUTFITS, XMAS_STREAK, CNY_OUTFITS, FISH_OUTFIT_OLD_PRICE, chefLook, mergedOf, okC } from '../src/game/outfits.js';
 import { todaySpecial, SHINY_DAY_MULT, isOpen, open1204, openNext, open1211 } from '../src/game/dailySpecial.js';
 import { FLOOR_BY_ID, WALL_BY_ID, DECO_COLOR_BY_ID } from '../src/game/homeDeco.js';
 import { NB_FD as NB_FD0, NB_DAYS, NB_GIFTS, nbNextDay } from '../src/game/newbie.js';
@@ -6987,8 +6987,8 @@ io.on('connection', (socket) => {
     if (!wal || !player) return ack?.({ ok: false });
     const id = String(data.id ?? '');
     const o = OUTFIT_BY_ID[id];
-    const c = Math.floor(num(data.c, 0, 99, 0));
-    if (!o?.colors?.[c] || !wal.outfits?.includes(id)) return ack?.({ ok: false, reason: 'bad' });
+    const c = Math.floor(num(data.c, 0, 0x7fffffff, 0)); // 🎨 假髮自己選的顏色是很大的數字（outfits.js paintC）
+    if (!okC(o, c) || !wal.outfits?.includes(id)) return ack?.({ ok: false, reason: 'bad' });
     if (o.src === 'fish' && !outfitColsOf(wal, id).includes(c)) return ack?.({ ok: false, reason: 'buy', wearC: wal.wearC ?? {} }); // 🎨 一色一買：沒買的顏色不能換
     wal.wearC = { ...(wal.wearC ?? {}), [id]: c };
     if (!c) delete wal.wearC[id];

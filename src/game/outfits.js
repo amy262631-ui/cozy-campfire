@@ -90,19 +90,18 @@ export const OUTFITS = [
   // ---- 💇 贊助限定假髮：每個月一款女生、一款男生（誰都可以挑），那個月贊助 NT$100 以上二選一（month＝哪個月的） ----
   { id: 'wig_curly', slot: 'hair', kind: 'hair', hair: 'cloudcurl', sex: 'f', c1: 0xc68a5a, c2: 0xf3a6c0, icon: '☁️', zh: 'QQ 雲朵捲', src: 'sponsor', month: '2026-11' },
   { id: 'wig_twin', slot: 'hair', kind: 'hair', hair: 'twin', sex: 'f', c1: 0xf2cf6b, c2: 0xd2453c, icon: '🎀', zh: '聖誕雙馬尾', src: 'sponsor', month: '2026-12' },
-  { id: 'wig_bun', slot: 'hair', kind: 'hair', hair: 'bun', sex: 'f', c1: 0x9a6a4a, c2: 0xd2453c, icon: '🍡', zh: '新年包包頭', src: 'sponsor', month: '2027-01' }, // 作者 12/6：髮色淡一點（奶茶棕）
-  { id: 'wig_wavy', slot: 'hair', kind: 'hair', hair: 'wavy', sex: 'f', c1: 0xe58a9a, c2: 0xfff3e2, icon: '🌊', zh: '粉紅波浪長髮', src: 'sponsor', month: '2027-02' },
-  { id: 'wig_bob', slot: 'hair', kind: 'hair', hair: 'bob', sex: 'f', c1: 0x8a5634, c2: 0xf2c14e, icon: '💇', zh: '齊瀏海妹妹頭', src: 'sponsor', month: '2027-03' },
-  { id: 'wig_pony', slot: 'hair', kind: 'hair', hair: 'pony', sex: 'f', c1: 0xa58ad8, c2: 0xffe08a, icon: '🎐', zh: '薰衣草高馬尾', src: 'sponsor', month: '2027-04' },
+  { id: 'wig_bun', slot: 'hair', kind: 'hair', paint: 2, hair: 'bun', sex: 'f', c1: 0x9a6a4a, c2: 0xd2453c, icon: '🍡', zh: '新年包包頭', src: 'sponsor', month: '2027-01' }, // 作者 12/6：髮色淡一點（奶茶棕）
+  { id: 'wig_wavy', slot: 'hair', kind: 'hair', paint: 2, hair: 'wavy', sex: 'f', c1: 0xe58a9a, c2: 0xfff3e2, icon: '🌊', zh: '波浪長髮', src: 'sponsor', month: '2027-02' },
+  { id: 'wig_bob', slot: 'hair', kind: 'hair', paint: 2, hair: 'bob', sex: 'f', c1: 0x8a5634, c2: 0xf2c14e, icon: '💇', zh: '齊瀏海妹妹頭', src: 'sponsor', month: '2027-03' },
+  { id: 'wig_pony', slot: 'hair', kind: 'hair', paint: 2, hair: 'pony', sex: 'f', c1: 0xa58ad8, c2: 0xffe08a, icon: '🎐', zh: '高馬尾', src: 'sponsor', month: '2027-04' },
   { id: 'wig_cloudshort', slot: 'hair', kind: 'hair', hair: 'cloudshort', sex: 'm', c1: 0x8a5a3a, c2: 0x8a5a3a, icon: '⛅', zh: '雲朵微捲短髮', src: 'sponsor', month: '2026-11' },
   { id: 'wig_spiky', slot: 'hair', kind: 'hair', hair: 'spiky', sex: 'm', c1: 0xe0a050, c2: 0xe0a050, icon: '⚡', zh: '軟軟刺刺頭', src: 'sponsor', month: '2026-12' },
-  { id: 'wig_manbun', slot: 'hair', kind: 'hair', hair: 'idol', sex: 'm', c1: 0xc99446, c2: 0x9c6a2c, icon: '✨', zh: '金髮韓系蓬鬆旁分', src: 'sponsor', month: '2027-01' }, // 作者 12/6：小揪揪看起來只是短髮 → 改照片的金髮韓系頭（id 不改）
-  // 作者 12/23：側分油頭、西瓜頭不滿意 → 換成逗號瀏海、書生高束髮（還沒開賣過，id 照舊）
-  { id: 'wig_quiff', slot: 'hair', kind: 'hair', hair: 'comma', sex: 'm', c1: 0x6b4530, c2: 0x6b4530, icon: '🤎', zh: '逗號瀏海', src: 'sponsor', month: '2027-02' },
-  { id: 'wig_bowl', slot: 'hair', kind: 'hair', hair: 'scholar', sex: 'm', c1: 0x2e2a33, c2: 0x4f9b82, icon: '🎋', zh: '書生高束髮', src: 'sponsor', month: '2027-03' },
-  { id: 'wig_wolf', slot: 'hair', kind: 'hair', hair: 'wolf', sex: 'm', c1: 0x8d8696, c2: 0x8d8696, icon: '🐺', zh: '狼尾短髮', src: 'sponsor', month: '2027-06' },
-  { id: 'wig_fluffy', slot: 'hair', kind: 'hair', hair: 'layer', sex: 'm', c1: 0x54382a, c2: 0x54382a, icon: '🍂', zh: '蓬鬆層次短髮', src: 'sponsor', month: '2027-04' },
-  { id: 'wig_braids', slot: 'hair', kind: 'hair', hair: 'braids', sex: 'f', c1: 0x6a4030, c2: 0xd2453c, icon: '🧶', zh: '麻花雙辮', src: 'sponsor', month: '2027-05' },
+  { id: 'wig_manbun', slot: 'hair', kind: 'hair', paint: 1, hair: 'idol', sex: 'm', c1: 0xc99446, c2: 0x9c6a2c, icon: '✨', zh: '韓系蓬鬆旁分', src: 'sponsor', month: '2027-01' }, // 作者 12/6：小揪揪看起來只是短髮 → 改照片的金髮韓系頭（id 不改）
+  { id: 'wig_quiff', slot: 'hair', kind: 'hair', paint: 1, hair: 'comma', sex: 'm', c1: 0x6b4530, c2: 0x6b4530, icon: '🤎', zh: '逗號瀏海', src: 'sponsor', month: '2027-02' },
+  { id: 'wig_bowl', slot: 'hair', kind: 'hair', paint: 2, hair: 'scholar', sex: 'm', c1: 0x2e2a33, c2: 0x4f9b82, icon: '🎋', zh: '書生高束髮', src: 'sponsor', month: '2027-03' },
+  { id: 'wig_wolf', slot: 'hair', kind: 'hair', paint: 1, hair: 'wolf', sex: 'm', c1: 0x8d8696, c2: 0x8d8696, icon: '🐺', zh: '狼尾短髮', src: 'sponsor', month: '2027-06' },
+  { id: 'wig_fluffy', slot: 'hair', kind: 'hair', paint: 1, hair: 'layer', sex: 'm', c1: 0x54382a, c2: 0x54382a, icon: '🍂', zh: '蓬鬆層次短髮', src: 'sponsor', month: '2027-04' },
+  { id: 'wig_braids', slot: 'hair', kind: 'hair', paint: 2, hair: 'braids', sex: 'f', c1: 0x6a4030, c2: 0xd2453c, icon: '🧶', zh: '麻花雙辮', src: 'sponsor', month: '2027-05' },
   // ---- 🎄 聖誕限定（12/1～1/6，src: 'xmas'；怎麼拿還在跟作者討論） ----
   { id: 'xmas_santa', slot: 'head', kind: 'santa', c1: 0xd2392f, c2: 0xfffaf2, icon: '🎅', zh: '聖誕帽', src: 'xmas' },
   { id: 'xmas_antlers', slot: 'head', kind: 'antlers', c1: 0x8a5a3a, c2: 0xd2392f, icon: '🦌', zh: '馴鹿角＋紅鼻子', src: 'xmas' }, // 作者 11/12：不要髮箍，耳朵直接變成鹿角、鼻子變紅
@@ -128,7 +127,7 @@ export const OUTFITS = [
   { id: 'clip_kimono_sakura', gone: true, mergeTo: ['clip_kimono', 1], slot: 'clip', kind: 'clip', clip: 'kimono', c1: 0xf6a7c1, c2: 0xe0587e, icon: '🌸', zh: '成人式華麗和風髮飾（櫻粉）', src: 'pass', month: '2027-01', price: 100 },
   { id: 'clip_kimono_fuji', gone: true, mergeTo: ['clip_kimono', 2], slot: 'clip', kind: 'clip', clip: 'kimono', c1: 0xfaf4f0, c2: 0x6a3a9a, icon: '🤍', zh: '成人式華麗和風髮飾（白花藤紫）', src: 'pass', month: '2027-01', price: 100 },
   // 🖤 5 月男生假髮（作者 11/21 參考圖：韓系中分）
-  { id: 'wig_curtain', slot: 'hair', kind: 'hair', hair: 'curtain', sex: 'm', c1: 0x23202a, c2: 0x23202a, icon: '🖤', zh: '韓系中分瀏海', src: 'sponsor', month: '2027-05' },
+  { id: 'wig_curtain', slot: 'hair', kind: 'hair', paint: 1, hair: 'curtain', sex: 'm', c1: 0x23202a, c2: 0x23202a, icon: '🖤', zh: '韓系中分瀏海', src: 'sponsor', month: '2027-05' },
   // 🔥 營火翅膀（作者 11/21：營火之約第 7 款）
   { id: 'dt_ember_wings', slot: 'back', kind: 'wings', c1: 0xf08a3c, c2: 0xffb04a, glow: true, deco: 'ember', icon: '🔥', zh: '營火翅膀', src: 'date' },
   // 😊 臉部造型 6 款（作者 11/22：任務本每月集滿 20 個章送 1 款，照順序；quests.js MAKEUP_ORDER）
@@ -284,8 +283,28 @@ export const splitColor = (v) => {
   const i = s.indexOf('~');
   return i < 0 ? [s, 0] : [s.slice(0, i), Math.max(0, Number(s.slice(i + 1)) | 0)];
 };
+/**
+ * 🎨 12/24 假髮自己選色（作者：「像釣竿調色盤」「不用漸層，主要是個性化的選色」；2027/1 之後的月票假髮，paint: 1＝只有頭髮、2＝還有髮飾）
+ *   顏色塞進原本的「第幾色」那個數字：0＝原本；≥ 0x1000000＝自己選的（低 24 位＝髮色、上面 6 位＝髮飾是色盤第幾個 +1，0＝髮飾照原本）
+ *   → 存檔、連線、我的搭配都照舊用同一個數字，不用多存東西
+ */
+export const HAIR_PALETTE = [
+  0x2c282e, 0x3a2b2a, 0x6b4530, 0x9a6a4a, 0xb98a66, 0xdcb880, 0xc99446, 0xf3e2b8,
+  0xf4f2f5, 0xb9b8c2, 0x8d8696, 0x6c7480, 0xc8703c, 0x8c3c48, 0xd2453c, 0xf08a7a,
+  0xe58a9a, 0xf9c0cf, 0xab93dc, 0x7a5ab8, 0x7f95b4, 0x5f9be0, 0x93cdb8, 0x5f9a6a,
+];
+export const isPaintC = (c) => c >= 0x1000000 && c <= 0x7fffffff;
+export const paintC = (rgb, acc = -1) => (rgb & 0xffffff) + 0x1000000 + (acc + 1) * 0x2000000;
+/** → { rgb, acc }（acc＝色盤第幾個，-1＝照原本） */
+export const paintOfC = (c) => ({ rgb: c & 0xffffff, acc: (c >> 25) - 1 });
+/** 這件能不能用這個顏色 */
+export const okC = (o, c) => !!o?.colors?.[c] || (!!o?.paint && (c === 0 || (Number.isInteger(c) && isPaintC(c) && ((c >> 24) & 1) === 1 && (c >> 25) <= (o.paint > 1 ? HAIR_PALETTE.length : 0))));
 /** 換成第 c 個顏色的造型資料（不能換色、c 不對 → 原本那份） */
 export const colorOf = (o, c) => {
+  if (o?.paint && c && okC(o, c)) {
+    const { rgb, acc } = paintOfC(c);
+    return { ...o, c1: rgb, c2: acc >= 0 ? HAIR_PALETTE[acc] : o.paint > 1 ? o.c2 : rgb };
+  }
   const p = c > 0 ? o?.colors?.[c] : null;
   return p ? { ...o, c1: p[0], c2: p[1] ?? o.c2, c3: p[2] ?? o.c3, ...(p[3] ?? {}) } : o; // p[3]＝這個顏色另外不一樣的地方（例：紅格紋圍裙 { deco: 'check' }）
 };
@@ -296,7 +315,7 @@ export const withColors = (wear = {}, wc = {}) => {
   const w = { ...wear };
   for (const [k, id] of Object.entries(wear)) {
     const c = wc?.[id] | 0;
-    if (c > 0 && OUTFIT_BY_ID[id]?.colors?.[c]) w[k] = `${id}~${c}`;
+    if (c > 0 && okC(OUTFIT_BY_ID[id], c)) w[k] = `${id}~${c}`;
   }
   return w;
 };

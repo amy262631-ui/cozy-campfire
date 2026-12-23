@@ -1,4 +1,4 @@
-import { OUTFITS, OUTFIT_BY_ID } from '../game/outfits.js';
+import { OUTFITS, OUTFIT_BY_ID, okC, isPaintC, paintC, paintOfC, HAIR_PALETTE } from '../game/outfits.js';
 import { isOpen } from '../game/dailySpecial.js';
 import { newMark, markSeen } from './newBadge.js';
 import { t } from '../i18n/i18n.js';
@@ -14,7 +14,8 @@ const TABS = [
   ['back', '🎒', '背後'], ['hand', '✋', '手拿'], ['feet', '👟', '鞋子'], ['apron', '🍳', '圍裙'], ['body', '🐾', '外型'], ['rod', '🎣', '釣竿'],
 ];
 const SETS = [['heart', '💖 愛心魔法少女'], ['chef', '👨‍🍳 廚師套裝'], ['detective', '🔍 偵探組'], ['watson', '🩺 助手組'], ['maid', '🎀 女僕裝'], ['ennichi', '🏮 緣日'], ['straw', '🍓 草莓蛋糕'], ['hanfu', '🌸 櫻花漢服'], ['school', '⚓ 水手學院'], ['duffel', '🧥 冬日牛角扣'], ['stroll', '👜 春日散步'], ['rain', '☂️ 雨天']];
-const pic = (id, c = 0) => `/pics/o/${id}${c ? `~${c}` : ''}.webp`;
+const hex = (n) => `#${(n >>> 0).toString(16).padStart(6, '0')}`;
+const pic = (id, c = 0) => `/pics/o/${id}${c && !isPaintC(c) ? `~${c}` : ''}.webp`;
 
 export class FittingRoom {
   /** d：main.js 給的東西（look()、slot()、coins()、pearls()、apply()、redraw()、request()…） */
@@ -22,6 +23,7 @@ export class FittingRoom {
     this.d = d;
     this.kind = 'all';
     this.filter = 'all';
+    this.part = 0; // 🎨 假髮選色：0＝頭髮、1＝髮飾
     this.trying = {}; // 部位 → { id, c }（還沒買的，只有自己看得到）
     this.hist = [];
     this.info = { sets: [], pass: false, looks: new Map() };
@@ -104,8 +106,39 @@ export class FittingRoom {
     const line = tryIt ? t('試穿中') : on ? t('穿著') : own ? t('✔ 有') : `${o.src === 'fish' ? '🌰' : '🎫'} ${price}`;
     const cols = on && o.colors
       ? `<span class="wd-cols">${o.colors.map((cc, i) => `<button type="button" class="wd-col${c === i ? ' on' : ''}${own && !mine.includes(i) ? ' buy' : ''}" data-fcol="${i}" data-id="${o.id}" style="background:${this.d.sw(o, cc)}" aria-label="${t(o.czh?.[i] ?? '')}"></button>`).join('')}</span>`
-      : o.colors ? `<small class="fit-cn">🎨 ${o.colors.length}</small>` : '';
+      : o.colors ? `<small class="fit-cn">🎨 ${o.colors.length}</small>` : o.paint ? `<small class="fit-cn">🎨</small>` : ''; // 💇 假髮自己選色
     return `<div role="button" tabindex="0" class="fit-card${on ? ' on' : ''}${own ? ' own' : ''}${nm.cls}" data-fit="${o.id}">${nm.tag}<img src="${pic(o.id, c)}" alt="" loading="lazy" width="88" height="88"><i class="fit-ic" hidden>${o.icon}</i><b>${t(o.zh)}</b><em>${line}</em>${cols}</div>`;
+  }
+  /** 🎨 12/24 現在戴的假髮：自己選髮色、髮飾的顏色（像釣竿的調色盤；單色） */
+  #paint(slot, shown) {
+    const o = slot === 'hair' ? OUTFIT_BY_ID[shown.wear.hair] : null;
+    if (!o?.paint) return '';
+    const c = shown.wearC[o.id] | 0;
+    const now = isPaintC(c) ? paintOfC(c) : { rgb: o.c1, acc: -1 };
+    if (o.paint < 2) this.part = 0;
+    const two = this.part ? (now.acc < 0 ? o.c2 : HAIR_PALETTE[now.acc]) : now.rgb;
+    const accNow = now.acc < 0 ? o.c2 : HAIR_PALETTE[now.acc];
+    const head = o.paint > 1
+      ? `<div class="hp-parts">${[[t('頭髮'), now.rgb], [t('髮飾'), accNow]].map(([zh, col], i) => `<button type="button" data-hpart="${i}" class="${this.part === i ? 'on' : ''}"><i style="background:${hex(col)}"></i>${zh}</button>`).join('')}</div>`
+      : `<b>${t('🎨 選髮色')}</b>`;
+    return `<div class="hair-paint"><div class="hp-top">${head}<button type="button" class="hp-reset" data-hreset${c ? '' : ' disabled'}>${t('↺ 原本的顏色')}</button></div>
+      <div class="hp-pal">${HAIR_PALETTE.map((x, i) => `<button type="button" data-hcol="${i}" class="${x === two ? 'on' : ''}" style="background:${hex(x)}" aria-label="${hex(x)}"></button>`).join('')}</div>
+      ${this.part ? '' : `<label class="hp-free">${t('🎨 其他顏色')}<input type="color" data-hfree value="${hex(now.rgb)}"></label>`}</div>`;
+  }
+  /** 換假髮的顏色；live＝手指還在色盤上拖，先不存、不重畫清單 */
+  hairColor({ rgb = null, acc = null, reset = false }, live = false) {
+    const shown = this.shown();
+    const o = OUTFIT_BY_ID[shown.wear.hair];
+    if (!o?.paint) return;
+    const c0 = shown.wearC[o.id] | 0;
+    const now = isPaintC(c0) ? paintOfC(c0) : { rgb: o.c1, acc: -1 };
+    const c = reset ? 0 : paintC(rgb ?? now.rgb, acc ?? now.acc);
+    if (!live) return this.color(o.id, c);
+    if (performance.now() - (this._liveAt ?? 0) < 90) return;
+    this._liveAt = performance.now();
+    if (this.trying.hair) this.trying.hair.c = c;
+    else this.d.look().wearC = { ...(this.d.look().wearC ?? {}), [o.id]: c };
+    this.d.apply();
   }
   render() {
     const slot = this.d.slot();
@@ -132,7 +165,7 @@ export class FittingRoom {
     }
     const fl = [['all', t('都看')], ['own', t('我有的')], ['can', t('買得起')], ...(this.info.looks.size ? [['pass', t('🎫 月票')]] : [])];
     const flt = slot === 'set' ? '' : `<div class="fit-kinds">${kinds}<select data-flt aria-label="${t('篩選')}" class="${this.filter === 'all' ? '' : 'on'}">${fl.map(([id, zh]) => `<option value="${id}"${this.filter === id ? ' selected' : ''}>${zh}</option>`).join('')}</select></div>`;
-    return `${this.tabs()}${flt}${body}<button type="button" class="help-manual-btn wd-all" id="wd-all">${t('📖 看還沒拿到的造型')}</button>${this.#bar()}`;
+    return `${this.tabs()}${this.#paint(slot, shown)}${flt}${body}<button type="button" class="help-manual-btn wd-all" id="wd-all">${t('📖 看還沒拿到的造型')}</button>${this.#bar()}`;
   }
   #setPage(shown) {
     const mine = [0, 1, 2]
@@ -205,7 +238,7 @@ export class FittingRoom {
   }
   color(id, c) {
     const o = OUTFIT_BY_ID[id];
-    if (!o?.colors?.[c]) return;
+    if (!okC(o, c)) return;
     this.#keep();
     if (this.#owns(o) && (o.src !== 'fish' || this.#colsOwned(o).includes(c))) {
       delete this.trying[o.slot];
@@ -285,6 +318,13 @@ export class FittingRoom {
     body.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => ((this.kind = b.dataset.kind === 'all' ? 'all' : Number(b.dataset.kind)), this.d.redraw())));
     body.querySelector('[data-flt]')?.addEventListener('change', (e) => ((this.filter = e.target.value), this.d.redraw()));
     body.querySelectorAll('[data-fcol]').forEach((b) => b.addEventListener('click', (e) => (e.stopPropagation(), this.color(b.dataset.id, Number(b.dataset.fcol)))));
+    // 🎨 假髮選色
+    body.querySelectorAll('[data-hpart]').forEach((b) => b.addEventListener('click', () => ((this.part = Number(b.dataset.hpart)), this.d.redraw())));
+    body.querySelectorAll('[data-hcol]').forEach((b) => b.addEventListener('click', () => this.hairColor(this.part ? { acc: Number(b.dataset.hcol) } : { rgb: HAIR_PALETTE[Number(b.dataset.hcol)] })));
+    body.querySelector('[data-hreset]')?.addEventListener('click', () => this.hairColor({ reset: true }));
+    const free = body.querySelector('[data-hfree]');
+    free?.addEventListener('input', () => this.hairColor({ rgb: parseInt(free.value.slice(1), 16) }, true));
+    free?.addEventListener('change', () => this.hairColor({ rgb: parseInt(free.value.slice(1), 16) }));
     body.querySelectorAll('[data-fit]').forEach((b) => {
       b.addEventListener('click', () => this.tap(b.dataset.fit));
       b.addEventListener('keydown', (e) => e.target === b && e.key === 'Enter' && this.tap(b.dataset.fit));
