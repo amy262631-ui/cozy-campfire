@@ -1031,8 +1031,8 @@ export function createCampgroundRoom() {
     //   拖車屋：整台轉半圈（露台、躺椅朝小路，遮陽棚朝外）；露營車：門和遮陽棚翻到外側；天幕：椅子面向小路
     if (tent.yard && cs?.take !== 'big') {
       const y0 = tent.yard;
-      const ry = y0 === 'airstream' ? Math.PI / 2 : y0 === 'tarp' ? 0 : -Math.PI / 2;
-      const mirror = y0 === 'tarp' ? false : y0 === 'camper' ? side !== 1 : side === 1;
+      const ry = y0 === 'airstream' ? Math.PI / 2 : y0 === 'tarp' || y0 === 'sakura_tree' ? 0 : -Math.PI / 2; // 🌸 櫻花樹：長椅面向小路
+      const mirror = y0 === 'tarp' || y0 === 'sakura_tree' ? false : y0 === 'camper' ? side !== 1 : side === 1;
       place.push([y0, BIG_SPOT.x * side, BIG_SPOT.z, ry, mirror]);
     }
     // 🎄 門口燈串拱門：立在門前的小路上（走得過去，不擋路）

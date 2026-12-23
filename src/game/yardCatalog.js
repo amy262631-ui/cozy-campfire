@@ -41,6 +41,8 @@ export const YARD_ITEMS = [
   { id: 'cn_pavilion', icon: '🏯', zh: '小涼亭', price: 420, note: '紅柱黑瓦的小亭子，裡面有石桌和兩張石凳，可以坐下來喝茶', style: 'cn', from: '2026-11-27', pass: 1 }, // 作者 11/19：荷花池跟室內錦鯉池太像，改成小涼亭
   // 🦁 2027/2/1～2/20（新年）：舞獅門口擺飾（作者 12/23）：按 E 敲鼓，搖頭、吐出「恭喜發財」；模型 rooms/lionYard.js
   { id: 'cny_lion', icon: '🦁', zh: '舞獅和小鼓', price: 400, note: '坐在門口的小舞獅。敲敲旁邊的鼓，牠會搖頭，再吐出「恭喜發財」', season: 'cny', from: '2027-02-01' },
+  // 🌸 2027/3/1 櫻花系列（作者 12/23）：買了永久；模型 rooms/sakuraYard.js
+  { id: 'sakura_tree', icon: '🌸', zh: '門口櫻花樹', price: 450, note: '一整棵盛開的櫻花樹，樹下的長椅可以坐兩個人，花瓣一直輕輕飄下來', from: '2027-03-01' },
   // ---- 🏮 2027 元宵花燈（作者 12/23）：自己做、不佔格子、每家最多 2 盞；規則 game/lantern.js、模型 rooms/lanternYard.js ----
   { id: 'lan_rabbit', icon: '🐰', zh: '小兔子花燈', price: 0, craft: 'lan', slot: 'door', note: '圓滾滾的小兔子紙燈籠，長耳朵會跟著風晃', from: '2027-02-12' },
   { id: 'lan_goat', icon: '🐑', zh: '小羊花燈', price: 0, craft: 'lan', slot: 'door', note: '2027 羊年的小羊燈籠，一身捲捲的毛', from: '2027-02-12' },
@@ -58,7 +60,7 @@ export const YARD_BY_ID = Object.fromEntries(YARD_ITEMS.map((x) => [x.id, x]));
  * 存檔：homes[vid].yard = { own: [...買過的], on: 大型 id 或 null, sm: [小型 id，最多 3 個] }
  * 舊存檔的 seat（門口桌椅）、以前放在 on 的小東西，用 normYard() 自動搬到 sm，不會不見。
  */
-export const YARD_BIG = new Set(['hammock', 'canoe', 'tarp', 'jeep', 'camper', 'airstream', 'jp_garden', 'jp_torii', 'eu_rosearch', 'eu_fountain', 'cn_bamboo', 'cn_pavilion', 'enn_yatai', 'enn_mikoshi']);
+export const YARD_BIG = new Set(['hammock', 'canoe', 'tarp', 'jeep', 'camper', 'airstream', 'jp_garden', 'jp_torii', 'eu_rosearch', 'eu_fountain', 'cn_bamboo', 'cn_pavilion', 'enn_yatai', 'enn_mikoshi', 'sakura_tree']);
 export const YARD_SMALL_MAX = 3;
 export const isBigYard = (id) => YARD_BIG.has(id);
 /** 🎄 門口裝飾（拱門、門上花圈）：另外一格 dc，可以同時擺 */
@@ -112,5 +114,6 @@ export const YARD_USES = {
   firestool: { seats: [{ x: -0.64, y: 0.35, z: 0.1, face: Math.PI / 2 }, { x: 0.64, y: 0.35, z: 0.1, face: -Math.PI / 2 }] },
   cn_pavilion: { seats: [{ x: -0.6, y: 0.5, z: 0, face: Math.PI / 2 }, { x: 0.6, y: 0.5, z: 0, face: -Math.PI / 2 }] }, // 🏯 小涼亭的兩張石凳
   cny_lion: { use: ['lion'] }, // 🦁 敲鼓
+  sakura_tree: { seats: [{ x: -0.38, y: 0.46, z: 0.97, face: 0 }, { x: 0.38, y: 0.46, z: 0.97, face: 0 }] }, // 🌸 樹下長椅
   swing: { seats: [{ x: -0.6, y: 0.5, z: 0, face: 0, swing: true }, { x: 0.6, y: 0.5, z: 0, face: 0, swing: true }] },
 };

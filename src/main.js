@@ -10869,7 +10869,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       audio.sfx('tap');
       return hud.toast(pick(cn ? [t('🍵 泡了一壺烏龍茶，好香'), t('🍵 慢慢喝一口，心情都靜下來了'), t('🍵 茶葉在杯子裡轉圈圈')] : [t('☕ 喝一口熱茶，暖呼呼的'), t('🫖 午後的紅茶時間'), t('☕ 加一點牛奶，變成奶茶了')]), 3500);
     }
-    if (id === 'plush') return popEmoji('💕');
+    if (id === 'plush') return g?.mesh?.userData.play?.(), popEmoji('💕'); // 🍡 三色糰子會眨眼
     if (id === 'chime') {
       audio.sfx('bell');
       return popEmoji('🎐');

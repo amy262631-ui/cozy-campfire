@@ -227,6 +227,10 @@ export const FURNITURE_CATALOG = [
   { id: 'mer_mochi', icon: '🍡', zh: '熊掌年糕蒸籠', cat: 'kitchen', kind: 'small', mer: true },
   { id: 'mer_kuji', icon: '🎋', zh: '熊老闆的開運籤筒', cat: 'deco', kind: 'small', mer: true },
   { id: 'mer_lantern', icon: '🏮', zh: '招財熊老闆金燈籠', cat: 'light', mer: true }, // 🏮 收齊招財熊老闆 4 件的隱藏獎勵
+  // 🌸 2027/3/1 櫻花系列（作者 12/23；買了永久；模型 furnitureSakura.js）
+  { id: 'hanami_mat', icon: '🌸', zh: '賞花野餐墊', price: 60, cat: 'sit', seat: 0.08, wide: 0.8, walk: true, color: false, from: '2027-03-01' },
+  { id: 'sakura_lamp', icon: '🌸', zh: '櫻花枝立燈', price: 45, cat: 'light', color: false, from: '2027-03-01' },
+  { id: 'dango_pillow', icon: '🍡', zh: '三色糰子抱枕', price: 20, cat: 'toy', kind: 'small', color: false, from: '2027-03-01' },
   // 🐻 熊老闆 1/29～2/26 新貨（作者 12/23 定案；模型在 furnitureMerFeb.js）
   { id: 'mer_tanghulu', icon: '🍡', zh: '熊老闆的糖葫蘆架', cat: 'deco', mer: true, color: false },
   { id: 'mer_treasure', icon: '💰', zh: '聚寶盆財神熊', cat: 'deco', mer: true, color: false },
