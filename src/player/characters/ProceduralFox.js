@@ -1862,8 +1862,10 @@ export class ProceduralFox {
     if (P === 'ride') {
       // 踩腳踏車：腳一上一下（手握把手在上面的姿勢裡）；🐛 12/22 後座不踩（別人畫面裡後座的人在移動，腳會跟著踩）
       const ph = t * 9 * Math.min(1, speed / 2);
-      this.feet[0].position.y = 0.12 + Math.max(0, Math.sin(ph)) * 0.08;
-      this.feet[1].position.y = 0.12 + Math.max(0, Math.sin(ph + Math.PI)) * 0.08;
+      // 👗 12/24 作者回報「裙子與腳會干涉」：腳原本縮在肚子前面（0.12），會從裙子、長外套、圍裙裡穿出來 → 放低到踏板的位置
+      this.feet[0].position.y = -0.13 + Math.max(0, Math.sin(ph)) * 0.05;
+      this.feet[1].position.y = -0.13 + Math.max(0, Math.sin(ph + Math.PI)) * 0.05;
+      this.feet[0].position.z = this.feet[1].position.z = 0.24;
     }
 
     // 眨眼（裹毯時閉眼）：直接換成閉眼貼圖
