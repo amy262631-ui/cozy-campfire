@@ -3,6 +3,8 @@
 // 前端會改回用自己的瀏覽器翻（跟以前一樣），所以不會比以前差。
 // Render 可以選擇加 MYMEMORY_EMAIL（任何一個 email，額度變約 5 萬字／天）；不設也能用。
 
+import { withPhrases } from '../src/game/chatPhrases.js'; // 💬 12/23 招呼小字典
+
 const LANGS = new Set(['zh-TW', 'en', 'ja', 'ko', 'ru']);
 const MAX_LEN = 300;
 const CACHE_MAX = 4000;
@@ -66,10 +68,13 @@ async function callApi(text, src, to) {
   }
 }
 
-/** 翻一句：回傳 { out }（''＝不用顯示）或 { fail: 'quota' | 'err' | 'bad' } */
+/** 翻一句：回傳 { out }（''＝不用顯示）或 { fail: 'quota' | 'err' | 'bad' }；招呼先查小字典，不佔額度 */
 export async function translate(text, src, to) {
   text = String(text ?? '').trim().slice(0, MAX_LEN);
   if (!text || !LANGS.has(src) || !LANGS.has(to) || src === to) return { fail: 'bad' };
+  return withPhrases(text, src, to, (x) => ask(x, src, to));
+}
+async function ask(text, src, to) {
   const k = `${src}|${to}|${text}`;
   if (cache.has(k)) return bumpStat('hit'), { out: cache.get(k) };
   if (Date.now() < quotaUntil) return { fail: 'quota' };

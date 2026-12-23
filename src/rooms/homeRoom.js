@@ -1999,7 +1999,7 @@ export function createHomeRoom({ lite = false } = {}) {
           actions.shower = s.bathKind === 'shower'; // 🚿 站著沖
           actions.bathSeat = s.bathKind ? s : null; // 🛁 坐著按 E：加入浴劑
           if (s.bath || s.bathKind) actions.onBath?.(s.bathKind); // 🛁 泡澡
-          if (s.bath || s.bounce || s.swing) actions.onFun?.(s.bath ? 'bath' : s.bounce ? 'bounce' : 'swing'); // 🛝 12/7 稱號（泡澡、彈簧床、鞦韆）
+          if (s.bath || s.bathKind === 'soak' || s.bounce || s.swing) actions.onFun?.(s.bath || s.bathKind === 'soak' ? 'bath' : s.bounce ? 'bounce' : 'swing'); // 🛝 12/7 稱號（泡澡、彈簧床、鞦韆）
           if (s.piano) actions.onPiano?.(); // 🎹 坐到鋼琴前：開始彈
           // 🔥 小暖爐在旁邊：坐著暖呼呼
           if (stoves.some((q) => q.loft === s.loft && Math.hypot(q.x - s.x, q.z - s.z) < 1.8)) actions.onWarm?.();

@@ -4438,6 +4438,7 @@ app.get('/admin', (req, res) => {
       tb.disabled = true; tb.textContent = '⋯';
       fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(tx) + '&langpair=' + src + '|zh-TW').then(function (r) { return r.json(); }).then(function (d) {
         var out = d && d.responseStatus === 200 && d.responseData && d.responseData.translatedText;
+        if (out) out = out.replace(/問候|问候/g, '你好'); // 💬 12/23 招呼被翻成名詞
         var em = document.createElement('div'); em.style.cssText = 'color:#9fd3ff;margin-top:4px';
         em.textContent = out ? '🌐 ' + out : '🌐 翻譯失敗，等一下再試';
         tb.after(em); tb.remove();
@@ -5192,6 +5193,15 @@ io.on('connection', (socket) => {
     if (!wal || !player?.vid) return;
     wal.act = Date.now(); // 有在玩（同一個網路的邀請要看這個）
     questEv(player.vid, ev, k, { net: socket.data.netKey, ...opt });
+    titleSoon();
+  };
+  /** 🏅 12/23 煮菜、收成、採集做滿門檻：1.5 秒後檢查一次就好（連煮 10 份只查一次），不用等到整點才跳通知 */
+  let titleT = null;
+  const titleSoon = () => {
+    titleT ??= setTimeout(() => {
+      titleT = null;
+      if (socket.connected) titles.check(socket, wal);
+    }, 1500);
   };
   // 📒 打開任務本
   socket.on('questInfo', (_d, ack) => {
@@ -7290,6 +7300,7 @@ io.on('connection', (socket) => {
     award(gain, 'treasure');
     saveJson('players.json', players);
     bump('treasures');
+    titleSoon();
     io.to(rkey).emit('treasures', { list: publicTreasures(chan), by: player.name, item: it.id, byId: socket.id });
     ack?.({ ok: true, id: it.id, count: wal.bk[it.id], first: dexFirst, gain });
   });
@@ -9561,6 +9572,7 @@ io.on('connection', (socket) => {
       me.rz = { n, at: now };
       bump('tide');
       tcount('tdD');
+      if (together >= 3) tcount('tdP'); // 👥 挖到竹蟶也算一起挖
       saveJson('players.json', players);
       return ack?.({ ...tideView(), got: { id, n }, razor: true, gift, broke, together, tool: tool?.id ?? null, left: tool ? wal.tl[tool.id] ?? 0 : null, basket: wal.bk });
     }

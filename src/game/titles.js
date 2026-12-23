@@ -86,7 +86,7 @@ export const TITLES = [
   { id: 'wood2', hint: "有些人的口袋裡，好像永遠都有一根木頭。", icon: '🔥', zh: '不滅的營火', cat: 'fire', how: "在營火添柴 {n} 次", howN: 500, prog: (f) => [f.wood, 500] },
   { id: 'chef1', hint: "營地裡飄著香味的時候，通常是同一個人在煮。", icon: '🍳', zh: '營地主廚', cat: 'food', how: "煮料理 {n} 次（烤肉架、大鍋都算）", howN: 50, prog: (f) => [f.chef, 50] },
   { id: 'chef2', hint: "據說營地大廚閉著眼睛也能煮出一桌菜。", icon: '👨‍🍳', zh: '營地大廚', cat: 'food', how: "煮料理 {n} 次（烤肉架、大鍋都算）", howN: 200, prog: (f) => [f.chef, 200] },
-  { id: 'chefstar', hint: "有人說，穿對衣服煮菜會比較好吃。", icon: '🎩', zh: '星級主廚', cat: 'food', how: "穿整套廚師服（帽子、外套、圍裙）煮料理 {n} 次", howN: 30, prog: (f) => [f.chefSet, 30] }, // 👨‍🍳 2027/1 作者 12/15
+  { id: 'chefstar', from: '2027-01-01', hint: "有人說，穿對衣服煮菜會比較好吃。", icon: '🎩', zh: '星級主廚', cat: 'food', how: "穿整套廚師服（帽子、外套、圍裙）煮料理 {n} 次", howN: 30, prog: (f) => [f.chefSet, 30] }, // 👨‍🍳 2027/1 作者 12/15
   { id: 'dineOut1', hint: "朋友家的餐桌一擺上菜，總有人剛好路過。", icon: '🍽️', zh: '蹭飯高手', cat: 'food', how: "去朋友帳篷吃料理 {n} 次", howN: 10, prog: (f) => [f.dineOut, 10] },
   { id: 'dineOut2', hint: "營地的每一張餐桌，都認得這個人的叉子。", icon: '🐷', zh: '營地吃貨', cat: 'food', how: "去朋友帳篷吃料理 {n} 次", howN: 30, prog: (f) => [f.dineOut, 30] },
   { id: 'dineHost1', hint: "有些帳篷的餐桌，永遠擺著熱騰騰的料理。", icon: '🏠', zh: '好客主人', cat: 'food', how: "你餐桌上的料理被朋友吃了 {n} 次", howN: 10, prog: (f) => [f.dineHost, 10] },
@@ -169,29 +169,29 @@ export const TITLES = [
   { id: 'sponge1', from: '2026-12-19', hint: "絲瓜忘了收，結果變成洗碗的好幫手。", icon: '🧽', zh: '菜瓜布達人', cat: 'gather', how: "收到菜瓜布 {n} 個（絲瓜放太久變老）", howN: 10, prog: (f) => [f.sponge, 10] },
   { id: 'trellis1', from: '2026-12-19', hint: "竹子一根一根綁起來，瓜就會自己爬上去。", icon: '🎋', zh: '瓜棚工匠', cat: 'gather', how: "蓋竹瓜棚 {n} 個", howN: 10, prog: (f) => [f.trellis, 10] },
   // ---- 🎣 1/15 釣蝦場（作者 12/12：常辦比賽、常做蝦料理也要有，搞笑）----
-  { id: 'sCatch1', hint: "老闆已經記得你喜歡坐哪張椅子。", icon: '🎣', zh: '釣蝦場常客', cat: 'aqua', how: "在釣蝦場釣到 {n} 隻蝦", howN: 50, prog: (f) => [f.sCatch, 50] },
-  { id: 'sCatch2', hint: "池子裡的蝦，晚上會偷偷討論你。", icon: '🦐', zh: '蝦界傳說', cat: 'aqua', how: "在釣蝦場釣到 {n} 隻蝦", howN: 300, prog: (f) => [f.sCatch, 300] },
-  { id: 'sKing', hint: "那一週，池子裡最大的那隻是你的。", icon: '👑', zh: '釣蝦王', cat: 'aqua', how: '拿到一次釣蝦場的週冠軍（這週釣到最大的一隻）', has: (f) => f.sKing > 0, prog: (f) => [Math.min(1, f.sKing), 1] },
-  { id: 'smHost1', hint: "「要不要來比一場？」是你的口頭禪。", icon: '🏁', zh: '揪團釣蝦', cat: 'aqua', how: "在釣蝦場開比賽 {n} 次", howN: 10, prog: (f) => [f.smHost, 10] },
-  { id: 'smHost2', hint: "大家都以為這座釣蝦場是你開的。", icon: '🎤', zh: '釣蝦場老闆', cat: 'aqua', how: "在釣蝦場開比賽 {n} 次", howN: 50, prog: (f) => [f.smHost, 50] },
-  { id: 'smJoin', hint: "報名表上，永遠有你的名字。", icon: '🎟️', zh: '比賽常客', cat: 'aqua', how: "參加釣蝦比賽 {n} 次", howN: 20, prog: (f) => [f.smJoin, 20] },
-  { id: 'smWin', hint: "其他人看到你坐下來，默默換了一張椅子。", icon: '🥇', zh: '池邊霸主', cat: 'aqua', how: "釣蝦比賽拿第一 {n} 次（2 個人以上的比賽）", howN: 5, prog: (f) => [f.smWin, 5] },
-  { id: 'sCook1', hint: "洗了三次手，還是聞得到胡椒。", icon: '🧄', zh: '滿手胡椒味', cat: 'aqua', how: "煮蝦料理 {n} 次（鹽烤溪蝦、蝦仁炒蛋、鹽烤泰國蝦、胡椒蝦）", howN: 30, prog: (f) => [f.sCook, 30] },
-  { id: 'sCook2', hint: "營火旁的人都說，你一走過來就聞到蝦味。", icon: '🍤', zh: '蝦料理狂熱者', cat: 'aqua', how: "煮蝦料理 {n} 次（鹽烤溪蝦、蝦仁炒蛋、鹽烤泰國蝦、胡椒蝦）", howN: 100, prog: (f) => [f.sCook, 100] },
-  { id: 'sGrill', hint: "炭火一點，大家就自動圍過來了。", icon: '🔥', zh: '烤蝦師傅', cat: 'aqua', how: "在烤蝦爐烤 {n} 次鹽烤泰國蝦", howN: 30, prog: (f) => [f.sGrill, 30] },
-  { id: 'sEarly', hint: "浮標才動一下，手就先拉了。", icon: '😅', zh: '太心急了', cat: 'aqua', how: "釣蝦太早拉、把蝦嚇跑 {n} 次", howN: 30, prog: (f) => [f.sEarly, 30] },
-  { id: 'sakura', hint: "拿去量了一下：4 公分。", icon: '🌸', zh: '這也算一隻', cat: 'aqua', how: '釣到櫻花蝦', has: (f) => !!f.gd.sp_sakura, prog: (f) => [f.gd.sp_sakura ? 1 : 0, 1] },
-  { id: 'giant', hint: "拉起來的那一刻，整個池邊都安靜了。", icon: '🦞', zh: '竿子都彎了', cat: 'aqua', how: '釣到巨無霸泰國蝦', has: (f) => !!f.gd.sp_giant, prog: (f) => [f.gd.sp_giant ? 1 : 0, 1] },
+  { id: 'sCatch1', from: '2027-01-08', hint: "老闆已經記得你喜歡坐哪張椅子。", icon: '🎣', zh: '釣蝦場常客', cat: 'aqua', how: "在釣蝦場釣到 {n} 隻蝦", howN: 50, prog: (f) => [f.sCatch, 50] },
+  { id: 'sCatch2', from: '2027-01-08', hint: "池子裡的蝦，晚上會偷偷討論你。", icon: '🦐', zh: '蝦界傳說', cat: 'aqua', how: "在釣蝦場釣到 {n} 隻蝦", howN: 300, prog: (f) => [f.sCatch, 300] },
+  { id: 'sKing', from: '2027-01-08', hint: "那一週，池子裡最大的那隻是你的。", icon: '👑', zh: '釣蝦王', cat: 'aqua', how: '拿到一次釣蝦場的週冠軍（這週釣到最大的一隻）', has: (f) => f.sKing > 0, prog: (f) => [Math.min(1, f.sKing), 1] },
+  { id: 'smHost1', from: '2027-01-08', hint: "「要不要來比一場？」是你的口頭禪。", icon: '🏁', zh: '揪團釣蝦', cat: 'aqua', how: "在釣蝦場開比賽 {n} 次", howN: 10, prog: (f) => [f.smHost, 10] },
+  { id: 'smHost2', from: '2027-01-08', hint: "大家都以為這座釣蝦場是你開的。", icon: '🎤', zh: '釣蝦場老闆', cat: 'aqua', how: "在釣蝦場開比賽 {n} 次", howN: 50, prog: (f) => [f.smHost, 50] },
+  { id: 'smJoin', from: '2027-01-08', hint: "報名表上，永遠有你的名字。", icon: '🎟️', zh: '比賽常客', cat: 'aqua', how: "參加釣蝦比賽 {n} 次", howN: 20, prog: (f) => [f.smJoin, 20] },
+  { id: 'smWin', from: '2027-01-08', hint: "其他人看到你坐下來，默默換了一張椅子。", icon: '🥇', zh: '池邊霸主', cat: 'aqua', how: "釣蝦比賽拿第一 {n} 次（2 個人以上的比賽）", howN: 5, prog: (f) => [f.smWin, 5] },
+  { id: 'sCook1', hint: "洗了三次手，還是聞得到胡椒。", icon: '🧄', zh: '滿手胡椒味', cat: 'aqua', how: "煮蝦料理 {n} 次（鹽烤溪蝦、胡椒蝦、鮮蝦炒飯⋯有蝦的都算）", howN: 30, prog: (f) => [f.sCook, 30] },
+  { id: 'sCook2', hint: "營火旁的人都說，你一走過來就聞到蝦味。", icon: '🍤', zh: '蝦料理狂熱者', cat: 'aqua', how: "煮蝦料理 {n} 次（鹽烤溪蝦、胡椒蝦、鮮蝦炒飯⋯有蝦的都算）", howN: 100, prog: (f) => [f.sCook, 100] },
+  { id: 'sGrill', from: '2027-01-08', hint: "炭火一點，大家就自動圍過來了。", icon: '🔥', zh: '烤蝦師傅', cat: 'aqua', how: "在烤蝦爐烤 {n} 次鹽烤泰國蝦", howN: 30, prog: (f) => [f.sGrill, 30] },
+  { id: 'sEarly', from: '2027-01-08', hint: "浮標才動一下，手就先拉了。", icon: '😅', zh: '太心急了', cat: 'aqua', how: "釣蝦太早拉、把蝦嚇跑 {n} 次", howN: 30, prog: (f) => [f.sEarly, 30] },
+  { id: 'sakura', from: '2027-01-08', hint: "拿去量了一下：4 公分。", icon: '🌸', zh: '這也算一隻', cat: 'aqua', how: '釣到櫻花蝦', has: (f) => !!f.gd.sp_sakura, prog: (f) => [f.gd.sp_sakura ? 1 : 0, 1] },
+  { id: 'giant', from: '2027-01-08', hint: "拉起來的那一刻，整個池邊都安靜了。", icon: '🦞', zh: '竿子都彎了', cat: 'aqua', how: '釣到巨無霸泰國蝦', has: (f) => !!f.gd.sp_giant, prog: (f) => [f.gd.sp_giant ? 1 : 0, 1] },
   // 🐙🦑 1/8 章魚壺、夜釣
-  { id: 'octo1', hint: "繩子一拉，壺裡有東西在跟你拔河。", icon: '🐙', zh: '章魚拔河手', cat: 'aqua', how: "從章魚壺拉上章魚 {n} 隻", howN: 10, prog: (f) => [f.octo, 10] },
-  { id: 'octo2', hint: "湖中間那幾顆浮標，每一顆你都拉過。", icon: '🏺', zh: '八爪大師', cat: 'aqua', how: "從章魚壺拉上章魚 {n} 隻", howN: 100, prog: (f) => [f.octo, 100] },
-  { id: 'octoPf', hint: "一下、一下、又一下，章魚根本來不及反應。", icon: '🥁', zh: '節奏感滿分', cat: 'aqua', how: '拉章魚壺全部「完美」一次', has: (f) => f.octoPf > 0, prog: (f) => [Math.min(f.octoPf, 1), 1] },
-  { id: 'octoInk', hint: "洗了三次臉，鏡子裡還是一個熊貓。", icon: '🖤', zh: '一臉墨汁', cat: 'aqua', how: "被章魚、小管噴墨 {n} 次", howN: 20, prog: (f) => [f.octoInk, 20] },
-  { id: 'squid1', hint: "集魚燈一亮，你的船就出現了。", icon: '🦑', zh: '夜釣小管客', cat: 'aqua', how: "晚上夜釣到 {n} 隻", howN: 20, prog: (f) => [f.squid, 20] },
-  { id: 'squid2', hint: "天快亮了，船上的桶子還是滿的。", icon: '🌃', zh: '湖上不夜城', cat: 'aqua', how: "晚上夜釣到 {n} 隻", howN: 150, prog: (f) => [f.squid, 150] },
-  { id: 'dumbo', hint: "牠拍了拍耳朵，好像在跟你打招呼。", icon: '🐘', zh: '小飛象來了', cat: 'aqua', how: '拉到小飛象章魚', has: (f) => !!f.gd.oc_dumbo, prog: (f) => [f.gd.oc_dumbo ? 1 : 0, 1] },
-  { id: 'kraken', hint: "拉上來的那一刻，船斜了一邊。", icon: '🌊', zh: '船都歪了', cat: 'aqua', how: '釣到大王魷魚', has: (f) => !!f.gd.sq_giant, prog: (f) => [f.gd.sq_giant ? 1 : 0, 1] },
-  { id: 'takoCook', hint: "翻、翻、翻，竹籤比筷子還順手。", icon: '🍡', zh: '章魚燒職人', cat: 'aqua', how: "煮章魚、小管料理 {n} 次", howN: 30, prog: (f) => [f.ocCook, 30] },
+  { id: 'octo1', from: '2027-01-01', hint: "繩子一拉，壺裡有東西在跟你拔河。", icon: '🐙', zh: '章魚拔河手', cat: 'aqua', how: "從章魚壺拉上章魚 {n} 隻", howN: 10, prog: (f) => [f.octo, 10] },
+  { id: 'octo2', from: '2027-01-01', hint: "湖中間那幾顆浮標，每一顆你都拉過。", icon: '🏺', zh: '八爪大師', cat: 'aqua', how: "從章魚壺拉上章魚 {n} 隻", howN: 100, prog: (f) => [f.octo, 100] },
+  { id: 'octoPf', from: '2027-01-01', hint: "一下、一下、又一下，章魚根本來不及反應。", icon: '🥁', zh: '節奏感滿分', cat: 'aqua', how: '拉章魚壺全部「完美」一次', has: (f) => f.octoPf > 0, prog: (f) => [Math.min(f.octoPf, 1), 1] },
+  { id: 'octoInk', from: '2027-01-01', hint: "洗了三次臉，鏡子裡還是一個熊貓。", icon: '🖤', zh: '一臉墨汁', cat: 'aqua', how: "被章魚、小管噴墨 {n} 次", howN: 20, prog: (f) => [f.octoInk, 20] },
+  { id: 'squid1', from: '2027-01-01', hint: "集魚燈一亮，你的船就出現了。", icon: '🦑', zh: '夜釣小管客', cat: 'aqua', how: "晚上夜釣到 {n} 隻", howN: 20, prog: (f) => [f.squid, 20] },
+  { id: 'squid2', from: '2027-01-01', hint: "天快亮了，船上的桶子還是滿的。", icon: '🌃', zh: '湖上不夜城', cat: 'aqua', how: "晚上夜釣到 {n} 隻", howN: 150, prog: (f) => [f.squid, 150] },
+  { id: 'dumbo', from: '2027-01-01', hint: "牠拍了拍耳朵，好像在跟你打招呼。", icon: '🐘', zh: '小飛象來了', cat: 'aqua', how: '拉到小飛象章魚', has: (f) => !!f.gd.oc_dumbo, prog: (f) => [f.gd.oc_dumbo ? 1 : 0, 1] },
+  { id: 'kraken', from: '2027-01-01', hint: "拉上來的那一刻，船斜了一邊。", icon: '🌊', zh: '船都歪了', cat: 'aqua', how: '釣到大王魷魚', has: (f) => !!f.gd.sq_giant, prog: (f) => [f.gd.sq_giant ? 1 : 0, 1] },
+  { id: 'takoCook', from: '2026-12-25', hint: "翻、翻、翻，竹籤比筷子還順手。", icon: '🍡', zh: '章魚燒職人', cat: 'aqua', how: "煮章魚、小管料理 {n} 次", howN: 30, prog: (f) => [f.ocCook, 30] },
   { id: 'detective', icon: '🔍', zh: '營地偵探', cat: 'grant', grant: true, how: '作者頒發：謝謝你幫營地抓蟲' },  // 🏮 12/19 營地緣日（1/15 第一場）
   { id: 'gfFan', from: '2027-01-14', hint: "紙網輕輕一抬，水面晃了一圈。", icon: '🐠', zh: '撈金魚高手', cat: 'fun', how: "緣日撈到 {n} 條金魚", howN: 30, prog: (f) => [f.gf, 30] },
   { id: 'gfGold', from: '2027-01-14', hint: "一道金光從網子上跳過去——這次沒跑掉。", icon: '✨', zh: '金色好運', cat: 'fun', how: '撈到金色金魚', has: (f) => f.gfGold > 0, prog: (f) => [Math.min(1, f.gfGold), 1] },
@@ -235,12 +235,16 @@ export const TITLE_RANK = ['detective', 'rp3', 'dex', 'forest', 'kings', 'meteor
  *   免得有人一上線頭上就是「黑炭大廚」「壞心腸主人」
  */
 export const TEASE = new Set(['tideCrack', 'burnt', 'burnt2', 'poop3', 'boot', 'miss1', 'miss2', 'cry', 'darkEat2', 'darkCook', 'poop1', 'poop2', 'junk1', 'junk2', 'dark1', 'dark2', 'darkEat', 'dineOut1', 'dineOut2', 'zz1', 'zz2', 'zz3', 'ride1', 'ride2']);
-export const bestTitle = (own) => TITLE_RANK.find((id) => own.includes(id) && !TEASE.has(id)) ?? '';
+export const bestTitle = (own) => TITLE_RANK.find((id) => own.includes(id) && !TEASE.has(id)) ?? own.find((id) => !TEASE.has(id)) ?? ''; // 沒排進順序表的新稱號：拿到哪個就戴哪個
 export const GRANT_TITLES = TITLES.filter((x) => x.grant || x.grantable);
 /** 稱號櫃「n／總共」的總共：作者頒發、隱藏的不算 */
 export const TITLE_TOTAL = TITLES.filter((x) => !x.grant && !x.secret).length;
 /** 🗓️ 12/18：有 from 的稱號，開了才出現（還沒開的不列、不算總數） */
 export const titleShownTotal = (open) => TITLES.filter((x) => !x.grant && !x.secret && (!x.from || open(x))).length;
+
+/** 🍤 有蝦、有章魚小管的料理都算（12/23：加新料理時 npm run check 會提醒補進來） */
+export const SHRIMP_DISHES = ['salt_shrimp', 'shrimp_egg', 'grill_tshrimp', 'pepper_shrimp', 'gold_shrimp', 'shrimp_friedrice', 'tomato_shrimp', 'sea_shroom_pot', 'rainbow_tempura'];
+export const OCTO_DISHES = ['takoyaki', 'sanbei_octo', 'grill_tentacle', 'sanbei_squid', 'squid_rings', 'squid_noodle', 'scallion_octo'];
 
 /** 從玩家錢包算出要用的數字（伺服器算；舊紀錄都算進去） */
 export function factsOf(w) {
@@ -334,14 +338,14 @@ export function factsOf(w) {
     smJoin: w?.cnt?.smJoin ?? 0,
     smWin: w?.cnt?.smWin ?? 0,
     sEarly: w?.cnt?.sEarly ?? 0,
-    sCook: ['salt_shrimp', 'shrimp_egg', 'grill_tshrimp', 'pepper_shrimp'].reduce((a, k) => a + (w?.cooked?.[k] ?? 0), 0),
+    sCook: SHRIMP_DISHES.reduce((a, k) => a + (w?.cooked?.[k] ?? 0), 0),
     sGrill: w?.cooked?.grill_tshrimp ?? 0,
     // 🐙🦑 1/8 章魚壺、夜釣
     octo: w?.cnt?.octo ?? 0,
     octoPf: w?.cnt?.octoPf ?? 0,
     octoInk: w?.cnt?.octoInk ?? 0,
     squid: w?.cnt?.squid ?? 0,
-    ocCook: ['takoyaki', 'sanbei_octo', 'grill_tentacle', 'sanbei_squid', 'squid_rings', 'squid_noodle'].reduce((a, k) => a + (w?.cooked?.[k] ?? 0), 0),
+    ocCook: OCTO_DISHES.reduce((a, k) => a + (w?.cooked?.[k] ?? 0), 0),
     gd,
     seen: w?.tSeen ?? [], // 已經拿到、通知過的（12/11 門檻調高：拿到的人保留）
     tg: w?.tg ?? [],

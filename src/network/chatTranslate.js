@@ -1,4 +1,5 @@
 import { lang } from '../i18n/i18n.js';
+import { withPhrases } from '../game/chatPhrases.js'; // 💬 12/23 招呼小字典
 
 /**
  * 聊天自動翻譯：別人用其他語言打字時，翻成你現在的介面語言。
@@ -73,8 +74,10 @@ export async function translateChatEx(text, force = false) {
   if (!src || src === TARGET) return null;
   const k = `${src}|${TARGET}|${text}`;
   if (cache.has(k)) return cache.get(k) ? { out: cache.get(k) } : null;
-  let r = askServer ? await askServer(text, src, TARGET).catch(() => null) : null;
-  if (!r || !('out' in r)) r = await viaBrowser(text, src);
+  const r = await withPhrases(text, src, TARGET, async (x) => {
+    const s = askServer ? await askServer(x, src, TARGET).catch(() => null) : null;
+    return s && 'out' in s ? { ...s } : viaBrowser(x, src);
+  });
   if (!('out' in r)) return { fail: true };
   cache.set(k, r.out);
   return r.out ? { out: r.out } : null;
