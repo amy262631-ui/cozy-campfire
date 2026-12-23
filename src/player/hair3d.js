@@ -244,27 +244,42 @@ export function buildHair(kind, c1, c2, fit = {}) {
     cap({ bottom: back(PI * 0.22, PI * 0.62), lift: 0.035, groove: 0.014, grooveN: 20 });
     fringe({ n: 3, phiA: FRONT - 0.85, phiB: FRONT - 0.25, len: PI * 0.17, sweep: -0.2, seed: 31, thick: 0.035 });
     fringe({ n: 3, phiA: FRONT + 0.25, phiB: FRONT + 0.85, len: PI * 0.17, sweep: 0.2, seed: 34, thick: 0.035 });
-    for (let i = 0; i < 9; i++) {
-      const a = -0.95 + (i / 8) * 1.9; // 後面左右
-      const x = Math.sin(a) * 0.4;
-      const z = -Math.cos(a) * 0.36;
-      tail(
-        [
-          // 背背包時後面的長髮收短一點，停在背包上面
-          [x * 0.95, 0.05, z * 0.95],
-          [x * 1.05, fit.back ? -0.06 : -0.12, z * 1.02],
-          [x * 1.0 + Math.sin(i) * 0.03, fit.back ? -0.14 : -0.3, z * (fit.back ? 1.12 : 1.08)],
-          [x * 1.06, (fit.back ? -0.22 : -0.46) - 0.05 * hash(i), z * (fit.back ? 1.15 : 1.05)],
-        ],
-        0.075,
-        2,
+    // 作者 12/23「銜接處可以自然無斷點嗎」：後面的長髮從頭頂一路順到髮尾，整片一體（原本是一撮一撮另外接在下緣，會有一圈斷痕）
+    {
+      const SPAN = 2.05; // 從後腦往兩邊包到耳朵後面
+      const N = 11; // 幾股波浪
+      const LEN = fit.back ? 0.24 : 0.5; // 背背包時收短，停在背包上面
+      add(
+        sheet(
+          (u, v) => {
+            const off = (u - 0.5) * 2 * SPAN;
+            const s = Math.min(N - 1e-6, u * N);
+            const n = Math.floor(s);
+            const ridge = Math.sin(PI * (s - n)) ** 0.75; // 每一股中間鼓、兩邊有溝
+            const edge = Math.min(1, (1 - Math.abs(off) / SPAN) * 7); // 兩側的邊收進頭髮裡
+            const grow = Math.min(1, v / 0.22);
+            const lift = 0.062 * Math.sqrt(edge) * (0.6 + 0.4 * grow);
+            if (v <= 0.4) return sph(FRONT + PI + off, (v / 0.4) * PI * 0.5, R + lift + 0.014 * ridge * grow);
+            const t = (v - 0.4) / 0.6;
+            const long = LEN * (0.86 + 0.2 * hash(n + 5)) * (0.74 + 0.26 * Math.abs(edge)) * (1 - 0.3 * (1 - ridge) * t);
+            const q = Math.min(1, t / 0.5);
+            const soft = q * q * (3 - 2 * q); // 剛離開頭的那段先直直順下來，波浪慢慢才出來（不然中間會有一條折線）
+            const wave = Math.sin(t * 7.5 + 0.6) * t * soft * (fit.back ? 0.5 : 1);
+            const phi = FRONT + PI + off + 0.075 * wave;
+            const r = R + lift + ridge * (0.014 + 0.034 * Math.sin(PI * Math.min(1, t * 1.05)) * soft) + 0.016 * wave - 0.075 * t ** 3 + (fit.back ? 0.05 * t * t : 0);
+            return [-r * Math.cos(phi) * HS[0], -long * t, r * Math.sin(phi) * HS[2]];
+          },
+          88,
+          30,
+        ),
       );
     }
     for (const sx of [-1, 1]) {
       tail(
         [
           // 圍圍巾時前面兩撮收短，垂在圍巾上面
-          [sx * 0.39, 0.1, 0.12],
+          [sx * 0.33, 0.24, 0.1],
+          [sx * 0.4, 0.1, 0.13],
           [sx * 0.43, -0.08, 0.14],
           [sx * 0.42, fit.neck ? -0.18 : -0.26, 0.1],
           [sx * 0.45, fit.neck ? -0.24 : -0.42, 0.06],
