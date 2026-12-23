@@ -32,6 +32,8 @@ const GADGET_HINT = {
   breadbasket: ['🥐', '聞一聞', '聞聞麵包香'],
   teastove: ['🫖', '泡茶', '用大茶爐泡一杯茶'], // 🫖 12/23 茶壺屋
   sugarjar: ['🍬', '加方糖', '丟一顆方糖'],
+  trainlever: ['🚂', '發車', '拉下拉桿發車'], // 🚃 12/23 森林小火車
+  ticketpunch: ['🎫', '剪票', '剪一張車票'],
   radio: ['📻', '換歌', '轉收音機換一首歌'],
   guitar: ['🎸', '彈奏', '彈一段木吉他'],
   telescope: ['🔭', '看星星', '用望遠鏡看星星'],
@@ -185,6 +187,8 @@ export function createHomeRoom({ lite = false } = {}) {
   const spawn = { x: 0, z: 2.75, ry: Math.PI, camYaw: 0.25, camPitch: 0.62 };
   let shellUpdate = null; // ❄️ 雪屋窗外飄雪之類的動畫
   let shellGadgets = []; // ⛺ 帳篷本身的小互動
+  let shellSeats = []; // 🚃 帳篷自帶的座位
+  let shellSolids = []; // 🚃 帳篷自帶、會擋路的東西
   function buildShape(id, g = GRID_BASE, frame = 'gold', plus = false) {
     const sh = shapeOf(id);
     const key = `${sh.id}|${g}|${sh.id === 'stardome' ? frame : ''}|${plus ? 1 : 0}`;
@@ -221,14 +225,22 @@ export function createHomeRoom({ lite = false } = {}) {
       const p = q.fix ? pin(q.x, q.z) : { x: q.x * k, z: q.z * k };
       return { id: q.id, item: '', x: p.x + offX, z: p.z, loft: false, mesh: q.mesh, shell: true };
     });
+    const pinned = (q) => {
+      const p = pin(q.x, q.z);
+      return { x: p.x + offX + q.dx, z: p.z + q.dz };
+    };
+    shellSeats = (body.userData.seats ?? []).map((q) => ({ ...pinned(q), y: q.y, a: q.a, sleep: false, loft: false }));
+    shellSolids = (body.userData.solids ?? []).map((q) => ({ ...pinned(q), r: q.r }));
     for (let i = gadgets.length - 1; i >= 0; i--) if (gadgets[i].shell) gadgets.splice(i, 1);
     gadgets.push(...shellGadgets);
     body.scale.set(k, ky, k);
     body.traverse((o) => {
       if (o.userData.pole) o.scale.set(1 / k, 1, 1 / k); // 中柱維持原本的粗細
       if (o.userData.fix) {
-        const p = pin(o.position.x, o.position.z);
-        o.position.set(p.x / k, o.position.y, p.z / k);
+        if (o.userData.fix !== 'size') {
+          const p = pin(o.position.x, o.position.z);
+          o.position.set(p.x / k, o.position.y, p.z / k);
+        }
         o.scale.set(1 / k, 1 / ky, 1 / k);
       }
       // 二樓欄杆、扶手（作者 11/19：2F 欄杆很高）：維持原本離地板的高度、粗細
@@ -750,6 +762,7 @@ export function createHomeRoom({ lite = false } = {}) {
     applyFloor(); // 格子數可能變了：地板花色重新算大小、木板縫線照現在的地板
     colliders.length = hasPole ? 1 : 0;
     if (hasPole) colliders[0] = { x: 0, z: 0, r: 0.12 };
+    colliders.push(...shellSolids.map((q) => ({ ...q })));
     // 🌳 私人樹屋：穿過屋子的樹幹（左後角），一樓、二樓都擋
     if (loftShape?.id === 'treehouse') {
       const trunk = { x: (-loftShape.W + 0.75) * scale, z: (-loftShape.D + 0.75) * scale, r: 0.55 * scale };
@@ -764,6 +777,7 @@ export function createHomeRoom({ lite = false } = {}) {
     spSpots.length = 0;
     tickers.length = 0;
     seats.length = 0;
+    seats.push(...shellSeats);
     gadgets.length = 0;
     gadgets.push(...shellGadgets);
     stoves.length = 0;

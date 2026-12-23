@@ -693,6 +693,14 @@ export class AudioEngine {
       src.stop(t + dur + 0.05);
     };
     switch (name) {
+      case 'train': // 🚂 12/23 小火車：嗚～嗚～，再「七恰七恰」慢慢跑起來
+        for (const [t0, d] of [[0, 0.38], [0.55, 0.85]])
+          for (const f of [466, 587, 698]) tone(f, now + t0, d, { type: 'triangle', amp: 0.035, to: f * 0.985 });
+        for (let i = 0, t1 = 1.7; i < 22 && t1 < 8.6; i++) {
+          noise(now + t1, 0.09, i % 2 ? 900 : 1500, i % 2 ? 0.05 : 0.035);
+          t1 += Math.max(0.24, 0.52 - i * 0.05);
+        }
+        break;
       case 'cast': // 甩竿的「咻」
         noise(now, 0.35, 1800, 0.25);
         break;

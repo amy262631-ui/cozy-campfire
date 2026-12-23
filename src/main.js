@@ -8247,7 +8247,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (roomMgr?.current.id !== 'home') return;
     const gd = rooms.home.gadgets?.find((x) => x.id === g);
     if (!gd?.mesh?.userData.pop?.()) return;
-    audio.sfx('tap');
+    audio.sfx(g === 'trainlever' ? 'train' : g === 'ticketpunch' ? 'stone' : 'tap'); // 🚃
     if (g === 'toastoven') setTimeout(() => audio.sfx('bell'), 1500);
     if (g === 'teastove') setTimeout(() => audio.sfx('splash'), 1700); // 🫖
     if (g === 'sugarjar') setTimeout(() => audio.sfx('plunk'), 900); // 🍬
@@ -10635,6 +10635,25 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         popEmoji('🍬');
         hud.toast(pick([t('🍬 噗通！方糖跳水 10 分'), t('🍬 一顆剛剛好，兩顆更開心'), t('🍬 甜甜的，今天也辛苦了'), t('🍬 方糖說：水溫剛好！')]), 3500);
       }, 900);
+      return;
+    }
+    // 🚃 12/23 森林小火車：發車拉桿（窗外風景往後跑 10 秒）、剪票機；只好看，沒有加成
+    if (id === 'trainlever') {
+      if (!g?.mesh?.userData.pop?.()) return hud.toast(t('🚂 火車正在跑，看看窗外吧'));
+      net.socket?.emit('homeFx', { g: id });
+      audio.sfx('train');
+      popEmoji('🚂');
+      hud.toast(pick([t('🚂 嗚嗚～出發囉！坐好扶好'), t('🚂 各位旅客，森林小火車發車了'), t('🚂 七恰七恰～風景好漂亮')]), 3500);
+      return;
+    }
+    if (id === 'ticketpunch') {
+      if (!g?.mesh?.userData.pop?.()) return;
+      net.socket?.emit('homeFx', { g: id });
+      audio.sfx('stone');
+      setTimeout(() => {
+        popEmoji('🎫');
+        hud.toast(pick([t('🎫 下一站：熱可可'), t('🎫 下一站：軟綿綿雲朵'), t('🎫 下一站：烤棉花糖森林'), t('🎫 下一站：午睡車站，請小聲'), t('🎫 下一站：星星很多的地方'), t('🎫 這張票可以坐到明天的好心情')]), 4000);
+      }, 700);
       return;
     }
     if (id === 'cook') return mine ? fishingUI.openCreel('cook') : hud.toast(t('這是主人的廚房，香香的 🍳'));

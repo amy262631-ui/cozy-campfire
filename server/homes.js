@@ -71,6 +71,7 @@ export const TENT_SHAPES = {
     ? {
         toast: { price: 280, style: 'classic', from: '2027-01-14' }, // 🍞 吐司麵包屋（12/20 作者）
         teapot: { price: 320, style: 'classic', from: '2027-01-14' }, // 🫖 茶壺屋（12/23 作者）
+        train: { price: 380, style: 'classic', from: '2027-01-14' }, // 🚃 森林小火車（12/23 作者）
       }
     : {}),
 };

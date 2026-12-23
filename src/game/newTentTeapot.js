@@ -311,6 +311,7 @@ function teapotInside(sh, g, kit) {
       p.scale.setScalar((0.5 + k) * (1 - k * 0.5) * (1 + boost));
     });
   });
+  (g.userData.solids ??= []).push({ x: 0, z: -R + 0.62, dx: -0.4, dz: 0, r: 0.35 }, { x: 0, z: -R + 0.62, dx: 0.4, dz: 0, r: 0.35 }, { x: R - 0.55, z: -0.35, dx: 0, dz: 0, r: 0.35 });
   gadget(g, 'teastove', 0, -R + 1.5, pot, true);
 
   // 🍬 方糖罐：右邊牆的小圓桌
