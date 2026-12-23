@@ -44,6 +44,17 @@ for (const file of ['src/game/furniture.js', 'src/rooms/yardModels.js']) {
   const all = Object.fromEntries(ALL_MATERIAL_IDS.map((id) => [id, 99]));
   for (const x of [...DISHES, ...RECIPES]) for (const s of x.need ?? []) if (haveOf(all, s) < s.n) bad.push(`「${x.zh ?? x.id}」永遠湊不齊材料：${JSON.stringify(s)}`);
 }
+// 🥚 12/23 玩家回報「金蛋＋鹹鴨蛋變成家常炒時蔬」：鍋子裡只有蛋，就不能煮出炒時蔬；以後加新的蛋也會檢查到
+{
+  const { potResult } = await import(new URL('src/game/potCooking.js', root));
+  const { ALL_MATERIAL_IDS, materialOf } = await import(new URL('src/game/materials.js', root));
+  const eggs = ALL_MATERIAL_IDS.filter((id) => materialOf(id)?.type === 'egg');
+  const go = (pot) => {
+    if (pot.length && potResult(pot.map((id) => `m:${id}`), {}, {})?.id === 'p.stirfry') bad.push(`只放蛋（${pot.join('＋')}）會變成家常炒時蔬`);
+    if (pot.length < 4) for (const id of eggs) if (!pot.length || id >= pot.at(-1)) go([...pot, id]);
+  };
+  go([]);
+}
 if (bad.length) {
   console.log('❌ 有重複的 id：');
   for (const b of bad) console.log(`   ${b}`);
