@@ -139,6 +139,8 @@ export class ActionStateMachine {
     if (this.state !== 'free') this.#exit(true);
     this.dineSeat = null;
     this.kotatsu = false; // ♨️ 坐暖桌時 homeRoom 坐下後再設成 true
+    this.shower = false; // 🚿 站著沖澡（homeRoom 坐下後再設）
+    this.bathSeat = null;
     this._huuT = 2.5;
     this.state = kind;
     this.t = 0;
@@ -449,7 +451,7 @@ export class ActionStateMachine {
       case 'sofa':
       case 'sleep':
         r.locked = true;
-        r.pose = this.state === 'sleep' ? 'sleep' : this.kotatsu ? 'kotatsu' : 'sit'; // ♨️ 暖桌：縮在棉被裡
+        r.pose = this.state === 'sleep' ? 'sleep' : this.kotatsu ? 'kotatsu' : this.shower ? 'idle' : 'sit'; // ♨️ 暖桌：縮在棉被裡；🚿 淋浴：站著
         r.faceAngle = this.restFace;
         if (this.kotatsu && this.state === 'sofa' && (this._huuT -= dt) <= 0) {
           this._huuT = huuWait();
@@ -576,6 +578,7 @@ export class ActionStateMachine {
     if (this.state === 'fish' && this.room?.fishing?.phase === 'show') return this.compact ? t('<kbd>F</kbd> 繼續釣　·　走開就舉著魚炫耀') : t('<kbd>F</kbd> 繼續釣魚　·　直接走開，就舉著魚到處炫耀 🐟');
     if (this.state === 'fish' && this.room?.fishing?.busy) return null;
     if (this.state === 'sofa' && this.seat?.fire) return P.seat; // 營火圓木才有烤棉花糖、添柴（坐墊、門口擺設沒有）
+    if (this.state === 'sofa' && this.bathSeat?.bathKind === 'soak') return t('<kbd>E</kbd> 🧴 加入浴劑　·　移動就起身');
     if (this.state === 'sofa' && this.dineSeat) return this.room?.mine ? t('<kbd>E</kbd> 🍽️ 擺料理　·　移動就起身') : t('<kbd>E</kbd> 🍽️ 吃一份　·　移動就起身');
     if (this.state === 'blanket' && this.seat?.fire) return P.seatBlanket;
     if (this.state === 'free') {

@@ -739,7 +739,7 @@ export class ShopPanel {
     }
     const cats = `<div class="shop-cats">
       <button type="button" data-cat="all" class="${this.cat === 'all' ? 'on' : ''}">${t('全部')}</button>
-      ${CATS.filter((c) => (c.id !== 'spirit' || FURNITURE.some((f) => f.cat === 'spirit' && isOpen(f))) && (c.id !== 'xmas' || isXmas()) && (c.id !== 'cny' || seasonShop('cny')) && (!['jp', 'eu', 'cn'].includes(c.id) || FURNITURE.some((f) => f.cat === c.id && isOpen(f)))).map((c) => `<button type="button" data-cat="${c.id}" class="${this.cat === c.id ? 'on' : ''}">${c.icon} ${c.name}</button>`).join('')}
+      ${CATS.filter((c) => (c.id !== 'spirit' || FURNITURE.some((f) => f.cat === 'spirit' && isOpen(f))) && (c.id !== 'xmas' || isXmas()) && (c.id !== 'cny' || seasonShop('cny')) && (!['jp', 'eu', 'cn', 'bath'].includes(c.id) || FURNITURE.some((f) => f.cat === c.id && isOpen(f)))).map((c) => `<button type="button" data-cat="${c.id}" class="${this.cat === c.id ? 'on' : ''}">${c.icon} ${c.name}</button>`).join('')}
     </div>`;
     const isPass = this.tab === 'pass';
     const pool = FURNITURE.filter((f) => !!f.pass === isPass && (!f.season || (f.season === 'xmas' ? isXmas() : seasonShop(f.season))) && isOpen(f)); // 🧧 12/11：新年家具 1/1～2/20 // 🗓️ 精靈家具 11/20 才開 // 🎫 月票家具只在「月票」分頁；🎄 聖誕家具 12/1～1/15 才賣
@@ -807,7 +807,7 @@ export class ShopPanel {
           const nm = newMark(f); // 🆕 新品紅框＋NEW
           return `
           <button type="button" class="shop-item${f.pass ? ' pass-item' : ''}${nm.cls}"${nm.attr} ${locked ? `data-needpass="${f.id}" data-pkind="furn"` : `data-buy="${f.id}"`} ${!locked && !(freeNow && f.pass) && (coins == null || coins < f.price || owned >= (f.kind === 'wall' ? 80 : 20)) ? 'disabled' : ''}>
-            ${nm.tag}<span class="si-icon">${f.icon}</span>
+            ${nm.tag}${f.bathAt && this.bathPic ? `<img class="si-pic" src="${this.bathPic(f.id)}" alt="">` : `<span class="si-icon">${f.icon}</span>`}
             <span class="si-name">${f.name}</span>
             <span class="si-price">🌰 ${f.price}</span>
             ${tg ? `<span class="si-tag${f.fish ? ' fish' : ''}">${tg}</span>` : ''}

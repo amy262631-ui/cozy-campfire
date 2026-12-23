@@ -8897,6 +8897,7 @@ body.wardrobe.wd-full .fish-modal-card { height: 90vh; max-height: 90vh; height:
 /* 卡片：價格變成底部的小膠囊、標籤淡一點、已有幾個用 ×n 小泡泡 */
 .shop-grid .shop-item { padding: 10px 3px 8px; gap: 3px; border-radius: 14px; }
 .shop-grid .si-icon { font-size: 26px; line-height: 1.1; }
+.si-pic { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; display: block; } /* 🛁 浴室系列的商品圖 */
 .shop-grid .si-name { font-size: 11.5px; line-height: 1.25; }
 .shop-grid .si-price { margin-top: 2px; padding: 1px 8px; border-radius: 999px; background: rgba(255, 210, 122, 0.14); font-weight: 700; }
 .shop-grid .si-tag { background: none; padding: 0; opacity: 0.65; font-size: 9.5px; }

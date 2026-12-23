@@ -144,6 +144,8 @@ import { playFishPaste } from './ui/FishPasteGame.js';
 import { haveOf, canMake, specLabel, materialOf, EGGS, GARDEN_EXTRAS, FISH_FOODS, DRIED, takeMaterials } from './game/materials.js';
 import { sdoughable, dryable, DRY_OUT } from './game/seafood.js';
 import { RECIPES } from './game/crafting.js';
+import { openSalts } from './ui/BathPanel.js'; // 🧴 2/1 入浴劑
+import { bathPicture } from './game/bathPicture.js';
 import { LegendShow } from './rooms/legendShow.js';
 import { HEN_COLORS, HEN_MAX, COOP_PRICE, FEED_PER_DAY, HEN_FROM, canFeed } from './game/hens.js';
 import { LEGENDS, LEGEND_BY_ID } from './game/legendRules.js';
@@ -9439,6 +9441,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     snapCache.set(key, url);
     return url;
   };
+  const bathLook = () => ({ fur: profile?.fur ?? 0, species: profile?.species ?? 0, tail: profile?.tail || SPECIES_TAIL[profile?.species ?? 0], ears: profile?.ear || SPECIES_EARS[profile?.species ?? 0] });
   /** 🖼️ 點獎勵看預覽（11/09 作者：點什麼都跳預覽圖）：造型＝自己的角色戴上去的樣子；家具；帳篷花色 */
   function previewItem(kind, id, how = '') {
     let info = null;
@@ -9719,7 +9722,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       name: `${f?.name ?? ''}${cv ? `（${cv.icon} ${t(cv.zh)}）` : ''}`,
       price: f?.price ?? 0,
       desc,
-      img: snapshot(`${id}|${c || 0}`, () => buildFurniture(id, { color: c || 0 })),
+      img: f?.bathAt ? bathPicture(snapshot, id, c || 0, bathLook()) : snapshot(`${id}|${c || 0}`, () => buildFurniture(id, { color: c || 0 })),
     };
   };
   const shopPanel = new ShopPanel({
@@ -9898,6 +9901,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   };
   // 🎣 釣竿收藏（作者 11/29）
   shopPanel.rodPic = (id) => rodPic(id);
+  shopPanel.bathPic = (id) => bathPicture(snapshot, id, 0, bathLook(), true); // 🛁 2/1 浴室系列：列表直接放「自己的動物正在泡澡」的圖
   shopPanel.outfitPic = (o) => wigPicture(o.id, o.slot === 'back' ? Math.PI + 0.6 : o.slot === 'hand' ? 1.25 : 0.45, o.slot); // ✋ 12/18 手拿的：從拿包包那一側、靠近一點看 // 👒 小舖造型預覽：穿在小動物身上（背的看背面）
   shopPanel.ownedRods = () => look.rods ?? [];
   shopPanel.curRod = () => look.rod || '';
@@ -10905,8 +10909,18 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   };
   /** 🛝 12/7 稱號：泡澡、彈簧床、鞦韆（伺服器 'fun'：同一種 2 分鐘算一次、一天最多 5 次） */
   actions.onFun = (k) => net.online && open1211() && net.socket?.emit('fun', { k });
-  actions.onBath = () => {
+  rooms.home.onFlush = () => audio.sfx('flush'); // 🚽 站起來自動沖水
+  net.on('bathWater', (d) => rooms.home.setSalt?.(d)); // 🧴 有人加了入浴劑
+  actions.onSalt = (seat) => openSalts(seat, { modal, net, hud, audio, room: rooms.home, getHome: () => myHome, setMyHome, popEmoji, goCraft: () => fishingUI.openCreel('craft') });
+  actions.onBath = (kind) => {
+    if (kind === 'toilet') return hud.toast(t('🚽 站起來會自動沖水'));
+    if (kind === 'shower') {
+      popEmoji('🚿');
+      audio.sfx('splash');
+      return hud.toast(t('🚿 沖得香噴噴的～ 移動就出來'));
+    }
     popEmoji('🫧');
+    if (kind === 'soak') return hud.toast(t(document.body.classList.contains('touch') ? '🛁 好舒服～ 按 🧴 加入浴劑' : '🛁 好舒服～ 按 E 加入浴劑'), 4000);
     hud.toast(t('🛁 泡個熱水澡，好舒服～ 移動就起來'));
   };
 

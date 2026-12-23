@@ -5,6 +5,7 @@ import { buildNY27 } from './furnitureNY27.js';
 import { buildKotatsu } from './furnitureKotatsu.js';
 import { buildJan15 } from './furnitureJan15.js';
 import { buildAquaTank } from './furnitureAqua.js';
+import { buildBath } from './furnitureBath.js'; // 🛁 2/1 浴室系列
 import { buildGoal } from './furnitureGoal.js'; // 🏁 12/13 終點地墊
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -4098,7 +4099,7 @@ export function buildFurniture(id, opts = {}) {
       // 🐻 12/11 招財熊老闆系列在 furnitureMerJan.js
       // 🧧 12/11 2027/1 新年家具在 furnitureNY27.js
       // 🦐 12/11 蝦蟹缸在 furnitureAqua.js
-      if (!buildGoal(id, g, { box, cyl, mat }) && !buildMerJan(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildAquaTank(id, g, { box, cyl, ball, cone, mat, glass }, opts) && !buildNY27(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildKotatsu(id, g, { box, cyl, ball, add, mat, torus, shared: markShared }) && !buildJan15(id, g, { box, cyl, ball, add, mat, glow, shared: markShared }) && !buildExtraFurniture(id, g, { box, cyl, ball, add, mat }) && !buildEnnichiFurniture(id, g, { box, cyl, ball, cone, mat, glass }, opts)) box(0.3, 0.3, 0.3, mat(0xffffff));
+      if (!buildGoal(id, g, { box, cyl, mat }) && !buildBath(id, g, { box, cyl, ball, add, mat, torus, merge: mergeByMat }) && !buildMerJan(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildAquaTank(id, g, { box, cyl, ball, cone, mat, glass }, opts) && !buildNY27(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildKotatsu(id, g, { box, cyl, ball, add, mat, torus, shared: markShared }) && !buildJan15(id, g, { box, cyl, ball, add, mat, glow, shared: markShared }) && !buildExtraFurniture(id, g, { box, cyl, ball, add, mat }) && !buildEnnichiFurniture(id, g, { box, cyl, ball, cone, mat, glass }, opts)) box(0.3, 0.3, 0.3, mat(0xffffff));
   }
   // 兩格寬的月票新家具：模型是以中心畫的，往右挪半格（跟雙人沙發一樣從第一格往右佔一格）
   if (['pass_tv', 'pass_bathtub', 'pass_moonhammock', 'pass_photowall'].includes(id)) for (const ch of g.children) ch.position.x += 0.4;
@@ -4154,7 +4155,7 @@ export function canTint(id) {
     const g = buildFurniture(id);
     const hsl = {};
     g.traverse((o) => {
-      if (ok || !o.isMesh || !o.material?.isMeshStandardMaterial) return;
+      if (ok || !o.isMesh || o.userData.noTint || !o.material?.isMeshStandardMaterial) return;
       o.material.color.getHSL(hsl);
       const wood = hsl.h > 0.03 && hsl.h < 0.13 && hsl.l < 0.42;
       if (!(hsl.s < 0.15 || wood || o.material.transparent)) ok = true;
@@ -4173,7 +4174,7 @@ function tint(g, cv) {
   if (cv.duo) {
     const area = new Map();
     g.traverse((o) => {
-      if (!o.isMesh || !o.material?.isMeshStandardMaterial) return;
+      if (!o.isMesh || o.userData.noTint || !o.material?.isMeshStandardMaterial) return;
       o.geometry.computeBoundingSphere();
       const r = o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z);
       area.set(o.material, (area.get(o.material) ?? 0) + r * r);
@@ -4187,7 +4188,7 @@ function tint(g, cv) {
     }
   }
   g.traverse((o) => {
-    if (!o.isMesh || !o.material?.isMeshStandardMaterial) return;
+    if (!o.isMesh || o.userData.noTint || !o.material?.isMeshStandardMaterial) return; // noTint：指定不換色的零件（浴室的木頭）
     const m = o.material;
     const role = cv.duo ? (m === mainMat ? 'p' : 'g') : '';
     const key = `${m.uuid}|${cv.id}|${role}`;

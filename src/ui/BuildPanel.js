@@ -391,7 +391,7 @@ export class BuildPanel {
    */
   #bagGrid(items, attr, extra = null) {
     if (!items.length) return '';
-    const cats = CATS.filter((c) => items.some(({ f }) => inCat(CATALOG_BY_ID[f.id], c.id)));
+    const cats = CATS.filter((c) => items.some(({ f }) => (c.id === 'bath' ? CATALOG_BY_ID[f.id]?.cat === 'bath' : inCat(CATALOG_BY_ID[f.id], c.id)))); // 🛁 有浴室系列才多一格「浴室」
     if (this.bagCat !== 'all' && !cats.some((c) => c.id === this.bagCat)) this.bagCat = 'all';
     let shown = this.bagCat === 'all' ? items : items.filter(({ f }) => inCat(CATALOG_BY_ID[f.id], this.bagCat));
     const isNew = (f) => !!this.newIds?.has(f.id);

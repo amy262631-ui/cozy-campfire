@@ -510,11 +510,11 @@ export function createHomeRoom({ lite = false } = {}) {
   };
   const nearSeat = () => {
     let best = null;
-    let bd = 0.95;
+    let bd = 1.65;
     for (const s of seats) {
       if (s.loft !== level >= 2) continue;
       const d = Math.hypot(lastPos.x - s.x, lastPos.z - s.z);
-      if (d < bd) [best, bd] = [s, d];
+      if (d < bd && d < (s.reach ?? 0.95)) [best, bd] = [s, d]; // reach：大浴池比較寬，站在旁邊就能進去
     }
     return best;
   };
@@ -583,6 +583,7 @@ export function createHomeRoom({ lite = false } = {}) {
         else pos.set(rest.x, rest.y, rest.z);
         return;
       }
+      if (rest.back) (pos.x = rest.back.x), (pos.z = rest.back.z); // 🛁 大浴池：起身回到剛剛站的地方，不會卡在池子裡
       rest = null;
     }
     lastPos = pos;
@@ -774,6 +775,8 @@ export function createHomeRoom({ lite = false } = {}) {
   heightAt.seat = (x, z, baseY = 0) => seatNear(x, z, baseY)?.y ?? null;
   /** ♨️ 別人坐的是不是暖桌（RemotePlayers 換成縮在棉被裡的姿勢） */
   heightAt.kotatsu = (x, z, baseY = 0) => !!seatNear(x, z, baseY)?.kotatsu;
+  /** 🚿 別人是不是站在淋浴間裡（RemotePlayers 用站的姿勢） */
+  heightAt.shower = (x, z, baseY = 0) => seatNear(x, z, baseY)?.bathKind === 'shower';
   buildShape('bell');
 
   let home = { items: [] };
@@ -824,6 +827,7 @@ export function createHomeRoom({ lite = false } = {}) {
     }
     const prev = keep ? { level, rest, shape: loftShape?.id ?? null, tower: towerZ != null } : null;
     home = h ?? { items: [] };
+    for (const s of Object.values(home.salt ?? {})) s.until ??= Date.now() + s.ms; // 🧴 入浴劑還剩多久
     mine = !!isMine;
     level = 0;
     applyStyle(home.style);
@@ -944,6 +948,13 @@ export function createHomeRoom({ lite = false } = {}) {
             const tz = c.z - fx * sa;
             seats.push({ x: wx, z: wz, y: y0, a: Math.atan2(tx - wx, tz - wz), sleep: false, loft: isLoftCell(z), dine: { x, z }, kotatsu: !!f.kotatsu }); // ♨️ 暖桌：坐下縮進棉被
           }
+        }
+        // 🛁 2/1 浴室系列：每個人一個位置（bathAt）
+        if (f?.bathAt) {
+          const a0 = (it.r ?? 0) * (Math.PI / 2);
+          const ca = Math.cos(a0);
+          const sa = Math.sin(a0);
+          for (const [dx, dz, dr] of f.bathAt) seats.push({ x: c.x + dx * ca + dz * sa, z: c.z - dx * sa + dz * ca, y: c.y + stackY(stack, lv) + f.bathY, a: a0 + dr, sleep: false, loft: isLoftCell(z), bath: f.bathKind === 'soak', bathKind: f.bathKind, cell: { x, z }, item: it.i, reach: f.wide ? 1.65 : 1.05 });
         }
         if (f?.seat == null) return;
         const a = (it.r ?? 0) * (Math.PI / 2);
@@ -1812,6 +1823,22 @@ export function createHomeRoom({ lite = false } = {}) {
     },
     /** 有小功能的家具、可以坐的位置（測試用） */
     /** 💡 開關燈：把燈的光暈、點光源、發光材質關掉／打開；回傳開著沒 */
+    /** 🧴 有人加了入浴劑：{ x, z, k, ms } */
+    setSalt({ x, z, k, ms }) {
+      (home.salt ??= {})[`${x},${z}`] = { k, until: Date.now() + ms };
+    },
+    saltAt: (c) => {
+      const s = home.salt?.[`${c.x},${c.z}`];
+      return s && s.until > Date.now() ? s.k : null;
+    },
+    /** 🏮 檜木浴池的小石燈籠：開關（只有自己的畫面，跟其他燈一樣） */
+    bathLamp(c) {
+      const m = furnitureGroup.children.find((o) => o.userData.lampMesh && o.userData.cell?.x === c.x && o.userData.cell?.z === c.z)?.userData.lampMesh;
+      if (!m) return null;
+      const on = m.material.emissiveIntensity < 0.5;
+      m.material.emissiveIntensity = on ? 0.9 : 0;
+      return on;
+    },
     /** 📺🪩 開關（電視、星空投影燈）：tick 看 userData.on；回傳開了沒 */
     toggleOn(g) {
       const m = g?.mesh;
@@ -1892,6 +1919,11 @@ export function createHomeRoom({ lite = false } = {}) {
         return true;
       }
       // 🍵 作者 11/30「坐下後無法喝茶」：坐著、旁邊有茶具 → 按 E 坐著喝
+      // 🧴 泡澡時按 E：加入浴劑
+      if (actions.state === 'sofa' && name === 'interact' && rest && actions.bathSeat?.bathKind === 'soak') {
+        actions.onSalt?.(actions.bathSeat);
+        return true;
+      }
       if (actions.state === 'sofa' && name === 'interact' && rest) {
         const tea = teaNear();
         if (tea) {
@@ -1930,8 +1962,9 @@ export function createHomeRoom({ lite = false } = {}) {
         if (s) {
           // 坐下：坐在家具中間；躺下：腳在床尾、頭朝床頭（家具的後面）
           const kind = s.piano ? 'piano' : s.bounce ? 'bounce' : s.sleep ? 'sleep' : 'sofa';
-          const off = s.sleep ? 0.3 : s.dine || s.bounce || s.bath || s.piano ? 0 : 0.06; // 餐桌椅子、彈簧床、浴缸：在正中間
+          const off = s.sleep ? 0.3 : s.dine || s.bounce || s.bath || s.bathKind || s.piano ? 0 : 0.06; // 餐桌椅子、彈簧床、浴缸：在正中間
           rest = { x: s.x + Math.sin(s.a) * off, y: s.y, z: s.z + Math.cos(s.a) * off, sx: s.x, sz: s.z, kind, actions };
+          if (s.bathKind) rest.back = { x: lastPos.x, z: lastPos.z };
           if (s.mover?.parent) {
             // 🪑 坐的點換成「會動的那一塊」自己的座標，之後每幀跟著它（坐下那一刻的晃動角度很小，誤差看不出來）
             s.mover.updateMatrixWorld(true);
@@ -1942,7 +1975,9 @@ export function createHomeRoom({ lite = false } = {}) {
           actions.dineSeat = s.dine ?? null; // 🍽️ 坐在餐桌的椅子上：按 E 吃桌上的料理
           actions.kotatsu = !!s.kotatsu; // ♨️ 1/15 暖桌：縮在棉被裡（ActionStateMachine 換姿勢、冒「呼～」）
           if (s.vanity) actions.onVanity?.(); // 🪞 坐到化妝台前：打開換造型
-          if (s.bath) actions.onBath?.(); // 🛁 泡澡
+          actions.shower = s.bathKind === 'shower'; // 🚿 站著沖
+          actions.bathSeat = s.bathKind ? s : null; // 🛁 坐著按 E：加入浴劑
+          if (s.bath || s.bathKind) actions.onBath?.(s.bathKind); // 🛁 泡澡
           if (s.bath || s.bounce || s.swing) actions.onFun?.(s.bath ? 'bath' : s.bounce ? 'bounce' : 'swing'); // 🛝 12/7 稱號（泡澡、彈簧床、鞦韆）
           if (s.piano) actions.onPiano?.(); // 🎹 坐到鋼琴前：開始彈
           // 🔥 小暖爐在旁邊：坐著暖呼呼
@@ -1959,6 +1994,7 @@ export function createHomeRoom({ lite = false } = {}) {
       return false;
     },
     interactHint(actions) {
+      if (actions?.state === 'sofa' && rest && actions.bathSeat?.bathKind === 'soak') return ['🧴', t('入浴劑')];
       if (actions?.state === 'sofa' && actions.dineSeat && rest && !dineHasDish(actions.dineSeat) && teaNear()) return ['🍵', t('喝茶')];
       if (actions?.state === 'sofa' && actions.dineSeat) return ['🍽️', mine ? t('擺料理') : t('吃一份')];
       if (actions?.state === 'sofa' && rest && teaNear()) return ['🍵', t('喝茶')];
@@ -1967,14 +2003,14 @@ export function createHomeRoom({ lite = false } = {}) {
       const u = nearUse();
       if (u?.gadget) return [gadgetHint(u.gadget.id)[0], t(gadgetHint(u.gadget.id)[1])];
       const s = u?.seat;
-      if (s) return s.piano ? ['🎹', t('彈鋼琴')] : s.bounce ? ['🤸', t('跳上去')] : s.bath ? ['🛁', t('泡澡')] : s.vanity ? ['🪞', t('化妝')] : s.sleep ? ['🛏️', t('躺下')] : ['🛋️', t('坐下')];
+      if (s) return s.piano ? ['🎹', t('彈鋼琴')] : s.bounce ? ['🤸', t('跳上去')] : s.bath ? ['🛁', t('泡澡')] : s.bathKind === 'shower' ? ['🚿', t('沖澡')] : s.bathKind === 'toilet' ? ['🚽', t('坐下')] : s.vanity ? ['🪞', t('化妝')] : s.sleep ? ['🛏️', t('躺下')] : ['🛋️', t('坐下')];
       return mine ? ['🛠️', t('布置')] : null;
     },
     prompt() {
       const u = nearUse();
       if (u?.gadget) return t('<kbd>E</kbd> {icon} {name}', { icon: gadgetHint(u.gadget.id)[0], name: t(gadgetHint(u.gadget.id)[2]) });
       const s = u?.seat;
-      if (s) return s.piano ? t('<kbd>E</kbd> 🎹 坐下來彈鋼琴') : s.bounce ? t('<kbd>E</kbd> 🤸 跳上彈簧床') : s.bath ? t('<kbd>E</kbd> 🛁 泡個澡') : s.vanity ? t('<kbd>E</kbd> 🪞 坐下來換造型') : s.sleep ? t('<kbd>E</kbd> 躺下睡一下') : t('<kbd>E</kbd> 坐下');
+      if (s) return s.piano ? t('<kbd>E</kbd> 🎹 坐下來彈鋼琴') : s.bounce ? t('<kbd>E</kbd> 🤸 跳上彈簧床') : s.bath ? t('<kbd>E</kbd> 🛁 泡個澡') : s.bathKind === 'shower' ? t('<kbd>E</kbd> 🚿 沖個澡') : s.bathKind === 'toilet' ? t('<kbd>E</kbd> 🚽 坐馬桶') : s.vanity ? t('<kbd>E</kbd> 🪞 坐下來換造型') : s.sleep ? t('<kbd>E</kbd> 躺下睡一下') : t('<kbd>E</kbd> 坐下');
       // 📱 手機右下角已經有「🛠️ 布置」圓按鈕（作者 12/1：布置出現三次太多）→ 手機不再顯示這行
       return mine && !document.body.classList.contains('touch') ? t('<kbd>E</kbd> 布置帳篷') : null;
     },
@@ -2041,6 +2077,22 @@ export function createHomeRoom({ lite = false } = {}) {
       }
       // 🛏️ 彈簧床：有人在上面跳，網面跟著彈（大家都看得到：occupied 也算別人）
       for (const m of tickers) if (m.userData.item === 'pass_bouncebed') m.userData.bounce = !!this.occupied?.(m.position.x, m.position.z, 0.3);
+      // 🛁 浴室系列：哪個位置有人（自己、別人都算）→ 水滴、沖水；🧴 入浴劑的水色（伺服器記的，大家一樣）
+      for (const m of tickers) {
+        const b = m.userData.busy;
+        if (!b) continue;
+        const at = CATALOG_BY_ID[m.userData.item]?.bathAt;
+        const ca = Math.cos(m.rotation.y);
+        const sa = Math.sin(m.rotation.y);
+        for (let i = 0; i < b.length; i++) b[i] = !!this.occupied?.(m.position.x + at[i][0] * ca + at[i][1] * sa, m.position.z - at[i][0] * sa + at[i][1] * ca, 0.25);
+        if (!m.userData.setSalt) {
+          m.userData.onFlush ??= () => m.userData.near && this.onFlush?.();
+          continue;
+        }
+        const s = home.salt?.[`${m.userData.cell.x},${m.userData.cell.z}`];
+        const k = s && s.until > Date.now() ? s.k : null;
+        if (k !== m.userData.salt) m.userData.setSalt(k);
+      }
       // ♨️ 暖桌：哪一邊有人坐（自己、別人都算），那一邊棉被底下透出暖光
       for (const m of tickers) {
         const w = m.userData.warm;
