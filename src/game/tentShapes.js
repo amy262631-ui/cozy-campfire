@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildMidShape } from './midShapes.js';
 import { buildMachiya } from './machiya.js'; // 🏯 緣日二層町屋
 import { buildNewTent } from './newTents.js'; // ⛺ 1/14 新帳篷
+import { loftSlab, roundFloor } from './newTentBalloon.js'; // 🎈
 import { NEW_TENTS_READY } from './newTentFlag.js';
 import { t } from '../i18n/i18n.js';
 import { LOFT_FRONT } from './furnitureCatalog.js';
@@ -46,6 +47,8 @@ export const TENT_SHAPES = [
         { id: 'train', icon: '🚃', name: t('森林小火車'), price: 380, kind: 'rect', W: 3.4, D: 3.4, light: 2.7, style: 'classic', from: '2027-01-14' },
         { id: 'bookhouse', icon: '📚', name: t('書本屋'), price: 450, kind: 'rect', W: 3.4, D: 3.4, light: 3.1, style: 'classic', from: '2027-01-14' },
         { id: 'lighthouse', icon: '🗼', name: t('燈塔小屋'), price: 600, pass: 2, kind: 'round', R: 3.7, light: 2.6, style: 'classic', tower: true, from: '2027-01-14' },
+        // 🎈 12/23 作者：熱氣球小屋（大家都能買的大目標、有二樓；corner＝屋裡四個角是圓的）
+        { id: 'balloon', icon: '🎈', name: t('熱氣球小屋'), price: 2000, kind: 'rect', W: 3.4, D: 3.4, corner: 1.0, light: 5.1, style: 'classic', loft: true, from: '2027-02-03' },
       ]
     : []),
 ];
@@ -256,6 +259,7 @@ export function buildTentShell(shapeId, mats, { outside = false, noPole = false,
   buildMidShape(sh, add, outside); // 🏕️ 中間價位的小屋
   buildNewTent(sh, add, outside, g, { noTower: noSwing }); // 🗼 營地裡燈塔的高塔另外做（跟樹屋鞦韆一樣）
   // ⛺ 1/14 新帳篷
+  if (sh.id === 'balloon' && !outside) buildLoft(sh, { ...mats, wood: ropeWood(), rail: ropeMat() }, add); // 🎈 樓梯、二樓
   if (sh.id === 'cabin') buildCabin(sh, mats, add, outside);
   if (sh.id === 'igloo') buildIgloo(sh, mats, add, outside, plus, g);
   if (sh.id === 'houseboat') buildHouseboat(sh, mats, add, outside);
@@ -651,7 +655,7 @@ function buildHouseboat(sh, mats, add, outside) {
 /** 🏡 雙層小木屋：原木牆、斜屋頂；裡面有樓梯和二樓閣樓（外面看得到上下兩排窗戶、小陽台、煙囪） */
 function buildCabin(sh, mats, add, outside) {
   const { W, D } = sh;
-  const { wall: WALL, roof: RH, loftY, loftFront, stairX0, stairX1, stairBottom } = CABIN;
+  const { wall: WALL, roof: RH, loftY } = CABIN;
   // 一片牆：底邊兩點 (x0,z0)→(x1,z1)，從 y0 到 y1；uv 用公尺算，原木紋才不會被拉長
   const wallQuad = (x0, z0, x1, z1, y0, y1, mat = mats.canvas) => {
     const len = Math.hypot(x1 - x0, z1 - z0);
@@ -742,7 +746,20 @@ function buildCabin(sh, mats, add, outside) {
     return;
   }
   // ---- 屋裡：樓梯、二樓閣樓 ----
-  const loft = add(new THREE.BoxGeometry(W * 2 - 0.02, 0.16, -loftFront + D), mats.loft ?? mats.wood, 0, loftY - 0.08, (loftFront - D) / 2);
+  buildLoft(sh, mats, add);
+  // 後牆的圓窗（二樓可以自己擺家具）
+  const round = add(new THREE.CircleGeometry(0.42, 16), mats.windowIn ?? winMat, 0, loftY + 1.3, -D + 0.03);
+  round.rotation.y = 0;
+}
+
+/** 🏡 有二樓的小屋共用：二樓地板、欄杆、樓梯、扶手（小木屋、船屋、樹屋、町屋、🎈 熱氣球） */
+function buildLoft(sh, mats, add) {
+  const { W, D, corner = 0 } = sh;
+  const { loftY, loftFront, stairX0, stairX1, stairBottom } = CABIN;
+  const rail = mats.rail ?? mats.wood;
+  const loft = corner
+    ? add(loftSlab(W, D, corner, loftFront, 0.16), mats.loft ?? mats.wood, 0, loftY - 0.16, 0)
+    : add(new THREE.BoxGeometry(W * 2 - 0.02, 0.16, -loftFront + D), mats.loft ?? mats.wood, 0, loftY - 0.08, (loftFront - D) / 2);
   loft.userData.loft = true;
   loft.name = 'loft';
   // 🪵 作者 11/24：從一樓看二樓（地板變半透明時），樓梯頂、欄杆像浮在半空中 → 二樓前緣加一根不透明的實木橫樑，樓梯和欄杆都接在它上面
@@ -752,7 +769,7 @@ function buildCabin(sh, mats, add, outside) {
   const railEnd = stairX0 - 0.05;
   const railLen = railEnd + W;
   // userData.railOff：離二樓地板多高（擴建放大時 homeRoom 會讓欄杆維持原本的高度、粗細）
-  add(new THREE.BoxGeometry(railLen, 0.07, 0.07), mats.wood, (railEnd - W) / 2, loftY + 0.8, loftFront).userData.railOff = 0.8;
+  add(new THREE.BoxGeometry(railLen, 0.07, 0.07), rail, (railEnd - W) / 2, loftY + 0.8, loftFront).userData.railOff = 0.8;
   for (let x = -W + 0.2; x < railEnd; x += 0.45) add(new THREE.BoxGeometry(0.06, 0.8, 0.06), mats.wood, x, loftY + 0.4, loftFront).userData.railOff = 0.4;
   // 樓梯：一階一階（靠右牆，從前面往後面爬）
   const steps = 14;
@@ -761,24 +778,21 @@ function buildCabin(sh, mats, add, outside) {
     const y = ((i + 1) / steps) * loftY;
     const z = stairBottom - (i + 0.5) * run;
     // 作者 11/27：樓梯外側跟右牆之間有一條縫（擴建後變寬），從上面看得到一樓 → 踏板一路鋪到牆邊（走的範圍不變）
-    const sx1 = Math.max(stairX1, W - 0.02);
+    const sx1 = Math.max(stairX1, W - (corner ? 0.07 : 0.02));
     add(new THREE.BoxGeometry(sx1 - stairX0, 0.1, run + 0.02), mats.wood, (stairX0 + sx1) / 2, y - 0.05, z);
   }
   // 樓梯扶手（靠屋裡那一側）
   const len = Math.hypot(stairBottom - loftFront, loftY);
-  const hand = add(new THREE.BoxGeometry(0.06, 0.06, len), mats.wood, stairX0, loftY / 2 + 0.8, (stairBottom + loftFront) / 2);
+  const hand = add(new THREE.BoxGeometry(0.06, 0.06, len), rail, stairX0, loftY / 2 + 0.8, (stairBottom + loftFront) / 2);
   hand.rotation.x = Math.atan2(loftY, stairBottom - loftFront);
   hand.userData.loftRail = true; // 布置一樓時藏起來
   hand.userData.handOff = 0.8; // 擴建放大時扶手離樓梯的高度維持原本的樣子
-  // 後牆的圓窗（二樓可以自己擺家具）
-  const round = add(new THREE.CircleGeometry(0.42, 16), mats.windowIn ?? winMat, 0, loftY + 1.3, -D + 0.03);
-  round.rotation.y = 0;
 }
 
 /** 地板形狀 */
 export function buildTentFloor(shapeId, mat) {
   const sh = shapeOf(shapeId);
-  const geo = sh.kind === 'rect' ? new THREE.PlaneGeometry(sh.W * 2, sh.D * 2) : new THREE.CircleGeometry(sh.R, 32);
+  const geo = sh.corner ? roundFloor(sh.W, sh.D, sh.corner) : sh.kind === 'rect' ? new THREE.PlaneGeometry(sh.W * 2, sh.D * 2) : new THREE.CircleGeometry(sh.R, 32);
   const floor = new THREE.Mesh(geo, mat);
   floor.rotation.x = -Math.PI / 2;
   return floor;
@@ -821,6 +835,7 @@ const brassMat = () => {
 const glowMat = (c = 0xffd98a) => pm(`glow${c}`, () => new THREE.MeshBasicMaterial({ color: c }));
 const leafMat = (i) => pm(`leaf${i}`, () => new THREE.MeshStandardMaterial({ color: [0x4f8a3c, 0x5f9c45, 0x3f7533, 0x6aa84f][i % 4], roughness: 1, flatShading: true }));
 const barkMat = () => pm('bark', () => new THREE.MeshStandardMaterial({ color: 0x5e4029, roughness: 1, flatShading: true }));
+const ropeWood = () => pm('ropeWood', () => new THREE.MeshStandardMaterial({ color: 0xc48e58, roughness: 1, flatShading: true }));
 const ropeMat = () => pm('rope', () => new THREE.MeshStandardMaterial({ color: 0xc9a46a, roughness: 1 }));
 
 /** 圓圓、邊緣柔柔的光點貼圖（星星用，不要方塊） */

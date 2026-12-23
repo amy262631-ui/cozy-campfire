@@ -701,6 +701,10 @@ export class AudioEngine {
           t1 += Math.max(0.24, 0.52 - i * 0.05);
         }
         break;
+      case 'balloon': // 🎈 12/23 熱氣球：火「呼～～呼～」，再一陣輕輕的風
+        for (const [t0, d] of [[0.25, 1.1], [1.6, 0.8]]) noise(now + t0, d, 420, 0.3), noise(now + t0, d * 0.8, 1300, 0.08);
+        noise(now + 2.8, 3.5, 600, 0.05);
+        break;
       case 'cast': // 甩竿的「咻」
         noise(now, 0.35, 1800, 0.25);
         break;

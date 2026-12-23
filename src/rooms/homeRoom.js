@@ -39,6 +39,7 @@ const GADGET_HINT = {
   flybooks: ['🕊️', '叫書飛', '叫書飛起來'],
   lightwheel: ['🛞', '開燈', '轉舵輪，點亮燈塔'], // 🗼 12/23 燈塔小屋
   towerscope: ['🔭', '看遠方', '用望遠鏡看遠方'],
+  balloonrope: ['🔥', '起飛', '拉繩子，讓熱氣球起飛'], // 🎈 12/23 熱氣球小屋
   radio: ['📻', '換歌', '轉收音機換一首歌'],
   guitar: ['🎸', '彈奏', '彈一段木吉他'],
   telescope: ['🔭', '看星星', '用望遠鏡看星星'],
@@ -191,6 +192,7 @@ export function createHomeRoom({ lite = false } = {}) {
   const entrance = { to: 'forest_main', x: 0, z: R - 0.05, r: 0.5, label: t('回到營火') };
   const spawn = { x: 0, z: 2.75, ry: Math.PI, camYaw: 0.25, camPitch: 0.62 };
   let shellUpdate = null; // ❄️ 雪屋窗外飄雪之類的動畫
+  let shellBody = null;
   let shellGadgets = []; // ⛺ 帳篷本身的小互動
   let shellSeats = []; // 🚃 帳篷自帶的座位
   let shellSolids = []; // 🚃 帳篷自帶、會擋路的東西
@@ -214,6 +216,7 @@ export function createHomeRoom({ lite = false } = {}) {
     // 奇數格時正中間那格要能擺東西，就不放中柱
     const noPole = g % 2 === 1;
     const body = buildTentShell(sh.id, mats, { noPole, frame, plus });
+    shellBody = body;
     shellUpdate = body.userData.update ?? null;
     // ⛺ 12/20 帳篷本身的小互動（吐司麵包屋的烤窯…）：位置跟著擴建放大
     // 🫖 12/23 fix：擴建後離牆的距離不變（圓形看離中心多遠，方形看哪一邊靠牆）
@@ -234,8 +237,8 @@ export function createHomeRoom({ lite = false } = {}) {
       const p = pin(q.x, q.z);
       return { x: p.x + offX + q.dx, z: p.z + q.dz };
     };
-    shellSeats = (body.userData.seats ?? []).map((q) => ({ ...pinned(q), y: q.y, a: q.a, sleep: false, loft: false }));
-    shellSolids = (body.userData.solids ?? []).map((q) => ({ ...pinned(q), r: q.r }));
+    shellSeats = (body.userData.seats ?? []).map((q) => ({ ...pinned(q), y: q.y + (q.loft ? CABIN.loftY * ky : 0), a: q.a, sleep: false, loft: !!q.loft, star: q.star }));
+    shellSolids = (body.userData.solids ?? []).map((q) => ({ ...pinned(q), r: q.r, loft: q.loft }));
     for (let i = gadgets.length - 1; i >= 0; i--) if (gadgets[i].shell) gadgets.splice(i, 1);
     gadgets.push(...shellGadgets);
     body.userData.fit?.(k, ky); // 🗼 燈塔：後牆的開口寬度固定
@@ -271,7 +274,8 @@ export function createHomeRoom({ lite = false } = {}) {
     for (let i = -40; i <= 39; i++) {
       const x = i * 0.8 + 0.4;
       if (Math.abs(x) > halfX - 0.05) continue;
-      const len = sh.kind === 'rect' ? sh.D * k * 2 : Math.sqrt(Math.max(0, (sh.R * k - 0.05) ** 2 - x * x)) * 2;
+      const cut = Math.max(0, Math.abs(x) - (sh.W - (sh.corner ?? 0)) * k); // 🎈 圓角的地板：木板縫短一點
+      const len = sh.kind === 'rect' ? (sh.D * k - (sh.corner && cut ? sh.corner * k - Math.sqrt(Math.max(0, (sh.corner * k) ** 2 - cut ** 2)) : 0)) * 2 : Math.sqrt(Math.max(0, (sh.R * k - 0.05) ** 2 - x * x)) * 2;
       const plank = new THREE.Mesh(new THREE.PlaneGeometry(0.015, len), plankMat);
       plank.rotation.x = -Math.PI / 2;
       plank.position.set(x, 0.004, 0);
@@ -303,6 +307,7 @@ export function createHomeRoom({ lite = false } = {}) {
     spawn.x = offX;
     light.position.y = sh.light * ky;
     bulb.position.y = sh.light * ky;
+    bulb.visible = sh.id !== 'balloon'; // 🎈 熱氣球有火爐，不用燈泡
     light.distance = 9 * k;
     lightBase = 9 * k ** 1.5;
     hasPole = (sh.id === 'bell' || sh.id === 'circus') && !noPole;
@@ -604,6 +609,7 @@ export function createHomeRoom({ lite = false } = {}) {
     const inStairX = ux > C.stairX0 - 0.1 && ux < C.stairX1 + 0.1;
     if (level === 0) {
       baseResolve(pos, r);
+      if (loftShape.corner) roundCorner(pos);
       ux = (pos.x - offX) / k;
       uz = pos.z / k;
       if (ux > C.stairX0 - 0.15 && uz > C.loftFront && uz < C.stairBottom) {
@@ -623,6 +629,7 @@ export function createHomeRoom({ lite = false } = {}) {
       if (inStairX && uz > C.loftFront) level = 1;
       pos.x = ux * k + offX;
       pos.z = uz * k;
+      if (loftShape.corner) roundCorner(pos);
       // 二樓的家具擋路
       for (const c of colliders2) {
         const dx = pos.x - c.x;
@@ -648,9 +655,21 @@ export function createHomeRoom({ lite = false } = {}) {
     lastUnder = hideLoftFurn;
     if (hideLoftFurn !== underLoft) setUnderLoft(hideLoftFurn);
   }
+  /** 🎈 四個角是圓的：不要走出牆外 */
+  function roundCorner(pos) {
+    const c = loftShape.corner * scale;
+    const dx = Math.abs(pos.x - offX) - (loftShape.W * scale - c);
+    const dz = Math.abs(pos.z) - (loftShape.D * scale - c);
+    const d = Math.hypot(dx, dz);
+    const max = c - 0.25;
+    if (dx <= 0 || dz <= 0 || d <= max) return;
+    pos.x -= Math.sign(pos.x - offX) * dx * (1 - max / d);
+    pos.z -= Math.sign(pos.z) * dz * (1 - max / d);
+  }
   function setUnderLoft(on) {
     underLoft = on;
     if (fused) fused.loft.visible = !on;
+    for (const o of shellBody?.userData.loftStuff ?? []) o.visible = !on; // 🎈 二樓自帶的座位
     for (const m of furnitureGroup.children) {
       const c = m.userData.cell;
       if (!c || !isLoftCell(c.z)) continue;
@@ -859,7 +878,7 @@ export function createHomeRoom({ lite = false } = {}) {
     applyFloor(); // 格子數可能變了：地板花色重新算大小、木板縫線照現在的地板
     colliders.length = hasPole ? 1 : 0;
     if (hasPole) colliders[0] = { x: 0, z: 0, r: 0.12 };
-    colliders.push(...shellSolids.map((q) => ({ ...q })));
+    colliders.push(...shellSolids.filter((q) => !q.loft).map((q) => ({ ...q })));
     // 🌳 私人樹屋：穿過屋子的樹幹（左後角），一樓、二樓都擋
     if (loftShape?.id === 'treehouse') {
       const trunk = { x: (-loftShape.W + 0.75) * scale, z: (-loftShape.D + 0.75) * scale, r: 0.55 * scale };
@@ -867,6 +886,7 @@ export function createHomeRoom({ lite = false } = {}) {
     }
     const cells = new Map();
     colliders2.length = 0;
+    colliders2.push(...shellSolids.filter((q) => q.loft).map((q) => ({ ...q }))); // 🎈 二樓自帶的座位
     if (loftShape?.id === 'treehouse') colliders2.push({ x: (-loftShape.W + 0.75) * scale, z: (-loftShape.D + 0.75) * scale, r: 0.5 * scale }); // 二樓也有樹幹
     swimmers.length = 0;
     rockingChairs.length = 0;
@@ -1963,7 +1983,7 @@ export function createHomeRoom({ lite = false } = {}) {
           // 坐下：坐在家具中間；躺下：腳在床尾、頭朝床頭（家具的後面）
           const kind = s.piano ? 'piano' : s.bounce ? 'bounce' : s.sleep ? 'sleep' : 'sofa';
           const off = s.sleep ? 0.3 : s.dine || s.bounce || s.bath || s.bathKind || s.piano ? 0 : 0.06; // 餐桌椅子、彈簧床、浴缸：在正中間
-          rest = { x: s.x + Math.sin(s.a) * off, y: s.y, z: s.z + Math.cos(s.a) * off, sx: s.x, sz: s.z, kind, actions };
+          rest = { x: s.x + Math.sin(s.a) * off, y: s.y, z: s.z + Math.cos(s.a) * off, sx: s.x, sz: s.z, kind, actions, star: s.star };
           if (s.bathKind) rest.back = { x: lastPos.x, z: lastPos.z };
           if (s.mover?.parent) {
             // 🪑 坐的點換成「會動的那一塊」自己的座標，之後每幀跟著它（坐下那一刻的晃動角度很小，誤差看不出來）
@@ -1974,6 +1994,7 @@ export function createHomeRoom({ lite = false } = {}) {
           actions.rest(kind, s.a);
           actions.dineSeat = s.dine ?? null; // 🍽️ 坐在餐桌的椅子上：按 E 吃桌上的料理
           actions.kotatsu = !!s.kotatsu; // ♨️ 1/15 暖桌：縮在棉被裡（ActionStateMachine 換姿勢、冒「呼～」）
+          if (s.star) actions.onStarSeat?.(s); // 🎈 看星座位：鏡頭抬頭看
           if (s.vanity) actions.onVanity?.(); // 🪞 坐到化妝台前：打開換造型
           actions.shower = s.bathKind === 'shower'; // 🚿 站著沖
           actions.bathSeat = s.bathKind ? s : null; // 🛁 坐著按 E：加入浴劑
@@ -2003,14 +2024,14 @@ export function createHomeRoom({ lite = false } = {}) {
       const u = nearUse();
       if (u?.gadget) return [gadgetHint(u.gadget.id)[0], t(gadgetHint(u.gadget.id)[1])];
       const s = u?.seat;
-      if (s) return s.piano ? ['🎹', t('彈鋼琴')] : s.bounce ? ['🤸', t('跳上去')] : s.bath ? ['🛁', t('泡澡')] : s.bathKind === 'shower' ? ['🚿', t('沖澡')] : s.bathKind === 'toilet' ? ['🚽', t('坐下')] : s.vanity ? ['🪞', t('化妝')] : s.sleep ? ['🛏️', t('躺下')] : ['🛋️', t('坐下')];
+      if (s) return s.piano ? ['🎹', t('彈鋼琴')] : s.bounce ? ['🤸', t('跳上去')] : s.bath ? ['🛁', t('泡澡')] : s.bathKind === 'shower' ? ['🚿', t('沖澡')] : s.bathKind === 'toilet' ? ['🚽', t('坐下')] : s.vanity ? ['🪞', t('化妝')] : s.star ? ['🌠', t('看星星')] : s.sleep ? ['🛏️', t('躺下')] : ['🛋️', t('坐下')];
       return mine ? ['🛠️', t('布置')] : null;
     },
     prompt() {
       const u = nearUse();
       if (u?.gadget) return t('<kbd>E</kbd> {icon} {name}', { icon: gadgetHint(u.gadget.id)[0], name: t(gadgetHint(u.gadget.id)[2]) });
       const s = u?.seat;
-      if (s) return s.piano ? t('<kbd>E</kbd> 🎹 坐下來彈鋼琴') : s.bounce ? t('<kbd>E</kbd> 🤸 跳上彈簧床') : s.bath ? t('<kbd>E</kbd> 🛁 泡個澡') : s.bathKind === 'shower' ? t('<kbd>E</kbd> 🚿 沖個澡') : s.bathKind === 'toilet' ? t('<kbd>E</kbd> 🚽 坐馬桶') : s.vanity ? t('<kbd>E</kbd> 🪞 坐下來換造型') : s.sleep ? t('<kbd>E</kbd> 躺下睡一下') : t('<kbd>E</kbd> 坐下');
+      if (s) return s.piano ? t('<kbd>E</kbd> 🎹 坐下來彈鋼琴') : s.bounce ? t('<kbd>E</kbd> 🤸 跳上彈簧床') : s.bath ? t('<kbd>E</kbd> 🛁 泡個澡') : s.bathKind === 'shower' ? t('<kbd>E</kbd> 🚿 沖個澡') : s.bathKind === 'toilet' ? t('<kbd>E</kbd> 🚽 坐馬桶') : s.vanity ? t('<kbd>E</kbd> 🪞 坐下來換造型') : s.star ? t('<kbd>E</kbd> 🌠 坐下來看星星') : s.sleep ? t('<kbd>E</kbd> 躺下睡一下') : t('<kbd>E</kbd> 坐下');
       // 📱 手機右下角已經有「🛠️ 布置」圓按鈕（作者 12/1：布置出現三次太多）→ 手機不再顯示這行
       return mine && !document.body.classList.contains('touch') ? t('<kbd>E</kbd> 布置帳篷') : null;
     },
@@ -2036,7 +2057,8 @@ export function createHomeRoom({ lite = false } = {}) {
       return s && !s.res && !s.busy ? useSpot(s) : null;
     },
     update(dt, time, camera) {
-      shellUpdate?.(dt, time);
+      if (shellBody) shellBody.userData.star = !!(rest?.star && rest.actions.state === rest.kind); // 🎈 坐在看星座位
+      shellUpdate?.(dt, time, camera);
       for (const m of tickers) {
         if (!m.visible) continue;
         m.getWorldPosition(_tickPos); // 家具在帳篷裡的位置要換成世界座標（帳篷有縮放、位移），不然永遠算成「離很遠」

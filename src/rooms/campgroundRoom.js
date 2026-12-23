@@ -13,6 +13,7 @@ import { slotLocal } from '../game/garden.js';
 import { pickHint, pickPrompt, createTrashLayer } from './trashLayer.js';
 import { buildYard, yardRadius } from './yardModels.js';
 import { buildSign } from './signModels.js';
+import { buildBalloonTop } from '../game/newTentBalloon.js'; // 🎈 熱氣球
 import { buildLighthouseTower } from '../game/newTentLighthouse.js'; // 🗼 燈塔
 import { buildSnowfall, xmasTree } from './xmasDecor.js';
 import { isXmasDecor } from '../game/season.js';
@@ -1227,8 +1228,9 @@ export function createCampgroundRoom() {
       yards.push({ id: 'th_table', icon: '☕', name: t('樹屋陽台的小桌椅'), obj: balc, seats: TREEHOUSE_SPOTS.chairs, col: { x: tw.x, z: tw.z, r: 0.45 } });
     }
     // 🗼 燈塔的高塔：光會轉、開燈時變亮；鏡頭和自己中間被塔擋住就變半透明
-    if (sh.id === 'lighthouse') {
-      const tw = buildLighthouseTower();
+    // 🎈 熱氣球也一樣（會上下飄；拉繩時飛高一點）
+    if (sh.id === 'lighthouse' || sh.id === 'balloon') {
+      const tw = sh.id === 'balloon' ? buildBalloonTop() : buildLighthouseTower();
       tw.position.multiplyScalar(SCALE);
       tw.scale.setScalar(SCALE);
       g.add(tw);
@@ -1750,7 +1752,8 @@ export function createCampgroundRoom() {
         const vx = me2.x - camera.position.x;
         const vz = me2.z - camera.position.z;
         const u = Math.max(0, Math.min(1, ((x - camera.position.x) * vx + (z - camera.position.z) * vz) / (vx * vx + vz * vz || 1)));
-        tw.userData.fade(u < 0.98 && Math.hypot(camera.position.x + vx * u - x, camera.position.z + vz * u - z) < 0.95 ? 0.25 : 1, dt);
+        const high = camera.position.y + (me2.y + 1 - camera.position.y) * u > (tw.userData.low ?? -1) * SCALE; // 🎈 視線從氣球下面過去就不算擋住
+        tw.userData.fade(high && u < 0.98 && Math.hypot(camera.position.x + vx * u - x, camera.position.z + vz * u - z) < (tw.userData.wide ?? 0.95 / SCALE) * SCALE ? 0.25 : 1, dt);
       }
       for (const o of spinners) {
         o.rotation.y = time * 2;

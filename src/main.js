@@ -8251,7 +8251,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (roomMgr?.current.id !== 'home') return;
     const gd = rooms.home.gadgets?.find((x) => x.id === g);
     if (!gd?.mesh?.userData.pop?.()) return;
-    audio.sfx(g === 'trainlever' ? 'train' : g === 'ticketpunch' ? 'stone' : g === 'storybook' || g === 'flybooks' ? 'kuji' : g === 'lightwheel' ? 'needle' : 'tap'); // 🚃
+    audio.sfx(g === 'trainlever' ? 'train' : g === 'ticketpunch' ? 'stone' : g === 'storybook' || g === 'flybooks' ? 'kuji' : g === 'lightwheel' ? 'needle' : g === 'balloonrope' ? 'balloon' : 'tap'); // 🚃
     if (g === 'toastoven') setTimeout(() => audio.sfx('bell'), 1500);
     if (g === 'teastove') setTimeout(() => audio.sfx('splash'), 1700); // 🫖
     if (g === 'sugarjar') setTimeout(() => audio.sfx('plunk'), 900); // 🍬
@@ -10697,6 +10697,13 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       setTimeout(() => (popEmoji(icon), hud.toast(text, 4000)), 700);
       return;
     }
+    // 🎈 12/23 熱氣球小屋：拉繩起飛（營地裡的氣球也會飛高）；只好看，沒有加成
+    if (id === 'balloonrope') {
+      if (!g?.mesh?.userData.pop?.()) return hud.toast(t('🎈 已經在天上囉'));
+      net.socket?.emit('homeFx', { g: id });
+      audio.sfx('balloon');
+      return hud.toast(pick([t('🎈 呼～熱氣球起飛了！看看窗外'), t('🎈 雲在腳下耶'), t('🎈 飛高高～營地的人也看得到')]), 3500);
+    }
     if (id === 'cook') return mine ? fishingUI.openCreel('cook') : hud.toast(t('這是主人的廚房，香香的 🍳'));
     if (id === 'dine') return openDine(g.cell, mine, !!g.seated);
     if (id === 'book') {
@@ -10905,6 +10912,15 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     } else if (id === 'fridge') openFridge(mine);
   };
   actions.onWarm = () => hud.toast(t('🔥 小暖爐暖呼呼的'));
+  // 🎈 12/23 熱氣球二樓的看星座位：鏡頭轉到背後、往上看（站起來就回復）
+  actions.onStarSeat = (s) => {
+    const cur = cameraRig.target.yaw;
+    const want = s.a + Math.PI;
+    cameraRig.target.yaw = cur + Math.atan2(Math.sin(want - cur), Math.cos(want - cur));
+    cameraRig.lookUp = true;
+    audio.sfx('kuji');
+    hud.toast(t('🌠 氣球變透明了，旁邊還有一個位子，找朋友一起看'), 4500);
+  };
   actions.onVanity = () => hud.onLook?.(); // 🪞 坐到化妝台前：打開換造型（作者 11/22）
   // 🎹 坐到小鋼琴前（作者 11/30）：彈一小段，頭上冒音符；再按 E 再彈一段、移動就起來
   let pianoAt = 0;
