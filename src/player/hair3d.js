@@ -451,9 +451,6 @@ export function buildHair(kind, c1, c2, fit = {}) {
     // 主瀏海：一大片從分線斜斜蓋過額頭，到另一邊太陽穴往下彎
     slab({ phi: PART - 0.22, th0: PI * 0.01, len: PI * 0.31, w: 0.9, thick: 0.11, sweep: -1.15, hook: 0.25, tuck: 0.02 });
     slab({ phi: PART - 0.7, th0: PI * 0.06, len: PI * 0.29, w: 0.7, thick: 0.1, sweep: -0.8, hook: 0.2, tuck: 0.02 });
-    // 髮流的溝：深一點的細紋順著主瀏海斜下去（像公仔頭髮一道一道的刻痕）
-    for (let k = 0; k < 4; k++) lock({ phi: PART - 0.1 - k * 0.17, th0: PI * (0.02 + k * 0.015), len: PI * (0.29 - k * 0.015), w: 0.045, thick: 0.1 - k * 0.004, sweep: -1.12 + k * 0.1, m: hm2 });
-    for (let k = 0; k < 2; k++) lock({ phi: PART + 0.12 + k * 0.14, th0: PI * 0.05, len: PI * 0.2, w: 0.045, thick: 0.08, sweep: 0.4, m: hm2 });
     // 分線這邊：一小片往外翹
     slab({ phi: PART + 0.2, th0: PI * 0.03, len: PI * 0.25, w: 0.6, thick: 0.1, sweep: 0.42, tuck: 0.01 });
     // 兩側：到耳朵上面，尾巴往內收
@@ -461,14 +458,9 @@ export function buildHair(kind, c1, c2, fit = {}) {
       slab({ phi: FRONT + sx * 1.15, th0: PI * 0.16, len: PI * 0.32, w: 0.55, thick: 0.065, sweep: -sx * 0.12, tuck: 0.025, m: sx > 0 ? hm2 : hm });
       slab({ phi: FRONT + sx * 1.6, th0: PI * 0.2, len: PI * 0.28, w: 0.6, thick: 0.055, tuck: 0.02 });
     }
-    // 分線：一條淺淺的縫
-    for (let k = 0; k < 4; k++) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), hm2);
-      m.position.set(...sph(PART + 0.02, PI * (0.03 + k * 0.045), R + 0.085 - k * 0.005));
-      m.scale.set(0.45, 0.45, 1.6);
-      m.lookAt(0, 0, 0);
-      g.add(m);
-    }
+    // 分線：讓兩邊的頭髮自己分開就看得出來（🐛 12/23 作者「中間分線怎麼有次次的東西」：原本放 4 顆小深色條當縫，跟深色細髮絲會凸出來像刺，都拿掉）
+    // 瀏海跟旁邊頭髮中間補一片，從上面看不會露出頭皮
+    slab({ phi: FRONT - 0.72, th0: PI * 0.12, len: PI * 0.2, w: 0.75, thick: 0.035, sweep: -0.2, tuck: 0.015 });
   } else if (kind === 'fluffy') {
     // 蓬鬆短髮（男）：自然蓬蓬的短髮，瀏海隨意蓋在額頭
     cap({ bottom: back(PI * 0.24, PI * 0.47), lift: 0.04, groove: 0.012, grooveN: 24 });
