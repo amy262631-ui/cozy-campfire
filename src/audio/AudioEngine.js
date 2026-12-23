@@ -788,6 +788,11 @@ export class AudioEngine {
       case 'tap': // 捲線「喀」
         noise(now, 0.04, 2600, 0.18);
         break;
+      case 'flush': // 🚽 嘩啦啦～咕嚕咕嚕
+        noise(now, 1.1, 900, 0.22);
+        noise(now + 0.7, 0.8, 380, 0.2);
+        [0, 0.13, 0.27].forEach((d, i) => tone(260 - i * 40, now + 1.2 + d, 0.12, { to: 120, amp: 0.08 }));
+        break;
       case 'splash':
         noise(now, 0.45, 700, 0.4);
         tone(400, now, 0.2, { to: 120, amp: 0.15 });

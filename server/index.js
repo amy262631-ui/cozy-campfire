@@ -499,6 +499,16 @@ function homeSpirits(h) {
   const list = [...(w.spirit?.off ? [w.spirit] : []), ...(w.spiritBox ?? [])].filter((x) => x && (x.own || x.xp > 0));
   return list.slice(0, 12).map((x) => ({ c: spiritCode({ ...x, off: false }, accWear(x, w), accWing(x, w)), n: String(x.nm ?? '').slice(0, 8) }));
 }
+/** 🧴 2/1 入浴劑：h.salt['x,z'] = { k: 哪一種, t: 到什麼時候 }；過期的順手清掉 */
+const SALT_MS = 10 * 60 * 1000;
+const saltView = (h) => {
+  if (!h.salt) return undefined;
+  const now = Date.now();
+  const out = {};
+  for (const [c, s] of Object.entries(h.salt)) s.t > now ? (out[c] = { k: s.k, ms: s.t - now }) : delete h.salt[c];
+  if (!Object.keys(h.salt).length) delete h.salt;
+  return out;
+};
 const publicHome = (h) =>
   h
     ? {
@@ -515,6 +525,7 @@ const publicHome = (h) =>
         name: h.name ?? '',
         tn: h.tn ?? '', tnc: h.tnc ?? 0, // 🏷️ 帳篷名、取過幾次（12/8）
         au: (campMeta.author && h === homes[campMeta.author]) || undefined, // 🛡️ 12/20 作者的帳篷（管理員在留言本看得到 🛡️）
+        salt: saltView(h), // 🧴 泡澡加的入浴劑（還剩多久）
         likes: h.likes?.length ?? 0,
         notes: liveHomeNotes(h.notes), // 12/5：留言本跟著改名
         gifts: h.gifts ?? [],
@@ -7587,6 +7598,27 @@ io.on('connection', (socket) => {
     emitAllChannels('forest_main', 'museum', { id, n: player.name });
     museumCheer(it.type); // 🎉 12/10 這一類、整個標本櫃集滿了 → 全營地公告＋紀念獎盃
     ack?.({ ok: true, gain, count: wal.bk?.[id] ?? 0, tbag: wal.tbag ?? {}, basket: wal.bk ?? {}, dishes: wal.dish ?? {}, home: it.type === 'craft' ? publicHome(homes[player.vid]) : undefined, left: Math.max(0, DONATE_PER_DAY - donatedToday()) });
+  });
+
+  // ---------- 🧴 2/1 泡澡加入浴劑（作者 12/23）：用掉自己背包裡的一瓶，水變色 10 分鐘，同屋的人都看得到；朋友家的浴池也能加 ----------
+  socket.on('bathSalt', (data = {}, ack) => {
+    const h = homes[homeOwner];
+    if (!player?.vid || roomId !== 'home' || !h) return ack?.({ ok: false });
+    const k = String(data.k ?? '');
+    const x = Number(data.x);
+    const z = Number(data.z);
+    if (!k.startsWith('salt_') || !Object.hasOwn(CATALOG_BY_ID, k) || !isOpen(CATALOG_BY_ID[k])) return ack?.({ ok: false, reason: 'unknown' });
+    if (!h.items.some((it) => it.x === x && it.z === z && CATALOG_BY_ID[it.i]?.bathKind === 'soak')) return ack?.({ ok: false, reason: 'gone' });
+    const cell = `${x},${z}`;
+    if (h.salt?.[cell]?.k === k && h.salt[cell].t > Date.now()) return ack?.({ ok: false, reason: 'same' }); // 已經是這一種：不浪費
+    const my = homes[player.vid];
+    if (!my || available(my, k) <= 0) return ack?.({ ok: false, reason: 'none' });
+    my.inv[k] -= 1;
+    if (my.inv[k] <= 0) delete my.inv[k];
+    (h.salt ??= {})[cell] = { k, t: Date.now() + SALT_MS };
+    saveJson('homes.json', homes);
+    io.to(rkey).emit('bathWater', { x, z, k, ms: SALT_MS });
+    ack?.({ ok: true, home: publicHome(my) });
   });
 
   // ---------- 🔨 手作家具：用採集籃的東西做，放進帳篷背包 ----------

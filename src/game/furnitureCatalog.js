@@ -27,6 +27,7 @@ export const FURNITURE_CATS = [
   { id: 'kitchen', icon: '🍳', zh: '廚房' }, // 11/14 作者：多一區廚房類
   { id: 'deco', icon: '🍰', zh: '小物' },
   { id: 'fish', icon: '🐟', zh: '魚缸' },
+  { id: 'bath', icon: '🛁', zh: '浴室' }, // 2/1 浴室系列（有東西開賣才出現）
   { id: 'spirit', icon: '✨', zh: '小精靈' }, // 11/16 作者：精靈家具
   { id: 'xmas', icon: '🎄', zh: '聖誕' },
   { id: 'cny', icon: '🧧', zh: '新年' }, // 12/11：2027/1 新年家具（1/1～2/20 才在小舖出現；cat2 也放在原本那一類） // 11/16 作者：聖誕家具自己一類（聖誕期間才在小舖出現）；cat2＝也放在原本那一類（椅子在「坐臥」也找得到）
@@ -260,8 +261,18 @@ export const FURNITURE_CATALOG = [
   { id: 'jan_cloudtable', icon: '☁️', zh: '雲朵小邊桌', price: 16, cat: 'table', from: '2027-01-15', top: 0.42 }, // 上面可以放小東西
   { id: 'jan_wovenrug', icon: '🧶', zh: '編織圓地墊', price: 8, cat: 'rug', from: '2027-01-15', kind: 'mat', top: 0.022, walk: true },
   // 🎫 1/15 月票浴室小物（作者 12/12：一般玩家沒有浴缸 → 跟泡泡浴缸湊成月票浴室）
-  { id: 'pass_sink', icon: '🚰', zh: '洗手台', price: 45, cat: 'deco', pass: 1, from: '2027-01-15' },
-  { id: 'pass_towel', icon: '🦆', zh: '小黃鴨浴巾架', price: 35, cat: 'deco', pass: 1, from: '2027-01-15' },
+  { id: 'pass_sink', icon: '🚰', zh: '洗手台', price: 45, cat: 'deco', cat2: 'bath', pass: 1, from: '2027-01-15' },
+  { id: 'pass_towel', icon: '🦆', zh: '小黃鴨浴巾架', price: 35, cat: 'deco', cat2: 'bath', pass: 1, from: '2027-01-15' },
+  // ---- 🛁 2/1 浴室系列（作者 12/23）：模型 furnitureBath.js ----
+  // bathAt：每個人的位置 [往右, 往前, 轉多少]；bathY 坐（站）多高；bathKind soak 泡澡（可以加入浴劑）、shower 站著沖、toilet 馬桶
+  { id: 'bath_tub', icon: '🪵', zh: '簡易泡澡桶', price: 150, cat: 'bath', from: '2027-02-01', bathKind: 'soak', bathY: -0.02, bathAt: [[0, -0.04, 0]] },
+  { id: 'bath_shower', icon: '🚿', zh: '簡易淋浴', price: 100, cat: 'bath', from: '2027-02-01', bathKind: 'shower', bathY: 0.09, bathAt: [[0, 0.03, 0]] },
+  { id: 'bath_toilet', icon: '🚽', zh: '小木屋馬桶', price: 80, cat: 'bath', from: '2027-02-01', bathKind: 'toilet', bathY: 0.36, bathAt: [[0, 0.04, 0]] },
+  { id: 'pass_hinoki', icon: '♨️', zh: '檜木湯屋浴池', price: 380, cat: 'bath', pass: 1, color: false, from: '2027-02-01', wide: 0.8, long: 0.8, bathKind: 'soak', bathY: -0.02, bathAt: [[0.06, -0.36, 0.2], [0.74, -0.36, -0.2]] }, // 2×2 格、2 人
+  // 🧴 入浴劑（手作；泡澡時按 E 用掉一瓶，也可以擺出來）
+  { id: 'salt_flower', icon: '🌸', zh: '花香入浴劑', cat: 'bath', kind: 'small', craft: true, color: false, from: '2027-02-01' },
+  { id: 'salt_fruit', icon: '🍊', zh: '果香入浴劑', cat: 'bath', kind: 'small', craft: true, color: false, from: '2027-02-01' },
+  { id: 'salt_sea', icon: '🐚', zh: '海鹽入浴劑', cat: 'bath', kind: 'small', craft: true, color: false, from: '2027-02-01' },
   // ---- 🎫 月票家具（11/09 定案）：pass: 1＝兩種月票都能買（2＝只有星空）；買了永久保留，不能送人 ----
   { id: 'pass_eggchair', icon: '🪺', zh: '吊籃椅', price: 40, cat: 'sit', seat: 0.5, pass: 1 },
   { id: 'pass_cloudrug', icon: '☁️', zh: '雲朵地毯', price: 35, cat: 'rug', kind: 'mat', top: 0.06, walk: true, pass: 1 },
@@ -344,7 +355,7 @@ export const FURNITURE_CATALOG = [
   { id: 'pass_speaker', icon: '🔊', zh: '木頭喇叭', price: 60, cat: 'deco', pass: 1, from: '2026-11-27' }, // 按 E 換歌
   { id: 'pass_starlamp', icon: '🪩', zh: '星空投影燈', price: 70, cat: 'light', pass: 1, from: '2026-11-27' }, // 按 E 開關星空
   { id: 'pass_coffee', icon: '☕', zh: '義式咖啡機', price: 50, cat: 'kitchen', kind: 'small', pass: 1, from: '2026-11-27' }, // 按 E 煮一杯
-  { id: 'pass_bathtub', icon: '🛁', zh: '泡泡浴缸', price: 90, cat: 'sit', seat: -0.03, wide: 0.8, seatX: 0.12, seatRot: Math.PI / 2, seat2: false, bath: true, pass: 1, from: '2026-11-27' }, // 坐進去泡澡，只露出頭
+  { id: 'pass_bathtub', icon: '🛁', zh: '泡泡浴缸', price: 90, cat: 'sit', cat2: 'bath', seat: -0.03, wide: 0.8, seatX: 0.12, seatRot: Math.PI / 2, seat2: false, bath: true, pass: 1, from: '2026-11-27' }, // 坐進去泡澡，只露出頭
   { id: 'pass_vanity', icon: '🪞', zh: '化妝台', price: 60, cat: 'deco', seat: 0.3, seatZ: 0.38, seatRot: Math.PI, vanity: true, pass: 1, from: '2026-11-27' }, // 附小椅子，坐下就打開換造型
   { id: 'pass_bunny', icon: '🐰', zh: '巨大兔兔抱枕', price: 70, cat: 'sit', cat2: 'toy', seat: 0.3, seatZ: 0.12, pass: 1, from: '2026-11-27' }, // 坐在兔兔懷裡
   { id: 'pass_moonhammock', icon: '🌙', zh: '月亮吊床', price: 90, cat: 'sit', seat: 0.72, sleep: true, wide: 0.8, seatX: 0.4, seatRot: Math.PI / 2, seat2: false, pass: 1, from: '2026-11-27' }, // 躺上去會搖，大家都看得到
