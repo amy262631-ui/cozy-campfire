@@ -28,7 +28,13 @@ export const cellCenter = (gx, gz, grid = GRID_BASE) => {
   return { x: -half + CELL / 2 + gx * CELL, z: -half + CELL / 2 + gz * CELL };
 };
 
+const MER_FEB_KIND = new Set(['mer_tanghulu', 'mer_treasure', 'mer_tangyuan', 'mer_yam', 'mer_leafpile']);
 const GADGET_HINT = {
+  mer_tanghulu: ['🍡', '抽一串', '抽一串糖葫蘆'], // 🐻 12/23 熊老闆 1/29～2/26 新貨
+  mer_treasure: ['💰', '招財', '摸摸聚寶盆'],
+  mer_tangyuan: ['🍲', '攪一攪', '攪一攪湯圓'],
+  mer_yam: ['🍠', '翻地瓜', '翻一翻地瓜'],
+  mer_leafpile: ['🍁', '找熊老闆', '看看落葉堆裡有誰'],
   toastoven: ['🍞', '烤吐司', '用烤窯烤一片吐司'], // ⛺ 12/20 吐司麵包屋
   breadbasket: ['🥐', '聞一聞', '聞聞麵包香'],
   teastove: ['🫖', '泡茶', '用大茶爐泡一杯茶'], // 🫖 12/23 茶壺屋
@@ -89,6 +95,7 @@ export function gadgetKind(id) {
   if (id === 'enn_yoyo') return 'ennyoyo'; // 🎈 水風船：彈一彈
   if (id === 'enn_daruma') return 'enndaruma'; // 🔴 達摩：搖一搖
   if (id === 'mer_lucky' || id === 'mer_fuku' || id === 'mer_kuji' || id === 'mer_mochi' || id === 'ny_rack') return id; // 🐻 招財熊老闆系列、🧧 福氣春聯燈籠架（main.js merJanGadget）
+  if (MER_FEB_KIND.has(id)) return id; // 🐻 12/23 熊老闆 1/29～2/26 新貨
   if (id === 'pass_photowall') return 'photo';
   if (id === 'fish_mount') return 'mount'; // 🐟 魚拓標本牆：按 E 做標本
   if (id === 'pickle_jar') return 'pickle'; // 🏺 12/15 醃鹹蛋陶缸
@@ -152,7 +159,7 @@ function fitScale(sh, g) {
   return { k: Math.max(1, (half * Math.SQRT2 + WALL_GAP) / sh.R), x: 0 };
 }
 /** 按了以後裡面的零件會變的家具（福袋、籤筒、煙火⋯）：不合 */
-const COMPACT_NO = new Set(['mer_lucky', 'mer_fuku', 'mer_kuji', 'mer_mochi', 'ny_rack', 'nyfire', 'ennyoyo', 'enndaruma', 'xmtree', 'glowtree', 'snowglobe', 'tv', 'starlamp', 'photo', 'mount', 'pickle', 'dry']);
+const COMPACT_NO = new Set(['mer_tanghulu', 'mer_treasure', 'mer_tangyuan', 'mer_yam', 'mer_leafpile', 'mer_lucky', 'mer_fuku', 'mer_kuji', 'mer_mochi', 'ny_rack', 'nyfire', 'ennyoyo', 'enndaruma', 'xmtree', 'glowtree', 'snowglobe', 'tv', 'starlamp', 'photo', 'mount', 'pickle', 'dry']);
 /** @param lite 手機、平板：不會動的家具合起來畫（furnBatch.js） */
 export function createHomeRoom({ lite = false } = {}) {
   const group = new THREE.Group();
@@ -916,7 +923,7 @@ export function createHomeRoom({ lite = false } = {}) {
         const rk = `${it.i}|${it.c ?? 0}|${it.fish ?? ''}|${rackSig}${mts ? `|${JSON.stringify(mts)}` : ''}${pk ? '|pk' : ''}${gf ? `|${gf.join(',')}` : ''}`;
         const m = reuse.get(rk)?.pop() ?? buildFurniture(it.i, { rack: home.rack, color: it.c, fish: it.fish, mounts: mts, ready: pk, gf });
         m.userData.reuseKey = rk;
-        if (lite && !COMPACT_NO.has(gadgetKind(it.i)) && (it.i === 'rocking' || it.i === 'xm_reindeer' || m.userData.tick || gadgetKind(it.i) || !isStill(m))) compactItem(m, { lamp: gadgetKind(it.i) === 'lamp' }); // ⚡ 會動、可以互動的：自己裡面合
+        if (lite && !COMPACT_NO.has(gadgetKind(it.i)) && (it.i === 'rocking' || it.i === 'mer_rocker' || it.i === 'xm_reindeer' || m.userData.tick || gadgetKind(it.i) || !isStill(m))) compactItem(m, { lamp: gadgetKind(it.i) === 'lamp' }); // ⚡ 會動、可以互動的：自己裡面合
         m.visible = true;
         m.userData.upHidden = m.userData.underHidden = false;
         // 展示櫃裡的東西：跟著櫃子的方向排在架子上
@@ -930,7 +937,7 @@ export function createHomeRoom({ lite = false } = {}) {
         m.userData.layer = lv; // ✋ 拖曳布置：點到第幾層，就拖那一層（連同上面疊的）
         furnitureGroup.add(m);
         m.traverse((o) => o.userData.swim && swimmers.push(o));
-        if (it.i === 'rocking' || it.i === 'xm_reindeer') {
+        if (it.i === 'rocking' || it.i === 'mer_rocker' || it.i === 'xm_reindeer') {
           m.rotation.order = 'YXZ'; // 🪑 小搖椅：沿著椅子自己的前後方向搖
           rockingChairs.push(m);
         }

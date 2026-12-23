@@ -227,6 +227,13 @@ export const FURNITURE_CATALOG = [
   { id: 'mer_mochi', icon: '🍡', zh: '熊掌年糕蒸籠', cat: 'kitchen', kind: 'small', mer: true },
   { id: 'mer_kuji', icon: '🎋', zh: '熊老闆的開運籤筒', cat: 'deco', kind: 'small', mer: true },
   { id: 'mer_lantern', icon: '🏮', zh: '招財熊老闆金燈籠', cat: 'light', mer: true }, // 🏮 收齊招財熊老闆 4 件的隱藏獎勵
+  // 🐻 熊老闆 1/29～2/26 新貨（作者 12/23 定案；模型在 furnitureMerFeb.js）
+  { id: 'mer_tanghulu', icon: '🍡', zh: '熊老闆的糖葫蘆架', cat: 'deco', mer: true, color: false },
+  { id: 'mer_treasure', icon: '💰', zh: '聚寶盆財神熊', cat: 'deco', mer: true, color: false },
+  { id: 'mer_tangyuan', icon: '🍲', zh: '小熊湯圓鍋', cat: 'kitchen', mer: true, color: false },
+  { id: 'mer_yam', icon: '🍠', zh: '熊老闆的烤地瓜桶', cat: 'kitchen', mer: true, color: false },
+  { id: 'mer_leafpile', icon: '🍁', zh: '落葉堆裡的熊老闆', cat: 'deco', mer: true, color: false },
+  { id: 'mer_rocker', icon: '🐻', zh: '熊老闆搖椅', cat: 'sit', mer: true, color: false, seat: 0.31 }, // 🎁 收齊上面 5 件的隱藏獎勵
   // ---- 🎁 分享禮物（小舖買不到） ----
   { id: 'postcard', icon: '📮', zh: '營火明信片牆', cat: 'deco', gift: 'share' },
   { id: 'foxlamp', icon: '🏮', zh: '狐狸提燈', cat: 'light', kind: 'small', gift: 'ref1' },

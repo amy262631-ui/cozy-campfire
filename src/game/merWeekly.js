@@ -20,6 +20,12 @@ export const MER_NEW = [
   { from: '2027-01-08', id: 'mer_fuku', need: [{ type: 'fruit', n: 5 }, { type: 'shell', n: 3 }], dish: 0, fish: 4 },
   { from: '2027-01-15', id: 'mer_mochi', need: [{ type: 'veg', n: 4 }, { id: 'egg', n: 3 }, { type: 'bug', n: 2 }], dish: 1, fish: 0 },
   { from: '2027-01-22', id: 'mer_kuji', need: [{ type: 'stone', n: 4 }, { id: 'driftwood', n: 2 }, { type: 'flower', n: 2 }], dish: 0, fish: 3 },
+  // 🧧🍁 作者 12/23 定案：新春（果子 → 石頭貝殼 → 雞蛋菜園）→ 楓葉（菜園漂流木 → 花和蟲）
+  { from: '2027-01-29', id: 'mer_tanghulu', need: [{ type: 'fruit', n: 6 }, { type: 'flower', n: 2 }], dish: 1, fish: 0 },
+  { from: '2027-02-05', id: 'mer_treasure', need: [{ type: 'stone', n: 4 }, { type: 'shell', n: 4 }], dish: 0, fish: 4 },
+  { from: '2027-02-12', id: 'mer_tangyuan', need: [{ id: 'egg', n: 4 }, { type: 'veg', n: 4 }], dish: 1, fish: 0 },
+  { from: '2027-02-19', id: 'mer_yam', need: [{ type: 'veg', n: 5 }, { id: 'driftwood', n: 3 }], dish: 0, fish: 2 },
+  { from: '2027-02-26', id: 'mer_leafpile', need: [{ type: 'flower', n: 5 }, { type: 'bug', n: 3 }], dish: 1, fish: 0 },
 ];
 export const MER_NEW_BY_ID = Object.fromEntries(MER_NEW.map((x) => [x.id, x]));
 for (const x of MER_NEW) MER_TRADE_BY_ID[x.id] = x; // 換的時候用同一張表找
@@ -28,6 +34,7 @@ for (const x of MER_NEW) MER_TRADE_BY_ID[x.id] = x; // 換的時候用同一張�
 export const MER_SETS = [
   { id: 'mer_sign', of: MER_TRADES.map((x) => x.id) }, // 🏅 基本 5 款
   { id: 'mer_lantern', of: ['mer_lucky', 'mer_fuku', 'mer_mochi', 'mer_kuji'] }, // 🏮 招財熊老闆系列
+  { id: 'mer_rocker', of: ['mer_tanghulu', 'mer_treasure', 'mer_tangyuan', 'mer_yam', 'mer_leafpile'], from: '2027-01-29' }, // 🐻 新春到楓葉系列（1/29 起才看得到）
 ];
 
 /** 1/1 起用新規則 */

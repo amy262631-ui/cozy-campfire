@@ -10238,3 +10238,8 @@ body.shop-open :is(.ui-size-btn, #lang, #mixer, #sound-unlock) { visibility: hid
 /* 🎄 小舖開著：拆禮物那類小按鈕先收起來（會蓋到 ✕）；通知往上移，不擋月票 */
 body.shop-open .xev-chip { display: none; }
 body.shop-open:not(.touch) .toasts { top: 8px; }
+
+/* 🖥️ 12/23 電腦把視窗縮很窄時，長通知會超出右邊看不到 → 換行 */
+@media (max-width: 600px) {
+  body:not(.touch) .toast { white-space: normal; max-width: 88vw; box-sizing: border-box; line-height: 1.4; border-radius: 16px; }
+}

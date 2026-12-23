@@ -16,6 +16,21 @@ const LUCK = [
 ];
 export function merJanGadget(id, g, { hud, audio, popEmoji }) {
   const m = g?.mesh;
+  // 🐻 12/23 1/29～2/26 新貨（模型在 game/furnitureMerFeb.js）
+  const FEB = {
+    mer_tanghulu: ['tap', '🍡', '🍡 抽一串糖葫蘆，酸酸甜甜的！'],
+    mer_treasure: ['bell', '💰', '💰 叮叮噹噹！聚寶盆祝你松果滿滿'],
+    mer_tangyuan: ['tap', '🍲', '🍲 攪一攪，小熊湯圓浮起來了'],
+    mer_yam: ['tap', '🍠', '🍠 地瓜翻面，香香甜甜快好了'],
+    mer_leafpile: ['bell', '🍁', '🍁 哇！熊老闆躲在落葉堆裡'],
+  }[id];
+  if (FEB) {
+    m?.userData.play?.();
+    audio.sfx(FEB[0]);
+    popEmoji(FEB[1]);
+    hud.toast(t(FEB[2]), 3000);
+    return true;
+  }
   if (id === 'mer_lucky') {
     m?.userData.beckon?.();
     audio.sfx('bell');

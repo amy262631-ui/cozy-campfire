@@ -10622,7 +10622,7 @@ io.on('connection', (socket) => {
         wk: merWeekKey(md), oldMax: OLD_PER_WEEK, oldLeft: left,
         news: news.map((x) => ({ id: x.id, got: !!got[x.id], ok: !got[x.id] && can(x) })),
         old: merOldShelf(md).map((x) => ({ id: x.id, got: !!got[x.id], ok: !got[x.id] && left > 0 && can(x) })),
-        sets: MER_SETS.map((st) => ({ id: st.id, got: !!got[st.id], n: st.of.filter((id) => got[id]).length, of: st.of.length })),
+        sets: MER_SETS.filter((st) => !st.from || md >= st.from).map((st) => ({ id: st.id, got: !!got[st.id], n: st.of.filter((id) => got[id]).length, of: st.of.length })),
       };
       jobOpen = news.every((x) => got[x.id]); // 這週新貨換過了（這週沒有新貨就一直開著）
     }

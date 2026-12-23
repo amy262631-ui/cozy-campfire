@@ -57,6 +57,7 @@ export class FurniturePreview {
     this.model = obj;
     this.scene.add(obj);
     obj.updateMatrixWorld(true);
+    obj.userData.show?.(); // 🍁 平常躲著的（落葉堆裡的熊老闆）露出來
     const box = new THREE.Box3();
     obj.traverseVisible((o) => {
       if (!o.isMesh || !o.geometry) return;

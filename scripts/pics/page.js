@@ -81,7 +81,7 @@ window.take = (path) => {
     g.add(buildOutfit(key));
     return shoot(g, VIEW[o.slot] ?? {});
   }
-  if (dir === 'f') return g.add(buildFurniture(key, {})), g.children[0].userData.tick?.(0.05, 0.5), shoot(g, { yaw: 0.6, up: 0.4, zoom: 1.12 });
+  if (dir === 'f') return g.add(buildFurniture(key, {})), g.children[0].userData.show?.(), g.children[0].userData.tick?.(0.05, 0.5), shoot(g, { yaw: 0.6, up: 0.4, zoom: 1.12 });
   if (dir === 'y') return g.add(key.startsWith('lan_') ? buildLantern(key) : buildYard(key)), shoot(g, { yaw: 0.55, up: 0.3, zoom: 1.12 });
   if (dir === 't') return g.add(tent(key)), shoot(g, { yaw: 0.45, up: 0.22, zoom: 1.12 });
   if (dir === 'r') {

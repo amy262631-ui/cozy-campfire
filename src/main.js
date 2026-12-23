@@ -6527,7 +6527,7 @@ async function init() {
           hud.toast(t('🐻 「成交！」換到 {icon} {name}，放進帳篷的背包了', { icon: f?.icon ?? '', name: f?.name ?? '' }), 4500);
           if (r.bonusGot) {
             const fb = FURNITURE_BY_ID[r.bonusGot];
-            setTimeout(() => hud.toast(r.bonusGot === 'mer_lantern' ? t('🐻 「招財熊老闆 4 件都被你收齊了！這個送你」🎁 {icon} {name}', { icon: fb?.icon ?? '', name: fb?.name ?? '' }) : t('🐻 「5 款都被你收齊了！這個送你」🎁 {icon} {name}', { icon: fb?.icon ?? '', name: fb?.name ?? '' }), 6000), 4600);
+            setTimeout(() => hud.toast(r.bonusGot === 'mer_rocker' ? t('🐻 「5 件新貨都被你收齊了！坐坐看」🎁 {icon} {name}', { icon: fb?.icon ?? '', name: fb?.name ?? '' }) : r.bonusGot === 'mer_lantern' ? t('🐻 「招財熊老闆 4 件都被你收齊了！這個送你」🎁 {icon} {name}', { icon: fb?.icon ?? '', name: fb?.name ?? '' }) : t('🐻 「5 款都被你收齊了！這個送你」🎁 {icon} {name}', { icon: fb?.icon ?? '', name: fb?.name ?? '' }), 6000), 4600);
           }
           draw(body, r);
         }),
@@ -9529,6 +9529,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       key2.position.set(2, 3, 3);
       sc.add(key2);
       const obj = makeObj();
+      obj.userData.show?.(); // 🍁 平常躲著的（落葉堆裡的熊老闆）露出來
       sc.add(obj);
       // 只算看得到的部分（角色身上藏著釣竿、腳踏車等道具，算進去畫面會縮得很小）
       obj.updateMatrixWorld(true);
