@@ -10052,3 +10052,84 @@ body:has(.go-menu:not([hidden])) .xev-chip { visibility: hidden; }
 .g-bulk .g-chip { padding: 8px 12px; font-size: 13px; }
 .g-chip.go { border-color: rgba(160, 220, 130, 0.6); background: rgba(130, 200, 100, 0.18); }
 .g-chip:disabled { opacity: 0.45; }
+
+/* 👒 12/23 試衣間開著：上面的按鈕先收起來（只留松果數），才看得到整個人 */
+body.wardrobe :is(.title, .ritual-guide, .ritual, .fire-meter, #fire-meter, .hints, .hint, #hints, .shop-foot, .ui-size-btn, #lang, #mixer, #sound-unlock, .d-stack > :not(#online), #online > :not(#pc-chip)) { visibility: hidden !important; }
+body.wardrobe #online { background: none; border-color: transparent; box-shadow: none; backdrop-filter: none; }
+body.wardrobe #pc-chip { position: relative; z-index: 60; }
+
+/* 👒 12/23 試衣間：分類兩排小圖示、商品實物圖、下面「一起買」 */
+.fit-tabs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 0 0 8px; }
+.fit-tabs button { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 44px; padding: 3px 0 4px; border: 0; border-radius: 11px; background: rgba(255, 235, 205, 0.08); color: inherit; cursor: pointer; }
+.fit-tabs i { font-style: normal; font-size: 18px; line-height: 22px; }
+.fit-tabs span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; line-height: 14px; }
+.fit-tabs .on { background: #f2b84b; color: #3a2412; font-weight: 700; }
+.fit-tabs u { position: absolute; left: 6px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: #8fd08a; }
+.fit-new { position: absolute; right: 5px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: #ff6a5a; }
+.fit-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 7px; }
+.fit-kinds button, .fit-kinds select { min-height: 32px; padding: 4px 9px; border-radius: 16px; border: 1px solid rgba(255, 220, 170, 0.28); background: none; color: inherit; font-size: 13px; cursor: pointer; }
+.fit-kinds button { background: rgba(255, 235, 205, 0.08); }
+.fit-kinds .on { background: #6b4a24; border-color: #f2b84b; color: #ffdf9c; font-weight: 700; }
+.fit-kinds select { margin-left: auto; background: #3a2a20; }
+.fit-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 8px; }
+.fit-card { position: relative; min-width: 0; padding: 4px 4px 6px; border-radius: 13px; border: 2px solid transparent; background: rgba(255, 235, 205, 0.08); text-align: center; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 128px; }
+.fit-card.on { border-color: #f2b84b; background: rgba(242, 184, 75, 0.16); }
+.fit-card.is-new { border-color: #ff6a5a; }
+.fit-card > img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 9px; background: #f3e6d2; }
+.fit-card > img[hidden] { display: none; }
+.fit-ic { display: block; font-size: 34px; line-height: 70px; font-style: normal; }
+.fit-ic[hidden] { display: none; }
+.fit-card > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 4px; font-size: 12px; line-height: 1.25; }
+.fit-card > em { display: block; margin-top: 1px; font-size: 12.5px; font-style: normal; font-weight: 700; color: #f7cf86; }
+.fit-card.own > em { color: #a9d8a0; }
+.fit-cn { position: absolute; right: 7px; top: 7px; padding: 0 5px; border-radius: 8px; background: rgba(40, 28, 20, 0.75); color: #ffe9c8; font-size: 11px; }
+.fit-card .wd-cols { gap: 5px; }
+.fit-bar { position: sticky; bottom: -10px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px -6px -10px; padding: 9px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 2px solid #a87a3c; border-radius: 14px 14px 0 0; background: #4b3524; }
+.fit-bar > div { min-width: 0; text-align: left; font-size: 14px; }
+.fit-bar small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; opacity: 0.8; }
+.fit-bar button { flex: none; min-height: 44px; padding: 8px 16px; border: 0; border-radius: 22px; background: #f2b84b; color: #3a2412; font-size: 15px; font-weight: 700; cursor: pointer; }
+.fit-bar button:disabled { background: #6b5b4a; color: #d8c8b0; cursor: default; }
+.fit-saves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.fit-save { position: relative; min-height: 76px; border-radius: 13px; border: 1px dashed rgba(255, 220, 170, 0.4); background: rgba(255, 235, 205, 0.05); color: inherit; font-size: 20px; cursor: pointer; }
+.fit-save small { display: block; font-size: 12px; }
+.fit-save.has { border-style: solid; }
+.fit-save.has > button:first-child { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; width: 100%; height: 100%; padding: 6px 22px 6px 6px; border: 0; background: none; cursor: pointer; }
+.fit-save img { width: 100%; max-width: 40px; border-radius: 6px; }
+.fit-x { position: absolute; right: 0; top: 0; width: 32px; height: 32px; border: 0; background: none; color: inherit; font-size: 13px; cursor: pointer; }
+.fit-sets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.fit-set { padding: 7px; border-radius: 13px; border: 2px solid transparent; background: rgba(255, 235, 205, 0.08); color: inherit; text-align: center; cursor: pointer; }
+.fit-set.on { border-color: #f2b84b; }
+.fit-set span { display: flex; justify-content: center; gap: 3px; }
+.fit-set img { width: 0; flex: 1; max-width: 48px; min-width: 0; aspect-ratio: 1; border-radius: 7px; }
+.fit-set b { display: block; margin-top: 5px; font-size: 13.5px; }
+.fit-set em { font-size: 13px; font-style: normal; font-weight: 700; color: #f7cf86; }
+body.wardrobe .wd-rot { left: 50%; width: min(100vw, 560px); justify-content: space-between; padding: 0 12px; background: none; pointer-events: none; box-sizing: border-box; }
+body.wardrobe .wd-rot > div { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+body.wardrobe .wd-rot > div:last-child { align-items: flex-end; }
+body.wardrobe .wd-rot button { pointer-events: auto; width: 40px; height: 40px; background: rgba(30, 22, 16, 0.72); }
+body.wardrobe .wd-rot .wd-act { width: auto; height: 36px; padding: 0 12px; border-radius: 16px; font-size: 13px; white-space: nowrap; }
+@media (max-width: 899px) {
+  body.wardrobe .fish-modal-card { height: 62vh; max-height: 62vh; }
+  body.wardrobe .wd-rot { bottom: calc(62vh + 10px); }
+  body.wardrobe .fish-modal-title { display: none; } /* 分頁列已經寫「衣櫃」，標題收起來，清單多露一排 */
+  body.wardrobe .fish-modal-body > .bag2-tabs { margin: -4px 40px 8px -6px; }
+  body.wardrobe .bag2-tabs button { min-width: 0; padding-left: 0; padding-right: 0; }
+}
+@media (min-width: 900px) {
+  body.wardrobe .wd-rot { left: calc((100vw - clamp(500px, 48vw, 600px) - 48px) / 2); width: min(420px, 46vw); bottom: 70px; }
+  .fit-grid { gap: 10px; }
+  .fit-tabs button { min-height: 52px; }
+}
+/* 📱 手機橫拿：人物在左邊，清單在右邊一整條 */
+@media (max-width: 899px) and (max-height: 500px) and (orientation: landscape) {
+  body.wardrobe .fish-modal { align-items: stretch; justify-content: flex-end; }
+  body.wardrobe .fish-modal-card { width: 58vw; height: 100vh; height: 100dvh; max-height: none; margin: 0; border-radius: 18px 0 0 18px; }
+  body.wardrobe .wd-rot { left: 21vw; width: 40vw; bottom: 16px; }
+  body.wardrobe .bag2-tabs button span { display: none; }
+  .fit-tabs button { min-height: 40px; }
+  .fit-bar { padding: 5px 12px 14px; }
+}
+body.wardrobe.wd-full .wd-rot { display: none; }
+@media (max-width: 599px) {
+  body.wardrobe.wd-full .dex-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -1,0 +1,65 @@
+/**
+ * 📸 商品實物圖（作者 12/23「小舖都要有銷售模擬圖」）：先拍好存成小圖檔，玩家手機只要讀圖，不用現場畫 3D
+ *   跑法看 run.py；有新造型就重跑一次（npm run check 會提醒哪一件還沒拍）
+ */
+import * as THREE from 'three';
+import { ProceduralFox } from '../../src/player/characters/ProceduralFox.js';
+import { buildOutfit } from '../../src/player/outfit3d.js';
+import { OUTFITS } from '../../src/game/outfits.js';
+
+const S = 176;
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+R.setSize(S * 2, S * 2, false);
+R.outputColorSpace = THREE.SRGBColorSpace;
+const out = document.createElement('canvas');
+out.width = out.height = S;
+const cx = out.getContext('2d');
+cx.imageSmoothingQuality = 'high';
+
+function shoot(obj, { yaw = 0.45, up = 0.22, zoom = 1, focus = null }) {
+  const sc = new THREE.Scene();
+  sc.background = new THREE.Color(0xf3e6d2);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0xd8c0a0, 1.7), obj);
+  const L = new THREE.DirectionalLight(0xffffff, 1.9);
+  L.position.set(2, 4, 4);
+  sc.add(L);
+  obj.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  (focus ?? obj).traverseVisible((o) => o.isMesh && o.geometry && (o.geometry.computeBoundingBox(), box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))));
+  const c = box.getCenter(new THREE.Vector3());
+  const r = box.getBoundingSphere(new THREE.Sphere()).radius / zoom;
+  const cam = new THREE.PerspectiveCamera(24, 1, 0.01, 60);
+  const d = r / Math.sin((12 * Math.PI) / 180);
+  cam.position.set(c.x + Math.sin(yaw) * d, c.y + d * up, c.z + Math.cos(yaw) * d);
+  cam.lookAt(c);
+  R.render(sc, cam);
+  cx.drawImage(R.domElement, 0, 0, S, S);
+  return out.toDataURL('image/webp', 0.82);
+}
+const VIEW = {
+  head: { up: 0.24, zoom: 1.12, yaw: 0.4 }, back: { yaw: Math.PI + 0.5, zoom: 1.12 }, hand: { yaw: 0.6, zoom: 1.12 },
+};
+/** 穿在小動物身上拍（衣服、頭髮、臉、圍巾、鞋子）：看哪一塊 [中心高, 半徑, 角度] */
+const ON = { hair: [0.9, 0.5, 0.45], face: [0.79, 0.33, 0.12], neck: [0.55, 0.33, 0.25], coat: [0.4, 0.43, 0.35], apron: [0.38, 0.42, 0.25], feet: [0.13, 0.26, 0.5], clip: [0.95, 0.34, -0.62], head: [1.0, 0.52, 0.4] };
+const HEAD_ON = ['mhead', 'earmuff', 'antlers', 'ny2027']; // 髮箍類單獨看不出來，戴在頭上拍
+function onFox(o, key) {
+  const f = new ProceduralFox({ fur: 2, species: 1 });
+  f.setOutfit({ [o.slot]: key });
+  for (let i = 0; i < 20; i++) f.update(0.05, 0, 0);
+  const g = new THREE.Group();
+  g.add(f.root);
+  const [y, r, yaw] = ON[o.slot];
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6));
+  m.position.y = y;
+  m.updateMatrixWorld(true);
+  return shoot(g, { yaw, up: 0.16, zoom: 1, focus: m });
+}
+window.list = OUTFITS.filter((o) => !o.hold).flatMap((o) => [o.id, ...(o.colors ?? []).slice(1).map((_, i) => `${o.id}~${i + 1}`)]);
+window.take = (key) => {
+  const o = OUTFITS.find((x) => x.id === key.split('~')[0]);
+  if (o.slot === 'head' ? HEAD_ON.includes(o.kind) : ON[o.slot]) return onFox(o, key);
+  const g = new THREE.Group();
+  g.add(buildOutfit(key));
+  return shoot(g, VIEW[o.slot] ?? {});
+};
+document.title = 'ok';

@@ -109,6 +109,7 @@ import { createStaffChat, STAFF_NAME } from './handlers/staffChat.js'; // 💬 1
 import { createRpThanks } from './handlers/rpThanks.js';
 import { createCampHome } from './handlers/campHome.js'; // 🏕️ 搬家價格、🏷️ 帳篷取名（12/8）
 import { createTitles } from './handlers/titles.js';
+import { createFitting } from './handlers/fitting.js'; // 👒 12/23 試衣間
 import { XEV_BOX_GAIN, XEV_GIFTS, XEV_ROD, XEV_STREAK, boxDays, SLEIGH_DROP, SNOWMAN, SNOWMAN_POS, xevIndex, boxOn, boxStreak, boxDaysLeft, snowmanOn, snowStage, snowBuildOn } from '../src/game/xmasEvent.js';
 import { DAILY_BY_ID, WEEKLY_BY_ID, CAT_TROPHY, MAKEUP_ORDER, STAMP_ALL_PC, DAILY_DUP_PC, WEEKLY_DUP_PC, TROPHY_DUP_PC, WEEK_TROPHY_TIERS, DAILY_GAIN, STAMP_MONTH, STAMP_DAILY, STAMP_WEEKLY, WEEKLY_PLANT_AT, WEEKLY_BAIT_AT, CAT_TROPHY_AT, dailyOf, dailySwapTo, weeklyOf, weekKey } from '../src/game/quests.js';
 import { SPIRIT_STAGE_AT, SPIRIT_XP, SPIRIT_DAY_CAP, SPIRIT_FEED_DAY, SPIRIT_FEED_XP, SPIRIT_FAV_XP, SPIRIT_CHANGE_PRICE, SPIRIT_KINDS, SPIRIT_FAV, SPIRIT_EGG_PRICE, SPIRIT_FIRST_PRICE, SPIRIT_EGG_MS, SPIRIT_MAX, SPIRIT_ACT_KIND, SPIRIT_NIGHT_STAR, SPIRIT_PLAY_DAY, SPIRIT_ACCS, SPIRIT_ACC_BY_ID, spiritStage, autoKind, spiritCode } from '../src/game/spiritRules.js';
@@ -4845,6 +4846,22 @@ const num = (v, min, max, fallback = 0) => {
 const homeLays = createHomeLayouts({ io, homes, players, num, junk: JUNK, fixDine, publicHome, bump, saveJson: (f, d) => saveJson(f, d) }); // 💾 12/7 帳篷配置存檔
 const rpTx = createRpThanks({ io, players, totals, saveJson, socketsOf, isAuthorVid }); // 🧧 12/7 謝謝金主、這週大方的人
 const campHome = createCampHome({ homes, players, passTier, saveJson, io, homeId, publicHome, cleanNameText });
+/** 👒 12/23 試衣間：現在月票買得到哪些造型（跟 passMonthInfo 同一個算法） */
+const passLooksNow = () => {
+  if (!PASS_ON) return [];
+  const t = process.env.PASS_MONTH_TEST;
+  return passMonthLooks(OUTFITS, t || passLookMonth(isOpen({ from: '2026-11-27' }) && dayKey() < '2026-11-27' ? '2026-11-27' : dayKey()), isOpen);
+};
+const fitting = createFitting({
+  OUTFIT_BY_ID, OUTFIT_SLOTS, isOpen, isAuthor: isAuthorW, colsOf: outfitColsOf, passLooks: passLooksNow,
+  hasPass: (w, vid) => !!passTier(w) || isAuthorW(w, vid),
+  bought: (o, pass) => {
+    if (!pass) return bump(`fwear_${o.id}`);
+    const d = today();
+    d.passBuy ??= {};
+    d.passBuy[o.id] = (d.passBuy[o.id] ?? 0) + 1;
+  },
+});
 const titles = createTitles({ io, players, saveJson, socketsOf }); // 🏅 12/7 稱號櫃（handlers/titles.js；12/11 開）
 const staffThreads = asObject(await storage.load('staffchat.json')); // 💬 12/9 作者私訊玩家的對話
 const staffChat = createStaffChat({ io, players, keyOk, escH, staffNav, socketsOf, homeId, nameOfVid, findVid, ROOM_DEFS, chatLog, logChat, saveJson, threads: staffThreads, pushBadge, dms, pairKey, authorVid: () => (campMeta.author && players[campMeta.author] ? campMeta.author : null), staffName: () => (campMeta.author && players[campMeta.author] ? `${AUTHOR_MARK} ${nameOfVid(campMeta.author)}` : STAFF_NAME) }); // 12/9 作者：用遊戲裡的名字（T）
@@ -6983,6 +7000,38 @@ io.on('connection', (socket) => {
     socket.to(rkey).emit('outfit', { id: socket.id, ot: player.ot, oc: player.oc });
     console.log(`[買造型] ${player.name} ${o.zh}${o.colors ? `（${o.czh?.[c] ?? c}${had ? '，加買顏色' : ''}）` : ''} -${o.price}`);
     ack?.({ ok: true, pc: wal.pc, outfits: wal.outfits, wear: wal.wear, oc: wal.oc ?? {}, wearC: wal.wearC ?? {}, basket: wal.bk ?? {} });
+  });
+  // 👒 12/23 試衣間（handlers/fitting.js）：搭配好一次買、一次換整套、我的搭配
+  const wearDone = () => {
+    player.ot = wearCodes(wal);
+    player.oc = wearColorCodes(wal);
+    syncRack(player.vid);
+    saveJson('players.json', players);
+    socket.to(rkey).emit('outfit', { id: socket.id, ot: player.ot, oc: player.oc });
+    return { outfits: wal.outfits ?? [], wear: wal.wear ?? {}, wearC: wal.wearC ?? {}, oc: wal.oc ?? {} };
+  };
+  socket.on('fitInfo', (_d, ack) => {
+    if (!wal) return ack?.({ ok: false });
+    ack?.({ ok: true, sets: wal.wsets ?? [], pass: fitting.hasPass(wal, player?.vid), looks: passLooksNow().map((o) => ({ id: o.id, price: o.price })) });
+  });
+  socket.on('buyLooks', (data = {}, ack) => {
+    if (!player?.vid || !wal) return ack?.({ ok: false, reason: 'noWallet' });
+    const r = fitting.buyLooks(wal, player.vid, data?.items);
+    if (!r.ok) return ack?.(r);
+    socket.emit('wallet', { pc: wal.pc, delta: -r.total, reason: 'outfit' });
+    console.log(`[試衣間] ${player.name} 一起買 ${r.names.join('、')} -${r.total}`);
+    ack?.({ ...r, ...wearDone(), basket: wal.bk ?? {} });
+  });
+  socket.on('wearAll', (data = {}, ack) => {
+    if (!player || !wal) return ack?.({ ok: false });
+    fitting.wearAll(wal, data);
+    ack?.({ ok: true, ...wearDone() });
+  });
+  socket.on('wearSet', (data = {}, ack) => {
+    if (!player || !wal) return ack?.({ ok: false });
+    const r = fitting.wearSet(wal, data);
+    if (r.ok) saveJson('players.json', players);
+    ack?.(r);
   });
   // 🐟 魚拓標本（作者 11/29）：帳篷裡有標本牆 → 選一種釣過的魚，用最大紀錄做標本（換成更大的也要再付一次）
   const mountWallsOf = (h) => Math.min(MOUNT_WALLS_MAX, h?.inv?.fish_mount ?? 0);

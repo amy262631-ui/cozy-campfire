@@ -81,6 +81,7 @@ export class ShopPanel {
       }
       const tab = e.target.closest('[data-tab]');
       if (tab) {
+        if (tab.dataset.tab === 'wear' && open1204() && this.onFitting) return this.onFitting(); // 👒 12/23 造型改成試衣間
         this.tab = tab.dataset.tab;
         if (this.tab === 'pass') this.onPassTab?.(); // 🎫 拿這個月的限定造型、家具（拿到後 main.js 會 refresh）
         if (this.tab === 'fish') this.onFishTab?.();
@@ -283,6 +284,7 @@ export class ShopPanel {
 
   /** @param {string} [tab] 從哪裡打開就跳到相關分頁：帳篷布置→furn（家具）、營火區攤位→照舊 */
   open(tab) {
+    if (tab === 'wear' && open1204() && this.onFitting) return this.onFitting();
     if (tab) this.tab = tab;
     else if (!this.getHome()?.tent) this.tab = 'tent'; // 還沒有帳篷：先看「我的帳篷」
     if (this.tab === 'pass') this.onPassTab?.();

@@ -139,6 +139,7 @@ import { FishingUI } from './ui/FishingUI.js';
 import { createMistForestRoom } from './rooms/mistForestRoom.js';
 import { createMazeRoom } from './rooms/mazeRoom.js'; // 🧭 12/20 迷霧迷宮（週末）
 import { OUTFITS, OUTFIT_BY_ID, OUTFIT_SLOTS, withColors } from './game/outfits.js';
+import { FittingRoom } from './ui/FittingRoom.js'; // 👒 12/23 試衣間
 import { GATHER_ITEMS, GATHER_BY_ID, GATHER_TYPES, GATHER_DEX_BONUS, NET_PRICE, isNight, taipeiMonth, isLimited, gatherOpen, inSeason, gatherDexItems } from './game/gathering.js';
 import { CROPS, CROP_BY_ID, WATER_MAX, OVERRIPE_MS } from './game/garden.js';
 import { FISH_CRAFT, craftableFish, FERT_MAX, DOUGH_MAX } from './game/fishCraft.js';
@@ -1359,7 +1360,8 @@ async function init() {
   const xmasOn = () => !!look.rodX && !!look.rods?.includes('xmas');
   const rodLookNow = () => (xmasOn() ? 'xmas' : rodSkinOf(look.rod));
   const applyWear = () => {
-    player.character.setOutfit?.(withColors(look.wear ?? {}, look.wearC)); // 🎨 12/18 換色
+    const fw = wardrobe ? fit.shown() : look; // 👒 12/23 試衣間：試穿的也穿上（只有自己看得到）
+    player.character.setOutfit?.(withColors(fw.wear ?? {}, fw.wearC)); // 🎨 12/18 換色
     player.character.setRodSkin?.(rodLookNow()); // 🎄 釣竿皮膚
     fishing.setSkin?.(rodLookNow()); // 🎨 調色釣竿：釣線顏色、亮片也跟著
   };
@@ -1434,20 +1436,54 @@ async function init() {
   /** 🙈 12/18 作者「之後 ??? 都是開放後才出現，免得大家提早知道（爆雷）」：月票、贊助的造型要到那個月才出現在圖鑑（有 from 的本來就等 from） */
   const lookMonthOn = (o) => !o.month || o.month <= taipeiDay().key.slice(0, 7);
   const showOutfit = (o) => (lookMonthOn(o) || look.outfits.includes(o.id)) && (payOn || (o.src !== 'sponsor' && o.src !== 'pass')) && (o.src !== 'redpack' || open1204() || look.outfits.includes(o.id)) && (o.src !== 'week' || open1204() || look.outfits.includes(o.id)) && (o.src !== 'newbie' || look.outfits.includes(o.id)) && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || look.outfits.includes(o.id)) && (o.src !== 'fish' || open1204() || look.outfits.includes(o.id)) && (isOpen(o) || look.outfits.includes(o.id)) && (!o.gone || look.outfits.includes(o.id)) && (!o.hold || look.outfits.includes(o.id));
+  /** 👒 12/23 試衣間（ui/FittingRoom.js）：衣櫃裡沒買的也能先試穿，搭好一起買 */
+  const fit = new FittingRoom({
+    look: () => look,
+    slot: () => lookSlot,
+    coins: () => pinecones ?? 0,
+    kinds: WD_GROUPS,
+    kindOf: (o) => WD_GROUP_OF[o.kind] ?? 99,
+    ownCols: (o) => ownColsOf(look, o),
+    sw: (o, cc) => wdSw(o, cc),
+    apply: () => applyWear(),
+    redraw: () => wardrobe && fishingUI._tab === 'outfit' && lookSlot !== 'body' && lookSlot !== 'rod' && redrawLook(),
+    request: (ev, d) => (net.online ? net.request(ev, d) : Promise.resolve(null)),
+    ask: (o) => confirmBuy.ask(o),
+    toast: (m) => hud.toast(m, 4000),
+    sfx: (n) => audio.sfx(n),
+    needPass: () => (fishingUI.el.modal.classList.remove('show'), openPass()),
+    bought: (r) => {
+      look.outfits = r.outfits;
+      look.wear = r.wear;
+      look.wearC = r.wearC;
+      look.oc = r.oc;
+      if (r.basket) basket = r.basket;
+    },
+  });
+  /** 重畫清單，捲到哪裡就留在哪裡 */
+  const redrawLook = () => {
+    const sc = [fishingUI.el.modalBody, fishingUI.el.modalBody.parentElement].map((e) => [e, e.scrollTop]);
+    fishingUI.openCreel('outfit');
+    for (const [e, y] of sc) e.scrollTop = y;
+  };
   // ---------- 👕 衣櫃（作者 12/1：背包的「造型」不要跳到圖鑑；下半部選、上半部看得到整個人，鏡頭轉到正面） ----------
   let wardrobe = false;
+  const wdSide = () => innerWidth > innerHeight && innerHeight <= 500; // 📱 手機橫拿：清單放右邊
   const wardrobeOffset = () => {
     if (!wardrobe) return camera.clearViewOffset();
     const w = innerWidth;
     const h = innerHeight;
     // 💻 作者 12/2：電腦版衣櫃放右邊、人物在左邊空間的中間；📱 手機：人往上移，下半部留給衣櫃
-    if (w >= 900) camera.setViewOffset(w, h, Math.min(330, w * 0.2), h * 0.04, w, h); // 🎒 12/19 衣櫃變寬 → 人物再往左一點
-    else camera.setViewOffset(w, h, 0, h * 0.25, w, h);
+    if (w >= 900 || wdSide()) camera.setViewOffset(w, h, Math.min(330, w * 0.2), h * 0.04, w, h); // 🎒 12/19 衣櫃變寬 → 人物再往左一點
+    else camera.setViewOffset(w, h, 0, h * 0.27, w, h); // 👒 12/23 清單變高（62%）→ 人再往上
   };
   function openWardrobe() {
     wardrobe = true;
     document.body.classList.add('wardrobe');
     if (lookSlot === 'body' || lookSlot === 'rod') lookSlot = 'head';
+    fit.enter();
+    tipOnce('fitting', t('👒 還沒買的也能先試穿，搭好再一起買'));
+    renderer.toneMappingExposure = roomMgr?.current?.id === 'home' ? 1.15 : 1.8; // 👒 晚上太暗看不清楚衣服顏色：試衣間亮一點，離開調回來
     fishingUI.openCreel('outfit');
     wardrobeCam();
     remotes.hideNear = player.position; // 👕 作者 12/3：擋在鏡頭前面、貼在旁邊的其他玩家先藏起來，不會擋住自己
@@ -1460,7 +1496,7 @@ async function init() {
     const back = lookSlot === 'back';
     if (wardrobeBack === back && cameraRig.portrait) return;
     wardrobeBack = back;
-    const dist = innerWidth >= 900 ? 4.6 : innerHeight > innerWidth ? 5.4 : 4.2; // 📱 作者 12/2：手機看不到腳 → 鏡頭拉遠一點，整個人都看得到
+    const dist = innerWidth >= 900 ? 4.6 : innerHeight > innerWidth ? 6.4 : 4.2; // 📱 作者 12/2：手機看不到腳 → 鏡頭拉遠一點，整個人都看得到
     let yaw = (player.rotationY ?? 0) + (back ? Math.PI : 0);
     // 🔥 作者 12/3：坐在營火旁換衣服，鏡頭會隔著營火（火擋住下半身）→ 往旁邊轉一點，找一個不隔著營火的角度
     if (roomMgr?.current?.id === 'forest_main') {
@@ -1478,6 +1514,8 @@ async function init() {
   }
   function exitWardrobe() {
     if (!wardrobe) return;
+    fit.leave();
+    renderer.toneMappingExposure = 1.05;
     wardrobe = false;
     wardrobeBack = null;
     remotes.hideNear = null;
@@ -1491,8 +1529,10 @@ async function init() {
     const m = fishingUI.el.modal;
     const rot = document.createElement('div');
     rot.className = 'wd-rot';
-    rot.innerHTML = `<button type="button" data-wr="1" aria-label="${t('往左轉')}">⟲</button><span>${t('拖一拖看每個角度')}</span><button type="button" data-wr="-1" aria-label="${t('往右轉')}">⟳</button>`;
+    rot.innerHTML = `<div><button type="button" class="wd-act" id="fit-undo">${t('↺ 上一步')}</button><button type="button" data-wr="1" aria-label="${t('往左轉')}">⟲</button></div><div><button type="button" class="wd-act" id="fit-off">${t('🧺 全脫')}</button><button type="button" data-wr="-1" aria-label="${t('往右轉')}">⟳</button></div>`;
     m.appendChild(rot);
+    rot.querySelector('#fit-undo').addEventListener('click', () => fit.undo());
+    rot.querySelector('#fit-off').addEventListener('click', () => fit.off());
     for (const b of rot.querySelectorAll('[data-wr]')) b.addEventListener('click', () => (cameraRig.target.yaw += Number(b.dataset.wr) * (Math.PI / 4)));
     let drag = null;
     m.addEventListener('pointerdown', (e) => {
@@ -1511,7 +1551,7 @@ async function init() {
   }
   // 衣櫃關掉（✕、關閉、Esc、點外面）就把鏡頭轉回去
   new MutationObserver(() => wardrobe && !fishingUI.el.modal.classList.contains('show') && exitWardrobe()).observe(fishingUI.el.modal, { attributes: true, attributeFilter: ['class'] });
-  addEventListener('resize', () => wardrobe && wardrobeOffset());
+  addEventListener('resize', () => requestAnimationFrame(() => wardrobe && ((wardrobeBack = null), wardrobeCam(), wardrobeOffset()))); // 等 onResize 做完再擺（它會把鏡頭偏移清掉） // 轉方向、改視窗大小：人物重新站到中間
   fishingUI.extraTabs.push({
     id: 'outfit',
     label: t('👒 造型'),
@@ -1519,8 +1559,8 @@ async function init() {
     render: () => {
       document.body.classList.toggle('wd-full', lookSlot === 'rod'); // 🎣 作者 12/3「改釣竿不用看人物」：釣竿分頁整個畫面都給清單
       if (wardrobe) wardrobeCam(); // 🎒 選到「背」轉背面，其他轉回正面
-      if (lookSlot === 'body') return renderBody();
-      if (lookSlot === 'rod') return renderRods();
+      if (lookSlot === 'body' || lookSlot === 'rod') return `${wardrobe ? bagTabBar('look') : ''}${lookSlot === 'body' ? renderBody() : renderRods()}`; // 分頁列也要有，✕ 才不會蓋到「整套」
+      if (wardrobe) return `${bagTabBar('look')}${fit.render()}`; // 👒 12/23 試衣間
       const owned = new Set(look.outfits);
       const today = look.daily ? OUTFIT_BY_ID[look.daily] : null;
       const week = look.weekly ? OUTFIT_BY_ID[look.weekly] : null;
@@ -1548,6 +1588,7 @@ async function init() {
         ${wardrobe ? `<button type="button" class="help-manual-btn wd-all" id="wd-all">${t('📖 看還沒拿到的造型')}</button>` : `<div class="creel-total">${net.online ? t('造型可以同時戴帽子、背背包、圍圍巾，其他人都看得到 ✨') : t('單人模式：連上伺服器才能領造型')}</div>`}`;
     },
     bind: (body) => {
+      if (wardrobe) fit.bind(body);
       // 🎒 12/19 衣櫃上面也有背包分頁列（切到別頁＝離開衣櫃、留在背包框）
       for (const b of body.querySelectorAll('.bag2-tabs [data-bag]')) b.addEventListener('click', () => b.dataset.bag !== 'look' && bagGo(b.dataset.bag));
       for (const b of body.querySelectorAll('[data-slot]')) {
@@ -1600,7 +1641,7 @@ async function init() {
   // ---------- 🐾 動物外型：特殊毛色、尾巴、耳朵（用松果買，買過的隨時換） ----------
   let myLooks = {};
   const slotTabs = () =>
-    `<div class="outfit-slot-tabs">${OUTFIT_SLOTS.filter((sl) => (sl.id !== 'coat' && sl.id !== 'feet' && sl.id !== 'apron' && sl.id !== 'hand') || OUTFITS.some((o) => o.slot === sl.id && showOutfit(o))).filter((sl) => (sl.id !== 'hair' && sl.id !== 'clip') || (payOn && (sl.id !== 'clip' || isOpen({ from: '2026-11-27' }))) || look.outfits.some((id) => OUTFIT_BY_ID[id]?.slot === sl.id)).map((sl) => `<button type="button" data-slot="${sl.id}" class="${sl.id === lookSlot ? 'on' : ''}">${sl.icon} ${t(sl.zh)}</button>`).join('')}<button type="button" data-slot="body" class="${lookSlot === 'body' ? 'on' : ''}">${t('🐾 外型')}</button>${true ? `<button type="button" data-slot="rod" class="${lookSlot === 'rod' ? 'on' : ''}">${t('🎣 釣竿')}</button>` : ''}</div>`;
+    wardrobe ? fit.tabs() : `<div class="outfit-slot-tabs">${OUTFIT_SLOTS.filter((sl) => (sl.id !== 'coat' && sl.id !== 'feet' && sl.id !== 'apron' && sl.id !== 'hand') || OUTFITS.some((o) => o.slot === sl.id && showOutfit(o))).filter((sl) => (sl.id !== 'hair' && sl.id !== 'clip') || (payOn && (sl.id !== 'clip' || isOpen({ from: '2026-11-27' }))) || look.outfits.some((id) => OUTFIT_BY_ID[id]?.slot === sl.id)).map((sl) => `<button type="button" data-slot="${sl.id}" class="${sl.id === lookSlot ? 'on' : ''}">${sl.icon} ${t(sl.zh)}</button>`).join('')}<button type="button" data-slot="body" class="${lookSlot === 'body' ? 'on' : ''}">${t('🐾 外型')}</button>${true ? `<button type="button" data-slot="rod" class="${lookSlot === 'rod' ? 'on' : ''}">${t('🎣 釣竿')}</button>` : ''}</div>`;
   // ---------- 🎣 釣竿皮膚（作者 11/24：像皮膚，可以切原本也能切聖誕；聖誕竿＝12/24～27 四天都拿到聖誕樹下的禮物才送，不賣） ----------
   const ROD_SKINS = [
     { id: '', icon: '🎣', zh: '原本的木頭釣竿' },
@@ -9969,6 +10010,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   /** 🔄 12/18 造型預覽可以轉：角度、第幾色 → 照片（同一個角度、顏色拍過就直接拿） */
   const outfitYaw = (o) => (o.slot === 'back' ? Math.PI + 0.6 : o.slot === 'hand' ? 1.25 : o.slot === 'clip' ? -0.6 : 0.45);
   const outfitSpin = (o) => (yaw, c = 0) => wigPicture(c ? `${o.id}~${c}` : o.id, yaw, o.slot);
+  shopPanel.onFitting = () => (shopPanel.close(), openWardrobe()); // 👒 12/23 小舖「造型」＝直接開試衣間
   shopPanel.onBuyOutfit = async (id, wantC = null) => {
     const o = OUTFIT_BY_ID[id];
     if (!o || o.src !== 'fish') return;

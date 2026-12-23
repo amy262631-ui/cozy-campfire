@@ -1,0 +1,297 @@
+import { OUTFITS, OUTFIT_BY_ID } from '../game/outfits.js';
+import { isOpen } from '../game/dailySpecial.js';
+import { newMark, markSeen } from './newBadge.js';
+import { t } from '../i18n/i18n.js';
+
+/**
+ * 👒 試衣間（作者 12/23「造型改成像衣櫃，能搭配帽子、頭髮、衣服等等再去買」「分類要有例如圍巾，跟現在類似，好找」）
+ *   就是衣櫃：沒買的也能先穿在身上看（只有自己看得到），搭好了最後「一起買」；離開就換回原本的
+ *   圖片是先拍好的小圖檔（public/pics/o，scripts/pics/run.py），不在手機上現場畫
+ */
+/** 上面那排分類（順序、名字都短一點，手機兩排放得下） */
+const TABS = [
+  ['head', '👒', '帽子'], ['neck', '🧣', '圍巾'], ['coat', '👗', '衣服'], ['hair', '💇', '頭髮'], ['clip', '📎', '髮夾'], ['face', '😊', '臉部'], ['set', '✨', '整套'],
+  ['back', '🎒', '背後'], ['hand', '👜', '包包'], ['feet', '👟', '鞋子'], ['apron', '🍳', '圍裙'], ['body', '🐾', '外型'], ['rod', '🎣', '釣竿'],
+];
+const SETS = [['heart', '💖 愛心魔法少女'], ['chef', '👨‍🍳 廚師套裝'], ['detective', '🔍 偵探組'], ['watson', '🩺 助手組'], ['maid', '🎀 女僕裝'], ['ennichi', '🏮 緣日']];
+const pic = (id, c = 0) => `/pics/o/${id}${c ? `~${c}` : ''}.webp`;
+
+export class FittingRoom {
+  /** d：main.js 給的東西（look()、slot()、coins()、pearls()、apply()、redraw()、request()…） */
+  constructor(d) {
+    this.d = d;
+    this.kind = 'all';
+    this.filter = 'all';
+    this.trying = {}; // 部位 → { id, c }（還沒買的，只有自己看得到）
+    this.hist = [];
+    this.info = { sets: [], pass: false, looks: new Map() };
+  }
+
+  /** 進衣櫃：問伺服器現在月票賣哪些、我的搭配 */
+  async enter() {
+    this.trying = {};
+    this.hist = [];
+    this.kind = 'all';
+    const r = await this.d.request('fitInfo', {});
+    if (!r?.ok) return;
+    this.info = { sets: r.sets ?? [], pass: !!r.pass, looks: new Map((r.looks ?? []).map((x) => [x.id, x.price])) };
+    this.d.redraw();
+  }
+  /** 離開：試穿的都脫掉 */
+  leave() {
+    const had = Object.keys(this.trying).length;
+    this.trying = {};
+    this.hist = [];
+    if (had) this.d.apply();
+  }
+  /** 現在身上看起來的樣子（自己的＋試穿的） */
+  shown() {
+    const lk = this.d.look();
+    const wear = { ...(lk.wear ?? {}) };
+    const wearC = { ...(lk.wearC ?? {}) };
+    for (const [s, x] of Object.entries(this.trying)) (wear[s] = x.id), (wearC[x.id] = x.c);
+    return { wear, wearC };
+  }
+  #owns(o) {
+    return !!this.d.look().outfits?.includes(o.id);
+  }
+  #price(o) {
+    return o.src === 'fish' ? o.price : this.info.looks.get(o.id) ?? 0;
+  }
+  /** 現在買得到的（開賣了、沒下架） */
+  #sale(o) {
+    if (o.gone || o.hold) return false;
+    if (o.src === 'fish') return o.price > 0 && isOpen(o);
+    return this.info.looks.has(o.id);
+  }
+  #list(slot) {
+    const all = OUTFITS.filter((o) => o.slot === slot && (this.#owns(o) || this.#sale(o)));
+    const coins = this.d.coins();
+    const f = this.filter;
+    return all
+      .filter((o) => (f === 'own' ? this.#owns(o) : f === 'can' ? !this.#owns(o) && this.#price(o) <= coins : f === 'pass' ? o.src !== 'fish' && this.#sale(o) : true))
+      .map((o, i) => [o, (newMark(o).cls ? 0 : this.#owns(o) ? 1 : 2) * 1000 + i])
+      .sort((a, b) => a[1] - b[1])
+      .map(([o]) => o);
+  }
+  #colsOwned(o) {
+    return this.#owns(o) && o.colors ? this.d.ownCols(o) : [];
+  }
+
+  // ---------- 畫面 ----------
+  tabs() {
+    const cur = this.d.slot();
+    const { wear } = this.shown();
+    const has = (s) => s === 'set' || s === 'body' || s === 'rod' || OUTFITS.some((o) => o.slot === s && (this.#owns(o) || this.#sale(o)));
+    return `<div class="fit-tabs">${TABS.filter(([s]) => has(s))
+      .map(([s, ic, zh]) => {
+        const nw = OUTFITS.some((o) => o.slot === s && !this.#owns(o) && this.#sale(o) && newMark(o).cls);
+        return `<button type="button" data-slot="${s}" class="${s === cur ? 'on' : ''}"><i>${ic}</i><span>${t(zh)}</span>${wear[s] ? '<u></u>' : ''}${nw ? '<b class="fit-new"></b>' : ''}</button>`;
+      })
+      .join('')}</div>`;
+  }
+  #card(o, shown) {
+    const on = shown.wear[o.slot] === o.id;
+    const own = this.#owns(o);
+    const c = on ? shown.wearC[o.id] | 0 : this.d.look().wearC?.[o.id] | 0;
+    const mine = this.#colsOwned(o);
+    const tryIt = on && this.trying[o.slot]?.id === o.id;
+    const nm = own ? { cls: '', tag: '' } : newMark(o);
+    const price = `${this.#price(o).toLocaleString()}${o.pearl ? `＋🫧${o.pearl}` : ''}`;
+    const line = tryIt ? t('試穿中') : on ? t('穿著') : own ? t('✔ 有') : `${o.src === 'fish' ? '🌰' : '🎫'} ${price}`;
+    const cols = on && o.colors
+      ? `<span class="wd-cols">${o.colors.map((cc, i) => `<button type="button" class="wd-col${c === i ? ' on' : ''}${own && !mine.includes(i) ? ' buy' : ''}" data-fcol="${i}" data-id="${o.id}" style="background:${this.d.sw(o, cc)}" aria-label="${t(o.czh?.[i] ?? '')}"></button>`).join('')}</span>`
+      : o.colors ? `<small class="fit-cn">🎨 ${o.colors.length}</small>` : '';
+    return `<div role="button" tabindex="0" class="fit-card${on ? ' on' : ''}${own ? ' own' : ''}${nm.cls}" data-fit="${o.id}">${nm.tag}<img src="${pic(o.id, c)}" alt="" loading="lazy" width="88" height="88"><i class="fit-ic" hidden>${o.icon}</i><b>${t(o.zh)}</b><em>${line}</em>${cols}</div>`;
+  }
+  render() {
+    const slot = this.d.slot();
+    const shown = this.shown();
+    let body = '';
+    let kinds = '';
+    if (slot === 'set') body = this.#setPage(shown);
+    else {
+      const list = this.#list(slot);
+      const groups = new Map();
+      for (const o of list) {
+        const k = this.d.kindOf(o);
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(o);
+      }
+      const ks = [...groups.keys()].sort((a, b) => a - b);
+      if (this.kind !== 'all' && !ks.includes(this.kind)) this.kind = 'all';
+      const name = (k) => (this.d.kinds[k] ? `${this.d.kinds[k][0]} ${t(this.d.kinds[k][1])}` : `✨ ${t('其他')}`);
+      kinds = ks.length > 1 ? `<button type="button" data-kind="all" class="${this.kind === 'all' ? 'on' : ''}">${t('全部')}</button>${ks.map((k) => `<button type="button" data-kind="${k}" class="${this.kind === k ? 'on' : ''}">${name(k)}</button>`).join('')}` : '';
+      const grid = (os) => `<div class="fit-grid">${os.map((o) => this.#card(o, shown)).join('')}</div>`;
+      if (!list.length) body = `<div class="dex-note wd-empty">${this.filter === 'all' ? t('這一類還沒有造型，看看其他分類，或去圖鑑看怎麼拿') : t('這裡沒有符合的，換一個條件看看')}</div>`;
+      else if (this.kind !== 'all') body = grid(groups.get(this.kind));
+      else body = grid(ks.flatMap((k) => groups.get(k))); // 同一種排在一起
+    }
+    const fl = [['all', t('都看')], ['own', t('我有的')], ['can', t('買得起')], ...(this.info.looks.size ? [['pass', t('🎫 月票')]] : [])];
+    const flt = slot === 'set' ? '' : `<div class="fit-kinds">${kinds}<select data-flt aria-label="${t('篩選')}" class="${this.filter === 'all' ? '' : 'on'}">${fl.map(([id, zh]) => `<option value="${id}"${this.filter === id ? ' selected' : ''}>${zh}</option>`).join('')}</select></div>`;
+    return `${this.tabs()}${flt}${body}<button type="button" class="help-manual-btn wd-all" id="wd-all">${t('📖 看還沒拿到的造型')}</button>${this.#bar()}`;
+  }
+  #setPage(shown) {
+    const mine = [0, 1, 2]
+      .map((i) => {
+        const s = this.info.sets[i];
+        if (!s) return `<button type="button" class="fit-save" data-save="${i}">＋<small>${t('存現在這套')}</small></button>`;
+        const os = Object.entries(s.wear).slice(0, 4);
+        return `<div class="fit-save has"><button type="button" data-useset="${i}" aria-label="${t('穿這套')}">${os.map(([, id]) => `<img src="${pic(id, s.wearC?.[id] | 0)}" alt="">`).join('')}</button><button type="button" class="fit-x" data-delset="${i}" aria-label="${t('刪掉')}">✕</button></div>`;
+      })
+      .join('');
+    const sets = SETS.map(([set, zh]) => {
+      const os = this.#setItems(set);
+      if (os.length < 2) return '';
+      const left = os.filter((o) => !this.#owns(o)).reduce((s, o) => s + this.#price(o), 0);
+      const on = os.every((o) => shown.wear[o.slot] === o.id);
+      return `<button type="button" class="fit-set${on ? ' on' : ''}" data-tryset="${set}"><span>${os.slice(0, 5).map((o) => `<img src="${pic(o.id)}" alt="" loading="lazy">`).join('')}</span><b>${t(zh)}</b><em>${left ? `${os.some((o) => o.src !== 'fish') ? '🎫' : '🌰'} ${left.toLocaleString()}` : t('✔ 有')}</em></button>`;
+    }).join('');
+    return `<div class="wd-gh">${t('💾 我的搭配')}</div><div class="fit-saves">${mine}</div><div class="wd-gh">${t('✨ 點一下試穿整套')}</div><div class="fit-sets">${sets}</div>`;
+  }
+  #setItems(set) {
+    const seen = new Set();
+    return OUTFITS.filter((o) => o.set === set && (this.#owns(o) || this.#sale(o)) && !o.gone && !seen.has(o.slot) && seen.add(o.slot));
+  }
+  /** 下面那條：還沒買的一起買 */
+  #bar() {
+    const os = Object.values(this.trying).map((x) => OUTFIT_BY_ID[x.id]);
+    if (!os.length) return '';
+    const need = os.filter((o) => o.src !== 'fish' && !this.info.pass);
+    const buy = os.filter((o) => !need.includes(o));
+    const sum = buy.reduce((s, o) => s + this.#price(o), 0);
+    const pearl = buy.reduce((s, o) => s + (o.pearl ?? 0), 0);
+    const short = sum - this.d.coins();
+    const names = os.map((o) => `${need.includes(o) ? '🎫' : ''}${t(o.zh)}`).join(t('、'));
+    const btn = !buy.length
+      ? `<button type="button" data-needpass>${t('🎫 看月票')}</button>`
+      : short > 0 ? `<button type="button" disabled>${t('還差 {n} 🌰', { n: short.toLocaleString() })}</button>`
+        : `<button type="button" data-buyall>${os.length > 1 ? t('一起買') : t('買')} 🌰 ${sum.toLocaleString()}${pearl ? `＋🫧${pearl}` : ''}</button>`;
+    return `<div class="fit-bar"><div><b>${t('還沒買 {n} 件', { n: os.length })}</b><small>${names}</small></div>${btn}</div>`;
+  }
+
+  // ---------- 動作 ----------
+  #keep() {
+    const lk = this.d.look();
+    this.hist.push({ wear: { ...(lk.wear ?? {}) }, wearC: { ...(lk.wearC ?? {}) }, trying: structuredCloneSafe(this.trying) });
+    if (this.hist.length > 20) this.hist.shift();
+  }
+  #setMine(wear, wearC) {
+    const lk = this.d.look();
+    lk.wear = wear;
+    lk.wearC = { ...(lk.wearC ?? {}), ...(wearC ?? {}) };
+    this.d.request('wearAll', { wear, wearC: lk.wearC });
+  }
+  tap(id) {
+    const o = OUTFIT_BY_ID[id];
+    if (!o) return;
+    markSeen(id);
+    this.#keep();
+    const lk = this.d.look();
+    const on = this.shown().wear[o.slot] === id;
+    if (on && this.trying[o.slot]) delete this.trying[o.slot];
+    else if (on) {
+      const w = { ...lk.wear };
+      delete w[o.slot];
+      this.#setMine(w);
+    } else if (this.#owns(o)) {
+      delete this.trying[o.slot];
+      this.#setMine({ ...(lk.wear ?? {}), [o.slot]: id });
+    } else this.trying[o.slot] = { id, c: 0 };
+    this.#done();
+  }
+  color(id, c) {
+    const o = OUTFIT_BY_ID[id];
+    if (!o?.colors?.[c]) return;
+    this.#keep();
+    if (this.#owns(o) && (o.src !== 'fish' || this.#colsOwned(o).includes(c))) {
+      delete this.trying[o.slot];
+      this.#setMine({ ...(this.d.look().wear ?? {}), [o.slot]: id }, { [id]: c });
+    } else this.trying[o.slot] = { id, c };
+    this.#done();
+  }
+  trySet(set) {
+    this.#keep();
+    const lk = this.d.look();
+    const wear = { ...(lk.wear ?? {}) };
+    let mine = false;
+    for (const o of this.#setItems(set)) {
+      if (this.#owns(o)) (wear[o.slot] = o.id), delete this.trying[o.slot], (mine = true);
+      else this.trying[o.slot] = { id: o.id, c: 0 };
+    }
+    if (mine) this.#setMine(wear);
+    this.#done();
+  }
+  undo() {
+    const h = this.hist.pop();
+    if (!h) return;
+    this.trying = h.trying;
+    this.#setMine(h.wear, h.wearC);
+    this.#done();
+  }
+  off() {
+    if (!Object.keys(this.shown().wear).length) return;
+    this.#keep();
+    this.trying = {};
+    this.#setMine({});
+    this.#done();
+  }
+  #done() {
+    this.d.apply();
+    this.d.sfx('tap');
+    this.d.redraw();
+  }
+  async buyAll() {
+    if (this._busy) return;
+    const items = Object.values(this.trying).filter((x) => OUTFIT_BY_ID[x.id].src === 'fish' || this.info.pass);
+    const os = items.map((x) => OUTFIT_BY_ID[x.id]);
+    const price = os.reduce((s, o) => s + this.#price(o), 0);
+    const ok = await this.d.ask({ icon: '👒', name: os.map((o) => t(o.zh)).join(t('、')), price, coins: this.d.coins(), img: items.length === 1 ? pic(items[0].id, items[0].c) : '', desc: items.length > 1 ? t('{n} 件一起買，買了永久是你的', { n: items.length }) : t('買了永久是你的') });
+    if (!ok) return;
+    this._busy = true;
+    const r = await this.d.request('buyLooks', { items });
+    this._busy = false;
+    if (!r?.ok) return this.d.toast(r?.reason === 'poor' ? t('松果不夠喔') : r?.reason === 'pearl' ? t('🫧 珍珠不夠喔') : r?.reason === 'needPass' ? t('🎫 這是月票限定，有月票才能買') : t('沒買成，再試一次吧'));
+    this.d.bought(r);
+    for (const x of items) if (this.trying[OUTFIT_BY_ID[x.id].slot]?.id === x.id) delete this.trying[OUTFIT_BY_ID[x.id].slot];
+    this.hist = [];
+    this.d.apply();
+    this.d.sfx('bell');
+    this.d.toast(t('👒 買到 {n} 件，已經穿上了！', { n: items.length }));
+    this.d.redraw();
+  }
+  async #saved(d) {
+    if (!d.del && Object.keys(this.trying).length) return this.d.toast(t('還有試穿的沒買，買了才能存'));
+    const r = await this.d.request('wearSet', d);
+    if (!r?.ok) return this.d.toast(r?.reason === 'empty' ? t('先穿一件再存喔') : t('沒存成，再試一次吧'));
+    this.info.sets = r.sets;
+    if (!d.del) this.d.toast(t('💾 存好了，點一下就能換這套'));
+    this.d.redraw();
+  }
+  #useSet(i) {
+    const s = this.info.sets[i];
+    if (!s) return;
+    this.#keep();
+    this.trying = {};
+    this.#setMine({ ...s.wear }, Object.fromEntries(Object.values(s.wear).map((id) => [id, s.wearC?.[id] | 0])));
+    this.#done();
+  }
+
+  bind(body) {
+    for (const im of body.querySelectorAll('.fit-card > img')) im.addEventListener('error', () => ((im.hidden = true), (im.nextElementSibling.hidden = false)), { once: true }); // 圖讀不到就顯示小圖示
+    body.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => ((this.kind = b.dataset.kind === 'all' ? 'all' : Number(b.dataset.kind)), this.d.redraw())));
+    body.querySelector('[data-flt]')?.addEventListener('change', (e) => ((this.filter = e.target.value), this.d.redraw()));
+    body.querySelectorAll('[data-fcol]').forEach((b) => b.addEventListener('click', (e) => (e.stopPropagation(), this.color(b.dataset.id, Number(b.dataset.fcol)))));
+    body.querySelectorAll('[data-fit]').forEach((b) => {
+      b.addEventListener('click', () => this.tap(b.dataset.fit));
+      b.addEventListener('keydown', (e) => e.target === b && e.key === 'Enter' && this.tap(b.dataset.fit));
+    });
+    body.querySelectorAll('[data-tryset]').forEach((b) => b.addEventListener('click', () => this.trySet(b.dataset.tryset)));
+    body.querySelectorAll('[data-save]').forEach((b) => b.addEventListener('click', () => this.#saved({ i: Number(b.dataset.save) })));
+    body.querySelectorAll('[data-delset]').forEach((b) => b.addEventListener('click', () => this.#saved({ i: Number(b.dataset.delset), del: 1 })));
+    body.querySelectorAll('[data-useset]').forEach((b) => b.addEventListener('click', () => this.#useSet(Number(b.dataset.useset))));
+    body.querySelector('[data-buyall]')?.addEventListener('click', () => this.buyAll());
+    body.querySelector('[data-needpass]')?.addEventListener('click', () => this.d.needPass());
+  }
+}
+const structuredCloneSafe = (x) => JSON.parse(JSON.stringify(x));
