@@ -7,7 +7,7 @@ import { buildLighthouse } from './newTentLighthouse.js'; // 🗼 燈塔小屋
 
 /**
  * ⛺ 1/14 新帳篷（作者 12/20：一般玩家中間價格 4 款，互動多一點、可愛一點）
- *   🍞 吐司麵包屋 280、🫖 茶壺屋 320（newTentTeapot.js）、🚃 森林小火車 380（newTentTrain.js）、📚 書本屋 450（newTentBook.js）、🗼 燈塔小屋 600 星空月票（newTentLighthouse.js）、🎈 熱氣球小屋 2,000（newTentBalloon.js，2/3）
+ *   🍞 吐司麵包屋 280、🫖 茶壺屋 320（newTentTeapot.js）、🚃 森林小火車 380（newTentTrain.js）、📚 書本屋 450（newTentBook.js）、🗼 燈塔小屋 600 星空月票（newTentLighthouse.js）、🎈 熱氣球小屋 1,500（newTentBalloon.js，2/3）
  * 門口一律朝 +z；屋裡鏡頭那一側要看得穿（用 BackSide）。
  * 屋裡自帶的座位 g.userData.seats、擋路的東西 g.userData.solids：{ x, z（那一組的中心）, dx, dz（離中心多遠）… }
  * 屋裡的小互動：g.userData.gadgets = [{ id, x, z, mesh, fix, dx, dz, loft }]（homeRoom 會加進按 E 的清單），動畫放 g.userData.update
