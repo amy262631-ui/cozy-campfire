@@ -26,11 +26,13 @@ export class FittingRoom {
     this.part = 0; // 🎨 假髮選色：0＝頭髮、1＝髮飾
     this.trying = {}; // 部位 → { id, c }（還沒買的，只有自己看得到）
     this.hist = [];
+    this.tidy = null; // 🗑️ 作者整理衣櫃：勾起來要拿掉的（Set）；null＝沒在整理
     this.info = { sets: [], pass: false, looks: new Map() };
   }
 
   /** 進衣櫃：問伺服器現在月票賣哪些、我的搭配 */
   async enter(tryId = null, keep = null) {
+    this.tidy = null;
     this.trying = { ...keep }; // 從小舖來回逛：剛剛試穿的還在身上
     this.hist = [];
     if (keep && Object.keys(keep).length) this.d.apply();
@@ -39,7 +41,7 @@ export class FittingRoom {
     if (tryId && this.shown().wear[OUTFIT_BY_ID[tryId]?.slot] !== tryId) setTimeout(() => this.tap(tryId), 0); // 從小舖新品點進來：直接試穿那一件
     const r = await this.d.request('fitInfo', {});
     if (!r?.ok) return;
-    this.info = { sets: r.sets ?? [], pass: !!r.pass, looks: new Map((r.looks ?? []).map((x) => [x.id, x.price])) };
+    this.info = { toss: r.toss, sets: r.sets ?? [], pass: !!r.pass, looks: new Map((r.looks ?? []).map((x) => [x.id, x.price])) };
     this.d.redraw();
   }
   /** 離開：試穿的都脫掉 */
@@ -100,14 +102,15 @@ export class FittingRoom {
     const own = this.#owns(o);
     const c = on ? shown.wearC[o.id] | 0 : this.d.look().wearC?.[o.id] | 0;
     const mine = this.#colsOwned(o);
+    const cut = this.tidy?.has(o.id);
     const tryIt = on && this.trying[o.slot]?.id === o.id;
     const nm = own ? { cls: '', tag: '' } : newMark(o);
     const price = `${this.#price(o).toLocaleString()}${o.pearl ? `＋🫧${o.pearl}` : ''}`;
-    const line = tryIt ? t('試穿中') : on ? t('穿著') : own ? t('✔ 有') : `${o.src === 'fish' ? '🌰' : '🎫'} ${price}`;
+    const line = cut ? t('🗑️ 要拿掉') : tryIt ? t('試穿中') : on ? t('穿著') : own ? t('✔ 有') : `${o.src === 'fish' ? '🌰' : '🎫'} ${price}`;
     const cols = on && o.colors
       ? `<span class="wd-cols">${o.colors.map((cc, i) => `<button type="button" class="wd-col${c === i ? ' on' : ''}${own && !mine.includes(i) ? ' buy' : ''}" data-fcol="${i}" data-id="${o.id}" style="background:${this.d.sw(o, cc)}" aria-label="${t(o.czh?.[i] ?? '')}"></button>`).join('')}</span>`
       : o.colors ? `<small class="fit-cn">🎨 ${o.colors.length}</small>` : o.paint ? `<small class="fit-cn">🎨</small>` : ''; // 💇 假髮自己選色
-    return `<div role="button" tabindex="0" class="fit-card${on ? ' on' : ''}${own ? ' own' : ''}${nm.cls}" data-fit="${o.id}">${nm.tag}<img src="${pic(o.id, c)}" alt="" loading="lazy" width="88" height="88"><i class="fit-ic" hidden>${o.icon}</i><b>${t(o.zh)}</b><em>${line}</em>${cols}</div>`;
+    return `<div role="button" tabindex="0" class="fit-card${cut ? ' cut' : ''}${on ? ' on' : ''}${own ? ' own' : ''}${nm.cls}" data-fit="${o.id}">${nm.tag}<img src="${pic(o.id, c)}" alt="" loading="lazy" width="88" height="88"><i class="fit-ic" hidden>${o.icon}</i><b>${t(o.zh)}</b><em>${line}</em>${cols}</div>`;
   }
   /** 🎨 12/24 現在戴的假髮：自己選髮色、髮飾的顏色（像釣竿的調色盤；單色） */
   #paint(slot, shown) {
@@ -165,7 +168,25 @@ export class FittingRoom {
     }
     const fl = [['all', t('都看')], ['own', t('我有的')], ['can', t('買得起')], ...(this.info.looks.size ? [['pass', t('🎫 月票')]] : [])];
     const flt = slot === 'set' ? '' : `<div class="fit-kinds">${kinds}<select data-flt aria-label="${t('篩選')}" class="${this.filter === 'all' ? '' : 'on'}">${fl.map(([id, zh]) => `<option value="${id}"${this.filter === id ? ' selected' : ''}>${zh}</option>`).join('')}</select></div>`;
-    return `${this.tabs()}${this.#paint(slot, shown)}${flt}${body}<button type="button" class="help-manual-btn wd-all" id="wd-all">${t('📖 看還沒拿到的造型')}</button>${this.#bar()}`;
+    return `${this.tabs()}${this.#paint(slot, shown)}${flt}${body}<button type="button" class="help-manual-btn wd-all" id="wd-all">${t('📖 看還沒拿到的造型')}</button>${this.#tidyBtn()}${this.#bar()}`;
+  }
+  /** 🗑️ 作者帳號才有：整理衣櫃 */
+  #tidyBtn() {
+    if (this.info.toss === undefined || this.tidy) return '';
+    return `<button type="button" class="help-manual-btn wd-all" data-tidy>${t('🗑️ 整理衣櫃（作者）')}</button>${this.info.toss ? `<button type="button" class="help-manual-btn wd-all" data-tossback>${t('↩ 拿回丟掉的 {n} 件', { n: this.info.toss })}</button>` : ''}`;
+  }
+  async #toss(d) {
+    if (this._busy) return;
+    this._busy = true;
+    const r = await this.d.request('tossLooks', d);
+    this._busy = false;
+    if (!r?.ok) return this.d.toast(t('沒弄成，再試一次吧'));
+    this.info.toss = r.toss;
+    this.tidy = null;
+    this.hist = [];
+    this.d.bought(r);
+    this.d.toast(d.back ? t('↩ 拿回 {n} 件', { n: r.n }) : t('🗑️ 拿掉 {n} 件了', { n: r.n }));
+    this.#done();
   }
   #setPage(shown) {
     const mine = [0, 1, 2]
@@ -191,6 +212,10 @@ export class FittingRoom {
   }
   /** 下面那條：還沒買的一起買 */
   #bar() {
+    if (this.tidy) {
+      const n = this.tidy.size;
+      return `<div class="fit-bar"><div><b>${t('🗑️ 點不要的造型')}</b><small>${t('勾了 {n} 件，之後還能拿回來', { n })}</small></div><button type="button" class="sub" data-tidyoff>${t('取消')}</button><button type="button" data-tossgo${n ? '' : ' disabled'}>${t('拿掉')}</button></div>`;
+    }
     const os = Object.values(this.trying).map((x) => OUTFIT_BY_ID[x.id]);
     if (!os.length) return '';
     const need = os.filter((o) => o.src !== 'fish' && !this.info.pass);
@@ -221,6 +246,11 @@ export class FittingRoom {
   tap(id) {
     const o = OUTFIT_BY_ID[id];
     if (!o) return;
+    if (this.tidy) {
+      if (!this.#owns(o)) return this.d.toast(t('這件你還沒有'));
+      this.tidy[this.tidy.has(id) ? 'delete' : 'add'](id);
+      return this.d.redraw();
+    }
     markSeen(id);
     this.#keep();
     const lk = this.d.look();
@@ -333,6 +363,10 @@ export class FittingRoom {
     body.querySelectorAll('[data-save]').forEach((b) => b.addEventListener('click', () => this.#saved({ i: Number(b.dataset.save) })));
     body.querySelectorAll('[data-delset]').forEach((b) => b.addEventListener('click', () => this.#saved({ i: Number(b.dataset.delset), del: 1 })));
     body.querySelectorAll('[data-useset]').forEach((b) => b.addEventListener('click', () => this.#useSet(Number(b.dataset.useset))));
+    body.querySelector('[data-tidy]')?.addEventListener('click', () => ((this.tidy = new Set()), (this.filter = 'own'), (this.trying = {}), this.d.apply(), this.d.redraw()));
+    body.querySelector('[data-tidyoff]')?.addEventListener('click', () => ((this.tidy = null), this.d.redraw()));
+    body.querySelector('[data-tossgo]')?.addEventListener('click', () => this.#toss({ ids: [...this.tidy] }));
+    body.querySelector('[data-tossback]')?.addEventListener('click', () => this.#toss({ back: 1 }));
     body.querySelector('[data-buyall]')?.addEventListener('click', () => this.buyAll());
     body.querySelector('[data-needpass]')?.addEventListener('click', () => this.d.needPass());
   }

@@ -2765,18 +2765,20 @@ function authorTopUp(w, vid) {
   return true;
 }
 /**
- * 🪄 12/11 作者「新假髮時間到再打開，但我作者能先拿到」：作者帳號登入時，下個月的贊助假髮（還沒賣的）直接放進衣櫃。
- *   一般玩家照原本：那個月才上架（passMonthLooks）
+ * 🪄 作者帳號先試穿還沒開賣的造型：登入時直接放進衣櫃（一般玩家照原本：日期到才看得到、買得到）
+ *   12/11 作者「新假髮時間到再打開，但我作者能先拿到」→ 下個月的假髮
+ *   12/24 作者「時間沒到不打開，我能有的先穿看看」→ 所有還沒開賣的造型（商店的、月票的、假髮），顏色全部都有；藏起來（hold）、下架的不給
  */
 function authorEarlyWigs(w, vid) {
   if (!w || !isAuthorW(w, vid)) return false;
-  const [y, m] = dayKey().slice(0, 7).split('-').map(Number);
-  const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+  const day = dayKey();
   w.outfits ??= [];
   let got = false;
   for (const o of OUTFITS) {
-    if (o.slot !== 'hair' || o.src !== 'sponsor' || o.month !== next || w.outfits.includes(o.id)) continue;
+    if (!['fish', 'pass', 'sponsor'].includes(o.src) || o.hold || o.gone || w.outfits.includes(o.id) || w.toss?.[o.id]) continue; // toss：作者自己從衣櫃拿掉的，不要又跑回來
+    if (!(o.from > day) && !(/^\d{4}-\d{2}$/.test(o.month ?? '') && o.month > day.slice(0, 7))) continue;
     w.outfits.push(o.id);
+    if (o.src === 'fish' && o.colors) w.oc = { ...(w.oc ?? {}), [o.id]: o.colors.map((_, i) => i) }; // 一色一買的：每一色都先給
     got = true;
   }
   return got;
@@ -5595,7 +5597,7 @@ io.on('connection', (socket) => {
     const firstVisit = !!myVid && !players[myVid]; // 第一次來（瀏覽器裡還沒有任何紀錄）
     if (session && firstVisit) session.newbie = true; // 統計：新旅人留不留得住
     wal = wallet(myVid);
-    if (authorTopUp(wal, myVid) | authorEarlyWigs(wal, myVid) | mergeOldColors(wal)) saveJson('players.json', players); // 🪄 作者帳號：登入時松果補滿 10,000、下個月的假髮先拿到
+    if (authorTopUp(wal, myVid) | authorEarlyWigs(wal, myVid) | mergeOldColors(wal)) saveJson('players.json', players); // 🪄 作者帳號：登入時松果補滿 10,000、還沒開賣的造型先拿到
     if (wal) (player.ot = wearCodes(wal)), (player.oc = wearColorCodes(wal)); // 🎨 換色
     if (wal?.rod === XEV_ROD) [wal.rod, wal.rodX] = ['', true];
     // 🛷 這次更新前就湊齊整套的人：補送雪橇紀念擺飾
@@ -7040,9 +7042,34 @@ io.on('connection', (socket) => {
     socket.to(rkey).emit('outfit', { id: socket.id, ot: player.ot, oc: player.oc });
     return { outfits: wal.outfits ?? [], wear: wal.wear ?? {}, wearC: wal.wearC ?? {}, oc: wal.oc ?? {} };
   };
+  // 🗑️ 12/24 作者「無法刪除本來開放但不要的（造型之類）」：作者帳號可以把衣櫃裡的造型拿掉、再拿回來（一般玩家沒有，免得誤刪買的東西）
+  socket.on('tossLooks', (data = {}, ack) => {
+    if (!player?.vid || !wal || !isAuthorW(wal, player.vid)) return ack?.({ ok: false });
+    if (data?.back) {
+      const back = Object.entries(wal.toss ?? {}).filter(([id]) => OUTFIT_BY_ID[id]);
+      for (const [id, x] of back) {
+        if (!wal.outfits?.includes(id)) (wal.outfits ??= []).push(id);
+        if (x.oc) wal.oc = { ...(wal.oc ?? {}), [id]: [...new Set([...(wal.oc?.[id] ?? []), ...x.oc])].sort((a, b) => a - b) };
+      }
+      delete wal.toss;
+      return ack?.({ ok: true, n: back.length, toss: 0, ...wearDone() });
+    }
+    const ids = [...new Set(Array.isArray(data?.ids) ? data.ids.slice(0, 300) : [])].filter((id) => typeof id === 'string' && wal.outfits?.includes(id));
+    if (!ids.length) return ack?.({ ok: false });
+    wal.toss ??= {};
+    for (const id of ids) {
+      wal.toss[id] = wal.oc?.[id] ? { oc: wal.oc[id] } : {};
+      if (wal.oc) delete wal.oc[id]; // 不清掉的話，登入時會照「有哪幾色」又補回來
+      if (wal.wearC) delete wal.wearC[id];
+      for (const [sl, w] of Object.entries(wal.wear ?? {})) if (w === id) delete wal.wear[sl];
+    }
+    wal.outfits = wal.outfits.filter((id) => !ids.includes(id));
+    console.log(`[衣櫃] 作者拿掉 ${ids.length} 件造型`);
+    ack?.({ ok: true, n: ids.length, toss: Object.keys(wal.toss).length, ...wearDone() });
+  });
   socket.on('fitInfo', (_d, ack) => {
     if (!wal) return ack?.({ ok: false });
-    ack?.({ ok: true, sets: wal.wsets ?? [], pass: fitting.hasPass(wal, player?.vid), looks: passLooksNow().map((o) => ({ id: o.id, price: o.price })) });
+    ack?.({ ok: true, toss: isAuthorW(wal, player?.vid) ? Object.keys(wal.toss ?? {}).length : undefined, sets: wal.wsets ?? [], pass: fitting.hasPass(wal, player?.vid), looks: passLooksNow().map((o) => ({ id: o.id, price: o.price })) });
   });
   socket.on('buyLooks', (data = {}, ack) => {
     if (!player?.vid || !wal) return ack?.({ ok: false, reason: 'noWallet' });

@@ -10097,6 +10097,8 @@ body.wardrobe #pc-chip { position: relative; z-index: 60; }
 .fit-bar small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; opacity: 0.8; }
 .fit-bar button { flex: none; min-height: 44px; padding: 8px 16px; border: 0; border-radius: 22px; background: #f2b84b; color: #3a2412; font-size: 15px; font-weight: 700; cursor: pointer; }
 .fit-bar button:disabled { background: #6b5b4a; color: #d8c8b0; cursor: default; }
+.fit-bar button.sub { margin-left: auto; padding: 8px 12px; background: transparent; color: #f6e6cc; border: 1px solid #a87a3c; }
+.fit-card.cut { outline: 3px solid #d9574a; outline-offset: -3px; opacity: 0.6; } /* 🗑️ 作者整理衣櫃：要拿掉的 */
 .fit-saves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
 .fit-save { position: relative; min-height: 76px; border-radius: 13px; border: 1px dashed rgba(255, 220, 170, 0.4); background: rgba(255, 235, 205, 0.05); color: inherit; font-size: 20px; cursor: pointer; }
 .fit-save small { display: block; font-size: 12px; }
