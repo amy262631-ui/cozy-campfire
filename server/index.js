@@ -2884,7 +2884,7 @@ function refundOrder(no) {
     if (o.kind !== 'sponsor') s.emit('pass', passView(w));
   }
   console.log(`[退款] ${o.name} ${no}：${what}`);
-  return { ok: true, what, name: nameOfVid(o.vid), amt: o.amt };
+  return { ok: true, what, name: nameOfVid(o.vid), amt: o.amt, usd: o.usd };
 }
 /**
  * 💝 付款成功 → 送東西（共用：以後接國外付款平台，付款成功也呼叫這一段）
@@ -3382,14 +3382,16 @@ app.get(['/stats', '/api/stats'], (req, res) => {
   for (const o of Object.values(orders)) {
     if (o.status !== 'paid' || o.sim || o.self) continue;
     const m = dayKey(new Date(o.paidAt)).slice(0, 7);
-    (byMonth[m] ??= { n: 0, amt: 0 }).n++;
+    (byMonth[m] ??= { n: 0, amt: 0, usd: 0 }).n++;
     byMonth[m].amt += o.amt;
+    byMonth[m].usd += o.usd ?? 0;
   }
-  byMonth[curMonth] ??= { n: 0, amt: 0 };
+  byMonth[curMonth] ??= { n: 0, amt: 0, usd: 0 };
+  const usdZh = (n) => (n > 0 ? `＋US$ ${Math.round(n * 100) / 100}` : ''); // 🌏 美金分開寫，不換算
   const monthNav = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">${Object.keys(byMonth)
     .sort()
     .reverse()
-    .map((m) => `<a href="${mLink(m)}" style="padding:6px 10px;border-radius:999px;text-decoration:none;color:#f5e6d3;background:${m === month ? '#a0522d' : '#2a211c'}">${m.replace('-', '/')}${m === curMonth ? '（這個月）' : ''}・${byMonth[m].n} 筆・NT$ ${byMonth[m].amt.toLocaleString()}</a>`)
+    .map((m) => `<a href="${mLink(m)}" style="padding:6px 10px;border-radius:999px;text-decoration:none;color:#f5e6d3;background:${m === month ? '#a0522d' : '#2a211c'}">${m.replace('-', '/')}${m === curMonth ? '（這個月）' : ''}・${byMonth[m].n} 筆・NT$ ${byMonth[m].amt.toLocaleString()}${usdZh(byMonth[m].usd)}</a>`)
     .join('')}</div>`;
   const paidAll = Object.entries(orders).filter(([, o]) => o.status === 'paid' && !o.sim && dayKey(new Date(o.paidAt)).startsWith(month));
   // 🏷️ 自己人（作者 11/15：作者測試、家人買的）不算收入；作者裝置買的自動標，其他的在 /admin 標
@@ -3402,12 +3404,12 @@ app.get(['/stats', '/api/stats'], (req, res) => {
   // 🌏 國外玩家想買：這個月按了幾次購買（按了「我有台灣的卡，繼續」幾次）
   const fx = Object.entries(stats).filter(([k]) => k.startsWith(month)).reduce((a, [, d]) => [a[0] + (d.foreign ?? 0), a[1] + (d.foreignGo ?? 0)], [0, 0]);
   const split = `🔥 小營火 1 個月 ${nt((o) => o.kind !== 'sponsor' && o.tier !== 'star' && !o.upgrade && planOf(o) === 1)}・3 個月 ${nt((o) => o.kind !== 'sponsor' && o.tier !== 'star' && !o.upgrade && planOf(o) === 3)}・✨ 星空 1 個月 ${nt((o) => o.kind !== 'sponsor' && o.tier === 'star' && !o.upgrade && planOf(o) === 1)}・3 個月 ${nt((o) => o.kind !== 'sponsor' && o.tier === 'star' && !o.upgrade && planOf(o) === 3)}・⬆️ 升級 ${nt((o) => o.upgrade)}・🎁 支持營地 ${nt((o) => o.kind === 'sponsor')}・🌏 國外玩家想買 ${fx[0]} 次（繼續付款 ${fx[1]} 次）`;
-  const passTable = `<h3 id="pass">🎫 月票＋☕ 贊助（${month}）</h3>${monthNav}<p class="me">${ECPAY.prod ? '綠界正式模式' : '⚠️ 綠界測試模式（不會真的收錢）'}・${month === curMonth ? '這個月' : `${month.replace('-', '/')} 整個月`}玩家買了 ${paid.length} 筆、收入 <b>NT$ ${revenue.toLocaleString()}</b>（${split}）${selfPaid.length ? `・🏷️ 自己人 ${selfPaid.length} 筆 NT$ ${selfPaid.reduce((a, [, o]) => a + o.amt, 0).toLocaleString()}（不算）` : ''}（個人網路銷售服務類大約每月 4 萬元以下，可以先不用辦稅籍，以國稅局最新規定為準）</p>${
+  const passTable = `<h3 id="pass">🎫 月票＋☕ 贊助（${month}）</h3>${monthNav}<p class="me">${ECPAY.prod ? '綠界正式模式' : '⚠️ 綠界測試模式（不會真的收錢）'}・${month === curMonth ? '這個月' : `${month.replace('-', '/')} 整個月`}玩家買了 ${paid.length} 筆、收入 <b>NT$ ${revenue.toLocaleString()}${usdZh(paid.reduce((a, [, o]) => a + (o.usd ?? 0), 0))}</b>（${split}）${selfPaid.length ? `・🏷️ 自己人 ${selfPaid.length} 筆 NT$ ${selfPaid.reduce((a, [, o]) => a + o.amt, 0).toLocaleString()}（不算）` : ''}（個人網路銷售服務類大約每月 4 萬元以下，可以先不用辦稅籍，以國稅局最新規定為準）</p>${
     paidAll.length
       ? `<div class="wrap"><table><tr><th>付款時間</th><th>名字</th><th>項目</th><th>金額</th><th>付款方式</th><th>訂單編號</th></tr>${paidAll
           .sort((a, b) => b[1].paidAt - a[1].paidAt)
           .slice(0, 50)
-          .map(([no, o]) => `<tr><td>${new Date(o.paidAt).toLocaleString('zh-TW', { timeZone: STATS_TZ, hour12: false })}</td><td>${(() => { const now = nameOfVid(o.vid); const was = String(o.name ?? ''); return `${escH(now)}${was && was !== now ? `<br><small style="opacity:.65">付款時叫：${escH(was)}</small>` : ''}<br><small style="opacity:.55">${escH(homeId(o.vid))}</small>`; })()}</td><td>${o.kind === 'sponsor' ? '🎁 支持營地' : o.upgrade ? '⬆️ 升級星空' : `${o.tier === 'star' ? '✨ 星空月票' : '🔥 小營火月票'} ${planOf(o)} 個月`}</td><td>${o.amt}${o.self ? '<br><small>🏷️ 自己人</small>' : ''}</td><td>${o.pay ?? ''}</td><td>${no}</td></tr>`)
+          .map(([no, o]) => `<tr><td>${new Date(o.paidAt).toLocaleString('zh-TW', { timeZone: STATS_TZ, hour12: false })}</td><td>${(() => { const now = nameOfVid(o.vid); const was = String(o.name ?? ''); return `${escH(now)}${was && was !== now ? `<br><small style="opacity:.65">付款時叫：${escH(was)}</small>` : ''}<br><small style="opacity:.55">${escH(homeId(o.vid))}</small>`; })()}</td><td>${o.kind === 'sponsor' ? '🎁 支持營地' : o.upgrade ? '⬆️ 升級星空' : `${o.tier === 'star' ? '✨ 星空月票' : '🔥 小營火月票'} ${planOf(o)} 個月`}</td><td>${o.usd ? `US$ ${o.usd}` : o.amt}${o.self ? '<br><small>🏷️ 自己人</small>' : ''}</td><td>${escH(o.pay ?? '')}${o.note ? `<br><small>📝 ${escH(o.note)}</small>` : ''}</td><td>${no}</td></tr>`)
           .join('')}</table></div>`
       : ''
   }`;
@@ -4001,7 +4003,7 @@ app.post('/api/selfOrder', express.json(), (req, res) => {
   if (o.self) delete o.self;
   else o.self = 1;
   saveJson('orders.json', orders);
-  res.json({ ok: true, self: !!o.self, name: nameOfVid(o.vid), amt: o.amt });
+  res.json({ ok: true, self: !!o.self, name: nameOfVid(o.vid), amt: o.amt, usd: o.usd });
 });
 app.post('/api/refund', express.json(), (req, res) => {
   if (!keyOk(req)) return res.status(403).json({ ok: false, reason: '密碼不對' });
@@ -4051,11 +4053,33 @@ app.post('/api/grant', express.json(), (req, res) => {
     // 🎫 12/18 作者：送月票給親友團（不用付錢）：跟買的一樣開通（天數疊加、先送的松果、每天的松果、月票家具額度都有），標成 gift；不算收入（沒有訂單）
     const plan = PASS_PLANS[id];
     if (!plan) return res.json({ ok: false, reason: '選一種月票' });
-    if (!activatePass(vid, { tier: plan.tier, plan: plan.id, name: nameOfVid(vid), gift: true })) return res.json({ ok: false, reason: '找不到這位玩家' });
-    players[vid].pass.gift = true;
-    players[vid].pass.giftMs = (players[vid].pass.giftMs ?? 0) + plan.days * 86400000; // 送了幾天（收回時只扣這些，自己買的天數不動）
-    saveJson('players.json', players);
-    what = `🎫 ${plan.item}（贈送）`;
+    // 📊 12/23 作者「要統計、不統計我能設定，親友團我直接給」：friend＝親友團（不算收入、也不算進統計）、gift＝送的（不算收入，人照算）、paid＝他另外付錢了（算收入）
+    const count = ['friend', 'gift', 'paid'].includes(req.body?.count) ? req.body.count : 'gift';
+    if (count === 'paid') {
+      const got = Number(req.body?.amt);
+      const isUsd = req.body?.cur === 'usd'; // 🌏 國外玩家 Ko-fi 贊助：美金另外加總，不換算成台幣（匯率、手續費每次不一樣）
+      if (isUsd ? !(got >= 1 && got <= 500) : !Number.isInteger(got) || got < 1 || got > 10000) return res.json({ ok: false, reason: isUsd ? '美金要填 1～500' : '台幣要填 1～10000 的整數' });
+      const amt = isUsd ? 0 : got;
+      const usd = isUsd ? Math.round(got * 100) / 100 : 0;
+      const no = `HAND${Date.now().toString(36).toUpperCase()}`;
+      const now = Date.now();
+      const order = { vid, name: nameOfVid(vid), kind: 'pass', tier: plan.tier, plan: plan.id, upgrade: false, amt, at: now, paidAt: now, status: 'paid', pay: '後台開通', hand: 1, ...(usd ? { usd } : {}), done: now, ...(note ? { note } : {}) };
+      if (!activatePass(vid, order)) return res.json({ ok: false, reason: '找不到這位玩家' });
+      orders[no] = order;
+      saveJson('orders.json', orders);
+      what = `🎫 ${plan.item}（算收入 ${usd ? `US$ ${usd}` : `NT$ ${amt}`}，訂單 ${no}）`;
+    } else {
+      if (!activatePass(vid, { tier: plan.tier, plan: plan.id, name: nameOfVid(vid), gift: true })) return res.json({ ok: false, reason: '找不到這位玩家' });
+      players[vid].pass.gift = true;
+      players[vid].pass.giftMs = (players[vid].pass.giftMs ?? 0) + plan.days * 86400000; // 送了幾天（收回時只扣這些，自己買的天數不動）
+      saveJson('players.json', players);
+      if (count === 'friend' && !statSkipSet.has(vid)) {
+        statSkipSet.add(vid);
+        campMeta.statSkip = [...statSkipSet];
+        saveCamp();
+      }
+      what = `🎫 ${plan.item}（${count === 'friend' ? '🏷️ 親友團，不統計' : '贈送，不算收入'}）`;
+    }
   } else if (type === 'title') {
     // 🏅 12/7 作者頒發的稱號（🔍 營地偵探⋯）；玩家在線上馬上跳通知（12/11 前頒的，12/11 才看得到）
     const err = titles.grant(vid, id);
@@ -4184,6 +4208,7 @@ app.get('/admin', (req, res) => {
   const homeNoteRows = (authorHome?.notes ?? []).slice().reverse().map((x) => noteRow('home')({ at: x.at, hid: x.v, name: x.n, text: x.t })).join('');
   // 🛡️ 12/20 管理員頁
   const qa = (v, n) => (v ? `<a href="#" data-q="${escH(homeId(v))}">${escH(n || nameOfVid(v))}</a>` : escH(n ?? ''));
+  const friendVids = [...statSkipSet].filter((v) => players[v]); // 🏷️ 12/23 親友團名單
   const ACT_ZH = { del: '🗑️ 刪掉', mute: '🔇 禁言', ban: '⛔ 停權', report: '📮 檢舉' };
   const modListRows = Object.entries(mods.list).map(([v, m]) => `<tr><td>${qa(v)}<br><small>${escH(homeId(v))}</small></td><td>${t(m.at)}</td><td>${mods.log.filter((x) => x.mod === v && x.act !== 'report').length}</td><td>${mods.day[v]?.d === dayKey() ? mods.day[v].n : 0}／${MOD_DAY_MAX}</td><td><button data-moddel="${escH(homeId(v))}">移除</button></td></tr>`).join('');
   const modLogRows = mods.log.slice(-300).reverse().map((x) => `<tr data-mod="${escH(x.mod)}"${x.undone ? ' style="opacity:.5"' : ''}><td>${t(x.at)}</td><td>${qa(x.mod, x.mn)}</td><td>${ACT_ZH[x.act] ?? x.act}${x.kind ? `<br><small>${MOD_KIND_ZH[x.kind] ?? ''}</small>` : ''}${x.hours ? `<br><small>${x.hours >= 24 ? `${x.hours / 24} 天` : `${x.hours} 小時`}</small>` : ''}</td><td>${qa(x.v, x.tn)}</td><td style="text-align:left">${escH(x.reason ?? '')}${x.note ? `：${escH(x.note)}` : ''}${x.text ? `<br><small>「${escH(x.text)}」</small>` : ''}</td><td>${x.act === 'report' ? '' : x.undone ? `已撤回<br><small>${escH(x.undoBy ?? '')}</small>` : `<button data-undo="${x.id}">↩️ 撤回</button>`}</td></tr>`).join('');
@@ -4200,11 +4225,12 @@ app.get('/admin', (req, res) => {
 <div class="box"><b>🌀 迷宮配置</b> <small>（幫一頂帳篷產生「只有一條路」的原木牆迷宮，存進他的「💾 我的配置」那一格；他進帳篷按套用就整間換好。原本那一格會被蓋掉）</small><br><input id="mzq" size="16" placeholder="玩家編號或名字"> 存到第 <select id="mzs"><option>1</option><option>2</option><option selected>3</option></select> 格 種子 <input id="mzseed" size="5" value="1"> <button id="mzgo">🌀 產生</button> <span id="mzres"></span></div>
 <div class="box"><b>📢 全營地公告</b> <small>（所有分流、所有地方的人畫面上方跳出 15 秒，聊天紀錄也有；之後 10 分鐘內才進來的人也看得到。套版會照玩家的語言顯示，自己打的字會自動翻譯給外國玩家）</small><br>${Object.entries(ANNOUNCE_TPL).map(([k, v]) => `<button type="button" data-atpl="${k}" style="margin:3px 4px 3px 0">${escH(v)}</button>`).join('')}<br><input id="atext" maxlength="${ANNOUNCE_MAX}" size="56" placeholder="點上面的套版，或自己打字（最多 ${ANNOUNCE_MAX} 字）"> <button id="asend">📢 發公告</button> <span id="ares"></span>${announces.length ? `<div style="margin-top:6px;font-size:13px;color:#bba">最近發過：${announces.slice(-5).reverse().map((a) => `<br>${new Date(a.at).toLocaleString('zh-TW', { timeZone: STATS_TZ, hour12: false })}　${escH(a.tpl ? ANNOUNCE_TPL[a.tpl] : a.text)}`).join('')}</div>` : ''}</div>
 <div class="box" id="gbox" hidden><b>🎁 發補償／收回：<span id="gname"></span></b><br>
-<select id="gtype"><option value="outfit">👒 造型</option><option value="pc">🌰 松果</option><option value="furn">🪑 家具</option><option value="rod">🎣 聖誕釣竿</option><option value="title">🏅 稱號（作者頒發）</option><option value="pass">🎫 月票（送親友，不算收入）</option></select><select id="gpass" hidden>${Object.values(PASS_PLANS).map((x) => `<option value="${x.id}">${x.tier === 'star' ? '✨ 星空' : '🔥 小營火'} ${x.months} 個月</option>`).join('')}</select>
+<select id="gtype"><option value="outfit">👒 造型</option><option value="pc">🌰 松果</option><option value="furn">🪑 家具</option><option value="rod">🎣 聖誕釣竿</option><option value="title">🏅 稱號（作者頒發）</option><option value="pass">🎫 月票</option></select><select id="gpass" hidden>${Object.values(PASS_PLANS).map((x) => `<option value="${x.id}">${x.tier === 'star' ? '✨ 星空' : '🔥 小營火'} ${x.months} 個月</option>`).join('')}</select><select id="gcount" hidden><option value="friend">🏷️ 親友團：不算收入、不算統計</option><option value="gift">🎁 送的：不算收入，人照算統計</option><option value="paid">💰 有贊助／有付錢：算收入</option></select><span id="gamtw" hidden> 收到 <select id="gcur"><option value="twd">NT$</option><option value="usd">US$</option></select> <input id="gamt" type="number" min="1" max="10000" step="any" style="width:80px"></span>
 <select id="gout">${outfitOpts}</select><select id="gtitle" hidden>${grantTitleList().map((x) => `<option value="${x.id}">${x.icon} ${escH(x.zh)}</option>`).join('')}</select><select id="gfurn" hidden>${furnOpts}</select><input id="gn" type="number" min="1" value="10" hidden>
-<input id="gnote" placeholder="備註（例：同網路沒算到的邀請補發）" size="30"> <button id="give">送出</button> <button id="take" class="ghost">➖ 收回</button> <span id="gmsg"></span><div class="hint">「➖ 收回」：把選的造型、松果（填數量，最多扣到 0）、家具要回來；家具擺在家裡的也會拿掉。</div></div>
+<input id="gnote" placeholder="備註（例：Ko-fi 贊助 150、表妹）" size="30"> <button id="give">送出</button> <button id="take" class="ghost">➖ 收回</button> <span id="gmsg"></span><div class="hint">「➖ 收回」：把選的造型、松果（填數量，最多扣到 0）、家具要回來；家具擺在家裡的也會拿掉。</div></div>
 <section class="tab" data-tab="money"><div class="box"><b>💸 退款後收回</b><br><span class="hint">先在綠界後台退款，再在這裡輸入那筆的訂單編號（/stats 月票表格最右邊那欄）。會扣回月票天數、先送的松果（已花掉就扣到 0）；支持營地會收回假髮。</span><br><input id="rno" placeholder="訂單編號" size="28"> <button id="refund">收回</button> <span id="rmsg"></span></div>
-<div class="box"><b>🏷️ 標成自己人（不算收入）</b><br><span class="hint">自己測試、家人朋友幫忙買的訂單，標了以後 /stats 收入不算它（東西不會收回）。再按一次就取消。用你自己裝置（打過 staff 的）買的會自動標。</span><br><input id="sno" placeholder="訂單編號" size="28"> <button id="selfo">標成自己人／取消</button> <span id="smsg"></span></div></section>
+<div class="box"><b>🏷️ 標成自己人（不算收入）</b><br><span class="hint">自己測試、家人朋友幫忙買的訂單，標了以後 /stats 收入不算它（東西不會收回）。再按一次就取消。用你自己裝置（打過 staff 的）買的會自動標。</span><br><input id="sno" placeholder="訂單編號" size="28"> <button id="selfo">標成自己人／取消</button> <span id="smsg"></span></div>
+<div class="box"><b>🏷️ 親友團名單（不算統計，${friendVids.length} 人）</b><br><span class="hint">給月票時選「親友團」會自動加進來。要移出：點名字打開他的卡片，按「恢復算進統計」。</span>${friendVids.map((v) => `<br>${qa(v)}　${passActive(players[v]) ? `${passTier(players[v]).id === 'star' ? '✨ 星空' : '🔥 小營火'}到 ${new Date(players[v].pass.until).toLocaleDateString('zh-TW', { timeZone: STATS_TZ })}` : '沒有月票'}`).join('') || '<br>還沒有人'}</div></section>
 <section class="tab" data-tab="on"><h3>🟢 現在在線（${onRows.length} 人）</h3><p class="hint">打開這頁那一刻在線上的人（重新整理才會更新；營地居民不算）。點名字可以查他、發補償。</p>
 <div class="wrap"><table><tr><th>名字／玩家編號</th><th>在哪裡</th><th>分流</th><th>第一次來</th><th>營位</th><th>月票</th><th>🌰 松果</th></tr>${onRows.map((r) => r.row).join('') || '<tr><td colspan="6">現在沒有人在線上</td></tr>'}</table></div>
 </section><section class="tab" data-tab="mail"><h3>✉️ 玩家來信（${support.filter((x) => !x.re).length} 則還沒回）</h3><p class="hint">玩家在遊戲裡按「✉️ 聯絡作者」寄來的，會自動附上玩家編號。點名字可以查他、發補償；回覆後玩家在線上會馬上收到，不在線上下次進來會看到。</p>
@@ -4323,7 +4349,7 @@ app.get('/admin', (req, res) => {
       '<br><input id="bnote" placeholder="原因（自己看的）" size="24"> <select id="bdays"><option value="1">1 天</option><option value="7">7 天</option><option value="30">30 天</option><option value="0">永久</option></select>' +
       ' <button data-ban="mute">🔇 禁言</button> <button data-ban="ban">⛔ 停權</button> <label><input type="checkbox" id="bnet"> 停權時連他的網路一起擋（不在線也行：用他最後一次上線的網路，分身也進不來）</label>' + (r.ban ? ' <button data-ban="clear">✅ 解除</button>' : '') +
       '<div class="hint">🔇 禁言：還能玩，但不能聊天、大聲公、留言、繪馬、密頻。⛔ 停權：馬上踢出去，進不來。「連網路一起擋」可以擋他開新帳號，但同一個家裡、學校的人也會一起進不來，小心用（只有他在線上時才擋得到網路）。</div></div>' +
-      '<div class="box" style="margin-top:10px"><b>🎫 月票</b>　' + (r.pass ? '<span class="ok">' + (r.pass.tier === 'star' ? '✨ 星空' : '🔥 小營火') + '，到 ' + new Date(r.pass.until).toLocaleDateString('zh-TW') + (r.pass.gift ? '（後台送的）' : '') + '</span>' : '<span class="hint">沒有</span>') + '<div class="hint">送親友月票：下面「🎁 發補償」選「🎫 月票」；收回選同一項按「➖ 收回」（只扣送的天數，他自己買的不動）。</div></div>' +
+      '<div class="box" style="margin-top:10px"><b>🎫 月票</b>　' + (r.pass ? '<span class="ok">' + (r.pass.tier === 'star' ? '✨ 星空' : '🔥 小營火') + '，到 ' + new Date(r.pass.until).toLocaleDateString('zh-TW') + (r.pass.gift ? '（後台送的）' : '') + '</span>' : '<span class="hint">沒有</span>') + '<div class="hint">給月票：下面「🎁 發補償」選「🎫 月票」，旁邊選 🏷️ 親友團（不統計）／🎁 送的／💰 有贊助（填金額，算收入）；備註會記在補償紀錄和 /stats 收入表；收回選同一項按「➖ 收回」（只扣送的天數，他自己買的不動）。</div></div>' +
       '<div class="box" style="margin-top:10px"><b>🙈 松果統計</b>　' + (r.statSkip ? '<span class="err">現在：不算進統計（親友團）</span>' : '<span class="hint">有算</span>') + ' <button id="statSkipBtn">' + (r.statSkip ? '恢復算進統計' : '不算進統計') + '</button><div class="hint">親友團、測試帳號按這個，/stats 的松果名單、人數統計就不算他（東西不會收回；再按一次恢復）。</div></div>' +
       '<div class="box" style="margin-top:10px"><b>${AUTHOR_MARK} 作者標誌</b>　' + (r.author ? '<span class="err">現在：名字前面有 ${AUTHOR_MARK}</span>' : '<span class="hint">沒有</span>') + ' <button id="authorBtn">' + (r.author ? '取消' : '標成作者') + '</button><div class="hint">標了以後，這個帳號的名字前面會有 ${AUTHOR_MARK}（頭上、聊天、大聲公都看得到），蓋過月票的 🔥／✨。重新進遊戲才會換。其他人名字裡打不了 ${AUTHOR_MARK}。</div></div>' +
       '<div class="box" style="margin-top:10px"><b>⚠️ 警告這個人</b>　' + (r.warns && r.warns.length ? '<span class="err">已警告 ' + r.warns.length + ' 次</span>' : '<span class="hint">還沒警告過</span>') +
@@ -4412,11 +4438,21 @@ app.get('/admin', (req, res) => {
       });
     };
   });
-  $('gtype').onchange = function () { var v = $('gtype').value; $('gout').hidden = v !== 'outfit'; $('gfurn').hidden = v !== 'furn'; $('gn').hidden = v !== 'pc'; $('gtitle').hidden = v !== 'title'; $('gpass').hidden = v !== 'pass'; };
+  $('gtype').onchange = function () { var v = $('gtype').value; $('gout').hidden = v !== 'outfit'; $('gfurn').hidden = v !== 'furn'; $('gn').hidden = v !== 'pc'; $('gtitle').hidden = v !== 'title'; $('gpass').hidden = v !== 'pass'; $('gcount').hidden = v !== 'pass'; passAmt(); };
+  // 📊 12/23 月票要不要統計：選「有贊助／有付錢」才填金額，先帶入定價
+  var PRICE = ${JSON.stringify(Object.fromEntries(Object.values(PASS_PLANS).map((x) => [x.id, x.price])))};
+  function passAmt() { $('gamtw').hidden = $('gtype').value !== 'pass' || $('gcount').value !== 'paid'; }
+  $('gcount').onchange = passAmt;
+  function defAmt() { $('gamt').value = $('gcur').value === 'usd' ? 5 : PRICE[$('gpass').value]; }
+  $('gpass').onchange = defAmt;
+  $('gcur').onchange = defAmt;
+  $('gamt').value = PRICE[$('gpass').value];
   $('give').onclick = function () {
     var v = $('gtype').value;
     var body = { q: cur, type: v, id: v === 'outfit' ? $('gout').value : v === 'title' ? $('gtitle').value : v === 'pass' ? $('gpass').value : $('gfurn').value, n: $('gn').value, note: $('gnote').value };
-    if (!confirm('確定送給 ' + $('gname').textContent + '？')) return;
+    if (v === 'pass') { body.count = $('gcount').value; body.amt = Number($('gamt').value); body.cur = $('gcur').value; }
+    var ask = '確定送給 ' + $('gname').textContent + '？' + (v === 'pass' ? '\\n' + $('gpass').selectedOptions[0].textContent + '\\n' + $('gcount').selectedOptions[0].textContent + (body.count === 'paid' ? ' ' + $('gcur').selectedOptions[0].textContent + ' ' + body.amt : '') : '');
+    if (!confirm(ask)) return;
     $('give').disabled = true;
     fetch('/api/grant' + K, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(function (r) {
       $('give').disabled = false;
@@ -4440,14 +4476,14 @@ app.get('/admin', (req, res) => {
     var no = $('sno').value.trim();
     if (!no) return;
     fetch('/api/selfOrder' + K, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ no: no }) }).then(function (r) { return r.json(); }).then(function (r) {
-      $('smsg').innerHTML = r.ok ? '<span class="ok">✅ ' + esc(r.name) + ' NT$' + esc(r.amt) + '：' + (r.self ? '標成自己人了（不算收入）' : '取消了，算回收入') + '</span>' : '<span class="err">❌ ' + esc(r.reason) + '</span>';
+      $('smsg').innerHTML = r.ok ? '<span class="ok">✅ ' + esc(r.name) + (r.usd ? ' US$' + esc(r.usd) : ' NT$' + esc(r.amt)) + '：' + (r.self ? '標成自己人了（不算收入）' : '取消了，算回收入') + '</span>' : '<span class="err">❌ ' + esc(r.reason) + '</span>';
     });
   };
   $('refund').onclick = function () {
     var no = $('rno').value.trim();
     if (!no || !confirm('確定要收回訂單 ' + no + ' 送的東西嗎？（請先在綠界退款）')) return;
     fetch('/api/refund' + K, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ no: no }) }).then(function (r) { return r.json(); }).then(function (r) {
-      $('rmsg').innerHTML = r.ok ? '<span class="ok">✅ ' + esc(r.name) + ' NT$' + esc(r.amt) + '：' + esc(r.what) + '</span>' : '<span class="err">❌ ' + esc(r.reason) + '</span>';
+      $('rmsg').innerHTML = r.ok ? '<span class="ok">✅ ' + esc(r.name) + (r.usd ? ' US$' + esc(r.usd) : ' NT$' + esc(r.amt)) + '：' + esc(r.what) + '</span>' : '<span class="err">❌ ' + esc(r.reason) + '</span>';
     });
   };
 })();
