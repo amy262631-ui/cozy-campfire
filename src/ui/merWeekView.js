@@ -17,8 +17,8 @@ export function merWeekHtml(v, { card, jobHtml, pvHtml, pick }) {
   const firstOld = w.old.find((x) => !x.got)?.id ?? w.old[0]?.id;
   if (!pick || !FURNITURE_BY_ID[pick]) pick = firstNew ?? firstOld;
   const newCards = w.news.map((st) => card(MER_TRADE_BY_ID[st.id], st, t('🆕 本週新貨：{name}'), 'mer-mon')).join('');
-  // 下一款新貨什麼時候來（月份最後幾週沒排就不寫）
-  const next = MER_NEW.find((x) => x.from > w.wk);
+  // 下一款新貨什麼時候來（只寫一個月內的，太遠的先不說）
+  const next = MER_NEW.find((x) => x.from > w.wk && Date.parse(x.from) - Date.parse(w.wk) < 31 * 86400000);
   const nextLine = next ? `<div class="dex-note">${t('下一款新貨：{d}（星期五）上架', { d: next.from.slice(5).split('-').map(Number).join('/') })}</div>` : '';
   const oldPick = w.old.find((x) => x.id === pick);
   const oldCard = oldPick ? card(MER_TRADE_BY_ID[oldPick.id], oldPick, t('📦 舊貨：{name}')) : '';
@@ -31,7 +31,7 @@ export function merWeekHtml(v, { card, jobHtml, pvHtml, pick }) {
   const sets = w.sets
     .map((s) => {
       const f = FURNITURE_BY_ID[s.id];
-      return `<div class="mer-bonus ${s.got ? 'got' : ''}">${s.got ? `${f?.icon ?? '🎁'} ${esc(f?.name ?? '')} ✅` : `🎁 ${s.id === 'mer_sign' ? t('基本 5 款都換到，熊老闆會再送你一個神秘的東西') : s.id === 'mer_rocker' ? t('新春到楓葉的 5 件新貨都換到，還有一個神秘的東西') : t('招財熊老闆 4 件都換到，還有一個神秘的東西')}（${s.n}/${s.of}）`}</div>`;
+      return `<div class="mer-bonus ${s.got ? 'got' : ''}">${s.got ? `${f?.icon ?? '🎁'} ${esc(f?.name ?? '')} ✅` : `🎁 ${s.id === 'mer_sign' ? t('基本 5 款都換到，熊老闆會再送你一個神秘的東西') : s.id === 'mer_rocker' ? t('新春到櫻花的 5 件新貨都換到，還有一個神秘的東西') : t('招財熊老闆 4 件都換到，還有一個神秘的東西')}（${s.n}/${s.of}）`}</div>`;
     })
     .join('');
   const html = `<div class="dex-note">${t('🐻 「每週五我會帶 1 款新貨來；以前的都放在舊貨架，一週可以挑 2 款」')}</div>

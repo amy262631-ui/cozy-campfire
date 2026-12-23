@@ -8,11 +8,11 @@ import { markShared } from './furniture.js';
  *   mer_treasure 聚寶盆財神熊（2/5）：按 E 金幣跳起來
  *   mer_tangyuan 小熊湯圓鍋（2/12）：湯圓浮浮沉沉、冒熱氣；按 E 攪一攪
  *   mer_yam      烤地瓜桶（2/19）：炭火亮、冒煙；按 E 翻地瓜
- *   mer_leafpile 落葉堆裡的熊老闆（2/26）：平常只露出耳朵；按 E 蹦出來、葉子飛
+ *   mer_petalpile 櫻花堆裡的熊老闆（2/26）、mer_leafpile 落葉堆裡的熊老闆（10/1）：平常只露出耳朵；按 E 蹦出來、葉子（花瓣）飛；同一個模型換顏色
  *   mer_rocker   熊老闆搖椅（收齊 5 件送）：可以坐、會搖；椅背是補實的（作者：「不要沒有支撐簍空」）
  * ⚡ 不會動的合成一塊、顏色寫在頂點；形狀做過一次就記住，擺第二個不用再算；每幀只改位置、角度，不 new
  */
-export const MER_FEB_IDS = new Set(['mer_tanghulu', 'mer_treasure', 'mer_tangyuan', 'mer_yam', 'mer_leafpile', 'mer_rocker']);
+export const MER_FEB_IDS = new Set(['mer_tanghulu', 'mer_treasure', 'mer_tangyuan', 'mer_yam', 'mer_petalpile', 'mer_leafpile', 'mer_rocker']);
 const TAU = Math.PI * 2;
 const BEAR = 0xa8784a;
 const CREAM = 0xf0d8b8;
@@ -23,6 +23,7 @@ const GOLD = 0xf2c14e;
 const WOOD = 0x9a6a40;
 const WOOD_D = 0x5e3a22;
 const LEAF = [0xe0662f, 0xd8432f, 0xf0a33a, 0xe88a35, 0xc93a35];
+const PETAL = [0xffc4da, 0xffafcd, 0xffdce9, 0xf79ac0, 0xffeef5];
 
 const GEO = {};
 const once = (id, make) => {
@@ -78,7 +79,26 @@ function maple() {
   for (const [a, b] of [...p].reverse().slice(0, -1)) s.lineTo(-a, b);
   return s;
 }
-const leaf = (k, x, y, z, s, i, r = [0, 0, 0]) => k.add(new THREE.ShapeGeometry(maple()), LEAF[i % 5], x, y, z, { s: [s, s, s], r });
+/** 花瓣（水滴形、前面一個小缺口） */
+function petalShape() {
+  const s = new THREE.Shape();
+  s.moveTo(0, -0.8);
+  s.quadraticCurveTo(-0.85, 0, -0.3, 0.8);
+  s.lineTo(0, 0.55);
+  s.lineTo(0.3, 0.8);
+  s.quadraticCurveTo(0.85, 0, 0, -0.8);
+  return s;
+}
+const leaf = (k, x, y, z, s, i, r = [0, 0, 0], pink = false) => k.add(new THREE.ShapeGeometry(pink ? petalShape() : maple(), 3), (pink ? PETAL : LEAF)[i % 5], x, y, z, { s: [s, s, s], r });
+/** 五瓣小櫻花（黃花心） */
+function blossom(k, x, y, z, s, c, r) {
+  const at = { p: [x, y, z], r };
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * TAU;
+    k.ball(s * 0.42, c, Math.sin(a) * s * 0.5, Math.cos(a) * s * 0.5, 0, { s: [1, 1, 0.35], seg: 9, seg2: 6, at });
+  }
+  k.ball(s * 0.2, 0xffd45e, 0, 0, s * 0.12, { seg: 7, seg2: 5, at });
+}
 /** 會飛的小東西（金幣、葉子、亮片）：建好藏著，要用才出來 */
 function burst(g, geo, mats, n) {
   const list = [];
@@ -341,32 +361,35 @@ function yam(g) {
   };
 }
 
-function leafpile(g) {
+function leafpile(g, pink = false) {
+  const n = pink ? 'pp' : 'lp';
   g.scale.setScalar(0.8);
-  put(g, 'lp', (k) => {
-    k.ball(0.4, 0xc8582f, 0, 0.02, 0, { s: [1, 0.72, 1], seg: 18, seg2: 10 });
+  put(g, n, (k) => {
+    k.ball(0.4, pink ? 0xf5a3c4 : 0xc8582f, 0, 0.02, 0, { s: [1, 0.72, 1], seg: 18, seg2: 10 });
     let s = 7;
     const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 230; i++) {
       const a = i * 2.4;
       const q = Math.sqrt(i / 230);
-      leaf(k, Math.sin(a) * q * 0.46, 0.02 + 0.34 * (1 - q * q) * (0.9 + rnd() * 0.15), Math.cos(a) * q * 0.46, 0.07 + rnd() * 0.03, Math.floor(rnd() * 5), [-1.2 + rnd() * 1.2, a + rnd(), rnd() * 6]);
+      leaf(k, Math.sin(a) * q * 0.46, 0.02 + 0.34 * (1 - q * q) * (0.9 + rnd() * 0.15), Math.cos(a) * q * 0.46, 0.07 + rnd() * 0.03, Math.floor(rnd() * 5), [-1.2 + rnd() * 1.2, a + rnd(), rnd() * 6], pink);
     }
-  }, vmat({ side: THREE.DoubleSide }));
+    if (pink) for (const [x, y, z, c] of [[-0.26, 0.2, 0.3, 0], [0.3, 0.17, 0.3, 4], [0.02, 0.13, 0.44, 1]]) blossom(k, x, y, z, 0.075, PETAL[c], [-0.6, x, 0]);
+  }, vmat({ side: THREE.DoubleSide, ...(pink ? { emissive: 0x5a2c40, emissiveIntensity: 0.35 } : {}) }));
   const bear = group(g);
-  put(bear, 'lp_bear', (k) => {
+  put(bear, `${n}_bear`, (k) => {
     k.ball(0.17, BEAR, 0, 0.36, 0, { seg: 16, seg2: 10 });
     head(k, 0, 0.56, 0.02, 0.19, { hat: false });
     paw(k, -0.21, 0.4, 0.17, 1.15);
     paw(k, 0.23, 0.52, 0.12, 1.15);
-    k.ring(0.13, 0.036, RED, 0, 0.41, 0.02, { r: [Math.PI / 2, 0, 0], seg: 22 });
+    k.ring(0.13, 0.036, pink ? 0x8fbf72 : RED, 0, 0.41, 0.02, { r: [Math.PI / 2, 0, 0], seg: 22 });
   }, vmat());
-  put(bear, 'lp_leaf', (k) => {
+  put(bear, `${n}_leaf`, (k) => {
+    if (pink) return blossom(k, 0.1, 0.76, 0.09, 0.085, PETAL[1], [-0.5, 0.2, 0.3]), blossom(k, -0.06, 0.765, 0.07, 0.06, PETAL[4], [-0.5, -0.2, 0]);
     leaf(k, 0.03, 0.765, 0.08, 0.1, 2, [-0.5, 0.2, 0.3]);
     leaf(k, 0.25, 0.66, 0.15, 0.1, 1, [0, 0, -0.25]);
   }, vmat({ side: THREE.DoubleSide }));
-  const fm = [0, 1, 2].map((i) => new THREE.MeshStandardMaterial({ color: LEAF[i], side: THREE.DoubleSide, roughness: 0.8 }));
-  const fly = burst(g, once('leaf1', (k) => leaf(k, 0, 0, 0, 0.07, 0)), fm, 12);
+  const fm = [0, 1, 2].map((i) => new THREE.MeshStandardMaterial({ color: (pink ? PETAL : LEAF)[i], side: THREE.DoubleSide, roughness: 0.8 }));
+  const fly = burst(g, once(`${n}_fly`, (k) => leaf(k, 0, 0, 0, 0.07, 0, undefined, pink)), fm, 12);
   // 平常躲著：只露出耳朵和頭頂的葉子；蹦出來 4 秒再躲回去
   const HIDE = -0.33;
   let y = HIDE;
@@ -415,7 +438,7 @@ function rocker(g) {
   }, vmat());
 }
 
-const BUILD = { mer_tanghulu: tanghulu, mer_treasure: treasure, mer_tangyuan: tangyuan, mer_yam: yam, mer_leafpile: leafpile, mer_rocker: rocker };
+const BUILD = { mer_tanghulu: tanghulu, mer_treasure: treasure, mer_tangyuan: tangyuan, mer_yam: yam, mer_petalpile: (g) => leafpile(g, true), mer_leafpile: leafpile, mer_rocker: rocker };
 export function buildMerFeb(id, g) {
   if (!MER_FEB_IDS.has(id)) return false;
   const o = new THREE.Group(); // 尺寸縮在一格裡（一格 0.8）；g 自己會被拿去轉方向、搖

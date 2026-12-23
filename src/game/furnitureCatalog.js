@@ -232,7 +232,8 @@ export const FURNITURE_CATALOG = [
   { id: 'mer_treasure', icon: '💰', zh: '聚寶盆財神熊', cat: 'deco', mer: true, color: false },
   { id: 'mer_tangyuan', icon: '🍲', zh: '小熊湯圓鍋', cat: 'kitchen', mer: true, color: false },
   { id: 'mer_yam', icon: '🍠', zh: '熊老闆的烤地瓜桶', cat: 'kitchen', mer: true, color: false },
-  { id: 'mer_leafpile', icon: '🍁', zh: '落葉堆裡的熊老闆', cat: 'deco', mer: true, color: false },
+  { id: 'mer_petalpile', icon: '🌸', zh: '櫻花堆裡的熊老闆', cat: 'deco', mer: true, color: false },
+  { id: 'mer_leafpile', icon: '🍁', zh: '落葉堆裡的熊老闆', cat: 'deco', mer: true, color: false }, // 🍁 2027/10/1
   { id: 'mer_rocker', icon: '🐻', zh: '熊老闆搖椅', cat: 'sit', mer: true, color: false, seat: 0.31 }, // 🎁 收齊上面 5 件的隱藏獎勵
   // ---- 🎁 分享禮物（小舖買不到） ----
   { id: 'postcard', icon: '📮', zh: '營火明信片牆', cat: 'deco', gift: 'share' },

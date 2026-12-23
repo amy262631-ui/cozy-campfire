@@ -6,7 +6,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { makeSign, lowpoly, shadowAll } from './shared.js';
 import { ORNAMENTS, ORNAMENT_BY_ID } from '../game/ornaments.js';
 import { t } from '../i18n/i18n.js';
-import { isXmas } from '../game/season.js';
+import { isXmas, isSakura } from '../game/season.js';
+import { kit } from '../scene/bakeColors.js';
+import { SAKURA } from './seasonDecor.js';
 
 /**
  * 心願大樹：營火附近一棵大樹，大家用松果換裝飾掛上去。
@@ -163,11 +165,13 @@ export function buildWishTree(world) {
 
   // ---- 樹冠 ----
   const leafColors = [0x3f7a4b, 0x468553, 0x3a7046, 0x4c8c58, 0x417c4d, 0x52935e];
+  const crown = new THREE.Group(); // 樹冠自己一組：🌸 2/21～3/31 換成粉紅色的
+  normal.add(crown);
   LOBES.forEach((l, i) => {
     const m = new THREE.Mesh(new THREE.IcosahedronGeometry(l.r, 1), lowpoly(leafColors[i % leafColors.length]));
     m.position.set(l.x, l.y, l.z);
     m.rotation.set(i, i * 2, 0);
-    normal.add(m);
+    crown.add(m);
   });
 
   // ---- 🎄 聖誕樹（作者 11/12：心願大樹直接變聖誕樹，掛件都還在，禮物盒放在樹下） ----
@@ -182,7 +186,31 @@ export function buildWishTree(world) {
   group.add(ring);
 
   shadowAll(group);
-  mergeStatic(normal, undefined, { keepShadow: true }); // ⚡ 樹枝＋樹冠合成幾塊
+  normal.remove(crown);
+  mergeStatic(normal, undefined, { keepShadow: true }); // ⚡ 樹枝、樹冠各自合成幾塊
+  mergeStatic(crown, undefined, { keepShadow: true });
+  normal.add(crown);
+  // 🌸 櫻花季（2/21～3/31）：整個樹冠變粉紅，形狀一樣所以掛的裝飾都不用動；輪到才建
+  let pink = null;
+  const checkSakura = () => {
+    const on = isSakura();
+    if (on === !!pink) return;
+    if (on) {
+      const k = kit();
+      LOBES.forEach((l, i) => k.add(new THREE.IcosahedronGeometry(l.r, 1), SAKURA[i % SAKURA.length], l.x, l.y, l.z, { r: [i, i * 2, 0] }));
+      pink = k.done(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true, emissive: 0x7a4258, emissiveIntensity: 0.5 }));
+      pink.castShadow = pink.receiveShadow = true;
+      normal.add(pink);
+    } else {
+      normal.remove(pink);
+      pink.geometry.dispose();
+      pink.material.dispose();
+      pink = null;
+    }
+    crown.visible = !on;
+  };
+  checkSakura();
+  setInterval(checkSakura, 30 * 1000); // 跨日不用重新整理
 
   // 裝飾越多、發光的越多，樹越亮
   const glowLight = new GlowLight(0xffc98a, 0, 9);

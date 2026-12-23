@@ -22,6 +22,7 @@ export function merJanGadget(id, g, { hud, audio, popEmoji }) {
     mer_treasure: ['bell', '💰', '💰 叮叮噹噹！聚寶盆祝你松果滿滿'],
     mer_tangyuan: ['tap', '🍲', '🍲 攪一攪，小熊湯圓浮起來了'],
     mer_yam: ['tap', '🍠', '🍠 地瓜翻面，香香甜甜快好了'],
+    mer_petalpile: ['bell', '🌸', '🌸 哇！熊老闆躲在花瓣堆裡'],
     mer_leafpile: ['bell', '🍁', '🍁 哇！熊老闆躲在落葉堆裡'],
   }[id];
   if (FEB) {

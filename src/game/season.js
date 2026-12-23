@@ -93,9 +93,10 @@ export function seasonShop(season, now = new Date()) {
 //   聖誕裝飾（場景的聖誕樹、燈串、花圈、雪人）：11/27～12/31（作者：「12/31 跨年後拿掉」；聖誕活動、聖誕造型、聖誕商品照原本日期）
 //   下雪：11/27～元宵（2/20）
 //   新年裝飾（紅燈籠、燈籠串）：1/1～元宵（2/20）
-//   元宵後（2/21～3/31）：楓葉秋天（飄楓葉、樹變紅橘色、楓樹、地上落葉）；4/1 起回到平常的綠色森林（作者 12/23：要有結束日）
-//   真的秋天（每年 10/1～11/26）再出現一次，到聖誕開始
-//   測試：網址 ?xmas=1／0、?cny=1／0、?autumn=1／0（只影響自己的畫面）
+//   元宵後（2/21～3/31）：🌸 櫻花春天（櫻花樹、飄花瓣、地上花瓣、心願大樹變粉紅；松樹不變色）；4/1 起回到平常的綠色森林
+//   秋天（每年 10/1～11/26）：🍁 楓葉（飄楓葉、樹變紅橘色、楓樹、地上落葉），到聖誕開始
+//   作者 12/23：2～3 月放楓葉玩家會質疑季節 → 跟台灣實際的季節一樣
+//   測試：網址 ?xmas=1／0、?cny=1／0、?autumn=1／0、?sakura=1／0（只影響自己的畫面）
 const qp = (k) => {
   try {
     return typeof location !== 'undefined' ? new URLSearchParams(location.search).get(k) : null;
@@ -107,7 +108,7 @@ const qp = (k) => {
 export function isXmasDecor(now = new Date()) {
   const q = qp('xmas');
   if (q === '1') return true;
-  if (q === '0' || qp('cny') === '1' || qp('autumn') === '1') return false;
+  if (q === '0' || qp('cny') === '1' || qp('autumn') === '1' || qp('sakura') === '1') return false;
   const { m, d } = taipeiMD(now);
   return inXmasStart(m, d);
 }
@@ -115,28 +116,32 @@ export function isXmasDecor(now = new Date()) {
 export function isCnyDecor(now = new Date()) {
   const q = qp('cny');
   if (q === '1') return true;
-  if (q === '0' || qp('xmas') === '1' || qp('autumn') === '1') return false;
+  if (q === '0' || qp('xmas') === '1' || qp('autumn') === '1' || qp('sakura') === '1') return false;
   const k = taipeiDayKey(now);
   return k >= CNY_FROM && k <= CNY_TO;
 }
 /** 🌨️ 下雪（11/27～元宵） */
 export function isSnowSeason(now = new Date()) {
-  if (qp('autumn') === '1') return false;
+  if (qp('autumn') === '1' || qp('sakura') === '1') return false;
   if (qp('xmas') === '1' || qp('cny') === '1' || qp('snow') === '1') return true;
   if (qp('xmas') === '0') return false;
   const { m, d } = taipeiMD(now);
   if (inXmasStart(m, d) || m === 1) return true;
   return m === 2 && taipeiDayKey(now) <= CNY_TO;
 }
-/** 🍁 楓葉秋天的結束日（元宵後那一次；之後接春天造景就改這裡） */
-export const AUTUMN_TO = '2027-03-31';
-/** 🍁 楓葉秋天（元宵後～3/31；每年 10/1～聖誕前） */
+/** 🍁 楓葉秋天（每年 10/1～聖誕前） */
 export function isAutumn(now = new Date()) {
   const q = qp('autumn');
   if (q === '1') return true;
-  if (q === '0' || qp('xmas') === '1' || qp('cny') === '1') return false;
+  if (q === '0' || qp('xmas') === '1' || qp('cny') === '1' || qp('sakura') === '1') return false;
   const { m, d } = taipeiMD(now);
-  const k = taipeiDayKey(now);
-  if (k <= CNY_TO) return false;
-  return k <= AUTUMN_TO || ((m === 10 || m === 11) && !inXmasStart(m, d));
+  return (m === 10 || m === 11) && !inXmasStart(m, d);
+}
+/** 🌸 櫻花春天（元宵後 2/21～3/31，跟台灣的季節一樣；作者 12/23：楓葉只留在真的秋天） */
+export function isSakura(now = new Date()) {
+  const q = qp('sakura');
+  if (q === '1') return true;
+  if (q === '0' || qp('xmas') === '1' || qp('cny') === '1' || qp('autumn') === '1') return false;
+  const { m, d } = taipeiMD(now);
+  return taipeiDayKey(now) > CNY_TO && ((m === 2 && d > 20) || m === 3);
 }
