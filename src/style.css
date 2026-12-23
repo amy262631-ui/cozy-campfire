@@ -10235,3 +10235,6 @@ body.wardrobe.wd-full .wd-rot { display: none; }
   .sp-tent .shop-pv { height: 220px; }
 }
 body.shop-open :is(.ui-size-btn, #lang, #mixer, #sound-unlock) { visibility: hidden; }
+/* 🎄 小舖開著：拆禮物那類小按鈕先收起來（會蓋到 ✕）；通知往上移，不擋月票 */
+body.shop-open .xev-chip { display: none; }
+body.shop-open:not(.touch) .toasts { top: 8px; }
