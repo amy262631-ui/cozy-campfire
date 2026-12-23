@@ -48,12 +48,17 @@ export class Player {
     this.velocity.x += (dirX * speed - this.velocity.x) * k;
     this.velocity.z += (dirZ * speed - this.velocity.z) * k;
 
-    this.moveBy(this.velocity.x * dt, this.velocity.z * dt, world);
+    // 🗼 12/23 旋轉樓梯：往上推＝往上爬、往下推＝下樓，不用自己繞圈圈轉方向（homeRoom.js 的「塔」）
+    const climb = world.climbing ? world.climb(move, Math.hypot(this.velocity.x, this.velocity.z) * dt, cameraYaw) : null;
+    if (climb) world.resolveCollision(this.position, this.radius);
+    else this.moveBy(this.velocity.x * dt, this.velocity.z * dt, world);
 
     const planarSpeed = Math.hypot(this.velocity.x, this.velocity.z);
     const turnK = 1 - Math.exp(-TURN_SPEED * dt);
     if (action.faceAngle != null) {
       this.rotationY = lerpAngle(this.rotationY, action.faceAngle, turnK);
+    } else if (climb) {
+      if (climb.face != null) this.rotationY = lerpAngle(this.rotationY, climb.face, turnK);
     } else if (planarSpeed > 0.15) {
       this.rotationY = lerpAngle(this.rotationY, Math.atan2(this.velocity.x, this.velocity.z), turnK);
     }

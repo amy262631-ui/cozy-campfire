@@ -45,6 +45,7 @@ export const TENT_SHAPES = [
         { id: 'teapot', icon: '🫖', name: t('茶壺屋'), price: 320, kind: 'round', R: 3.7, light: 2.7, style: 'classic', from: '2027-01-14' },
         { id: 'train', icon: '🚃', name: t('森林小火車'), price: 380, kind: 'rect', W: 3.4, D: 3.4, light: 2.7, style: 'classic', from: '2027-01-14' },
         { id: 'bookhouse', icon: '📚', name: t('書本屋'), price: 450, kind: 'rect', W: 3.4, D: 3.4, light: 3.1, style: 'classic', from: '2027-01-14' },
+        { id: 'lighthouse', icon: '🗼', name: t('燈塔小屋'), price: 600, pass: 2, kind: 'round', R: 3.7, light: 2.6, style: 'classic', tower: true, from: '2027-01-14' },
       ]
     : []),
 ];
@@ -253,7 +254,8 @@ export function buildTentShell(shapeId, mats, { outside = false, noPole = false,
     }
   }
   buildMidShape(sh, add, outside); // 🏕️ 中間價位的小屋
-  buildNewTent(sh, add, outside, g); // ⛺ 1/14 新帳篷
+  buildNewTent(sh, add, outside, g, { noTower: noSwing }); // 🗼 營地裡燈塔的高塔另外做（跟樹屋鞦韆一樣）
+  // ⛺ 1/14 新帳篷
   if (sh.id === 'cabin') buildCabin(sh, mats, add, outside);
   if (sh.id === 'igloo') buildIgloo(sh, mats, add, outside, plus, g);
   if (sh.id === 'houseboat') buildHouseboat(sh, mats, add, outside);

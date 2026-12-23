@@ -163,6 +163,7 @@ import { TRASH, TRASH_BY_ID, RECYCLE_DAILY_CAP } from './game/trash.js';
 import { PASS, PASS_TIERS, PASS_TIER_LIST, PASS_PLANS, FREE, sponsorTier } from './game/pass.js';
 import { MER_ROOMS, MER_NEAR, MER_TRADES, MER_TRADE_BY_ID } from './game/merchant.js';
 import { detectSource, inAppKind, isStandalone, installKind } from './game/sources.js';
+let climbTold = false; // 🗼 這次開遊戲教過爬樓梯了沒
 
 // 網址參數（開發測試用）
 //   ?idle=5        掛機巡航等待秒數
@@ -8243,12 +8244,13 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     showBanned(until);
     if (reason) document.getElementById('ban-card')?.insertAdjacentText('beforeend', `\n${t('原因：{r}', { r: t(reason) })}`); // 🛡️ 12/20 管理員停權會寫原因
   });
+  net.on('towerFx', ({ hid } = {}) => rooms.campground?.towerFlash?.(hid)); // 🗼 12/23 燈塔開燈
   // ⛺ 12/20 別人在同一頂帳篷按了烤窯、麵包籃 → 我這邊也播動畫和聲音
   net.on('homeFx', ({ g } = {}) => {
     if (roomMgr?.current.id !== 'home') return;
     const gd = rooms.home.gadgets?.find((x) => x.id === g);
     if (!gd?.mesh?.userData.pop?.()) return;
-    audio.sfx(g === 'trainlever' ? 'train' : g === 'ticketpunch' ? 'stone' : g === 'storybook' || g === 'flybooks' ? 'kuji' : 'tap'); // 🚃
+    audio.sfx(g === 'trainlever' ? 'train' : g === 'ticketpunch' ? 'stone' : g === 'storybook' || g === 'flybooks' ? 'kuji' : g === 'lightwheel' ? 'needle' : 'tap'); // 🚃
     if (g === 'toastoven') setTimeout(() => audio.sfx('bell'), 1500);
     if (g === 'teastove') setTimeout(() => audio.sfx('splash'), 1700); // 🫖
     if (g === 'sugarjar') setTimeout(() => audio.sfx('plunk'), 900); // 🍬
@@ -10673,6 +10675,23 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       audio.sfx('kuji');
       return hud.toast(pick([t('🕊️ 書們飛起來伸伸翅膀'), t('🕊️ 啪啦啪啦～小心頭頂'), t('🕊️ 看完記得飛回書架喔')]), 3500);
     }
+    // 🗼 12/23 燈塔小屋：舵輪開燈（外面營地也看得到）、塔頂望遠鏡；只好看，沒有加成
+    if (id === 'lightwheel') {
+      if (!g?.mesh?.userData.pop?.()) return hud.toast(t('🛞 燈塔已經亮著囉'));
+      net.socket?.emit('homeFx', { g: id });
+      audio.sfx('needle');
+      setTimeout(() => audio.sfx('ding'), 900);
+      return hud.toast(pick([t('💡 燈塔亮了！營地的人都看得到'), t('💡 幫晚回家的人照一下路'), t('💡 轉啊轉～光掃過整片營地')]), 3500);
+    }
+    if (id === 'towerscope') {
+      const see = g?.mesh?.userData.pop?.();
+      if (!see) return;
+      net.socket?.emit('homeFx', { g: id });
+      audio.sfx('tap');
+      const [icon, text] = { boat: ['⛵', t('⛵ 看到一艘小船，正要回家')], whale: ['🐋', t('🐋 是鯨魚！牠噴水跟你打招呼')], meteor: ['🌠', t('🌠 流星！快許願')] }[see];
+      setTimeout(() => (popEmoji(icon), hud.toast(text, 4000)), 700);
+      return;
+    }
     if (id === 'cook') return mine ? fishingUI.openCreel('cook') : hud.toast(t('這是主人的廚房，香香的 🍳'));
     if (id === 'dine') return openDine(g.cell, mine, !!g.seated);
     if (id === 'book') {
@@ -11813,6 +11832,16 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     pillionTick();
     const action = actions.update(dt, input.hasMoveInput);
     player.update(dt, input, cameraRig.yaw, room, elapsed, action);
+    // 🗼 第一次踏上燈塔的旋轉樓梯：教一次怎麼爬（這台裝置只跳一次）
+    if (room?.climbing && !climbTold) {
+      climbTold = true;
+      try {
+        if (!localStorage.getItem('cc_climb')) hud.toast(t('🗼 往上推，就能爬到塔頂'), 5000);
+        localStorage.setItem('cc_climb', '1');
+      } catch {
+        /* 不能存就算了 */
+      }
+    }
     // 🍄 蘑菇彈跳：角色跳起來（只是畫面上跳，位置不變）
     if (player.hopT > 0) {
       player.hopT = Math.max(0, player.hopT - dt);

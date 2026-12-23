@@ -73,6 +73,7 @@ export const TENT_SHAPES = {
         teapot: { price: 320, style: 'classic', from: '2027-01-14' }, // 🫖 茶壺屋（12/23 作者）
         train: { price: 380, style: 'classic', from: '2027-01-14' }, // 🚃 森林小火車（12/23 作者）
         bookhouse: { price: 450, style: 'classic', from: '2027-01-14' }, // 📚 書本屋（12/23 作者）
+        lighthouse: { price: 600, style: 'classic', pass: 2, from: '2027-01-14' }, // 🗼 燈塔小屋（星空月票）
       }
     : {}),
 };

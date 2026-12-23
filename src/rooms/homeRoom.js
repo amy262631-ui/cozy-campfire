@@ -11,6 +11,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { shapeOf, buildTentShell, buildTentFloor, tentBounds, tentDoorZ, CABIN } from '../game/tentShapes.js';
 import { t } from '../i18n/i18n.js';
 import { buildSpirit } from '../player/spirit.js';
+import { TOWER } from '../game/newTentLighthouse.js'; // 🗼 燈塔的旋轉樓梯
 import { parseSpirit } from '../game/spiritRules.js';
 
 /**
@@ -36,6 +37,8 @@ const GADGET_HINT = {
   ticketpunch: ['🎫', '剪票', '剪一張車票'],
   storybook: ['📖', '翻故事', '翻一頁大故事書'], // 📚 12/23 書本屋
   flybooks: ['🕊️', '叫書飛', '叫書飛起來'],
+  lightwheel: ['🛞', '開燈', '轉舵輪，點亮燈塔'], // 🗼 12/23 燈塔小屋
+  towerscope: ['🔭', '看遠方', '用望遠鏡看遠方'],
   radio: ['📻', '換歌', '轉收音機換一首歌'],
   guitar: ['🎸', '彈奏', '彈一段木吉他'],
   telescope: ['🔭', '看星星', '用望遠鏡看星星'],
@@ -225,7 +228,7 @@ export function createHomeRoom({ lite = false } = {}) {
     };
     shellGadgets = (body.userData.gadgets ?? []).map((q) => {
       const p = q.fix ? pin(q.x, q.z) : { x: q.x * k, z: q.z * k };
-      return { id: q.id, item: '', x: p.x + offX, z: p.z + (q.dz ?? 0), loft: false, mesh: q.mesh, shell: true };
+      return { id: q.id, item: '', x: p.x + offX + (q.dx ?? 0), z: p.z + (q.dz ?? 0), loft: !!q.loft, mesh: q.mesh, shell: true };
     });
     const pinned = (q) => {
       const p = pin(q.x, q.z);
@@ -235,6 +238,7 @@ export function createHomeRoom({ lite = false } = {}) {
     shellSolids = (body.userData.solids ?? []).map((q) => ({ ...pinned(q), r: q.r }));
     for (let i = gadgets.length - 1; i >= 0; i--) if (gadgets[i].shell) gadgets.splice(i, 1);
     gadgets.push(...shellGadgets);
+    body.userData.fit?.(k, ky); // 🗼 燈塔：後牆的開口寬度固定
     body.scale.set(k, ky, k);
     body.traverse((o) => {
       if (o.userData.pole) o.scale.set(1 / k, 1, 1 / k); // 中柱維持原本的粗細
@@ -283,6 +287,10 @@ export function createHomeRoom({ lite = false } = {}) {
       b.type === 'rect'
         ? { type: 'rect', minX: -sh.W * k + 0.2 + offX, maxX: sh.W * k - 0.2 + offX, minZ: -sh.D * k + 0.2, maxZ: sh.D * k + 0.2 } // 12/13 迷宮：最外圈的走道靠牆那邊 0.3 太多（貼牆那一格走不過）→ 0.2
         : { type: 'circle', r: sh.R * k - 0.35 };
+    // 🗼 塔的入口走道（後牆中間）
+    towerZ = sh.tower ? -sh.R * k - TOWER.back : null;
+    bounds.length = 2;
+    if (towerZ != null) bounds.push({ type: 'rect', minX: -1.0, maxX: 1.0, minZ: towerZ + 0.35, maxZ: towerZ + 2.3 });
     // 出口放在門外一點：要真的走出門才算，不會被擠一下就跑出去
     bounds[1].minZ = door - 1.0;
     bounds[1].maxZ = door + 0.55;
@@ -365,6 +373,77 @@ export function createHomeRoom({ lite = false } = {}) {
   /** 🏡 小木屋才有二樓：0＝一樓、1＝樓梯上、2＝二樓 */
   let loftShape = null;
   let level = 0;
+  /**
+   * 🗼 燈塔（12/23）：塔在後牆外面，level 0＝一樓、1＝旋轉樓梯上、2＝瞭望台
+   *   在樓梯上位置由「爬了幾弧度」climbed 決定；往上推就往上爬（Player.js → climb）
+   *   從走道走進塔裡就自動踏上第一階；剛踏上去的那一小段距離慢慢補（tOff），不會瞬間跳
+   */
+  let towerZ = null;
+  let climbed = 0;
+  const tOff = { x: 0, z: 0 };
+  const TAU = Math.PI * 2;
+  const towerXZ = (phi, r) => ({ x: Math.sin(phi) * r, z: towerZ + Math.cos(phi) * r });
+  function setClimb(pos, a) {
+    climbed = a;
+    level = 1;
+    const p = towerXZ(TOWER.phi0 + a, TOWER.walk);
+    tOff.x = pos.x - p.x;
+    tOff.z = pos.z - p.z;
+  }
+  function towerResolve(pos, r) {
+    if (building && level) {
+      level = 0;
+      pos.set(0, 0, towerZ + 2.6);
+    }
+    if (level === 0) {
+      baseResolve(pos, r);
+      if (pos.z < towerZ + 0.85) setClimb(pos, 0);
+      pos.y = 0;
+      if (level === 0) return;
+    }
+    if (level === 1) {
+      tOff.x *= 0.86;
+      tOff.z *= 0.86;
+      const p = towerXZ(TOWER.phi0 + climbed, TOWER.walk);
+      pos.set(p.x + tOff.x, (climbed / TOWER.sweep) * TOWER.H, p.z + tOff.z);
+      return;
+    }
+    // 瞭望台：扇形範圍；從右邊走回樓梯
+    const dx = pos.x;
+    const dz = pos.z - towerZ;
+    const phi = (Math.atan2(dx, dz) + TAU) % TAU;
+    const d = Math.hypot(dx, dz);
+    if (phi < TOWER.deck0 && phi > 0.6 && d > 0.45) {
+      setClimb(pos, TOWER.sweep - 0.12);
+      return;
+    }
+    const p = towerXZ(clamp(phi < 0.6 ? TAU : phi, TOWER.deck0, TOWER.deck1 - 0.2), clamp(d, 0.4, TOWER.r - 0.42));
+    pos.set(p.x, TOWER.H, p.z);
+  }
+  /** move：搖桿（y＝往上推）；回傳要面向哪裡 */
+  function climb(move, dist, yaw) {
+    const phi = TOWER.phi0 + climbed;
+    const tx = Math.cos(phi); // 往上爬的方向
+    const tz = -Math.sin(phi);
+    let dir = 0;
+    if (Math.abs(move.y) >= Math.abs(move.x) * 0.8) dir = Math.sign(move.y);
+    else dir = Math.sign((tx * Math.cos(yaw) - tz * Math.sin(yaw)) * move.x);
+    if (!dir) return { face: null };
+    climbed += (dir * dist) / TOWER.walk;
+    if (climbed >= TOWER.sweep) {
+      climbed = TOWER.sweep;
+      level = 2;
+      const p = towerXZ(TOWER.deck0 + 0.12, TOWER.walk); // 站進瞭望台一點，才不會又踩回樓梯
+      lastPos.x = p.x;
+      lastPos.z = p.z;
+    } else if (climbed <= 0) {
+      climbed = 0;
+      level = 0;
+      lastPos.x = 0.6;
+      lastPos.z = towerZ + 0.95;
+    }
+    return { face: Math.atan2(tx * dir, tz * dir) };
+  }
   /** 二樓的家具（站在二樓才會擋路） */
   const colliders2 = [];
   const swimmers = [];
@@ -507,6 +586,7 @@ export function createHomeRoom({ lite = false } = {}) {
       rest = null;
     }
     lastPos = pos;
+    if (towerZ != null) return towerResolve(pos, r);
     if (!loftShape) {
       baseResolve(pos, r);
       pos.y = 0;
@@ -653,6 +733,17 @@ export function createHomeRoom({ lite = false } = {}) {
   }
   /** 遠端玩家的高度（不知道他走哪一層，用上一次的高度猜） */
   function heightAt(x, z, prevY = 0) {
+    // 🗼 塔裡：同一個位置可能在地上、第一圈、第二圈、瞭望台 → 挑離上一次高度最近的
+    if (towerZ != null) {
+      const dz = z - towerZ;
+      if (Math.hypot(x, dz) > TOWER.r) return 0;
+      const phi = (Math.atan2(x, dz) + TAU) % TAU;
+      let best = dz > 0.6 || phi < TOWER.phi0 + 0.15 || phi > 5.2 ? 0 : 99; // 走道、第一階前面：可能還在地上
+      const tryY = (y) => Math.abs(y - prevY) < Math.abs(best - prevY) && (best = y);
+      for (const a of [phi - TOWER.phi0, phi - TOWER.phi0 + TAU]) if (a >= 0 && a <= TOWER.sweep) tryY((a / TOWER.sweep) * TOWER.H);
+      if (phi >= TOWER.deck0 - 0.05 && phi <= TOWER.deck1) tryY(TOWER.H);
+      return best === 99 ? 0 : best;
+    }
     if (!loftShape) return 0;
     const k = scale;
     const C = CABIN;
@@ -731,7 +822,7 @@ export function createHomeRoom({ lite = false } = {}) {
       drag = null;
       selector.material.color.set(0xffd28a);
     }
-    const prev = keep ? { level, rest, shape: loftShape?.id ?? null } : null;
+    const prev = keep ? { level, rest, shape: loftShape?.id ?? null, tower: towerZ != null } : null;
     home = h ?? { items: [] };
     mine = !!isMine;
     level = 0;
@@ -944,7 +1035,7 @@ export function createHomeRoom({ lite = false } = {}) {
       });
     }
     if (prev) {
-      if (loftShape && prev.shape === loftShape.id) level = prev.level;
+      if ((loftShape && prev.shape === loftShape.id) || (towerZ != null && prev.tower)) level = prev.level;
       const r = prev.rest;
       if (r && r.actions.state === r.kind) {
         // 找回同一個座位重新接上；那件家具被收掉了才起身
@@ -1395,6 +1486,11 @@ export function createHomeRoom({ lite = false } = {}) {
     get upstairs() {
       return level > 0;
     },
+    /** 🗼 正在燈塔的旋轉樓梯上 */
+    get climbing() {
+      return towerZ != null && level === 1 && !rest;
+    },
+    climb,
     setHome,
     applyStyle,
     cellAtScreen,
@@ -1853,7 +1949,7 @@ export function createHomeRoom({ lite = false } = {}) {
           if (stoves.some((q) => q.loft === s.loft && Math.hypot(q.x - s.x, q.z - s.z) < 1.8)) actions.onWarm?.();
           return true;
         }
-        if (mine) actions.onBuild?.();
+        if (mine && !(towerZ != null && level)) actions.onBuild?.(); // 🗼 在燈塔上面按 E 不要跳進布置模式
         return true;
       }
       if (actions.state === 'free' && name === 'roast') {

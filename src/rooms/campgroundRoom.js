@@ -13,6 +13,7 @@ import { slotLocal } from '../game/garden.js';
 import { pickHint, pickPrompt, createTrashLayer } from './trashLayer.js';
 import { buildYard, yardRadius } from './yardModels.js';
 import { buildSign } from './signModels.js';
+import { buildLighthouseTower } from '../game/newTentLighthouse.js'; // 🗼 燈塔
 import { buildSnowfall, xmasTree } from './xmasDecor.js';
 import { isXmasDecor } from '../game/season.js';
 import { buildSeasonDecor } from './seasonDecor.js';
@@ -796,6 +797,7 @@ export function createCampgroundRoom() {
   const gardensGroup = new THREE.Group();
   group.add(gardensGroup);
   const spinners = [];
+  const towers = new Set(); // 🗼 燈塔
 
   /** 拆掉一格：名牌的貼圖、地面圓片要釋放（帳篷外殼和光暈是共用的，不能丟） */
   function disposeGroup(g) {
@@ -1224,6 +1226,17 @@ export function createCampgroundRoom() {
       g.add(balc);
       yards.push({ id: 'th_table', icon: '☕', name: t('樹屋陽台的小桌椅'), obj: balc, seats: TREEHOUSE_SPOTS.chairs, col: { x: tw.x, z: tw.z, r: 0.45 } });
     }
+    // 🗼 燈塔的高塔：光會轉、開燈時變亮；鏡頭和自己中間被塔擋住就變半透明
+    if (sh.id === 'lighthouse') {
+      const tw = buildLighthouseTower();
+      tw.position.multiplyScalar(SCALE);
+      tw.scale.setScalar(SCALE);
+      g.add(tw);
+      const f = frame(p.ry);
+      tw.userData.at = { x: p.x + f.fx * tw.position.z + f.rx * tw.position.x, z: p.z + f.fz * tw.position.z + f.rz * tw.position.x };
+      tw.userData.hid = tent.hid;
+      towers.add(tw);
+    }
     const collider = { x: p.x, z: p.z, r: front * 0.92 };
     roomBetween(yards.map((y) => y.col)); // 🚶 12/12 作者「門口擺設有時候無法通行」
     return { g, gg, door: sp.door, out: sp.out, collider, yards, coop, coopCol: coop ? { x: coop.x, z: coop.z, r: 0.95 } : null };
@@ -1238,6 +1251,7 @@ export function createCampgroundRoom() {
       if (key === p.key) return { ...p, tent };
       changed = true;
       if (p.g) {
+        for (const tw of [...towers]) if (tw.parent === p.g) towers.delete(tw), tw.userData.free();
         for (const s of p.g.children) {
           const k = signs.indexOf(s);
           if (k >= 0) signs.splice(k, 1);
@@ -1587,6 +1601,10 @@ export function createCampgroundRoom() {
     audio: { fire: 0.15, wind: 0.9, ambient: 1, water: 0, music: 0.5, song: 6 },
     resolveCollision,
     heightAt,
+    /** 🗼 有人在燈塔裡開燈：塔頂的光變亮 */
+    towerFlash(hid) {
+      for (const tw of towers) if (tw.userData.hid === hid) tw.userData.flash();
+    },
     /** 🪢 別人坐在樹屋鞦韆、門口雙人鞦韆椅上：回傳他現在該在的位置（跟著鞦韆盪）；d＝他選的段數 ÷ 2 */
     remoteSpot(x, z, d) {
       for (const sw of treeSwings) {
@@ -1724,6 +1742,16 @@ export function createCampgroundRoom() {
       lanternHalo.opacity = 0.62 + Math.sin(time * 1.3) * 0.06;
       updateFx(dt);
       for (const p of plots) for (const o of p.g?.userData.ticks ?? []) o.userData.tick(dt, time); // 🎄 門口拱門的燈
+      for (const tw of towers) {
+        tw.userData.tick(dt, time);
+        const me2 = lastActions?.player?.position;
+        if (!me2 || !camera) continue;
+        const { x, z } = tw.userData.at;
+        const vx = me2.x - camera.position.x;
+        const vz = me2.z - camera.position.z;
+        const u = Math.max(0, Math.min(1, ((x - camera.position.x) * vx + (z - camera.position.z) * vz) / (vx * vx + vz * vz || 1)));
+        tw.userData.fade(u < 0.98 && Math.hypot(camera.position.x + vx * u - x, camera.position.z + vz * u - z) < 0.95 ? 0.25 : 1, dt);
+      }
       for (const o of spinners) {
         o.rotation.y = time * 2;
         o.position.y = 0.62 + Math.sin(time * 3) * 0.03;
