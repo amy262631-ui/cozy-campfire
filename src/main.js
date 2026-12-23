@@ -23,6 +23,7 @@ import { PomodoroPanel } from './ui/PomodoroPanel.js';
 import { JukeboxPanel } from './ui/JukeboxPanel.js';
 import { NetworkClient } from './network/NetworkClient.js';
 import { makeNameTag, RemotePlayers, setRemoteHeight, setRemoteSpot, setCharScale, setRemoteFireSeats, setRemoteBoat } from './network/RemotePlayers.js';
+import { wearOfCodes } from './network/RemotePlayers.js';
 import { BOAT_LIST, BOAT_FROM, BOAT_MS, FEED_PRICE, FEED_MS, BOATS, OWN_BOAT_PRICE, OWN_NAME_MAX, BOAT_COLORS } from './game/boats.js';
 import { FIRE_HOT, COOP_GAIN, COOP_MIN_TAPS, COOP_SEC } from './game/river.js';
 import { POND } from './game/pondShape.js';
@@ -111,6 +112,7 @@ import { initMagicCircle } from './scene/magicCircle.js';
 import { createEggFx2 } from './scene/eggFx2.js';
 import { initNewYear } from './ui/newYearUI.js';
 import { HB_DM } from './game/cnyRed.js';
+import { initContest } from './ui/ContestUI.js'; // 👗 每月穿搭比賽
 import { initLantern } from './ui/LanternUI.js'; // 🏮 2/12～2/20 元宵花燈
 import { initMarket } from './ui/MarketUI.js'; // 🛍️ 週末市集
 import { initCnyRed } from './ui/cnyRedUI.js'; // 🧧 2/5～2/11 新春紅包
@@ -3626,6 +3628,38 @@ async function init() {
     tipOnce: (...a) => tipOnce(...a),
     afterKid: (...a) => afterKid(...a),
   });
+  // 👗 12/23 每月穿搭比賽（營火廣場的舞台）
+  const poseFox = (look, wear, pose) => {
+    const f = new ProceduralFox(look);
+    f.setOutfit(wear);
+    f.setPose(pose);
+    f._blinkTimer = 99; // 拍照不要剛好閉眼
+    for (let i = 0; i < 24; i++) f.update(0.05, i * 0.05, 0);
+    return f;
+  };
+  const contest = initContest({
+    net, hud, audio, modal, canMake,
+    stage: () => forest.stage,
+    foxOf: ([fur, species, tail, ears], ot, oc, pose) => poseFox({ fur, species, tail: tail || SPECIES_TAIL[species] || '', ears: ears || SPECIES_EARS[species] || '' }, wearOfCodes(ot, oc), pose),
+    meFox: (pose) => {
+      const c = player.character;
+      return poseFox({ fur: c._furIndex, species: c.speciesIndex, tail: c.tailId, ears: c.earId }, withColors(look.wear ?? {}, look.wearC), pose);
+    },
+    paint: (f, cv, yaw) => paintFox(f, cv, yaw),
+    drop: (f) => f?.root?.traverse((o) => o.isMesh && !o.userData.shared && o.name !== 'pass' && o.geometry.dispose()),
+    basket: () => basket,
+    setBasket: (b) => (basket = b),
+    tipOnce: (...a) => tipOnce(...a),
+    afterKid: (...a) => afterKid(...a),
+    goStage: () => {
+      shopPanel.close();
+      stopBuild();
+      if (roomMgr.current.id !== 'forest_main') roomMgr.switchTo('forest_main', switchOnServer);
+      autoWalk = { kind: 'stage', best: Infinity, stuckT: 0, sideT: 0, side: 1, tries: 0 };
+      input.markActive();
+    },
+  });
+  actions.onStage = () => contest.open();
   // 🛍️ 12/23 週末市集（帳篷門口擺攤）
   const market = initMarket({
     net,
@@ -7347,6 +7381,39 @@ async function init() {
     wigPics.set(pk, url);
     return url;
   };
+  /** 👗 12/23 穿搭比賽的照片：跟小舖預覽共用同一個小畫布，不多開一個（手機開太多會當） */
+  const paintFox = (fox, cv, yaw) => {
+    try {
+      if (!wigR) wigPicture('', 0, 'none');
+      if (!wigR) return;
+      const sc = new THREE.Scene();
+      sc.add(new THREE.HemisphereLight(0xfff6ea, 0x8a7060, 1.6));
+      const key = new THREE.DirectionalLight(0xfff0dc, 2.2);
+      key.position.set(2, 3, 3);
+      sc.add(key);
+      paintPed ??= new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.1, 40), new THREE.MeshStandardMaterial({ color: 0xd3a570, roughness: 0.85 }));
+      paintPed.position.y = -0.05;
+      const g = new THREE.Group();
+      g.add(fox.root);
+      g.rotation.y = yaw;
+      sc.add(paintPed, g);
+      const cam = new THREE.PerspectiveCamera(28, cv.width / cv.height, 0.1, 20);
+      const ht = fox.outfit?.head?.userData?.hatTop ?? 0;
+      const up = Math.max(0, ht - 0.45);
+      cam.position.set(0, 1.05 + up * 0.4, 3.35 + up * 1.3);
+      cam.lookAt(0, 0.6 + up * 0.35, 0);
+      wigR.setSize(cv.width, cv.height, false);
+      wigR.render(sc, cam);
+      const x = cv.getContext('2d');
+      x.clearRect(0, 0, cv.width, cv.height);
+      x.drawImage(wigR.domElement, 0, 0);
+      wigR.renderLists.dispose();
+      wigR.setSize(220, 220, false);
+    } catch {
+      /* 畫不出來就只看得到底色 */
+    }
+  };
+  let paintPed = null;
   let wigPick = null;
   let smallPick = null; // 🎁 禮盒小東西 3 選 1
   let bigPick = 'wig'; // NT$100：假髮（wig）或大件（big）二選一
@@ -11938,7 +12005,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (autoWalk.kind === 'lake' && rid === 'lake_dock') Object.assign(autoWalk, { kind: 'dock', best: Infinity, stuckT: 0, tries: 0 });
     if (autoWalk.hop && rid !== 'forest_main') return; // 正在回營火
     const okRoom = autoWalk.kind === 'dock' ? rid === 'lake_dock' : rid === 'forest_main';
-    if ((autoWalk.kind === 'xbox' || autoWalk.kind === 'snow' || autoWalk.kind === 'nytree') && rid !== 'forest_main') return; // 🎁⛄ 換房間中，等到了營火廣場再走
+    if ((autoWalk.kind === 'xbox' || autoWalk.kind === 'snow' || autoWalk.kind === 'nytree' || autoWalk.kind === 'stage') && rid !== 'forest_main') return; // 🎁⛄ 換房間中，等到了營火廣場再走
     // 🐛 12/22 坐著（烤完棉花糖還坐在木頭上）按「帶我去」沒反應 → 還沒開始走以前先幫他站起來；丟木頭的動作等它做完
     if (!input.userMoving && okRoom && actions.state !== 'free' && !autoWalk.go) {
       if (actions.state === 'addWood') return;
@@ -11948,8 +12015,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (input.userMoving || !okRoom || actions.state !== 'free') return stopAutoWalk();
     autoWalk.go = true;
     const p = player.position;
-    const tg = autoWalk.kind === 'nytree' ? forest.wishTree.pos : autoWalk.kind === 'snow' ? forest.snowman.pos : autoWalk.kind === 'xbox' ? forest.xevBox.pos : autoWalk.kind === 'seat' ? ritualState.freeSeat() : autoWalk.kind === 'lake' ? ritualState.lakeGate : autoWalk.kind === 'dock' ? ritualState.dockEnd : { x: 0, z: 0 };
-    const stopAt = autoWalk.kind === 'nytree' ? 2.6 : autoWalk.kind === 'snow' ? 2.4 : autoWalk.kind === 'xbox' ? 1.3 : autoWalk.kind === 'seat' ? 0.75 : autoWalk.kind === 'lake' ? 0 : autoWalk.kind === 'dock' ? 0.8 : 2.4;
+    const tg = autoWalk.kind === 'stage' ? forest.stage.pos : autoWalk.kind === 'nytree' ? forest.wishTree.pos : autoWalk.kind === 'snow' ? forest.snowman.pos : autoWalk.kind === 'xbox' ? forest.xevBox.pos : autoWalk.kind === 'seat' ? ritualState.freeSeat() : autoWalk.kind === 'lake' ? ritualState.lakeGate : autoWalk.kind === 'dock' ? ritualState.dockEnd : { x: 0, z: 0 };
+    const stopAt = autoWalk.kind === 'stage' ? 0.9 : autoWalk.kind === 'nytree' ? 2.6 : autoWalk.kind === 'snow' ? 2.4 : autoWalk.kind === 'xbox' ? 1.3 : autoWalk.kind === 'seat' ? 0.75 : autoWalk.kind === 'lake' ? 0 : autoWalk.kind === 'dock' ? 0.8 : 2.4;
     let dx = tg.x - p.x;
     let dz = tg.z - p.z;
     const d = Math.hypot(dx, dz);
@@ -11974,6 +12041,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (kind === 'seat') actions.handleAction('interact'); // 圓木：走到了就幫他坐下
       if (kind === 'dock') actions.handleAction('roast'); // 碼頭盡頭：走到了就幫他甩竿
       if (kind === 'xbox') actions.onXevBox?.(); // 🎁 走到聖誕樹下：直接幫他拆（12/19：不再看畫面上的盒子在不在，伺服器會確認距離和今天拆過沒）
+      if (kind === 'stage') contest.open(); // 👗
       if (kind === 'nytree') treePanel.open(); // 🎆 走到心願大樹：直接打開（裡面有「領 2027 髮箍」）
       return;
     }

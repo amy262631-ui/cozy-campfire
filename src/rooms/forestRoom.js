@@ -20,8 +20,10 @@ import { buildShop, nearShop, SHOP_FRONT, SHOP_CLEARING } from './shop.js';
 import { buildCampExtras, createTreasures, EXTRA_CLEARINGS } from './campExtras.js';
 import { buildFireSeats, SEAT_LIFT } from './fireSeats.js';
 import { pickHint, pickPrompt, createTrashLayer } from './trashLayer.js';
+import { CT_STAGE } from '../game/contest.js';
 import { createXevBox, createSnowman } from './xmasEvent3d.js';
 import { createNyBox } from './nyBox.js';
+import { createContestStage } from './contestStage.js'; // 👗 穿搭比賽的舞台
 import { createEnnichi } from './ennichi3d.js'; // 🏮 營地緣日
 import { zoneMaxR, inEnnichiZone } from '../game/ennichi.js';
 import { EMOTE_IDS } from '../social/emotes.js';
@@ -606,6 +608,8 @@ export function createForestRoom() {
   const treasures = createTreasures(group);
   const trash = createTrashLayer(group);
 
+  const stage = createContestStage(group, world, occluders); // 👗 穿搭比賽（2/22 起）
+
   // 🎄 聖誕造景（12/1～1/6 自動出現；網址 ?xmas=1 可以先看）
   //   作者 11/18：小聖誕樹散在廣場四周的空地（避開入口步道、其他東西），不圍成一圈
   const xmasSpots = [];
@@ -617,6 +621,7 @@ export function createForestRoom() {
     const nearPath = defs.some((d) => Math.abs(Math.atan2(Math.sin(a - d.angle), Math.cos(a - d.angle))) < 0.32);
     if (nearPath) continue;
     if (world.colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1.1)) continue;
+    if (Math.hypot(CT_STAGE.x - x, CT_STAGE.z - z) < 3.4 || Math.hypot(CT_STAGE.front.x - x, CT_STAGE.front.z - z) < 1.8) continue; // 👗 舞台的位置留空
     if (RACE_POOL.some((p) => Math.hypot(p.x - x, p.z - z) < 2.2)) continue; // 11/24：燈籠、金松果可能放的地方留空
     if (xmasSpots.some((p) => Math.hypot(p.x - x, p.z - z) < 4.2)) continue;
     xmasSpots.push({ x, z, s: 0.9 + ((k * 37) % 5) * 0.08 });
@@ -714,6 +719,7 @@ export function createForestRoom() {
     xevBox,
     nyBox,
     ennichi, // 🏮 緣日（__cozy 測試用）
+    stage,
     snowman,
     /** 手機的 F 按鈕：在水邊變成「釣魚」、釣魚中變成「拉竿」 */
     roastHint(actions) {
@@ -835,6 +841,11 @@ export function createForestRoom() {
           return true;
         }
       }
+      // 👗 穿搭比賽的舞台
+      if (name === 'interact' && actions.state === 'free' && !carrying && stage.near(actions.player.position)) {
+        actions.onStage?.();
+        return true;
+      }
       if (name === 'interact' && actions.state === 'free' && !carrying && nearShop(actions.player.position)) {
         actions.onShop?.();
         return true;
@@ -927,6 +938,7 @@ export function createForestRoom() {
       if (ci >= 0) return ['🗿', t('石塔')];
       if (wishTree.near(pos)) return ['🌳', t('大樹')];
       if (nearShop(pos)) return ['🏪', t('小舖')];
+      if (stage.near(pos)) return ['👗', t('舞台')];
       { const k = ennichi.nearWhat(pos); if (k) return k === 'goldfish' ? ['🐠', t('撈金魚')] : k === 'shoot' ? ['🎯', t('射的')] : k === 'photo' ? ['📸', t('探頭拍照')] : ['🏮', t('緣日')]; } // 🏮
       return null;
     },
@@ -967,6 +979,7 @@ export function createForestRoom() {
         if (k === 'board') return t('<kbd>E</kbd> 🏮 緣日看板・任務');
         if (k === 'photo') return t('<kbd>E</kbd> 📸 把臉放進洞裡拍照');
       }
+      if (stage.near(pos)) return t('<kbd>E</kbd> 👗 穿搭比賽的舞台');
       if (nearShop(pos)) return t('<kbd>E</kbd> 營地小舖・買帳篷和家具');
       return actions.nearFire ? t('<kbd>E</kbd> 添柴火　<kbd>F</kbd> 烤棉花糖') : null;
     },
@@ -978,6 +991,7 @@ export function createForestRoom() {
       xevBox.update(dt, t);
       nyBox.update(dt, t);
       ennichi.update(dt, t);
+      stage.update(t);
       snowman.update(dt, t);
       shrine.update(dt, t);
       cairnGarden.update(dt, t);

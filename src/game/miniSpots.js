@@ -1,3 +1,4 @@
+import { CT_STAGE, ctStageOn } from './contest.js';
 import { inPond } from './pondShape.js';
 import { snowmanOn, SNOWMAN_POS } from './xmasEvent.js';
 import { GATHER_SPOTS } from './gathering.js';
@@ -56,7 +57,9 @@ export const RACE_POOL = [...RACE_LANTERNS, ...HUNT_SPOTS]
  * 燈籠／金松果會半埋在雪堆裡 → 雪人在的那幾天，雪人 3 公尺內的點都不用。day＝台灣日期 'YYYY-MM-DD'
  */
 const twDay = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
-export const spotFree = (p, day = twDay()) => !(snowmanOn(day) && Math.hypot(p.x - SNOWMAN_POS.x, p.z - SNOWMAN_POS.z) < 3);
+/** 👗 穿搭比賽的舞台蓋好後（2027/2/22 起），舞台裡面那個點也不放 */
+export const spotFree = (p, day = twDay()) =>
+  !(ctStageOn(day) && Math.hypot(p.x - CT_STAGE.x, p.z - CT_STAGE.z) < 2.8) && !(snowmanOn(day) && Math.hypot(p.x - SNOWMAN_POS.x, p.z - SNOWMAN_POS.z) < 3);
 export function makeRaceRoute(rand = Math.random, day) {
   const pool = RACE_POOL.filter((p) => spotFree(p, day));
   const pick = [];

@@ -32,6 +32,7 @@ import { fixSleigh } from './handlers/sleighFix.js';
 import { EGG_N, EGG_BITS } from '../src/game/emoteEggs.js';
 import { createNewYear } from './handlers/newYear.js';
 import { HB_SHOW } from '../src/game/cnyRed.js';
+import { createContest } from './handlers/contest.js'; // 👗 2027/3 起每月穿搭比賽
 import { createLantern } from './handlers/lantern.js'; // 🏮 2/12～2/20 元宵花燈
 import { isLantern, LAN_MAX } from '../src/game/lantern.js';
 import { createMarket } from './handlers/market.js'; // 🛍️ 週末市集
@@ -2094,6 +2095,11 @@ const lantern = createLantern({
   bump: (k) => bump(k),
   save: () => (saveJson('homes.json', homes), saveJson('players.json', players)),
 });
+// 👗 12/23 作者：營地穿搭比賽（每月一場，2/22 開始票選主題）→ server/handlers/contest.js
+const contest = createContest(
+  { saveJson: (f, d) => saveJson(f, d), savePlayers: () => saveJson('players.json', players), dayKey: () => dayKey(), bump: (k) => bump(k), log: (m) => console.log(m) },
+  asObject(await storage.load('contest.json')),
+);
 // 🛍️ 12/23 作者：週末市集（帳篷門口擺攤）→ server/handlers/market.js
 const market = createMarket({
   get players() {
@@ -6319,6 +6325,17 @@ io.on('connection', (socket) => {
     if (r.show) io.to(rkey).emit('lanSky', r.show);
     ack?.({ ok: r.ok, reason: r.reason, n: r.n });
   });
+  // 👗 穿搭比賽（handlers/contest.js）
+  socket.on('ctInfo', (_d, ack) => {
+    if (!player?.vid || !wal) return ack?.({ ok: false });
+    const r = contest.info(wal, player.vid);
+    if (r.won) titles.check(socket, wal);
+    ack?.(r);
+  });
+  socket.on('ctTheme', (d = {}, ack) => ack?.(player?.vid ? contest.pickTheme(player.vid, Number(d.k)) : { ok: false }));
+  socket.on('ctJoin', (d = {}, ack) => ack?.(player?.vid ? contest.join(wal, player, Number(d.p)) : { ok: false }));
+  socket.on('ctPair', (d = {}, ack) => ack?.(player?.vid ? contest.pair(player.vid, !!d.skip) : { ok: false }));
+  socket.on('ctVote', (d = {}, ack) => ack?.(player?.vid ? contest.vote(player.vid, Number(d.k)) : { ok: false }));
   // 🛍️ 週末市集（handlers/market.js）
   let lastMk = 0;
   const mkSlow = () => Date.now() - lastMk < 700 || void (lastMk = Date.now());
