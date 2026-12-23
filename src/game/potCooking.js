@@ -201,6 +201,10 @@ export const POT_RECIPES = [
   { id: 'salt_sweetpotato', icon: '🍠', zh: '金沙地瓜', need: ['sweetpotato', 'salt_egg'], kind: 'hidden', hint: '鹹香的蛋＋甜甜的根', fx: ['idle', 2], from: '2026-12-15' },
   { id: 'salt_cabbage', icon: '🥬', zh: '鹹蛋炒高麗菜', need: ['cabbage', 'salt_egg'], kind: 'hidden', hint: '鹹香的蛋＋一顆大大的葉菜', fx: ['gather', 2], from: '2026-12-15' },
   { id: 'three_egg', icon: '🥚', zh: '三色蛋', need: ['egg', 'duck_egg', 'salt_egg'], strict: true, kind: 'hidden', hint: '三種不一樣的蛋', fx: ['speed', 2], from: '2026-12-15' },
+  // 🌟 12/23 提示寫「三種不一樣的蛋」→ 換成金蛋也算
+  { id: 'three_egg2', alias: 'three_egg', need: ['gold_egg', 'duck_egg', 'salt_egg'], strict: true, from: '2026-12-15' },
+  { id: 'three_egg3', alias: 'three_egg', need: ['egg', 'gold_egg', 'salt_egg'], strict: true, from: '2026-12-15' },
+  { id: 'three_egg4', alias: 'three_egg', need: ['egg', 'duck_egg', 'gold_egg'], strict: true, from: '2026-12-15' },
   { id: 'homesea', icon: '🐚', zh: '家常海味煮', basic: ['clam', 'shrimp', 'crab', 'jelly', 'octo', 'squid', 'pondshrimp', 'oyster', 'tideshell', 'tidebig', 'tiderock', 'food', 'dried', 'veg', 'mush', 'egg'], need: [], fx: ['gather', 1], from: '2026-12-13' },
 ];
 export const POT_BY_ID = Object.fromEntries(POT_RECIPES.map((r) => [r.id, r]));
@@ -250,7 +254,7 @@ function slotScore(spec, it, strict) {
   if (spec[0] === 'f' && /^f\d+$/.test(spec)) return it.k === 'f' && it.id === Number(spec.slice(1)) ? 3 : 0;
   if (spec.startsWith('t:')) return it.type === 'trash' && it.id === spec.slice(2) ? 3 : 0; // 🐛 12/22 「留著做手作」搬到採集籃的垃圾（m:）也算，不只垃圾袋（t:）
   if (spec[0] === '@') return it.k === 'm' && it.type === spec.slice(1) ? 1 : 0;
-  if (spec === 'egg' && !strict && it.k === 'm' && it.id === 'duck_egg') return 2; // 🪺 12/15 作者：鴨蛋也算蛋（鹹鴨蛋不算）
+  if (spec === 'egg' && !strict && it.k === 'm' && (it.id === 'duck_egg' || it.id === 'gold_egg')) return 2; // 🌟 12/23 玩家回報：金蛋也算蛋（原本金蛋配什麼都變成家常炒時蔬）  // 🪺 12/15 作者：鴨蛋也算蛋（鹹鴨蛋不算）
   return it.k === 'm' && it.id === spec ? 3 : 0;
 }
 /** 材料剛好放滿這個食譜嗎（每格一樣、不多不少）；回傳 { score, fish } 或 null */
@@ -323,6 +327,12 @@ export function potResult(tokens, sea, w) {
     // 🍲 家常：都是正常食材（魚料理最多一條魚）就煮成家常菜
     const fishes = items.filter((x) => x.k === 'f');
     const rest = items.filter((x) => x.k !== 'f');
+    // 🥚 12/23 全部都是蛋（放 3、4 顆）：有鹹鴨蛋＝鹹蛋蒸蛋、沒有＝玉子燒，不要變成炒時蔬
+    if (!fishes.length && rest.every((x) => x.k === 'm' && x.type === 'egg')) {
+      const fl = flavorOf(sea);
+      const id = rest.every((x) => x.id === 'salt_egg') ? 'salt_side' : rest.some((x) => x.id === 'salt_egg') ? 'salt_steam' : 'tamagoyaki';
+      return { id: fl ? `p.${id}~${fl}` : `p.${id}`, recipe: POT_BY_ID[id], locked };
+    }
     for (const r of POT_RECIPES) {
       if (!r.basic || (r.fishT ? fishes.length !== 1 || !rest.length : fishes.length)) continue;
       if (!rest.every((x) => x.k === 'm' && r.basic.includes(x.type))) continue;
