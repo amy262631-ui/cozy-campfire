@@ -32,6 +32,7 @@ import { fixSleigh } from './handlers/sleighFix.js';
 import { EGG_N, EGG_BITS } from '../src/game/emoteEggs.js';
 import { createNewYear } from './handlers/newYear.js';
 import { HB_SHOW } from '../src/game/cnyRed.js';
+import { createMarket } from './handlers/market.js'; // 🛍️ 週末市集
 import { createCnyRed } from './handlers/cnyRed.js'; // 🧧 2/5～2/11 新春紅包
 import { createEnnichi } from './handlers/ennichi.js'; // 🏮 營地緣日
 import { createHomeLayouts } from './handlers/homeLayouts.js';
@@ -695,6 +696,7 @@ function campList(zone = 0, selfVid = null) {
       sm: h.yard?.sm ?? [], // 小型擺設（最多 3 個）
       dc: h.yard ? normYard(h.yard).dc : [], // 🎄 門口裝飾（拱門、門上花圈）
       on: onv.has(vid),
+      mk: market.shelf(h), // 🛍️ 週末小攤
     };
   }
   return out;
@@ -2067,6 +2069,29 @@ const ny = createNewYear({
   bump: (k) => bump(k),
 });
 setInterval(() => ny.tick(), 5000);
+// 🛍️ 12/23 作者：週末市集（帳篷門口擺攤）→ server/handlers/market.js
+const market = createMarket({
+  get players() {
+    return players;
+  },
+  get homes() {
+    return homes;
+  },
+  homeId: (v) => homeId(v),
+  vidOf: (hid) => vidOfCode(hid),
+  available: (h, i, c) => available(h, i, c),
+  walletAge: (w) => walletAge(w),
+  publicHome: (h) => publicHome(h),
+  nameOf: (v) => nameOfVid(v),
+  socketsOf: (v) => socketsOf(v),
+  liveNets: (v) => socketsOf(v).map((s) => s.data.netKey).filter(Boolean),
+  giveTo: (v, n, why) => giveTo(v, n, why),
+  wallet: (v, delta) => socketsOf(v).forEach((s) => s.emit('wallet', { pc: players[v].pc, delta, reason: 'market' })),
+  bump: (k) => bump(k),
+  saveHomes: () => saveJson('homes.json', homes),
+  savePlayers: () => saveJson('players.json', players),
+});
+setInterval(() => market.tick(), 60000).unref?.();
 // 🧧 12/23 作者：新春紅包（壓歲錢、拜年、財神籤）→ server/handlers/cnyRed.js
 const cnyRed = createCnyRed({
   get players() {
@@ -3356,7 +3381,7 @@ app.get(['/stats', '/api/stats'], (req, res) => {
 <p>現在：平均 <b>${pcNow?.avg ?? '-'}</b> 顆・一半的人有 ${pcNow?.mid ?? '-'} 顆以下・最多 ${pcNow?.max ?? '-'} 顆<br><small>每天第一次記一筆（那天一開始手上有幾顆）。平均一直往上漲＝大家松果花不完，可以考慮加新的東西讓大家花；每個人「這 7 天拿到／花掉」在上面固定玩家表的最右邊。11/23 之後才開始記。</small></p>
 <div class="wrap"><table><tr><th>日期</th><th>平均</th><th>一半的人在這以下</th><th>最多</th><th>算了幾人</th></tr>${pcRows || '<tr><td colspan="5">明天開始會有資料</td></tr>'}</table></div>`;
   // 🌰 12/18 作者：松果從哪裡來（最近 7 天，每個來源每天發了幾顆）
-  const EARN_ZH = { fish: '🎣 釣魚', gather: '🍄 採集', harvest: '🥕 菜園收成', cook: '🍲 煮料理', sit: '😴 掛機', merchant: '🐻 熊老闆', quest: '📒 任務', daily: '🌅 每日登入', pass: '🎫 買月票先送', passDaily: '🎫 月票每天', passGift: '🎁 後台送月票', redpackGot: '🧧 搶別人撒的（換手）', cny: '🧧 新春紅包', x2: '🔥 營火時間加倍', dex: '📖 圖鑑第一次', trash: '♻️ 垃圾', recycle: '♻️ 回收家具', treasure: '✨ 營火寶藏', mini: '🎯 小活動', legend: '🌟 傳說', hunt: '🌰 找金松果', duck: '🦆 小鴨', donate: '🏛️ 標本櫃', telescope: '🔭 望遠鏡', skip: '🪨 打水漂', kid: '🌱 新手', staff: '🛠️ 後台補償' };
+  const EARN_ZH = { fish: '🎣 釣魚', gather: '🍄 採集', harvest: '🥕 菜園收成', cook: '🍲 煮料理', sit: '😴 掛機', merchant: '🐻 熊老闆', quest: '📒 任務', daily: '🌅 每日登入', pass: '🎫 買月票先送', passDaily: '🎫 月票每天', passGift: '🎁 後台送月票', redpackGot: '🧧 搶別人撒的（換手）', cny: '🧧 新春紅包', market: '🛍️ 市集賣東西（換手）', x2: '🔥 營火時間加倍', dex: '📖 圖鑑第一次', trash: '♻️ 垃圾', recycle: '♻️ 回收家具', treasure: '✨ 營火寶藏', mini: '🎯 小活動', legend: '🌟 傳說', hunt: '🌰 找金松果', duck: '🦆 小鴨', donate: '🏛️ 標本櫃', telescope: '🔭 望遠鏡', skip: '🪨 打水漂', kid: '🌱 新手', staff: '🛠️ 後台補償' };
   const earnDays = days.slice(0, 7).filter((k) => stats[k]?.earn);
   const earnKeys = [...new Set(earnDays.flatMap((k) => Object.keys(stats[k].earn)))].sort((a, b) => earnDays.reduce((s2, k) => s2 + (stats[k].earn[b] ?? 0), 0) - earnDays.reduce((s2, k) => s2 + (stats[k].earn[a] ?? 0), 0));
   const earnTable = `<h3>🌰 松果從哪裡來（最近 7 天，不算作者、親友團）</h3><p class="hint">每個來源每天總共發了幾顆，多的排上面。「🧧 搶別人撒的」只是換手，不是新發的；「🔥 營火時間加倍」是加倍多出來的那一半。12/18 推上去之後才開始記。</p><div class="wrap"><table><tr><th>來源</th>${earnDays.map((k) => `<th>${k.slice(5)}</th>`).join('')}<th>7 天合計</th></tr>${earnKeys.map((r) => `<tr><td>${escH(EARN_ZH[r] ?? r)}</td>${earnDays.map((k) => `<td>${(stats[k].earn[r] ?? 0).toLocaleString()}</td>`).join('')}<td><b>${earnDays.reduce((s2, k) => s2 + (stats[k].earn[r] ?? 0), 0).toLocaleString()}</b></td></tr>`).join('') || `<tr><td colspan="${earnDays.length + 2}">明天開始會有資料</td></tr>`}</table></div>`;
@@ -6222,6 +6247,16 @@ io.on('connection', (socket) => {
   socket.on('ennSwap', (data, ack) => ack?.(enn.exchange(socket, wal, data ?? {})));
   socket.on('ennSnack', (data, ack) => ack?.(enn.snack(socket, wal, data ?? {})));
   socket.on('nySpark', (data, ack) => ack?.(ny.spark(socket, player, roomId, rkey, data ?? {})));
+  // 🛍️ 週末市集（handlers/market.js）
+  let lastMk = 0;
+  const mkSlow = () => Date.now() - lastMk < 700 || void (lastMk = Date.now());
+  socket.on('mkList', (_d, ack) => ack?.(player?.vid ? market.list(player.vid) : { ok: false }));
+  socket.on('mkMine', (_d, ack) => ack?.(player?.vid ? market.mine(player.vid) : { ok: false }));
+  socket.on('mkLook', (d = {}, ack) => ack?.(player?.vid ? market.look(String(d.hid ?? '')) : { ok: false }));
+  socket.on('mkPut', (d = {}, ack) => ack?.(!player?.vid || mkSlow() ? { ok: false, reason: 'tooFast' } : market.put(player.vid, hasAccount(), d)));
+  socket.on('mkTake', (d = {}, ack) => ack?.(player?.vid ? market.take(player.vid, d.id) : { ok: false }));
+  socket.on('mkBuy', (d = {}, ack) => ack?.(!player?.vid || mkSlow() ? { ok: false, reason: 'tooFast' } : market.buy(player.vid, hasAccount(), socket.data.netKey, d)));
+  socket.on('mkClaim', (_d, ack) => ack?.(player?.vid ? market.claim(player.vid) : { ok: false }));
   // 🧧 新春紅包（handlers/cnyRed.js）
   socket.on('cnyInfo', (_d, ack) => ack?.(cnyRed.info(wal)));
   socket.on('cnyOpen', (_d, ack) => ack?.(cnyRed.open(wal, player?.vid)));

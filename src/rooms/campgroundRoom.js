@@ -13,6 +13,7 @@ import { slotLocal } from '../game/garden.js';
 import { pickHint, pickPrompt, createTrashLayer } from './trashLayer.js';
 import { buildYard, yardRadius } from './yardModels.js';
 import { buildSign } from './signModels.js';
+import { buildStall, STALL_SCALE } from './marketStall.js'; // 🛍️ 週末市集
 import { buildBalloonTop } from '../game/newTentBalloon.js'; // 🎈 熱氣球
 import { buildLighthouseTower } from '../game/newTentLighthouse.js'; // 🗼 燈塔
 import { buildSnowfall, xmasTree } from './xmasDecor.js';
@@ -784,7 +785,7 @@ export function createCampgroundRoom() {
 
   let zoneNow = 0; // 🏕️ 現在顯示哪一區（門牌寫「A 區 7 號」用）
   const plotTitle = (i) => t('{z} 區 {n} 號', { z: zoneName(zoneNow), n: i + 1 });
-  const tentKey = (tent) => (tent ? [zoneNow, tent.sign ?? '', tent.hid, tent.mine, tent.demo, tent.name, tent.tn ?? '', tent.shape, tent.style, tent.frame ?? '', tent.open, tent.likes, tent.n, tent.yard ?? '', (tent.sm ?? []).join(','), (tent.dc ?? []).join(','), JSON.stringify(tent.garden ?? null), JSON.stringify(tent.hens ?? null)].join('|') : `empty:${zoneNow}`);
+  const tentKey = (tent) => (tent ? [zoneNow, tent.sign ?? '', tent.hid, tent.mine, tent.demo, tent.name, tent.tn ?? '', tent.shape, tent.style, tent.frame ?? '', tent.open, tent.likes, tent.n, tent.yard ?? '', (tent.sm ?? []).join(','), (tent.dc ?? []).join(','), JSON.stringify(tent.garden ?? null), JSON.stringify(tent.hens ?? null), JSON.stringify(tent.mk ?? null)].join('|') : `empty:${zoneNow}`);
   const trash = createTrashLayer(group);
   const ridePicked = new Set(); // 騎車自動撿過的垃圾（避免同一件一直送）
   const _sw = new THREE.Vector3();
@@ -1060,7 +1061,8 @@ export function createCampgroundRoom() {
     }
     g.userData.ticks = ticks;
     // 小型擺設：郵筒的門要朝小路（11/08 作者），模型的門在 +x，所以多轉 -90 度
-    (tent.sm ?? []).slice(0, SMALL_SPOTS.length).forEach((id, i) => !(i === 2 && cs?.take === 'sm2') && place.push([id, SMALL_SPOTS[i].x * side, SMALL_SPOTS[i].z, SMALL_SPOTS[i].ry * side + (id === 'mailbox' ? -Math.PI / 2 : 0) + (i === 0 && SIDE_SEATS.has(id) ? Math.PI / 2 : 0), false]));
+    //   🛍️ 週末擺攤時，前面兩個小擺設先收起來（攤位放那裡），收攤自動擺回去
+    (tent.sm ?? []).slice(0, SMALL_SPOTS.length).forEach((id, i) => !(i === 2 && cs?.take === 'sm2') && !(tent.mk && i < 2) && place.push([id, SMALL_SPOTS[i].x * side, SMALL_SPOTS[i].z, SMALL_SPOTS[i].ry * side + (id === 'mailbox' ? -Math.PI / 2 : 0) + (i === 0 && SIDE_SEATS.has(id) ? Math.PI / 2 : 0), false]));
     for (const [id, lx, lz, ry, mirror] of place) {
       if (!id) continue;
       const y = buildYard(id);
@@ -1083,6 +1085,27 @@ export function createCampgroundRoom() {
       }
       const f = frame(p.ry);
       yards.push({ id, obj: y, col: { x: p.x + f.fx * lz + f.rx * lx, z: p.z + f.fz * lz + f.rz * lx, r: yardRadius(id) * yardScale(id) } });
+    }
+    // 🛍️ 週末市集：帳篷前面的小攤
+    if (tent.mk) {
+      const lx = -2.4 * side;
+      const lz = 4.35;
+      const st = buildStall(tent.mk);
+      st.scale.setScalar(STALL_SCALE);
+      st.position.set(lx, 0, lz);
+      g.add(st);
+      const w = toW(lx, lz);
+      const nm = makeSign(tent.mine ? t('🛍️ 我的小攤') : t('🛍️ {name} 的小攤', { name: tent.name || t('旅人') }), { height: 0.24 });
+      nm.position.set(lx, 2.05, lz + 0.3);
+      nm.userData.own = true;
+      g.add(nm);
+      signs.push(nm);
+      g.userData.stall = { o: st, ...w };
+      const gl = new THREE.Sprite(tentGlowDim);
+      gl.position.set(lx, 1.15, lz + 0.5);
+      gl.scale.setScalar(1.8);
+      g.add(gl);
+      yards.push({ id: 'market', icon: '🛍️', name: tent.mine ? t('我的小攤') : t('看看 {name} 的小攤', { name: tent.name || t('旅人') }), obj: st, seats: [], col: { ...w, r: 0.72 } });
     }
     // 🐔 小肥雞（11/27）：雞舍在菜園再往外一點，小雞在雞舍前面晃來晃去、低頭啄啄
     if (cs) {
@@ -1744,6 +1767,18 @@ export function createCampgroundRoom() {
       lanternHalo.opacity = 0.62 + Math.sin(time * 1.3) * 0.06;
       updateFx(dt);
       for (const p of plots) for (const o of p.g?.userData.ticks ?? []) o.userData.tick(dt, time); // 🎄 門口拱門的燈
+      // 🛍️ 小攤上的東西：走近才擺出來（一幀最多做一攤，換區才不會卡一下）
+      const mp = lastActions?.player?.position;
+      let made = false;
+      for (const p of plots) {
+        const s = p.g?.userData.stall;
+        if (!s || !mp) continue;
+        const on = Math.hypot(mp.x - s.x, mp.z - s.z) < (s.on ? 13 : 11);
+        if (on === !!s.on || (on && made)) continue;
+        s.on = on;
+        s.o.userData.near(on);
+        made ||= on;
+      }
       for (const tw of towers) {
         tw.userData.tick(dt, time);
         const me2 = lastActions?.player?.position;

@@ -111,6 +111,7 @@ import { initMagicCircle } from './scene/magicCircle.js';
 import { createEggFx2 } from './scene/eggFx2.js';
 import { initNewYear } from './ui/newYearUI.js';
 import { HB_DM } from './game/cnyRed.js';
+import { initMarket } from './ui/MarketUI.js'; // 🛍️ 週末市集
 import { initCnyRed } from './ui/cnyRedUI.js'; // 🧧 2/5～2/11 新春紅包
 import { EGG_BITS } from './game/emoteEggs.js';
 import { EMOTE_IDS } from './social/emotes.js';
@@ -3537,6 +3538,22 @@ async function init() {
     el.append(b);
   }, 20000);
   const newYear = initNewYear({ scene, camera, net, hud, forest, roomOf: () => roomMgr?.current?.id, player, remotes, actions, lowFx: lowPower, audio });
+  // 🛍️ 12/23 週末市集（帳篷門口擺攤）
+  const market = initMarket({
+    net,
+    hud,
+    audio,
+    modal,
+    esc: escapeHtml,
+    pic: (id, c = 0) => snapshot(`${id}|${c}`, () => buildFurniture(id, { color: c })),
+    home: () => myHome,
+    setHome: (h) => setMyHome(h),
+    coins: () => pinecones,
+    teleport: (z, n) => teleportToPlot(z, n),
+    refreshCamp: () => refreshCamp(),
+    tipOnce: (...a) => tipOnce(...a),
+    afterKid: (...a) => afterKid(...a),
+  });
   const cnyRed = initCnyRed({ scene, camera, net, hud, audio, modal, afterKid: (...a) => afterKid(...a), roomOf: () => roomMgr?.current?.id, setBuff, openFriends: () => openFriends(), lowFx: lowPower });
   // 🦉 半夜的貓頭鷹（作者 12/3，隱藏彩蛋）：停在營火告示牌的屋簷上；伺服器說來了才飛來，有時滴鳥屎在某個人頭上
   const owlFx = createOwl(forest.group);
@@ -5087,6 +5104,7 @@ async function init() {
     });
   }
   actions.onYard = async (plot, seats, yard) => {
+    if (yard.id === 'market') return market.openStall(plot.tent); // 🛍️ 週末小攤
     if (!net.online) return hud.toast(t('連上伺服器才能用'));
     const id = yard.id;
     const u = YARD_USES[id] ?? {};
@@ -9310,6 +9328,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   hud.onGo = (id) => {
     if (id === 'home') return goHome();
     if (id === 'map') return openCampMap(); // 🗺️ 營地地圖
+    if (id === 'market') return market.openMarket(); // 🛍️ 週末市集
     // 🏕️ 帳篷營地的某一區（去哪裡選單）
     if (id.startsWith('camp:')) {
       const z = Number(id.slice(5));
