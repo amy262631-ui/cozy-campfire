@@ -22,7 +22,7 @@ const CSS = `
 .tree-ny:disabled { filter: grayscale(0.6); opacity: 0.7; }
 `;
 
-const SHOW_NAME = { jk: () => t('日韓場'), tw: () => t('台灣場') };
+const SHOW_NAME = { jk: () => t('日韓場'), tw: () => t('台灣場'), cny: () => t('新春') };
 const CENTERS = { forest_main: { x: 0, z: 0 }, lake_dock: { x: 0, z: -22 } };
 
 export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, remotes, actions, lowFx, audio }) {
@@ -56,7 +56,7 @@ export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, r
   setTimeout(refresh, 3000);
 
   net.on('nySoon', ({ id, min }) => {
-    state.on = true;
+    if (id !== 'cny') state.on = true; // 🧧 新春煙火：不要打開跨年的髮箍、仙女棒
     hud.toast(t('🎆 {name}煙火 {min} 分鐘後開始！到營火廣場或湖畔碼頭一起看', { name: SHOW_NAME[id]?.() ?? '', min }), 7000);
   });
   const startCount = ({ id, ms }) => {
@@ -131,7 +131,7 @@ export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, r
           countEnd = 0;
           hnyUntil = now + 4000;
           box.hidden = false;
-          box.innerHTML = `<b class="ny-hny">${countId === 'jk' ? t('🎆 日本、韓國新年快樂！') : t('🎆 新年快樂！2027')}</b>`;
+          box.innerHTML = `<b class="ny-hny">${countId === 'cny' ? t('🧧 新年快樂！恭喜發財') : countId === 'jk' ? t('🎆 日本、韓國新年快樂！') : t('🎆 新年快樂！2027')}</b>`;
         } else if (left <= NY_SHOW.countSec && left !== shown) {
           shown = left;
           box.hidden = false;

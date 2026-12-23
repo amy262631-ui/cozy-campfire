@@ -16,12 +16,32 @@ const mat = (c, extra) => {
 /** 🥚 假日雞蛋節的彩蛋（hegg）、整點大金蛋（hgold）：混在垃圾清單裡 */
 export const isHolEgg = (id) => id === 'hegg' || id === 'hgold';
 /** 🎄 雪橇灑的小禮物（xgift）、聖誕交換禮物整點的大禮物（xbig）：也混在垃圾清單裡 */
-export const isXGift = (id) => id === 'xgift' || id === 'xbig' || id === 'nygift'; // 🎆 12/6 跨年煙火灑的禮物盒
+export const isXGift = (id) => id === 'xgift' || id === 'xbig' || id === 'nygift' || id === 'cnyred'; // 🧧 2/6 新春煙火掉的紅包； 🎆 12/6 跨年煙火灑的禮物盒
 /** 手機互動按鈕：撿垃圾／彩蛋／禮物 */
 export const pickHint = (id) => (isXGift(id) ? ['🎁', t('撿起來')] : isHolEgg(id) ? ['🥚', t('撿起來')] : ['♻️', t('撿起來')]);
 /** 電腦提示：撿垃圾／彩蛋／禮物 */
 export const pickPrompt = (id) => (isXGift(id) ? t('<kbd>E</kbd> 🎁 撿起禮物') : isHolEgg(id) ? t('<kbd>E</kbd> 🥚 撿起彩蛋') : t('<kbd>E</kbd> ♻️ 撿起垃圾'));
 const GIFT_COLORS = [[0xd8433a, 0xffe066], [0x2f9a5a, 0xd8433a], [0x3a7fd8, 0xffffff], [0xf2c14e, 0xd8433a], [0xb06ad8, 0xffffff]];
+/** 🧧 紅包：躺在地上、稍微立起來，金色圓章 */
+export function buildRedEnvelope() {
+  const g = new THREE.Group();
+  const red = new THREE.MeshStandardMaterial({ color: 0xd8342c, roughness: 0.6, emissive: 0x4a0c08 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xf2c14a, roughness: 0.4, metalness: 0.3, emissive: 0x4a3200 });
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.34, 0.03), red);
+  b.castShadow = true;
+  const flap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.02, 0.034), gold);
+  flap.position.y = 0.08;
+  const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.045, 18), gold);
+  seal.rotation.x = Math.PI / 2;
+  seal.position.y = 0.08;
+  const e = new THREE.Group();
+  e.add(b, flap, seal);
+  e.rotation.x = -0.9;
+  e.position.y = 0.13;
+  g.add(e);
+  g.rotation.y = Math.random() * Math.PI * 2;
+  return g;
+}
 /** 🎁 小禮物盒（大的會發光） */
 function buildXGift(big, ny = false) {
   const g = new THREE.Group();
@@ -67,6 +87,7 @@ function buildHolEgg(gold) {
 }
 export function buildTrashModel(id) {
   if (isHolEgg(id)) return buildHolEgg(id === 'hgold');
+  if (id === 'cnyred') return buildRedEnvelope();
   if (isXGift(id)) return buildXGift(id === 'xbig', id === 'nygift');
   const it = TRASH_BY_ID[id];
   const g = new THREE.Group();

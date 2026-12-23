@@ -11,6 +11,26 @@ import { mergeStatic } from '../scene/mergeStatic.js';
 
 /** head：小舞獅頭套（12/14 作者改版：毛帽款，臉露出來、獅臉在頭頂、兩邊綁帶毛球會晃）。原點、高度照毛線帽 beanie */
 export function buildCnyOutfit(o, g, { add, sphere, m1, m2 }) {
+  if (o.kind === 'godhat') {
+    // 🧧 財神帽：紅圓帽、深紅帽圍、金邊、正面金色菱形＋綠寶石、左右兩支金翅
+    const rim = new THREE.MeshStandardMaterial({ color: 0x9c1f1a, roughness: 0.8 });
+    const jade = new THREE.MeshStandardMaterial({ color: 0x4fc3a0, roughness: 0.35 });
+    const dome = add(new THREE.SphereGeometry(0.33, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), m1, 0, 0.3, -0.02);
+    dome.scale.y = 0.72;
+    add(new THREE.CylinderGeometry(0.35, 0.385, 0.17, 28), rim, 0, 0.26, -0.01);
+    add(new THREE.TorusGeometry(0.385, 0.022, 8, 32), m2, 0, 0.185, -0.01).rotation.x = Math.PI / 2;
+    const plate = add(new THREE.BoxGeometry(0.13, 0.13, 0.03), m2, 0, 0.27, 0.365);
+    plate.rotation.z = Math.PI / 4;
+    sphere(0.04, jade, 0, 0.27, 0.39);
+    for (const s of [-1, 1]) {
+      const w = add(new THREE.BoxGeometry(0.46, 0.085, 0.025), m2, s * 0.58, 0.3, -0.05);
+      w.rotation.z = s * 0.14;
+      sphere(0.05, m1, s * 0.82, 0.335, -0.05);
+    }
+    sphere(0.05, m2, 0, 0.56, -0.02);
+    g.userData.hatTop = 0.6;
+    return true;
+  }
   if (o.kind !== 'liondance') return false;
   const red = m1;
   const gold = m2;

@@ -9,6 +9,7 @@
  *
  * 存檔：wal.ny = { s: { 場次 id: 撿了幾個 }, w: 1（第一張繪馬送過了） }；totals.ny = { warn: {}, count: {}, show: {} }（每場只做一次）
  */
+import { HB_SHOW } from '../../src/game/cnyRed.js'; // 🧧 除夕 0 點的新春煙火（同一套）
 import { NY_SHOWS, NY_SHOW, NY_HAT, NY_FURN, NY_SPARK_R, NY_BOX_XZ, taipeiMs, nyOn } from '../../src/game/newYear.js';
 
 export function createNewYear(api) {
@@ -23,7 +24,7 @@ export function createNewYear(api) {
   function tick() {
     const now = clock();
     const st = (api.totals.ny ??= { warn: {}, count: {}, show: {} });
-    for (const s of NY_SHOWS) {
+    for (const s of [...NY_SHOWS, HB_SHOW]) {
       const t = taipeiMs(s.at);
       // ① 前 5 分鐘：全營地公告
       if (!st.warn[s.id] && now >= t - NY_SHOW.warnMin * 60000 && now < t) {
@@ -62,7 +63,7 @@ export function createNewYear(api) {
       for (let i = 0; i < n; i++) {
         const ang = Math.random() * Math.PI * 2;
         const r = 3 + Math.random() * 9; // 離營火 3～12 公尺，不要掉進營火
-        list.push({ k: api.nextTrashKey(), x: Math.sin(ang) * r, z: Math.cos(ang) * r, item: 'nygift', egg: true, ny: showId, exp });
+        list.push({ k: api.nextTrashKey(), x: Math.sin(ang) * r, z: Math.cos(ang) * r, item: showId === HB_SHOW.id ? HB_SHOW.item : 'nygift', egg: true, ny: showId, exp });
       }
       api.io.to(api.trashKeys(c, 'forest_main')).emit('trash', { room: 'forest_main', list: api.publicTrash(c, 'fire') });
     }
@@ -76,7 +77,7 @@ export function createNewYear(api) {
     const n = wal.ny.s[id] ?? 0;
     if (n >= NY_SHOW.boxCap) return { reason: 'xcap', cap: NY_SHOW.boxCap };
     wal.ny.s[id] = n + 1;
-    return { gain: NY_SHOW.boxGain, left: NY_SHOW.boxCap - n - 1 };
+    return { gain: id === HB_SHOW.id ? HB_SHOW.gain : NY_SHOW.boxGain, left: NY_SHOW.boxCap - n - 1 };
   }
 
   /** 心願大樹下領 2027 髮箍 */

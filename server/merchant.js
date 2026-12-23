@@ -5,6 +5,7 @@
  */
 import { MER_ROOMS, MER_STAY, MER_SPEED } from '../src/game/merchant.js';
 import { outfitCode } from '../src/game/outfits.js';
+import { GOD_HAT } from '../src/game/cnyRed.js';
 import { publicNpc } from './npc.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -36,6 +37,15 @@ export function createMerchant(api) {
     phase: 'stay', // in 走進來／stay 擺攤／out 走出去
     spot: null,
   };
+
+  /** 🧧 初五：換上財神帽、紅外套，推車到營火廣場待一整天；過了 0 點換回來 */
+  const WEAR = n.ot;
+  const GOD_WEAR = [outfitCode(GOD_HAT), outfitCode('cny_tang')].filter(Boolean);
+  function setGod(on) {
+    n.gd = on ? 1 : 0;
+    n.ot = on ? GOD_WEAR : WEAR;
+    enter('forest_main');
+  }
 
   /** 面向房間中間（湖畔碼頭：面向岸上的步道） */
   const faceCenter = () => {
@@ -99,6 +109,7 @@ export function createMerchant(api) {
   }
 
   function update(dt) {
+    if (!!api.god?.() !== !!n.gd) setGod(!n.gd);
     if (n.phase === 'in') {
       if (stepTo(n.spot, dt)) {
         n.phase = 'stay';
@@ -107,7 +118,7 @@ export function createMerchant(api) {
         faceCenter();
       }
     } else if (n.phase === 'stay') {
-      if (Date.now() >= n.until) {
+      if (Date.now() >= n.until && !n.gd) {
         n.phase = 'out';
         n.a = 'walk';
         n.dirty = true;

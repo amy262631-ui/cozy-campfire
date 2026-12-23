@@ -31,6 +31,8 @@ import { createGroupEmote } from './handlers/groupEmote.js';
 import { fixSleigh } from './handlers/sleighFix.js';
 import { EGG_N, EGG_BITS } from '../src/game/emoteEggs.js';
 import { createNewYear } from './handlers/newYear.js';
+import { HB_SHOW } from '../src/game/cnyRed.js';
+import { createCnyRed } from './handlers/cnyRed.js'; // 🧧 2/5～2/11 新春紅包
 import { createEnnichi } from './handlers/ennichi.js'; // 🏮 營地緣日
 import { createHomeLayouts } from './handlers/homeLayouts.js';
 import { makeMaze } from '../src/game/maze.js'; // 🌀 12/13 作者的迷宮配置（/api/maze）
@@ -274,6 +276,7 @@ function ensureMerchant(c) {
   const ch = c.ch;
   c.merchant = createMerchant({
     ch,
+    god: () => cnyRed.god(), // 🧧 初五：扮財神、整天在營火廣場
     room: (id) => c.rooms.get(id),
     emit: (roomId, ev, data) => io.to(key(ch, roomId)).emit(ev, data),
     emitAll: (ev, data) => {
@@ -2064,6 +2067,31 @@ const ny = createNewYear({
   bump: (k) => bump(k),
 });
 setInterval(() => ny.tick(), 5000);
+// 🧧 12/23 作者：新春紅包（壓歲錢、拜年、財神籤）→ server/handlers/cnyRed.js
+const cnyRed = createCnyRed({
+  get players() {
+    return players;
+  },
+  dayKey: () => dayKey(),
+  giveTo: (v, n, why) => giveTo(v, n, why),
+  bump: (k) => bump(k),
+  homeId: (v) => homeId(v),
+  isFriend: (a, b) => isFriend(a, b),
+  nameOf: (v) => nameOfVid(v),
+  socketsOf: (v) => socketsOf(v),
+  save: () => saveJson('players.json', players),
+  /** 拜年順便在密頻留一句 */
+  dm: (a, b, t) => {
+    const at = Date.now();
+    const list = (dms[pairKey(a, b)] ??= []);
+    list.push({ f: a, t, at });
+    if (list.length > 60) list.splice(0, list.length - 60);
+    (players[a].dmr ??= {})[b] = at;
+    saveJson('dms.json', dms);
+    for (const s of socketsOf(b)) s.emit('dm', { hid: homeId(a), name: nameOfVid(a), t, at });
+    pushBadge(b);
+  },
+});
 let snowEmitAt = 0;
 let snowEmitTimer = null;
 /** ⛄ 雪人進度送給在營火廣場的人（最多 2 秒一次，省流量） */
@@ -3328,7 +3356,7 @@ app.get(['/stats', '/api/stats'], (req, res) => {
 <p>現在：平均 <b>${pcNow?.avg ?? '-'}</b> 顆・一半的人有 ${pcNow?.mid ?? '-'} 顆以下・最多 ${pcNow?.max ?? '-'} 顆<br><small>每天第一次記一筆（那天一開始手上有幾顆）。平均一直往上漲＝大家松果花不完，可以考慮加新的東西讓大家花；每個人「這 7 天拿到／花掉」在上面固定玩家表的最右邊。11/23 之後才開始記。</small></p>
 <div class="wrap"><table><tr><th>日期</th><th>平均</th><th>一半的人在這以下</th><th>最多</th><th>算了幾人</th></tr>${pcRows || '<tr><td colspan="5">明天開始會有資料</td></tr>'}</table></div>`;
   // 🌰 12/18 作者：松果從哪裡來（最近 7 天，每個來源每天發了幾顆）
-  const EARN_ZH = { fish: '🎣 釣魚', gather: '🍄 採集', harvest: '🥕 菜園收成', cook: '🍲 煮料理', sit: '😴 掛機', merchant: '🐻 熊老闆', quest: '📒 任務', daily: '🌅 每日登入', pass: '🎫 買月票先送', passDaily: '🎫 月票每天', passGift: '🎁 後台送月票', redpackGot: '🧧 搶別人撒的（換手）', x2: '🔥 營火時間加倍', dex: '📖 圖鑑第一次', trash: '♻️ 垃圾', recycle: '♻️ 回收家具', treasure: '✨ 營火寶藏', mini: '🎯 小活動', legend: '🌟 傳說', hunt: '🌰 找金松果', duck: '🦆 小鴨', donate: '🏛️ 標本櫃', telescope: '🔭 望遠鏡', skip: '🪨 打水漂', kid: '🌱 新手', staff: '🛠️ 後台補償' };
+  const EARN_ZH = { fish: '🎣 釣魚', gather: '🍄 採集', harvest: '🥕 菜園收成', cook: '🍲 煮料理', sit: '😴 掛機', merchant: '🐻 熊老闆', quest: '📒 任務', daily: '🌅 每日登入', pass: '🎫 買月票先送', passDaily: '🎫 月票每天', passGift: '🎁 後台送月票', redpackGot: '🧧 搶別人撒的（換手）', cny: '🧧 新春紅包', x2: '🔥 營火時間加倍', dex: '📖 圖鑑第一次', trash: '♻️ 垃圾', recycle: '♻️ 回收家具', treasure: '✨ 營火寶藏', mini: '🎯 小活動', legend: '🌟 傳說', hunt: '🌰 找金松果', duck: '🦆 小鴨', donate: '🏛️ 標本櫃', telescope: '🔭 望遠鏡', skip: '🪨 打水漂', kid: '🌱 新手', staff: '🛠️ 後台補償' };
   const earnDays = days.slice(0, 7).filter((k) => stats[k]?.earn);
   const earnKeys = [...new Set(earnDays.flatMap((k) => Object.keys(stats[k].earn)))].sort((a, b) => earnDays.reduce((s2, k) => s2 + (stats[k].earn[b] ?? 0), 0) - earnDays.reduce((s2, k) => s2 + (stats[k].earn[a] ?? 0), 0));
   const earnTable = `<h3>🌰 松果從哪裡來（最近 7 天，不算作者、親友團）</h3><p class="hint">每個來源每天總共發了幾顆，多的排上面。「🧧 搶別人撒的」只是換手，不是新發的；「🔥 營火時間加倍」是加倍多出來的那一半。12/18 推上去之後才開始記。</p><div class="wrap"><table><tr><th>來源</th>${earnDays.map((k) => `<th>${k.slice(5)}</th>`).join('')}<th>7 天合計</th></tr>${earnKeys.map((r) => `<tr><td>${escH(EARN_ZH[r] ?? r)}</td>${earnDays.map((k) => `<td>${(stats[k].earn[r] ?? 0).toLocaleString()}</td>`).join('')}<td><b>${earnDays.reduce((s2, k) => s2 + (stats[k].earn[r] ?? 0), 0).toLocaleString()}</b></td></tr>`).join('') || `<tr><td colspan="${earnDays.length + 2}">明天開始會有資料</td></tr>`}</table></div>`;
@@ -6158,6 +6186,14 @@ io.on('connection', (socket) => {
   socket.on('ennSwap', (data, ack) => ack?.(enn.exchange(socket, wal, data ?? {})));
   socket.on('ennSnack', (data, ack) => ack?.(enn.snack(socket, wal, data ?? {})));
   socket.on('nySpark', (data, ack) => ack?.(ny.spark(socket, player, roomId, rkey, data ?? {})));
+  // 🧧 新春紅包（handlers/cnyRed.js）
+  socket.on('cnyInfo', (_d, ack) => ack?.(cnyRed.info(wal)));
+  socket.on('cnyOpen', (_d, ack) => ack?.(cnyRed.open(wal, player?.vid)));
+  socket.on('cnyLot', (_d, ack) => ack?.(cnyRed.lot(wal, merNear())));
+  socket.on('cnyBai', (data = {}, ack) => {
+    const [me, to] = [meVid(), targetVid(data)];
+    ack?.(me && to ? cnyRed.bai(me, to, socket.data.netKey) : { ok: false });
+  });
   socket.on('nyInfo', (data, ack) => ack?.({ ok: !!wal, on: ny.on(), day: ny.day(), hat: !!wal?.outfits?.includes('ny_2027'), wish: !!wal?.ny?.w }));
 
   // 石塔祈願：在第 i 座石塔疊一顆石頭（所有分流共用、永久保存）
@@ -7160,7 +7196,7 @@ io.on('connection', (socket) => {
     if (!tr) return ack?.({ ok: false, reason: 'gone' });
     if (Math.hypot(player.x - tr.x, player.z - tr.z) > TOUCH_R + 2.5) return ack?.({ ok: false, reason: 'far' });
     // 🎆 跨年煙火灑的禮物盒：每一場每人最多 3 個（handlers/newYear.js）
-    if (tr.item === 'nygift') {
+    if (tr.item === 'nygift' || tr.item === HB_SHOW.item) {
       const r = ny.pick(wal, tr);
       if (r.reason) return ack?.({ ok: false, reason: r.reason, cap: r.cap });
       chan.trash[place] = list.filter((x) => x !== tr);
@@ -7168,7 +7204,7 @@ io.on('connection', (socket) => {
       giveTo(player.vid, r.gain, 'ny');
       saveJson('players.json', players);
       bump('nyBox');
-      return ack?.({ ok: true, egg: true, xgift: true, ny: true, gain: r.gain, left: r.left });
+      return ack?.({ ok: true, egg: true, xgift: true, ny: true, cny: tr.item === HB_SHOW.item || undefined, gain: r.gain, left: r.left });
     }
     // 🛷 雪橇灑的小禮物：一個人最多撿 3 個（大家都撿得到）
     const xd = xevDay();

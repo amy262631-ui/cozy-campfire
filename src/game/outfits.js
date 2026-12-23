@@ -247,6 +247,8 @@ export const OUTFITS = [
   // 🏮 12/19 營地緣日（作者 10:24 確認示意圖；1/14 開賣、之後一直賣；模型在 player/outfitEnnichi.js）
   { id: 'enn_foxmask', slot: 'clip', kind: 'foxmask', c1: 0xf6f3ec, c2: 0xd8342c, icon: '🦊', zh: '緣日狐狸面具', src: 'fish', set: 'ennichi', from: '2027-01-14', price: 200 },
   { id: 'enn_happi', slot: 'coat', kind: 'vest', deco: 'happi', c1: 0x26355a, c2: 0xf3efe6, icon: '🎽', zh: '祭典法被', src: 'fish', set: 'ennichi', from: '2027-01-14', price: 350 },
+  // 🧧 12/23 財神帽：只有熊老闆初五戴（hold＝小舖、衣櫃都不出現；模型在 outfitCNY.js）
+  { id: 'cny_godhat', hold: true, slot: 'head', kind: 'godhat', c1: 0xc8302a, c2: 0xf0c04a, icon: '🧧', zh: '財神帽', src: 'npc' },
 ];
 // 🪄 hold：12/18 作者「魔法少女三套明年推，先隱藏銷售，後面要改設計」→ 小舖、衣櫃、月票每月造型都先不出現（有的人照樣看得到自己的）
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish' && !o.gone); // gone：不賣了（12/18 女僕圍裙併進洋裝）

@@ -110,6 +110,7 @@ import { createEggFx } from './scene/eggFx.js';
 import { initMagicCircle } from './scene/magicCircle.js';
 import { createEggFx2 } from './scene/eggFx2.js';
 import { initNewYear } from './ui/newYearUI.js';
+import { initCnyRed } from './ui/cnyRedUI.js'; // 🧧 2/5～2/11 新春紅包
 import { EGG_BITS } from './game/emoteEggs.js';
 import { EMOTE_IDS } from './social/emotes.js';
 import { createOwl } from './scene/owl.js';
@@ -2181,8 +2182,9 @@ async function init() {
   };
   setInterval(() => {
     if (buff && !activeBuff(buff)) {
+      const lot = buff.d === 'lot';
       setBuff(null);
-      hud.toast(t('飽飽的效果結束了，再吃一道吧 😋'));
+      hud.toast(lot ? t('🎋 好運籤的效果結束了') : t('飽飽的效果結束了，再吃一道吧 😋'));
     }
   }, 5000);
   /** 在料理鍋旁邊才能煮 */
@@ -3534,6 +3536,7 @@ async function init() {
     el.append(b);
   }, 20000);
   const newYear = initNewYear({ scene, camera, net, hud, forest, roomOf: () => roomMgr?.current?.id, player, remotes, actions, lowFx: lowPower, audio });
+  const cnyRed = initCnyRed({ scene, camera, net, hud, audio, modal, afterKid: (...a) => afterKid(...a), roomOf: () => roomMgr?.current?.id, setBuff, openFriends: () => openFriends(), lowFx: lowPower });
   // 🦉 半夜的貓頭鷹（作者 12/3，隱藏彩蛋）：停在營火告示牌的屋簷上；伺服器說來了才飛來，有時滴鳥屎在某個人頭上
   const owlFx = createOwl(forest.group);
   // 💩 放在頭頂：跟「頂石頭」同一個高度（已經算好帽子、假髮、兔耳的高度），坐下、低頭也跟著頭走（作者 12/3「注意帽子」）
@@ -6071,7 +6074,7 @@ async function init() {
   net.on('merchantAt', ({ room }) => {
     if (merRoom === room) return;
     merRoom = room;
-    if (net.online) hud.toast(t('🛒 熊老闆推著小攤車到「{place}」了，快去找他賣東西換松果！', { place: merPlace(room) }), 4500);
+    if (net.online && !cnyRed.god) hud.toast(t('🛒 熊老闆推著小攤車到「{place}」了，快去找他賣東西換松果！', { place: merPlace(room) }), 4500);
   });
   const merBtn = document.createElement('button');
   merBtn.type = 'button';
@@ -6309,7 +6312,8 @@ async function init() {
       if (merTab === 'enn' && !v.enn?.on) merTab = 'sell';
       // 🏮 1/14 起：緣日手作的限量材料（每人每天各 2 個）
       const ennHtml = (vv) => `<div class="dex-note">${t('🐻 「緣日手作要用的材料，每天限量，一人各 2 個喔！」')}</div>${(vv.enn?.list ?? []).map((m) => `<div class="mer-row"><span class="mer-ic">${m.icon}</span><span class="mer-nm">${escapeHtml(t(m.zh))}<small>${t('一個 {p} 🌰・我有 {n} 個・今天還能買 {l} 個', { p: m.price, n: m.have, l: m.left })}</small></span><button type="button" class="mini-btn" data-enn="${m.id}" ${m.left > 0 ? '' : 'disabled'}>${t('買 1 個')}</button></div>`).join('')}<div class="dex-note">${t('材料拿去緣日看板的「🛠️ 緣日手作」做屋台攤位、小神轎')}</div>`;
-      body.innerHTML = tabs(v) + (merTab === 'trade' ? tradeHtml(v) : merTab === 'enn' ? ennHtml(v) : sellHtml(v));
+      body.innerHTML = cnyRed.godHtml() + tabs(v) + (merTab === 'trade' ? tradeHtml(v) : merTab === 'enn' ? ennHtml(v) : sellHtml(v));
+      cnyRed.bindGod(body, () => draw(body, v)); // 🧧 初五好運籤
       body.querySelectorAll('[data-enn]').forEach((b) =>
         b.addEventListener('click', async () => {
           b.disabled = true;
@@ -7061,6 +7065,7 @@ async function init() {
     if (!res?.ok) return hud.toast(res?.reason === 'xcap' ? t('🎁 你已經撿了 {n} 個，剩下的留給大家吧', { n: res.cap }) : res?.reason === 'gone' ? t('哎呀，被別人先撿走了') : t('再靠近一點'));
     if (res.xgift) {
       audio.sfx('bell');
+      if (res.cny) return hud.toast(t('🧧 撿到紅包！+{g} 🌰（還可以撿 {left} 個）', { g: res.gain, left: res.left }), 3500);
       if (res.ny) return hud.toast(t('🎆 撿到新年禮物盒！+{g} 🌰（這一場還可以撿 {left} 個）', { g: res.gain, left: res.left }), 3500);
       return hud.toast(res.big ? t('🎁 拿到聖誕樹下的大禮物！+{g} 🌰', { g: res.gain }) : t('🎁 撿到聖誕老人的禮物！+{g} 🌰（還可以撿 {left} 個）', { g: res.gain, left: res.left }), 3500);
     }
@@ -10115,6 +10120,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     modal.open(
       t('👫 好友'),
       `<div class="dex-note">${t('🆔 我的玩家編號：{id}', { id: `<b class="gift-id-inline">${r.code}</b>` })}</div>
+      ${cnyRed.friendNote()}
       ${reqs ? `<div class="dex-note">${t('📮 好友邀請')}</div>${reqs}` : ''}
       <div class="fr-head"><span class="dex-note">${t('💌 我的好友（互相加好友才能密頻，對方不在線上也會留著）')}</span>${fr ? `<span class="fr-view"><button type="button" data-frview="list" class="${grid ? '' : 'on'}" title="${t('☰ 清單')}">☰</button><button type="button" data-frview="grid" class="${grid ? 'on' : ''}" title="${t('▦ 方塊')}">▦</button></span>` : ''}</div>
       ${fr ? `<div class="${grid ? 'fr-chips' : 'fr-lines'}">${fr}</div>` : `<div class="dex-note">${t('還沒有好友，從下面加一位吧')}</div>`}
@@ -10162,7 +10168,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       `<div class="dm-top"><button type="button" class="mini-btn ghost" id="dm-back">‹ ${t('好友')}</button><small>${r.staff ? t('🛠️ 這是營地作者，可以直接回覆') : `${r.online ? t('🟢 在線上') : t('⚪ 不在線上，下次上線會看到')}・${r.hid}`}</small>${r.plot ? `<button type="button" class="mini-btn" id="dm-visit">${t('🏕️ 去他家（{p}）', { p: plotName(r.plot) })}</button>` : ''}</div>
       <div class="dm-list" id="dm-list">${msgs || `<div class="dex-note">${r.mutual ? t('打聲招呼吧 👋') : t('⏳ 對方還沒同意好友邀請，同意後才能密頻')}</div>`}</div>
       ${r.mutual ? `<div class="dm-bar">${r.staff ? '' : `<button type="button" class="dm-gift" id="dm-gift" title="${t('🎁 送禮')}" aria-label="${t('🎁 送禮')}">🎁</button>`}${dmEmojiBtn()}<input class="dm-in" id="dm-text" maxlength="200" placeholder="${t('想說的話（200 字內）')}" enterkeyhint="send" /><button type="button" class="dm-send" id="dm-send" aria-label="${t('送出')}">➤</button></div>` : ''}
-      ${r.staff ? '' : `<div class="dm-tools">${r.mutual ? `<button type="button" class="mini-btn${r.locAll && r.locTo ? '' : ' ghost'}" id="dm-loc">${!r.locAll ? t('📍 位置分享全部關閉中') : r.locTo ? t('📍 他看得到我在哪：開') : t('📍 他看得到我在哪：關')}</button>` : ''}${r.mutual && !r.fr ? `<button type="button" class="mini-btn" id="dm-add">${t('＋ 加好友')}</button>` : ''}<button type="button" class="mini-btn ghost" id="dm-del">${r.mutual && !r.fr ? t('從清單移除') : t('刪除好友')}</button><button type="button" class="mini-btn ghost" id="dm-block">${t('🚫 封鎖')}</button></div>`}`,
+      ${r.staff ? '' : `<div class="dm-tools">${r.mutual ? cnyRed.baiBtn(hid) : ''}${r.mutual ? `<button type="button" class="mini-btn${r.locAll && r.locTo ? '' : ' ghost'}" id="dm-loc">${!r.locAll ? t('📍 位置分享全部關閉中') : r.locTo ? t('📍 他看得到我在哪：開') : t('📍 他看得到我在哪：關')}</button>` : ''}${r.mutual && !r.fr ? `<button type="button" class="mini-btn" id="dm-add">${t('＋ 加好友')}</button>` : ''}<button type="button" class="mini-btn ghost" id="dm-del">${r.mutual && !r.fr ? t('從清單移除') : t('刪除好友')}</button><button type="button" class="mini-btn ghost" id="dm-block">${t('🚫 封鎖')}</button></div>`}`,
       (body) => {
         const list = body.querySelector('#dm-list');
         list.scrollTop = list.scrollHeight;
@@ -10188,6 +10194,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         });
         body.querySelector('#dm-send')?.addEventListener('click', send);
         body.querySelector('#dm-gift')?.addEventListener('click', () => openGiftPick(hid, r.name));
+        cnyRed.bindBai(body, hid, r.name, () => openDm(hid)); // 🧧 拜年
         body.querySelector('#dm-visit')?.addEventListener('click', () => (modal.close(), teleportToPlot(r.plot.z, r.plot.n))); // 12/5 作者：原本只送到那一區的營地門口 → 直接到他家門口
         const drop = async (block) => {
           if (!confirm(block ? t('封鎖 {name}？封鎖後他不能再加你好友、密你', { name: r.name }) : r.mutual && !r.fr ? t('把 {name} 從清單移除？（有新訊息會再出現）', { name: r.name }) : t('刪除好友 {name}？', { name: r.name }))) return;
@@ -11870,6 +11877,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     eggFx2.update(dt, elapsed);
     pairEmo.update(dt);
     newYear.update(dt);
+    cnyRed.update(performance.now() / 1000);
     magicCircle.update(dt); // ✨ 魔法陣（播完自己丟掉）
     if (roomMgr.current?.id === 'forest_main') owlFx.update(dt, elapsed, camera.position);
     if (actions.state !== lastMyState) {
