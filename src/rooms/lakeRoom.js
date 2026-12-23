@@ -491,11 +491,8 @@ export function createLakeRoom() {
         }
         if (darkFirst(actions)) return torchToggle(actions, true); // 🔦 附近有東西但還沒照到 → 先打開手電筒
         const td = tidal.near(actions.player.position); // 🦪 潮間帶
-        if (td) {
-          if (!td.done) actions.onTide?.(td);
-          else actions.hud.toast(tidePrompt(td));
-          return true;
-        }
+        const tide = () => ((td.done ? actions.hud.toast(tidePrompt(td)) : actions.onTide?.(td)), true);
+        if (td && !td.later) return tide();
         const tb = trash.near(actions.player.position);
         if (tb) {
           actions.onTrash?.(tb);
@@ -512,6 +509,7 @@ export function createLakeRoom() {
           actions.onCage?.(cs);
           return true;
         }
+        if (td) return tide(); // 🦪 做過的、撿滿的：旁邊沒有別的東西才說
       }
       if (name === 'interact' && nearBoatSign(actions.player.position)) {
         actions.onBoatSign?.();
@@ -564,11 +562,12 @@ export function createLakeRoom() {
       if (nwFirst(actions)) return nightWater.prompt(actions.player.position);
       if (darkFirst(actions)) return t('<kbd>E</kbd> 🔦 打開手電筒（那邊好像有東西）');
       const td = tidal.near(actions.player.position);
-      if (td) return tidePrompt(td, tidal.info?.tl); // 🦪 潮間帶
+      if (td && !td.later) return tidePrompt(td, tidal.info?.tl); // 🦪 潮間帶
       if (trash.near(actions.player.position)) return pickPrompt(trash.near(actions.player.position).item);
       if (gather.spotNear(actions)) return gather.prompt(actions);
       if (nightWater.near(actions.player.position)) return nightWater.prompt(actions.player.position);
       if (cages.near(actions.player.position) != null) return cages.prompt(actions.player.position);
+      if (td) return tidePrompt(td, tidal.info?.tl);
       if (nearBoatSign(actions.player.position)) return t('<kbd>E</kbd> ⛵ 租船');
       if (boatOpen()) {
         const b = boats.boardable(actions.player.position);
@@ -587,11 +586,13 @@ export function createLakeRoom() {
       if (nwFirst(actions)) return [nwFirst(actions).type === 'crab' ? '🦀' : '🪼', t('撈起來')];
       if (darkFirst(actions)) return ['🔦', t('開燈')];
       const td = tidal.near(actions.player.position);
-      if (td) return td.k === 'shop' ? ['🧰', t('工具')] : td.k === 'oyster' ? ['🔪', t('撬牡蠣')] : td.k === 'dig' ? ['🪏', t('挖貝')] : ['🪨', t('翻石頭')]; // 🦪 潮間帶
+      const tdHint = td && (td.k === 'shop' ? ['🧰', t('工具')] : td.k === 'oyster' ? ['🔪', t('撬牡蠣')] : td.k === 'dig' ? ['🪏', t('挖貝')] : ['🪨', t('翻石頭')]); // 🦪 潮間帶
+      if (td && !td.later) return tdHint;
       if (trash.near(actions.player.position)) return pickHint(trash.near(actions.player.position).item);
       if (gather.spotNear(actions)) return ['🧺', t('撿起來')];
       if (nightWater.near(actions.player.position)) return [nightWater.near(actions.player.position).type === 'crab' ? '🦀' : '🪼', t('撈起來')];
       if (cages.near(actions.player.position) != null) return ['🪤', t('籠子')];
+      if (td) return tdHint;
       if (nearBoatSign(actions.player.position)) return ['⛵', t('租船')];
       if (boatOpen() && boats.boardable(actions.player.position)) return ['⛵', t('上船')];
       if (trash.near(actions.player.position)) return pickHint(trash.near(actions.player.position).item);

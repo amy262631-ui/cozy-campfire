@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { t } from '../i18n/i18n.js';
 import { makeSign } from './shared.js';
-import { tideNow, tideOpen, OYSTER_POSTS, TIDE_ROCKS, digHoles, FLAT_Z, TIDE_R } from '../game/tidal.js';
+import { tideNow, tideOpen, toolFor, OYSTER_POSTS, TIDE_ROCKS, TIDE_CAP, digHoles, FLAT_Z, TIDE_R } from '../game/tidal.js';
 
 /**
  * 🦪 12/25 湖畔潮間帶的畫面（規則在 game/tidal.js）
@@ -13,21 +13,28 @@ import { tideNow, tideOpen, OYSTER_POSTS, TIDE_ROCKS, digHoles, FLAT_Z, TIDE_R }
  *   createTidalLayer(group, waterY) → { area, update(dt, time), setInfo(info), near(pos), flatAt(x, z), get low() }
  */
 export function createTidalLayer(group, waterY) {
-  const on = tideOpen();
+  // 可以走的範圍（lakeRoom 的 landResolve 會用這個物件；退水時 minZ 往湖裡伸）
+  const area = { type: 'rect', minX: -14, maxX: 14, minZ: 0.05, maxZ: 2.6 };
+  const api = { area, low: false, amt: 0, info: null, update: null, setInfo: () => {}, near: () => null, flatAt: () => null };
+  if (tideOpen()) return build(group, waterY, api);
+  // 🐛 12/23 遊戲開著過 12/25 半夜 12 點的人：以前要重新整理才看得到潮間帶 → 在湖畔時每 10 秒看一次，開了就蓋出來
+  let wait = 10;
+  api.update = (dt) => {
+    if ((wait -= dt) > 0) return;
+    wait = 10;
+    if (!tideOpen()) return;
+    build(group, waterY, api);
+    api.refresh?.();
+  };
+  return api;
+}
+
+function build(group, waterY, api) {
+  const { area } = api;
   const FLAT_UP = waterY + 0.06;
   const FLAT_DOWN = waterY - 0.12;
   const zc = (FLAT_Z[0] + FLAT_Z[1]) / 2;
   const zl = FLAT_Z[1] - FLAT_Z[0];
-  // 可以走的範圍（lakeRoom 的 landResolve 會用這個物件；退水時 minZ 往湖裡伸）
-  const area = { type: 'rect', minX: -14, maxX: 14, minZ: 0.05, maxZ: 2.6 };
-  const api = { area, low: false, amt: 0, info: null };
-  if (!on) {
-    api.update = () => {};
-    api.setInfo = () => {};
-    api.near = () => null;
-    api.flatAt = () => null;
-    return api;
-  }
 
   // 🧰 岸上的工具攤（買蚵刀、耙子；一直都在）
   const STAND = { x: -7.6, z: 2.3 };
@@ -151,18 +158,30 @@ export function createTidalLayer(group, waterY) {
     rocks.forEach((r, i) => (r.g.rotation.z = me?.r?.includes(i) ? Math.PI : 0));
   }
 
-  /** 身邊可以做的（最近的一個）：{ k, i, x, z, done } */
+  /**
+   * 身邊可以做的（最近的一個）：{ k, i, x, z, done, later }
+   *   12/23 還沒做過的先；later＝做過了、撿滿了、沒工具 → 旁邊有垃圾、蜆仔、籠子的話先讓它們（lakeRoom），不要一直擋住 E
+   */
   function near(p) {
     if (Math.hypot(p.x - STAND.x, p.z - STAND.z) < 1.3) return { k: 'shop', x: STAND.x, z: STAND.z };
     if (!api.low || api.amt < 0.95) return null;
     let best = null;
-    let bd = TIDE_R;
+    let bd = Infinity;
     const me = api.info?.mine;
+    const tl = api.info?.tl ?? {};
+    const no = {
+      oyster: (me?.o ?? 0) >= TIDE_CAP.oyster || (api.info?.gifted && !toolFor(tl, 'oyster')),
+      dig: (me?.d ?? 0) >= TIDE_CAP.dig || (api.info?.gifted && !toolFor(tl, 'dig')),
+    };
     const check = (k, list, doneList) =>
       list.forEach((s, i) => {
         if (k === 'dig' && !s.g.visible) return;
         const d = Math.hypot(p.x - s.x, p.z - s.z);
-        if (d < bd) (bd = d), (best = { k, i, x: s.x, z: s.z, done: !!doneList?.includes(i) });
+        if (d >= TIDE_R) return;
+        const done = !!doneList?.includes(i);
+        const later = done || !!no[k];
+        const v = d + (done ? 20 : later ? 10 : 0);
+        if (v < bd) (bd = v), (best = { k, i, x: s.x, z: s.z, done, later });
       });
     check('oyster', posts, me?.p);
     check('dig', holes, me?.h);
@@ -180,7 +199,7 @@ export function createTidalLayer(group, waterY) {
       chk = 1;
       const tn = tideNow();
       api.low = tn.low;
-      if (tn.low && tn.id !== holeId) placeHoles(tn.id);
+      if (tn.low && tn.id !== holeId) setInfo({ ...(api.info ?? {}), tide: tn, mine: null }), api.refresh?.(); // 換一次退水：做過的記號清掉、重新拿一次
     }
     // 慢慢退、慢慢漲（大約 20 秒）
     api.amt = Math.max(0, Math.min(1, api.amt + (api.low ? dt : -dt) / 20));

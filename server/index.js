@@ -9454,6 +9454,14 @@ io.on('connection', (socket) => {
     }
     return wal.td;
   };
+  /** 🧂 12/23 竹蟶拉到一半就關掉遊戲、斷線：超過 90 秒沒回來 → 下次進湖畔直接給普通的一支（以前要再挖一次才拿得到） */
+  const settleRazor = () => {
+    const rz = wal?.td?.rz;
+    if (!rz || Date.now() - rz.at < 90000) return;
+    (wal.bk ??= {}).tl_razor = (wal.bk.tl_razor ?? 0) + rz.n;
+    delete wal.td.rz;
+    saveJson('players.json', players);
+  };
   const tideView = () => {
     const tn = tideNow();
     const me = tn.id && wal ? tideMine(tn.id) : null;
@@ -9461,7 +9469,8 @@ io.on('connection', (socket) => {
   };
   socket.on('tideInfo', (data, ack) => {
     if (!wal) return ack?.({ ok: false });
-    ack?.(tideView());
+    settleRazor();
+    ack?.({ ...tideView(), basket: wal.bk });
   });
   let lastTideFx = 0;
   socket.on('tideFx', (data = {}) => {
@@ -9518,7 +9527,8 @@ io.on('connection', (socket) => {
     const now = Date.now();
     if (now - lastTide < 900) return ack?.({ ok: false, reason: 'tooFast' });
     lastTide = now;
-    const tn = tideNow();
+    let tn = tideNow();
+    if (!tn.low) tn = tideNow(new Date(now - 75000)); // 🌊 12/23 小遊戲玩到一半水漲回來：還算剛剛那次（寬限 75 秒）
     if (!tn.low) return ack?.({ ok: false, reason: 'high' });
     const k = data.k === 'oyster' || data.k === 'dig' || data.k === 'rock' ? data.k : null;
     const list = k === 'oyster' ? OYSTER_POSTS : k === 'rock' ? TIDE_ROCKS : k === 'dig' ? digHoles(tn.id) : null;
@@ -9574,6 +9584,8 @@ io.on('connection', (socket) => {
       bump('tide');
       tcount('tdD');
       if (together >= 3) tcount('tdP'); // 👥 挖到竹蟶也算一起挖
+      snowHelp();
+      spiritGain('gather');
       saveJson('players.json', players);
       return ack?.({ ...tideView(), got: { id, n }, razor: true, gift, broke, together, tool: tool?.id ?? null, left: tool ? wal.tl[tool.id] ?? 0 : null, basket: wal.bk });
     }
@@ -9639,7 +9651,7 @@ io.on('connection', (socket) => {
     if (!wal || !player || roomId !== 'lake_dock' || !chan) return ack?.({ ok: false });
     const r = octo.end(chan, wal, player.vid, socket.id, data);
     if (r.err) return ack?.({ ok: false, reason: r.err });
-    if (r.ink) tcount('octoInk', 1, 10), socket.to(key(chan, 'lake_dock')).emit('octoInk', { id: socket.id }); // 一天最多算 10 次（故意放手刷不起來）；🖤 12/21 大家看到他臉上的墨
+    if (r.ink) tcount('octoInk', 1, 10), socket.to(rkey).emit('octoInk', { id: socket.id }); // 一天最多算 10 次（故意放手刷不起來）；🖤 12/21 大家看到他臉上的墨
     if (r.caught) bump('octoCatch'), tcount('octo'), data.pf && tcount('octoPf'), chal('gather');
     ack?.({ ok: true, ...r, gdex: gdexOf(wal), pc: wal.pc });
   });
@@ -9655,7 +9667,7 @@ io.on('connection', (socket) => {
     if (!wal || !player || roomId !== 'lake_dock' || !chan) return ack?.({ ok: false });
     const r = octo.sqEnd(chan, wal, player.vid, socket.id, data);
     if (r.err) return ack?.({ ok: false, reason: r.err });
-    if (r.ink) tcount('octoInk', 1, 10), socket.to(key(chan, 'lake_dock')).emit('octoInk', { id: socket.id }); // 一天最多算 10 次（故意放手刷不起來）；🖤 12/21 大家看到他臉上的墨
+    if (r.ink) tcount('octoInk', 1, 10), socket.to(rkey).emit('octoInk', { id: socket.id }); // 一天最多算 10 次（故意放手刷不起來）；🖤 12/21 大家看到他臉上的墨
     if (r.caught) bump('squidCatch'), tcount('squid'), chal('gather');
     ack?.({ ok: true, ...r, gdex: gdexOf(wal), pc: wal.pc });
   });

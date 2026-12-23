@@ -15,6 +15,7 @@ import { shuckGame, rakeGame, saltGame } from './TideGames.js';
 export function setupTidal({ net, hud, audio, actions, player, lake, modal, confirmBuy, coins, found, markFound, setBasket, inLake, tears }) {
   const layer = lake.tidal;
   let busy = false;
+  let askedAt = -1e9;
   const apply = (r) => {
     if (r?.ok) layer.setInfo(r);
   };
@@ -106,9 +107,10 @@ export function setupTidal({ net, hud, audio, actions, player, lake, modal, conf
       setTimeout(() => actions.perform('pick', 1.0, face), 60); // 🙌 舉起來給大家看
     }
     const r = await net.request('tideDo', s.k === 'dig' ? { k: s.k, i: s.i, q, b: 1, salt: 1 } : { k: s.k, i: s.i, q });
-    if (r?.razor) {
+    if (r?.razor || r?.reason === 'razor') {
+      // 12/23 上一支竹蟶還沒拉完（重新整理、斷線回來）→ 直接接著拉，不用乾等 90 秒
       // 🧂 12/18 挖到竹蟶：撒鹽小遊戲，拉的結果再跟伺服器說
-      apply(r);
+      apply(r); // 沒成功的回覆會自己略過
       if (r.gift) hud.toast(t('🎁 熊老闆送你一把基本蚵刀和耙子！退水時拿來撬牡蠣、挖貝'), 5000);
       actions.perform('rake', 60, face);
       const sq = await saltGame({ audio });
@@ -172,7 +174,11 @@ export function setupTidal({ net, hud, audio, actions, player, lake, modal, conf
 
   async function refresh() {
     if (!net.online || !tideOpen()) return;
-    apply(await net.request('tideInfo'));
+    if (performance.now() - askedAt < 10000) return; // 手機時間不準的人不會一直問
+    askedAt = performance.now();
+    const r = await net.request('tideInfo');
+    apply(r);
+    if (r?.ok && r.basket) setBasket(r.basket);
   }
   return { refresh };
 }

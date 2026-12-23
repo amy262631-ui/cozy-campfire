@@ -8,6 +8,7 @@ import { isXmas } from '../game/season.js';
 import { aquaOpen, nightDayOpen } from '../game/aquatic.js';
 import { shrimpOpen } from '../game/shrimpPond.js';
 import { octoOpen } from '../game/octopus.js';
+import { tideOpen } from '../game/tidal.js';
 
 /** 🗂️ 常見問題的分類（作者 12/3）：新問題記得加 cat */
 const FAQ_CATS = [
@@ -367,6 +368,29 @@ export class HelpPanel {
         btn: t('👉 打開聊天'),
         go: 'chat',
       },
+      // 🦪🐙 12/23 潮間帶、章魚壺、夜釣（開了才出現）
+      ...(tideOpen()
+        ? [
+            {
+              cat: 'fish',
+              q: t('🦪 潮間帶怎麼玩？'),
+              a: t('湖畔每天 6、11、16、19、21 點退水 40 分鐘（台北時間）：<br>・🔪 左邊木樁：用蚵刀撬牡蠣<br>・🪏 中間濕沙：找冒泡泡的小洞，用耙子挖貝<br>・🪨 右邊石頭：用手翻開看看<br>第一次來，熊老闆送你一套工具；用完到岸上「🧰 潮間帶工具」買。每次退水最多 6 顆牡蠣、8 個貝。'),
+              btn: t('👉 帶我去湖邊'),
+              go: 'lake_dock',
+            },
+          ]
+        : []),
+      ...(octoOpen()
+        ? [
+            {
+              cat: 'fish',
+              q: t('🐙 章魚和小管怎麼抓？'),
+              a: t('都要坐船（租船、朋友的船都可以）：<br>・🐙 章魚壺：划到湖中間的紅白浮標，旁邊冒泡泡就是有章魚，按 F 拉。外圈縮到中間那一下按「拉！」，連續 3 次沒拉好牠會噴墨跑掉<br>・🦑 夜釣：晚上 6 點～早上 6 點，划進湖面的亮光按 F。按住收線，跳出「！」就放手'),
+              btn: t('👉 帶我去湖邊'),
+              go: 'lake_dock',
+            },
+          ]
+        : []),
       ...(isOpen({ from: RIVER_FROM })
         ? [
             {

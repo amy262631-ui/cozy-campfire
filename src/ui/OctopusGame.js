@@ -222,8 +222,8 @@ export function setupOctopus({ net, hud, audio, actions, player, lake, found, se
       const now = performance.now() / 1000;
       const target = G.targets[G.i];
       const len = octoBeatLen(G.r, G.i);
-      const u = target == null ? 0 : Math.max(0, Math.min(1.4, (target - now) / len));
-      $('#oc-ring').style.transform = `translate(-50%, -50%) scale(${(1 + u * 1.6).toFixed(3)})`;
+      const u = target == null ? 0 : Math.max(0, Math.min(1, (target - now) / len)); // 最大到 2.35 倍：手機上不會蓋到下面那行字
+      $('#oc-ring').style.transform = `translate(-50%, -50%) scale(${(1 + u * 1.35).toFixed(3)})`;
       $('#oc-ring').style.opacity = now < G.t0 + OCTO_LEAD - len ? 0.25 : 1;
       const v = Math.min(1, G.prog / G.r.need);
       $('#oc-prog').style.height = `${(v * 100).toFixed(1)}%`;

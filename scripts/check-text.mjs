@@ -59,6 +59,7 @@ for (const [k, at] of texts) {
 for (const f of js(`${root}src`)) if (/\/[^\n]*\(\?<[=!]/.test(fs.readFileSync(f, 'utf8'))) bad.push(`${path.relative(root, f)} 用了 (?<= 或 (?<!，舊 iPhone 會打不開`);
 
 const server = js(`${root}server`, ['data', 'node_modules']).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+if (/\bkey\(chan,/.test(server)) bad.push('伺服器有 key(chan, …)：要用 rkey 或 key(chan.ch, …)，不然沒人收得到');
 const heard = new Set([...server.matchAll(/\.on\(\s*'([^']+)'/g)].map((m) => m[1]));
 for (const [ev, at] of emits) if (!heard.has(ev)) bad.push(`按了「${ev}」伺服器沒有人收 ← ${at}`);
 
