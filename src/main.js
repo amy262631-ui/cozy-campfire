@@ -108,6 +108,7 @@ import { RedPackUI } from './ui/RedPackUI.js';
 import { createRedPackFx } from './scene/redpackFx.js';
 import { createEggFx } from './scene/eggFx.js';
 import { initMagicCircle } from './scene/magicCircle.js';
+import { initMagicShow } from './scene/magicShow.js'; // 🪄 魔法裝在魔法陣旁邊的動作
 import { createEggFx2 } from './scene/eggFx2.js';
 import { initNewYear } from './ui/newYearUI.js';
 import { HB_DM } from './game/cnyRed.js';
@@ -1364,6 +1365,7 @@ async function init() {
     player.character.setOutfit?.(withColors(fw.wear ?? {}, fw.wearC)); // 🎨 12/18 換色
     player.character.setRodSkin?.(rodLookNow()); // 🎄 釣竿皮膚
     fishing.setSkin?.(rodLookNow()); // 🎨 調色釣竿：釣線顏色、亮片也跟著
+    if (look.wear?.coat === 'hm_dress') tipOnce('magicshow', t('🪄 聽說穿著魔法洋裝，在營火魔法陣旁邊會發生特別的事…（3 個人一起在營火旁 🙏 拜拜）'));
   };
   const outfitName = (id) => (OUTFIT_BY_ID[id] ? `${OUTFIT_BY_ID[id].icon} ${t(OUTFIT_BY_ID[id].zh)}` : '');
   /** 怎麼拿到：長的說明（滑鼠移上去）、短的（卡片上） */
@@ -3746,6 +3748,15 @@ async function init() {
   // ✨ 12/5 作者：營火旁 3 人一起拜拜 → 地上浮出魔法陣（scene/magicCircle.js）
   net.on('magicCircle', () => eggHints.fired('pray')); // 💡 看過魔法陣就不用再提示
   const magicCircle = initMagicCircle({ net, hud, parent: forest.group, inForest: () => roomMgr?.current?.id === 'forest_main', lowFx: lowPower, sfx: () => audio.sfx('bell') });
+  // 🪄 12/24 作者：穿愛心魔法洋裝的人，魔法陣出現時會自己演一段
+  const magicShow = initMagicShow({
+    net,
+    parent: forest.group,
+    inForest: () => roomMgr?.current?.id === 'forest_main',
+    lowFx: lowPower,
+    sfx: () => audio.sfx('magic'),
+    people: () => [{ fox: player.character, at: () => player.position }, ...[...remotes.players.values()].map((r) => ({ fox: r.character, at: () => (r.group.parent ? r.group.position : null) }))],
+  });
   let lastMyState = '';
   let myRpUntil = 0;
   const setMyCrown = (until) => {
@@ -12046,6 +12057,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     newYear.update(dt);
     cnyRed.update(performance.now() / 1000);
     lantern.update();
+    magicShow.update(dt); // 🪄 魔法裝的動作
     magicCircle.update(dt); // ✨ 魔法陣（播完自己丟掉）
     if (roomMgr.current?.id === 'forest_main') owlFx.update(dt, elapsed, camera.position);
     if (actions.state !== lastMyState) {

@@ -7088,6 +7088,7 @@ export const EN = {
   "🎨 選髮色": "🎨 Hair color",
   "↺ 原本的顏色": "↺ Original color",
   "新年包包頭、韓系蓬鬆旁分，髮色可以自己選；還有飄帶、髮捲、和風髮飾 7 款髮夾": "New Year bun and K-style side part in any color you like, plus 7 hair clips: ribbon tassels, curler, Japanese-style ornaments",
+  "🪄 聽說穿著魔法洋裝，在營火魔法陣旁邊會發生特別的事…（3 個人一起在營火旁 🙏 拜拜）": "🪄 They say something special happens if you wear the magic dress beside the campfire magic circle… (3 people pray 🙏 together by the fire)",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",

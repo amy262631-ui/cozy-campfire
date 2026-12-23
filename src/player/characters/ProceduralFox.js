@@ -44,6 +44,8 @@ const ARMS_REST = [[-0.29, 0.36, 0.1], [0.29, 0.36, 0.1]];
 const BAG_OUT = 0.06; // 👗 穿大裙子時，手提包再往外一點（手本身也張開 ARM_OUT）
 const ARM_OUT = 0.08; // 👗 12/19 作者「包包外移但手跟它分開」→ 拿包包那隻手一起往外張開，包包還是掛在手上
 const ARMS_ROAST = [[-0.1, 0.42, 0.3], [0.17, 0.44, 0.3]];
+const MAGIC_L = [-0.4, 0.5, 0.08]; // 🪄 魔法陣旁邊的動作
+const MAGIC_R = [0.4, 0.84, 0.1];
 const ARMS_HOLD = [[-0.2, 0.5, 0.28], [0.2, 0.5, 0.28]];
 const ARMS_WINDUP = [[-0.2, 0.68, 0.06], [0.2, 0.68, 0.06]];
 const ARMS_TOSS = [[-0.18, 0.6, 0.38], [0.18, 0.6, 0.38]];
@@ -1003,6 +1005,7 @@ export class ProceduralFox {
     this._outfitKey = key;
     // 🎨 12/18 換色：部位的值可能是 'id~色'；做模型用原本的字串（wearRaw），查造型資料用拿掉顏色的（wear）
     const wearRaw = wear;
+    this.wearNow = wear; // 🪄 現在穿什麼（魔法裝在魔法陣旁邊會演，scene/magicShow.js）
     wear = Object.fromEntries(Object.entries(wear).map(([k, v]) => [k, typeof v === 'string' ? splitColor(v)[0] : v]));
     const faceO = OUTFIT_BY_ID[wear.face];
     this.setMakeup(faceO?.kind === 'beard' ? '' : wear.face ?? ''); // 💄 臉妝（任務本集章送的；id 就是臉妝的樣子）
@@ -1803,6 +1806,8 @@ export class ProceduralFox {
       let tg = armsT[i];
       // 👗 穿大裙子拿手提包：那隻手往外張開一點（包包看得到、手也還拿著包包）；忙著做別的事（包包收起來）就不用
       if (i === 1 && this._armOut && this.outfit?.hand?.visible) tg = (this._armTg ??= new THREE.Vector3()).copy(tg).add(this._armV ?? (this._armV = new THREE.Vector3(this._armOut, 0.02, 0)));
+      // 🪄 魔法陣出現：右手（魔杖）高高舉起、左手往旁邊張開
+      if (this.magic) tg = (this._mgTg ??= new THREE.Vector3()).copy(tg).lerp((this._mgV ??= new THREE.Vector3()).set(...(i ? MAGIC_R : MAGIC_L)), this.magic.e);
       a.position.lerp(tg, P === 'throw' ? 1 - Math.exp(-20 * dt) : k);
       // 🧥 12/23 作者「這是袖子跑到臉上嗎」：手舉起來時，袖子從肩膀接到手腕、貼著手，手掌露在外面（原本袖子永遠朝下，舉手就整隻手包在袖子裡）
       const slv = this.outfit?.sleeves?.[i];
@@ -1840,6 +1845,12 @@ export class ProceduralFox {
       for (const a of this.arms) a.position.y += hopY * 0.8; // 手舉起來一點
     }
     this.root.position.y = this._baseY + hopY;
+    // 🪄 魔法裝：飄起來、轉圈（坐著就只舉手，腳才不會穿過木頭）
+    if (this.magic) {
+      this.root.position.y += sitting ? 0 : this.magic.lift;
+      this.root.rotation.y = sitting ? 0 : this.magic.spin;
+      this._mgOn = true;
+    } else if (this._mgOn) (this.root.rotation.y = 0), (this._mgOn = false);
     if (P === 'ride') {
       // 踩腳踏車：腳一上一下（手握把手在上面的姿勢裡）；🐛 12/22 後座不踩（別人畫面裡後座的人在移動，腳會跟著踩）
       const ph = t * 9 * Math.min(1, speed / 2);
