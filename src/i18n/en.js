@@ -7338,6 +7338,8 @@ export const EN = {
   "門口繡球花小徑": "Hydrangea Path",
   "石頭小路通到紙傘下的長椅，可以坐兩個人，旁邊的小雨雲一直下著毛毛雨": "A stone path to a bench for two under a paper umbrella, with a little cloud drizzling beside it",
   "☂️ 雨天": "☂️ Rainy day",
+  "← 回小舖": "← Back to shop",
+  "👒 試衣間": "👒 Fitting room",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",

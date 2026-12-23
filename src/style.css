@@ -10251,3 +10251,7 @@ body.shop-open:not(.touch) .toasts { top: 8px; }
 @media (max-width: 600px) {
   body:not(.touch) .toast { white-space: normal; max-width: 88vw; box-sizing: border-box; line-height: 1.4; border-radius: 16px; }
 }
+/* ← 12/24 從小舖進試衣間：上面一條「回小舖」 */
+.fit-shopbar { display: flex; align-items: center; gap: 12px; margin: -2px 48px 10px 0; }
+.fit-shopbar button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: #f2b45c; color: #3a2410; font: inherit; font-weight: 700; font-size: 15px; white-space: nowrap; cursor: pointer; }
+.fit-shopbar b { font-size: 15px; white-space: nowrap; }
