@@ -3737,6 +3737,17 @@ const socialCard = (vid, w, hid) => {
     days: Object.entries(days).map(([d, o]) => [d, o.size]).sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 20),
   };
 };
+/** 🏅 12/24 作者「能查他們稱號進度」：每個稱號有沒有、做到幾分之幾（只看不改）；還沒開放的不列 */
+const titleCard = (w) => {
+  const v = titles.view(w);
+  const own = new Set(v.own);
+  return {
+    wear: TITLE_BY_ID[v.wear]?.zh ?? '',
+    list: Object.values(TITLE_BY_ID)
+      .filter((x) => own.has(x.id) || (!x.grant && !x.retired && isOpen(x)))
+      .map((x) => ({ ic: x.icon, zh: x.zh, how: String(x.how ?? '').replace('{n}', x.howN ?? ''), own: own.has(x.id), p: v.prog[x.id] ?? null })),
+  };
+};
 const playerCard = (vid) => {
   const w = players[vid];
   const hid = homeId(vid);
@@ -3759,6 +3770,7 @@ const playerCard = (vid) => {
     pass: passActive(w) ? { tier: w.pass.tier ?? 'ember', until: w.pass.until, gift: !!w.pass.gift } : null, // 🎫 12/18 月票（gift＝後台送的）
     names: (w.nh ?? []).slice(-30).reverse(),
     emo: Object.fromEntries(Object.keys(EGG_BITS).map((k) => [k, [w.emo?.[k] ?? 0, !!w.eggFx?.[k]]])), // 🥚 12/6：表情做了幾次、解鎖了沒
+    titles: titleCard(w), // 🏅 12/24 全部稱號進度
     social: socialCard(vid, w, hid), // 🐮 12/24 社牛進度
     chats: chatLog.filter((c) => c.hid === hid).slice(-60).reverse(),
     log: invites.filter((x) => x.ref === hid || x.friend === hid).slice(-30).reverse(),
@@ -4417,11 +4429,21 @@ app.get('/admin', (req, res) => {
     cur = r.hid;
     $('gname').textContent = r.name + '（' + r.hid + '）';
     $('gbox').hidden = false;
+    // 🏅 稱號進度：快拿到的排前面，拿到的收在後面
+    var titleHtml = function (T) {
+      var rate = function (x) { return x.p && x.p[1] ? Math.min(1, x.p[0] / x.p[1]) : 0; };
+      var no = T.list.filter(function (x) { return !x.own; }).sort(function (a, b) { return rate(b) - rate(a); });
+      var ok = T.list.filter(function (x) { return x.own; });
+      return '<details style="margin:10px 0"><summary style="cursor:pointer;padding:10px 0"><b>🏅 稱號進度</b>　有 ' + ok.length + '／' + T.list.length + ' 個' + (T.wear ? '，現在戴「' + esc(T.wear) + '」' : '') + '（點開看）</summary>' +
+        '<div class="wrap"><table><tr><th>稱號</th><th>進度</th><th>怎麼拿</th></tr>' + no.map(function (x) { return '<tr><td>' + x.ic + ' ' + esc(x.zh) + '</td><td>' + (x.p ? x.p[0] + '／' + x.p[1] : '—') + '</td><td>' + esc(x.how) + '</td></tr>'; }).join('') + '</table></div>' +
+        '<p class="hint">✅ 已經有的：' + (ok.map(function (x) { return x.ic + esc(x.zh); }).join('、') || '還沒有') + '</p></details>';
+    };
     var log = r.log.map(function (x) { return '<tr><td>' + new Date(x.at).toLocaleString('zh-TW', { hour12: false }) + '</td><td>' + esc(x.rn) + ' → ' + esc(x.fn) + '</td><td>' + (x.net ? '🏢' : '') + '</td><td>' + esc(x.r) + '</td></tr>'; }).join('');
     $('card').innerHTML = '<p>👤 <b>' + esc(r.name) + '</b>　玩家編號 <b>' + esc(r.hid) + '</b>　帳號 <b>' + (esc(r.account) || '（沒綁）') + '</b></p>' +
       (r.names && r.names.length ? '<p class="hint">📝 改名紀錄：' + r.names.map(function (x) { return new Date(x.at).toLocaleString('zh-TW', { hour12: false }) + ' ' + esc(x.from) + ' → ' + esc(x.to); }).join('<br>') + '</p>' : '<p class="hint">📝 改名紀錄：沒有（11/18 起才開始記）</p>') +
       '<p>第一次來 ' + esc(r.first || '?') + '　🌰 ' + r.pc + '　👒 ' + r.outfits + ' 款　' + (r.tent ? '⛺ 有帳篷' : '還沒帳篷') + '　邀請成功 ' + r.refs + ' 位' + (r.by ? '　被 ' + esc(r.by) + ' 邀請來的' : '') + '</p>' +
       (r.emo ? '<p class="hint">🥚 表情彩蛋（做幾次／' + ${EGG_N} + '）：' + Object.keys(r.emo).map(function (k) { var e = r.emo[k]; return ({ dance: '💃跳舞', bow: '🙇鞠躬', jump: '🦘開心跳', cry: '😭哭哭', pray: '🙏拜拜', wave: '👋打招呼', salute: '🫡敬禮', bye: '🙋掰掰', clap: '👏拍手', heart: '💕比愛心', think: '🤔想一想' })[k] + ' ' + (e[1] ? '✅ ' + e[0] : e[0]); }).join('　') + '</p>' : '') +
+      titleHtml(r.titles) +
       '<p class="hint">🐮 社牛（一天在 ' + r.social.need + ' 個不同玩家的帳篷留言）：已算 <b>' + r.social.n + '</b> 天（1 天＝營地社牛、5 天＝社牛之王）　今天 ' + r.social.today + '／' + r.social.need + (r.social.days.length ? '<br>留言本裡還看得到的（每本只留最近 30 則，所以可能比實際少）：' + r.social.days.map(function (x) { return x[0].slice(5) + ' ' + (x[1] >= r.social.need ? '✅' : '') + x[1] + ' 人'; }).join('、') : '') + '</p>' +
       (log ? '<div class="wrap"><table><tr><th>時間</th><th>邀請人 → 朋友</th><th></th><th>結果</th></tr>' + log + '</table></div>' : '<p class="hint">沒有邀請紀錄</p>') +
       '<div class="box" style="margin-top:10px"><b>🚫 處理這個人</b>　' + (r.ban ? '<span class="err">現在：' + (r.ban.t === 'ban' ? '⛔ 停權' : '🔇 禁言') + '（' + (r.ban.until ? '到 ' + new Date(r.ban.until).toLocaleString('zh-TW', { hour12: false }) : '永久') + '）' + (r.netBan ? '＋網路' : '') + '</span>' : '<span class="ok">現在：正常</span>') +
