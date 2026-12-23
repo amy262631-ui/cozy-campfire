@@ -6246,12 +6246,12 @@ async function init() {
         ${v.wants
           .map((w) => {
             const can = w.vip ? w.have : Math.min(w.have, Math.floor(left / w.price)); // 🫧 珍珠不算每天上限
-            return `<div class="mer-row"><span class="mer-ic">${w.icon}</span><span class="mer-nm">${escapeHtml(t(w.zh))}<small>${t('一個 {p} 🌰・我有 {n} 個', { p: w.price, n: w.have })}</small></span>
+            return `<div class="mer-row"><span class="mer-ic">${w.icon}</span><span class="mer-nm">${escapeHtml(t(w.zh))}<small>${t('一個 {p} 🌰・我有 {n} 個', { p: w.price, n: w.have })}${!w.vip && w.have > 0 && left > 1 && left < w.price ? `<br>${t('今天只剩 {n} 🌰 的額度，不夠買這個', { n: left })}` : ''}</small></span>
               <button type="button" class="mini-btn" data-sell="${w.id}" data-n="1" ${can > 0 ? '' : 'disabled'}>${t('賣 1 個')}</button>
               <button type="button" class="mini-btn" data-sell="${w.id}" data-n="${can}" ${can > 1 ? '' : 'disabled'}>${t('全部賣')}${can > 1 ? ` ×${can}` : ''}</button></div>`;
           })
           .join('')}
-        <div class="dex-note">${t('今天已經換了 {a} / {b} 🌰', { a: v.sold, b: v.cap })}${left <= 0 ? `・${t('今天收滿了，明天再來！')}` : ''}</div>
+        <div class="dex-note">${t('今天已經換了 {a} / {b} 🌰', { a: v.sold, b: v.cap })}${left < Math.min(...v.wants.filter((w) => !w.vip).map((w) => w.price)) ? `・${t('今天收滿了，明天再來！')}` : ''}</div>
         <div class="dex-note">${t('熊老闆每 15～20 分鐘會推著小攤車換地方，收的東西每天不一樣')}</div>`;
     };
     // 🔄 以物易物（作者 11/30 規劃）：每天只擺 1 款出來換（5 款輪流），同一款每人 1 個，用東西換、不用松果

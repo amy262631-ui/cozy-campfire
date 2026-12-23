@@ -52,7 +52,6 @@ const gatherPrice = (x) => (x.rarity >= 2 ? 4 : 2);
 const DISH_PRICE = 6;
 const fishPrice = (f) => [0, 2, 3, 5][f.rarity] ?? 2;
 const EGG_PRICE = 2;
-const DUCK_FROM = '2027-02-03';
 const DUCK_PRICE = 3; // 一天最多撿 1 顆，比雞蛋少見
 const SALT_PRICE = 5; // 要醃 24 小時
 const TREASURE_PRICE = 10;
@@ -73,8 +72,8 @@ export function merchantWants(day = taipeiDay().key) {
     { id: g.id, kind: 'gather', icon: g.icon, zh: g.zh, price: gatherPrice(g) },
     { id: d.id, kind: 'dish', icon: d.icon, zh: d.zh, price: DISH_PRICE },
     { id: 'egg', kind: 'egg', icon: '🥚', zh: '雞蛋', price: EGG_PRICE },
-    // 🪺🧂 2027/2/3 起（作者 12/15 規劃）：鴨蛋、鹹鴨蛋每天都收；每天最多換 MER_CAP 顆照舊，不會多發松果
-    ...(day >= DUCK_FROM ? [{ id: 'duck_egg', kind: 'egg', icon: '🪺', zh: '鴨蛋', price: DUCK_PRICE }, { id: 'salt_egg', kind: 'egg', icon: '🧂', zh: '鹹鴨蛋', price: SALT_PRICE }] : []),
+    // 🪺🧂 12/23 作者「有推就打開」：鴨蛋、鹹鴨蛋每天都收；每天最多換 MER_CAP 顆照舊，不會多發松果
+    { id: 'duck_egg', kind: 'egg', icon: '🪺', zh: '鴨蛋', price: DUCK_PRICE }, { id: 'salt_egg', kind: 'egg', icon: '🧂', zh: '鹹鴨蛋', price: SALT_PRICE },
     ...[BUG_POOL[(h >>> 3) % BUG_POOL.length], STONE_POOL[(h >>> 11) % STONE_POOL.length], SHELL_POOL[(h >>> 19) % SHELL_POOL.length]].map((x) => ({ id: x.id, kind: 'gather', icon: x.icon, zh: x.zh, price: gatherPrice(x) })),
     ...(day >= AQUA_FROM || aquaOpen() ? [AQUA_POOL.filter((x) => day >= x.from || aquaItemOpen(x))].map((p) => p[(h >>> 13) % p.length]).map((x) => ({ id: x.id, kind: 'gather', icon: x.icon, zh: x.zh, price: gatherPrice(x) })) : []),
     ...(h % 3 === 0 ? [TREASURE_POOL[(h >>> 7) % TREASURE_POOL.length]].map((x) => ({ id: x.id, kind: 'gather', icon: x.icon, zh: x.zh, price: TREASURE_PRICE })) : []), // 🏮 營火寶藏：大約 3 天收 1 次

@@ -6858,6 +6858,7 @@ export const EN = {
   "🫖 屋裡可以泡茶，打開方糖罐，方糖會自己跳進杯子": "🫖 Brew tea inside. Open the sugar jar and a cube hops into the cup",
   "🚃 拉一下汽笛，火車就會開動，窗外的風景一直往後跑": "🚃 Pull the whistle and the train rolls, with scenery rushing past the windows",
   "🪺 鴨蛋一顆 3 🌰、🧂 鹹鴨蛋一顆 5 🌰，每天都收": "Every day he also buys 🪺 duck eggs for 3 🌰 and 🧂 salted duck eggs for 5 🌰",
+  "今天只剩 {n} 🌰 的額度，不夠買這個": "Only {n} 🌰 left for today, not enough for this one",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",
