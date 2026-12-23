@@ -110,6 +110,7 @@ import { createEggFx } from './scene/eggFx.js';
 import { initMagicCircle } from './scene/magicCircle.js';
 import { createEggFx2 } from './scene/eggFx2.js';
 import { initNewYear } from './ui/newYearUI.js';
+import { HB_DM } from './game/cnyRed.js';
 import { initCnyRed } from './ui/cnyRedUI.js'; // 🧧 2/5～2/11 新春紅包
 import { EGG_BITS } from './game/emoteEggs.js';
 import { EMOTE_IDS } from './social/emotes.js';
@@ -10410,7 +10411,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       net.request('dmHistory', { hid }).catch(() => {}); // 標成已讀（好友按鈕的紅點）
       return;
     }
-    if (g) return; // 🎁 送禮另外有「○○ 送你」的提示，不跳兩次
+    if (g || text === HB_DM) return; // 🎁 送禮、🧧 拜年另外有提示，不跳兩次
     audio.sfx('tap');
     hud.toast(t('💌 {name}：{text}', { name, text: text.length > 30 ? `${text.slice(0, 30)}⋯` : text }), 5000);
   });

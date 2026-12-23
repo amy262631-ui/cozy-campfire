@@ -2,7 +2,7 @@
  * 🧧 2027 新春紅包（伺服器）。規則和數字在 src/game/cnyRed.js
  * 存檔：wal.hb = { d: { 日期: 拿幾顆 }, b: { d: 日期, n: 今天跟幾位拜年 }, w: [拜過年的好友 vid], lot: { k, lv } }
  */
-import { HB_DAYS, hbRoll, BAI, GOD_DAY, LOTS, LOT_BIG, LOT_MS } from '../../src/game/cnyRed.js';
+import { HB_DM, HB_DAYS, hbRoll, BAI, GOD_DAY, LOTS, LOT_BIG, LOT_MS } from '../../src/game/cnyRed.js';
 
 export function createCnyRed(api) {
   const rec = (w) => (w.hb ??= {});
@@ -54,7 +54,7 @@ export function createCnyRed(api) {
     }
     api.giveTo(me, BAI.gain, 'cny');
     api.giveTo(to, BAI.gain, 'cny');
-    api.dm(me, to, '🧧 新年快樂！恭喜發財 🙇');
+    api.dm(me, to, HB_DM);
     for (const s of api.socketsOf(to)) s.emit('cnyBai', { name: api.nameOf(me), gain: BAI.gain });
     api.bump('hbBai');
     return { ...info(a), gain: BAI.gain };

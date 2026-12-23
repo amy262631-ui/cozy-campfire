@@ -17,6 +17,8 @@ export const hbRoll = (day, r = Math.random()) => {
 };
 /** 除夕跨到初一的 0 點煙火（newYear.js 的 tick 一起放） */
 export const HB_SHOW = { id: 'cny', at: '2027-02-06T00:00', zh: '新春', gain: 6, item: 'cnyred' };
+/** 拜年時自動留的密頻（存中文，顯示時換成看的人的語言：ui/dmView.js） */
+export const HB_DM = '🧧 新年快樂！恭喜發財 🙇';
 export const BAI = { gain: 6, day: 5 };
 /** 🎋 好運籤 */
 export const GOD_DAY = HB_DAYS[5];

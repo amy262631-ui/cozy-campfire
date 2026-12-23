@@ -10,6 +10,10 @@
  *   m：{ t: 文字, at: 時間, me: 是不是自己說的 }
  */
 import { t, lang } from '../i18n/i18n.js';
+import { HB_DM } from '../game/cnyRed.js';
+
+/** 🧧 按鈕自動留的拜年：換成自己的語言 */
+const say = (s) => (s === HB_DM ? t(HB_DM) : s);
 
 const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const TZ = 'Asia/Taipei';
@@ -42,7 +46,7 @@ function msgHtml(m, prev, name) {
   // 對方連續講（同一天、5 分鐘內）：後面幾則不重複頭像和名字
   const run = !day && prev && !prev.me && !prev.g && !m.me && m.at - prev.at < 5 * 60e3;
   const head = ''; // 12/9 作者：不要頭像（圓圈裡一個字很怪），只寫名字
-  return `${day}<div class="dm-msg${m.me ? ' me' : ''}${run ? ' run' : ''}" data-at="${m.at}">${head}<div class="dm-col">${m.me || run ? '' : `<b class="dm-name">${esc(name)}</b>`}<div class="dm-row"><span class="dm-b">${esc(m.t)}</span><small class="dm-time">${hhmm(m.at)}</small></div></div></div>`;
+  return `${day}<div class="dm-msg${m.me ? ' me' : ''}${run ? ' run' : ''}" data-at="${m.at}">${head}<div class="dm-col">${m.me || run ? '' : `<b class="dm-name">${esc(name)}</b>`}<div class="dm-row"><span class="dm-b"${m.t === HB_DM ? ' data-sys="1"' : ''}>${esc(say(m.t))}</span><small class="dm-time">${hhmm(m.at)}</small></div></div></div>`;
 }
 
 export function dmListHtml(msgs, name) {
@@ -60,7 +64,7 @@ export function appendDm(list, m, name) {
 export function addDmTranslations(list, translate, n = 20, els = null) {
   for (const el of els ?? [...list.querySelectorAll('.dm-msg:not(.me)')].slice(-n)) {
     const b = el.querySelector('.dm-b');
-    if (!b) continue;
+    if (!b || b.dataset.sys) continue; // 自動留的拜年已經是自己的語言
     translate(b.textContent).then((tr) => {
       if (!tr || !el.isConnected) return;
       const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
@@ -151,7 +155,7 @@ function listTime(at) {
  *   f：friendList 的一個好友；tags：小字（已經轉好的字）；note：沒有聊過時第二行顯示的字
  */
 export function friendRowHtml(f, tags = [], note = '') {
-  const last = f.last ? `${f.last.me ? t('你：') : ''}${f.last.g ? `<i class="fr-gift">${t('送禮')}</i> ` : ''}${esc(f.last.t)}` : esc(note);
+  const last = f.last ? `${f.last.me ? t('你：') : ''}${f.last.g ? `<i class="fr-gift">${t('送禮')}</i> ` : ''}${esc(say(f.last.t))}` : esc(note);
   return `<button type="button" class="fr-line${f.unread ? ' has-new' : ''}" data-chat="${esc(f.hid)}">
     <span class="fr-mid"><b><i class="fr-dot${f.online ? ' on' : ''}"></i>${esc(f.name)}</b><small class="fr-last">${last}</small>${tags.length ? `<small class="fr-tags">${tags.join('・')}</small>` : ''}</span>
     <span class="fr-end">${f.last ? `<small>${listTime(f.last.at)}</small>` : ''}${f.unread ? `<i class="fr-unread">${f.unread > 99 ? '99+' : f.unread}</i>` : ''}</span>
