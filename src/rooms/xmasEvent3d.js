@@ -175,7 +175,7 @@ export function createSnowman(group, world) {
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.68, 22, 16), snow);
   head.castShadow = true;
   headG.add(head);
-  // 臉（第 2 段完成就有）：煤炭眼睛、紅蘿蔔鼻子、笑嘴、腮紅
+  // 臉（第 2 段完成就有）：煤炭眼睛、紅蘿蔔鼻子、腮紅
   const face = new THREE.Group();
   const coal = new THREE.MeshStandardMaterial({ color: 0x222226, roughness: 0.6 });
   for (const s of [-1, 1]) {
@@ -191,15 +191,7 @@ export function createSnowman(group, world) {
   nose.rotation.x = Math.PI / 2;
   nose.position.set(0, 0, 0.82);
   face.add(nose);
-  for (let i = 0; i < 5; i++) {
-    const a = -0.5 + i * 0.25;
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), coal);
-    // 12/23：貼在臉的表面（原本中間三顆埋在雪裡）
-    const my = -0.12 - Math.cos(a * 2.6) * 0.13;
-    const mx = Math.sin(a) * 0.42;
-    m.position.set(mx, my, Math.sqrt(0.685 ** 2 - mx * mx - my * my));
-    face.add(m);
-  }
+  // 12/23 作者：嘴巴的點點移除
   headG.add(face);
   // 帽子、圍巾、鈕扣、樹枝手（第 3 段）
   const deco = new THREE.Group();
