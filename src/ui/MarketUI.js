@@ -57,6 +57,8 @@ export function initMarket({ net, hud, audio, modal, esc, pic, home, setHome, co
       max: t('這個你已經有太多了'),
       tooFast: t('慢一點，再按一次'),
     })[r] ?? t('沒有成功，再試一次');
+  /** 等伺服器回覆的時候，玩家可能已經關掉或開了別的視窗 → 還在看這一頁才換頁（12/5 魚餌選單踩過） */
+  const still = (body) => modal.isOpen && body.isConnected;
   const got = (r) => {
     if (r?.home) setHome(r.home);
     if (r?.it) v = { ...v, ...r };
@@ -127,7 +129,7 @@ export function initMarket({ net, hud, audio, modal, esc, pic, home, setHome, co
           got(r);
           if (!r?.ok) (v.it = v.it.filter((q) => q.id !== x.id)), say(r?.reason === 'gone' ? t('剛剛賣掉了') : why(r?.reason));
           refreshCamp();
-          openMine();
+          if (still(body)) openMine();
         });
       },
     );
@@ -200,7 +202,7 @@ export function initMarket({ net, hud, audio, modal, esc, pic, home, setHome, co
           got(r);
           audio.sfx('ding');
           refreshCamp();
-          openMine();
+          if (still(body)) openMine();
           if (v.it.length === 1) say(t('🛍️ 開攤了！小攤擺在你的帳篷門口'), 5000);
         });
       },
@@ -247,7 +249,7 @@ export function initMarket({ net, hud, audio, modal, esc, pic, home, setHome, co
           }
           got(r);
           audio.sfx('bell');
-          modal.close();
+          if (still(body)) modal.close();
           refreshCamp();
           say(t('🛍️ 買到「{name}」了！在帳篷的家具背包裡', { name: nameOf(x.i, x.c) }), 5000);
         });
@@ -260,10 +262,11 @@ export function initMarket({ net, hud, audio, modal, esc, pic, home, setHome, co
     const list = v.pay;
     if (!list.length) return;
     const sum = list.reduce((a, x) => a + x.g, 0);
-    const pay = async () => {
+    const pay = async (e) => {
+      e.currentTarget.disabled = true; // 按一次就好
+      modal.close();
       const r = await net.request('mkClaim');
       v.pay = [];
-      modal.close();
       if (r?.ok) audio.sfx('bell');
     };
     modal.open(

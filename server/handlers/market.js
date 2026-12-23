@@ -174,10 +174,15 @@ export function createMarket(api) {
       if (mh.mkBy.length > BY_MAX) mh.mkBy.shift();
     }
     const g = netOfSale(x.p);
+    // 🏅 稱號：賣出幾件、手作幾件（不在線上也算）
+    const cnt = (api.players[v].cnt ??= {});
+    cnt.mkS = (cnt.mkS ?? 0) + 1;
+    if (isHandmade(x.i) && !x.by) cnt.mkH = (cnt.mkH ?? 0) + 1;
     const who = api.nameOf(vid);
     const on = api.socketsOf(v);
     if (on.length) {
       api.giveTo(v, g, 'market');
+      api.titles(v);
       for (const s of on) s.emit('mkSold', { i: x.i, c: x.c, g, name: who });
     } else {
       (h.mkPay ??= []).push({ i: x.i, c: x.c, g, n: who, at: Date.now() });

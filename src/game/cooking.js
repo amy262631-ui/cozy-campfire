@@ -92,6 +92,7 @@ export const DISHES = [
   { id: 'cotton_candy', icon: '🍭', zh: '棉花糖', need: [], enn: true, from: '2027-01-14' },
   { id: 'yakisoba', icon: '🍜', zh: '炒麵', need: [], enn: true, from: '2027-01-14' },
   { id: 'fest_corn', icon: '🌽', zh: '醬烤玉米', need: [], enn: true, from: '2027-01-14' },
+  { id: 'tangyuan', icon: '🥣', zh: '彩色湯圓', need: [], enn: true, lan: true, from: '2027-02-12' }, // 🏮 元宵猜燈謎送的
 ];
 /** 現在煮得出來嗎（每月限定看月份、水產看 12/18） */
 export const dishOn = (d) => (!d.month || monthOn(d.month)) && (!d.aq || aquaItemOpen(d)) && (d.aq || !d.from || isOpen(d)); // 🥒 12/18 一般料理有 from 也照日期開
@@ -179,6 +180,7 @@ const BASE_FX = {
   cotton_candy: ['idle', 1],
   yakisoba: ['gather', 1],
   fest_corn: ['speed', 1],
+  tangyuan: ['gather', 2], // 🏮 元宵
   bitter_clam_soup: ['fish', 2], // 🫧 12/18 挖貝改版料理
   gold_clam_soup: ['fish', 2],
   salt_razor: ['speed', 2],

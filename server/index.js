@@ -32,6 +32,8 @@ import { fixSleigh } from './handlers/sleighFix.js';
 import { EGG_N, EGG_BITS } from '../src/game/emoteEggs.js';
 import { createNewYear } from './handlers/newYear.js';
 import { HB_SHOW } from '../src/game/cnyRed.js';
+import { createLantern } from './handlers/lantern.js'; // 🏮 2/12～2/20 元宵花燈
+import { isLantern, LAN_MAX } from '../src/game/lantern.js';
 import { createMarket } from './handlers/market.js'; // 🛍️ 週末市集
 import { createCnyRed } from './handlers/cnyRed.js'; // 🧧 2/5～2/11 新春紅包
 import { createEnnichi } from './handlers/ennichi.js'; // 🏮 營地緣日
@@ -2069,6 +2071,17 @@ const ny = createNewYear({
   bump: (k) => bump(k),
 });
 setInterval(() => ny.tick(), 5000);
+// 🏮 12/23 作者：元宵花燈（做花燈、猜燈謎、放天燈）→ server/handlers/lantern.js
+const lantern = createLantern({
+  get homes() {
+    return homes;
+  },
+  dayKey: () => dayKey(),
+  vidOf: (hid) => vidOfHid(hid),
+  publicHome: (h) => publicHome(h),
+  bump: (k) => bump(k),
+  save: () => (saveJson('homes.json', homes), saveJson('players.json', players)),
+});
 // 🛍️ 12/23 作者：週末市集（帳篷門口擺攤）→ server/handlers/market.js
 const market = createMarket({
   get players() {
@@ -2085,6 +2098,7 @@ const market = createMarket({
   nameOf: (v) => nameOfVid(v),
   socketsOf: (v) => socketsOf(v),
   liveNets: (v) => socketsOf(v).map((s) => s.data.netKey).filter(Boolean),
+  titles: (v) => socketsOf(v)[0] && titles.check(socketsOf(v)[0], players[v]),
   giveTo: (v, n, why) => giveTo(v, n, why),
   wallet: (v, delta) => socketsOf(v).forEach((s) => s.emit('wallet', { pc: players[v].pc, delta, reason: 'market' })),
   bump: (k) => bump(k),
@@ -6248,6 +6262,24 @@ io.on('connection', (socket) => {
   socket.on('ennSwap', (data, ack) => ack?.(enn.exchange(socket, wal, data ?? {})));
   socket.on('ennSnack', (data, ack) => ack?.(enn.snack(socket, wal, data ?? {})));
   socket.on('nySpark', (data, ack) => ack?.(ny.spark(socket, player, roomId, rkey, data ?? {})));
+  // 🏮 元宵花燈（handlers/lantern.js）
+  socket.on('lanCraft', (d = {}, ack) => {
+    const r = player?.vid ? lantern.craft(wal, player.vid, String(d.id ?? '')) : { ok: false };
+    if (r.ok) tcount('lanM');
+    ack?.(r);
+  });
+  socket.on('lanAsk', (d = {}, ack) => ack?.(player?.vid && roomId === 'campground' ? lantern.ask(wal, player.vid, d) : { ok: false }));
+  socket.on('lanAns', (d = {}, ack) => {
+    const r = player?.vid && roomId === 'campground' ? lantern.answer(wal, player.vid, d) : { ok: false };
+    if (r.right) tcount('lanR');
+    ack?.(r);
+  });
+  socket.on('lanSky', (d = {}, ack) => {
+    if (roomId !== 'forest_main' || !rkey) return ack?.({ ok: false, reason: 'place' });
+    const r = lantern.release(player?.vid, player, Number(d.k));
+    if (r.show) io.to(rkey).emit('lanSky', r.show);
+    ack?.({ ok: r.ok, reason: r.reason, n: r.n });
+  });
   // 🛍️ 週末市集（handlers/market.js）
   let lastMk = 0;
   const mkSlow = () => Date.now() - lastMk < 700 || void (lastMk = Date.now());
@@ -6554,7 +6586,11 @@ io.on('connection', (socket) => {
         const y = normYard(h.yard);
         const put = data.on !== false;
         if (isBigYard(v)) y.on = put ? v : y.on === v ? null : y.on;
-        else if (isDoorYard(v)) y.dc = put ? [...new Set([...y.dc, v])] : y.dc.filter((id) => id !== v);
+        else if (isDoorYard(v)) {
+          y.dc = put ? [...new Set([...y.dc, v])] : y.dc.filter((id) => id !== v);
+          const lan = y.dc.filter(isLantern); // 🏮 花燈每家最多 2 盞：掛新的，最早掛的先收起來
+          if (lan.length > LAN_MAX) y.dc = y.dc.filter((id) => !lan.slice(0, lan.length - LAN_MAX).includes(id));
+        }
         else if (!put) y.sm = y.sm.filter((id) => id !== v);
         else if (!y.sm.includes(v)) {
           if (y.sm.length >= YARD_SMALL_MAX) return ack?.({ ok: false, reason: 'smallFull' });
@@ -9046,6 +9082,7 @@ io.on('connection', (socket) => {
     if (Date.now() - (lionAt.get(owner) ?? 0) < 5000) return ack?.({ ok: false, reason: 'busy' });
     lionAt.set(owner, Date.now());
     io.to(rkey).emit('towerFx', { hid: homeId(owner), g: 'lion' });
+    tcount('lion', 1, 10); // 🥁 稱號
     ack?.({ ok: true });
   });
   // 📮 小郵筒：主人看誰來過、大家的留言；別人可以在郵筒留一句話

@@ -158,6 +158,12 @@ export const TITLES = [
   { id: 'tideBub', from: '2026-12-25', hint: "噗、噗——只有一個洞在冒泡。", icon: '🫧', zh: '找泡泡高手', cat: 'aqua', how: "挖貝時連續 {n} 次都點對冒泡的洞", howN: 15, prog: (f) => [f.tdB, 15] },
   { id: 'tideSalt', from: '2026-12-25', hint: "撒一點鹽，等它自己探出頭來。", icon: '🧂', zh: '撒鹽達人', cat: 'aqua', how: '撒鹽拉出一支完整大竹蟶', has: (f) => !!f.gd.tl_razor_big, prog: (f) => [f.gd.tl_razor_big ? 1 : 0, 1] },
   { id: 'tideCrack', from: '2026-12-25', hint: "喀啦一聲，牡蠣跟殼一起碎了。", icon: '💥', zh: '力氣太大', cat: 'aqua', how: "撬牡蠣太大力、殼碎掉 {n} 次", howN: 10, prog: (f) => [f.tdC, 10] },
+  // ---- 🛍️🦁🏮 12/23 二月新玩法對應的稱號（開了才出現） ----
+  { id: 'lion1', from: '2027-02-01', hint: '咚咚鏘！整條小路都知道你來過。', icon: '🥁', zh: '舞獅鼓手', cat: 'fun', how: '敲舞獅的鼓 {n} 次（一天最多算 10 次）', howN: 30, prog: (f) => [f.lion, 30] },
+  { id: 'mk1', from: '2027-02-05', hint: '你不在的時候，小攤也沒閒著。', icon: '🛍️', zh: '小攤老闆', cat: 'social', how: '在週末市集賣出 {n} 件', howN: 10, prog: (f) => [f.mkS, 10] },
+  { id: 'mk2', from: '2027-02-05', hint: '好多人家裡，都有一件寫著你名字的東西。', icon: '✋', zh: '手作名家', cat: 'social', how: '在週末市集賣出手作 {n} 件', howN: 20, prog: (f) => [f.mkH, 20] },
+  { id: 'lan1', from: '2027-02-12', hint: '燈籠還沒看清楚，你已經說出答案了。', icon: '🏮', zh: '燈謎高手', cat: 'play', how: '元宵猜對燈謎 {n} 題', howN: 15, prog: (f) => [f.lanR, 15] },
+  { id: 'lan2', from: '2027-02-12', hint: '別人眼中的垃圾，你點亮了它。', icon: '🐰', zh: '花燈工匠', cat: 'eco', how: '做出 {n} 款元宵花燈', howN: 4, prog: (f) => [f.lanM, 4] },
   // ---- 🥒 12/18 苦瓜、絲瓜、竹瓜棚（12/19 開） ----
   { id: 'bitter1', from: '2026-12-19', hint: "越苦的瓜，越有人說好吃。", icon: '🍈', zh: '苦瓜農夫', cat: 'gather', how: "收成苦瓜 {n} 條", howN: 30, prog: (f) => [f.bitter, 30] },
   { id: 'sponge1', from: '2026-12-19', hint: "絲瓜忘了收，結果變成洗碗的好幫手。", icon: '🧽', zh: '菜瓜布達人', cat: 'gather', how: "收到菜瓜布 {n} 個（絲瓜放太久變老）", howN: 10, prog: (f) => [f.sponge, 10] },
@@ -304,6 +310,11 @@ export function factsOf(w) {
     torch: w?.cnt?.torch ?? 0,
     // 🦪 12/25 潮間帶、🥒 12/19 苦瓜絲瓜
     tdO: w?.cnt?.tdO ?? 0,
+    lion: w?.cnt?.lion ?? 0, // 🥁 12/23
+    mkS: w?.cnt?.mkS ?? 0,
+    mkH: w?.cnt?.mkH ?? 0,
+    lanR: w?.cnt?.lanR ?? 0,
+    lanM: w?.cnt?.lanM ?? 0,
     tdD: w?.cnt?.tdD ?? 0,
     tdR: w?.cnt?.tdR ?? 0,
     tdP: w?.cnt?.tdP ?? 0,

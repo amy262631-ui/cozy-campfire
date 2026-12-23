@@ -99,7 +99,7 @@ import { SocialPanel } from './ui/SocialPanel.js';
 import { ShrinePanel } from './ui/ShrinePanel.js';
 import { LanguagePicker } from './ui/LanguagePicker.js';
 import { NoticePanel } from './ui/NoticePanel.js';
-import { kofiHtml, looksForeign } from './ui/kofi.js';
+import { abroadHtml, bindAbroad, kofiHtml, looksForeign } from './ui/kofi.js';
 import { ChannelPanel } from './ui/ChannelPanel.js';
 import { CairnPanel } from './ui/CairnPanel.js';
 import { zoneName, LAYOUT as CAMP_LAYOUT } from './rooms/campLayout.js';
@@ -111,6 +111,7 @@ import { initMagicCircle } from './scene/magicCircle.js';
 import { createEggFx2 } from './scene/eggFx2.js';
 import { initNewYear } from './ui/newYearUI.js';
 import { HB_DM } from './game/cnyRed.js';
+import { initLantern } from './ui/LanternUI.js'; // 🏮 2/12～2/20 元宵花燈
 import { initMarket } from './ui/MarketUI.js'; // 🛍️ 週末市集
 import { initCnyRed } from './ui/cnyRedUI.js'; // 🧧 2/5～2/11 新春紅包
 import { EGG_BITS } from './game/emoteEggs.js';
@@ -2141,9 +2142,10 @@ async function init() {
         const ok = canMake(basket, r.need);
         return `<div class="craft-row"><i class="dex-emoji">${f?.icon ?? '🔨'}</i><div class="craft-info"><b>${f?.name ?? r.id}</b><div class="needs">${needHtml(r.need)}</div></div><button type="button" class="mini-btn" data-craft="${r.id}" ${ok && net.online ? '' : 'disabled'}>${t('做一個')}</button></div>`;
       }).join('');
-      return `<div class="dex-note">${t('用採集籃裡的東西做家具，做好會放進帳篷背包，回帳篷按「🛠️ 布置」擺出來。「任意」的材料會先用數量多、常見的，★★★ 稀有的不會被拿去用。')}</div>${cards}`;
+      return `<div class="dex-note">${t('用採集籃裡的東西做家具，做好會放進帳篷背包，回帳篷按「🛠️ 布置」擺出來。「任意」的材料會先用數量多、常見的，★★★ 稀有的不會被拿去用。')}</div>${lantern.craftHtml()}${cards}`;
     },
     bind: (body) => {
+      lantern.bindCraft(body, () => fishingUI.openCreel('craft'));
       for (const b of body.querySelectorAll('[data-craft]')) {
         b.addEventListener('click', async () => {
           b.disabled = true;
@@ -2691,12 +2693,13 @@ async function init() {
       const cards = list
         .map((d) => {
           const known = cooked.has(d.id);
-          const icons = d.enn ? '<em>🎫</em>' : d.need.map((sp) => `<em class="${haveOf(basket, sp) >= sp.n ? '' : 'miss'}">${specLabel(sp, t).split(' ')[0]}</em>`).join('');
+          const icons = d.enn ? `<em>${d.lan ? '🏮' : '🎫'}</em>` : d.need.map((sp) => `<em class="${haveOf(basket, sp) >= sp.n ? '' : 'miss'}">${specLabel(sp, t).split(' ')[0]}</em>`).join('');
           return `<button type="button" class="dish-card${can(d) ? ' ok' : ''}${known ? '' : ' lock'}${d.id === cookSel ? ' sel' : ''}" data-pick="${d.id}">${can(d) ? `<span class="dc-badge">${t('可煮')}</span>` : ''}<i class="dc-ic">${d.icon}</i><b class="dc-nm">${known ? dishName(d, t) : '？？？'}</b><span class="dc-mt">${icons}</span></button>`;
         })
         .join('');
       // 🙅 12/20 作者：不能只寫「材料還不夠」，要寫清楚真正的原因（月份限定、要烤肉爐、缺哪樣、缺調味料⋯）
       const cookWhy = (d, grill, homeAt, here) => {
+        if (d.lan) return t('🏮 元宵猜燈謎猜對 3 題送的');
         if (d.enn) return t('🎫 緣日小吃：到緣日看板用祭典券換');
         // 🗓️ 12/21 作者：只寫「還沒開放」玩家不知道要等多久 → 有開放日就寫日期
         if (!dishOn(d)) return d.month ? t('🗓️ {m} 月限定，目前不能煮', { m: d.month }) : d.from ? t('🗓️ {d} 開放', { d: d.from.slice(5).replace('-', '/').replace(/^0/, '').replace('/0', '/') }) : t('🗓️ 還沒開放');
@@ -2718,7 +2721,7 @@ async function init() {
         const known = cooked.has(d.id);
         const ok = can(d) && here;
         const max = ok && !d.big ? Math.min(menuTimes(d.need), ...Object.entries(d.sea ?? {}).map(([k, c]) => Math.floor((pot?.sea?.[k] ?? 0) / c))) : 1;
-        const tag = d.enn ? `<small class="grill-tag">${t('🏮 緣日限定：在緣日看板用 🎫 祭典券換')}</small>` : d.grill ? `<small class="grill-tag">${t('🍖 門口烤肉爐限定')}</small>` : d.bake ? `<small class="grill-tag">${t('🥧 帳篷小烤箱限定')}</small>` : homeAt === 'oven' && !homeCanCook(d, 'oven') ? `<small class="grill-tag">${t('🥧 烤箱做不了，用瓦斯爐或灶台')}</small>` : d.month ? `<small class="grill-tag">${t('🗓️ {m} 月限定', { m: d.month })}</small>` : '';
+        const tag = d.lan ? `<small class="grill-tag">${t('🏮 元宵猜燈謎猜對 3 題送的')}</small>` : d.enn ? `<small class="grill-tag">${t('🏮 緣日限定：在緣日看板用 🎫 祭典券換')}</small>` : d.grill ? `<small class="grill-tag">${t('🍖 門口烤肉爐限定')}</small>` : d.bake ? `<small class="grill-tag">${t('🥧 帳篷小烤箱限定')}</small>` : homeAt === 'oven' && !homeCanCook(d, 'oven') ? `<small class="grill-tag">${t('🥧 烤箱做不了，用瓦斯爐或灶台')}</small>` : d.month ? `<small class="grill-tag">${t('🗓️ {m} 月限定', { m: d.month })}</small>` : '';
         const needs = d.need
           .map((sp) => {
             const have = haveOf(basket, sp);
@@ -3538,6 +3541,20 @@ async function init() {
     el.append(b);
   }, 20000);
   const newYear = initNewYear({ scene, camera, net, hud, forest, roomOf: () => roomMgr?.current?.id, player, remotes, actions, lowFx: lowPower, audio });
+  // 🏮 12/23 元宵花燈（猜燈謎、放天燈）
+  const lantern = initLantern({
+    scene, camera, net, hud, audio, modal, needHtml, canMake,
+    home: () => myHome,
+    setHome: (h) => setMyHome(h),
+    basket: () => basket,
+    setBasket: (b) => (basket = b),
+    setDishes: (d) => (dishes = d),
+    refreshCamp: () => refreshCamp(),
+    roomOf: () => roomMgr?.current?.id,
+    goFire: () => hud.onGo('forest_main'),
+    tipOnce: (...a) => tipOnce(...a),
+    afterKid: (...a) => afterKid(...a),
+  });
   // 🛍️ 12/23 週末市集（帳篷門口擺攤）
   const market = initMarket({
     net,
@@ -5104,6 +5121,7 @@ async function init() {
     });
   }
   actions.onYard = async (plot, seats, yard) => {
+    if (yard.id === 'lantern') return lantern.openRiddle(plot.tent.hid, yard.lan, plot.tent.name); // 🏮 元宵花燈
     if (yard.id === 'market') return market.openStall(plot.tent); // 🛍️ 週末小攤
     if (!net.online) return hud.toast(t('連上伺服器才能用'));
     const id = yard.id;
@@ -7270,10 +7288,14 @@ async function init() {
       net.request('foreignTry', {});
       modal.open(
         t('🌏 付款方式提醒'),
-        `<div class="pay-foreign"><p>${t('目前只能用台灣發行的信用卡、Apple Pay、綠界Pay、台灣的 ATM 或超商條碼付款。')}</p><p>${t('國外的卡還在準備中，謝謝你的耐心 🙏')}</p></div>
+        `<div class="pay-foreign"><p>${t('目前只能用台灣發行的信用卡、Apple Pay、綠界Pay、台灣的 ATM 或超商條碼付款。')}</p></div>${abroadHtml()}
         ${kofiHtml()}
         <div class="pay-btns"><button type="button" class="mini-btn ghost" id="pf-no">${t('取消')}</button><button type="button" class="mini-btn" id="pf-go">${t('我有台灣的卡，繼續付款')}</button></div>`,
         (body) => {
+          bindAbroad(body, () => {
+            resolve(false);
+            openSupport('abroad');
+          });
           body.querySelector('#pf-no').addEventListener('click', () => {
             modal.close();
             resolve(false);
@@ -7372,6 +7394,7 @@ async function init() {
       html = `<div class="pass-card">
         <div class="pass-tiers">${PASS_TIER_LIST.map(card).join('')}</div>
         <div class="outfit-today">${status}</div>
+        ${abroadHtml()}
         <div class="dex-note">${t('📅 每天的松果不用每天上線：沒來的天數，下次進來一次補給你（30 天保證：小營火 {a} 顆、星空 {b} 顆）', { a: PASS_TIERS.ember.first + PASS_TIERS.ember.daily * 30, b: PASS_TIERS.star.first + PASS_TIERS.star.daily * 30 })}</div>
         <div class="dex-note">${t('免費玩家：★2、★3 魚每天前 {f} 條照價算、掛機每天最多 {s} 顆。月票只會加快松果累積，遊戲裡的東西不買也拿得到；到期後買過的東西都保留。', { f: FREE.fish, s: FREE.sit })}</div>
         <div class="dex-note">${t('一次付清，不會自動續扣。天數接在剩下的天數後面。可用台灣的信用卡、Apple Pay、綠界Pay、ATM、超商條碼。')}</div>
@@ -7426,6 +7449,7 @@ async function init() {
       </div>`;
     }
     modal.open(t('💝 支持營地'), tabs + html, (body) => {
+      bindAbroad(body, () => openSupport('abroad')); // 🌏 非台灣玩家 → 直接開「聯絡作者」
       for (const b of body.querySelectorAll('[data-ptab]')) b.addEventListener('click', () => openPass(b.dataset.ptab));
       const needAcct = (acc) => {
         if (acc) return false;
@@ -10344,7 +10368,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     audio.sfx('bell');
     hud.toast(t('🎁 {name} 送你 {icon} {item} ×{n}！', { name: g.name, icon: g.icon, item: t(g.zh) + colorTag(g.c), n: g.n }), 6000);
   });
-  async function openSupport() {
+  /** pre：'abroad'＝從月票頁來（非台灣玩家），先幫他選好「付款、月票」、寫好第一句 */
+  async function openSupport(pre) {
     if (!net.online) return hud.toast(t('連上伺服器才能聯絡作者'));
     const r = await net.request('supportList');
     if (!r?.ok) return hud.toast(t('還沒連上伺服器'));
@@ -10387,6 +10412,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
             body.querySelectorAll('[data-supcat]').forEach((x) => x.classList.toggle('ghost', x !== btn));
           }),
         );
+        if (pre === 'abroad') {
+          body.querySelector('[data-supcat="pay"]').click();
+          ta.value = t('我不在台灣，想買月票。我在：');
+          ta.scrollIntoView({ block: 'center' });
+        }
         const conf = body.querySelector('#sup-confirm');
         const btns = body.querySelector('#sup-btns');
         body.querySelector('#sup-send').addEventListener('click', () => {
@@ -11923,6 +11953,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     pairEmo.update(dt);
     newYear.update(dt);
     cnyRed.update(performance.now() / 1000);
+    lantern.update();
     magicCircle.update(dt); // ✨ 魔法陣（播完自己丟掉）
     if (roomMgr.current?.id === 'forest_main') owlFx.update(dt, elapsed, camera.position);
     if (actions.state !== lastMyState) {

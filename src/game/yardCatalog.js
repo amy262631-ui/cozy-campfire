@@ -41,6 +41,11 @@ export const YARD_ITEMS = [
   { id: 'cn_pavilion', icon: '🏯', zh: '小涼亭', price: 420, note: '紅柱黑瓦的小亭子，裡面有石桌和兩張石凳，可以坐下來喝茶', style: 'cn', from: '2026-11-27', pass: 1 }, // 作者 11/19：荷花池跟室內錦鯉池太像，改成小涼亭
   // 🦁 2027/2/1～2/20（新年）：舞獅門口擺飾（作者 12/23）：按 E 敲鼓，搖頭、吐出「恭喜發財」；模型 rooms/lionYard.js
   { id: 'cny_lion', icon: '🦁', zh: '舞獅和小鼓', price: 400, note: '坐在門口的小舞獅。敲敲旁邊的鼓，牠會搖頭，再吐出「恭喜發財」', season: 'cny', from: '2027-02-01' },
+  // ---- 🏮 2027 元宵花燈（作者 12/23）：自己做、不佔格子、每家最多 2 盞；規則 game/lantern.js、模型 rooms/lanternYard.js ----
+  { id: 'lan_rabbit', icon: '🐰', zh: '小兔子花燈', price: 0, craft: 'lan', slot: 'door', note: '圓滾滾的小兔子紙燈籠，長耳朵會跟著風晃', from: '2027-02-12' },
+  { id: 'lan_goat', icon: '🐑', zh: '小羊花燈', price: 0, craft: 'lan', slot: 'door', note: '2027 羊年的小羊燈籠，一身捲捲的毛', from: '2027-02-12' },
+  { id: 'lan_carp', icon: '🎏', zh: '鯉魚花燈', price: 0, craft: 'lan', slot: 'door', note: '紅紅的胖鯉魚，尾巴亮亮的', from: '2027-02-12' },
+  { id: 'lan_tang', icon: '🥣', zh: '湯圓花燈', price: 0, craft: 'lan', slot: 'door', note: '一碗彩色湯圓，最上面那顆會對你笑', from: '2027-02-12' },
   // ---- 🏮 12/19 營地緣日手作（作者 10:24：用垃圾＋熊老闆限量材料＋松果，在緣日看板做；小舖買不到）----
   { id: 'enn_yatai', icon: '🏮', zh: '屋台攤位', price: 0, craft: 'enn', note: '縮小版的緣日攤位，紅白布簾、屋簷一排小燈，櫃台上有蘋果糖和棉花糖', from: '2027-01-14' },
   { id: 'enn_mikoshi', icon: '⛩️', zh: '小神轎', price: 0, craft: 'enn', note: '金色屋頂、頂上一隻鳳凰的小神轎，晚上金色微微發亮', from: '2027-01-14' },

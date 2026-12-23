@@ -14,6 +14,8 @@ import { pickHint, pickPrompt, createTrashLayer } from './trashLayer.js';
 import { buildYard, yardRadius } from './yardModels.js';
 import { buildSign } from './signModels.js';
 import { thinGeo, packGeo, shareGeo } from '../scene/thinGeo.js'; // ⚡ 省面數、省記憶體
+import { buildLantern } from './lanternYard.js'; // 🏮 元宵花燈
+import { LANTERNS, LAN_PUB, isLantern, lanOn } from '../game/lantern.js';
 import { buildStall, STALL_SCALE } from './marketStall.js'; // 🛍️ 週末市集
 import { buildBalloonTop } from '../game/newTentBalloon.js'; // 🎈 熱氣球
 import { buildLighthouseTower } from '../game/newTentLighthouse.js'; // 🗼 燈塔
@@ -1067,6 +1069,22 @@ export function createCampgroundRoom() {
       w.position.set(0, y, lz);
       g.add(w);
     }
+    // 🏮 元宵花燈：門前小路的兩邊各一盞（不佔擺設的格子）
+    (tent.dc ?? []).filter(isLantern).slice(0, 2).forEach((id, i) => {
+      const o = buildLantern(id);
+      const s = i ? side : -side;
+      const lx = 1.12 * s;
+      const lz = Math.max(front + 0.95, 3.0);
+      o.scale.setScalar(0.88);
+      o.position.set(lx, 0, lz);
+      g.add(o);
+      ticks.push(o);
+      const gl = new THREE.Sprite(tentGlowDim);
+      gl.position.set(lx, 1.0, lz + 0.35);
+      gl.scale.setScalar(1.7);
+      g.add(gl);
+      yards.push({ id: 'lantern', lan: id, icon: '🏮', name: tent.mine ? t('我的花燈') : t('猜燈謎（{name} 的花燈）', { name: tent.name || t('旅人') }), obj: o, seats: [], col: { ...toW(lx, lz), r: 0.2 } });
+    });
     g.userData.ticks = ticks;
     // 小型擺設：郵筒的門要朝小路（11/08 作者），模型的門在 +x，所以多轉 -90 度
     //   🛍️ 週末擺攤時，前面兩個小擺設先收起來（攤位放那裡），收攤自動擺回去
@@ -1344,6 +1362,31 @@ export function createCampgroundRoom() {
   }
   setTents([]);
 
+  // 🏮 元宵：營地中間的火爐旁邊也掛 3 盞（人少的時候一樣猜得滿）；那幾天才做出來
+  const PUB_PLOT = { tent: { hid: 'pub', name: '', mine: false }, yards: [] };
+  let pubLan = null;
+  let pubAt = -99;
+  function lanternDay(time) {
+    if (time - pubAt < 20) return;
+    pubAt = time;
+    const on = lanOn(new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10));
+    if (!on) return pubLan && (pubLan.visible = false);
+    if (pubLan) return void (pubLan.visible = true);
+    pubLan = new THREE.Group();
+    pubLan.userData.yards = [];
+    for (let i = 0; i < LAN_PUB; i++) {
+      const a = Math.PI / 3 + (i / LAN_PUB) * Math.PI * 2;
+      const x = cx + Math.sin(a) * 3.1;
+      const z = cz + Math.cos(a) * 3.1;
+      const o = buildLantern(LANTERNS[i].id);
+      o.position.set(x, 0, z);
+      o.rotation.y = a;
+      pubLan.add(o);
+      pubLan.userData.yards.push({ id: 'lantern', lan: String(i), icon: '🏮', name: t('猜燈謎'), obj: o, seats: [], col: { x, z, r: 0.2 } });
+    }
+    group.add(pubLan);
+  }
+
   // 🪨 作者 11/30「鄰居家門口石頭很擋動線」：大石頭如果擋在雞舍、門口擺設旁邊，或擋在雞舍到小路之間，就先收起來（帳篷搬走會再出現）
   function hideRocks() {
     const segD = (x, z, ax, az, bx, bz) => {
@@ -1406,12 +1449,18 @@ export function createCampgroundRoom() {
         if (d < 1.0 && d < bd) [best, by, bd] = [p, y, d];
       }
     }
+    if (pubLan?.visible)
+      for (const y of pubLan.userData.yards) {
+        const d = Math.hypot(pos.x - y.col.x, pos.z - y.col.z) - y.col.r;
+        if (d < 1.0 && d < bd) [best, by, bd] = [PUB_PLOT, y, d];
+      }
     return best ? { plot: best, yard: by, d: bd } : null;
   }
   /** 按 E 會用到門口擺設嗎（擺設比門口、菜園近才算） */
   function pickYard(pos) {
     const yd = yardAt(pos);
     if (!yd) return null;
+    if (yd.yard.id === 'lantern' && !yd.plot.tent.mine && yd.d < 0.75) return yd; // 🏮 別人家的花燈：站在燈前面就是猜燈謎，不要被旁邊的菜園搶走
     const tg = targetAt(pos);
     const dT = tg?.door ? Math.hypot(pos.x - tg.door.door.x, pos.z - tg.door.door.z) : tg?.garden ? Math.hypot(pos.x - tg.garden.garden.x, pos.z - tg.garden.garden.z) : Infinity;
     return yd.d + 0.6 < dT ? yd : null;
@@ -1811,6 +1860,8 @@ export function createCampgroundRoom() {
       flyMat.opacity = 0.55 + Math.sin(time * 1.7) * 0.3;
       lanternHalo.opacity = 0.62 + Math.sin(time * 1.3) * 0.06;
       updateFx(dt);
+      lanternDay(time);
+      if (pubLan?.visible) for (const o of pubLan.children) o.userData.tick(dt, time);
       const mp = lastActions?.player?.position;
       for (const p of plots) {
         const far = mp && Math.hypot(mp.x - p.x, mp.z - p.z) > 24;

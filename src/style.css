@@ -7202,6 +7202,9 @@ body.touch .share-pop { bottom: calc(215px + env(safe-area-inset-bottom, 0px)); 
 .pay-btns { display: flex; gap: 8px; margin-top: 10px; }
 .pay-btns .mini-btn { flex: 1; padding: 10px; font-size: 15px; }
 .pay-go:disabled { opacity: 0.4; cursor: not-allowed; }
+.pay-abroad { margin: 10px 0; padding: 12px; border: 1px solid rgba(255, 200, 140, 0.4); border-radius: 14px; background: rgba(255, 200, 140, 0.08); font-size: 14px; line-height: 1.6; text-align: center; }
+.pay-abroad b { display: block; font-size: 15px; }
+.pay-abroad button { display: block; min-width: 170px; margin: 10px auto 2px; padding: 11px 18px; font-size: 15px; text-align: center; }
 .pay-foreign p { margin: 6px 0; font-size: 15px; line-height: 1.6; }
 .pf-kofi { margin: 12px 0 4px; padding: 12px; border-radius: 12px; background: rgba(255, 200, 140, 0.1); text-align: center; }
 .pf-kofi p { margin: 0 0 10px; font-size: 15px; line-height: 1.5; }

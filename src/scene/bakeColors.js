@@ -14,7 +14,7 @@ export function kit() {
     add(geo, color, x = 0, y = 0, z = 0, { s, r, at } = {}) {
       const g = geo.index ? geo.toNonIndexed() : geo.clone();
       geo.dispose();
-      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && !(color == null && k === 'color')) g.deleteAttribute(k);
       o.position.set(x, y, z);
       o.rotation.set(...(r ?? [0, 0, 0]));
       o.scale.set(...(s ?? [1, 1, 1]));
@@ -27,6 +27,7 @@ export function kit() {
         o.updateMatrix();
         g.applyMatrix4(o.matrix);
       }
+      if (color == null) return void parts.push(g); // 已經上好顏色的（別的 kit 做的）直接放進來
       c.set(color);
       const n = g.attributes.position.count;
       // ⚡ 顏色、方向用小格子存，記憶體少一半以上

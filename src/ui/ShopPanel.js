@@ -11,6 +11,7 @@ export const tintable = (f) => hasColors(f) && canTint(f.id);
 import { TENT_SHAPES, TENT_SHAPE_BY_ID, PASS_SHAPES, FRAME_COLORS, shapeOnSale } from '../game/tentShapes.js';
 import { TENT_STYLES, styleOf, tentTexture } from '../game/tentStyles.js';
 import { TentPreview } from './TentPreview.js';
+import { lanOn } from '../game/lantern.js'; // 🏮 元宵花燈
 import { YARD_ITEMS, normYard, isBigYard, isDoorYard, YARD_SMALL_MAX } from '../game/yardCatalog.js';
 import { SIGNS } from '../game/signCatalog.js';
 import { TENT_NAME_MAX, TENT_NAME_PRICE, tentNamePrice } from '../game/tentName.js'; // 🏷️ 12/8 帳篷取名
@@ -619,6 +620,7 @@ export class ShopPanel {
             : !isBigYard(y.id) && !isDoorYard(y.id) && smFull
               ? `<button type="button" disabled>${t('小型已滿 3 個')}</button>`
               : `<button type="button" data-yard="${y.id}" data-on="1">${isBigYard(y.id) && yd.on ? t('換成這個') : t('擺出來')}</button>`
+          : y.craft === 'lan' ? `<button type="button" disabled>${t('🔨 在「手作」做')}</button>`
           : y.craft ? `<button type="button" disabled>${t('🛠️ 緣日看板手作')}</button>` // 🏮 緣日手作：小舖買不到
           : `<button type="button" data-buy="yard_${y.id}" ${coins == null || coins < y.price ? 'disabled' : ''}>🌰 ${y.price}</button>`;
         return `<div class="yard-row${placed ? ' on' : ''}"><span class="yr-icon">${y.icon}</span><div class="yr-txt"><b>${t(y.zh)}</b><small>${t(y.note)}</small></div>${act}</div>`;
@@ -646,7 +648,7 @@ export class ShopPanel {
         <div class="yard-sec">${t('🪑 小型擺設（最多 3 個，現在 {n} 個）', { n: yd.sm.length })}</div>
         <div class="yard-list">${YARD_ITEMS.filter((y) => !isBigYard(y.id) && !isDoorYard(y.id) && ((isOpen(y) && seasonShop(y.season)) || own.includes(y.id))).map(row).join('')}</div>
         ${isXmas() || seasonShop('cny') || yd.dc.length || YARD_ITEMS.some((y) => isDoorYard(y.id) && own.includes(y.id)) ? `<div class="yard-sec">${seasonShop('cny') ? (isXmas() ? t('🎉 門口節慶裝飾（不佔格子，可以一起擺）') : t('🧨 門口新年裝飾（不佔格子，可以一起擺）')) : t('🎄 門口聖誕裝飾（不佔格子，可以一起擺）')}</div>
-        <div class="yard-list">${YARD_ITEMS.filter((y) => isDoorYard(y.id) && ((y.season === 'cny' ? seasonShop('cny') : isXmas()) || own.includes(y.id))).map(row).join('')}</div>` : ''}
+        <div class="yard-list">${YARD_ITEMS.filter((y) => isDoorYard(y.id) && ((y.craft === 'lan' ? isOpen(y) && lanOn(taipeiDay().key) : y.season === 'cny' ? seasonShop('cny') : isXmas()) || own.includes(y.id))).map(row).join('')}</div>` : ''}
         <div class="yard-sec">${t('🏷️ 幫帳篷取名（名牌上看得到，下面一樣寫主人是你）')}</div>
         <div class="tname-row"><input id="tname-in" type="text" maxlength="${TENT_NAME_MAX}" placeholder="${t('例如：小熊的森林小屋')}" value="${esc(home.tn ?? '')}"><button type="button" data-tname="set">${tentNamePrice(home) ? `${t('改名')} 🌰 ${tentNamePrice(home)}` : t('取名（第一次免費）')}</button>${home.tn ? `<button type="button" class="ghost" data-tname="clear">${t('拿掉名字')}</button>` : ''}</div>
         <div class="shop-sub">${t('最多 {n} 個字；第一次免費，之後每次改名 {p} 顆松果', { n: TENT_NAME_MAX, p: TENT_NAME_PRICE })}</div>
