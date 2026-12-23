@@ -99,6 +99,7 @@ import { SocialPanel } from './ui/SocialPanel.js';
 import { ShrinePanel } from './ui/ShrinePanel.js';
 import { LanguagePicker } from './ui/LanguagePicker.js';
 import { NoticePanel } from './ui/NoticePanel.js';
+import { kofiHtml, looksForeign } from './ui/kofi.js';
 import { ChannelPanel } from './ui/ChannelPanel.js';
 import { CairnPanel } from './ui/CairnPanel.js';
 import { zoneName, LAYOUT as CAMP_LAYOUT } from './rooms/campLayout.js';
@@ -7235,16 +7236,7 @@ async function init() {
   let bigPick = 'wig'; // NT$100：假髮（wig）或大件（big）二選一
   // ---------- 💝 支持營地（🎫 月票、🎁 本月支持營地）：選好 → 確認畫面（年齡勾選）→ 綠界付款 ----------
   let payTab = 'pass';
-  /** 🌏 看起來不是台灣的玩家（遊戲語言不是中文、或手機時區不在台灣）：先提醒目前只能用台灣的卡 */
-  const looksForeign = () => {
-    let tz = '';
-    try {
-      tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
-    } catch {
-      /* 舊瀏覽器 */
-    }
-    return !String(lang).startsWith('zh') || (tz && tz !== 'Asia/Taipei');
-  };
+  /** 🌏 國外玩家：先提醒目前只能用台灣的卡（判斷、Ko-fi 那塊都在 ui/kofi.js） */
   const askForeign = () =>
     new Promise((resolve) => {
       if (!looksForeign()) return resolve(true);
@@ -7252,6 +7244,7 @@ async function init() {
       modal.open(
         t('🌏 付款方式提醒'),
         `<div class="pay-foreign"><p>${t('目前只能用台灣發行的信用卡、Apple Pay、綠界Pay、台灣的 ATM 或超商條碼付款。')}</p><p>${t('國外的卡還在準備中，謝謝你的耐心 🙏')}</p></div>
+        ${kofiHtml()}
         <div class="pay-btns"><button type="button" class="mini-btn ghost" id="pf-no">${t('取消')}</button><button type="button" class="mini-btn" id="pf-go">${t('我有台灣的卡，繼續付款')}</button></div>`,
         (body) => {
           body.querySelector('#pf-no').addEventListener('click', () => {

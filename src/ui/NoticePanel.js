@@ -3,6 +3,7 @@ import { trButton, bindTranslate } from '../network/chatTranslate.js';
 import { localPage, pagerHtml, bindPager } from './pager.js';
 import { addCloseX } from './CloseX.js';
 import { modBtn } from './ModTools.js';
+import { kofiHtml, looksForeign } from './kofi.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 /** 便條紙的顏色（與木牌上畫的一致） */
@@ -71,6 +72,7 @@ export class NoticePanel {
           <div class="notice-tabs">
             <button type="button" data-tab="notes" class="on">${t('💬 留言板')}</button>
             ${PINNED().length ? `<button type="button" data-tab="press">${t('📌 社團・報導')}</button>` : ''}
+            ${looksForeign() ? `<button type="button" data-tab="kofi">${t('☕ 贊助')}</button>` : ''}
           </div>
 
           <div class="notice-page" data-page="notes">
@@ -93,6 +95,9 @@ export class NoticePanel {
               .map((p) => `<div class="notice-pin"><div class="np-head">${p.icon} <b>${p.title}</b></div><div class="np-body">${p.html}</div></div>`)
               .join('')}</div>
           </div>
+
+          <!-- ☕ 作者 12/23：不增加介面按鈕，Ko-fi 贊助放在告示牌第三個分頁（只有國外玩家看得到） -->
+          ${looksForeign() ? `<div class="notice-page" data-page="kofi" hidden>${kofiHtml()}</div>` : ''}
 
           <div class="notice-foot">
             <span></span>
