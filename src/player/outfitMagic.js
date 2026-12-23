@@ -130,7 +130,7 @@ export function buildMaidApron(add, sphere, mat, o) {
 }
 
 /**
- * 🎀 女僕頭飾（作者 12/18 給參考圖）：一條寬緞帶從左耳跨過頭頂到右耳（在兔耳前面），前後兩邊各一圈白色荷葉摺邊，左邊耳朵旁一個小蝴蝶結
+ * 🎀 女僕頭飾（作者 12/18 給參考圖）：一條寬緞帶從左耳跨過頭頂到右耳（在兔耳前面），前後兩邊各一圈白色荷葉摺邊，兩邊耳朵旁各一個小蝴蝶結
  *   c1＝荷葉邊（白）、c2＝緞帶和蝴蝶結（可換色）；戴假髮時整個頭部造型會跟著頭髮蓬度放大（ProceduralFox）
  */
 export function buildMaidHead(add, sphere, mat, o, g) {
@@ -172,23 +172,25 @@ export function buildMaidHead(add, sphere, mat, o, g) {
       f.scale.set(1.25, 0.55 + (i % 2) * 0.25, 0.5);
     }
   }
-  // 左耳旁的小蝴蝶結（緞帶同色）
-  const bp = at(P0 + 0.12, Math.PI / 2, rr + 0.02);
-  const bow = new THREE.Group();
-  bow.position.copy(bp);
-  bow.lookAt(bp.clone().multiplyScalar(2));
-  sub.add(bow);
+  // 兩耳旁各一個小蝴蝶結（緞帶同色；12/23 作者：兩邊要對稱，原本只有左邊）
   const bm = new THREE.MeshStandardMaterial({ color: o.c2, roughness: 0.45 });
-  for (const s2 of [-1, 1]) {
-    const w = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.075, 4), bm);
-    w.position.set(s2 * 0.038, 0, 0.01);
-    w.rotation.z = (s2 * Math.PI) / 2;
-    w.scale.set(1, 1, 0.45);
-    bow.add(w);
+  for (const phi of [P0 + 0.12, Math.PI - P0 - 0.12]) {
+    const bp = at(phi, Math.PI / 2, rr + 0.02);
+    const bow = new THREE.Group();
+    bow.position.copy(bp);
+    bow.lookAt(bp.clone().multiplyScalar(2));
+    sub.add(bow);
+    for (const s2 of [-1, 1]) {
+      const w = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.075, 4), bm);
+      w.position.set(s2 * 0.038, 0, 0.01);
+      w.rotation.z = (s2 * Math.PI) / 2;
+      w.scale.set(1, 1, 0.45);
+      bow.add(w);
+    }
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), bm);
+    knot.position.z = 0.015;
+    bow.add(knot);
   }
-  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), bm);
-  knot.position.z = 0.015;
-  bow.add(knot);
   g.userData.hatTop = 0.42;
 }
 
