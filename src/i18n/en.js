@@ -6855,6 +6855,8 @@ export const EN = {
   "坐在門口的小舞獅。敲敲旁邊的鼓，牠會搖頭，再吐出「恭喜發財」": "A little dancing lion by your door. Tap the drum and it shakes its head and drops a lucky scroll",
   "🥁 敲鼓，叫舞獅起來": "🥁 Tap the drum to wake the lion",
   "舞獅還在表演，等一下再敲": "The lion is still dancing. Try again in a moment",
+  "🫖 屋裡可以泡茶、煮可可，窗邊坐著慢慢喝": "🫖 Brew tea or make cocoa inside, then sip it by the window",
+  "🚃 拉一下汽笛，火車就會開動，窗外的風景一直往後跑": "🚃 Pull the whistle and the train rolls, with scenery rushing past the windows",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",
