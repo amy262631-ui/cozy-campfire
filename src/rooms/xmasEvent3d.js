@@ -194,7 +194,10 @@ export function createSnowman(group, world) {
   for (let i = 0; i < 5; i++) {
     const a = -0.5 + i * 0.25;
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), coal);
-    m.position.set(Math.sin(a) * 0.32, -0.2 - Math.cos(a) * 0.08 + 0.08, 0.6);
+    // 12/23：貼在臉的表面（原本中間三顆埋在雪裡）
+    const my = -0.12 - Math.cos(a * 2.6) * 0.13;
+    const mx = Math.sin(a) * 0.42;
+    m.position.set(mx, my, Math.sqrt(0.685 ** 2 - mx * mx - my * my));
     face.add(m);
   }
   headG.add(face);
@@ -203,15 +206,15 @@ export function createSnowman(group, world) {
   const hatM = new THREE.MeshStandardMaterial({ color: 0xd8433a, roughness: 0.6 });
   const white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
   const hat = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.0, 18), hatM);
-  hat.position.set(0, 0.85, -0.05);
-  hat.rotation.z = 0.25;
+  hat.position.y = 0.5;
   const brim = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.11, 8, 20), white);
   brim.rotation.x = Math.PI / 2;
-  brim.position.set(0, 0.42, -0.05);
   const pom = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), white);
-  pom.position.set(0.24, 1.3, -0.05);
+  pom.position.y = 1.02; // 12/23 作者「帽子太歪」：白球在帽尖上，整頂一起只歪一點點
   const hatG = new THREE.Group();
   hatG.add(hat, brim, pom);
+  hatG.position.set(0, 0.4, -0.03);
+  hatG.rotation.z = -0.1;
   deco.add(hatG);
   const scarfM = new THREE.MeshStandardMaterial({ color: 0x2f9a5a, roughness: 0.8 });
   const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.15, 8, 24), scarfM);
