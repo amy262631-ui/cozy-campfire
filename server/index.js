@@ -5976,9 +5976,11 @@ io.on('connection', (socket) => {
   };
   // 🥚 12/6：每按一次表情就算一次（原本只在「換成這個動作」那一刻算，動作還沒播完再按就不算 → 大約 3 秒才算 1 次）
   //   同一個表情 2 秒內只算 1 次（eggEmote 裡面擋）；舊版前端不會送，照舊用 state 那邊算
+  const prayTick = (press) => (prayCircle ??= createGroupEmote({ io, bump, ev: 'magicCircle', stat: 'eggMagic', onFire: riteDone })).tick(socket, player, rkey, roomId, press);
   socket.on('emo', (data = {}, ack) => {
     const a = String(data.id ?? '');
     if (player && a in EGG_BITS) eggEmote(a);
+    if (player && a === 'pray') prayTick(true); // 🙏 12/24 再按一次就再算一次
     ack?.({ ok: true });
   });
   socket.on('state', (s) => {
@@ -6004,7 +6006,7 @@ io.on('connection', (socket) => {
     player.a = ACTION_STATES.has(s[3]) ? s[3] : 'idle';
     if (player.a !== prevA && player.a in EGG_BITS && !socket.data.emo2) eggEmote(player.a); // 舊版前端才從動作狀態算；新版只算按鈕（作者 12/7：石塔放石頭不算拜拜）
     if (player.a === 'dance') rainbowDanceTick(); // 🌈 還在跳就一直算（不是只算開始那一下）
-    if (player.a === 'pray') (prayCircle ??= createGroupEmote({ io, bump, ev: 'magicCircle', stat: 'eggMagic', onFire: riteDone })).tick(socket, player, rkey, roomId); // ✨ 12/5 3 人拜拜 → 魔法陣
+    if (player.a === 'pray') prayTick(); // ✨ 12/5 3 人拜拜 → 魔法陣
     player.d = num(s[4], 0, 2, 0);
     player.e = Math.floor(num(s[5], 0, 199999, 0)); // 舉著的魚（✨ 異色 +100000）
     player.zz = s[6] ? 1 : 0; // 😴 打瞌睡
