@@ -83,3 +83,17 @@ export async function withPhrases(text, src, to, ask) {
   if (r.out && to === 'zh-TW' && /問候|问候/.test(r.out) && !/挨拶|あいさつ|greet|regards|인사|привет(ств|ы)/i.test(text)) r.out = r.out.replace(/問候語?|问候语?/g, '你好');
   return r;
 }
+
+/** 從文字猜語言：有假名＝日文、有韓文字＝韓文、有漢字＝中文、有英文字母＝英文 */
+export function detectLang(text) {
+  // 🇯🇵 作者 12/3「日本人反應沒有翻譯」：台灣人常在中文裡寫「の」（例：我の魚），以前一看到假名就當日文 → 日本玩家那邊就不翻了
+  //   → 假名只有「の」或很少（漢字比假名多很多）就當中文
+  const kana = (text.match(/[぀-ヿ]/g) ?? []).filter((c) => c !== 'の');
+  const han = (text.match(/[一-鿿]/g) ?? []).length;
+  if (kana.length && (kana.length >= 2 || han <= 2) && kana.length * 6 >= han) return 'ja';
+  if (/[가-힯ᄀ-ᇿ]/.test(text)) return 'ko';
+  if (/[\u0400-\u04FF]{2,}/.test(text)) return 'ru'; // 俄文（西里爾字母）
+  if (/[一-鿿]/.test(text)) return 'zh-TW';
+  if (/[a-zA-Z]{2,}/.test(text)) return 'en';
+  return null; // 只有表情、數字之類，不用翻
+}

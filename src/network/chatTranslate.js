@@ -1,5 +1,6 @@
 import { lang } from '../i18n/i18n.js';
-import { withPhrases } from '../game/chatPhrases.js'; // 💬 12/23 招呼小字典
+import { detectLang, withPhrases } from '../game/chatPhrases.js'; // 💬 12/23 招呼小字典
+export { detectLang };
 
 /**
  * 聊天自動翻譯：別人用其他語言打字時，翻成你現在的介面語言。
@@ -22,20 +23,6 @@ export function setTranslateEnabled(on) {
   } catch {
     /* 無痕模式 */
   }
-}
-
-/** 從文字猜語言：有假名＝日文、有韓文字＝韓文、有漢字＝中文、有英文字母＝英文 */
-export function detectLang(text) {
-  // 🇯🇵 作者 12/3「日本人反應沒有翻譯」：台灣人常在中文裡寫「の」（例：我の魚），以前一看到假名就當日文 → 日本玩家那邊就不翻了
-  //   → 假名只有「の」或很少（漢字比假名多很多）就當中文
-  const kana = (text.match(/[぀-ヿ]/g) ?? []).filter((c) => c !== 'の');
-  const han = (text.match(/[一-鿿]/g) ?? []).length;
-  if (kana.length && (kana.length >= 2 || han <= 2) && kana.length * 6 >= han) return 'ja';
-  if (/[가-힯ᄀ-ᇿ]/.test(text)) return 'ko';
-  if (/[\u0400-\u04FF]{2,}/.test(text)) return 'ru'; // 俄文（西里爾字母）
-  if (/[一-鿿]/.test(text)) return 'zh-TW';
-  if (/[a-zA-Z]{2,}/.test(text)) return 'en';
-  return null; // 只有表情、數字之類，不用翻
 }
 
 // 🌐 作者 11/28：先請伺服器翻（同一句大家共用，只翻一次）；伺服器額度用完、連不上才用自己的瀏覽器翻（以前的做法）

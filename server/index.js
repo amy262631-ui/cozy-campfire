@@ -5850,6 +5850,7 @@ io.on('connection', (socket) => {
         saveJson('homes.json', homes);
       }
     }
+    if (typeof data.lang === 'string' && /^(zh-Han[ts]|en|ja|ko|ru)$/.test(data.lang) && wal.ul !== data.lang) (wal.ul = data.lang), saveJson('players.json', players); // 🌐 12/23 遊戲用的語言：後台私訊預先選好要翻成哪一種
     setTimeout(() => socket.connected && titles.check(socket, wal), 6000); // 🏅 12/11 上線：一進來就告訴他已經有哪些稱號
     ack?.({
       ok: true,
