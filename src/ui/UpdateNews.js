@@ -199,6 +199,7 @@ export const NEWS_TIDE = {
     { pic: '🫧', title: t('珍珠'), text: t('撬牡蠣偶爾會有珍珠：熊老闆高價收、3 顆換短版珍珠項鍊、10 顆換雙圈珍珠項鍊、做月光珍珠燈，也能送朋友') },
     { pic: '🍜', title: t('7 道新料理'), text: t('蚵仔煎、蚵仔麵線、炸牡蠣、文蛤湯、絲瓜蛤蜊、味噌蛤蜊湯、蒜蓉蒸竹蟶') },
     { pic: '🏅', title: t('潮間帶稱號'), text: t('撬蚵新手、蚵田職人、珍珠獵人、退水揪團、力氣太大⋯⋯大家一起挖，稀有的比較好遇到') },
+    { pic: '🧭', title: t('迷霧迷宮，每個週末都開'), text: t('12/26（六）起，迷霧森林最裡面有一座三關的迷宮，走到底有一棵明亮的大樹。每週都有，想到再去就好') },
   ],
 };
 
@@ -221,6 +222,36 @@ export const NEWS_0101 = {
     { pic: '🍡', title: t('章魚燒、三杯小管'), text: t('新料理：章魚燒、三杯章魚、烤章魚腳、三杯小管、炸魷魚圈、透抽米粉；熊老闆也開始收章魚、小管了') },
     { pic: '🎣', title: t('1/8（五）起：湖畔釣蝦場'), text: t('湖畔岸上多了一座釣蝦場：紅白條紋棚子、一串黃燈泡、塑膠椅，池邊按 E 坐下來就能釣') },
     { pic: '🪑', title: t('1/15（五）起：家具新上架'), text: t('小舖有新家具（一般、月票都有），有紅框和 NEW 的就是新品') },
+  ],
+};
+
+/**
+ * 📰 作者 12/23：公告只寫「一直都在」的新東西；活動、限時商品、造型假髮、小改動都不寫（小舖有紅框 NEW 就夠）。
+ *   一頁最多 4 行，不寫「快來、限時、剩幾天」，最後一行都寫慢慢逛就好 → 不要讓玩家覺得跟不上
+ */
+const calm = () => t('都會一直在，慢慢逛就好');
+/** ⛺ 2027/1/14：新帳篷 */
+export const news0114On = () => isOpen({ from: '2027-01-14' });
+export const NEWS_0114 = {
+  id: '2027-01-14',
+  title: () => t('⛺ 小舖多了幾間新帳篷'),
+  items: () => [
+    { pic: '🍞', title: t('吐司麵包屋、書本屋'), text: t('一間像剛烤好的吐司，一間是翻開的大書本') },
+    { pic: '🏯', title: t('二層町屋'), text: t('有樓梯和二樓的日式老房子') },
+    { pic: '🎫', title: t('月票帳篷：茶壺屋、森林小火車、燈塔小屋'), text: t('茶壺屋和小火車兩種月票都可以買，燈塔小屋是星空月票') },
+    { pic: '🌿', title: calm(), text: t('在小舖「⛺ 帳篷外觀」。換帳篷，家具都會留著') },
+  ],
+};
+/** 🛍️ 2027/2/5：二月的永久新東西一起說（浴室 2/1、熱氣球和手作 2/3、市集 2/5） */
+export const news0205On = () => isOpen({ from: '2027-02-05' });
+export const NEWS_0205 = {
+  id: '2027-02-05',
+  title: () => t('🛍️ 營地多了市集和浴室'),
+  items: () => [
+    { pic: '🛍️', title: t('週末市集'), text: t('每週五晚上 6 點到週日，可以在帳篷門口擺攤賣自己做的東西，也能去逛別人的攤子') },
+    { pic: '🛁', title: t('帳篷裡可以蓋浴室'), text: t('泡澡桶、淋浴、小馬桶，還能自己做入浴劑') },
+    { pic: '🎈', title: t('熱氣球小屋、4 款新手作'), text: t('熱氣球有二樓可以看星星；貝殼、蚵殼、菜瓜布能做成鏡子、花盆、小綿羊和吊燈') },
+    { pic: '🌿', title: calm(), text: t('不用趕，想到再來看') },
   ],
 };
 
@@ -366,6 +397,8 @@ export class UpdateNews {
 
   /** 現在要顯示的公告 */
   get news() {
+    if (news0205On()) return NEWS_0205; // 🛍️ 2/5 市集、浴室、熱氣球、手作
+    if (news0114On()) return NEWS_0114; // ⛺ 1/14 新帳篷
     if (news0101On()) return NEWS_0101; // 🧧 1/1 起
     if (newsTideOn()) return NEWS_TIDE; // 🦪 12/25 潮間帶
     if (news1219On()) return NEWS_1219; // 🛍️ 12/19 新造型、手提包、苦瓜絲瓜
@@ -444,7 +477,7 @@ export class UpdateNews {
 
   /** 全部的公告（新的在前面）：月票開了才有月票那份 */
   get pages() {
-    return [...(news0101On() ? [NEWS_0101] : []), ...(newsTideOn() ? [NEWS_TIDE] : []), ...(news1219On() ? [NEWS_1219] : []), ...(news1225On() ? [NEWS_1225] : []), ...(news1218On() ? [NEWS_1218] : []), NEWS_1212, ...(news1211On() ? [NEWS_1211] : []), ...(news1204On() ? [NEWS_1204] : []), ...(pressNewsOn() ? [NEWS_PRESS] : []), ...(xmasNewsOn() ? [NEWS_XMAS] : []), ...(news1122On() ? [NEWS_1122] : []), ...(news1120On() ? [NEWS_1120] : []), NEWS_TENTS, ...(this.payOn() ? [NEWS_PASS] : []), NEWS, ...NEWS_OLD];
+    return [...(news0205On() ? [NEWS_0205] : []), ...(news0114On() ? [NEWS_0114] : []), ...(news0101On() ? [NEWS_0101] : []), ...(newsTideOn() ? [NEWS_TIDE] : []), ...(news1219On() ? [NEWS_1219] : []), ...(news1225On() ? [NEWS_1225] : []), ...(news1218On() ? [NEWS_1218] : []), NEWS_1212, ...(news1211On() ? [NEWS_1211] : []), ...(news1204On() ? [NEWS_1204] : []), ...(pressNewsOn() ? [NEWS_PRESS] : []), ...(xmasNewsOn() ? [NEWS_XMAS] : []), ...(news1122On() ? [NEWS_1122] : []), ...(news1120On() ? [NEWS_1120] : []), NEWS_TENTS, ...(this.payOn() ? [NEWS_PASS] : []), NEWS, ...NEWS_OLD];
   }
 
   /** page：0＝最新；往前翻看以前的更新 */

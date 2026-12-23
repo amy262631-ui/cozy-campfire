@@ -9762,7 +9762,7 @@ body.wardrobe .wd-rot { display: flex; position: absolute; left: 50%; transform:
 }
 @media (min-width: 700px) { .fish-modal-card:has(.g2) { width: min(600px, 92vw); max-width: none; } }
 /* 視窗開著的時候，右上的「🎁 拆禮物」「🎆 領髮箍」先藏起來（不要蓋住視窗） */
-body:has(.fish-modal.show) .xev-chip { display: none; }
+body:has(.fish-modal.show) .xev-chip, body:has(#upd-news:not([hidden])) .xev-chip { display: none; }
 /* 👫 12/19 邀請頁：透過你連結來的朋友 */
 .gift-refs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 4px; }
 .gift-refs > b { flex: 1 1 100%; font-size: 13px; }
