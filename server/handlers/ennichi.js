@@ -13,13 +13,13 @@
  *   totals.enn＝{ 場次: { n: 大家撈了幾條, who: { vid: 1 }, done: 1 } }；達成送那一場的紀念燈籠（enn_lamp_YYMMDD）
  *   wal.gfL＝最新帶回家的 8 條（homes[vid].gfTank 跟著存，金魚缸畫這個）；第一次帶回家送 enn_tank
  */
-import { ennLampId } from '../../src/game/ennichiDates.js';
-import { ennichiNow, ENNICHI_DATES, ENNICHI_STALLS, nextEnnichi, GOLDFISH_BY_ID, GF_FREE, GF_PRICE, GF_MAX, GF_IN_TANK, GF_NEAR, gfRoll, ennTasksOf, ENN_TASK_TK, ENN_ALL_TK, ENN_GOAL, ENN_GOAL_TK, ENN_TOOL_BY_ID, ENNICHI_FROM, ENN_MAT_BY_ID, ENN_MAT_DAY, ENN_CRAFT_BY_ID, ENN_CRAFTS, ennHave, ENN_PRIZE_BY_ID, SHOOT_FREE, SHOOT_PRICE, SHOOT_SHOTS, shootShelf, ENN_SNACK_BY_ID, ENN_LOT_TK, ennLotRoll } from '../../src/game/ennichi.js';
+import { ennLampId, isLongEnn } from '../../src/game/ennichiDates.js';
+import { ennichiNow, ENNICHI_DATES, ENNICHI_STALLS, nextEnnichi, GOLDFISH_BY_ID, GF_FREE, GF_PRICE, GF_MAX, GF_IN_TANK, GF_NEAR, gfRoll, ennTasksOf, ENN_TASK_TK, ENN_ALL_TK, ENN_GOAL, ENN_GOAL_LONG, ENN_GOAL_TK, ENN_TOOL_BY_ID, ENNICHI_FROM, ENN_MAT_BY_ID, ENN_MAT_DAY, ENN_CRAFT_BY_ID, ENN_CRAFTS, ennHave, ENN_PRIZE_BY_ID, SHOOT_FREE, SHOOT_PRICE, SHOOT_SHOTS, shootShelf, ENN_SNACK_BY_ID, ENN_LOT_TK, ennLotRoll } from '../../src/game/ennichi.js';
 
 export function createEnnichi(api) {
   const plays = new Map(); // vid → { fish, at }
   const shoots = new Map(); // vid → { shelf, need, at }：🎯 射的這一局
-  const goalNeed = () => Number(process.env.ENN_GOAL) || ENN_GOAL;
+  const goalNeed = (st) => Number(process.env.ENN_GOAL) || (isLongEnn(ENNICHI_DATES[st.set]) ? ENN_GOAL_LONG : ENN_GOAL);
   const setKey = (st) => (st.test ? `test-${st.day}` : ENNICHI_DATES[st.set]?.[0] ?? st.day);
   const goalOf = (st) => ((api.totals.enn ??= {})[setKey(st)] ??= { n: 0, who: {} });
   const front = (id) => ENNICHI_STALLS.find((s) => s.id === id)?.front;
@@ -40,6 +40,7 @@ export function createEnnichi(api) {
       ok: true,
       on: st.on,
       night: st.night,
+      nights: ENNICHI_DATES[st.set]?.length ?? 2,
       next: nextEnnichi(),
       free: st.on ? Math.max(0, GF_FREE - me.f) : GF_FREE,
       sfree: st.on ? Math.max(0, SHOOT_FREE - (me.s ?? 0)) : SHOOT_FREE, // 🎯 射的今晚免費還剩幾局
@@ -53,7 +54,7 @@ export function createEnnichi(api) {
       shop: st.test || st.day >= ENNICHI_FROM, // 1/14 起才賣
       tasks: st.on ? ennTasksOf(st.day).map((x) => ({ id: x.id, zh: x.zh, need: x.need, have: Math.min(x.need, me.p[x.id] ?? 0), done: !!me.ok[x.id] })) : [],
       all: !!me.all,
-      goal: g ? { n: g.n, need: goalNeed(), done: !!g.done, me: !!g.who[vid] } : null,
+      goal: g ? { n: g.n, need: goalNeed(st), done: !!g.done, me: !!g.who[vid] } : null,
     };
   };
 
@@ -172,7 +173,7 @@ export function createEnnichi(api) {
     const g = goalOf(st);
     g.n += n;
     g.who[vid] = 1;
-    const need = goalNeed();
+    const need = goalNeed(st);
     if (!g.done && g.n >= need) {
       g.done = 1;
       for (const v of Object.keys(g.who)) {

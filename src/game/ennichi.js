@@ -6,7 +6,7 @@ import { tzFmt } from './tzFmt.js';
  *   地點：森林樹屋那一側、大湖後面，邊界往外推，叫「緣日廣場」（作者 12/19 09:46：平常也開著，金松果也會跑到那邊）
  *   時間：每月 2 場，一場兩晚（週五＋週六），晚上 6 點～12 點
  */
-export { ENNICHI_FROM, ENNICHI_DATES, ENNICHI_HOURS, ennLampId } from './ennichiDates.js'; // 日期另放小檔（家具目錄也要用，不要拖一串進來）
+export { ENNICHI_FROM, ENNICHI_DATES, ENNICHI_HOURS, ennLampId, isLongEnn } from './ennichiDates.js'; // 日期另放小檔（家具目錄也要用，不要拖一串進來）
 import { ENNICHI_FROM, ENNICHI_DATES, ENNICHI_HOURS } from './ennichiDates.js';
 
 const TP = { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' };
@@ -23,7 +23,7 @@ function testOn() {
   }
   return globalThis.process?.env?.ENNICHI_TEST === '1';
 }
-/** 現在是不是緣日的晚上；回傳 { on, day, night: 0 或 1（第一晚／第二晚）, set: 第幾場 } */
+/** 現在是不是緣日的晚上；回傳 { on, day, night: 0 起（第幾晚）, set: 第幾場 } */
 export function ennichiNow(now = new Date()) {
   const { day, hour } = tpNow(now);
   if (testOn()) return { on: true, day, night: 0, set: 0, test: true };
@@ -33,10 +33,10 @@ export function ennichiNow(now = new Date()) {
   return { on, day, set, night: set >= 0 ? ENNICHI_DATES[set].indexOf(day) : -1 };
 }
 export const ennichiOn = (now) => ennichiNow(now).on;
-/** 下一場（看板、預告用）：[週五, 週六] 或 null */
+/** 下一場（看板、預告用）：那一場的每一天，或 null */
 export function nextEnnichi(now = new Date()) {
   const { day } = tpNow(now);
-  return ENNICHI_DATES.find((d) => d[1] >= day) ?? null;
+  return ENNICHI_DATES.find((d) => d.at(-1) >= day) ?? null;
 }
 
 // ---------- 緣日廣場的位置（角度＝從營火看出去的方向，跟 forestRoom 的入口一樣：x = sin(a)·r、z = cos(a)·r） ----------
@@ -140,6 +140,7 @@ export function ennTasksOf(day) {
 }
 /** 🐟 全營地目標：一場兩晚，大家一起撈到幾條（作者還沒定人數，先 300；伺服器 ENN_GOAL 可以改） */
 export const ENN_GOAL = 300;
+export const ENN_GOAL_LONG = 900; // 🧧 新春緣日連開 7 晚：目標放大
 export const ENN_GOAL_TK = 5; // 達成時，有撈過的人每人幾張
 
 // ---------- 🛒 緣日商店（第 4 批：作者 12/19 10:24；1/14 起在緣日看板買，平常也買得到） ----------

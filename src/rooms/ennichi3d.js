@@ -3,7 +3,7 @@ import { lowpoly } from './shared.js';
 import { GlowLight } from '../scene/GlowLight.js';
 import { makeRadialTexture } from '../scene/textures.js';
 import { t } from '../i18n/i18n.js';
-import { ennichiNow, nextEnnichi, ENNICHI_FROM, ENNICHI_PATH, ENNICHI_STALLS, ENNICHI_BOARD, ENNICHI_LANTERNS, ENNICHI_PHOTO } from '../game/ennichi.js';
+import { ennichiNow, nextEnnichi, ENNICHI_FROM, ENNICHI_PATH, ENNICHI_STALLS, ENNICHI_BOARD, ENNICHI_LANTERNS, ENNICHI_PHOTO, isLongEnn } from '../game/ennichi.js';
 
 /**
  * 🏮 營地緣日的場地（第 1 批：新小路、紅燈籠、燈串、兩間攤位、看板）
@@ -281,18 +281,18 @@ function buildBoard() {
     c.font = 'bold 38px sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText(t('🏮 營地緣日'), 192, 34);
+    c.fillText(isLongEnn(nx) ? t('🧧 新春緣日') : t('🏮 營地緣日'), 192, 34);
     c.fillStyle = '#4a2e18';
     c.font = 'bold 30px sans-serif';
     const md = (d) => d && `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
     if (st.on) {
-      c.fillText(st.night === 1 ? t('今晚是第二晚') : t('今晚是第一晚'), 192, 108);
+      c.fillText(isLongEnn(nx) ? t('今晚是第 {n} 晚', { n: st.night + 1 }) : st.night === 1 ? t('今晚是第二晚') : t('今晚是第一晚'), 192, 108);
       c.fillText(t('晚上 6 點～12 點'), 192, 156);
       c.font = '24px sans-serif';
       c.fillText(t('撈金魚・射的　一起來逛！'), 192, 208);
     } else if (nx) {
       c.fillText(t('下一場'), 192, 108);
-      c.fillText(t('{a}（五）～{b}（六）', { a: md(nx[0]), b: md(nx[1]) }), 192, 156);
+      c.fillText(isLongEnn(nx) ? `${md(nx[0])}～${md(nx.at(-1))}` : t('{a}（五）～{b}（六）', { a: md(nx[0]), b: md(nx[1]) }), 192, 156);
       c.font = '24px sans-serif';
       c.fillText(t('晚上 6 點～12 點'), 192, 208);
     }

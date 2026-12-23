@@ -56,7 +56,7 @@ export function setupEnnichi({ net, hud, audio, actions, modal, confirmBuy, coin
       const r = await net.request('gfStart', {});
       if (!r?.ok) {
         if (r?.reason === 'bag') return decide(r.bag);
-        if (r?.reason === 'later') return hud.toast(r.next ? t('🏮 緣日還沒開始，下一場 {a}～{b} 晚上 6 點', { a: md(r.next[0]), b: md(r.next[1]) }) : t('🏮 緣日還沒開始'));
+        if (r?.reason === 'later') return hud.toast(r.next ? t('🏮 緣日還沒開始，下一場 {a}～{b} 晚上 6 點', { a: md(r.next[0]), b: md(r.next.at(-1)) }) : t('🏮 緣日還沒開始'));
         if (r?.reason === 'poor') return hud.toast(t('今晚的免費次數用完了，再玩一次要 🌰 {n}', { n: r.price }));
         if (r?.reason === 'far') return hud.toast(t('走到撈金魚攤前面再按'));
         return;
@@ -107,8 +107,8 @@ export function setupEnnichi({ net, hud, audio, actions, modal, confirmBuy, coin
     const goal = r.goal;
     const pct = goal ? Math.min(100, Math.round((goal.n / goal.need) * 100)) : 0;
     const head = r.on
-      ? `<div class="enn-head">${r.night === 1 ? t('今晚是第二晚') : t('今晚是第一晚')}・${t('晚上 6 點～12 點')}</div>`
-      : `<div class="enn-head">${r.next ? t('下一場 {a}（五）～{b}（六）晚上 6 點～12 點', { a: md(r.next[0]), b: md(r.next[1]) }) : ''}</div>`;
+      ? `<div class="enn-head">${r.nights > 2 ? t('🧧 新春緣日第 {n} 晚', { n: r.night + 1 }) : r.night === 1 ? t('今晚是第二晚') : t('今晚是第一晚')}・${t('晚上 6 點～12 點')}</div>`
+      : `<div class="enn-head">${r.next ? (r.next.length > 2 ? t('🧧 新春緣日 {a}～{b} 每晚 6 點～12 點', { a: md(r.next[0]), b: md(r.next.at(-1)) }) : t('下一場 {a}（五）～{b}（六）晚上 6 點～12 點', { a: md(r.next[0]), b: md(r.next[1]) })) : ''}</div>`;
     const tasks = r.on
       ? `<b class="enn-sub">${t('✅ 今晚的任務')}</b>${r.tasks
           .map((x) => `<div class="enn-task ${x.done ? 'done' : ''}"><span>${x.done ? '✔️' : '⬜'} ${t(x.zh)}</span><small>${x.done ? t('完成') : `${x.have}/${x.need}`}・🎫 ${ENN_TASK_TK}</small></div>`)
