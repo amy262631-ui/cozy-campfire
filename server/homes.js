@@ -74,7 +74,7 @@ export const TENT_SHAPES = {
         train: { price: 380, style: 'classic', pass: 1, from: '2027-01-14' }, // 🚃 森林小火車（12/23 作者；14:48 改成兩種月票都能買）
         bookhouse: { price: 450, style: 'classic', from: '2027-01-14' }, // 📚 書本屋（12/23 作者）
         lighthouse: { price: 600, style: 'classic', pass: 2, from: '2027-01-14' }, // 🗼 燈塔小屋（星空月票）
-        balloon: { price: 2000, style: 'classic', from: '2027-02-03' }, // 🎈 熱氣球小屋（大家都能買，有二樓）
+        balloon: { price: 1500, style: 'classic', from: '2027-02-03' }, // 🎈 熱氣球小屋（大家都能買，有二樓）
       }
     : {}),
 };
