@@ -268,6 +268,19 @@ export const NEWS_0301 = {
   ],
 };
 
+/** 🐸 4/1 更新（作者：只公告一直都在的新東西，不寫限時、不寫月票造型） */
+export const news0401On = () => isOpen({ from: '2027-04-01' });
+export const NEWS_0401 = {
+  id: '2027-04-01',
+  title: () => t('🌧️ 春雨的新帳篷和繡球花'),
+  items: () => [
+    { pic: '🐸', title: t('荷葉青蛙屋'), text: t('請青蛙合唱團唱首歌，拉一下晴天娃娃，窗外會出彩虹') },
+    { pic: '🌙', title: t('月亮屋'), text: t('抬頭就是四季的星空，是星空月票的帳篷') },
+    { pic: '💠', title: t('春雨系列 5 件'), text: t('門口繡球花小徑、晴天娃娃、繡球花瓶、雨靴花盆、蝸牛小凳') },
+    { pic: '🌿', title: calm(), text: t('不用趕，想到再來看') },
+  ],
+};
+
 /** 🎄 12/1 聖誕更新（作者 11/16：精靈家具、小精靈造型、每日限定也跟聖誕一起發）。12/1 起（台北時間）才出現；?xmas=1 可以先看 */
 const XMAS_AT = Date.parse('2026-11-27T00:00:00+08:00'); // 作者 11/19：提早到 11/27
 export const xmasNewsOn = () => Date.now() >= XMAS_AT || isXmas();
@@ -410,6 +423,7 @@ export class UpdateNews {
 
   /** 現在要顯示的公告 */
   get news() {
+    if (news0401On()) return NEWS_0401; // 🐸 4/1 荷葉青蛙屋、月亮屋、春雨系列
     if (news0301On()) return NEWS_0301; // 🌸 3/1 雲朵屋、泡泡屋、櫻花系列
     if (news0205On()) return NEWS_0205; // 🛍️ 2/5 市集、浴室、熱氣球、手作
     if (news0114On()) return NEWS_0114; // ⛺ 1/14 新帳篷
@@ -491,7 +505,7 @@ export class UpdateNews {
 
   /** 全部的公告（新的在前面）：月票開了才有月票那份 */
   get pages() {
-    return [...(news0301On() ? [NEWS_0301] : []), ...(news0205On() ? [NEWS_0205] : []), ...(news0114On() ? [NEWS_0114] : []), ...(news0101On() ? [NEWS_0101] : []), ...(newsTideOn() ? [NEWS_TIDE] : []), ...(news1219On() ? [NEWS_1219] : []), ...(news1225On() ? [NEWS_1225] : []), ...(news1218On() ? [NEWS_1218] : []), NEWS_1212, ...(news1211On() ? [NEWS_1211] : []), ...(news1204On() ? [NEWS_1204] : []), ...(pressNewsOn() ? [NEWS_PRESS] : []), ...(xmasNewsOn() ? [NEWS_XMAS] : []), ...(news1122On() ? [NEWS_1122] : []), ...(news1120On() ? [NEWS_1120] : []), NEWS_TENTS, ...(this.payOn() ? [NEWS_PASS] : []), NEWS, ...NEWS_OLD];
+    return [...(news0401On() ? [NEWS_0401] : []), ...(news0301On() ? [NEWS_0301] : []), ...(news0205On() ? [NEWS_0205] : []), ...(news0114On() ? [NEWS_0114] : []), ...(news0101On() ? [NEWS_0101] : []), ...(newsTideOn() ? [NEWS_TIDE] : []), ...(news1219On() ? [NEWS_1219] : []), ...(news1225On() ? [NEWS_1225] : []), ...(news1218On() ? [NEWS_1218] : []), NEWS_1212, ...(news1211On() ? [NEWS_1211] : []), ...(news1204On() ? [NEWS_1204] : []), ...(pressNewsOn() ? [NEWS_PRESS] : []), ...(xmasNewsOn() ? [NEWS_XMAS] : []), ...(news1122On() ? [NEWS_1122] : []), ...(news1120On() ? [NEWS_1120] : []), NEWS_TENTS, ...(this.payOn() ? [NEWS_PASS] : []), NEWS, ...NEWS_OLD];
   }
 
   /** page：0＝最新；往前翻看以前的更新 */

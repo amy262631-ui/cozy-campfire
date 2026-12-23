@@ -107,7 +107,7 @@ function tentShell(shape, style, frame = 'gold') {
       let g = thin.index ? thin.toNonIndexed() : thin.clone();
       if (!g.attributes.normal) g.computeVertexNormals();
       if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); // ⚡ 12/23 二層町屋少了這個，整間沒合起來、要畫 118 次
-      for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+      for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name) && !(name === 'color' && o.material.vertexColors)) g.deleteAttribute(name); // 🐸 顏色寫在頂點的（荷葉青蛙屋）要留著，不然整間變黑的
       if (!g.attributes.uv || !g.attributes.normal) ok = false;
       g.applyMatrix4(o.matrixWorld);
       // 🍞 12/23 一個零件有好幾種材質（吐司屋：麵包心＋吐司邊）→ 拆開再合，不然在營地整間會看不見
@@ -1031,8 +1031,8 @@ export function createCampgroundRoom() {
     //   拖車屋：整台轉半圈（露台、躺椅朝小路，遮陽棚朝外）；露營車：門和遮陽棚翻到外側；天幕：椅子面向小路
     if (tent.yard && cs?.take !== 'big') {
       const y0 = tent.yard;
-      const ry = y0 === 'airstream' ? Math.PI / 2 : y0 === 'tarp' || y0 === 'sakura_tree' ? 0 : -Math.PI / 2; // 🌸 櫻花樹：長椅面向小路
-      const mirror = y0 === 'tarp' || y0 === 'sakura_tree' ? false : y0 === 'camper' ? side !== 1 : side === 1;
+      const ry = y0 === 'airstream' ? Math.PI / 2 : y0 === 'tarp' || y0 === 'sakura_tree' || y0 === 'rain_path' ? 0 : -Math.PI / 2; // 🌸 櫻花樹：長椅面向小路
+      const mirror = y0 === 'tarp' || y0 === 'sakura_tree' || y0 === 'rain_path' ? false : y0 === 'camper' ? side !== 1 : side === 1;
       place.push([y0, BIG_SPOT.x * side, BIG_SPOT.z, ry, mirror]);
     }
     // 🎄 門口燈串拱門：立在門前的小路上（走得過去，不擋路）

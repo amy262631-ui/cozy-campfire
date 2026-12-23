@@ -1015,7 +1015,7 @@ export class ProceduralFox {
     this.outfit ??= {};
     this.outfit.beard = beard;
     // 💇 頭髮會看同時戴了什麼：戴帽子就收起頭頂的丸子、刺刺；背背包、圍圍巾就把長髮收短一點
-    const fit = { hat: !!wear.head && !OUTFIT_BY_ID[wear.head]?.band, back: !!wear.back && OUTFIT_BY_ID[wear.back]?.kind !== 'pbag', neck: !!wear.neck, wide: WIDE_COAT.includes(OUTFIT_BY_ID[wear.coat]?.kind), bare: !wear.coat && !wear.apron, hand: !!wear.hand }; // 👜 側背包不在背後，長髮、尾巴都不用讓 // 🎀 12/18 髮箍（band）不算帽子：假髮的丸子、刺刺不用收
+    const fit = { hat: !!wear.head && !OUTFIT_BY_ID[wear.head]?.band, back: !!wear.back && OUTFIT_BY_ID[wear.back]?.kind !== 'pbag', neck: !!wear.neck, wide: WIDE_COAT.includes(OUTFIT_BY_ID[wear.coat]?.kind), bare: !wear.coat && !wear.apron, hand: !!wear.hand, deep: OUTFIT_BY_ID[wear.head]?.st === 'rainhat', long: OUTFIT_BY_ID[wear.hair]?.hair === 'wavy' }; // 👜 側背包不在背後，長髮、尾巴都不用讓 // 🎀 12/18 髮箍（band）不算帽子：假髮的丸子、刺刺不用收
     for (const slot of ['head', 'back', 'neck', 'hair', 'coat', 'apron']) {
       const old = this.outfit[slot];
       if (old) old.parent?.remove(old);
@@ -1055,7 +1055,7 @@ export class ProceduralFox {
         //   （魔杖不用：拿在手上、本來就在裙子上面）
         const wide = WIDE_COAT.includes(OUTFIT_BY_ID[splitColor(wearRaw.coat ?? '')[0]]?.kind);
         const bag = OUTFIT_BY_ID[splitColor(wearRaw.hand)[0]]?.kind;
-        this._armOut = wide && bag && !['mgwand', 'hwand'].includes(bag) ? ARM_OUT : 0;
+        this._armOut = wide && bag && !['mgwand', 'hwand', 'pbrolly'].includes(bag) ? ARM_OUT : 0;
         if (this._armOut) hg.position.x += BAG_OUT / handArm.scale.x;
         handArm.add(hg);
         this.outfit.hand = hg;
@@ -1076,7 +1076,7 @@ export class ProceduralFox {
     // 耳朵太長（兔耳）時帽子稍微往上
     if (this.outfit.head && this.species.ears === 'long') this.outfit.head.position.y = 0.03;
     // 🎒 背了背包、翅膀、披風：尾巴往後下方翹開，不會插進背上的東西
-    const backOn = fit.back;
+    const backOn = fit.back || OUTFIT_BY_ID[wear.coat]?.st === 'raincoat'; // ☂️ 雨衣背後有連帽，尾巴也要讓開
     this.tail.rotation.x = backOn ? -0.75 : 0;
     this.tail.position.set(0, backOn ? 0.2 : 0.28, backOn ? -0.34 : -0.3);
     // 有頭髮的時候，帽子跟著頭髮的蓬度放大、往上一點，戴在頭髮上面（不會陷進頭髮裡）

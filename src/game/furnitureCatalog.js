@@ -231,6 +231,11 @@ export const FURNITURE_CATALOG = [
   { id: 'hanami_mat', icon: '🌸', zh: '賞花野餐墊', price: 60, cat: 'sit', seat: 0.08, wide: 0.8, walk: true, color: false, from: '2027-03-01' },
   { id: 'sakura_lamp', icon: '🌸', zh: '櫻花枝立燈', price: 45, cat: 'light', color: false, from: '2027-03-01' },
   { id: 'dango_pillow', icon: '🍡', zh: '三色糰子抱枕', price: 20, cat: 'toy', kind: 'small', color: false, from: '2027-03-01' },
+  // 🌧️ 2027/4/1 春雨系列（作者 12/23；買了永久；模型 furnitureRain.js）
+  { id: 'rain_teru', icon: '☀️', zh: '晴天娃娃', price: 60, cat: 'deco', color: false, from: '2027-04-01' },
+  { id: 'rain_vase', icon: '💠', zh: '繡球花瓶', price: 50, cat: 'plant', kind: 'small', color: false, from: '2027-04-01' },
+  { id: 'rain_boots', icon: '🌼', zh: '雨靴花盆', price: 40, cat: 'plant', kind: 'small', color: false, from: '2027-04-01' },
+  { id: 'rain_snail', icon: '🐌', zh: '蝸牛小凳', price: 60, cat: 'sit', color: false, top: 0.39, seat: 0.36, from: '2027-04-01' },
   // 🐻 熊老闆 1/29～2/26 新貨（作者 12/23 定案；模型在 furnitureMerFeb.js）
   { id: 'mer_tanghulu', icon: '🍡', zh: '熊老闆的糖葫蘆架', cat: 'deco', mer: true, color: false },
   { id: 'mer_treasure', icon: '💰', zh: '聚寶盆財神熊', cat: 'deco', mer: true, color: false },

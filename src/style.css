@@ -9508,6 +9508,14 @@ body:has(.fish-modal.show.solo) .toasts { top: 4px; }
 .dex-card { border-radius: 16px; padding: 9px 4px 7px; background: linear-gradient(#5a4130, #47321f); border: 2px solid #7a5a3c; box-shadow: 0 3px 0 #00000055; }
 .dex-card.unknown { opacity: 0.55; background: linear-gradient(#3e2e22, #33261c); }
 .dex-card.unknown .dex-emoji { filter: brightness(0) opacity(0.55); }
+/* 📸 12/23 圖鑑的造型實物圖；賣過的還沒買也看得到 */
+.dex-grid:has(> .dex-card .dex-pic) { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); } /* 文字太長會換行，不會把右邊擠出去 */
+.dex-card:has(> .dex-pic) { min-width: 0; }
+.dex-card > .dex-pic ~ small { white-space: normal; text-align: center; line-height: 1.35; }
+.dex-card .dex-pic { width: 84px; height: 84px; object-fit: contain; border-radius: 14px; background: #f3e4cd; }
+.dex-card .dex-pic[hidden], .dex-card .dex-emoji[hidden] { display: none; }
+.dex-card.unknown.seen { opacity: 0.86; }
+.dex-card.unknown.seen .dex-emoji { filter: none; }
 .dex-card.rarity-3 { border-color: #7aa7ff; }
 .dex-card.rarity-4, .dex-card.rarity-5 { border-color: #ffd27a; box-shadow: 0 0 0 2px #ffd27a33, 0 3px 0 #00000055; }
 .dex-card .dex-emoji { filter: drop-shadow(0 3px 2px #0007); }

@@ -693,6 +693,12 @@ export class AudioEngine {
       src.stop(t + dur + 0.05);
     };
     switch (name) {
+      case 'frogs': // 🐸 4/1 青蛙合唱團：輪流呱、最後一起（時間跟 newTentFrog.js 的 SONG 一樣）
+        for (const [i, t0, d] of [[1, 0.1, 0.5], [0, 0.75, 0.45], [2, 1.35, 0.4], [1, 1.95, 0.5], [0, 2.55, 0.45], [2, 3.05, 0.4], [0, 3.7, 0.9], [1, 3.7, 0.9], [2, 3.7, 0.9]]) {
+          const f = [262, 196, 392][i];
+          for (let k = 0; k < d / 0.15; k++) tone(f, now + t0 + k * 0.15, 0.12, { type: 'triangle', amp: 0.07, to: f * 1.12 }); // 呱呱呱
+        }
+        break;
       case 'train': // 🚂 12/23 小火車：嗚～嗚～，再「七恰七恰」慢慢跑起來
         for (const [t0, d] of [[0, 0.38], [0.55, 0.85]])
           for (const f of [466, 587, 698]) tone(f, now + t0, d, { type: 'triangle', amp: 0.035, to: f * 0.985 });

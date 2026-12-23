@@ -175,6 +175,11 @@ export function buildHair(kind, c1, c2, fit = {}) {
     fringe({ n: 7, sweep: 0.25, len: PI * 0.17, seed: 11, thick: 0.04 });
     for (const sx of [-1, 1]) {
       lock({ phi: FRONT - sx * 1.0, th0: PI * 0.25, len: PI * 0.3, w: 0.3, thick: 0.035, curl: 0.03 });
+      if (fit.deep) {
+        tail([[sx * 0.33, -0.06, -0.1], [sx * 0.45, -0.14, -0.1], [sx * 0.49, -0.28, -0.06], [sx * 0.46, -0.44, -0.04], [sx * 0.5, -0.54, -0.06]], 0.08, 3); // ☂️ 雨帽：綁低一點，從帽簷下面出來
+        bow(sx * 0.4, -0.1, -0.04, 0.8, sx * 1.2);
+        continue;
+      }
       tail(
         [
           [sx * 0.36, 0.2, -0.12],
@@ -306,6 +311,11 @@ export function buildHair(kind, c1, c2, fit = {}) {
     cap({ bottom: back(PI * 0.22, PI * 0.5), lift: 0.03, groove: 0.012, grooveN: 26 });
     fringe({ n: 6, len: PI * 0.17, sweep: -0.3, seed: 51, thick: 0.038 });
     for (const sx of [-1, 1]) lock({ phi: FRONT - sx * 1.0, th0: PI * 0.26, len: PI * 0.28, w: 0.16, thick: 0.022, curl: 0.03 });
+    if (fit.deep) {
+      // ☂️ 深深往後戴的雨帽：馬尾改綁低一點，從帽簷下面出來，不會從帽子穿出去
+      tail([[0, -0.02, -0.34], [0, -0.1, -0.46], [0, -0.24, -0.56], [0.01, -0.38, -0.56], [0.03, -0.52, -0.5]], 0.1, 3);
+      return g;
+    }
     tail(
       [
         [0, 0.27, -0.33],
@@ -558,6 +568,10 @@ for (let i = 0; i < 7; i++) pet({ phi: FRONT + PI + (i - 3) * 0.28, th0: PI * 0.
       pet({ phi: FRONT + sx * 0.12, th0: PI * 0.1, len: PI * 0.33, w: 0.5, thick: 0.07, sweep: sx * 0.95, hook: sx * 0.12, tuck: 0 });
       pet({ phi: FRONT + sx * 0.62, th0: PI * 0.13, len: PI * 0.5, w: 0.42, thick: 0.06, sweep: sx * 0.5, hook: sx * 0.12, tip: 1.8, m: hm2 });
       pet({ phi: FRONT + sx * 0.95, th0: PI * 0.17, len: PI * 0.42, w: 0.45, thick: 0.05, sweep: sx * 0.35 });
+    }
+    if (fit.deep) {
+      tail([[0, -0.02, -0.34], [0, -0.1, -0.46], [0, -0.24, -0.56], [0.01, -0.38, -0.56], [0.03, -0.52, -0.5]], 0.11, 3); // ☂️ 雨帽：綁低一點，從帽簷下面出來
+      return g;
     }
     tail(fit.back ? [T, [0.01, 0.46 + lowY, -0.46], [0.03, 0.32 + lowY, -0.62], [0.04, 0.12, -0.68], [0.02, -0.06, -0.7]] : [T, [0.01, 0.47 + lowY, -0.44], [0.03, 0.34 + lowY, -0.62], [0.04, 0.06, -0.65], [0.01, -0.2, -0.56], [0.04, -0.36, -0.6]], 0.12, 3); // 背背包：短一點
     const jade = new THREE.MeshStandardMaterial({ color: 0xe8c66a, metalness: 0.45, roughness: 0.3 });

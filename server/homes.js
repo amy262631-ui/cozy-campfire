@@ -77,6 +77,7 @@ export const TENT_SHAPES = {
         cloud: { price: 550, style: 'classic', from: '2027-03-01' }, // ☁️ 雲朵屋（大家都能買）
         bubble: { price: 500, style: 'classic', pass: 1, from: '2027-03-01' }, // 🫧 湖底泡泡屋（兩種月票）
         moonhouse: { price: 600, style: 'classic', pass: 2, from: '2027-04-01' }, // 🌙 月亮屋（星空月票）
+        froghouse: { price: 450, style: 'classic', from: '2027-04-01' }, // 🐸 荷葉青蛙屋（大家都能買）
         balloon: { price: 1500, style: 'classic', from: '2027-02-03' }, // 🎈 熱氣球小屋（大家都能買，有二樓）
       }
     : {}),

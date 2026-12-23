@@ -1415,6 +1415,7 @@ async function init() {
     ['🦺', '背心・外套', ['vest', 'lifejacket', 'psuit', 'pcoat']],
     ['👗', '洋裝', ['maiddress', 'mgdress', 'hdress', 'pdress']],
     ['👜', '包包', ['docbag', 'bagpicnic', 'baground', 'bagbear', 'bagtote', 'bagtackle', 'bagmess']],
+    ['☂️', '雨傘', ['pbrolly']],
     ['🪄', '魔杖', ['mgwand', 'hwand']],
   ];
   const WD_GROUP_OF = Object.fromEntries(WD_GROUPS.flatMap(([ic, zh, kinds], i) => kinds.map((k) => [k, i])));
@@ -1597,13 +1598,16 @@ async function init() {
       const today = look.daily ? OUTFIT_BY_ID[look.daily] : null;
       const week = look.weekly ? OUTFIT_BY_ID[look.weekly] : null;
       const wdList = OUTFITS.filter((o) => o.slot === lookSlot && (!o.hold || owned.has(o.id)) && ((o.src !== 'xmas' && o.src !== 'sleigh') || isXmas() || owned.has(o.id)) && (o.src !== 'fish' || open1204() || owned.has(o.id)) && (o.src !== 'redpack' || open1204() || owned.has(o.id)) && (o.src !== 'week' || open1204() || owned.has(o.id)) && (o.src !== 'newbie' || owned.has(o.id)) && (isOpen(o) || owned.has(o.id)) && (lookMonthOn(o) || owned.has(o.id)) && (!wardrobe || owned.has(o.id)) && (!o.gone || owned.has(o.id)));
+      // 📸 12/23 作者「歷史商品都能有預覽」：圖鑑的造型放實物圖；賣過的（小舖、月票、贊助）還沒買也看得到長相和名字，活動、成就的照舊「？？？」
+      const dexPic = (o) => `<img class="dex-pic" src="/pics/o/${o.id}.webp" alt="" loading="lazy" width="84" height="84"><i class="dex-emoji" hidden>${o.icon}</i>`;
+      const sold = (o) => o.src === 'fish' || o.src === 'pass' || o.src === 'sponsor';
       const wdCard = (o) => {
           const has = owned.has(o.id);
           const worn = look.wear?.[o.slot] === o.id;
           const tag = o.src === 'fish' ? (o.set === 'chef' ? t('👨‍🍳 廚師套裝') : o.set === 'winter' ? t('🧥 冬天') : t('🎣 釣客造型')) : o.src === 'weekly' ? t('每週限定') : o.src === 'date' ? t('營火之約') : o.src === 'eco' ? t('淨灘小隊') : o.src === 'sponsor' && o.month < '2026-12' ? t('{m} 贊助限定', { m: o.month }) : o.src === 'sponsor' || o.src === 'pass' ? t('{m} 月票限定', { m: o.month }) : o.src === 'xmas' ? t('聖誕限定') : o.src === 'cny' ? t('🧧 新年限定') : o.src === 'sleigh' ? t('🛷 聖誕老人送的') : o.src === 'cook' ? t('煮失敗紀念') : o.src === 'redpack' ? t('🧧 撒松果') : o.src === 'week' ? t('🏆 週冠軍') : o.src === 'newbie' ? t('🌱 新手禮') : o.id === look.daily ? t('今天的') : t('每日');
           return has
-            ? `<div class="dex-card outfit${worn ? ' worn' : ''}" data-id="${o.id}"><i class="dex-emoji">${o.icon}</i><b>${t(o.zh)}</b><small>${lookCat(o)}・${tag}</small>${o.colors ? (worn && wardrobe ? `<span class="wd-cols">${o.colors.map((cc, i) => `<button type="button" class="wd-col${(look.wearC?.[o.id] | 0) === i ? ' on' : ''}${ownColsOf(look, o).includes(i) ? '' : ' buy'}" data-wcol="${i}" data-wid="${o.id}" style="background:${wdSw(o, cc)}" title="${t(o.czh?.[i] ?? '')}${ownColsOf(look, o).includes(i) ? '' : `・🌰 ${o.price}`}" aria-label="${t(o.czh?.[i] ?? '')}">${ownColsOf(look, o).includes(i) ? '' : '<i>🛒</i>'}</button>`).join('')}</span>` : `<small class="wd-colnote">${o.src === 'fish' ? (ownColsOf(look, o).length ? t('🎨 {n} 色・一色一買（有 {h} 色）', { n: o.colors.length, h: ownColsOf(look, o).length }) : t('🎨 {n} 色・一色一買', { n: o.colors.length })) : t('🎨 可換 {n} 色', { n: o.colors.length })}</small>`) : ''}<em>${!wardrobe ? t('👕 點一下去衣櫃試穿') : worn ? t('穿著中・點一下脫掉') : t('點一下穿上')}</em></div>`
-            : `<div class="dex-card unknown" title="${HOW[howOf(o)][0]}"><i class="dex-emoji">${o.icon}</i><b>${t('？？？')}</b><small>${lookCat(o)}・${tag}</small><em>${HOW[howOf(o)][1]}</em></div>`;
+            ? `<div class="dex-card outfit${worn ? ' worn' : ''}" data-id="${o.id}">${dexPic(o)}<b>${t(o.zh)}</b><small>${lookCat(o)}・${tag}</small>${o.colors ? (worn && wardrobe ? `<span class="wd-cols">${o.colors.map((cc, i) => `<button type="button" class="wd-col${(look.wearC?.[o.id] | 0) === i ? ' on' : ''}${ownColsOf(look, o).includes(i) ? '' : ' buy'}" data-wcol="${i}" data-wid="${o.id}" style="background:${wdSw(o, cc)}" title="${t(o.czh?.[i] ?? '')}${ownColsOf(look, o).includes(i) ? '' : `・🌰 ${o.price}`}" aria-label="${t(o.czh?.[i] ?? '')}">${ownColsOf(look, o).includes(i) ? '' : '<i>🛒</i>'}</button>`).join('')}</span>` : `<small class="wd-colnote">${o.src === 'fish' ? (ownColsOf(look, o).length ? t('🎨 {n} 色・一色一買（有 {h} 色）', { n: o.colors.length, h: ownColsOf(look, o).length }) : t('🎨 {n} 色・一色一買', { n: o.colors.length })) : t('🎨 可換 {n} 色', { n: o.colors.length })}</small>`) : ''}<em>${!wardrobe ? t('👕 點一下去衣櫃試穿') : worn ? t('穿著中・點一下脫掉') : t('點一下穿上')}</em></div>`
+            : `<div class="dex-card unknown${sold(o) ? ' seen' : ''}" title="${HOW[howOf(o)][0]}">${sold(o) ? dexPic(o) : `<i class="dex-emoji">${o.icon}</i>`}<b>${sold(o) ? t(o.zh) : t('？？？')}</b><small>${lookCat(o)}・${tag}</small><em>${HOW[howOf(o)][1]}</em></div>`;
         };
       const cards = wdList.length ? wdGrouped(wdList, wdCard) : '';
 
@@ -1620,6 +1624,7 @@ async function init() {
         ${wardrobe ? `<button type="button" class="help-manual-btn wd-all" id="wd-all">${t('📖 看還沒拿到的造型')}</button>` : `<div class="creel-total">${net.online ? t('造型可以同時戴帽子、背背包、圍圍巾，其他人都看得到 ✨') : t('單人模式：連上伺服器才能領造型')}</div>`}`;
     },
     bind: (body) => {
+      for (const im of body.querySelectorAll('.dex-pic')) im.addEventListener('error', () => ((im.hidden = true), (im.nextElementSibling.hidden = false)), { once: true }); // 圖讀不到就顯示小圖示
       if (wardrobe) fit.bind(body);
       // 🎒 12/19 衣櫃上面也有背包分頁列（切到別頁＝離開衣櫃、留在背包框）
       for (const b of body.querySelectorAll('.bag2-tabs [data-bag]')) b.addEventListener('click', () => b.dataset.bag !== 'look' && bagGo(b.dataset.bag));
@@ -7367,7 +7372,7 @@ async function init() {
       sc.add(c.root);
       const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
       // 👟 鞋子看腳、其他看上半身（作者 12/4：小舖造型要有預覽圖）
-      const ht = c.outfit?.head?.userData?.hatTop ?? 0; // 👨‍🍳 高帽子（廚師帽）鏡頭往上一點，帽頂才不會被切掉
+      const ht = Math.max(c.outfit?.head?.userData?.hatTop ?? 0, slot !== 'hand' && c.outfit?.hand?.userData.tall ? 1 : 0); // ☂️ 撐傘時拉遠； 👨‍🍳 高帽子（廚師帽）鏡頭往上一點，帽頂才不會被切掉
       const lookY = slot === 'all' ? 0.62 + Math.max(0, ht - 0.4) * 0.45 : slot === 'feet' || isSideBag(id) ? 0.45 : slot === 'hand' ? 0.26 : slot === 'coat' || slot === 'apron' ? 0.7 : slot === 'head' && ht > 0.62 ? 0.85 + (ht - 0.62) * 1.1 : 0.85;
       const dist = slot === 'hand' ? 1.75 : slot === 'all' ? 3.1 + Math.max(0, ht - 0.4) * 1.6 : 2.5; // ✋ 12/18 手拿的東西小，鏡頭近一點
       cam.position.set(Math.sin(yaw) * dist, lookY + (slot === 'hand' ? 0.22 : 0.45), Math.cos(yaw) * dist);
@@ -7398,7 +7403,7 @@ async function init() {
       g.rotation.y = yaw;
       sc.add(paintPed, g);
       const cam = new THREE.PerspectiveCamera(28, cv.width / cv.height, 0.1, 20);
-      const ht = fox.outfit?.head?.userData?.hatTop ?? 0;
+      const ht = Math.max(fox.outfit?.head?.userData?.hatTop ?? 0, fox.outfit?.hand?.userData.tall ? 1 : 0); // ☂️ 撐傘時拉遠
       const up = Math.max(0, ht - 0.45);
       cam.position.set(0, 1.05 + up * 0.5, 3.4 + up * 1.7);
       cam.lookAt(0, 0.6 + up * 0.42, 0);
@@ -8440,7 +8445,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (roomMgr?.current.id !== 'home') return;
     const gd = rooms.home.gadgets?.find((x) => x.id === g);
     if (!gd?.mesh?.userData.pop?.()) return;
-    audio.sfx(g === 'trainlever' ? 'train' : g === 'ticketpunch' ? 'stone' : g === 'storybook' || g === 'flybooks' ? 'kuji' : g === 'lightwheel' ? 'needle' : g === 'balloonrope' ? 'balloon' : g === 'raincloud' ? 'splash' : g === 'bubblemachine' ? 'plunk' : g === 'pearlshell' || g === 'starcord' ? 'bell' : g === 'orrery' ? 'needle' : 'tap'); // 🚃
+    audio.sfx(g === 'trainlever' ? 'train' : g === 'ticketpunch' ? 'stone' : g === 'storybook' || g === 'flybooks' ? 'kuji' : g === 'lightwheel' ? 'needle' : g === 'balloonrope' ? 'balloon' : g === 'raincloud' ? 'splash' : g === 'bubblemachine' ? 'plunk' : g === 'pearlshell' || g === 'starcord' || g === 'terusun' ? 'bell' : g === 'orrery' ? 'needle' : g === 'frogchoir' ? 'frogs' : 'tap'); // 🚃
     if (g === 'toastoven') setTimeout(() => audio.sfx('bell'), 1500);
     if (g === 'teastove') setTimeout(() => audio.sfx('splash'), 1700); // 🫖
     if (g === 'sugarjar') setTimeout(() => audio.sfx('plunk'), 900); // 🍬
@@ -10940,6 +10945,20 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       clearInterval(gazeIv);
       gazeIv = iv;
     };
+    // 🐸 12/23 荷葉青蛙屋（4/1）；只好看，沒有加成
+    if (id === 'frogchoir') {
+      if (!g?.mesh?.userData.pop?.()) return hud.toast(t('🐸 正在唱呢，聽一下'));
+      net.socket?.emit('homeFx', { g: id });
+      audio.sfx('frogs');
+      setTimeout(() => popEmoji('🎵'), 3700);
+      return hud.toast(pick([t('🐸 呱～呱呱～荷葉合唱團開唱'), t('🐸 左邊那隻今天有點走音'), t('🐸 下雨天最適合唱歌了')]), 3500);
+    }
+    if (id === 'terusun') {
+      if (!g?.mesh?.userData.pop?.()) return hud.toast(t('🌈 已經放晴了，看看窗外'));
+      net.socket?.emit('homeFx', { g: id });
+      audio.sfx('bell');
+      return hud.toast(pick([t('🌈 雨停了！窗外有彩虹'), t('☀️ 晴天娃娃：交給我'), t('🌈 趁現在快許願')]), 3500);
+    }
     if (id === 'starcord') {
       if (!g?.mesh?.userData.pop?.()) return hud.toast(t('⭐ 流星正在飛，等一下再拉'));
       net.socket?.emit('homeFx', { g: id });
@@ -10988,6 +11007,17 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       return hud.toast(pick(cn ? [t('🍵 泡了一壺烏龍茶，好香'), t('🍵 慢慢喝一口，心情都靜下來了'), t('🍵 茶葉在杯子裡轉圈圈')] : [t('☕ 喝一口熱茶，暖呼呼的'), t('🫖 午後的紅茶時間'), t('☕ 加一點牛奶，變成奶茶了')]), 3500);
     }
     if (id === 'plush') return g?.mesh?.userData.play?.(), popEmoji('💕'); // 🍡 三色糰子會眨眼
+    if (id === 'teru') {
+      g?.mesh?.userData.play?.();
+      audio.sfx('bell');
+      popEmoji('☀️');
+      return hud.toast(pick([t('☀️ 明天要放晴喔'), t('☀️ 晴天娃娃轉了一圈'), t('🌧️ 下雨也沒關係，慢慢來')]), 3000);
+    }
+    if (id === 'hydvase') {
+      const k = g?.mesh?.userData.play?.() ?? 0;
+      audio.sfx('tap');
+      return hud.toast([t('💠 換成藍紫色的繡球花'), t('💠 換成粉紅色的繡球花'), t('💠 換成淡紫色的繡球花'), t('💠 換成白色的繡球花')][k], 2500);
+    }
     if (id === 'chime') {
       audio.sfx('bell');
       return popEmoji('🎐');
