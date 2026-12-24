@@ -1,3 +1,4 @@
+// 12/24 13:33 作者：只喜歡怒筋、冷汗（要分開），其他都不要 → 改畫漫畫符號系列（ITEMS 最後面 m_ 開頭）
 // 模擬圖原始檔（12/24）：中性／中二／動漫髮飾 8 款（3 月候選）＋ 4 月小雨滴髮夾、雨靴
 import * as THREE from 'three';
 import { ProceduralFox } from '../src/player/characters/ProceduralFox.js';
@@ -142,8 +143,141 @@ const ITEMS = {
     }
   },
 };
+// ---- 漫畫符號系列 ----
+const RIM = () => M(0xffffff, { roughness: 0.5 });
+Object.assign(ITEMS, {
+  m_angry: (h) => {
+    const g = on(h, A, 0.52, 0.06);
+    g.scale.setScalar(1.05);
+    const m = M(0xe23a3a, { roughness: 0.4 });
+    for (let i = 0; i < 4; i++) {
+      const q = new THREE.Group();
+      q.rotation.z = (i * Math.PI) / 2 + 0.2;
+      add(q, tube([[0.022, 0.1, 0], [0.026, 0.045, 0.004], [0.045, 0.026, 0.004], [0.1, 0.022, 0]], 0.0145), m);
+      ball(q, 0.0145, m, 0.022, 0.1, 0);
+      ball(q, 0.0145, m, 0.1, 0.022, 0);
+      g.add(q);
+    }
+  },
+  m_sweat: (h) => {
+    const b = M(0x72c4f6, { roughness: 0.1, transparent: true, opacity: 0.92 });
+    for (const [side, up, k] of [[-0.98, 0.5, 1.25], [-1.28, 0.24, 0.72]]) {
+      const g = on(h, side, up, 0.05);
+      g.scale.setScalar(k);
+      ball(g, 0.047, b, 0, -0.03, 0, 1, 1.08, 0.75);
+      add(g, new THREE.ConeGeometry(0.0405, 0.1, 22), b, 0, 0.044, 0, 1, 1, 0.75);
+      ball(g, 0.011, RIM(), -0.018, -0.018, 0.031, 1, 1.6, 0.6);
+    }
+  },
+  m_bang: (h) => {
+    const g = on(h, A, 0.62, 0.07);
+    g.rotateZ(-0.12);
+    const m = M(0xffb52e, { roughness: 0.35 });
+    for (const [x, r] of [[-0.036, 0.14], [0.036, -0.14]]) {
+      const q = new THREE.Group();
+      q.position.x = x;
+      q.rotation.z = r;
+      add(q, new THREE.CylinderGeometry(0.026, 0.013, 0.12, 18), m, 0, 0.05, 0);
+      ball(q, 0.026, m, 0, 0.11, 0);
+      ball(q, 0.019, m, 0, -0.048, 0);
+      g.add(q);
+    }
+  },
+  m_what: (h) => {
+    const g = on(h, A, 0.6, 0.07);
+    g.rotateZ(0.15);
+    const m = M(0x5a9be8, { roughness: 0.35 });
+    add(g, tube([[-0.045, 0.075, 0], [-0.03, 0.115, 0], [0.012, 0.125, 0], [0.044, 0.095, 0], [0.036, 0.055, 0], [0.004, 0.03, 0], [0, -0.012, 0]], 0.018), m);
+    ball(g, 0.018, m, -0.045, 0.075, 0);
+    ball(g, 0.018, m, 0, -0.012, 0);
+    ball(g, 0.021, m, 0, -0.064, 0);
+  },
+  m_zzz: (h) => {
+    const m = M(0x8f86d8, { roughness: 0.4 });
+    for (const [x, y, z, k] of [[-0.3, 0.3, 0.2, 0.62], [-0.38, 0.4, 0.17, 0.85], [-0.47, 0.53, 0.14, 1.15]]) {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+      g.rotation.set(0, -0.5, 0.14);
+      g.scale.setScalar(k);
+      add(g, new THREE.CapsuleGeometry(0.0125, 0.07, 4, 10), m, 0, 0.04, 0).rotation.z = Math.PI / 2;
+      add(g, new THREE.CapsuleGeometry(0.0125, 0.07, 4, 10), m, 0, -0.04, 0).rotation.z = Math.PI / 2;
+      add(g, new THREE.CapsuleGeometry(0.0125, 0.105, 4, 10), m, 0, 0, 0).rotation.z = -0.72;
+      h.add(g);
+    }
+  },
+  m_gloom: (h) => {
+    const m = M(0x4a5578, { roughness: 0.6 });
+    [0.16, 0.22, 0.17, 0.12].forEach((L, i) => {
+      const side = -1.02 + i * 0.17;
+      const pts = [];
+      for (let k = 0; k <= 6; k++) {
+        const up = 0.8 - (k / 6) * L * 2.5;
+        pts.push([Math.sin(side) * Math.cos(up) * 0.37 * 1.1 * 1.035, Math.sin(up) * 0.37 * 0.95 * 1.035, Math.cos(side) * Math.cos(up) * 0.37 * 1.035]);
+      }
+      add(h, tube(pts, 0.009), m);
+    });
+  },
+  m_idea: (h) => {
+    const g = new THREE.Group();
+    g.position.set(-0.17, 0.5, 0.08);
+    g.rotation.z = 0.16;
+    h.add(g);
+    const y = M(0xffdf5a, { roughness: 0.15, emissive: 0xffb520, emissiveIntensity: 0.55 });
+    ball(g, 0.068, y, 0, 0.06, 0);
+    add(g, new THREE.CylinderGeometry(0.048, 0.03, 0.045, 18), y, 0, 0.005, 0);
+    add(g, new THREE.CylinderGeometry(0.031, 0.028, 0.04, 16), M(0x9aa3ad, { metalness: 0.5, roughness: 0.35 }), 0, -0.034, 0);
+    for (let i = 0; i < 5; i++) {
+      const a = -1.2 + i * 0.6;
+      add(g, new THREE.CapsuleGeometry(0.007, 0.03, 3, 8), M(0xffb52e), Math.sin(a) * 0.115, 0.06 + Math.cos(a) * 0.115, 0).rotation.z = -a;
+    }
+  },
+  m_blush: (h) => {
+    const m = M(0xf2768e, { roughness: 0.5 });
+    for (const [side, up, k, r] of [[-0.9, 0.52, 1.1, 0.2], [-1.18, 0.72, 0.62, -0.2], [-1.24, 0.38, 0.5, 0.35]]) {
+      const g = on(h, side, up, 0.055);
+      g.rotateZ(r);
+      g.scale.setScalar(k * 0.06);
+      const sh = new THREE.Shape();
+      sh.moveTo(0, -0.9);
+      sh.bezierCurveTo(-0.55, -0.45, -1.05, -0.05, -0.95, 0.4);
+      sh.bezierCurveTo(-0.85, 0.85, -0.25, 0.95, 0, 0.5);
+      sh.bezierCurveTo(0.25, 0.95, 0.85, 0.85, 0.95, 0.4);
+      sh.bezierCurveTo(1.05, -0.05, 0.55, -0.45, 0, -0.9);
+      add(g, new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: true, bevelSize: 0.16, bevelThickness: 0.2, bevelSegments: 4 }), m, 0, 0, -0.15);
+    }
+  },
+  m_dizzy: (h) => {
+    const g = new THREE.Group();
+    g.position.set(0, 0.44, 0);
+    g.rotation.set(0.12, 0, 0.1);
+    h.add(g);
+    const star = (r) => {
+      const p = [];
+      for (let i = 0; i < 10; i++) p.push([Math.sin((i / 10) * Math.PI * 2) * (i % 2 ? r * 0.48 : r), Math.cos((i / 10) * Math.PI * 2) * (i % 2 ? r * 0.48 : r)]);
+      return plate(p, 0.012, 0.007);
+    };
+    const y = M(0xffcf3a, { roughness: 0.3 });
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.35;
+      const e = add(g, star(0.05), y, Math.sin(a) * 0.3, 0.02 * Math.sin(i * 2), Math.cos(a) * 0.3);
+      e.rotation.y = a;
+    }
+    add(g, new THREE.TorusGeometry(0.3, 0.006, 6, 60), M(0xffe9a8)).rotation.x = Math.PI / 2;
+  },
+  m_note: (h) => {
+    const g = on(h, A, 0.6, 0.075);
+    g.rotateZ(-0.1);
+    const m = M(0x3fa886, { roughness: 0.35 });
+    for (const x of [-0.045, 0.045]) {
+      const b = ball(g, 0.029, m, x - 0.016, -0.05 + (x > 0 ? 0.014 : 0), 0, 1.25, 0.9, 0.7);
+      b.rotation.z = 0.35;
+      add(g, new THREE.CylinderGeometry(0.0085, 0.0085, 0.13, 10), m, x + 0.012, 0.014 + (x > 0 ? 0.014 : 0), 0);
+    }
+    add(g, new THREE.BoxGeometry(0.106, 0.028, 0.017), m, 0.012, 0.082, 0).rotation.z = 0.15;
+  },
+});
 function shot(id) {
-  const f = new ProceduralFox({ fur: ['bolt', 'halo', 'horns'].includes(id) ? 0 : 2, species: { bolt: 0, carabiner: 2, shark: 1, wing: 1, horns: 2, halo: 0, ahoge: 2, angry: 1, drops: 1, boots: 1 }[id] });
+  const f = new ProceduralFox({ fur: ['bolt', 'halo', 'horns', 'm_bang', 'm_idea', 'm_note'].includes(id) ? 0 : 2, species: { bolt: 0, carabiner: 2, shark: 1, wing: 1, horns: 2, halo: 0, ahoge: 2, angry: 1, drops: 1, boots: 1, m_angry: 1, m_sweat: 2, m_bang: 0, m_what: 1, m_zzz: 2, m_gloom: 1, m_idea: 0, m_blush: 2, m_dizzy: 1, m_note: 0 }[id] ?? 1 });
   f._blinkTimer = 99;
   for (let i = 0; i < 20; i++) f.update(0.05, 0, 0);
   if (id === 'boots') {
@@ -168,6 +302,7 @@ function shot(id) {
     return view(g, 0.35, 0.55, V(0, 0.14, 0), 0.85);
   }
   ITEMS[id](f.head, f.furMat);
+  if (id.startsWith('m_')) return view(f.root, id === 'm_dizzy' ? -0.2 : -0.5, 0.14, V(0, ['m_zzz', 'm_idea', 'm_dizzy'].includes(id) ? 1.05 : 0.97, 0), ['m_zzz', 'm_idea', 'm_dizzy'].includes(id) ? 0.66 : 0.6);
   return view(f.root, id === 'horns' || id === 'halo' || id === 'ahoge' ? -0.3 : -0.55, 0.14, V(0, id === 'halo' ? 1.07 : id === 'ahoge' ? 1.02 : 0.95, 0), 0.62);
 }
 function view(o, yaw, up, c, r) {
