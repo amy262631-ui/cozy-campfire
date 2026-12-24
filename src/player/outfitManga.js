@@ -51,7 +51,7 @@ const zGeo = () => {
 
 export function buildManga(g, st, opts = {}) {
   if (st === 'angry') {
-    const e = spot(g, opts.hat ? -1.12 : -0.92, opts.hat ? -0.02 : 0.52, 0.045);
+    const e = spot(g, opts.hat ? -1.12 : -1.0, opts.hat ? -0.04 : 0.36, 0.045);
     const m = mesh(e, once('angry', angryGeo), mat('angry', 0xe23a3a));
     const k0 = opts.hat ? 0.8 : 1.05;
     // 噗通、噗通，跳兩下停一下
