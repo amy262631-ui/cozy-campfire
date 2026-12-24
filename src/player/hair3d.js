@@ -82,11 +82,11 @@ export function buildHair(kind, c1, c2, fit = {}) {
     );
 
   /** 一撮頭髮：根部粗、尾巴尖，有厚度（鼓鼓的），sweep 往旁邊彎、curl 尾巴往外翹 */
-  const lock = ({ phi, th0, len, w, thick = 0.035, sweep = 0, curl = 0, m = hm }) =>
+  const lock = ({ phi, th0, len, w, thick = 0.035, sweep = 0, curl = 0, wave = 0, m = hm }) =>
     add(
       sheet(
         (u, v) => {
-          const p = phi + (u - 0.5) * w * (1 - 0.8 * v) + sweep * v * v;
+          const p = phi + (u - 0.5) * w * (1 - 0.8 * v) + sweep * v * v + wave * Math.sin(v * 10) * v;
           const th = th0 + len * v;
           const body = Math.sin(PI * u) ** 0.8 * (1 - v) ** 0.45;
           return sph(p, th, R + 0.008 + thick * body + curl * v * v);
@@ -253,7 +253,7 @@ export function buildHair(kind, c1, c2, fit = {}) {
     // 作者 12/23「銜接處可以自然無斷點嗎」：後面的長髮從頭頂一路順到髮尾，整片一體（原本是一撮一撮另外接在下緣，會有一圈斷痕）
     {
       const SPAN = 1.92; // 從後腦往兩邊包到耳朵後面
-      const N = 11; // 幾股波浪
+      const N = 9; // 幾股波浪
       add(
         sheet(
           (u, v) => {
@@ -263,36 +263,43 @@ export function buildHair(kind, c1, c2, fit = {}) {
             const ridge = Math.sin(PI * (s - n)) ** 0.75; // 每一股中間鼓、兩邊有溝
             const edge = Math.min(1, (1 - Math.abs(off) / SPAN) * 7); // 兩側的邊收進頭髮裡
             const grow = Math.min(1, v / 0.22);
-            const lift = 0.034 * Math.sqrt(edge) * (0.6 + 0.4 * grow);
-            if (v <= 0.4) return sph(FRONT + PI + off, (v / 0.4) * PI * 0.5, R + lift + 0.014 * ridge * grow);
+            const lift = 0.04 * Math.sqrt(edge) * (0.6 + 0.4 * grow);
+            // 12/24 作者「好像看不出波浪」：從後腦中間就開始一彎一彎，一路彎到髮尾（左右 S 形＋一節一節鼓起來）
+            const w0 = fit.back ? Math.min(1, Math.max(0, (Math.abs(off) - 0.45) / 0.5)) : 1;
+            const ramp = Math.min(1, Math.max(0, (v - 0.2) / 0.28)) * (0.3 + 0.7 * w0) * edge;
+            const ph = v * 17 + 0.5 * hash(n + 2);
+            const side = 0.075 * Math.sin(ph) * ramp;
+            const puff = 0.017 * Math.sin(ph + 1.3) * ramp * (0.4 + 0.6 * ridge);
+            if (v <= 0.4) return sph(FRONT + PI + off + side, (v / 0.4) * PI * 0.5, R + lift + 0.014 * ridge * grow + puff);
             const t = (v - 0.4) / 0.6;
             // 🎒 背東西：頭髮長度不變、貼著背往裡收，讓背包直接蓋在頭髮上面（作者 12/23：不要剪短一截）
             const w = fit.back ? Math.min(1, Math.max(0, (Math.abs(off) - 0.45) / 0.5)) : 1;
-            const long = 0.5 * (0.86 + 0.2 * hash(n + 5)) * (0.74 + 0.26 * Math.abs(edge)) * (1 - 0.3 * (1 - ridge) * t);
+            const long = 0.54 * (0.86 + 0.2 * hash(n + 5)) * (0.74 + 0.26 * Math.abs(edge)) * (1 - 0.3 * (1 - ridge) * t);
             const q = Math.min(1, t / 0.5);
             const soft = q * q * (3 - 2 * q); // 剛離開頭的那段先直直順下來，波浪慢慢才出來（不然中間會有一條折線）
-            const wave = Math.sin(t * 7.5 + 0.6) * t * soft * (0.3 + 0.7 * w);
-            const phi = FRONT + PI + off + 0.075 * wave;
-            const r = R + lift + ridge * (0.01 + 0.024 * w * Math.sin(PI * Math.min(1, t * 1.05)) * soft) + 0.016 * wave - 0.078 * t ** 2.4 * w - 0.075 * t ** 3 * (1 - w) - 0.075 * (1 - w) * Math.min(1, t / 0.4) ** 2 * (3 - 2 * Math.min(1, t / 0.4));
+            // 12/24 作者「好像看不出波浪」：S 形在上面的 side／puff
+            const phi = FRONT + PI + off + side;
+            const r = R + lift + ridge * (0.01 + 0.024 * w * Math.sin(PI * Math.min(1, t * 1.05)) * soft) + puff - 0.05 * t ** 2.4 * w - 0.075 * t ** 3 * (1 - w) - 0.075 * (1 - w) * Math.min(1, t / 0.4) ** 2 * (3 - 2 * Math.min(1, t / 0.4));
             return [-r * Math.cos(phi) * HS[0], -long * t, r * Math.sin(phi) * HS[2]];
           },
-          88,
-          30,
+          90,
+          40,
         ),
       );
     }
     // 臉頰兩邊（作者 12/23「稍微包一點臉部，這樣開開的」）：從額頭旁邊順著臉頰往下、尾巴往內收，外面再疊一股長的垂到胸前
     for (const sx of [-1, 1]) {
-      lock({ phi: FRONT + sx * 1.02, th0: PI * 0.14, len: PI * 0.6, w: 0.54, thick: 0.032, sweep: -sx * 0.16, curl: 0.006 });
-      lock({ phi: FRONT + sx * 0.8, th0: PI * 0.15, len: PI * 0.47, w: 0.38, thick: 0.034, sweep: -sx * 0.05, curl: 0.004, m: hm2 });
+      lock({ phi: FRONT + sx * 1.02, th0: PI * 0.14, len: PI * 0.6, w: 0.54, thick: 0.034, sweep: -sx * 0.16, curl: 0.006, wave: 0.1 });
+      lock({ phi: FRONT + sx * 0.8, th0: PI * 0.15, len: PI * 0.47, w: 0.38, thick: 0.034, sweep: -sx * 0.05, curl: 0.004, wave: 0.08, m: hm2 });
       tail(
         [
           // 圍圍巾時收短，垂在圍巾上面
           [sx * 0.34, 0.16, 0.16],
-          [sx * 0.375, -0.02, 0.19],
-          [sx * 0.34, fit.neck ? -0.14 : -0.2, 0.21],
-          [sx * 0.345, fit.neck ? -0.2 : -0.32, 0.18],
-          [sx * 0.31, fit.neck ? -0.26 : -0.44, 0.19],
+          [sx * 0.385, 0, 0.21],
+          [sx * 0.345, fit.neck ? -0.1 : -0.12, 0.15],
+          [sx * 0.4, fit.neck ? -0.17 : -0.24, 0.22],
+          [sx * 0.335, fit.neck ? -0.22 : -0.35, 0.15],
+          [sx * 0.375, fit.neck ? -0.28 : -0.45, 0.2],
         ],
         0.048,
         2,
