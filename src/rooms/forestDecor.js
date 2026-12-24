@@ -9,13 +9,13 @@ import { slimGeo } from '../scene/slimGeo.js';
  *   形狀每種只做一次、大家共用；草叢、灌木很多棵 → 一次畫完（InstancedMesh）
  */
 const { C, mix, hash, mat, blade, face, TAU } = kit;
-const { ball, lathe, rockGeo, leaf, bloom, moss, shroom, pebbles, paint, LOW, MID, DAISY, PINK, PURP, BLUE } = craftKit;
+const { ball, lathe, rockGeo, leaf, bloom, moss, shroom, pebbles, paint, LOW, TINY, DAISY, PINK, PURP, BLUE } = craftKit;
 const H2 = Math.PI / 2;
 
 const D = {
   /** 🪵 中央大樹樁：樹根、樹皮、年輪、青苔、小蘑菇（大小跟舊的一樣：半徑 0.9～1.1、高 0.74） */
   stump(T, L) {
-    const N = 40;
+    const N = 46;
     const rows = [[0, 1.0], [0.08, 0.98], [0.22, 0.93], [0.45, 0.89], [0.66, 0.9], [0.735, 0.88]];
     const [P, K, I] = [[], [], []];
     rows.forEach(([y, r], i) => {
@@ -36,11 +36,11 @@ const D = {
     g.setIndex(I);
     g.computeVertexNormals();
     T.own(g);
-    paint(T, mat(0, 0.738, 0), new THREE.RingGeometry(0.001, 0.885, N, 16).rotateX(-H2), (x, y, z) => { const r = Math.hypot(x, z) + 0.02 * Math.sin(Math.atan2(x, z) * 3); return r > 0.82 ? C(0x7a5434) : mix(0xc89a68, 0xf0d2a0, 0.5 + 0.5 * Math.sin(r * 46)); });
+    paint(T, mat(0, 0.738, 0), new THREE.RingGeometry(0.001, 0.885, 28, 13).rotateX(-H2), (x, y, z) => { const r = Math.hypot(x, z) + 0.02 * Math.sin(Math.atan2(x, z) * 3); return r > 0.82 ? C(0x7a5434) : mix(0xc89a68, 0xf0d2a0, 0.5 + 0.5 * Math.sin(r * 46)); });
     for (const [a, r, y, s, w] of [[0.5, 0.7, 0.735, 0.24, 0.05], [2.7, 0.76, 0.735, 0.2, 0.04], [4.4, 0.74, 0.735, 0.16, 0.035], [1.5, 1.1, 0.04, 0.24, 0.1], [3.6, 1.12, 0.03, 0.2, 0.09], [5.5, 1.1, 0.04, 0.22, 0.1]]) moss(T, mat(Math.sin(a) * r, y, Math.cos(a) * r, 0, a), s, w, s * 0.75);
-    shroom(T, mat(0.4, 0.75, 0.56), 2.6, 0xe0483e, { dots: 8, smile: true });
-    shroom(T, mat(0.62, 0.74, 0.36, 0, 0.5, -0.08), 1.6, 0xe0483e, { dots: 5, smile: true });
-    shroom(T, mat(-0.62, 0.74, -0.42, 0, 0, 0.06), 1.8, 0xf0a83a, { dots: 0 });
+    shroom(T, mat(0.4, 0.75, 0.56), 2.6, 0xe0483e, { dots: 8, smile: true, seg: 15 });
+    shroom(T, mat(0.62, 0.74, 0.36, 0, 0.5, -0.08), 1.6, 0xe0483e, { dots: 5, smile: true, seg: 13 });
+    shroom(T, mat(-0.62, 0.74, -0.42, 0, 0, 0.06), 1.8, 0xf0a83a, { dots: 0, seg: 13 });
     for (let i = 0; i < 3; i++) { const a = -0.55 + i * 0.2; paint(T, mat(Math.sin(a) * 0.93, 0.3 + (i % 2) * 0.13, Math.cos(a) * 0.93, 0, a), new THREE.SphereGeometry(0.15, 12, 5, 0, TAU, 0, H2).scale(1, 0.35, 0.85), (x, y, z) => mix(0xb87a48, 0xffe8c4, Math.hypot(x, z) * 6)); } // 樹舌
     for (const [a, o] of [[2.2, DAISY], [2.45, PURP], [4.9, BLUE]]) { const x = Math.sin(a) * 1.28; const z = Math.cos(a) * 1.28; kit.stem(T, [[x, 0, z], [x, 0.08, z], [x, 0.16, z]], 0.01, 0x5fa04f, 3); bloom(T, mat(x, 0.17, z, 0.6, a), 0.085, o); for (let i = 0; i < 3; i++) leaf(T, mat(x, 0.01, z, 0, i * 2.1).multiply(mat(0, 0, 0, -0.7)), 0.13, 0.05); }
     pebbles(T, [[Math.sin(0.2) * 1.3, 0.03, Math.cos(0.2) * 1.3, 0.09, 0x9a9a94], [Math.sin(0.33) * 1.34, 0.02, Math.cos(0.33) * 1.34, 0.055, 0xc8b8a0]]);
@@ -52,21 +52,21 @@ const D = {
 const bush = (c, seed, flower) => (T) => {
   const G = [0x3f7a42, 0x6aac54];
   const O = [[0, 0.17, 0, 0.23], [0.17, 0.12, 0.05, 0.165], [-0.17, 0.13, 0.03, 0.17], [0.02, 0.12, 0.15, 0.17], [-0.04, 0.13, -0.15, 0.165]];
-  for (const [x, y, z, r] of O) paint(T, mat(x, y, z), rockGeo(r, r * 0.92, r, seed + x * 9, 0.1, 11), (a, b) => mix(G[0], G[1], 0.25 + (b / r) * 0.45));
-  for (let i = 0; i < 120; i++) { // 葉子貼著葉叢、尖端微微翹起來
+  for (const [x, y, z, r] of O) paint(T, mat(x, y, z), rockGeo(r, r * 0.92, r, seed + x * 9, 0.1, 10), (a, b) => mix(G[0], G[1], 0.25 + (b / r) * 0.45));
+  for (let i = 0; i < 96; i++) { // 葉子貼著葉叢、尖端微微翹起來
     const [x, y, z, r] = O[i % 5];
     const a = i * 2.4 + seed;
     const e = -0.35 + hash(i, seed) * 1.75;
     if (O.some(([X, Y, Z, R], k) => k !== i % 5 && Math.hypot(x + Math.sin(a) * Math.cos(e) * r - X, y + Math.sin(e) * r - Y, z + Math.cos(a) * Math.cos(e) * r - Z) < R * 0.9)) continue; // 埋在裡面看不到的不做
     leaf(T, mat(x + Math.sin(a) * Math.cos(e) * r * 0.97, y + Math.sin(e) * r * 0.92, z + Math.cos(a) * Math.cos(e) * r * 0.97, 0, a).multiply(mat(0, 0, 0, H2 - e)).multiply(mat(0, 0, 0, 0, (hash(i, 7) - 0.5) * 2.2)).multiply(mat(0, 0, -0.045, -0.3)), 0.13, 0.078, hash(i) > 0.5 ? 0x4f9a4a : 0x3f8844, hash(i, 2) > 0.45 ? 0xa4e082 : 0x7cc860, 0.1);
   }
-  for (let i = 0; i < 11; i++) {
+  for (let i = 0; i < 9; i++) {
     const [x, y, z, r] = O[i % 5];
     const a = i * 2.1 + seed * 2;
     const e = 0.2 + hash(i, seed + 4) * 0.8;
     const M = mat(x + Math.sin(a) * Math.cos(e) * r * 1.06, y + Math.sin(e) * r, z + Math.cos(a) * Math.cos(e) * r * 1.06, 0, a);
     if (flower) bloom(T, M.multiply(mat(0, 0, 0, H2 - e)), 0.05, c);
-    else { ball(T, M, 0.034, mix(c, 0xffffff, hash(i) * 0.12), 0, 0, 0, 1, 1, 1, MID); ball(T, M, 0.0095, 0xffffff, 0.012, 0.016, 0.026, 1, 1, 0.5, LOW); if (i % 4 === 0) face(T, M.multiply(mat(0, -0.004, 0.031)), 0.5); }
+    else { ball(T, M, 0.034, mix(c, 0xffffff, hash(i) * 0.12), 0, 0, 0, 1, 1, 1, LOW); ball(T, M, 0.0095, 0xffffff, 0.012, 0.016, 0.026, 1, 1, 0.5, TINY); if (i === 0) face(T, M.multiply(mat(0, -0.004, 0.031)), 0.5); }
   }
 };
 D.bush_blue = bush(0x5a7ae0, 1);
@@ -122,17 +122,27 @@ export class DecorField {
     if (!this.at.has(id)) this.at.set(id, []);
     this.at.get(id).push(new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(s, s, s)));
   }
-  build(group) {
-    for (const [id, L] of this.at) {
+  /**
+   * 第一次走進森林才做，一張畫面做一種（約十幾張畫面，那時候畫面還是黑的）→ 遊戲打開不會變慢
+   * 分成四個方向：鏡頭看不到的那一邊就不畫（很少棵的不分）
+   */
+  step(group) {
+    for (const [id, all] of this.at) {
+      this.at.delete(id);
       const d = decorGeo(id);
-      for (const [g, m] of [[d.body, this.body], [d.light, this.light]]) {
-        if (!g) continue;
-        const o = new THREE.InstancedMesh(g, m, L.length);
-        L.forEach((t, i) => o.setMatrixAt(i, t));
-        o.castShadow = m === this.body && !/^(grass|fern|clover|posy)/.test(id);
-        o.computeBoundingSphere();
-        group.add(o);
+      const parts4 = all.length < 5 ? [all] : [0, 1, 2, 3].map((q) => all.filter((m) => (m.elements[12] > 0 ? 1 : 0) + (m.elements[14] > 0 ? 2 : 0) === q));
+      for (const L of parts4) {
+        if (!L.length) continue;
+        for (const [g, m] of [[d.body, this.body], [d.light, this.light]]) {
+          if (!g) continue;
+          const o = new THREE.InstancedMesh(g, m, L.length);
+          L.forEach((t, i) => o.setMatrixAt(i, t));
+          o.castShadow = id === 'stump' && m === this.body;
+          o.computeBoundingSphere();
+          group.add(o);
+        }
       }
+      return;
     }
   }
 }

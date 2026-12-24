@@ -161,7 +161,6 @@ export function createMistForestRoom({ lite = false } = {}) {
     if (spotList.some((p) => Math.hypot(p.x - x, p.z - z) < 0.95) || (Math.abs(x) < 1.15 && z > 3)) continue; // 不擋採集點、小路
     field.add(['fern', 'grass', 'grass', 'clover'][i % 4], x, z, rand() * Math.PI * 2, 0.9 + rand() * 0.5);
   }
-  field.build(group);
 
   // ---------- 採集點（每個人各自的） ----------
   const gather = createGatherLayer(group, 'mist_forest', rand);
@@ -262,6 +261,7 @@ export function createMistForestRoom({ lite = false } = {}) {
     },
 
     update(dt, time, _camera, actions) {
+      if (field.at.size) field.step(group); // 🌲 第一次進來才做佈景，一張畫面一種
       snowfall.update(dt, time, _camera?.position);
       // 🧭 迷宮拱門：開的時候發淡淡藍光；關著走近跳一次提示
       const open = mazeOpen();
