@@ -9575,7 +9575,7 @@ body:has(.fish-modal.show.solo) .toasts { top: 4px; }
 .tg { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(10, 14, 20, 0.45); pointer-events: auto; }
 .tg-box { width: min(340px, 92vw); background: #2a211c; color: #f5e6d3; border: 2px solid #8a6a4a; border-radius: 16px; padding: 14px 14px 12px; text-align: center; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); }
 .tg-title { display: block; font-size: 18px; margin-bottom: 6px; }
-.tg-svg { width: 100%; height: auto; display: block; }
+.tg-svg { width: 100%; height: auto; display: block; overflow: visible; }
 .tg-tip { min-height: 2.6em; font-size: 14px; line-height: 1.4; margin: 6px 0; color: #ffe2b8; }
 .tg-btns { display: flex; gap: 8px; justify-content: center; }
 .tg-btn { flex: 1; font-size: 18px; padding: 14px 10px; border-radius: 12px; border: 0; background: #e09a3c; color: #2a1a0c; font-weight: 700; touch-action: none; user-select: none; -webkit-user-select: none; }
