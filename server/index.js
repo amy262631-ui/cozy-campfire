@@ -8041,7 +8041,8 @@ io.on('connection', (socket) => {
       } else wal.cooked[d.id] = (wal.cooked[d.id] ?? 0) + 1;
       made++;
       bump('cooks');
-      if (d.need.length >= 3) chal('cook3');
+      if (d.need.length + (d.spaEgg ? 1 : 0) >= 3) chal('cook3');
+      if (bakeQ !== 'burnt' && (pick ? Object.keys(pick).some((k) => /^(gold_)?egg$/.test(k)) : d.need.some((x) => x.id === 'egg'))) chal('eggCook'); // 🐛 12/24 用「食譜」煮有雞蛋的菜，任務「用雞蛋煮料理」原本不算
       spiritGain('cook');
     }
     const gain = first ? dishFirstGain(d) : 0;

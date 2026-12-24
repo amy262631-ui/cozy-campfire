@@ -157,7 +157,8 @@ export function buildApron(add, sphere, mat, o) {
 }
 
 /**
- * 🍳 穿廚師造型煮料理（作者 12/15 選 A）：手上拿平底鍋翻炒 2.6 秒、鍋子冒熱氣、跳兩下
+ * 🍳 穿廚師造型煮料理（作者 12/15 選 A）：手上拿平底鍋翻炒、鍋子冒熱氣、跳幾下
+ *   12/24 作者：2.6 秒太短 → 5 秒：小火翻炒 → 最後用力一甩，料飛高再接住
  *   fox：ProceduralFox；回傳 { update(dt) → false 表示做完了 }
  */
 export function makeStir(fox) {
@@ -184,19 +185,26 @@ export function makeStir(fox) {
   const puffs = [];
   let t = 0;
   let nextPuff = 0;
-  const DUR = 2.6;
+  const DUR = 5;
+  const TOSS = 3.9; // 最後大甩一次
+  const puffG = new THREE.SphereGeometry(0.035, 8, 6);
+  const hops = [0.4, 1.7, 3, TOSS + 0.1];
   return {
     update(dt) {
       t += dt;
       // 翻炒：鍋子往上一甩、料跳起來
-      const k = Math.sin(t * 9);
-      pan.rotation.x = -0.25 + Math.max(0, k) * 0.45;
-      food.position.y = 0.045 + Math.max(0, Math.sin(t * 9 - 0.6)) * 0.09;
-      if (t > 0.4 && t < 0.5) fox.hop?.();
-      if (t > 1.6 && t < 1.7) fox.hop?.();
+      const big = Math.min(1, Math.max(0, (t - TOSS) / 0.8)); // 0→1：料飛上去再掉回鍋子
+      const k = t < TOSS ? Math.sin(t * 9) : Math.sin(Math.min(1, big * 2) * Math.PI);
+      pan.rotation.x = -0.25 + Math.max(0, k) * (t < TOSS ? 0.45 : 0.6);
+      food.position.y = 0.045 + (t < TOSS ? Math.max(0, Math.sin(t * 9 - 0.6)) * 0.09 : Math.sin(big * Math.PI) * 0.42);
+      food.rotation.x = big * Math.PI * 2;
+      if (hops.length && t >= hops[0]) {
+        hops.shift();
+        fox.hop?.();
+      }
       if (t >= nextPuff && t < DUR - 0.4) {
         nextPuff = t + 0.22;
-        const s = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), steamM.clone());
+        const s = new THREE.Mesh(puffG, steamM.clone());
         s.position.set((Math.random() - 0.5) * 0.08, 0.08, 0.12 + (Math.random() - 0.5) * 0.08);
         s.userData.v = 0.35 + Math.random() * 0.2;
         pan.add(s);
@@ -209,7 +217,14 @@ export function makeStir(fox) {
       }
       if (t < DUR) return true;
       body0.remove(pan);
+      // 🧹 做完全部清掉，煮很多次也不會越來越占記憶體
+      puffG.dispose();
+      steamM.dispose();
       for (const s of puffs) s.material.dispose();
+      for (const m of [body, food, handle]) {
+        m.geometry.dispose();
+        m.material.dispose();
+      }
       return false;
     },
   };
