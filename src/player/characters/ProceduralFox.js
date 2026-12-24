@@ -14,6 +14,7 @@ import { HAIR_VOLUME } from '../hair3d.js';
 import { buildCream } from '../cream.js'; // 🍰 驚喜箱的奶油臉
 import { stickOut } from '../outfitManga.js';
 import { boxTick, BODY_BOX } from '../outfitBox.js'; // 📦 紙箱機器人
+import { kiteOn, kiteOff, kiteTick, kiteHand } from '../kite.js'; // 🪁 我的魚風箏
 import { bugSuitOn, bugSuitOff, bugSuitTick } from '../outfitBug.js'; // 🐛🦋 毛毛蟲變蝴蝶裝
 import { setBugOn, placeBugOn, bugOnTick } from '../bugOn.js';
 import { buildClip, clipFit, clipOut } from '../clip3d.js';
@@ -1100,9 +1101,11 @@ export class ProceduralFox {
     offWear(this.outfit.hand);
     this.outfit.hand = null;
     this._armOut = 0;
+    const kiteC = OUTFIT_BY_ID[wear.hand]?.kind === 'kite' ? splitColor(wearRaw.hand)[1] || 0 : -1; // 🪁 換衣服時風箏不用重做
+    if (this.kite?.c !== kiteC) kiteOff(this), kiteC >= 0 && kiteOn(this, kiteC);
     const handArm = this.arms?.[1];
     if (wear.hand && handArm) {
-      const hg = buildOutfit(wearRaw.hand);
+      const hg = buildOutfit(wearRaw.hand, { held: true });
       if (hg) {
         const k = hg.scale.x; // 👜 12/18 手提包自己放大一點（outfit3d 設的），一起算進去
         hg.scale.set(k / handArm.scale.x, k / handArm.scale.y, k / handArm.scale.z);
@@ -1110,7 +1113,7 @@ export class ProceduralFox {
         //   （魔杖不用：拿在手上、本來就在裙子上面）
         const wide = WIDE_COAT.includes(OUTFIT_BY_ID[splitColor(wearRaw.coat ?? '')[0]]?.kind);
         const bag = OUTFIT_BY_ID[splitColor(wearRaw.hand)[0]]?.kind;
-        this._armOut = wide && bag && !['mgwand', 'hwand', 'pbrolly'].includes(bag) ? ARM_OUT : 0;
+        this._armOut = wide && bag && !['mgwand', 'hwand', 'pbrolly', 'kite'].includes(bag) ? ARM_OUT : 0;
         if (this._armOut) hg.position.x += BAG_OUT / handArm.scale.x;
         handArm.add(hg);
         this.outfit.hand = hg;
@@ -1381,6 +1384,7 @@ export class ProceduralFox {
     boxTick(this); // 📦 紙箱機器人的燈
     this._sitNow = SIT_POSES.has(this.pose);
     bugSuitTick(this, dt, t, (this.pose === 'walk' || this.pose === 'run') && speed > 0.3); // 🐛🦋
+    if (this.kite) kiteTick(this, dt, t); // 🪁
     if (this.cream && (this.cream.left -= dt) <= 0) this.setCream(0);
     this.outfit?.clip?.userData.manga?.(t); // 💢 漫畫符號輕輕動
     if (this.outfit?.clip?.userData.swing) animateClip(this.outfit.clip, dt); // 🎀 髮夾的緞帶、流蘇跟著甩
@@ -1912,6 +1916,7 @@ export class ProceduralFox {
       if (this.magic) tg = (this._mgTg ??= new THREE.Vector3()).copy(tg).lerp(i ? MAGIC_R : MAGIC_L, this.magic.e);
       // 🥧 端烤盤：兩隻手扶著烤盤兩邊
       if (this._stir?.hands) tg = (this._mgTg ??= new THREE.Vector3()).copy(tg).lerp(this._stir.hands[i], this._stir.e);
+      if (i === 1 && this.kite?.out) tg = kiteHand(this); // 🪁 手伸到身體外面拿線
       // 📦 紙箱身體：手要在箱子外面（本來在肚子兩邊，會被箱子蓋住）
       if (this._boxB && tg.y < BODY_BOX.y + 0.28 && Math.abs(tg.x) < 0.45 && tg.z < 0.43) {
         const front = tg.z > 0.2;

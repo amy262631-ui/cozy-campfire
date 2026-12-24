@@ -9,6 +9,7 @@ import { ProceduralFox } from '../player/characters/ProceduralFox.js';
 import { lerpAngle } from '../player/Player.js';
 import { unpackFish } from '../fishing/fishData.js';
 import { outfitOfCode, okC } from '../game/outfits.js';
+import { kiteOff } from '../player/kite.js';
 import { RP_OUTFIT } from '../game/redpack.js';
 import { SpiritFollower } from '../player/spiritFollower.js';
 import { buildMerchantCart } from '../rooms/merchantCart.js';
@@ -99,6 +100,7 @@ class RemotePlayer {
     this.mc = !!mc; // 🛒 熊老闆（收購商）
     this.name = name;
     this.character = new ProceduralFox({ fur, species: sp, tail: tl, ears: er });
+    this.character.inWorld = true; // 🪁 魚風箏會飛起來
     this.character.setOutfit(wearOfCodes(ot, oc)); // 造型（帽子、背包、圍巾）；🎨 oc＝換色
     this.character.setAccessory(rw); // 贊助者的小花
     if (rd) this.character.setRodSkin(rd); // 🎄 釣竿皮膚
@@ -300,6 +302,7 @@ class RemotePlayer {
   }
 
   dispose() {
+    kiteOff(this.character); // 🪁
     this.tag.material.map.dispose();
     this.tag.material.dispose();
     this.group.traverse((o) => {

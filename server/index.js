@@ -86,6 +86,7 @@ import { pickleCap, pickleState, PICKLE_MS } from '../src/game/pickle.js';
 import { BOATS, BOAT_FROM, BOAT_MS, BOAT_MAX, BOAT_SLOTS, FEED_PRICE, FEED_MS, BOAT_LUCK, DOCK_END, keepOnLake, seatAt, OWN_BOAT_PRICE, OWN_BOAT_MS, OWN_NAME_MAX, BOAT_COLORS, MOOR_SLOTS, OWN_SAIL_MAX, BOAT_COLLECT_FROM } from '../src/game/boats.js';
 import { SOOTY_AT, potResult, parseToken, SEASON_BY_ID, SEASON_PRICE, SEASON_USES, SEASON_CAP, SEASON_MAX, POT_MAX, FISH_KEEP_CAP, POT_BY_ID } from '../src/game/potCooking.js';
 import { MUSEUM_BY_ID, DONATE_PER_DAY, dishFits, museumItems, museumCats, museumCountable, MUSEUM_ALL_PC } from '../src/game/museum.js';
+import { kiteMine } from '../src/game/kite.js'; // 🪁 魚風箏
 import { ROD_SHOP_BY_ID, rodPerk, rodTier, paintSkin, okColor, PAINT_DEFAULT, isPaintRod, paintColsOf } from '../src/game/rods.js';
 import { LURES, LURE_IDS, LURE_MS, LURE_BAG_MAX, BUG_BAIT, glowMul, DEEP_SIZE_POW, RELEASE_PER, RELEASE_DAY_MAX } from '../src/game/lures.js';
 import { TRASH, TRASH_BY_ID, TRASH_MAX, TRASH_ROOM, RECYCLE_GAIN, RECYCLE_DAILY_CAP, TRASH_FIRST_GAIN, TRASH_DEX_OUTFIT, pickTrash } from '../src/game/trash.js';
@@ -7081,7 +7082,7 @@ io.on('connection', (socket) => {
     const o = OUTFIT_BY_ID[id];
     const c = Math.floor(num(data.c, 0, 0x7fffffff, 0)); // 🎨 假髮自己選的顏色是很大的數字（outfits.js paintC）
     if (!okC(o, c) || !wal.outfits?.includes(id)) return ack?.({ ok: false, reason: 'bad' });
-    if (o.src === 'fish' && !outfitColsOf(wal, id).includes(c)) return ack?.({ ok: false, reason: 'buy', wearC: wal.wearC ?? {} }); // 🎨 一色一買：沒買的顏色不能換
+    if (o.fishPick ? !kiteMine(c, wal.dex, wal.shiny) : o.src === 'fish' && !outfitColsOf(wal, id).includes(c)) return ack?.({ ok: false, reason: 'buy', wearC: wal.wearC ?? {} }); // 🎨 一色一買：沒買的顏色不能換
     wal.wearC = { ...(wal.wearC ?? {}), [id]: c };
     if (!c) delete wal.wearC[id];
     saveJson('players.json', players);

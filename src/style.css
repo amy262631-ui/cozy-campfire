@@ -10290,3 +10290,10 @@ body.shop-open:not(.touch) .toasts { top: 8px; }
 .hp-free { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 9px; font-size: 13px; }
 .hp-free input { width: 48px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
 @media (min-width: 900px) { .hp-pal { grid-template-columns: repeat(12, 1fr); } }
+
+/* 🪁 魚風箏選魚：一排左右滑 */
+.kp-row { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+.kp-row button { flex: 0 0 72px; display: grid; justify-items: center; gap: 2px; padding: 6px 4px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.18); background: rgba(255, 245, 230, 0.08); }
+.kp-row button.on { border-color: #ffd27a; }
+.kp-row img { width: 54px; height: 54px; object-fit: contain; }
+.kp-row small { font-size: 11px; line-height: 1.25; text-align: center; }

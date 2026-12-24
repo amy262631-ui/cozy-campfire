@@ -1,4 +1,6 @@
 import { OUTFITS, OUTFIT_BY_ID, okC, isPaintC, paintC, paintOfC, HAIR_PALETTE } from '../game/outfits.js';
+import { kiteFish, kiteC, GOLD } from '../game/kite.js';
+import { FISH } from '../fishing/fishData.js';
 import { isOpen } from '../game/dailySpecial.js';
 import { newMark, markSeen } from './newBadge.js';
 import { t } from '../i18n/i18n.js';
@@ -15,7 +17,7 @@ const TABS = [
 ];
 const SETS = [['heart', '💖 愛心魔法少女'], ['chef', '👨‍🍳 廚師套裝'], ['detective', '🔍 偵探組'], ['watson', '🩺 助手組'], ['maid', '🎀 女僕裝'], ['ennichi', '🏮 緣日'], ['straw', '🍓 草莓蛋糕'], ['hanfu', '🌸 櫻花漢服'], ['school', '⚓ 水手學院'], ['duffel', '🧥 冬日牛角扣'], ['stroll', '👜 春日散步'], ['rain', '☂️ 雨天'], ['robot', '🤖 紙箱機器人']];
 const hex = (n) => `#${(n >>> 0).toString(16).padStart(6, '0')}`;
-const pic = (id, c = 0) => `/pics/o/${id}${c && !isPaintC(c) ? `~${c}` : ''}.webp`;
+const pic = (id, c = 0) => `/pics/o/${id}${c && !isPaintC(c) && !OUTFIT_BY_ID[id]?.fishPick ? `~${c}` : ''}.webp`;
 
 export class FittingRoom {
   /** d：main.js 給的東西（look()、slot()、coins()、pearls()、apply()、redraw()、request()…） */
@@ -132,6 +134,19 @@ export class FittingRoom {
       <div class="hp-pal">${HAIR_PALETTE.map((x, i) => `<button type="button" data-hcol="${i}" class="${x === two ? 'on' : ''}" style="background:${hex(x)}" aria-label="${hex(x)}"></button>`).join('')}</div>
       ${this.part ? '' : `<label class="hp-free">${t('🎨 其他顏色')}<input type="color" data-hfree value="${hex(now.rgb)}"></label>`}</div>`;
   }
+  /** 🪁 魚風箏放哪一條：自己釣過的魚（有異色也能選） */
+  #kite(slot, shown) {
+    const o = slot === 'hand' ? OUTFIT_BY_ID[shown.wear.hand] : null;
+    if (!o?.fishPick) return '';
+    const c = shown.wearC[o.id] | 0;
+    const mine = (this.d.fishes?.() ?? []).filter((k) => k !== kiteC(GOLD)); // 一般的金魚就是第一格
+    return `<div class="hair-paint kite-pick"><b>${t('🪁 放哪一條魚？自己釣過的都能放')}</b>
+      <div class="kp-row">${[0, ...mine].map((k) => {
+        const [i, sh] = kiteFish(k);
+        return `<button type="button" data-kite="${k}" class="${k === c ? 'on' : ''}" aria-label="${FISH[i].name}">${k ? `<img src="/pics/b/fish${i}${sh ? '~s' : ''}.webp" alt="" loading="lazy" width="54" height="54">` : `<img src="${pic(o.id)}" alt="" width="54" height="54">`}<small>${sh ? '✨' : ''}${FISH[i].name}</small></button>`;
+      }).join('')}</div>
+      ${mine.length ? '' : `<small>${t('🎣 釣到魚就會出現在這裡')}</small>`}</div>`;
+  }
   /** 換假髮的顏色；live＝手指還在色盤上拖，先不存、不重畫清單 */
   hairColor({ rgb = null, acc = null, reset = false }, live = false) {
     const shown = this.shown();
@@ -172,7 +187,7 @@ export class FittingRoom {
     }
     const fl = [['all', t('都看')], ['own', t('我有的')], ['can', t('買得起')], ...(this.info.looks.size ? [['pass', t('🎫 月票')]] : [])];
     const flt = slot === 'set' ? '' : `<div class="fit-kinds">${kinds}<select data-flt aria-label="${t('篩選')}" class="${this.filter === 'all' ? '' : 'on'}">${fl.map(([id, zh]) => `<option value="${id}"${this.filter === id ? ' selected' : ''}>${zh}</option>`).join('')}</select></div>`;
-    return `${this.tabs()}${this.#paint(slot, shown)}${flt}${body}<button type="button" class="help-manual-btn wd-all" id="wd-all">${t('📖 看還沒拿到的造型')}</button>${this.#tidyBtn()}${this.#bar()}`;
+    return `${this.tabs()}${this.#paint(slot, shown)}${this.#kite(slot, shown)}${flt}${body}<button type="button" class="help-manual-btn wd-all" id="wd-all">${t('📖 看還沒拿到的造型')}</button>${this.#tidyBtn()}${this.#bar()}`;
   }
   /** 🗑️ 作者帳號才有：整理衣櫃 */
   #tidyBtn() {
@@ -221,6 +236,8 @@ export class FittingRoom {
     const line = (txt, has) => `<p class="fit-tip">${txt}<i>${t('現在 {n}／3 件', { n: has.filter(Boolean).length })}</i></p>`;
     if (os.some((o) => o.set === 'chef')) return line(t('🍳 穿 1 件：煮料理會翻炒、用烤箱會端烤盤；3 件一起穿：頭上再冒 👨‍🍳✨'), [id('head') === 'chef_hat', id('coat') === 'chef_coat', OUTFIT_BY_ID[id('apron')]?.set === 'chef']);
     if (os.some((o) => o.set === 'heart')) return line(t('🪄 穿洋裝：在營火旁拜拜會變魔法；3 件一起穿：會飄起來射出光'), [id('coat') === 'hm_dress', id('clip') === 'hm_clip', id('hand') === 'hm_wand']);
+    if (os.some((o) => o.kind === 'bugsuit')) return `<p class="fit-tip">${t('🐛 坐著不動 10 秒會結成蛹，站起來變蝴蝶 1 分鐘，再變回毛毛蟲')}</p>`;
+    if (os.some((o) => o.kind === 'kite')) return `<p class="fit-tip">${t('🪁 在戶外會飛起來：跑步飛更高、跳一下會翻圈，朋友也在旁邊放會互相追。買一次，釣過的魚都能換')}</p>`;
     if (os.some((o) => o.set === 'robot')) return `<p class="fit-tip">${t('🤖 跳舞、拜拜時燈會亮；朋友也穿，站在一起會一起嗶嗶閃。穿身體時背包、圍巾會先收起來')}</p>`;
     return '';
   }
@@ -285,7 +302,7 @@ export class FittingRoom {
     const o = OUTFIT_BY_ID[id];
     if (!okC(o, c)) return;
     this.#keep();
-    if (this.#owns(o) && (o.src !== 'fish' || this.#colsOwned(o).includes(c))) {
+    if (this.#owns(o) && (o.src !== 'fish' || o.fishPick || this.#colsOwned(o).includes(c))) {
       delete this.trying[o.slot];
       delete this.bare[o.slot];
       this.#setMine({ ...(this.d.look().wear ?? {}), [o.slot]: id }, { [id]: c });
@@ -383,6 +400,8 @@ export class FittingRoom {
     body.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => ((this.kind = b.dataset.kind === 'all' ? 'all' : Number(b.dataset.kind)), this.d.redraw())));
     body.querySelector('[data-flt]')?.addEventListener('change', (e) => ((this.filter = e.target.value), this.d.redraw()));
     body.querySelectorAll('[data-fcol]').forEach((b) => b.addEventListener('click', (e) => (e.stopPropagation(), this.color(b.dataset.id, Number(b.dataset.fcol)))));
+    body.querySelectorAll('[data-kite]').forEach((b) => b.addEventListener('click', () => this.color(this.shown().wear.hand, Number(b.dataset.kite)))); // 🪁
+    body.querySelector('.kp-row .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     // 🎨 假髮選色
     body.querySelectorAll('[data-hpart]').forEach((b) => b.addEventListener('click', () => ((this.part = Number(b.dataset.hpart)), this.d.redraw())));
     body.querySelectorAll('[data-hcol]').forEach((b) => b.addEventListener('click', () => this.hairColor(this.part ? { acc: Number(b.dataset.hcol) } : { rgb: HAIR_PALETTE[Number(b.dataset.hcol)] })));
