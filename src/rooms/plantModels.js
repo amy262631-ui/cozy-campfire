@@ -545,3 +545,6 @@ export function buildPlant(id, bright = 1) {
   base.castShadow = true; // 影子只算葉子（花果面數多，手機省一點）
   return { base, ripe: new THREE.Mesh(d.ripe, mt), glow: d.glow };
 }
+
+/** 🪨 石頭、貝殼、寶藏（trinketModels.js）共用的畫法 */
+export const kit = { C, mix, V, hash, mat, blade, ring, ball, geo, stem, face, leafAt, lathe, SPH, LOW, TINY, TAU };
