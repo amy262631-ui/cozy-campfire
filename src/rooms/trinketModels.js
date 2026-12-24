@@ -239,3 +239,6 @@ export function buildTrinket(id, bright = 1) {
   }
   return { obj, glow: d.glow };
 }
+
+/** 🗑️ trashShapes.js 共用 */
+export const kit2 = { paint, rockGeo, puffy, starS, heartS, valve, T3, smooth, jar };
