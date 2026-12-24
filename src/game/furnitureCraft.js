@@ -109,11 +109,11 @@ function starfish(T, M, r, c) {
   for (let i = 0; i < 5; i++) ball(T, M, r * 0.07, mix(c, 0xffffff, 0.7), Math.cos(i * 1.2566 + H2) * r * 0.45, Math.sin(i * 1.2566 + H2) * r * 0.45, r * 0.25, 1, 1, 0.6, TINY);
 }
 /** 蘑菇：圓傘、菌褶、柄、（大朵的）小臉。cap 畫在 T2（要發光的另外放） */
-function shroom(T, M, s, cap, { T2 = T, dots = 0, dotC = 0xffffff, smile = false, stalk = 0xfff4e0, h = 1 } = {}) {
+function shroom(T, M, s, cap, { T2 = T, dots = 0, dotC = 0xffffff, smile = false, stalk = 0xfff4e0, h = 1, seg = 20 } = {}) {
   const y = 0.1 * s * h;
-  paint(T, M, lathe([[0.0005, 0], [0.026 * s, 0], [0.024 * s, y * 0.4], [0.017 * s, y * 0.85], [0.018 * s, y * 1.05]], 12, 8), (a, b) => mix(stalk, 0xe8d0b0, 0.35 - (b / y) * 0.35));
-  paint(T2, M.clone().multiply(mat(0, y * 0.9, 0)), lathe([[0.07 * s, 0.0], [0.077 * s, 0.01 * s], [0.07 * s, 0.032 * s], [0.045 * s, 0.056 * s], [0.0005, 0.066 * s]], 20, 12), (a, b) => mix(cap, 0xffffff, (b / (0.066 * s)) * 0.3));
-  paint(T2, M.clone().multiply(mat(0, y * 0.9, 0)), lathe([[0.012 * s, 0.012 * s], [0.045 * s, 0.006 * s], [0.07 * s, 0.0]], 20, 4), (a, b, z) => mix(0xfff0d8, 0xe0c090, Math.sin(Math.atan2(a, z) * 20) > 0 ? 0.5 : 0));
+  paint(T, M, lathe([[0.0005, 0], [0.026 * s, 0], [0.024 * s, y * 0.4], [0.017 * s, y * 0.85], [0.018 * s, y * 1.05]], Math.min(12, seg), seg < 16 ? 4 : 8), (a, b) => mix(stalk, 0xe8d0b0, 0.35 - (b / y) * 0.35));
+  paint(T2, M.clone().multiply(mat(0, y * 0.9, 0)), lathe([[0.07 * s, 0.0], [0.077 * s, 0.01 * s], [0.07 * s, 0.032 * s], [0.045 * s, 0.056 * s], [0.0005, 0.066 * s]], seg, seg < 16 ? 9 : 12), (a, b) => mix(cap, 0xffffff, (b / (0.066 * s)) * 0.3));
+  paint(T2, M.clone().multiply(mat(0, y * 0.9, 0)), lathe([[0.012 * s, 0.012 * s], [0.045 * s, 0.006 * s], [0.07 * s, 0.0]], seg, seg < 16 ? 2 : 4), (a, b, z) => mix(0xfff0d8, 0xe0c090, Math.sin(Math.atan2(a, z) * 20) > 0 ? 0.5 : 0));
   for (let i = 0; i < dots; i++) { const a = i * 2.4 + 0.3; const q = i ? 0.028 + (i % 3) * 0.012 : 0; ball(T2, M, (0.0105 - (i % 3) * 0.002) * s, dotC, Math.sin(a) * q * s, y * 0.9 + Math.sqrt(Math.max(0, 1 - (q / 0.079) ** 2)) * 0.064 * s, Math.cos(a) * q * s, 1, 0.55, 1, LOW); }
   if (smile) face(T, M.clone().multiply(mat(0, y * 0.52, 0.0215 * s)), 0.42 * s);
 }
@@ -666,3 +666,5 @@ export function buildCraft(id, g) {
   }
   return true;
 }
+/** 🌲 森林佈景（forestDecor.js）共用同一套畫法 */
+export const craftKit = { ball, lathe, rockGeo, leaf, bloom, moss, shroom, pebbles, paint, LOW, MID, BIG, TINY, DAISY, PINK, BLUE, PURP };

@@ -4,7 +4,8 @@ import { makeResolver, makeSign, lowpoly } from './shared.js';
 import { buildMiniLayer } from './miniLayer.js';
 import { seededRandom } from '../scene/textures.js';
 import { GATHER_SPOTS, MIST_R } from '../game/gathering.js';
-import { createGatherLayer, buildDecor } from './gatherLayer.js';
+import { createGatherLayer } from './gatherLayer.js';
+import { DecorField } from './forestDecor.js'; // 🌲 12/24 佈景新樣子
 import { t } from '../i18n/i18n.js';
 import { buildSnowfall, buildXmasExtras } from './xmasDecor.js';
 import { buildSeasonDecor } from './seasonDecor.js';
@@ -118,27 +119,10 @@ export function createMistForestRoom({ lite = false } = {}) {
   });
   group.add(season.group);
 
-  // ⚡ 效能（11/27）：不會動的造景（樹墩、蘑菇圈、造景蘑菇野花、蕨類）先放進這一包，最後合成幾塊
-  //   分成 6 塊扇形，各自合，鏡頭看不到的那幾塊就不用畫
-  const SECT = 6;
-  const sectors = Array.from({ length: SECT }, () => new THREE.Group());
-  group.add(...sectors);
-  const still = { add: (o) => sectors[Math.floor(((Math.atan2(o.position.x, o.position.z) / (Math.PI * 2)) + 1) * SECT) % SECT].add(o) };
   // 中央：長青苔的大樹墩＋發光小蘑菇圈
-  const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.7, 12), lowpoly(0x5a4030));
-  stump.position.y = 0.35;
-  still.add(stump);
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.88, 0.04, 12), lowpoly(0x8a6a48));
-  top.position.y = 0.72;
-  still.add(top);
+  const field = new DecorField();
+  field.add('stump', 0, 0);
   colliders.push({ x: 0, z: 0, r: 1.1 });
-  const ringGlow = new THREE.MeshBasicMaterial({ color: 0x9ff0e0 });
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2;
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), ringGlow);
-    m.position.set(Math.sin(a) * 1.6, 0.02, Math.cos(a) * 1.6);
-    still.add(m);
-  }
   const sign = makeSign(t('🍄 迷霧森林'), { height: 0.3 });
   sign.position.set(0, 1.9, 0);
   group.add(sign);
@@ -165,23 +149,19 @@ export function createMistForestRoom({ lite = false } = {}) {
     const x = Math.sin(a) * r;
     const z = Math.cos(a) * r;
     if (spotList.some((p) => Math.hypot(p.x - x, p.z - z) < 1.5) || (Math.abs(x) < 1.3 && z > 4) || colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 0.6)) continue;
-    const d = buildDecor(['mush', 'flower', 'fruit', 'mush', 'flower'][i % 5], rand);
-    d.position.set(x, 0, z);
-    d.rotation.y = rand() * Math.PI * 2;
-    d.scale.setScalar(0.85 + rand() * 0.5);
-    still.add(d);
+    const k = Math.floor(i / 5);
+    field.add([['shroom_pink', 'shroom_gold', 'shroom_choco'][k % 3], ['posy_white', 'posy_pink', 'posy_blue'][k % 3], ['bush_blue', 'bush_red', 'bush_orange', 'bush_flower'][k % 4], ['shroom_choco', 'shroom_pink', 'shroom_gold'][k % 3], ['posy_blue', 'posy_white', 'posy_pink'][k % 3]][i % 5], x, z, rand() * Math.PI * 2, 0.85 + rand() * 0.5);
     i++;
   }
   // 蕨類小草叢
-  const fern = lowpoly(0x2f5a3a);
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 70; i++) {
     const a = rand() * Math.PI * 2;
     const r = 3 + rand() * (MIST_R - 2.5);
-    const f = new THREE.Mesh(new THREE.ConeGeometry(0.18 + rand() * 0.12, 0.35 + rand() * 0.25, 5), fern);
-    f.position.set(Math.sin(a) * r, 0.15, Math.cos(a) * r);
-    still.add(f);
+    const [x, z] = [Math.sin(a) * r, Math.cos(a) * r];
+    if (spotList.some((p) => Math.hypot(p.x - x, p.z - z) < 0.95) || (Math.abs(x) < 1.15 && z > 3)) continue; // 不擋採集點、小路
+    field.add(['fern', 'grass', 'grass', 'clover'][i % 4], x, z, rand() * Math.PI * 2, 0.9 + rand() * 0.5);
   }
-  for (const sg of sectors) mergeStatic(sg, undefined, { keepShadow: true });
+  field.build(group);
 
   // ---------- 採集點（每個人各自的） ----------
   const gather = createGatherLayer(group, 'mist_forest', rand);
