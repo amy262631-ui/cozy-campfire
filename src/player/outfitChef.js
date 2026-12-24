@@ -113,6 +113,43 @@ export function buildChefHat(add, sphere, m1, m2, g) {
   g.userData.hatTop = 0.8;
 }
 
+/**
+ * 👨‍🍳 廚師帽是直筒的、比頭髮窄 → 帽子蓋住的那一圈頭髮收進帽子裡（12/24 21:57 作者「好」：帽子下緣有鋸齒）
+ *   只動被帽子蓋住的部分；馬尾、包包頭（後面正中間那束）不收。換衣服時算一次，不是每張畫面
+ */
+export function tuckUnderChefHat(hair, hat, tied) {
+  if (!hair || !hat) return;
+  const s = hat.scale.y;
+  const yb = hat.position.y + 0.16 * s; // 帽子下緣
+  const v = new THREE.Vector3();
+  const inv = new THREE.Matrix4();
+  hair.updateMatrix();
+  hair.traverse((o) => {
+    if (!o.isMesh) return;
+    const q = o.geometry.attributes.position;
+    const m = o === hair ? hair.matrix.clone() : (o.updateMatrix(), new THREE.Matrix4().multiplyMatrices(hair.matrix, o.matrix));
+    inv.copy(m).invert();
+    let hit = false;
+    for (let i = 0; i < q.count; i++) {
+      v.fromBufferAttribute(q, i).applyMatrix4(m);
+      const up = (v.y - yb) / 0.05; // -1＝帽緣下面 5 公分（開始收）、0＝帽緣
+      if (up < -1) continue;
+      if (tied && v.z < -0.2 && Math.abs(v.x) < 0.17) continue;
+      const x = (v.x - hat.position.x) / (0.335 * hat.scale.x);
+      const z = (v.z - hat.position.z) / (0.316 * hat.scale.z);
+      const e = Math.hypot(x, z);
+      const lim = up > 2 ? 0.78 : up > 0.1 ? 0.935 - 0.04 * up : 0.98 + (0.1 - up) * 0.55;
+      if (e <= lim || e > 1.7) continue;
+      v.x = hat.position.x + (v.x - hat.position.x) * (lim / e);
+      v.z = hat.position.z + (v.z - hat.position.z) * (lim / e);
+      v.applyMatrix4(inv);
+      q.setXYZ(i, v.x, v.y, v.z);
+      hit = true;
+    }
+    if (hit) q.needsUpdate = true;
+  });
+}
+
 /** 🍳 圍裙（新部位 apron）：胸前一小片＋下面一大片＋口袋、掛脖子的帶子、腰後蝴蝶結；穿在衣服外面 */
 export function buildApron(add, sphere, mat, o) {
   const cv = document.createElement('canvas');

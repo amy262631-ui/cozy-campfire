@@ -19,7 +19,7 @@ import { buildClip, clipFit, clipOut } from '../clip3d.js';
 import { animateClip } from '../clipJan.js';
 import { mergeStatic } from '../../scene/mergeStatic.js';
 import { createCatchMesh, fishScale, applyHoldOffset, disposeFishMesh } from '../../fishing/fishModel.js';
-import { buildSleeve, buildPuff, makeStir } from '../outfitChef.js'; // 👨‍🍳 2027/1 廚師服袖子
+import { buildSleeve, buildPuff, makeStir, tuckUnderChefHat } from '../outfitChef.js'; // 👨‍🍳 2027/1 廚師服袖子
 import { makeTray } from '../ovenTray.js'; // 🥧 12/24 廚師裝用小烤箱：端出烤盤
 import { buildYard } from '../../rooms/yardModels.js';
 
@@ -1136,6 +1136,7 @@ export class ProceduralFox {
       this.outfit.head.scale.setScalar(1 + vol * 1.5);
       this.outfit.head.position.y += vol * (this.outfit.head.userData.low ? 0.18 : 0.6);
     }
+    if (OUTFIT_BY_ID[wear.head]?.kind === 'chefhat') tuckUnderChefHat(this.outfit.hair, this.outfit.head, ['pony', 'bun', 'scholar'].includes(OUTFIT_BY_ID[wear.hair]?.hair)); // 👨‍🍳 頭髮收進廚師帽
     // 🦌 馴鹿角：耳朵收起來（耳朵變成鹿角）；紅鼻子不管帽子怎麼縮放、移動，都對準臉上的鼻子
     const hideEars = !!this.outfit.head?.userData.hideEars;
     for (const e of this.ears ?? []) e.visible = !hideEars;
