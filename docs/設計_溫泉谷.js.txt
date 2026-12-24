@@ -38,16 +38,16 @@ const stick=(f,x,y)=>{let z=.9;for(let i=0;i<80;i++){const d=f(x,y,z);if(d<.0008
 function capy(g,x,y,z,ry,{helmet,orange,towel,sleepy,s=1,soak,talk,line}={}){const o=grp(g,x,y,z,s);o.rotation.y=ry;const m=new THREE.MeshStandardMaterial({map:furT,roughness:1}),dk=M(0x6b4537,{roughness:.8}),dk2=M(0x7d5443,{roughness:.9}),ink=M(0x2c1c16,{roughness:.35});
  const f=capD(!soak);const sk=skinOf(f,m);sk.castShadow=sk.receiveShadow=true;o.add(sk);
  const H=grp(o,0,.925,.08);const at=(e,x,y,lift=0)=>{const q=stick(f,x,y+.925);e.position.copy(q.p).addScaledVector(q.n,lift).sub(H.position);e.quaternion.setFromUnitVectors(V(0,0,1),q.n);return e};
- const nz=sq(H,.128,.185,.085,M(0x80594b,{roughness:.7}),0,-.035,.435,.72);{const p=nz.geometry.attributes.position;for(let i=0;i<p.count;i++){const k=p.getY(i)/.185;p.setX(i,p.getX(i)*(1-.03*k+.06*k*k));p.setZ(i,p.getZ(i)+.012*k)}nz.geometry.computeVertexNormals()} // 鼻頭到嘴巴：直的一長條
- for(const q of[-1,1]){const e=ball(H,.026,ink,q*.062,.078,.517,1.15,.7,.5);e.rotation.set(-.35,q*.35,-q*.5);
+ const nz=sq(H,.138,.138,.085,M(0x80594b,{roughness:.7}),0,-.03,.44,.76);{const p=nz.geometry.attributes.position;for(let i=0;i<p.count;i++){const k=p.getY(i)/.138;p.setX(i,p.getX(i)*(1-.03*k+.06*k*k));p.setZ(i,p.getZ(i)+.012*k)}nz.geometry.computeVertexNormals()} // 鼻頭到嘴巴：直的一長條
+ for(const q of[-1,1]){const e=ball(H,.026,ink,q*.062,.038,.522,1.15,.7,.5);e.rotation.set(-.35,q*.35,-q*.5);
   const er=grp(H,q*.225,.335,-.02);er.rotation.set(-.1,-q*.25,-q*.3);ball(er,.07,m,0,.01,0,.85,1.25,.55);ball(er,.05,dk2,0,.012,.02,.85,1.25,.5); // 耳朵：豎起來
   const ey=at(grp(H,0,0,0),q*.255,.165,.002);if(line){tube(ey,[[-.05,-.008,-.004],[-.02,.007,.005],[.02,.007,.005],[.05,-.008,-.004]],.0125,ink);for(const k of[-1,1])ball(ey,.0125,ink,k*.05,-.008,-.004)}else if(sleepy){const a=tor(ey,.05,.0135,ink,0,-.015,.004,PI*.9);a.rotation.z=.16}else{ball(ey,.04,ink,0,0,0,.9,1.1,.5);ball(ey,.012,M(0xffffff),q*.012,.018,.018)}
   const ck=at(ball(H,.055,M(0xee9a80)),q*.3,.03,-.004);ck.scale.set(1,.65,.25);
   if(!soak){const B=V(q*.145,.462,.585);const hd=grp(o,B.x,B.y-.01,B.z+.02);hd.rotation.set(.1,-q*.9,q*.5);ball(hd,.07,dk,0,0,0,1.05,.8,.9);for(let i=-1;i<=1;i++)ball(hd,.028,dk,i*.04,-.045,.035,1,1.5,1);
    const ft=grp(o,q*.26,.06,.35,.8);ft.rotation.y=q*.2;ball(ft,.12,dk,0,0,0,1,.48,1.2);for(let i=-1;i<=1;i++)ball(ft,.042,dk,i*.072,-.005,.13,1,.8,1.15)}}
  // 人中＋嘴巴
- const M0=M(0x3a241c,{roughness:.5});tube(H,[[0,.03,.527],[0,-.05,.525],[0,-.135,.512]],.0065,M0);
- for(const q of[-1,1])tube(H,[[0,-.135,.512],[q*.035,-.158,.508],[q*.075,-.155,.498],[q*.108,-.13,.478]],.0095,ink);
+ const M0=M(0x3a241c,{roughness:.5});tube(H,[[0,-.045,.527],[0,-.075,.525],[0,-.1,.518]],.0065,M0);
+ for(const q of[-1,1])tube(H,[[0,-.1,.518],[q*.036,-.123,.512],[q*.076,-.12,.501],[q*.11,-.095,.483]],.0095,ink);
  if(helmet){const y0=M(0xffc93c,{roughness:.45});const h=grp(H,0,.24,-.02);h.rotation.x=-.1;add(h,new THREE.SphereGeometry(.3,32,16,0,TAU,0,PI/2),y0,0,0,0).scale.set(1,.8,1.05);cyl(h,.365,.365,.035,y0,0,.005,.03,32);box(h,.07,.05,.44,M(0xffe08a),0,.235,0);const c=cyl(h,.06,.06,.02,M(0xffffff),0,.115,.287,20);c.rotation.x=PI/2-.4}
  if(towel){const w=M(0xffffff,{roughness:1});sq(H,.2,.05,.16,w,0,.42,.0,.5);sq(H,.19,.045,.15,w,0,.492,-.005,.5);box(H,.04,.125,.32,M(0x7fb6d8),-.11,.456,.0)}
  if(orange){const h=towel?.635:.49;ball(H,.12,M(0xff9a2e),0,h,-.02,1,.88,1);ball(H,.02,M(0x5a8c3c),0,h+.108,-.02);const l=ball(H,.05,M(0x6fae4a),.05,h+.115,-.02,1.3,.2,.6);l.rotation.z=.4}
