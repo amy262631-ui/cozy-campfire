@@ -5,6 +5,7 @@ import { GlowLight } from '../scene/GlowLight.js';
 import { rockGeo, poolR } from './onsenSite.js';
 import { ONSEN_EGG, ONSEN_MILK } from '../game/onsen.js';
 import { SALTS } from '../game/furnitureBath.js';
+import { seasonLook, snowCap } from './onsenSeason.js';
 import { t } from '../i18n/i18n.js';
 
 /**
@@ -51,7 +52,6 @@ const WOOD = 0xa9754a;
 const WOODD = 0x7a5236;
 const WOODL = 0xcf9f6c;
 const ROCK = [0x8d9096, 0x7b7f87, 0xa3a5a8, 0x6f737c];
-const PINK = [0xf7b9cf, 0xfad0de, 0xf29dbb];
 const WATER = 0x86d8d0;
 
 const outline = (p, a, k = 1) => [p.x + Math.cos(a) * poolR(a, p.r) * p.sx * k, p.z - Math.sin(a) * poolR(a, p.r) * k];
@@ -148,7 +148,7 @@ function makeSigns() {
 }
 
 /** 熱氣、花瓣：一團點，位置讓顯示卡算（每一種只畫一次） */
-function drift(list, map, kind) {
+function drift(list, map, kind, c = ['1.,1.,1.', '1.,1.,1.']) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(list.flatMap((q) => q.p), 3));
   g.setAttribute('q', new THREE.Float32BufferAttribute(list.flatMap((q) => [q.k, q.s, q.h, q.o]), 4)); // 開始的時間點、大小、飄多高、多濃
@@ -162,14 +162,20 @@ function drift(list, map, kind) {
       void main(){ float p = fract(q.x + time * ${steam ? '.1' : '.06'}); vec3 w = position;
         ${steam
           ? 'w.y += p * q.z; w.x += sin(time * .45 + q.x * 40.) * .22 * p; a = sin(p * 3.1416) * q.w; r = 0.; c = vec3(1.); float s = q.y * (.6 + p);'
-          : 'w.y -= p * q.z; w.x += sin(time * .7 + q.x * 60.) * .5 + p * 1.2; w.z += cos(time * .5 + q.x * 30.) * .4; a = min(1., (1. - p) * 6.) * min(1., p * 8.); r = time * 1.3 + q.x * 50.; c = mix(vec3(.8,.22,.38), vec3(.92,.45,.6), q.w); float s = q.y;'}
+          : kind === 'fly'
+            ? `w.y = 0.4 + q.w * 1.9 + sin(time * .5 + q.x * 40.) * .35; w.x += sin(time * .23 + q.x * 60.) * 1.3; w.z += cos(time * .19 + q.x * 30.) * 1.3; a = pow(max(0., sin(time * (.7 + q.w * .5) + q.x * 50.)), 2.); r = 0.; c = mix(vec3(${c[0]}), vec3(${c[1]}), q.w); float s = q.y * 1.5;`
+            : `w.y -= p * q.z; w.x += sin(time * .7 + q.x * 60.) * .5 + p * 1.2; w.z += cos(time * .5 + q.x * 30.) * .4; a = min(1., (1. - p) * 6.) * min(1., p * 8.); r = time * 1.3 + q.x * 50.; c = mix(vec3(${c[0]}), vec3(${c[1]}), q.w); float s = q.y;`}
         vec4 v = modelViewMatrix * vec4(w, 1.); gl_Position = projectionMatrix * v;
         ${steam ? 'a *= smoothstep(1.2, 3.5, -v.z);' : ''}
         gl_PointSize = s * vh * projectionMatrix[1][1] * .5 / max(.3, -v.z); }`,
     fragmentShader: `uniform sampler2D map; varying float a; varying float r; varying vec3 c;
       void main(){ ${steam
         ? 'float o = texture2D(map, gl_PointCoord).a * a;'
-        : 'vec2 d = gl_PointCoord - .5; d = mat2(cos(r), -sin(r), sin(r), cos(r)) * d; d.y *= 1.5 + sin(r * 1.7) * .5; float o = a * (1. - smoothstep(.36, .46, length(d)));'}
+        : kind === 'fly'
+          ? 'float d = length(gl_PointCoord - .5); float o = a * (exp(-d * d * 90.) + .35 * exp(-d * d * 18.)) * step(d, .5);'
+          : kind === 'snow'
+            ? 'float o = a * .9 * (1. - smoothstep(.22, .46, length(gl_PointCoord - .5)));'
+            : 'vec2 d = gl_PointCoord - .5; d = mat2(cos(r), -sin(r), sin(r), cos(r)) * d; d.y *= 1.5 + sin(r * 1.7) * .5; float o = a * (1. - smoothstep(.36, .46, length(d)));'}
         if (o < .01) discard; gl_FragColor = vec4(c, o);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -246,14 +252,14 @@ function footbath(k, w) {
   k.add(q.geo(), null, x, 0, z, { r: [0, ry, 0] });
   w.box(2.3, 0.03, 0.95, WATER, x, 0.34, z, { r: [0, ry, 0] });
 }
-function sakura(k, rnd, x, z, s, ry) {
+function sakura(k, rnd, x, z, s, ry, leaf) {
   const q = kit();
   const tube = (p, r) => q.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map((a) => new THREE.Vector3(...a))), 6, r, 6), 0x6b4a3c);
   tube([[0, 0, 0], [0.08, 0.8, 0], [-0.05, 1.6, 0.05], [0.1, 2.3, 0]], 0.17);
   tube([[0, 1.4, 0], [0.5, 2, 0.1], [1, 2.5, 0.1]], 0.08);
   tube([[0, 1.5, 0], [-0.5, 2.1, 0.1], [-0.9, 2.6, 0]], 0.08);
   [[0, 3, 0, 1.05], [1, 2.8, 0.1, 0.8], [-1, 2.9, 0, 0.85], [0.4, 2.6, 0.7, 0.7], [-0.45, 2.5, 0.65, 0.68], [0.5, 3.6, -0.1, 0.75], [-0.5, 3.55, 0.1, 0.72], [0, 2.7, -0.8, 0.8]].forEach(([a, b, c, r], i) =>
-    q.add(rockGeo(rnd, r, 1), PINK[i % 3], a, b, c, { s: [1.15, 0.8, 1], r: [0, rnd() * 6, 0] }),
+    q.add(rockGeo(rnd, r, 1), leaf[i % 3], a, b, c, { s: [1.15, 0.8, 1], r: [0, rnd() * 6, 0] }),
   );
   k.add(q.geo(), null, x, 0, z, { s: [s, s, s], r: [0, ry, 0] });
 }
@@ -267,12 +273,11 @@ function rim(k, rnd, p, n, rs, gap) {
 const SAKURA = [[-1.9, -7.9, 1.35, 0], [8.8, -1.5, 1.35, 1], [-9.3, -1.3, 1.25, 2], [0.9, -9.3, 1.4, 2.4], [-9.5, 4.4, 1.1, 3], [7.6, 6.2, 1.1, 4]];
 const LAMPS = [[-3.6, -1.5], [7.4, -3.4], [-2.1, -1.9], [4.6, 0.2], [-1.5, 7.4], [1.5, 7.4]];
 
-/** 櫻花季的傍晚天色 */
-export const DUSK = { sky: 0x5b5f8c, fog: 0x5b5f8c, ground: 0x6f8b62, far: 0x465c4a, dome: [0x8a6a96, 0x575290, 0x252b5a] };
 
 export function createOnsenValley(group, colliders, occluders, { lowFx = false } = {}) {
   const root = new THREE.Group();
   group.add(root);
+  const look = seasonLook(); // ❄️🌸🌿🍁 這一季的樣子
   let sd = 38;
   const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
   const k = kit(); // 不會動的
@@ -293,7 +298,7 @@ export function createOnsenValley(group, colliders, occluders, { lowFx = false }
   const at = house(k, L, S);
   milk(k, S);
   footbath(k, w);
-  for (const [x, z, s, ry] of SAKURA) sakura(k, rnd, x, z, s, ry);
+  for (const [x, z, s, ry] of SAKURA) sakura(k, rnd, x, z, s, ry, look.leaf);
   // 石板路：往湯屋、足湯、牛奶攤
   const path = (pts, n) => {
     const c = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)));
@@ -398,9 +403,9 @@ export function createOnsenValley(group, colliders, occluders, { lowFx = false }
   D.ball(0.045, 0xff8a2a, 0, 0.22, 0.2, { s: [1.2, 0.5, 1], seg: 8 });
   for (const s of [-1, 1]) D.ball(0.014, 0x2a1a12, s * 0.05, 0.26, 0.18, { seg: 6, seg2: 5 });
   // 地上、水面的花瓣
-  const petal = (x, y, z) => k.add(new THREE.CircleGeometry(0.06, 5), PINK[Math.floor(rnd() * 3)], x, y, z, { r: [-Math.PI / 2, 0, rnd() * 6], s: [1, 0.7, 1] });
-  for (const [x, z, s] of SAKURA) for (let i = 0; i < 12; i++) petal(x + (rnd() - 0.5) * 4.4 * s, 0.025, z + (rnd() - 0.5) * 4 * s);
-  for (let i = 0; i < 26; i++) {
+  const petal = (x, y, z) => k.add(new THREE.CircleGeometry(0.06, 5), look.bits[Math.floor(rnd() * 3)], x, y, z, { r: [-Math.PI / 2, 0, rnd() * 6], s: [1, 0.7, 1] });
+  if (look.bits) for (const [x, z, s] of SAKURA) for (let i = 0; i < 12; i++) petal(x + (rnd() - 0.5) * 4.4 * s, 0.025, z + (rnd() - 0.5) * 4 * s);
+  for (let i = 0; i < (look.bits ? 26 : 0); i++) {
     const p = i < 16 ? POOLS.big : POOLS.small;
     const [x, z] = outline(p, rnd() * 6.28, Math.sqrt(rnd()) * 0.85);
     petal(x, p.y + 0.012, z);
@@ -412,6 +417,7 @@ export function createOnsenValley(group, colliders, occluders, { lowFx = false }
   const wm = (o) => new THREE.MeshStandardMaterial({ roughness: 0.2, transparent: true, opacity: 0.86, ...o });
   const gate = [GK.done(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })), GL.done(new THREE.MeshBasicMaterial({ vertexColors: true })), GS.done()];
   gate[0].castShadow = gate[0].receiveShadow = true;
+  if (look.snow) snowCap(body.geometry), snowCap(gate[0].geometry);
   root.add(...gate);
   let gateA = 1;
   const waters = w.done(wm({ vertexColors: true, emissive: 0x3a4a4a, emissiveIntensity: 0.5 }));
@@ -422,7 +428,7 @@ export function createOnsenValley(group, colliders, occluders, { lowFx = false }
   const dg = new THREE.SphereGeometry(145, 24, 14);
   const dp = dg.attributes.position;
   const dc = new Float32Array(dp.count * 3);
-  const [c0, c1, c2] = DUSK.dome.map((c) => new THREE.Color(c));
+  const [c0, c1, c2] = look.dome.map((c) => new THREE.Color(c));
   const cc = new THREE.Color();
   for (let i = 0; i < dp.count; i++) {
     const h = Math.max(0, dp.getY(i) / 145);
@@ -486,9 +492,10 @@ export function createOnsenValley(group, colliders, occluders, { lowFx = false }
   steamAt(4, at(1.7, 4.1, -0.6), 0.2, 0.2, 1.7, 0.9, 0.8);
   const steam = drift(st, puff, 'steam');
   const petals = drift(
-    Array.from({ length: lowFx ? 26 : 54 }, () => ({ p: [(rnd() - 0.5) * 20, 4.6 + rnd() * 1.4, (rnd() - 0.5) * 18 - 0.5], k: rnd(), s: 0.12 + rnd() * 0.06, h: 5.2, o: rnd() })),
+    Array.from({ length: (lowFx ? 26 : 54) * (look.snow ? 3 : 1) }, () => ({ p: [(rnd() - 0.5) * 20, 4.6 + rnd() * 1.4, (rnd() - 0.5) * 18 - 0.5], k: rnd(), s: (look.fall === 'snow' ? 0.07 : 0.12) + rnd() * 0.06, h: 5.2, o: rnd() })),
     puff,
-    'petal',
+    look.fall,
+    look.c,
   );
   root.add(steam, petals);
 

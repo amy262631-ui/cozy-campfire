@@ -4,7 +4,8 @@ import { SIGNS, NEAR_FADE } from './shared.js';
 import { kit } from '../scene/bakeColors.js';
 import { GlowLight } from '../scene/GlowLight.js';
 import { createOnsenSite, rockGeo } from './onsenSite.js';
-import { createOnsenValley, soakSeats, DUSK, NAMES } from './onsenValley.js';
+import { createOnsenValley, soakSeats, NAMES } from './onsenValley.js';
+import { seasonLook, snowCap } from './onsenSeason.js';
 import { ONSEN_R, ONSEN_BOX, ONSEN_EGG, ONSEN_MILK, saltOn } from '../game/onsen.js';
 import { t } from '../i18n/i18n.js';
 
@@ -43,6 +44,7 @@ export function createOnsenRoom({ lowFx = false } = {}) {
 
   function buildLand() {
     const g = new THREE.Group();
+    const look = seasonLook();
     g.add(new THREE.HemisphereLight(0xc6d0f0, 0x5a6650, 2.1));
     const sun = new THREE.DirectionalLight(0xffd9b0, 1.9);
     sun.position.set(5, 12, 9);
@@ -55,8 +57,8 @@ export function createOnsenRoom({ lowFx = false } = {}) {
       g.add(m);
       return m.material;
     };
-    const far = flat(ONSEN_R + 16, 0x33472f, 0);
-    const ground = flat(ONSEN_R, 0x4d6646, 0.004);
+    const far = flat(ONSEN_R + 16, look.snow ? 0x6b7a8c : 0x33472f, 0);
+    const ground = flat(ONSEN_R, look.snow ? 0xaebccb : 0x4d6646, 0.004);
     let sd = 222;
     const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
     // 樹：外圈一大片（兩種顆粒各一塊，一次畫完）
@@ -67,8 +69,20 @@ export function createOnsenRoom({ lowFx = false } = {}) {
       const r = ONSEN_R + 1.6 + rnd() * 6;
       trees.push([Math.sin(a) * r, Math.cos(a) * r, 1 + rnd() * 0.75]);
     }
+    const cone = new THREE.ConeGeometry(1.7, 2.3, 8, look.snow ? 2 : 1);
+    if (look.snow) {
+      // ❄️ 松樹：每一層的上半是雪、下半是綠的
+      const c = new THREE.Color(look.pine);
+      const a = [];
+      for (let i = 0; i < cone.attributes.position.count; i++) {
+        const y = cone.attributes.position.getY(i);
+        const w = y > 0.5 ? 1 : y > -0.5 ? 0.42 : 0;
+        a.push(c.r + (0.84 - c.r) * w, c.g + (0.91 - c.g) * w, c.b + (0.97 - c.b) * w);
+      }
+      cone.setAttribute('color', new THREE.Float32BufferAttribute(a, 3));
+    }
     const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.32, 1.8, 7), lowpoly(0x4a3628), trees.length);
-    const leaf = new THREE.InstancedMesh(new THREE.ConeGeometry(1.7, 2.3, 8), lowpoly(0x3a5c48), trees.length * 3);
+    const leaf = new THREE.InstancedMesh(cone, lowpoly(look.snow ? 0xffffff : look.pine, { vertexColors: !!look.snow }), trees.length * 3);
     const o = new THREE.Object3D();
     trees.forEach(([x, z, s], i) => {
       o.scale.setScalar(s);
@@ -100,6 +114,7 @@ export function createOnsenRoom({ lowFx = false } = {}) {
     // 入口小路
     for (let i = 0; i < 9; i++) k.cyl(0.36, 0.4, 0.07, R[i % 3], Math.sin(i * 1.9) * 0.3, 0.03, ONSEN_R - 0.5 - i * 0.78, { seg: 7, s: [1.1, 1, 0.8] });
     const rocks = k.done(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+    if (look.snow) snowCap(rocks.geometry);
     rocks.receiveShadow = true;
     g.add(rocks);
     const sign = makeSign(t('🔥 回到營火'));
@@ -125,10 +140,11 @@ export function createOnsenRoom({ lowFx = false } = {}) {
     site = (open ? createOnsenValley : createOnsenSite)(group, colliders, occluders, { lowFx });
     site.open = open;
     if (!open) return;
-    room.fog.color.set(DUSK.fog);
-    room.background.set(DUSK.sky);
-    stuff.far.color.set(DUSK.far);
-    stuff.ground.color.set(DUSK.ground);
+    const look = seasonLook();
+    room.fog.color.set(look.fog);
+    room.background.set(look.fog);
+    stuff.far.color.set(look.far);
+    stuff.ground.color.set(look.ground);
   }
 
   const resolve = makeResolver(colliders, { type: 'circle', r: ONSEN_R });
@@ -267,8 +283,9 @@ export function createOnsenRoom({ lowFx = false } = {}) {
   return room;
 }
 
-/** 🚧 營火廣場上的小門口：兩根木柱＋招牌＋三角錐；1/4 才蓋。open＝開幕以後：竹籬笆、石燈籠、櫻花 */
+/** 🚧 營火廣場上的小門口：兩根木柱＋招牌＋三角錐；1/4 才蓋。open＝開幕以後：竹籬笆、石燈籠、當季的花葉 */
 export function buildOnsenGate(open = false) {
+  const { leaf, snow } = seasonLook();
   const k = kit();
   let sd = 5;
   const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
@@ -283,7 +300,7 @@ export function buildOnsenGate(open = false) {
       k.add(new THREE.ConeGeometry(0.27, 0.2, 4), 0x7b7f87, s * 1.62, 0.79, 0.5, { r: [0, Math.PI / 4, 0] });
       for (let i = 0; i < 4; i++) k.cyl(0.06, 0.06, 0.9 + (i % 2) * 0.1, i % 3 ? 0xc9b36a : 0xb59d52, s * (1.5 + i * 0.27), 0.47, -0.1, { seg: 6 });
       k.box(1.1, 0.06, 0.05, 0x7a5236, s * 1.9, 0.66, -0.02);
-      [[1.28, 2.62, 0.26], [1.02, 2.72, 0.2], [1.5, 2.46, 0.2]].forEach(([x, y, r], i) => k.add(rockGeo(rnd, r, 1), [0xf7b9cf, 0xfad0de, 0xf29dbb][i], s * x, y, 0.06, { s: [1.15, 0.8, 1] }));
+      [[1.28, 2.62, 0.26], [1.02, 2.72, 0.2], [1.5, 2.46, 0.2]].forEach(([x, y, r], i) => k.add(rockGeo(rnd, r, 1), leaf[i], s * x, y, 0.06, { s: [1.15, 0.8, 1] }));
       continue;
     }
     k.add(new THREE.ConeGeometry(0.18, 0.55, 11), 0xf47a2a, s * 1.62, 0.3, 0.5);
@@ -297,6 +314,7 @@ export function buildOnsenGate(open = false) {
   for (let i = 0; i < 4; i++) k.cyl(0.32, 0.36, 0.06, [0x8d9096, 0x7b7f87][i % 2], Math.sin(i * 2) * 0.14, 0.03, 1.5 - i * 0.7, { seg: 7 });
   for (const [x, z, r] of [[-1.7, -0.6, 0.35], [1.9, -0.7, 0.42], [2.4, -0.4, 0.26], [-2.3, -0.5, 0.3]]) k.add(rockGeo(rnd, r), 0x868b93, x, r * 0.5, z);
   const m = k.done(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, emissive: 0x2a1c10 }));
+  if (snow) snowCap(m.geometry);
   m.castShadow = m.receiveShadow = true;
   for (const s of [-1, 1]) {
     const g = new GlowLight(0xffb765, 3.4, 4.6);

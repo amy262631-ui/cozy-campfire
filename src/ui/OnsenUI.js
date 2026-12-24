@@ -268,10 +268,6 @@ export function initOnsen({ net, hud, audio, modal, pic, home, setHome, setCoins
           if (!g?.ok) return;
           modal.close();
           eggWatch();
-      if (r.stage >= 3) {
-        net.request('onsenNames', {}).then((q) => q?.ok && room().setNames(q));
-        setTimeout(() => tipOnce('onsenOpen', t('♨️ 走到池子、足湯旁邊按 E（手機按右下角 ♨️）就能泡湯')), 2200);
-      }
           audio.sfx('plop');
           say(t('🧺 蛋放好了，5 分鐘後來拿'), 3500);
         });
@@ -375,6 +371,10 @@ export function initOnsen({ net, hud, audio, modal, pic, home, setHome, setCoins
       v = { ...r, saltTo: Date.now() + (r.salt?.ms ?? 0) };
       room().set(r);
       eggWatch();
+      if (r.stage >= 3) {
+        net.request('onsenNames', {}).then((q) => q?.ok && room().setNames(q));
+        setTimeout(() => tipOnce('onsenOpen', t('♨️ 走到池子、足湯旁邊按 E（手機按右下角 ♨️）就能泡湯')), 2200);
+      }
       if (r.stage < 3) setTimeout(() => tipOnce('onsen', t('♨️ 走到捐贈箱旁邊按 E（手機按右下角 🎁），松果、用不到的東西都能一起蓋溫泉')), 2200);
     },
   };

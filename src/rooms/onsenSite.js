@@ -3,6 +3,7 @@ import { kit } from '../scene/bakeColors.js';
 import { makeRadialTexture } from '../scene/textures.js';
 import { GlowLight } from '../scene/GlowLight.js';
 import { ONSEN_STEPS, ONSEN_TOTAL } from '../game/onsen.js';
+import { seasonLook, snowCap } from './onsenSeason.js';
 import { t } from '../i18n/i18n.js';
 
 /**
@@ -267,6 +268,7 @@ export function createOnsenSite(group, colliders, occluders, { lowFx = false } =
       for (const q of [-1, 1]) k.cyl(0.08, 0.08, 0.04, 0x3a2a22, x, y + q * 0.18, z, { seg: 10 });
     }
     S.body = k.done(mat());
+    if (seasonLook().snow) snowCap(S.body.geometry, 0.12);
     S.body.castShadow = S.body.receiveShadow = true;
     root.add(S.body);
     occluders.push(S.body);
