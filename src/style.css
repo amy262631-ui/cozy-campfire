@@ -10325,3 +10325,11 @@ body.fishing .big-catch b { font-size: 12px; }
 body.fishing #event-line, body.fishing #mini-line { display: none !important; }
 body.fishing:not(.touch) .big-catch { top: 114px; }
 body.fishing:not(.touch) .fish-card { top: 156px; }
+/* 🎣 釣魚中（作者 12/24 23:10「手機、平板、電腦都要簡化」）：上面只留松果和「去哪裡」，其他按鈕收竿就回來；釣到的牌子一律在上方，不擋浮標 */
+body.fishing #online > *:not(#pc-chip):not(#go-chip) { display: none !important; }
+body.fishing .m-stack .online > *:not(#pc-chip):not(#go-chip) { display: none !important; }
+body.fishing:not(.touch) .prompt { bottom: 70px; font-size: 13px; }
+body.touch.fishing .fish-card { top: 118px; bottom: auto; }
+@media (orientation: landscape) and (max-height: 500px) { body.touch.fishing .fish-card { top: 46px; } }
+body.fishing .xev-chip, body.fishing .shop-foot { display: none !important; }
+@media (max-width: 599px) and (min-height: 620px) { body.touch.fishing:has(#ritual:not([hidden])) .fish-card { top: 226px; } }

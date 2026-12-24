@@ -2267,7 +2267,7 @@ async function init() {
       const cards = RECIPES.filter((r) => isOpen(FURNITURE_BY_ID[r.id] ?? {})).map((r) => { // 🗓️ 12/18 還沒開的手作（例如 12/25 珍珠貝殼燈）先不列
         const f = FURNITURE_BY_ID[r.id];
         const ok = canMake(basket, r.need);
-        return `<div class="craft-row"><i class="dex-emoji">${f?.icon ?? '🔨'}</i><div class="craft-info"><b>${f?.name ?? r.id}</b><div class="needs">${needHtml(r.need)}</div></div><button type="button" class="mini-btn" data-craft="${r.id}" ${ok && net.online ? '' : 'disabled'}>${t('做一個')}</button></div>`;
+        return `<div class="craft-row"><img src="/pics/f/${r.id}.webp" alt="" loading="lazy" width="56" height="56" style="border-radius:10px;flex:none"><div class="craft-info"><b>${f?.name ?? r.id}</b><div class="needs">${needHtml(r.need)}</div></div><button type="button" class="mini-btn" data-craft="${r.id}" ${ok && net.online ? '' : 'disabled'}>${t('做一個')}</button></div>`;
       }).join('');
       return `<div class="dex-note">${t('用採集籃裡的東西做家具，做好會放進帳篷背包，回帳篷按「🛠️ 布置」擺出來。「任意」的材料會先用數量多、常見的，★★★ 稀有的不會被拿去用。')}</div>${lantern.craftHtml()}${cards}`;
     },
@@ -2396,11 +2396,12 @@ async function init() {
     const [k, id] = tok.split(':');
     if (k === 'f') {
       const f = FISH[Number(id)];
-      return { icon: f?.legend ? '🐉' : '🐟', name: f?.name ?? '', star: f ? stars(f.rarity) : '' };
+      return { icon: f?.legend ? '🐉' : '🐟', pic: f ? `/pics/b/fish${Number(id)}.webp` : '', name: f?.name ?? '', star: f ? stars(f.rarity) : '' };
     }
     const m = k === 't' ? TRASH_BY_ID[id] : materialOf(id);
-    return { icon: m?.icon ?? '❔', name: t(m?.zh ?? id), star: '' };
+    return { icon: m?.icon ?? '❔', pic: m ? picUrl(m) : '', name: t(m?.zh ?? id), star: '' };
   };
+  const tokPic = (x) => (x.pic ? `<img class="inv-pic-s" src="${x.pic}" alt="" loading="lazy">` : x.icon); // 🖼️ 料理鍋選材料也用實物圖（作者 12/24）
   const seaN = () => Object.values(potSea).reduce((a, b) => a + b, 0);
   // 🍳 12/20 作者：常用的排前面；空的分類不顯示、按鈕上寫數量；魚丸、蝦米、干貝放「🍢 加工食材」
   const POT_CATS = [
@@ -2479,7 +2480,7 @@ async function init() {
   const potCell = (tok) => {
     const x = tokInfo(tok);
     const n = potHas(tok);
-    return `<button type="button" class="inv-cell ${n > 0 ? '' : 'off'}" data-potin="${tok}" ${n > 0 && potSel.length < POT_MAX ? '' : 'disabled'}><i>${x.icon}</i><em>${n}</em><small>${escapeHtml(x.name)}${x.star ? `<br>${x.star}` : ''}</small></button>`;
+    return `<button type="button" class="inv-cell ${n > 0 ? '' : 'off'}" data-potin="${tok}" ${n > 0 && potSel.length < POT_MAX ? '' : 'disabled'}><i>${tokPic(x)}</i><em>${n}</em><small>${escapeHtml(x.name)}${x.star ? `<br>${x.star}` : ''}</small></button>`;
   };
   function potHtml() {
     if (!pot) return `<div class="dex-note">${t('讀取中⋯')}</div>`;
@@ -2506,7 +2507,7 @@ async function init() {
         const tok = potSel[i];
         if (!tok) return `<div class="pot-slot ps-${i}">＋</div>`;
         const x = tokInfo(tok);
-        return `<button type="button" class="pot-slot f ps-${i}" data-potout="${i}"><i>${x.icon}</i><small>${escapeHtml(x.name)}</small></button>`;
+        return `<button type="button" class="pot-slot f ps-${i}" data-potout="${i}"><i>${tokPic(x)}</i><small>${escapeHtml(x.name)}</small></button>`;
       })
       .join('');
     const seaChips = Object.entries(potSea)

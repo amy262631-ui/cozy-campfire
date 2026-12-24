@@ -13,7 +13,7 @@ import { ROD_SHOP } from '../../src/game/rods.js';
 const month = new Set(Object.values(PASS_MONTH_FURN).flatMap((o) => Object.keys(o)));
 export const picKeys = () => [
   ...OUTFITS.filter((o) => !o.hold).flatMap((o) => [`o/${o.id}`, ...(o.colors ?? []).slice(1).map((_, i) => `o/${o.id}~${i + 1}`)]),
-  ...FURNITURE_CATALOG.filter((f) => f.id !== 'tent' && (f.price > 0 || month.has(f.id))).map((f) => `f/${f.id}`),
+  ...FURNITURE_CATALOG.filter((f) => f.id !== 'tent' && (f.price > 0 || f.craft || month.has(f.id))).map((f) => `f/${f.id}`),
   ...YARD_ITEMS.map((y) => `y/${y.id}`),
   ...[...TENT_SHAPES, ...PASS_SHAPES].map((x) => `t/${x.id}`),
   ...Object.keys(BUG_SIZE).flatMap((id) => [`b/${id}`, `b/${id}~s`]), // 🦋 21 種蟲：圖鑑、標本櫃用
