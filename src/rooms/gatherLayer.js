@@ -11,6 +11,7 @@ import { mergeStatic } from '../scene/mergeStatic.js';
 import { buildLampBug } from './lampBugModels.js';
 import { buildMush } from './mushModels.js';
 import { buildPlant } from './plantModels.js';
+import { buildTrinket } from './trinketModels.js';
 
 /** 螢火蟲光暈：圓形漸層（沒有貼圖的 Sprite 會變成四方形） */
 let haloTex = null;
@@ -328,6 +329,19 @@ function setPlant(s, id) {
   }
 }
 
+/** 🪨🐚 2/22 湖邊這個點現在是哪一種石頭、貝殼：換掉示意的（底下的沙子留著） */
+function setTrinket(s, id) {
+  if (s.trinketId === id) return;
+  const m = buildTrinket(id, 1.8);
+  if (!m) return;
+  for (const c of [...s.ripe.children]) c === s.trinket ? s.ripe.remove(c) : (c.visible = false);
+  m.obj.scale.setScalar(1.3);
+  m.obj.position.y = 0.012;
+  s.group.rotation.y = Math.sin(s.i * 2.7) * 0.5;
+  s.ripe.add(m.obj);
+  Object.assign(s, { trinketId: id, trinket: m.obj });
+}
+
 const BUILDERS = { mush: buildMushSpot, fruit: buildFruitSpot, flower: buildFlowerSpot, bug: buildBugSpot, stone: buildStoneSpot, shell: buildShellSpot, clam: buildClamSpot }; // 🐚 12/11 摸蜆仔（aquaModels.js）
 
 /** 造景用（不能採）：跟採集點長得一樣，但沒有發光的圈圈 */
@@ -476,6 +490,7 @@ export function createGatherLayer(group, roomId, rand) {
         if (s?.bug && !s.anim) setSpecies(s, id, sh);
         else if (s?.type === 'mush' && !s.anim) setMush(s, id);
         else if ((s?.type === 'flower' || s?.type === 'fruit') && !s.anim) setPlant(s, id);
+        else if ((s?.type === 'stone' || s?.type === 'shell') && !s.anim) setTrinket(s, id);
       }
       refresh();
     },

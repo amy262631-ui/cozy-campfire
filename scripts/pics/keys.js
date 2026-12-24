@@ -16,7 +16,7 @@ export const picKeys = () => [
   ...YARD_ITEMS.map((y) => `y/${y.id}`),
   ...[...TENT_SHAPES, ...PASS_SHAPES].map((x) => `t/${x.id}`),
   ...Object.keys(BUG_SIZE).flatMap((id) => [`b/${id}`, `b/${id}~s`]), // 🦋 21 種蟲：圖鑑、標本櫃用
-  ...GATHER_ITEMS.filter((x) => ['mush', 'flower', 'fruit'].includes(x.type) || x.aq).map((x) => `b/${x.id}`), // 🍄🌼🍓 蘑菇、野花、果實
+  ...GATHER_ITEMS.filter((x) => ['mush', 'flower', 'fruit', 'stone', 'shell', 'treasure'].includes(x.type) || x.aq).map((x) => `b/${x.id}`), // 🍄🌼🍓 蘑菇、野花、果實
   ...FISH.flatMap((f, i) => [`b/fish${i}`, ...(f.junk ? [] : [`b/fish${i}~s`])]), // 🐟 魚圖鑑（第幾種＝fishData.js 的順序）
   'r/wood', ...ROD_SHOP.map((r) => `r/${r.id}`),
 ];

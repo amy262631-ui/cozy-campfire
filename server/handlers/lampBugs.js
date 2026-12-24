@@ -8,8 +8,8 @@
 import { lampOn, lampPick, LAMP_MAX, LAMP_NIGHT, LAMP_BACK, LAMP_FLEE, LAMP_NEAR, LAMP_TREES, nightKey, bugStar, rollBug, SHINY_BUG } from '../../src/game/lampBugs.js';
 import { GATHER_SPOTS, gatherItemAt, isNight } from '../../src/game/gathering.js';
 
-/** 🍄🌼🍓 12/24 蘑菇、野花、果實也一樣：看到什麼採到什麼 */
-export const SEEN_TYPES = ['bug', 'mush', 'flower', 'fruit'];
+/** 🍄🌼🍓🪨🐚 12/24 蘑菇、野花、果實、湖邊的石頭貝殼也一樣：看到什麼採到什麼 */
+export const SEEN_TYPES = ['bug', 'mush', 'flower', 'fruit', 'stone', 'shell'];
 const AIR = GATHER_SPOTS.map((x, i) => [i, x.type]).filter(([, t]) => SEEN_TYPES.includes(t));
 
 export function createLampBugs({ totals, saveJson, boost = () => null }) {

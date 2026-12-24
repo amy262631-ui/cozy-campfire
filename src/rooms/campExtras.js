@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { lowpoly, makeSign } from './shared.js';
 import { museumItems } from '../game/museum.js';
 import { t } from '../i18n/i18n.js';
+import { buildTrinket } from './trinketModels.js';
 
 const polar = (a, r) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r });
 
@@ -220,6 +221,7 @@ export function createTreasures(group) {
         if (keep.has(k)) continue;
         group.remove(it.sprite);
         it.sprite.material.dispose();
+        if (it.obj) group.remove(it.obj); // 模型大家共用，不用清
         items.delete(k);
       }
       for (const x of list) {
@@ -227,7 +229,9 @@ export function createTreasures(group) {
         const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
         sprite.position.set(x.x, 0.25, x.z);
         group.add(sprite);
-        items.set(x.k, { k: x.k, x: x.x, z: x.z, sprite, seed: Math.random() * 6 });
+        const obj = (x.i && buildTrinket(x.i, 1.3)?.obj) || null; // ✨ 2/22 走近看得到是哪一種寶藏
+        if (obj) obj.position.set(x.x, 0, x.z), (obj.visible = false), group.add(obj);
+        items.set(x.k, { k: x.k, x: x.x, z: x.z, sprite, obj, seed: Math.random() * 6 });
       }
     },
     near: (pos) => near(pos, 1.6),
@@ -244,6 +248,12 @@ export function createTreasures(group) {
         const s = 0.25 + blink * 0.35 + closeness * 0.15;
         it.sprite.scale.set(s, s, 1);
         it.sprite.position.y = 0.22 + Math.sin(time * 1.5 + it.seed) * 0.04;
+        if (it.obj) {
+          // 遠遠的只有閃光（要找一下），走近 4 步才慢慢浮出來
+          const k = Math.max(0, Math.min(1, (4.2 - d) / 1.6));
+          it.obj.visible = k > 0;
+          if (k > 0) it.obj.scale.setScalar(1.35 * k), (it.obj.position.y = 0.06 + Math.sin(time * 1.5 + it.seed) * 0.03), (it.obj.rotation.y = Math.sin(time * 0.6 + it.seed) * 0.5);
+        }
       }
     },
   };

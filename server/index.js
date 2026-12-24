@@ -795,7 +795,7 @@ function pickTreasure() {
   for (const x of TREASURE_ITEMS) if ((r -= w(x)) <= 0) return x;
   return TREASURE_ITEMS[0];
 }
-const publicTreasures = (c) => (c.treasures ?? []).map((x) => ({ k: x.k, x: x.x, z: x.z }));
+const publicTreasures = (c) => (c.treasures ?? []).map((x) => ({ k: x.k, x: x.x, z: x.z, ...(lampOpen() ? { i: x.item } : {}) })) /* ✨ 2/22 走近看得到是什麼 */;
 function tickTreasures() {
   const on = treasureOn();
   const now = Date.now();

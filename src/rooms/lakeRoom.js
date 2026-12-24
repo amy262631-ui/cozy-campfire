@@ -345,6 +345,12 @@ export function createLakeRoom() {
     actions.onTorch?.(on);
     return true;
   };
+  /** 🪨 12/24：腳邊就有石頭、貝殼（0.95 步內）→ 先撿，不要被工具箱、釣蝦椅搶走 */
+  const pickFirst = (actions) => {
+    const p = actions.player.position;
+    const gs = gather.spotNear(actions);
+    return !!gs && gs.type !== 'clam' && Math.hypot(p.x - gs.x, p.z - gs.z) < 0.95;
+  };
   const nwFirst = (actions) => {
     const p = actions.player.position;
     const nw = nightWater.near(p);
@@ -479,7 +485,7 @@ export function createLakeRoom() {
       }
       // 🗑️ 作者 11/27：租船看板旁邊的垃圾撿不到（一直跳租船）→ 旁邊有垃圾、可以撿的石頭貝殼，先撿
       if (name === 'interact') {
-        const sk = shrimpPond?.near(actions.player.position);
+        const sk = !pickFirst(actions) && shrimpPond?.near(actions.player.position);
         if (sk) {
           actions.onShrimp?.(sk); // 🎣 餌料攤、告示牌、烤蝦爐、池邊（ui/ShrimpGame.js）
           return true;
@@ -492,7 +498,7 @@ export function createLakeRoom() {
         if (darkFirst(actions)) return torchToggle(actions, true); // 🔦 附近有東西但還沒照到 → 先打開手電筒
         const td = tidal.near(actions.player.position); // 🦪 潮間帶
         const tide = () => ((td.done ? actions.hud.toast(tidePrompt(td)) : actions.onTide?.(td)), true);
-        if (td && !td.later) return tide();
+        if (td && !td.later && !(td.k === 'shop' && pickFirst(actions))) return tide();
         const tb = trash.near(actions.player.position);
         if (tb) {
           actions.onTrash?.(tb);
@@ -558,11 +564,11 @@ export function createLakeRoom() {
       const oc = this.boat && this.octoAt(actions.player.position);
       if (oc) return oc.pot != null ? (oc.st === 2 ? t('🐙 有人正在拉這個章魚壺　<kbd>E</kbd> 下船') : oc.st === 1 ? t('<kbd>F</kbd> 🐙 拉章魚壺　<kbd>E</kbd> 下船') : t('🐙 壺裡空空的，晚點再來　<kbd>F</kbd> 🎣 甩竿　<kbd>E</kbd> 下船')) : t('<kbd>F</kbd> 🦑 夜釣小管　<kbd>E</kbd> 下船');
       if (this.boat) return t('<kbd>F</kbd> 🎣 甩竿釣魚　<kbd>E</kbd> 下船');
-      if (shrimpPond?.near(actions.player.position)) return shrimpPond.prompt(actions.player.position);
+      if (!pickFirst(actions) && shrimpPond?.near(actions.player.position)) return shrimpPond.prompt(actions.player.position);
       if (nwFirst(actions)) return nightWater.prompt(actions.player.position);
       if (darkFirst(actions)) return t('<kbd>E</kbd> 🔦 打開手電筒（那邊好像有東西）');
       const td = tidal.near(actions.player.position);
-      if (td && !td.later) return tidePrompt(td, tidal.info?.tl); // 🦪 潮間帶
+      if (td && !td.later && !(td.k === 'shop' && pickFirst(actions))) return tidePrompt(td, tidal.info?.tl); // 🦪 潮間帶
       if (trash.near(actions.player.position)) return pickPrompt(trash.near(actions.player.position).item);
       if (gather.spotNear(actions)) return gather.prompt(actions);
       if (nightWater.near(actions.player.position)) return nightWater.prompt(actions.player.position);
@@ -582,12 +588,12 @@ export function createLakeRoom() {
     /** 手機的互動按鈕：岸邊的石頭、貝殼旁邊變「撿起來」 */
     interactHint(actions) {
       if (this.boat) return ['⛵', t('下船')];
-      if (shrimpPond?.near(actions.player.position)) return shrimpPond.hint(actions.player.position);
+      if (!pickFirst(actions) && shrimpPond?.near(actions.player.position)) return shrimpPond.hint(actions.player.position);
       if (nwFirst(actions)) return [nwFirst(actions).type === 'crab' ? '🦀' : '🪼', t('撈起來')];
       if (darkFirst(actions)) return ['🔦', t('開燈')];
       const td = tidal.near(actions.player.position);
       const tdHint = td && (td.k === 'shop' ? ['🧰', t('工具')] : td.k === 'oyster' ? ['🔪', t('撬牡蠣')] : td.k === 'dig' ? ['🪏', t('挖貝')] : ['🪨', t('翻石頭')]); // 🦪 潮間帶
-      if (td && !td.later) return tdHint;
+      if (td && !td.later && !(td.k === 'shop' && pickFirst(actions))) return tdHint;
       if (trash.near(actions.player.position)) return pickHint(trash.near(actions.player.position).item);
       if (gather.spotNear(actions)) return ['🧺', t('撿起來')];
       if (nightWater.near(actions.player.position)) return [nightWater.near(actions.player.position).type === 'crab' ? '🦀' : '🪼', t('撈起來')];
