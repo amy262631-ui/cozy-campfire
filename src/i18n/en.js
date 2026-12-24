@@ -7544,6 +7544,8 @@ export const EN = {
   "蟲蟲最多住 {n} 間，這間擺著好看就好": "Bugs can live in up to {n} houses. This one is just for show",
   "抓到的蟲可以住進來，來玩的朋友都看得到；拿出來就還給你": "Bugs you caught can live here and visiting friends can see them. Take one out any time to get it back",
   "主人抓到的蟲蟲，好漂亮！": "Bugs your host caught. So pretty!",
+  "🪄 聽說穿著魔法洋裝 🙏 拜拜會發生特別的事…在營火旁找朋友一起會更漂亮": "🪄 They say praying 🙏 in the magic dress makes something special happen... even prettier with a friend by the campfire",
+  "🪄 穿洋裝：拜拜會變魔法；3 件一起穿：會飄起來射出光": "🪄 Dress: pray to cast magic. All 3 pieces: float and shoot light",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",

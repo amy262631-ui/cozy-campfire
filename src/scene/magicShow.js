@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { OUTFIT_BY_ID, colorOf, splitColor } from '../game/outfits.js';
 
 /**
- * 🪄 魔法裝在營火旁的特殊動作（作者 12/24「廚師服裝料理有特殊動作，魔法裝是否在營火魔法陣出現時有特殊動作」）
+ * 🪄 魔法裝拜拜的特殊動作（作者 12/24「廚師服裝料理有特殊動作，魔法裝是否在營火魔法陣出現時有特殊動作」）
  *   觸發（12/24 06:34 作者「招式觸發不會太嚴苛吧」→ 放寬）：
- *     ① 穿愛心魔法洋裝，在營火旁自己 🙏 拜拜就會演；演完可以馬上再來，不用等
- *     ② 另一個穿洋裝的人 20 秒內也拜拜 → 兩個人一起演、升起大愛心
+ *     ① 穿愛心魔法洋裝，自己 🙏 拜拜就會演（12/24 20:20 作者：每張地圖都可以；帳篷、樹屋裡飄低一點不穿屋頂）；演完可以馬上再來，不用等
+ *     ② 營火旁：另一個穿洋裝的人 20 秒內也拜拜 → 兩個人一起演、升起大愛心
  *     ③ 3 人魔法陣（伺服器送 magicCircle）→ 旁邊穿洋裝的人全部一起演
  *   每個人的手機看到「誰在拜拜」就自己播，不用多傳東西
  *   只穿洋裝＝舉手轉一圈、灑星星愛心；全套（洋裝＋髮夾＋魔杖）＝飄起來轉圈、魔杖射出一道光
@@ -63,7 +63,7 @@ export function magicLook(fox) {
 }
 
 /** 一個人的表演；at()＝腳的位置 */
-function perform(fox, at, parent, lowFx) {
+function perform(fox, at, parent, lowFx, inside = false) {
   const G = shared();
   const full = magicLook(fox) === 2;
   const [, ci] = splitColor(fox.wearNow.coat);
@@ -94,12 +94,13 @@ function perform(fox, at, parent, lowFx) {
     const f = ((i * 0.381 + t * 0.42) % 1);
     const a = i * 2.4 + t * 2.2;
     const r = r0 + f * 0.75;
-    d.position.set(Math.cos(a) * r, 0.18 + f * (full ? 1.9 : 1.35) + lift * 0.6, Math.sin(a) * r);
+    d.position.set(Math.cos(a) * r, 0.18 + f * (inside ? 1.2 : full ? 1.9 : 1.35) + lift * 0.6, Math.sin(a) * r);
     d.rotation.set(0, t * 2 + i, Math.sin(t * 3 + i) * 0.4);
     d.scale.setScalar(Math.max(0.0001, (0.045 + (i % 3) * 0.014) * k * Math.sin(f * PI)));
     d.updateMatrix();
     m.setMatrixAt(n, d.matrix);
   };
+  const up = inside ? 0.3 : 1; // ⛺ 室內：飄低一點、光短一點，不穿出屋頂
   let lift = 0;
   const me = {
     fox,
@@ -120,7 +121,7 @@ function perform(fox, at, parent, lowFx) {
       } else if (!cut) cut = t;
       const e = ease(clamp(t / 0.6)) * ease(clamp((DUR - t) / 0.8)) * (cut ? clamp(1 - (t - cut) / 0.3) : 1);
       me.env = e;
-      lift = full ? e * (0.42 + Math.sin(t * 2.4) * 0.04) : e * Math.abs(Math.sin(clamp((t - 0.5) / 2) * PI)) * 0.1;
+      lift = full ? e * (0.42 + Math.sin(t * 2.4) * 0.04) * up : e * Math.abs(Math.sin(clamp((t - 0.5) / 2) * PI)) * 0.1;
       const s = full ? ease(clamp((t - 0.7) / 3.7)) * 2 : ease(clamp((t - 0.5) / 1.7));
       mg.e = e;
       mg.lift = lift;
@@ -137,7 +138,7 @@ function perform(fox, at, parent, lowFx) {
         const k = ease(clamp((t - 1.1) / 0.6)) * e;
         beam.visible = k > 0.01;
         beam.position.copy(tip).sub(g.position);
-        beam.scale.set(0.7 + 0.3 * Math.sin(t * 9), 3.4 * k, 0.7 + 0.3 * Math.sin(t * 9));
+        beam.scale.set(0.7 + 0.3 * Math.sin(t * 9), (inside ? 0.9 : 3.4) * k, 0.7 + 0.3 * Math.sin(t * 9));
         beam.material.opacity = 0.42 * k;
       }
       return t < DUR && !(cut && t - cut > 0.32);
@@ -174,7 +175,7 @@ function together(parent) {
     update(dt, acts) {
       t += dt;
       let on = 0;
-      for (const x of acts.values()) if (x.env > 0.3) on++;
+      for (const x of acts.values()) if (x.fire && x.env > 0.3) on++;
       k = clamp(k + (on >= 2 ? dt / 1.1 : -dt / 0.6));
       const e = ease(k);
       h.position.set(0, 2.4 + e * 0.7 + Math.sin(t * 2) * 0.05, 0);
@@ -188,6 +189,7 @@ function together(parent) {
       lm.opacity = 0.5 * e;
       let i = 0;
       for (const x of acts.values()) {
+        if (!x.fire) continue; // 離營火遠的自己演，不連過去
         v.copy(h.position).sub(x.tip);
         const len = v.length() || 1;
         d.position.copy(x.tip);
@@ -209,13 +211,14 @@ function together(parent) {
 }
 
 /**
- * @param {{ net, parent, people: () => { id: string, fox, at: () => THREE.Vector3, praying: () => boolean }[], inForest: () => boolean, lowFx?: boolean, sfx?: () => void }} o
+ * @param {{ net, parent, people: () => { id: string, fox, at: () => THREE.Vector3, praying: () => boolean }[], inForest: () => boolean, room: () => object, lowFx?: boolean, sfx?: () => void }} o
  *   people＝自己（id ''）排第一個，再來是其他人
  */
-export function initMagicShow({ net, parent, people, inForest, lowFx = false, sfx }) {
+export function initMagicShow({ net, parent, people, inForest, room, lowFx = false, sfx }) {
   const acts = new Map(); // id → 正在演的
   const wait = new Map(); // id → 還有幾秒開始
   const prayed = new Map(); // id → 上次拜拜的時間（秒）
+  let where = null; // 現在在哪張地圖（換地圖就收掉）
   let heart = null;
   let now = 0;
   let chk = 0;
@@ -226,7 +229,8 @@ export function initMagicShow({ net, parent, people, inForest, lowFx = false, sf
     const a = p.at();
     return !!a && Math.hypot(a.x, a.z) < NEAR;
   };
-  const ready = () => people().filter((p) => magicLook(p.fox) && near(p));
+  const dressed = () => people().filter((p) => magicLook(p.fox) && p.at());
+  const ready = () => (inForest() ? dressed().filter(near) : []); // 營火旁的（大愛心、魔法陣用）
   const book = (id, sec) => {
     const a = acts.get(id);
     if (a) {
@@ -264,9 +268,9 @@ export function initMagicShow({ net, parent, people, inForest, lowFx = false, sf
     },
     /** 有人開始 🙏 拜拜（自己 id＝''） */
     pray(id) {
-      if (!inForest()) return;
+      if (!dressed().some((p) => p.id === id)) return;
       const all = ready();
-      if (!all.some((p) => p.id === id)) return;
+      if (!all.some((p) => p.id === id)) return book(id, 0.9); // 不在營火旁：自己演
       prayed.set(id, now);
       book(id, 0.9); // 先拜一下再飄起來
       for (const p of all) if (p.id !== id && now - (prayed.get(p.id) ?? -99) < PAIR) book(p.id, 0.9);
@@ -275,19 +279,20 @@ export function initMagicShow({ net, parent, people, inForest, lowFx = false, sf
       now += dt;
       if ((chk += dt) > 0.5 && warm < 4) {
         chk = 0;
-        if (warm || (inForest() && people().some((p) => magicLook(p.fox)))) warmStep();
+        if (warm || people().some((p) => magicLook(p.fox))) warmStep();
       }
+      if (where !== room()) (where = room()), prayed.clear(), stop();
       if (!acts.size && !wait.size) return;
-      if (!inForest()) return stop();
       for (const [id, s] of wait) {
         if (s > dt) {
           wait.set(id, s - dt);
           continue;
         }
         wait.delete(id);
-        const p = acts.size < MAX && ready().find((q) => q.id === id);
+        const p = acts.size < MAX && dressed().find((q) => q.id === id);
         if (!p) continue;
-        const a = perform(p.fox, p.at, parent, lowFx || acts.size > 3);
+        const a = perform(p.fox, p.at, parent, lowFx || acts.size > 3, !where?.outdoor || (where.cameraDistance ?? 7) < 6);
+        a.fire = inForest() && near(p);
         a.praying = p.praying;
         acts.set(id, a);
         if (id === '') sfx?.();
@@ -298,7 +303,7 @@ export function initMagicShow({ net, parent, people, inForest, lowFx = false, sf
         acts.delete(id);
         if (x.again || x.praying()) wait.set(id, 0.1); // 一直在拜就一直演
       }
-      if (!heart && acts.size > 1) heart = together(parent);
+      if (!heart && [...acts.values()].filter((x) => x.fire).length > 1) heart = together(parent);
       heart?.update(dt, acts);
       if (!acts.size) {
         heart?.drop();
