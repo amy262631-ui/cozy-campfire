@@ -146,13 +146,15 @@ function shuckPlay({ audio } = {}) {
         ${plates}${flecks}
         <path d="${path(0.995)}" fill="none" stroke="#e9e4da" stroke-width="1.2" stroke-dasharray="6 5" opacity="0.7"/>
       </g>
-      <g class="tg-bub">${[0, 1, 2].map((k) => `<circle cx="${(sx + (k - 1) * 6).toFixed(1)}" cy="${sy.toFixed(1)}" r="${3 + (k % 2)}" fill="#e8f4fa" stroke="#9fc4d4" stroke-width="0.8" opacity="0.95"/>`).join('')}</g>
+      <!-- ⚠️ 名字不能叫 tg-bub：挖貝小洞的泡泡用了（平常是透明的），12/25 害殼縫的泡泡整個看不到 -->
+      <g class="tg-seam"><circle class="tg-seam-glow" cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="13" fill="#bfeaff" opacity="0.35"/>${[0, 1, 2, 3, 4].map(() => '<circle r="5" fill="#eaf8ff" stroke="#4f9fc4" stroke-width="1.6"/>').join('')}</g>
       <g class="tg-knife"><path d="M-4 -2 L4 -2 L3 14 L0 19 L-3 14 Z" fill="#dfe3e7" stroke="#6a6f74" stroke-width="1"/><rect x="-4.5" y="-24" width="9" height="22" rx="3" fill="#8a5a34" stroke="#5a3a22" stroke-width="1"/></g>
     </svg>
     <div class="tg-bar" hidden><i class="tg-zone"></i><i class="tg-fill"></i></div>`;
     const knife = p.stage.querySelector('.tg-knife');
     const top = p.stage.querySelector('.tg-top');
-    const bub = p.stage.querySelector('.tg-bub');
+    const seamG = p.stage.querySelector('.tg-seam');
+    const [glowC, ...bubs] = seamG.children;
     const bar = p.stage.querySelector('.tg-bar');
     const fill = p.stage.querySelector('.tg-fill');
     const openTop = (deg, lift) => top.setAttribute('transform', `rotate(${deg} ${hx.toFixed(1)} ${hy.toFixed(1)}) translate(0 ${lift})`);
@@ -178,6 +180,7 @@ function shuckPlay({ audio } = {}) {
     };
     const toStage2 = () => {
       stage = 2;
+      seamG.setAttribute('display', 'none');
       p.tip.textContent = t('插進去了！按住「扭開」，力氣條到綠色那段就放手');
       p.btn.textContent = t('🔪 按住扭開');
       bar.hidden = false;
@@ -255,12 +258,19 @@ function shuckPlay({ audio } = {}) {
       last = now;
       if (stage === 1) {
         ang += dt * 2.1;
-        const [x, y] = ptAt(ang, 1.05);
-        knife.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((ang + TILT) * 180) / Math.PI - 90})`); // 刀尖朝著殼
-        bub.setAttribute('transform', `translate(0 ${-Math.abs(Math.sin(now / 180)) * 5})`);
+        const [x, y] = ptAt(ang, 1.2);
+        knife.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((ang + TILT) * 180) / Math.PI + 90})`); // 刀尖朝著殼（12/25 以前寫反了，刀柄貼著殼）
+        glowC.setAttribute('opacity', (0.3 + 0.2 * Math.sin(now / 200)).toFixed(2));
+        bubs.forEach((b, i) => { // 一顆一顆從殼縫冒出來、往上飄、變大再不見
+          const u = (now / 1100 + i / bubs.length) % 1;
+          b.setAttribute('cx', (sx + Math.sin(u * 7 + i * 2) * 7).toFixed(1));
+          b.setAttribute('cy', (sy - u * 24).toFixed(1));
+          b.setAttribute('r', (3 + u * 4).toFixed(1));
+          b.setAttribute('opacity', Math.min(1, (1 - u) * 2.2).toFixed(2));
+        });
       } else if (stage === 2) {
-        const [x, y] = ptAt(seam, 0.97);
-        knife.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((seam + TILT) * 180) / Math.PI - 90 + (holding ? Math.sin(now / 40) * 10 : 0)})`);
+        const [x, y] = ptAt(seam, 1.08);
+        knife.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((seam + TILT) * 180) / Math.PI + 90 + (holding ? Math.sin(now / 40) * 10 : 0)})`);
         if (holding) {
           power = Math.min(1.15, power + dt / 1.4);
           if (cracks < 3 && power >= [0.3, 0.55, 0.8][cracks]) {
