@@ -12,7 +12,7 @@ import { buildLantern } from '../../src/rooms/lanternYard.js';
 import { buildTentShell } from '../../src/game/tentShapes.js';
 import { styleOf, tentTexture } from '../../src/game/tentStyles.js';
 import { createFishingRod } from '../../src/player/props.js';
-import { buildLampBug } from '../../src/rooms/lampBugModels.js';
+import { buildLampBug, bugYaw } from '../../src/rooms/lampBugModels.js';
 import { picKeys } from './keys.js';
 
 const S = 176;
@@ -97,7 +97,7 @@ window.take = (path) => {
   }
   if (dir === 'f') return g.add(buildFurniture(key, {})), g.children[0].userData.show?.(), g.children[0].userData.tick?.(0.05, 0.5), shoot(g, { yaw: 0.6, up: 0.4, zoom: 1.12 });
   if (dir === 'y') return g.add(key.startsWith('lan_') ? buildLantern(key) : buildYard(key)), shoot(g, { yaw: 0.55, up: 0.3, zoom: 1.12 });
-  if (dir === 'b') return g.add(buildLampBug(key).obj), shoot(g, { yaw: 0.2, up: 0.08, zoom: 1.08 });
+  if (dir === 'b') return g.add(buildLampBug(key).obj), key === 'snail' && (g.children[0].rotation.x = -Math.PI / 2), shoot(g, { yaw: bugYaw(key), up: 0.08, zoom: 1.08 });
   if (dir === 't') return g.add(tent(key)), shoot(g, { yaw: 0.45, up: 0.22, zoom: 1.12 });
   if (dir === 'r') {
     const r = createFishingRod(key === 'wood' ? '' : key);
