@@ -32,7 +32,9 @@ import { fixSleigh } from './handlers/sleighFix.js';
 import { EGG_N, EGG_BITS } from '../src/game/emoteEggs.js';
 import { createNewYear } from './handlers/newYear.js';
 import { HB_SHOW } from '../src/game/cnyRed.js';
-import { createContest } from './handlers/contest.js'; // 👗 2027/3 起每月穿搭比賽
+import { createContest } from './handlers/contest.js';
+import { createOnsen } from './handlers/onsen.js'; // ♨️ 12/24 溫泉谷捐贈
+import { onsenOn } from '../src/game/onsen.js'; // 👗 2027/3 起每月穿搭比賽
 import { createLantern } from './handlers/lantern.js'; // 🏮 2/12～2/20 元宵花燈
 import { isLantern, LAN_MAX } from '../src/game/lantern.js';
 import { createMarket } from './handlers/market.js'; // 🛍️ 週末市集
@@ -135,6 +137,7 @@ const ROOM_DEFS = {
   campground: { label: '帳篷營地', capacity: 60 },
   mist_forest: { label: '迷霧森林', capacity: 60 },
   maze: { label: '迷霧迷宮', capacity: 60 }, // 🧭 12/20 週末才開
+  onsen: { label: '溫泉谷', capacity: 60 }, // ♨️ 12/24 2/22 才開
 };
 /** 分流：每個分流最多幾人、平常開幾個、最多開到幾個 */
 const CHANNEL_MAX = Number(process.env.CHANNEL_MAX) || 100;
@@ -2100,6 +2103,26 @@ const contest = createContest(
   { saveJson: (f, d) => saveJson(f, d), savePlayers: () => saveJson('players.json', players), dayKey: () => dayKey(), bump: (k) => bump(k), log: (m) => console.log(m) },
   asObject(await storage.load('contest.json')),
 );
+// ♨️ 12/24 作者：溫泉谷，全營地一起捐 → server/handlers/onsen.js
+const onsen = createOnsen({
+  get totals() {
+    return totals;
+  },
+  get homes() {
+    return homes;
+  },
+  dayKey: () => dayKey(),
+  available: (h, i, c) => available(h, i, c),
+  publicHome: (h) => publicHome(h),
+  toRoom: (ev, d) => {
+    for (const c of channels.values()) io.to(key(c.ch, 'onsen')).emit(ev, d);
+  },
+  toAll: (ev, d) => io.emit(ev, d),
+  bump: (k) => bump(k),
+  log: (m) => console.log(m),
+  save: () => (saveJson('totals.json', totals), saveJson('players.json', players)),
+  saveHomes: () => saveJson('homes.json', homes),
+});
 // 🛍️ 12/23 作者：週末市集（帳篷門口擺攤）→ server/handlers/market.js
 const market = createMarket({
   get players() {
@@ -5050,7 +5073,7 @@ function areaCounts(c) {
   const n = (id) => [...c.rooms.entries()].reduce((sum, [k, r]) => sum + (baseRoom(k) === id ? r.players.size : 0), 0); // 帳篷營地各區加起來
   let inTents = 0;
   for (const r of homeRooms.values()) inTents += r.players.size;
-  return { forest_main: n('forest_main'), lake_dock: n('lake_dock'), tent_focus: n('tent_focus'), treehouse_music: n('treehouse_music'), tent_social: n('tent_social'), campground: n('campground') + inTents, mist_forest: n('mist_forest') };
+  return { forest_main: n('forest_main'), lake_dock: n('lake_dock'), tent_focus: n('tent_focus'), treehouse_music: n('treehouse_music'), tent_social: n('tent_social'), campground: n('campground') + inTents, mist_forest: n('mist_forest'), onsen: n('onsen') };
 }
 const lastAreas = new Map();
 setInterval(() => {
@@ -6111,6 +6134,7 @@ io.on('connection', (socket) => {
     }
     if (!ROOM_DEFS[next]) return ack?.({ ok: false, reason: 'unknown' });
     if (next === 'maze' && !mazeOpen()) return ack?.({ ok: false, reason: 'closed' }); // 🧭 週末才開
+    if (next === 'onsen' && !onsenOn()) return ack?.({ ok: false, reason: 'closed' }); // ♨️ 2/22 才開
     // 🏕️ 帳篷營地：要去哪一區（沒說就去自己帳篷那一區）
     const prevZone = campZone;
     const wantZone = next === 'campground' ? Math.floor(num(data.zone, 0, 59, homes[player.vid]?.plot?.z ?? 0)) : campZone;
@@ -6371,6 +6395,9 @@ io.on('connection', (socket) => {
     ack?.({ ok: r.ok, reason: r.reason, n: r.n });
   });
   // 👗 穿搭比賽（handlers/contest.js）
+  // ♨️ 溫泉谷捐贈
+  socket.on('onsenInfo', (_d, ack) => ack?.(player?.vid && wal ? onsen.info(player.vid, wal) : { ok: false }));
+  socket.on('onsenGive', (d, ack) => ack?.(player?.vid && wal && roomId === 'onsen' ? onsen.give(player.vid, wal, d ?? {}) : { ok: false }));
   socket.on('ctInfo', (_d, ack) => {
     if (!player?.vid || !wal) return ack?.({ ok: false });
     const r = contest.info(wal, player.vid);

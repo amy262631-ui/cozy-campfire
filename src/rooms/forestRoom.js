@@ -21,6 +21,8 @@ import { buildCampExtras, createTreasures, EXTRA_CLEARINGS } from './campExtras.
 import { buildFireSeats, SEAT_LIFT } from './fireSeats.js';
 import { pickHint, pickPrompt, createTrashLayer } from './trashLayer.js';
 import { CT_STAGE } from '../game/contest.js';
+import { ONSEN_GATE, onsenOn } from '../game/onsen.js';
+import { buildOnsenGate } from './onsenRoom.js'; // ♨️ 溫泉谷的門口
 import { createXevBox, createSnowman } from './xmasEvent3d.js';
 import { createNyBox } from './nyBox.js';
 import { createContestStage } from './contestStage.js'; // 👗 穿搭比賽的舞台
@@ -508,7 +510,7 @@ export function createForestRoom() {
   });
   const shrinePos = polar(SHRINE_ANGLE, SHRINE_R);
   const world = createWorld(group, {
-    clearings: [...defs.map((d) => ({ x: d.build.x, z: d.build.z, r: 3.2 })), { x: shrinePos.x, z: shrinePos.z, r: 4.2 }, CAIRN_GARDEN_CLEARING, WISH_TREE_CLEARING, SHOP_CLEARING, ...POND_CLEARINGS, ...EXTRA_CLEARINGS],
+    clearings: [...defs.map((d) => ({ x: d.build.x, z: d.build.z, r: 3.2 })), { x: shrinePos.x, z: shrinePos.z, r: 4.2 }, CAIRN_GARDEN_CLEARING, WISH_TREE_CLEARING, SHOP_CLEARING, { x: ONSEN_GATE.x, z: ONSEN_GATE.z, r: 2.6 }, ...POND_CLEARINGS, ...EXTRA_CLEARINGS],
     wide: { maxR: zoneMaxR, clear: (x, z) => inEnnichiZone(x, z) }, // 🏮 12/19 緣日廣場：大湖後面拓寬（平常也開著）
   });
   const ennichi = createEnnichi(group, world.colliders);
@@ -609,6 +611,27 @@ export function createForestRoom() {
   const trash = createTrashLayer(group);
 
   const stage = createContestStage(group, world, occluders); // 👗 穿搭比賽（2/22 起）
+
+  // ♨️ 溫泉谷的門口（樹屋和帳篷營地中間；2/22 才蓋，開著過半夜也會出現）
+  entrances.push({ to: 'onsen', x: ONSEN_GATE.trigger.x, z: ONSEN_GATE.trigger.z, r: 0.9, label: t('♨️ 溫泉谷'), closed: () => !onsenOn() });
+  returnSpawn.onsen = { ...ONSEN_GATE.back, ry: ONSEN_GATE.a + Math.PI };
+  let onsenGate = null;
+  const checkOnsen = () => {
+    if (onsenGate || !onsenOn()) return;
+    onsenGate = buildOnsenGate();
+    onsenGate.position.set(ONSEN_GATE.x, 0, ONSEN_GATE.z);
+    onsenGate.rotation.y = ONSEN_GATE.a + Math.PI;
+    const sign = makeSign(t('♨️ 溫泉谷'));
+    sign.position.set(0, 2.85, 0.1);
+    onsenGate.add(sign);
+    group.add(onsenGate);
+    occluders.push(onsenGate);
+    const c = Math.cos(onsenGate.rotation.y);
+    const s = Math.sin(onsenGate.rotation.y);
+    for (const x of [-2.1, -1.35, 1.35, 2.1]) world.colliders.push({ x: ONSEN_GATE.x + c * x, z: ONSEN_GATE.z - s * x, r: 0.35 });
+  };
+  checkOnsen();
+  setInterval(checkOnsen, 60 * 1000);
 
   // 🎄 聖誕造景（12/1～1/6 自動出現；網址 ?xmas=1 可以先看）
   //   作者 11/18：小聖誕樹散在廣場四周的空地（避開入口步道、其他東西），不圍成一圈

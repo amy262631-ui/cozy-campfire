@@ -1,0 +1,188 @@
+import * as THREE from 'three';
+import { makeSign, lowpoly, makeResolver } from './shared.js';
+import { SIGNS, NEAR_FADE } from './shared.js';
+import { kit } from '../scene/bakeColors.js';
+import { GlowLight } from '../scene/GlowLight.js';
+import { createOnsenSite, rockGeo } from './onsenSite.js';
+import { ONSEN_R, ONSEN_BOX } from '../game/onsen.js';
+import { t } from '../i18n/i18n.js';
+
+/**
+ * ♨️ 迷霧溫泉谷（onsen）：營火廣場樹屋旁邊的門口走進來，獨立一區（作者 12/24）
+ *   集滿以前是工地（onsenSite.js），集滿以後變成溫泉
+ *   ⚡ 平常是空的：走進來才蓋（enter）、離開就全部丟掉（leave），沒去的人不佔記憶體
+ */
+export function createOnsenRoom({ lowFx = false } = {}) {
+  const group = new THREE.Group();
+  group.name = 'onsen';
+  const colliders = [];
+  const occluders = [];
+  let stuff = null;
+  let site = null;
+  let view = null;
+
+  function buildLand() {
+    const g = new THREE.Group();
+    g.add(new THREE.HemisphereLight(0xc6d0f0, 0x5a6650, 2.1));
+    const sun = new THREE.DirectionalLight(0xffd9b0, 1.9);
+    sun.position.set(5, 12, 9);
+    g.add(sun);
+    const flat = (r, c, y) => {
+      const m = new THREE.Mesh(new THREE.CircleGeometry(r, 44), new THREE.MeshStandardMaterial({ color: c, roughness: 1 }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.y = y;
+      m.receiveShadow = true;
+      g.add(m);
+    };
+    flat(ONSEN_R + 16, 0x33472f, 0);
+    flat(ONSEN_R, 0x4d6646, 0.004);
+    let sd = 222;
+    const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    // 樹：外圈一大片（兩種顆粒各一塊，一次畫完）
+    const trees = [];
+    for (let i = 0; i < 52; i++) {
+      const a = (i / 52) * Math.PI * 2 + rnd() * 0.08;
+      if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.17) continue; // 入口留空
+      const r = ONSEN_R + 1.6 + rnd() * 6;
+      trees.push([Math.sin(a) * r, Math.cos(a) * r, 1 + rnd() * 0.75]);
+    }
+    const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.32, 1.8, 7), lowpoly(0x4a3628), trees.length);
+    const leaf = new THREE.InstancedMesh(new THREE.ConeGeometry(1.7, 2.3, 8), lowpoly(0x3a5c48), trees.length * 3);
+    const o = new THREE.Object3D();
+    trees.forEach(([x, z, s], i) => {
+      o.scale.setScalar(s);
+      o.rotation.y = i;
+      o.position.set(x, 0.9 * s, z);
+      o.updateMatrix();
+      trunk.setMatrixAt(i, o.matrix);
+      for (let k = 0; k < 3; k++) {
+        o.scale.setScalar(s * (1 - k * 0.22));
+        o.position.y = (2.3 + k * 1.25) * s;
+        o.updateMatrix();
+        leaf.setMatrixAt(i * 3 + k, o.matrix);
+      }
+    });
+    trunk.frustumCulled = leaf.frustumCulled = false;
+    g.add(trunk, leaf);
+    // 後面的山壁、散落的石頭
+    const k = kit();
+    const R = [0x7f848c, 0x70757e, 0x969a9f];
+    for (let i = 0; i < 22; i++) {
+      const a = Math.PI + ((i / 21) * 2 - 1) * 1.05;
+      const r = ONSEN_R + 0.6 + rnd() * 1.4;
+      k.add(rockGeo(rnd, 1.2 + rnd() * 0.9), R[i % 3], Math.sin(a) * r, 0.5 + rnd() * 0.7, Math.cos(a) * r, { s: [1.2, 1.15, 1], r: [0, rnd() * 6, 0] });
+    }
+    for (let i = 0; i < 16; i++) {
+      const a = 0.35 + rnd() * 5.6;
+      k.add(rockGeo(rnd, 0.16 + rnd() * 0.2), R[i % 3], Math.sin(a) * (ONSEN_R - 0.9), 0.08, Math.cos(a) * (ONSEN_R - 0.9), { r: [0, rnd() * 6, 0] });
+    }
+    // 入口小路
+    for (let i = 0; i < 9; i++) k.cyl(0.36, 0.4, 0.07, R[i % 3], Math.sin(i * 1.9) * 0.3, 0.03, ONSEN_R - 0.5 - i * 0.78, { seg: 7, s: [1.1, 1, 0.8] });
+    const rocks = k.done(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+    rocks.receiveShadow = true;
+    g.add(rocks);
+    const sign = makeSign(t('🔥 回到營火'));
+    sign.position.set(0, 3.2, ONSEN_R + 4.5); // 放在鏡頭後面：剛走進來不擋畫面，走回去的時候才看到
+    g.add(sign);
+    return { g, sign };
+  }
+  const free = (g) =>
+    g.traverse((o) => {
+      if (o.isMesh || o.isSprite) {
+        if (o.isMesh) o.geometry.dispose();
+        for (const m of [o.material].flat()) m.map?.dispose(), m.dispose();
+        o.dispose?.();
+      }
+    });
+
+  const room = {
+    id: 'onsen',
+    label: t('♨️ 溫泉谷'),
+    group,
+    fog: new THREE.FogExp2(0x46587a, 0.026),
+    background: new THREE.Color(0x3a4a6c),
+    outdoor: true,
+    occluders,
+    entrances: [{ to: 'forest_main', x: 0, z: ONSEN_R - 0.5, r: 0.85, label: t('回到營火') }],
+    spawn: { x: 0, z: ONSEN_R - 2.9, ry: Math.PI, camYaw: 0, camPitch: 0.36 },
+    cameraDistance: 6.2,
+    audio: { fire: 0, wind: 0.45, ambient: 1, water: 0.55, music: 0.6, song: 0 },
+    resolveCollision: makeResolver(colliders, { type: 'circle', r: ONSEN_R }),
+    /** main 接：按 E 捐東西 */
+    onGive: null,
+    get stage() {
+      return view?.stage ?? 0;
+    },
+    enter() {
+      if (stuff) return;
+      stuff = buildLand();
+      group.add(stuff.g);
+      site = createOnsenSite(group, colliders, occluders, { lowFx });
+      if (view) site.set(view);
+    },
+    leave() {
+      if (!stuff) return;
+      site.dispose();
+      SIGNS.delete(stuff.sign);
+      NEAR_FADE.delete(stuff.sign);
+      stuff.g.removeFromParent();
+      free(stuff.g);
+      colliders.length = occluders.length = 0;
+      stuff = site = null;
+    },
+    set(v) {
+      if (!v?.on) return;
+      view = v;
+      site?.set(v);
+    },
+    cheer: () => site?.cheer(),
+    nearBox: (p) => (view?.stage ?? 0) < 3 && Math.hypot(p.x - ONSEN_BOX.x, p.z - ONSEN_BOX.z) < 2.3,
+    onAction(name, actions) {
+      if (actions.state !== 'free') return false;
+      if (name === 'roast') {
+        actions.hud.toast(t('這裡不能生火，回營火再烤棉花糖吧 🔥'));
+        return true;
+      }
+      if (name === 'interact') {
+        if (room.nearBox(actions.player.position)) return room.onGive?.(), true;
+        return true;
+      }
+      return false;
+    },
+    interactHint: (actions) => (actions?.player && room.nearBox(actions.player.position) ? ['🎁', t('捐東西')] : null),
+    prompt: (actions) => (room.nearBox(actions.player.position) ? t('<kbd>E</kbd> 🎁 捐松果、捐東西，一起蓋溫泉') : null),
+    update(dt, time) {
+      site?.update(dt, time);
+    },
+  };
+  return room;
+}
+
+/** 🚧 營火廣場上的小門口：兩根木柱＋招牌＋三角錐；2/22 才蓋 */
+export function buildOnsenGate() {
+  const k = kit();
+  for (const s of [-1, 1]) {
+    k.cyl(0.1, 0.13, 2.5, 0xa9754a, s * 1.2, 1.25, 0, { seg: 9 });
+    k.ball(0.15, 0xffdfa6, s * 0.92, 1.92, 0.05, { s: [1, 1.2, 1] });
+    for (const q of [-1, 1]) k.cyl(0.075, 0.075, 0.04, 0x3a2a22, s * 0.92, 1.92 + q * 0.17, 0.05, { seg: 9 });
+    k.add(new THREE.ConeGeometry(0.18, 0.55, 11), 0xf47a2a, s * 1.62, 0.3, 0.5);
+    k.cyl(0.11, 0.135, 0.1, 0xffffff, s * 1.62, 0.31, 0.5, { seg: 11 });
+    k.box(0.4, 0.05, 0.4, 0xf47a2a, s * 1.62, 0.025, 0.5);
+    for (let i = 0; i < 4; i++) k.box(0.18, 0.85 + (i % 2) * 0.1, 0.06, i % 2 ? 0xcf9f6c : 0xc08e5c, s * (1.5 + i * 0.27), 0.45, -0.1);
+    k.box(1.1, 0.08, 0.05, 0x7a5236, s * 1.9, 0.6, -0.14);
+  }
+  k.box(3.0, 0.16, 0.22, 0x7a5236, 0, 2.5, 0);
+  k.box(2.6, 0.12, 0.16, 0x7a5236, 0, 2.14, 0);
+  for (let i = 0; i < 4; i++) k.cyl(0.32, 0.36, 0.06, [0x8d9096, 0x7b7f87][i % 2], Math.sin(i * 2) * 0.14, 0.03, 1.5 - i * 0.7, { seg: 7 });
+  let sd = 5;
+  const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  for (const [x, z, r] of [[-1.7, -0.6, 0.35], [1.9, -0.7, 0.42], [2.4, -0.4, 0.26], [-2.3, -0.5, 0.3]]) k.add(rockGeo(rnd, r), 0x868b93, x, r * 0.5, z);
+  const m = k.done(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, emissive: 0x2a1c10 }));
+  m.castShadow = m.receiveShadow = true;
+  for (const s of [-1, 1]) {
+    const g = new GlowLight(0xffb765, 3.4, 4.6);
+    g.position.set(s * 0.92, 1.92, 0.15);
+    m.add(g);
+  }
+  return m;
+}

@@ -140,7 +140,10 @@ import { todaySpecial, isOpen, taipeiDay, open1204, openNext, open1211 } from '.
 import { NB_GIFTS, NB_DAYS } from './game/newbie.js';
 import { FishingUI } from './ui/FishingUI.js';
 import { createMistForestRoom } from './rooms/mistForestRoom.js';
-import { createMazeRoom } from './rooms/mazeRoom.js'; // 🧭 12/20 迷霧迷宮（週末）
+import { createMazeRoom } from './rooms/mazeRoom.js';
+import { createOnsenRoom } from './rooms/onsenRoom.js';
+import { initOnsen } from './ui/OnsenUI.js';
+import { onsenOn } from './game/onsen.js'; // 🧭 12/20 迷霧迷宮（週末）
 import { OUTFITS, OUTFIT_BY_ID, OUTFIT_SLOTS, withColors } from './game/outfits.js';
 import { FittingRoom } from './ui/FittingRoom.js'; // 👒 12/23 試衣間
 import { GATHER_ITEMS, GATHER_BY_ID, GATHER_TYPES, GATHER_DEX_BONUS, NET_PRICE, isNight, taipeiMonth, isLimited, gatherOpen, inSeason, gatherDexItems } from './game/gathering.js';
@@ -188,7 +191,7 @@ const IDLE_AFTER = Number(params.get('idle')) || 60;
 const MODEL_URL = params.get('model') || DEFAULT_MODEL_URL;
 
 /** 線上人數顯示用的地點名稱 */
-const PLACE = { forest_main: '營火旁', tent_focus: '帳篷裡', treehouse_music: '樹屋上', lake_dock: '湖畔', tent_social: '交流帳篷裡', campground: '帳篷營地', home: '帳篷裡', mist_forest: '迷霧森林', maze: '迷霧迷宮' };
+const PLACE = { forest_main: '營火旁', tent_focus: '帳篷裡', treehouse_music: '樹屋上', lake_dock: '湖畔', tent_social: '交流帳篷裡', campground: '帳篷營地', home: '帳篷裡', mist_forest: '迷霧森林', maze: '迷霧迷宮', onsen: '溫泉谷' };
 
 async function init() {
   // 🔗 11/17 從嵌入的網站按「用瀏覽器打開」過來：用一次性代碼把原本的角色、進度接過來，再重新整理一次
@@ -299,6 +302,7 @@ async function init() {
     campground: createCampgroundRoom(), // 帳篷營地：大家的帳篷排在一起
     home: createHomeRoom({ lite: lowPower }), // 我的帳篷（每個人的帳篷共用這個房間，進來時換上主人的擺設）
     mist_forest: createMistForestRoom(), // 迷霧森林：採蘑菇、果實、野花，晚上有螢火蟲
+    onsen: createOnsenRoom({ lowFx: lowPower }), // ♨️ 溫泉谷：2/22 起（營火廣場樹屋旁邊的門口）；走進去才蓋
     maze: createMazeRoom(), // 🧭 迷霧迷宮：週六、週日才開（迷霧森林最裡面的木拱門）
   };
   const { world, campfire } = forest;
@@ -3680,6 +3684,20 @@ async function init() {
     },
   });
   actions.onStage = () => contest.open();
+  // ♨️ 12/24 溫泉谷：一起捐
+  const onsen = initOnsen({
+    net, hud, audio, modal,
+    pic: (id, c = 0) => snapshot(`${id}|${c}`, () => buildFurniture(id, { color: c })),
+    home: () => myHome,
+    setHome: (h) => setMyHome(h),
+    setCoins: (n) => setCoins(n),
+    setBasket: (b) => (basket = b),
+    setDishes: (d) => (dishes = d),
+    setFish: (fk) => bagFish && (bagFish = { ...bagFish, fk }),
+    room: () => rooms.onsen,
+    tipOnce: (...a) => tipOnce(...a),
+  });
+  rooms.onsen.onGive = () => onsen.open();
   // 🛍️ 12/23 週末市集（帳篷門口擺攤）
   const market = initMarket({
     net,
@@ -8643,6 +8661,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     audio,
     onEnter: (room) => {
       remotes.reset([]); // 先清掉上一個房間的人，伺服器回應後再補上
+      rooms.onsen[room.id === 'onsen' ? 'enter' : 'leave'](); // ♨️ 溫泉谷：進去才蓋、離開就丟掉
       if (room.id !== 'forest_main') forest.dropStone(player.character);
       cairnPanel.close();
       lakeNews.setRoom(room.id);
@@ -8799,6 +8818,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       /* 無痕模式 */
     }
     // 🎄 回到營火廣場：跟伺服器拿最新的禮物盒、雪人（活動那幾天才問）
+    if (room.id === 'onsen') onsen.enter();
     if (room.id === 'forest_main' && xevLive()) net.request('xevInfo').then((r) => r?.ok && applyXev(r));
     // 📅 今日限定：第一次走到湖邊／迷霧森林時提醒一次（一天一次）
     {
@@ -9273,7 +9293,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   const inMyHome = () => inHome() && homeRoom.mine;
   const refreshHomeChip = () => {
     hud.setHomeVisible(!!myHome?.tent && (net.online || !!demo) && !inMyHome());
-    hud.setGoState({ room: inMyHome() ? 'home' : inHome() ? 'visit' : roomMgr?.current?.id ?? 'forest_main', home: !!myHome?.tent && (net.online || !!demo) });
+    hud.setGoState({ room: inMyHome() ? 'home' : inHome() ? 'visit' : roomMgr?.current?.id ?? 'forest_main', onsen: onsenOn(), home: !!myHome?.tent && (net.online || !!demo) });
     if (guestPanel?.homeBtn) guestPanel.homeBtn.hidden = !(myHome?.tent && inHome() && !homeRoom.mine);
   };
   const setMyHome = (h) => {
@@ -10333,7 +10353,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       .sort((a, b) => (b.f.unread ? 1 : 0) - (a.f.unread ? 1 : 0) || (b.f.online ? 1 : 0) - (a.f.online ? 1 : 0) || (b.f.last?.at ?? 0) - (a.f.last?.at ?? 0) || a.i - b.i)
       .map((x) => x.f);
     // 📍 作者 11/30：好友現在在哪裡（對方有開「分享位置」才看得到）
-    const ROOM_ZH = { forest_main: '中央大營火', tent_focus: '專注帳篷', treehouse_music: '森林樹屋', lake_dock: '湖畔碼頭', tent_social: '交流帳篷', campground: '帳篷營地', mist_forest: '迷霧森林', maze: '迷霧迷宮' };
+    const ROOM_ZH = { forest_main: '中央大營火', tent_focus: '專注帳篷', treehouse_music: '森林樹屋', lake_dock: '湖畔碼頭', tent_social: '交流帳篷', campground: '帳篷營地', mist_forest: '迷霧森林', maze: '迷霧迷宮', onsen: '溫泉谷' };
     const locTxt = (l) =>
       !l
         ? ''
