@@ -166,17 +166,40 @@ export function addTweedTrim(add, sphere, mat, o, { R, SZ }) {
 
 /** 💼 醫生提包（✋ 手拿格）：右手提著（原點＝手的中心，手半徑約 0.08）；深咖啡包身、金扣、白底紅十字 */
 export function buildDocBag(add, sphere, mat, o) {
+  // 12/24 22:11 作者「怎麼覺得有怪異形狀」：原本蓋子的半圓轉錯方向，插在箱子外面 → 重做：下寬上窄的圓潤皮箱、金色扣框、前後都有十字
   const m1 = mat(o.c1);
-  const y = -0.17;
-  add(new THREE.BoxGeometry(0.1, 0.13, 0.18), m1, 0.02, y, 0.02);
-  const top = add(new THREE.CylinderGeometry(0.05, 0.05, 0.18, 12, 1, false, 0, Math.PI), m1, 0.02, y + 0.065, 0.02);
-  top.rotation.x = Math.PI / 2;
-  top.rotation.z = Math.PI / 2;
-  const handle = add(new THREE.TorusGeometry(0.045, 0.01, 6, 14, Math.PI), mat(o.c2), 0.02, y + 0.11, 0.02);
+  const m2 = mat(o.c2);
+  const gold = mat(0xe8c25a, { metalness: 0.45, roughness: 0.35 });
+  const X = 0.02;
+  const Z = 0.02;
+  const y0 = -0.235; // 箱底
+  const sh = new THREE.Shape(); // 從側面看的形狀（厚 × 高）
+  sh.moveTo(-0.045, 0);
+  sh.lineTo(0.045, 0);
+  sh.bezierCurveTo(0.062, 0.01, 0.06, 0.07, 0.052, 0.1);
+  sh.bezierCurveTo(0.046, 0.13, 0.022, 0.146, 0.01, 0.15);
+  sh.lineTo(-0.01, 0.15);
+  sh.bezierCurveTo(-0.022, 0.146, -0.046, 0.13, -0.052, 0.1);
+  sh.bezierCurveTo(-0.06, 0.07, -0.062, 0.01, -0.045, 0);
+  const L = 0.155;
+  add(new THREE.ExtrudeGeometry(sh, { depth: L, bevelEnabled: true, bevelSize: 0.009, bevelThickness: 0.014, bevelSegments: 3, curveSegments: 8 }), m1, X, y0, Z - L / 2);
+  // 深色皮邊：底部一圈、兩端各一條
+  add(new THREE.BoxGeometry(0.118, 0.016, L + 0.034), m2, X, y0 + 0.004, Z);
+  for (const e of [-1, 1]) add(new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.002, bevelSegments: 1, curveSegments: 8 }), m2, X, y0, Z + e * 0.052 - 0.006);
+  // 開口的金色扣框＋扣子
+  add(new THREE.BoxGeometry(0.03, 0.014, L + 0.02), gold, X, y0 + 0.158, Z);
+  add(new THREE.BoxGeometry(0.044, 0.024, 0.026), gold, X, y0 + 0.152, Z);
+  // 提把：兩腳接在扣框上
+  const handle = add(new THREE.TorusGeometry(0.036, 0.0085, 8, 18, Math.PI), m2, X, y0 + 0.172, Z);
   handle.rotation.y = Math.PI / 2;
-  add(new THREE.BoxGeometry(0.03, 0.025, 0.04), mat(0xe8c25a), 0.072, y + 0.08, 0.02);
-  add(new THREE.BoxGeometry(0.006, 0.05, 0.05), mat(0xffffff), 0.073, y - 0.01, 0.02);
+  for (const e of [-1, 1]) sphere(0.012, gold, X, y0 + 0.17, Z + e * 0.036);
+  // 十字牌：兩面都有
+  const white = mat(0xffffff);
   const red = mat(0xc94040);
-  add(new THREE.BoxGeometry(0.008, 0.036, 0.012), red, 0.076, y - 0.01, 0.02);
-  add(new THREE.BoxGeometry(0.008, 0.012, 0.036), red, 0.076, y - 0.01, 0.02);
+  for (const e of [-1, 1]) {
+    const x = X + e * 0.068;
+    add(new THREE.CylinderGeometry(0.03, 0.03, 0.006, 22).rotateZ(Math.PI / 2), white, x, y0 + 0.062, Z);
+    add(new THREE.BoxGeometry(0.008, 0.036, 0.012), red, x + e * 0.002, y0 + 0.062, Z);
+    add(new THREE.BoxGeometry(0.008, 0.012, 0.036), red, x + e * 0.002, y0 + 0.062, Z);
+  }
 }

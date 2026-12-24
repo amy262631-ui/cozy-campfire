@@ -725,7 +725,12 @@ export function buildOutfit(id, opts = {}) {
     // ---------------- 背 ----------------
     case 'backpack': {
       add(new THREE.BoxGeometry(0.32, 0.34, 0.16), m1, 0, 0.42, -0.36);
-      dome(0.16, m1, 0.59).position.set(0, 0.585, -0.36);
+      // 12/24：蓋子原本是整顆半球，前後凸出箱子外面 → 壓成跟背包一樣厚，加一條扣帶
+      const lid = dome(0.16, m1, 0.59);
+      lid.position.set(0, 0.585, -0.36);
+      lid.scale.set(1, 0.8, 0.52);
+      add(new THREE.BoxGeometry(0.335, 0.03, 0.175), m2, 0, 0.585, -0.36);
+      add(new THREE.BoxGeometry(0.05, 0.07, 0.02), m2, 0, 0.56, -0.447);
       add(new THREE.BoxGeometry(0.22, 0.12, 0.05), m2, 0, 0.36, -0.45);
       for (const s of [-1, 1]) {
         const strap = add(new THREE.BoxGeometry(0.04, 0.42, 0.03), m2, s * 0.12, 0.45, -0.28);
