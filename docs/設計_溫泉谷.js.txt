@@ -16,29 +16,28 @@ function lantern(g,x,y,z,s=1,c=0xffc777){const o=grp(g,x,y,z,s);const m=new THRE
 function sq(g,a,b,c,m,x,y,z,e=.6){const q=new THREE.SphereGeometry(1,40,28),p=q.attributes.position;const f=(v,k)=>Math.sign(v)*Math.abs(v)**k;for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i);const n=(Math.abs(X)**(2/e)+Math.abs(Y)**(2/e)+Math.abs(Z)**(2/e))**(-e/2);p.setXYZ(i,X*n*a,Y*n*b,Z*n*c)}q.computeVertexNormals();return add(g,q,m,x,y,z)}
 const CP=[[0,.03],[.3,.035],[.5,.09],[.61,.22],[.635,.37],[.6,.52],[.52,.66],[.44,.78],[.4,.88],[.365,.99],[.3,1.09],[.2,1.155],[.1,1.18],[0,1.19]];
 const capR=(y)=>{for(let i=2;i<CP.length;i++)if(y<=CP[i][1]){const a=CP[i-1],b=CP[i];return a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1])}return 0};
-/** 🦫 水豚老闆（12/24 作者：臉部再調整）：頭跟身體連成一顆梨子，大大方方的深色鼻子，小眼睛離很開 */
-function capy(g,x,y,z,ry,{helmet,orange,towel,sleepy,s=1,soak,talk}={}){const o=grp(g,x,y,z,s);o.rotation.y=ry;const C=0xcb8f5a,m=M(C,{roughness:.95}),dk=M(0x6e4839),ink=M(0x33211a,{roughness:.35});
- const cur=new THREE.SplineCurve(CP.map(p=>new THREE.Vector2(...p)));const bd=add(o,new THREE.LatheGeometry(cur.getPoints(60),56),m);bd.scale.z=.96;
- // 肚子淡一點
- ball(o,.4,M(0xdfb07d,{roughness:.95}),0,.37,.285,.98,.86,.92);const H=grp(o,0,-.23,.02);
- // 臉：大方嘴
- sq(H,.235,.2,.27,m,0,1.0,.31,.62);
- const nz=sq(H,.172,.15,.12,dk,0,1.055,.492,.7);nz.rotation.x=-.16;
- for(const q of[-1,1]){const e=ball(H,.021,ink,q*.066,1.105,.6,1,1.25,.45);e.rotation.x=-.2;
-  // 耳朵：小小圓圓、放兩旁
-  const er=grp(H,q*.275,1.335,-.04);er.rotation.z=-q*.5;ball(er,.088,m,0,0,0,1,1.05,.6);ball(er,.06,dk,0,.004,.03,1,1.05,.5);
-  // 眼睛
-  const ex_=.232,ey=1.205,ez=Math.sqrt(Math.max(0,capR(ey-.23)**2-ex_**2))*.96+.004;if(sleepy){const a=tor(H,.044,.0125,ink,q*ex_,ey-.02,ez+.012,PI);a.rotation.set(-.2,q*.72,0)}else{ball(H,.04,ink,q*ex_,ey,ez,1,1.12,.6);ball(H,.0125,M(0xffffff),q*ex_-.008,ey+.018,ez+.024)}
-  const ck=ball(H,.062,M(0xf2a08c),q*.3,1.07,capR(.84)*.6,.55,.62,1);ck.rotation.y=-q*.15;
-  // 手腳：深色短短的
-  if(!soak){const a=ball(o,.115,m,q*.535,.47,.2,.85,1.35,.95);a.rotation.set(-.5,0,q*.38);ball(o,.075,dk,q*.48,.375,.345,1,.9,1);const ft=grp(o,q*.27,.045,.36);ball(ft,.115,dk,0,0,0,1,.5,1.15);for(let i=-1;i<=1;i++)ball(ft,.042,dk,i*.066,-.005,.115,1,.8,1)}}
- // 人中＋嘴
- box(H,.011,.07,.012,ink,0,.915,.585);if(talk){ball(H,.05,M(0x5a2a26),0,.86,.55,1.1,.8,.4);ball(H,.032,M(0xf08a86),0,.842,.565,1.1,.6,.4)}else for(const q of[-1,1]){const e=tor(H,.036,.0095,ink,q*.036,.885,.578,PI);e.rotation.set(.1,q*.25,PI)}
- // 頭頂一小撮毛
- if(!helmet&&!towel)for(const q of[-1,0,1]){const e=ball(H,.03,m,q*.035,1.45,0,.55,1.7,.55);e.rotation.z=-q*.5}
- if(helmet){const y0=M(0xffc93c,{roughness:.45});add(H,new THREE.SphereGeometry(.33,32,16,0,TAU,0,PI/2),y0,0,1.27,-.03).scale.set(1,.8,1);cyl(H,.395,.395,.035,y0,0,1.275,.01,32);box(H,.075,.05,.46,M(0xffe08a),0,1.53,-.03);cyl(H,.06,.06,.02,M(0xffffff),0,1.38,.285,20).rotation.x=PI/2-.45}
- if(towel){const w=M(0xffffff,{roughness:1});sq(H,.21,.05,.165,w,0,1.45,-.01,.5);sq(H,.2,.045,.155,w,.0,1.52,-.015,.5);box(H,.045,.105,.335,M(0x7fb6d8),-.12,1.485,-.01)}
- if(orange){const h=towel?1.665:1.5;ball(H,.115,M(0xff9a2e),0,h,-.01,1,.88,1);ball(H,.02,M(0x5a8c3c),0,h+.105,-.01);const l=ball(H,.05,M(0x6fae4a),.05,h+.11,-.01,1.3,.2,.6);l.rotation.z=.4}
+/** 毛毛的感覺：一張小圖（短短的毛），不是真的一根一根 */
+const furT=(()=>{const t=txt(512,512,(x,w,h)=>{x.fillStyle='#cd8d56';x.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const a=rnd()*w,b=rnd()*h,l=7+rnd()*13;x.strokeStyle=['rgba(160,98,54,.30)','rgba(238,186,130,.34)','rgba(186,120,70,.30)'][i%3];x.lineWidth=1+rnd()*1.4;x.beginPath();x.moveTo(a,b);x.lineTo(a+(rnd()-.5)*5,b+l);x.stroke()}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,1.4);return t})();
+/** 🦫 水豚老闆（12/24 作者「還是有點不像」第 3 版）：頭是橫的方塊、嘴跟頭差不多寬、深色鼻頭蓋住嘴的前上方、眼睛小小的在兩側上面、耳朵很小長在後面 */
+function capy(g,x,y,z,ry,{helmet,orange,towel,sleepy,s=1,soak,talk}={}){const o=grp(g,x,y,z,s);o.rotation.y=ry;const m=new THREE.MeshStandardMaterial({map:furT,roughness:1}),dk=M(0x6b4537,{roughness:.8}),dk2=M(0x7d5443,{roughness:.9}),ink=M(0x2c1c16,{roughness:.35});
+ const P=[[0,.02],[.3,.03],[.5,.09],[.6,.22],[.62,.37],[.585,.53],[.52,.67],[.455,.79],[.39,.9],[.28,1.0],[0,1.03]];
+ const bd=add(o,new THREE.LatheGeometry(new THREE.SplineCurve(P.map(p=>new THREE.Vector2(...p))).getPoints(50),56),m,0,0,-.04);bd.scale.z=.98;
+ const H=grp(o,0,.92,.1);H.rotation.x=soak?-.04:.03;
+ sq(H,.375,.3,.4,m,0,.03,.02,.74);            // 頭
+ sq(H,.305,.245,.31,m,0,-.045,.32,.66);       // 嘴（很寬）
+ const nz=sq(H,.198,.142,.13,dk,0,.055,.53,.64);nz.rotation.x=-.2; // 鼻頭
+ for(const q of[-1,1]){const e=ball(H,.024,ink,q*.095,.102,.638,1.15,.8,.5);e.rotation.set(-.35,q*.25,q*.5);
+  const er=grp(H,q*.275,.285,-.13);er.rotation.set(-.15,q*.35,-q*.45);ball(er,.075,dk2,0,0,0,1,.95,.5);ball(er,.048,dk,0,-.004,.028,1,.95,.4);
+  if(sleepy){const a=tor(H,.05,.0135,ink,q*.3,.15,.33,PI*.9);a.rotation.set(-.12,q*.62,.1)}else{ball(H,.043,ink,q*.3,.165,.315,.85,1.05,.85);ball(H,.013,M(0xffffff),q*.312,.186,.35)}
+  const ck=ball(H,.055,M(0xee9a80),q*.335,.0,.3,.35,.62,1);ck.rotation.y=-q*.2;
+  if(!soak){const A=V(q*.53,.58,.1),B=V(q*.37,.4,.53);const a=ball(o,.12,m,(A.x+B.x)/2,(A.y+B.y)/2,(A.z+B.z)/2,.95,2.05,.95);a.quaternion.setFromUnitVectors(V(0,1,0),A.clone().sub(B).normalize());const hd=grp(o,B.x,B.y-.01,B.z+.02);hd.rotation.set(.3,-q*.5,0);ball(hd,.07,dk,0,0,0,1.05,.8,.9);for(let i=-1;i<=1;i++)ball(hd,.028,dk,i*.04,-.045,.035,1,1.5,1);
+   const ft=grp(o,q*.27,.04,.4);ft.rotation.y=q*.2;ball(ft,.12,dk,0,0,0,1,.48,1.2);for(let i=-1;i<=1;i++)ball(ft,.042,dk,i*.072,-.005,.13,1,.8,1.15)}}
+ // 人中＋嘴巴
+ tube(H,[[0,-.075,.628],[0,-.12,.632],[0,-.155,.622]],.008,ink);
+ if(talk){ball(H,.075,M(0x5a2a26),0,-.19,.565,1.15,.62,.6);ball(H,.05,M(0xf08a86),0,-.215,.585,1.15,.5,.6)}else for(const q of[-1,1])tube(H,[[0,-.152,.625],[q*.06,-.185,.61],[q*.13,-.175,.58],[q*.18,-.14,.55]],.009,ink);
+ if(helmet){const y0=M(0xffc93c,{roughness:.45});const h=grp(H,0,.25,-.03);h.rotation.x=-.08;add(h,new THREE.SphereGeometry(.34,32,16,0,TAU,0,PI/2),y0,0,0,0).scale.set(1,.78,1);cyl(h,.41,.41,.035,y0,0,.005,.03,32);box(h,.075,.05,.48,M(0xffe08a),0,.255,0);const c=cyl(h,.06,.06,.02,M(0xffffff),0,.12,.31,20);c.rotation.x=PI/2-.4}
+ if(towel){const w=M(0xffffff,{roughness:1});sq(H,.23,.052,.18,w,0,.355,-.02,.5);sq(H,.22,.047,.17,w,0,.43,-.025,.5);box(H,.045,.13,.36,M(0x7fb6d8),-.13,.392,-.02)}
+ if(orange){const h=towel?.575:.43;ball(H,.12,M(0xff9a2e),0,h,-.02,1,.88,1);ball(H,.02,M(0x5a8c3c),0,h+.108,-.02);const l=ball(H,.05,M(0x6fae4a),.05,h+.115,-.02,1.3,.2,.6);l.rotation.z=.4}
  return o}
 const blob=(r,n=64,a=.12,sx=1.25)=>{const s=new THREE.Shape();for(let i=0;i<=n;i++){const t=i/n*TAU;const q=r*(1+a*Math.sin(t*3+.6)+a*.5*Math.sin(t*5));s[i?'lineTo':'moveTo'](Math.cos(t)*q*sx,Math.sin(t)*q)}return s};
 const waterM=(c=0x86d8d0)=>new THREE.MeshStandardMaterial({color:c,roughness:.18,metalness:.05,transparent:true,opacity:.86,emissive:c,emissiveIntensity:.16});
@@ -82,7 +81,7 @@ shot('a',g=>{for(let i=0;i<15;i++)pine(g,-15+i*2.1+rnd(),-6-rnd()*4,.95+rnd()*.5
  const dn=grp(g,1.55,0,2.75);box(dn,.95,.62,.7,M(WOOD),0,.33,0);box(dn,1.04,.1,.78,M(WOODD),0,.68,0);box(dn,.5,.03,.12,M(0x2a1a12),0,.735,0);sign(dn,.82,.42,0,.36,.356,(x,w,h)=>T(x,'捐贈箱',w/2,h/2,h*.6,'#fff3dc','900'),260);for(const [a,b,c] of[[-.62,.12,.25],[-.75,.1,-.05],[.66,.1,.3]]){ball(dn,.12,M(0x8a5a36),a,b,c,1,1.15,1)}
  // 推車
  const wb=grp(g,-1.6,0,.35);wb.rotation.y=.7;const tr=box(wb,.95,.4,.65,M(0x5d8fb0),0,.52,0);for(let i=0;i<5;i++)rock(wb,-.28+i*.14,.75,(i%2-.5)*.24,.18);const wl=tor(wb,.18,.06,M(0x2a2522),.62,.2,0);for(const q of[-1,1])box(wb,1.5,.05,.05,M(WOODD),-.35,.42,q*.3);
- capy(g,-.15,0,2.6,.1,{helmet:1,s:1.08});const sh=grp(g,.52,0,2.5);sh.rotation.z=-.12;cyl(sh,.03,.03,1.15,M(WOODL),0,.75,0,8);box(sh,.26,.32,.04,M(0x9aa0a8),0,.16,0);
+ capy(g,-.15,0,2.6,.1,{helmet:1,s:.9});const sh=grp(g,.52,0,2.5);sh.rotation.z=-.12;cyl(sh,.03,.03,1.15,M(WOODL),0,.75,0,8);box(sh,.26,.32,.04,M(0x9aa0a8),0,.16,0);
  fox(g,{coat:'du_coat',hair:'wig_wavy'},2.7,0,3.35,-1.15,2,2,'wave');fox(g,{head:'du_hat~1'},-1.75,0,3.3,.75,0,0,'cheer');
  },{cam:[0,3.7,12.2],at:[.05,1.15,0],fov:35,w:900,h:560,bg:0x46587a,amb:1.7});
 
@@ -101,7 +100,7 @@ shot('b',g=>{for(let i=0;i<20;i++)pine(g,-22+i*2.3+rnd(),-11-rnd()*4,1.3+rnd()*.
  const gt=grp(g,2.6,0,7.6);for(const q of[-1,1])cyl(gt,.11,.13,2.7,M(WOOD),q*1.25,1.35,0,10);box(gt,3.1,.16,.22,M(WOODD),0,2.72,0);box(gt,2.7,.12,.16,M(WOODD),0,2.3,0);box(gt,1.5,.5,.09,M(WOODL),0,2.5,.12);sign(gt,1.45,.46,0,2.5,.175,(x,w,h)=>T(x,'迷霧溫泉谷',w/2,h/2,h*.58,'#5a2f18','900'),280);for(const q of[-1,1])lantern(gt,q*1.0,1.98,.05,.85);
  for(const [a,b] of[[-3.6,-.6],[6.9,-4.3],[-.8,-.35],[4.3,1.15]]){const l=grp(g,a,0,b);box(l,.36,.12,.36,F(0x9a9da2),0,.06,0);cyl(l,.09,.12,.6,F(0x9a9da2),0,.42,0,8);const wm=new THREE.MeshStandardMaterial({color:0xffd58a,emissive:0xffc05c,emissiveIntensity:1});box(l,.28,.26,.28,wm,0,.85,0);add(l,new THREE.ConeGeometry(.32,.24,4),F(0x7b7f87),0,1.1,0).rotation.y=PI/4;const p=new THREE.PointLight(0xffb765,2.6,4.5,1.6);p.position.y=.9;l.add(p)}
  fence(g,7.6,.7,9.6,4.8,16);fence(g,-9.4,3.6,-7.6,6.4,15);
- capy(g,3.3,-.25,-3.1,-.15,{soak:1,sleepy:1,orange:1,towel:1,s:1.15});
+ capy(g,3.3,-.1,-3.1,-.15,{soak:1,sleepy:1,orange:1,towel:1,s:.9});
  const S=(x,z,ry,fu,sp,w={},y=-.18)=>{const f=fox(g,w,x,y,z,ry,fu,sp,'sit');box(f.head??f.root,.0,.0,.0,M(0));return f};S(1.1,-2.2,.5,2,2);S(1.9,-1.5,.1,0,0);S(5.1,-2.4,-.5,1,1);fox(g,{coat:'kimono_red'},-3.9,0,1.9,.4,4,2,'idle');fox(g,{coat:'hf_dress',hair:'wig_wavy'},1.05,0,4.5,-.5,2,0,'wave');fox(g,{coat:'haori_navy'},5.2,.3,1.98,-.42+0,3,1,'sit');fox(g,{},6.1,.3,2.35,-.42,5,0,'sit');
  },{cam:[1.0,9.0,18.2],at:[.2,.6,-.4],fov:35,w:900,h:600,bg:0x5b5f8c,sky:0xd6c8f0,sun:0xffc9a6,si:2.3,sp:[-6,8,7],amb:1.7,S:12,fog:[22,48],ground:0x6f8b62});
 
@@ -109,7 +108,7 @@ shot('b',g=>{for(let i=0;i<20;i++)pine(g,-22+i*2.3+rnd(),-11-rnd()*4,1.3+rnd()*.
 shot('c',g=>{for(let i=0;i<12;i++)pine(g,-13+i*2.3+rnd(),-9-rnd()*3,1.2+rnd()*.5,0x3a5a58);sakura(g,-4.4,-4.2,1.35,.5);sakura(g,4.7,-4.4,1.45,2);
  pool(g,0,0,3.1,{n:30,rs:.46,sx:1.35,y:.42,c:0x7fd0cc});steam(g,0,.7,-1,20,6.5,2.6,2.1,.5);petals(g,46,0,.2,7,5,.435);
  const up=(e)=>e;const S=(x,z,ry,fu,sp,wear={},tw=1,c=0x7fb6d8)=>{const f=fox(g,wear,x,.05,z,ry,fu,sp,'sit');if(tw){const h=grp(f.head,0,.4,-.02,1);box(h,.36,.085,.3,M(0xffffff),0,0,-.02);box(h,.362,.087,.05,M(c),0,0,.07);box(h,.362,.087,.03,M(c),0,0,-.02)}return f};
- S(-1.35,.35,.35,2,2);S(-.35,-.35,.1,0,0,{},1,0xf29dbb);S(1.95,.35,-.45,4,1,{},1,0xffc93c);capy(g,.95,-.08,-.55,-.12,{soak:1,sleepy:1,orange:1,towel:1,s:1.2});
+ S(-1.35,.35,.35,2,2);S(-.35,-.35,.1,0,0,{},1,0xf29dbb);S(1.95,.35,-.45,4,1,{},1,0xffc93c);capy(g,.95,.05,-.45,-.12,{soak:1,sleepy:1,orange:1,towel:1,s:.9});
  // 托盤
  const tr=grp(g,.55,.46,1.15);tr.rotation.y=.2;cyl(tr,.46,.4,.1,M(WOODL),0,.03,0,30);tor(tr,.45,.035,M(WOOD),0,.09,0).rotation.x=PI/2;const b=(x,z,c)=>{cyl(tr,.07,.07,.2,M(c),x,.18,z,16);cyl(tr,.045,.07,.07,M(c),x,.31,z,16);cyl(tr,.05,.05,.025,M(0x7fb6d8),x,.355,z,16)};b(-.2,-.1,0xfffdf5);b(-.02,-.2,0xc08a5c);cyl(tr,.15,.1,.09,M(0x4a6aa0),.17,.13,.08,20);ball(tr,.085,M(0xfff8ea),.13,.19,.08,1,.85,1);ball(tr,.085,M(0xfff8ea),.23,.18,.1,1,.85,1);ball(tr,.05,M(0xffa53c),.23,.235,.12,1,.55,1);
  // 溫泉蛋籃
@@ -124,6 +123,6 @@ shot('c',g=>{for(let i=0;i<12;i++)pine(g,-13+i*2.3+rnd(),-9-rnd()*3,1.2+rnd()*.5
 
 /* ④ 水豚小圖 */
 const K={w:300,h:300,cam:[1.2,1.35,4.0],at:[0,.78,0],fov:29,bg:0xe2e0da,ground:0xf6ead7,sky:0xffffff,gr:0xd8c0a0,sun:0xffffff,si:1.9,amb:1.7,fog:[40,90],S:2,ex:1.1};
-const Q={...K,at:[0,.68,0],fov:27};shot('k1',g=>capy(g,0,0,0,-.05,{}),Q);shot('k2',g=>capy(g,0,0,0,.35,{sleepy:1}),Q);shot('k3',g=>capy(g,0,0,0,1.25,{}),Q);shot('k4',g=>capy(g,0,0,0,-.02,{helmet:1,talk:1}),Q);shot('k5',g=>capy(g,0,0,0,0,{towel:1,orange:1,sleepy:1}),{...Q,at:[0,.8,0]});
+const Q={...K,at:[0,.68,0],fov:27};shot('k1',g=>capy(g,0,0,0,.28,{}),Q);shot('k2',g=>capy(g,0,0,0,.85,{sleepy:1}),Q);shot('k3',g=>{capy(g,.5,0,0,-.1,{sleepy:1,s:.9});fox(g,{},-.55,0,0,.25,0,0,'idle')},{...Q,cam:[0,1.3,5.1],at:[0,.62,0]});shot('k4',g=>capy(g,0,0,0,-.02,{helmet:1,talk:1}),Q);shot('k5',g=>capy(g,0,0,0,0,{towel:1,orange:1,sleepy:1}),{...Q,at:[0,.8,0]});
 shot('k6',g=>{pool(g,0,0,1.0,{n:18,rs:.24,c:0x86d8d0,sx:1.15,y:.3,a:.05});capy(g,0,-.2,-.1,0,{towel:1,sleepy:1,soak:1});steam(g,0,.4,-.6,8,1.4,1.2,.9,.4)},{...K,cam:[1.2,2.1,4.4],at:[0,.5,0],fov:32});
 document.fonts.ready.then(()=>document.title='ok');
