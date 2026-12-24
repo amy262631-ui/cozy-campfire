@@ -20,6 +20,7 @@ import { t } from '../i18n/i18n.js';
 import { FURNITURE_CATALOG, FURNITURE_CATS, FURNITURE_COLORS, PASS_COLORS } from './furnitureCatalog.js';
 import { FISH, isCrown } from '../fishing/fishData.js';
 import { createFishMesh } from '../fishing/fishModel.js';
+import { buildBugHouse } from './furnitureBugs.js';
 import { buildMerchantCart } from '../rooms/merchantCart.js';
 
 /**
@@ -3707,6 +3708,9 @@ export function buildFurniture(id, opts = {}) {
       }
       break;
     }
+    case 'bug_house': // 🦋 2/22 蟲屋（furnitureBugs.js）
+      buildBugHouse(g, opts.bugs ?? [], markShared);
+      break;
     case 'fish_mount': {
       // 🐟 魚拓標本牆（作者 11/29；「太樸素」→ 改豪華）：深色胡桃木框＋墨綠絨布底板＋金邊；上面拱形招牌、兩支交叉的小釣竿；
       //   三塊金邊橢圓木牌，每塊上面一盞暖色小燈照著魚；下面黃銅名牌；左下角掛漁網和紅白浮球

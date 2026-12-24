@@ -96,10 +96,10 @@ window.take = (path) => {
     g.add(buildOutfit(key));
     return shoot(g, VIEW[o.slot] ?? {});
   }
-  if (dir === 'f') return g.add(buildFurniture(key, {})), g.children[0].userData.show?.(), g.children[0].userData.tick?.(0.05, 0.5), shoot(g, { yaw: 0.6, up: 0.4, zoom: 1.12 });
+  if (dir === 'f') return g.add(buildFurniture(key, key === 'bug_house' ? { bugs: [{ id: 'blue_morpho' }, { id: 'rhino' }, { id: 'ladybug' }, { id: 'snail' }] } : {})), g.children[0].userData.show?.(), g.children[0].userData.tick?.(0.05, 0.5), shoot(g, { yaw: 0.6, up: 0.4, zoom: 1.12 });
   if (dir === 'y') return g.add(key.startsWith('lan_') ? buildLantern(key) : buildYard(key)), shoot(g, { yaw: 0.55, up: 0.3, zoom: 1.12 });
   if (dir === 'b' && MUSH_MODELS.includes(key)) return g.add(buildMush(key).obj), shoot(g, { yaw: 0.12, up: key === 'earthstar' ? 0.62 : 0.3, zoom: 1.15 });
-  if (dir === 'b') return g.add(buildLampBug(key).obj), key === 'snail' && (g.children[0].rotation.x = -Math.PI / 2), shoot(g, { yaw: bugYaw(key), up: 0.08, zoom: 1.08 });
+  if (dir === 'b') return g.add(buildLampBug(key.split('~')[0], key.endsWith('~s') ? 1 : 0).obj), key.startsWith('snail') && (g.children[0].rotation.x = -Math.PI / 2), shoot(g, { yaw: bugYaw(key.split('~')[0]), up: 0.08, zoom: 1.08 });
   if (dir === 't') return g.add(tent(key)), shoot(g, { yaw: 0.45, up: 0.22, zoom: 1.12 });
   if (dir === 'r') {
     const r = createFishingRod(key === 'wood' ? '' : key);

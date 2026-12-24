@@ -79,5 +79,8 @@ export function rollBug(id, rand = Math.random) {
 }
 /** ✨ 異色蟲：多少機會 */
 export const SHINY_BUG = 1 / 50;
+/** 🏠 蟲屋：一間放幾隻、最多幾間（超過的擺著好看，不能再放） */
+export const HOUSE_SLOTS = 5;
+export const HOUSE_MAX = 3;
 /** 🦋 停在身上幾分鐘 */
 export const BUG_ON_MIN = 10;

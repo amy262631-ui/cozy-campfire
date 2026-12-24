@@ -8316,11 +8316,14 @@ body.touch .bait-btn.lure-btn, body.touch .bait-btn.bottle-btn.stk { bottom: cal
 .mount-slot span { font-size: 13px; }
 .mount-slot small { opacity: 0.75; font-size: 11px; }
 .mount-slot em { font-style: normal; color: #9ee6a0; font-size: 11px; }
+.mount-slots.bug-house, .mount-slots.bug-pick { grid-template-columns: repeat(3, 1fr); }
+.bug-pick { max-height: 52vh; overflow: auto; }
+.bug-slot.empty i { font-style: normal; font-size: 28px; line-height: 64px; opacity: 0.6; }
 .mount-fish { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; max-height: 50vh; overflow: auto; }
 .mount-fish button { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; cursor: pointer; }
 .mount-fish button b { color: #ffd27a; }
 .mount-fish button:disabled { opacity: 0.4; cursor: default; }
-@media (max-width: 599px) { .mount-slots { grid-template-columns: 1fr; } }
+@media (max-width: 599px) { .mount-slots:not(.bug-house):not(.bug-pick) { grid-template-columns: 1fr; } }
 
 /* 🛥️ 自己的船（作者 11/29） */
 .myb-row { display: flex; gap: 8px; align-items: stretch; margin: 8px 0; }

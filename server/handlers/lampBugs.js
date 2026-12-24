@@ -8,9 +8,9 @@
 import { lampOn, lampPick, LAMP_MAX, LAMP_NIGHT, LAMP_BACK, LAMP_FLEE, LAMP_NEAR, LAMP_TREES, nightKey, bugStar, rollBug, SHINY_BUG } from '../../src/game/lampBugs.js';
 import { GATHER_SPOTS, gatherItemAt, isNight } from '../../src/game/gathering.js';
 
-const AIR = GATHER_SPOTS.map((x, i) => [x, i]).filter(([x]) => x.type === 'bug').map(([, i]) => i);
+const AIR = GATHER_SPOTS.map((x, i) => [i, x.type]).filter(([, t]) => t === 'bug' || t === 'mush'); // 🍄 12/24 蘑菇也一樣：看到什麼採到什麼
 
-export function createLampBugs({ totals, saveJson }) {
+export function createLampBugs({ totals, saveJson, boost = () => null }) {
   let seq = 0;
   let night = '';
   const me = new Map(); // vid → { list, wait: [時間], got }
@@ -59,20 +59,21 @@ export function createLampBugs({ totals, saveJson }) {
   // ---- 🦋 捕蟲網的蟲（作者 12/24：看到什麼就抓到什麼）：每人 8 個點各自先決定好是哪一種；換白天／晚上重新決定 ----
   let airKey = '';
   const airs = new Map(); // vid → { 點: { id, sh } }
-  const airPick = () => ({ id: gatherItemAt('bug', isNight()).id, sh: shiny() });
+  const typeOf = Object.fromEntries(AIR);
+  const airPick = (i) => ({ id: gatherItemAt(typeOf[i] ?? 'bug', isNight(), Math.random, undefined, boost()).id, sh: typeOf[i] === 'mush' ? 0 : shiny() });
   function airOf(vid) {
     const k = `${isNight() ? 'n' : 'd'}${nightKey()}`;
     if (k !== airKey) airs.clear(), (airKey = k);
     let a = airs.get(vid);
-    if (!a) airs.set(vid, (a = Object.fromEntries(AIR.map((i) => [i, airPick()]))));
+    if (!a) airs.set(vid, (a = Object.fromEntries(AIR.map(([i]) => [i, airPick(i)]))));
     return a;
   }
   const air = (vid) => Object.entries(airOf(vid)).map(([i, x]) => [Number(i), x.id, x.sh]);
   /** 抓走第 i 個點那一隻，下次長回來是新的 */
   function airTake(vid, i) {
     const a = airOf(vid);
-    const x = a[i] ?? airPick();
-    a[i] = airPick();
+    const x = a[i] ?? airPick(i);
+    a[i] = airPick(i);
     return x;
   }
 

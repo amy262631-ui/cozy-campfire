@@ -106,7 +106,7 @@ import { createCustomTitles } from './handlers/customTitles.js';
 import { createWeekPick } from './handlers/weekPick.js'; // 🎁 12/9 每週任務做完自己挑
 import { createAquaCage } from './handlers/aquaCage.js'; // 🪤 12/11 水底籠子
 import { createLampBugs } from './handlers/lampBugs.js'; // 🔦 2/22 迷霧森林照蟲
-import { lampOn, lampOpen, BUG_ON_MIN } from '../src/game/lampBugs.js';
+import { lampOn, lampOpen, BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX } from '../src/game/lampBugs.js';
 import { createNightWater } from './handlers/nightWater.js'; // 🔦 12/11 夜間照水（12/25 開）
 import { createOctopus } from './handlers/octopus.js'; // 🐙 12/12 湖中間的章魚壺（1/8 開）
 import { createShrimpPond } from './handlers/shrimpPond.js'; // 🎣 12/12 釣蝦場（1/15 開）
@@ -553,6 +553,7 @@ const publicHome = (h) =>
         notes: liveHomeNotes(h.notes), // 12/5：留言本跟著改名
         gifts: h.gifts ?? [],
         rack: h.rack ?? [],
+        bugH: h.bugH?.length ? h.bugH : undefined, // 🦋 蟲屋裡的蟲 [{ id, sh } | null]
         mounts: h.mounts ?? [], // 🐟 魚拓標本 [{ f, s, d }]
         fd: h.shape === 'bubble' ? bubbleFish(h) : undefined, // 🫧 泡泡屋外面游的魚
         gfTank: h.gfTank ?? [], // 🏮 緣日金魚缸裡游的金魚（最新 5 條）
@@ -4961,7 +4962,7 @@ const weekPick = createWeekPick({ players, saveJson, grantOutfit, giveTo, MAKEUP
 const aquaCage = createAquaCage({ players, saveJson, discover, passTier, isAuthorW, giveTo }); // 🪤 12/11 水底籠子
 const nightWater = createNightWater({ channels, io, key, players, saveJson, discover, giveTo }); // 🔦 12/11 夜間照水
 setInterval(nightWater.tick, 5000);
-const lampBugs = createLampBugs({ totals, saveJson }); // 🔦 2/22 迷霧森林照蟲
+const lampBugs = createLampBugs({ totals, saveJson, boost: () => todaySpecial().gather }); // 🔦 2/22 迷霧森林照蟲
 const octo = createOctopus({ channels, io, key, players, saveJson, discover, giveTo }); // 🐙 12/12 章魚壺
 setInterval(octo.tick, 5000);
 const ctTitles = createCustomTitles({ io, players, totals, saveJson, translate, keyOk, escH, staffNav, socketsOf, titles, findVid, findByName, homeId, nameOfVid, logGrant: (vid, what, note) => {
@@ -7208,6 +7209,29 @@ io.on('connection', (socket) => {
     console.log(`[做標本] ${player.name} ${FISH[f].name} ${size}cm`);
     ack?.({ ok: true, pc: wal.pc, mounts: h.mounts });
   });
+  // 🦋 2/22 蟲屋：放一隻（用掉採集籃 1 隻，原本那隻還給你）；id 空的＝拿出來
+  socket.on('bugHouse', (data = {}, ack) => {
+    const h = player?.vid ? homes[player.vid] : null;
+    if (!wal || !h || !lampOpen() || roomId !== 'home' || homeOwner !== player.vid) return ack?.({ ok: false });
+    const slot = Math.floor(Number(data.slot));
+    if (!(slot >= 0 && slot < Math.min(HOUSE_MAX, h.inv?.bug_house ?? 0) * HOUSE_SLOTS)) return ack?.({ ok: false, reason: 'slot' });
+    const id = String(data.id ?? '');
+    wal.bk ??= {};
+    if (id && (GATHER_ITEMS.find((x) => x.id === id)?.type !== 'bug' || !(wal.bk[id] > 0))) return ack?.({ ok: false, reason: 'none' });
+    const list = [...(h.bugH ?? [])];
+    while (list.length <= slot) list.push(null);
+    const old = list[slot];
+    if (old) wal.bk[old.id] = (wal.bk[old.id] ?? 0) + 1;
+    if (id) wal.bk[id]--;
+    list[slot] = id ? { id, ...(data.sh === true && wal.bugS?.[id] > 0 ? { sh: 1 } : {}) } : null;
+    while (list.length && !list.at(-1)) list.pop();
+    h.bugH = list;
+    bump('bugHouse');
+    saveJson('players.json', players);
+    saveJson('homes.json', homes);
+    io.to(`home:${player.vid}`).emit('homeUpdate', { owner: homeId(player.vid), home: publicHome(h) });
+    ack?.({ ok: true, basket: wal.bk, bugH: h.bugH });
+  });
   // 🏺 醃鹹蛋陶缸（作者 12/15）：按一下＝先收醃好的鹹鴨蛋，再把採集籃的鴨蛋放進去（放得下多少放多少）
   socket.on('pickle', (_d, ack) => {
     const h = player?.vid ? homes[player.vid] : null;
@@ -7800,7 +7824,7 @@ io.on('connection', (socket) => {
     if (isClam && !aquaOpen()) return ack?.({ ok: false, reason: 'later' });
     let together = 1;
     if (isClam) for (const p of room?.players.values() ?? []) if (p.id !== socket.id && Math.hypot(p.x - player.x, p.z - player.z) < CLAM_TOGETHER_R) together++;
-    const airBug = isBug && lampOpen() && player.vid ? lampBugs.airTake(player.vid, i) : null; // 🦋 2/22 看到哪一種就抓到哪一種
+    const airBug = (isBug || spot.type === 'mush') && lampOpen() && player.vid ? lampBugs.airTake(player.vid, i) : null; // 🦋 2/22 看到哪一種就抓到哪一種
     const item = airBug ? GATHER_ITEMS.find((x) => x.id === airBug.id) : isClam ? clamPick(together) : gatherItemAt(spot.type, isNight(), Math.random, undefined, todaySpecial().gather); // 📅 今天特別多的那種
     wal.gat[i] = now + Math.round(isClam ? clamRegrowMs() : regrowMs());
     wal.bk ??= {};
@@ -7832,7 +7856,7 @@ io.on('connection', (socket) => {
     snowHelp(); // ⛄ B 採集順便幫雪人
     spiritGain(item.type === 'mush' || roomId === 'mist_forest' ? 'mushGather' : 'gather'); // 🍄 採蘑菇、在迷霧森林採集算蘑菇
     if (isClam) bump('clams'), tcount('clam'), together >= 3 && tcount('clamP'); // 🏅 12/12 水產稱號
-    ack?.({ ok: true, id: item.id, count: wal.bk[item.id], first, gain, bonus, extra, readyAt: wal.gat[i], now, together: isClam ? together : undefined, ...(airBug ? { m: lampBugs.measure(wal, player.vid, player.name, item.id, airBug.sh), air: lampBugs.air(player.vid), bugs: lampBugs.book(wal, player.vid) } : {}) });
+    ack?.({ ok: true, id: item.id, count: wal.bk[item.id], first, gain, bonus, extra, readyAt: wal.gat[i], now, together: isClam ? together : undefined, ...(airBug ? { m: isBug ? lampBugs.measure(wal, player.vid, player.name, item.id, airBug.sh) : undefined, air: lampBugs.air(player.vid), bugs: lampBugs.book(wal, player.vid) } : {}) });
   });
   socket.on('giftInfo', (data, ack) => {
     if (!wal || !player?.vid) return ack?.({ ok: false });

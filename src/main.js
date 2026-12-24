@@ -76,7 +76,7 @@ import { WeekPick } from './ui/WeekPick.js'; // 🎁 12/9 每週任務做完自�
 import { setupPairEmotes } from './social/pairEmotes.js'; // 👯 12/12 雙人動作彩蛋
 import { setupSpiritMeet } from './social/spiritMeet.js'; // 🤝 12/18 兩個玩家靠近，小精靈互動
 import { CagePanel } from './ui/CagePanel.js'; // 🪤 12/11 水底籠子
-import { BUG_SIZE, BUG_ON_MIN, lampOpen } from './game/lampBugs.js';
+import { BUG_SIZE, BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX, lampOpen } from './game/lampBugs.js';
 import { setupLampBugs, bugSizeLine } from './ui/LampBugUI.js';
 import { setupNightWater } from './ui/NightWaterUI.js'; // 🔦 12/11 夜間照水
 import { setupTidal } from './ui/TidalUI.js'; // 🦪 12/25 潮間帶
@@ -2064,7 +2064,7 @@ async function init() {
     return `<em class="bug-cm">${t('📏 最大 {n} 公分', { n: b.max[x.id] })}${b.sh[x.id] ? `　${t('✨ 異色 ×{n}', { n: b.sh[x.id] })}` : ''}</em>${tp ? `<em class="bug-cm">${tp[2] ? t('🏆 全營地最大就是你！') : t('🏆 全營地 {n} 公分・{name}', { n: tp[0], name: escapeHtml(tp[1]) })}</em>` : ''}`;
   };
   /** 🔦 照得到的蟲在圖鑑、標本櫃用實物圖（作者 12/24：遊戲裡縮一半，圖鑑看得到花紋）；其他照舊小圖示 */
-  const dexIc = (x) => (lampOpen() && BUG_SIZE[x.id] ? `<img class="dex-pic" src="/pics/b/${x.id}.webp" alt="" loading="lazy">` : `<i class="dex-emoji">${x.icon}</i>`);
+  const dexIc = (x) => (lampOpen() && (BUG_SIZE[x.id] || x.type === 'mush') ? `<img class="dex-pic" src="/pics/b/${x.id}.webp" alt="" loading="lazy">` : `<i class="dex-emoji">${x.icon}</i>`);
   const rarityStars = (r) => '★'.repeat(r);
   /** 通用的彈出視窗（借用圖鑑那個視窗） */
   const modal = {
@@ -10991,6 +10991,43 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       (body) => body.querySelectorAll('[data-ms]').forEach((b) => b.addEventListener('click', () => pickFish(Number(b.dataset.ms)))),
     );
   }
+  // 🦋 2/22 蟲屋：5 格，點一格 → 選一隻蟲放進去；拿出來就還給你
+  function openBugHouse(mine, nth) {
+    const base = nth * HOUSE_SLOTS;
+    const list = () => (homeRoom.home?.bugH ?? []).slice(base, base + HOUSE_SLOTS);
+    const cell = (b, i) => `<button type="button" class="mount-slot bug-slot${b ? '' : ' empty'}" data-bs="${i}" ${mine ? '' : 'disabled'}>${b ? `<img class="dex-pic" src="/pics/b/${b.id}${b.sh ? '~s' : ''}.webp" alt=""><b>${b.sh ? '✨ ' : ''}${t(GATHER_BY_ID[b.id]?.zh ?? '')}</b>` : `<i>＋</i><span>${mine ? t('放一隻') : t('空的')}</span>`}</button>`;
+    const put = async (slot, id, sh) => {
+      const r = await net.request('bugHouse', { slot: base + slot, id, sh: !!sh });
+      if (!r?.ok) return hud.toast(t('現在打不開，等一下再試'));
+      basket = r.basket;
+      if (homeRoom.home) homeRoom.home.bugH = r.bugH;
+      audio.sfx(id ? 'bell' : 'tap');
+      show();
+    };
+    const pick = (slot) => {
+      const cur = list()[slot];
+      const mineBugs = GATHER_ITEMS.filter((x) => x.type === 'bug' && basket[x.id] > 0);
+      modal.open(
+        t('🦋 要放哪一隻？'),
+        `${cur ? `<div class="outfit-today"><button type="button" data-bout>${t('把{name}拿出來（放回採集籃）', { name: t(GATHER_BY_ID[cur.id].zh) })}</button></div>` : ''}
+         ${mineBugs.length ? `<div class="mount-slots bug-pick">${mineBugs.flatMap((x) => [0, ...(bugBook?.sh[x.id] ? [1] : [])].map((sh) => `<button type="button" class="mount-slot" data-bp="${x.id}|${sh}"><img class="dex-pic" src="/pics/b/${x.id}${sh ? '~s' : ''}.webp" alt=""><b>${sh ? '✨ ' : ''}${t(x.zh)}</b><small>${sh ? t('異色的') : `×${basket[x.id]}`}</small></button>`)).join('')}</div>` : `<div class="dex-note">${t('採集籃裡沒有蟲。去迷霧森林抓幾隻吧，晚上拿燈照樹幹會找到特別的 🔦')}</div>`}`,
+        (body) => {
+          body.querySelector('[data-bout]')?.addEventListener('click', () => put(slot, ''));
+          for (const b of body.querySelectorAll('[data-bp]')) b.addEventListener('click', () => put(slot, ...((a) => [a[0], a[1] === '1'])(b.dataset.bp.split('|'))));
+        },
+      );
+    };
+    function show() {
+      const l = list();
+      modal.open(
+        t('🦋 蟲屋'),
+        `<div class="dex-note">${nth >= HOUSE_MAX ? t('蟲蟲最多住 {n} 間，這間擺著好看就好', { n: HOUSE_MAX }) : mine ? t('抓到的蟲可以住進來，來玩的朋友都看得到；拿出來就還給你') : t('主人抓到的蟲蟲，好漂亮！')}</div>
+         ${nth >= HOUSE_MAX ? '' : `<div class="mount-slots bug-house">${Array.from({ length: HOUSE_SLOTS }, (_, i) => cell(l[i], i)).join('')}</div>`}`,
+        (body) => body.querySelectorAll('[data-bs]').forEach((b) => b.addEventListener('click', () => pick(Number(b.dataset.bs)))),
+      );
+    }
+    show();
+  }
   let storyAt = 0; // 📖 上一句小故事
   let gazeIv = 0; // 🌙 月亮屋抬頭看星空的計時
   actions.onGadget = async (id, mine, g) => {
@@ -11246,6 +11283,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       popEmoji('☕');
       return hud.toast(t('☕ 煮了一杯香香的咖啡，暖呼呼的'));
     }
+    if (id === 'bughouse') return openBugHouse(mine, g?.nth ?? 0);
     if (id === 'mount') return openMount(mine);
     if (id === 'pickle') {
       // 🏺 12/15 作者：按一下＝先收醃好的鹹鴨蛋，再把鴨蛋放進去

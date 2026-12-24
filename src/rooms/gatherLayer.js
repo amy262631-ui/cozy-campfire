@@ -9,6 +9,7 @@ import { wadeOn, bedY } from './lakeWade.js';
 import { aquaOpen } from '../game/aquatic.js';
 import { mergeStatic } from '../scene/mergeStatic.js';
 import { buildLampBug } from './lampBugModels.js';
+import { buildMush } from './mushModels.js';
 
 /** 螢火蟲光暈：圓形漸層（沒有貼圖的 Sprite 會變成四方形） */
 let haloTex = null;
@@ -275,6 +276,34 @@ function setSpecies(s, id, sh) {
   b.glowK = GLOWS[id] ? 1 : sh ? 0.9 : 0.42;
 }
 
+/** 🍄 2/22 這個點現在是哪一種蘑菇：換掉示意的；會發光、飄泡泡的加一點點效果 */
+const BUB = new THREE.SphereGeometry(0.016, 8, 6);
+const BUB_MAT = new THREE.MeshBasicMaterial({ color: 0xd8f6ff, transparent: true, opacity: 0.6, depthWrite: false });
+function setMush(s, id) {
+  if (s.mushId === id) return;
+  const m = buildMush(id);
+  if (!m) return;
+  for (const c of [...s.ripe.children]) c === s.mushObj ? s.ripe.remove(c) : (c.visible = false);
+  for (const c of s.mushObj?.children ?? []) if (c.isSprite) c.material.dispose();
+  Object.assign(s, { mushId: id, mushObj: m.obj, mfx: m.fx });
+  m.obj.children[0].castShadow = true;
+  if (m.fx === 'glow' || m.fx === 'glow2') {
+    const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloMap(), color: m.fx === 'glow' ? 0x8af0dc : 0xffd8f0, transparent: true, opacity: 0.35, depthWrite: false, fog: false }));
+    h.scale.setScalar(0.75);
+    h.position.y = 0.17;
+    m.obj.add(h);
+    s.mglow = h;
+  } else s.mglow = null;
+  s.bubs = [];
+  if (m.fx === 'bubble')
+    for (let i = 0; i < 4; i++) {
+      const b = new THREE.Mesh(BUB, BUB_MAT);
+      m.obj.add(b);
+      s.bubs.push(b);
+    }
+  s.ripe.add(m.obj);
+}
+
 const BUILDERS = { mush: buildMushSpot, fruit: buildFruitSpot, flower: buildFlowerSpot, bug: buildBugSpot, stone: buildStoneSpot, shell: buildShellSpot, clam: buildClamSpot }; // 🐚 12/11 摸蜆仔（aquaModels.js）
 
 /** 造景用（不能採）：跟採集點長得一樣，但沒有發光的圈圈 */
@@ -370,10 +399,12 @@ export function createGatherLayer(group, roomId, rand) {
 
   /** 拔起來的動畫：抖一抖 → 「啵」地拔出來往上跳 → 縮小飛進玩家懷裡 */
   const anims = [];
+  const puffs = [];
   function playPull(s, player, isBug) {
     if (s.anim) return;
     s.anim = { t: 0, isBug, player, from: s.ripe.position.clone(), base: s.ripe.scale.clone(), start: isBug ? 0.45 : 0.4 };
     anims.push(s);
+    if (s.mfx === 'puff') puffs.push({ t: -0.4, at: s.group.position, list: null }); // 💨 馬勃菇、地星：噗出一團煙
   }
 
   function pick(s, actions, isBug) {
@@ -419,6 +450,7 @@ export function createGatherLayer(group, roomId, rand) {
       for (const [i, id, sh] of list ?? []) {
         const s = spots.find((x) => x.i === i);
         if (s?.bug && !s.anim) setSpecies(s, id, sh);
+        else if (s?.type === 'mush' && !s.anim) setMush(s, id);
       }
       refresh();
     },
@@ -512,6 +544,33 @@ export function createGatherLayer(group, roomId, rand) {
           for (const w of b.airWings ?? []) w.w.rotation.y = w.x * Math.sin(time * 40 + b.phase) * 0.7;
           if (b.halo.visible) b.halo.material.opacity = (0.3 + Math.sin(time * 3 + b.phase) * 0.2) * (b.glowK ?? 1);
         }
+      }
+      for (const s of spots) {
+        if (!s.mushObj || !s.ripe.visible) continue;
+        if (s.mglow) s.mglow.material.opacity = (night ? 0.4 : 0.16) + Math.sin(time * 1.6 + s.i) * 0.1;
+        for (let i = 0; i < s.bubs.length; i++) {
+          const f = (time * 0.22 + i / 4) % 1;
+          s.bubs[i].position.set(Math.sin(f * 7 + i * 2) * 0.06 + (i - 1.5) * 0.045, 0.24 + f * 0.42, Math.cos(f * 5 + i) * 0.05);
+          s.bubs[i].scale.setScalar(Math.sin(f * Math.PI) * 1.1 + 0.01);
+        }
+      }
+      for (let i = puffs.length - 1; i >= 0; i--) {
+        const p = puffs[i];
+        p.t += dt;
+        if (p.t < 0) continue;
+        p.list ??= [0, 1, 2, 3, 4].map((k) => {
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloMap(), color: 0xe8dcc0, transparent: true, depthWrite: false }));
+          sp.userData.d = [Math.sin(k * 1.26), Math.cos(k * 1.26)];
+          group.add(sp);
+          return sp;
+        });
+        const e = p.t / 1.1;
+        for (const sp of p.list) {
+          sp.position.set(p.at.x + sp.userData.d[0] * e * 0.3, 0.22 + e * 0.45, p.at.z + sp.userData.d[1] * e * 0.3);
+          sp.scale.setScalar(0.18 + e * 0.5);
+          sp.material.opacity = 0.65 * Math.max(0, 1 - e);
+        }
+        if (e >= 1) p.list.forEach((sp) => (group.remove(sp), sp.material.dispose())), puffs.splice(i, 1);
       }
       // 拔起來的動畫
       for (let i = anims.length - 1; i >= 0; i--) {

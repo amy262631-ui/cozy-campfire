@@ -89,6 +89,7 @@ const GADGET_HINT = {
   gffeed: ['🐟', '餵金魚', '撒一點飼料給金魚'], // 🏮 緣日金魚缸
   ennyoyo: ['🎈', '彈一彈', '拉一下水風船'],
   enndaruma: ['🔴', '搖一搖', '輕輕推一下達摩'],
+  bughouse: ['🦋', '蟲屋', '看看蟲屋、放蟲蟲'], // 🦋 2/22
   mount: ['🐟', '做標本', '把釣過的魚做成標本'], // 🐛 12/17 漏了這行 → 走近魚拓標本牆每一格都出錯，人整個卡住
 };
 /** 保險：以後有家具漏了提示，也只顯示「✨ 互動」，不會卡死 */
@@ -110,6 +111,7 @@ export function gadgetKind(id) {
   if (MER_FEB_KIND.has(id)) return id; // 🐻 12/23 熊老闆 1/29～2/26 新貨
   if (id === 'pass_photowall') return 'photo';
   if (id === 'fish_mount') return 'mount'; // 🐟 魚拓標本牆：按 E 做標本
+  if (id === 'bug_house') return 'bughouse'; // 🦋 2/22 蟲屋：按 E 放蟲
   if (id === 'pickle_jar') return 'pickle'; // 🏺 12/15 醃鹹蛋陶缸
   if (id === 'dry_tray') return 'dry'; // 🧺 12/19 竹篩曬盤
   if (id === 'jelly_glow') return 'lamp'; // 🪼 12/19 水母夜光燈：開關燈
@@ -174,7 +176,7 @@ function fitScale(sh, g) {
   return { k: Math.max(1, (half * Math.SQRT2 + WALL_GAP) / sh.R), x: 0 };
 }
 /** 按了以後裡面的零件會變的家具（福袋、籤筒、煙火⋯）：不合 */
-const COMPACT_NO = new Set(['mer_tanghulu', 'mer_treasure', 'mer_tangyuan', 'mer_yam', 'mer_petalpile', 'mer_leafpile', 'mer_lucky', 'mer_fuku', 'mer_kuji', 'mer_mochi', 'ny_rack', 'nyfire', 'ennyoyo', 'enndaruma', 'xmtree', 'glowtree', 'snowglobe', 'tv', 'starlamp', 'photo', 'mount', 'pickle', 'dry']);
+const COMPACT_NO = new Set(['mer_tanghulu', 'mer_treasure', 'mer_tangyuan', 'mer_yam', 'mer_petalpile', 'mer_leafpile', 'mer_lucky', 'mer_fuku', 'mer_kuji', 'mer_mochi', 'ny_rack', 'nyfire', 'ennyoyo', 'enndaruma', 'xmtree', 'glowtree', 'snowglobe', 'tv', 'starlamp', 'photo', 'mount', 'bughouse', 'pickle', 'dry']);
 /** @param lite 手機、平板：不會動的家具合起來畫（furnBatch.js） */
 export function createHomeRoom({ lite = false } = {}) {
   const group = new THREE.Group();
@@ -888,6 +890,12 @@ export function createHomeRoom({ lite = false } = {}) {
       const k = Math.max(0, mountWalls.indexOf(it));
       return (home.mounts ?? []).slice(k * 3, k * 3 + 3);
     };
+    // 🦋 蟲屋：第 1 間住第 1～5 隻、第 2 間住第 6～10 隻…
+    const bugHouses = (home.items ?? []).filter((it) => it.i === 'bug_house');
+    const bugsFor = (it) => {
+      const k = Math.max(0, bugHouses.indexOf(it)) * 5;
+      return (home.bugH ?? []).slice(k, k + 5);
+    };
     const reuse = new Map();
     unbatch(); // 🧹 施工區 19：合成的地墊／隔間牆先拆掉（只丟合成的幾何，不要動到家具自己的材質）
     for (const c of furnitureGroup.children) {
@@ -949,8 +957,9 @@ export function createHomeRoom({ lite = false } = {}) {
         const mts = it.i === 'fish_mount' ? mountsFor(it) : null;
         const pk = (it.i === 'pickle_jar' && home.pk > 0) || (it.i === 'dry_tray' && home.dk > 0) ? 1 : 0; // 🏺 醃好了、🧺 曬好了 → 冒 ✨
         const gf = it.i === 'enn_tank' ? home.gfTank ?? [] : null; // 🏮 緣日金魚缸：帶回家的金魚
-        const rk = `${it.i}|${it.c ?? 0}|${it.fish ?? ''}|${rackSig}${mts ? `|${JSON.stringify(mts)}` : ''}${pk ? '|pk' : ''}${gf ? `|${gf.join(',')}` : ''}`;
-        const m = reuse.get(rk)?.pop() ?? buildFurniture(it.i, { rack: home.rack, color: it.c, fish: it.fish, mounts: mts, ready: pk, gf });
+        const bh = it.i === 'bug_house' ? bugsFor(it) : null;
+        const rk = `${it.i}|${it.c ?? 0}|${it.fish ?? ''}|${rackSig}${mts ? `|${JSON.stringify(mts)}` : ''}${pk ? '|pk' : ''}${gf ? `|${gf.join(',')}` : ''}${bh ? `|${JSON.stringify(bh)}` : ''}`;
+        const m = reuse.get(rk)?.pop() ?? buildFurniture(it.i, { rack: home.rack, color: it.c, fish: it.fish, mounts: mts, ready: pk, gf, bugs: bh });
         m.userData.reuseKey = rk;
         if (lite && !COMPACT_NO.has(gadgetKind(it.i)) && (it.i === 'rocking' || it.i === 'mer_rocker' || it.i === 'xm_reindeer' || m.userData.tick || gadgetKind(it.i) || !isStill(m))) compactItem(m, { lamp: gadgetKind(it.i) === 'lamp' }); // ⚡ 會動、可以互動的：自己裡面合
         m.visible = true;
@@ -985,7 +994,7 @@ export function createHomeRoom({ lite = false } = {}) {
       // 🛋️ 可以坐、躺的家具（按 E）
       stack.forEach((it) => {
         const gk = gadgetKind(it.i);
-        if (gk) gadgets.push({ id: gk, item: it.i, x: c.x, z: c.z, cell: { x, z }, loft: isLoftCell(z), mesh: furnitureGroup.children.find((o) => o.userData.cell?.x === x && o.userData.cell?.z === z && o.userData.item === it.i) });
+        if (gk) gadgets.push({ id: gk, item: it.i, nth: it.i === 'bug_house' ? bugHouses.indexOf(it) : 0, x: c.x, z: c.z, cell: { x, z }, loft: isLoftCell(z), mesh: furnitureGroup.children.find((o) => o.userData.cell?.x === x && o.userData.cell?.z === z && o.userData.item === it.i) });
         if (it.i === 'stove' || it.i === 'box12_fire') stoves.push({ x: c.x, z: c.z, loft: isLoftCell(z) }); // 🔥 聖誕壁爐也暖暖的
       });
       stack.forEach((it, lv) => {
