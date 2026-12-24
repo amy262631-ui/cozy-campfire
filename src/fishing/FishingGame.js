@@ -434,7 +434,6 @@ export class FishingGame {
     if (this.t < this.window * 0.45 * (1 + (this.rodPerk?.()?.perfect ?? 0)) && !f.junk) { // 🎣 好釣竿：完美時機寬一點
       this.fish.size = Math.min(f.max, Math.round(this.fish.size * 1.15) + 1);
       this.fish.perfect = true; // 伺服器用同一個算法加大
-      this.hud.toast(t('🎯 時機抓得漂亮！'), 1600);
     }
     this.need = f.pull;
     this.fight = f.fight;

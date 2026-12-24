@@ -10310,3 +10310,18 @@ body.shop-open:not(.touch) .toasts { top: 8px; }
   .bag2-foot .inv-pic i { font-size: 96px; line-height: 160px; }
 }
 .bag2 .inv-grid .inv-cell em { z-index: 1; padding: 0 5px; border-radius: 8px; background: rgba(42, 31, 23, 0.82); line-height: 1.45; }
+
+/* 🎣 釣魚畫面精簡（作者 12/24 23:03「牌子很占畫面」「釣個魚中間一直跑東西很煩」）：釣到的牌子一行、提示變小變淡、別人的大公告縮成一行 */
+.fish-card { padding: 6px 14px; border-width: 1px; border-radius: 16px; background: rgba(36, 26, 22, 0.78); }
+.fish-card.rarity-4, .fish-card.rarity-5 { box-shadow: 0 0 14px rgba(255, 200, 100, 0.35); }
+.fish-card-name { font-size: 16px; font-weight: 700; }
+.fish-card-stars { font-size: 12px; letter-spacing: 0; }
+.fish-card-size { margin: 0; font-size: 14px; }
+.fish-card-coin { margin: 0; font-size: 13px; }
+.fish-card-sub { margin-top: 2px; font-size: 12px; color: #ffd58a; }
+body.fishing .toast { padding: 4px 12px; font-size: 12px; background: rgba(20, 24, 40, 0.5); }
+body.fishing .big-catch { flex-direction: row; gap: 8px; padding: 5px 14px; font-size: 12px; box-shadow: none; }
+body.fishing .big-catch b { font-size: 12px; }
+body.fishing #event-line, body.fishing #mini-line { display: none !important; }
+body.fishing:not(.touch) .big-catch { top: 114px; }
+body.fishing:not(.touch) .fish-card { top: 156px; }

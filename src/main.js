@@ -551,7 +551,7 @@ async function init() {
       ritual?.event('fish', { junk: !!FISH[index]?.junk });
       if (!FISH[index]?.junk && size > (todayLog.size ?? 0)) logToday({ fish: index, size }); // 分享文案用：今天最大的魚
       const rec = fishingUI.record(index, size);
-      lastCatch = { index, size, rec: { ...rec, shiny, trash } };
+      lastCatch = { index, size, rec: { ...rec, shiny, trash, perfect } };
       fishingUI.showCard(index, size, lastCatch.rec);
       const ff = FISH[index];
       if (ff && !ff.junk && (ff.legend || ff.rarity >= 4 || shiny)) {
@@ -5679,7 +5679,7 @@ async function init() {
     const it = TRASH_BY_ID[r.id];
     if (!it) return;
     if (r.first) hud.toast(t('♻️ 垃圾圖鑑新收錄：{icon} {name}！+{n} 🌰（{c}／{t}）', { icon: it.icon, name: t(it.zh), n: r.gain, c: Object.keys(tdex).length, t: TRASH.length }), 4500);
-    else hud.toast(t('♻️ 撿起了{icon} {name}，記得拿去營火旁的回收桶', { icon: it.icon, name: t(it.zh) }), 3000);
+    else if (!fishing.active) hud.toast(t('♻️ 撿起了{icon} {name}，記得拿去營火旁的回收桶', { icon: it.icon, name: t(it.zh) }), 3000); // 釣到的：魚卡片已經寫了
     if (r.done) setTimeout(() => hud.toast(t('🏆 垃圾圖鑑全部收集完成！送你「淨灘小隊領巾」'), 6000), 2500);
     if (r.done) setTimeout(() => dexPop(t('垃圾圖鑑'), '♻️'), 9000);
   };
@@ -8697,8 +8697,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (f.junk || f.rarity < 4) return;
     else if (f.rarity >= 5) return; // ★5、傳說：bigCatch 那邊會跳大公告、也會記進聊天紀錄
     else if (f.rarity >= 4) {
-      hud.toast(t('🎉 哇！{name} 釣到了 {size} 公分的{fish}！', { name, size, fish: f.name }), 4500);
-      social.addLog('', t('🎉 {name} 釣到了 {size} 公分的{fish}！', { name, size, fish: f.name }), { system: true, feed: true, big: true });
+      // 畫面中間不跳（上方即時動態已經有一行），只記在聊天紀錄
+      social.addLog('', t('🎉 {name} 釣到了 {size} 公分的{fish}！', { name, size, fish: f.name }), { system: true, feed: true, big: true, seen: fishing.active });
     }
   });
   net.on('board', ({ board }) => fishingUI.setBoard(board, true));
@@ -8708,7 +8708,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (!f) return;
     const where = place === 'lake_dock' ? t('湖畔碼頭') : t('營火河畔');
     // 作者 11/22：五星大魚也要記在聊天紀錄（大公告一下就不見了）
-    social.addLog('', t('📣 {name} 在{where}釣到了 {size} 公分的{fish}！', { name, where, size, fish: (shiny ? '✨' : '') + f.name }), { system: true, feed: true, big: true });
+    social.addLog('', t('📣 {name} 在{where}釣到了 {size} 公分的{fish}！', { name, where, size, fish: (shiny ? '✨' : '') + f.name }), { system: true, feed: true, big: true, seen: fishing.active });
+    if (name === myName && fishing.active) return; // 自己釣到的：魚卡片就在畫面上，不用再疊一張公告
     const el = document.createElement('div');
     el.className = 'big-catch' + (f.legend ? ' legend' : '') + (shiny ? ' shiny' : '');
     el.innerHTML = `<b>${shiny ? t('✨ 異色魚出現了！') : f.legend ? t('🐉 傳說之魚現身！') : t('📣 五星大魚！')}</b><span></span>`;
@@ -8724,6 +8725,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     compact: !!mobile,
     onGo: () => roomMgr?.switchTo('lake_dock', switchOnServer),
   });
+  lakeNews.me = () => myName;
   net.on('lakeNews', (item) => lakeNews.push(item));
   net.on('chat', ({ id, name, text }) => {
     if (id === net.id) return;
