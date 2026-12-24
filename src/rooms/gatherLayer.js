@@ -10,6 +10,7 @@ import { aquaOpen } from '../game/aquatic.js';
 import { mergeStatic } from '../scene/mergeStatic.js';
 import { buildLampBug } from './lampBugModels.js';
 import { buildMush } from './mushModels.js';
+import { buildPlant } from './plantModels.js';
 
 /** 螢火蟲光暈：圓形漸層（沒有貼圖的 Sprite 會變成四方形） */
 let haloTex = null;
@@ -304,6 +305,29 @@ function setMush(s, id) {
   s.ripe.add(m.obj);
 }
 
+/** 🌼🍓 2/22 這個點現在是哪一種花、果實：換掉示意的；採完葉子會留著 */
+function setPlant(s, id) {
+  if (s.plantId === id) return;
+  const m = buildPlant(id, 1.7); // 森林暗，亮一點看得到顏色
+  if (!m) return;
+  if (s.mglow) s.mglow.material.dispose();
+  for (const c of [...s.ripe.children]) c === s.plantRipe || c === s.mglow ? s.ripe.remove(c) : (c.visible = false);
+  for (const c of [...s.group.children]) c === s.plantBase ? s.group.remove(c) : c !== s.ripe && (c.visible = false);
+  Object.assign(s, { plantId: id, plantRipe: m.ripe, plantBase: m.base, mglow: null });
+  s.ripe.add(m.ripe);
+  s.group.add(m.base);
+  s.group.rotation.y = Math.sin(s.i * 2.7) * 0.5; // 花面大致朝入口，走進來看得到
+  s.group.scale.setScalar(1.25);
+  if (m.glow) {
+    // 月見草、銀河花、雪花草、金色漿果、星星莓：晚上微微發亮
+    const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloMap(), color: m.glow, transparent: true, opacity: 0.3, depthWrite: false, fog: false }));
+    h.scale.setScalar(0.7);
+    h.position.y = 0.25;
+    s.ripe.add(h);
+    s.mglow = h;
+  }
+}
+
 const BUILDERS = { mush: buildMushSpot, fruit: buildFruitSpot, flower: buildFlowerSpot, bug: buildBugSpot, stone: buildStoneSpot, shell: buildShellSpot, clam: buildClamSpot }; // 🐚 12/11 摸蜆仔（aquaModels.js）
 
 /** 造景用（不能採）：跟採集點長得一樣，但沒有發光的圈圈 */
@@ -451,6 +475,7 @@ export function createGatherLayer(group, roomId, rand) {
         const s = spots.find((x) => x.i === i);
         if (s?.bug && !s.anim) setSpecies(s, id, sh);
         else if (s?.type === 'mush' && !s.anim) setMush(s, id);
+        else if ((s?.type === 'flower' || s?.type === 'fruit') && !s.anim) setPlant(s, id);
       }
       refresh();
     },
@@ -546,9 +571,9 @@ export function createGatherLayer(group, roomId, rand) {
         }
       }
       for (const s of spots) {
-        if (!s.mushObj || !s.ripe.visible) continue;
+        if (!(s.mushObj || s.mglow) || !s.ripe.visible) continue;
         if (s.mglow) s.mglow.material.opacity = (night ? 0.4 : 0.16) + Math.sin(time * 1.6 + s.i) * 0.1;
-        for (let i = 0; i < s.bubs.length; i++) {
+        for (let i = 0; i < (s.bubs?.length ?? 0); i++) {
           const f = (time * 0.22 + i / 4) % 1;
           s.bubs[i].position.set(Math.sin(f * 7 + i * 2) * 0.06 + (i - 1.5) * 0.045, 0.24 + f * 0.42, Math.cos(f * 5 + i) * 0.05);
           s.bubs[i].scale.setScalar(Math.sin(f * Math.PI) * 1.1 + 0.01);

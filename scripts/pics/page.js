@@ -17,6 +17,7 @@ import { GATHER_ITEMS } from '../../src/game/gathering.js';
 import { buildAquaCreature } from '../../src/rooms/aquaModels.js';
 import { buildMush, MUSH_MODELS } from '../../src/rooms/mushModels.js';
 import { createFishMesh } from '../../src/fishing/fishModel.js';
+import { buildPlant, PLANT_IDS } from '../../src/rooms/plantModels.js';
 import { picKeys } from './keys.js';
 
 const S = 176;
@@ -103,6 +104,10 @@ window.take = (path) => {
   if (dir === 'y') return g.add(key.startsWith('lan_') ? buildLantern(key) : buildYard(key)), shoot(g, { yaw: 0.55, up: 0.3, zoom: 1.12 });
   if (dir === 'b' && MUSH_MODELS.includes(key)) return g.add(buildMush(key).obj), shoot(g, { yaw: 0.12, up: key === 'earthstar' ? 0.62 : 0.3, zoom: 1.15 });
   if (dir === 'b' && key.startsWith('fish')) return g.add(createFishMesh(parseInt(key.slice(4), 10), key.endsWith('~s'))), shoot(g, { yaw: 0.42, up: 0.16, zoom: 1.14 }); // 🐟
+  if (dir === 'b' && PLANT_IDS.includes(key)) {
+    const q = buildPlant(key);
+    return g.add(q.base, q.ripe), shoot(g, { yaw: 0.12, up: 0.3, zoom: 1.28 }); // 🌼🍓
+  }
   const sea = dir === 'b' && GATHER_ITEMS.find((x) => x.id === key && x.aq);
   if (sea) {
     const yaw = { shrimp: 0.62, pondshrimp: 0.62, clam: 0.35, tideshell: 0.35, tidebig: 0.7, oyster: 0.35, crab: 0.2, tiderock: 0.6 }[sea.type] ?? 0.3;

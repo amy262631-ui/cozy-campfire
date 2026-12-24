@@ -8,7 +8,9 @@
 import { lampOn, lampPick, LAMP_MAX, LAMP_NIGHT, LAMP_BACK, LAMP_FLEE, LAMP_NEAR, LAMP_TREES, nightKey, bugStar, rollBug, SHINY_BUG } from '../../src/game/lampBugs.js';
 import { GATHER_SPOTS, gatherItemAt, isNight } from '../../src/game/gathering.js';
 
-const AIR = GATHER_SPOTS.map((x, i) => [i, x.type]).filter(([, t]) => t === 'bug' || t === 'mush'); // 🍄 12/24 蘑菇也一樣：看到什麼採到什麼
+/** 🍄🌼🍓 12/24 蘑菇、野花、果實也一樣：看到什麼採到什麼 */
+export const SEEN_TYPES = ['bug', 'mush', 'flower', 'fruit'];
+const AIR = GATHER_SPOTS.map((x, i) => [i, x.type]).filter(([, t]) => SEEN_TYPES.includes(t));
 
 export function createLampBugs({ totals, saveJson, boost = () => null }) {
   let seq = 0;
@@ -60,7 +62,7 @@ export function createLampBugs({ totals, saveJson, boost = () => null }) {
   let airKey = '';
   const airs = new Map(); // vid → { 點: { id, sh } }
   const typeOf = Object.fromEntries(AIR);
-  const airPick = (i) => ({ id: gatherItemAt(typeOf[i] ?? 'bug', isNight(), Math.random, undefined, boost()).id, sh: typeOf[i] === 'mush' ? 0 : shiny() });
+  const airPick = (i) => ({ id: gatherItemAt(typeOf[i] ?? 'bug', isNight(), Math.random, undefined, boost()).id, sh: typeOf[i] === 'bug' ? shiny() : 0 });
   function airOf(vid) {
     const k = `${isNight() ? 'n' : 'd'}${nightKey()}`;
     if (k !== airKey) airs.clear(), (airKey = k);

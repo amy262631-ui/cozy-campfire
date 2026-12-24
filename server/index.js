@@ -105,7 +105,7 @@ import { grantTitleList, TITLE_BY_ID, SOCIAL_N } from '../src/game/titles.js';
 import { createCustomTitles } from './handlers/customTitles.js';
 import { createWeekPick } from './handlers/weekPick.js'; // 🎁 12/9 每週任務做完自己挑
 import { createAquaCage } from './handlers/aquaCage.js'; // 🪤 12/11 水底籠子
-import { createLampBugs } from './handlers/lampBugs.js'; // 🔦 2/22 迷霧森林照蟲
+import { createLampBugs, SEEN_TYPES } from './handlers/lampBugs.js'; // 🔦 2/22 迷霧森林照蟲
 import { lampOn, lampOpen, BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX } from '../src/game/lampBugs.js';
 import { createNightWater } from './handlers/nightWater.js'; // 🔦 12/11 夜間照水（12/25 開）
 import { createOctopus } from './handlers/octopus.js'; // 🐙 12/12 湖中間的章魚壺（1/8 開）
@@ -7824,7 +7824,7 @@ io.on('connection', (socket) => {
     if (isClam && !aquaOpen()) return ack?.({ ok: false, reason: 'later' });
     let together = 1;
     if (isClam) for (const p of room?.players.values() ?? []) if (p.id !== socket.id && Math.hypot(p.x - player.x, p.z - player.z) < CLAM_TOGETHER_R) together++;
-    const airBug = (isBug || spot.type === 'mush') && lampOpen() && player.vid ? lampBugs.airTake(player.vid, i) : null; // 🦋 2/22 看到哪一種就抓到哪一種
+    const airBug = SEEN_TYPES.includes(spot.type) && lampOpen() && player.vid ? lampBugs.airTake(player.vid, i) : null; // 🦋 2/22 看到哪一種就抓到哪一種
     const item = airBug ? GATHER_ITEMS.find((x) => x.id === airBug.id) : isClam ? clamPick(together) : gatherItemAt(spot.type, isNight(), Math.random, undefined, todaySpecial().gather); // 📅 今天特別多的那種
     wal.gat[i] = now + Math.round(isClam ? clamRegrowMs() : regrowMs());
     wal.bk ??= {};

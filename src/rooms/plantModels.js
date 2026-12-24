@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { parts } from './lampBugModels.js';
+import { slimGeo } from '../scene/slimGeo.js';
 
 /**
  * 🌼🍓 18 種野花、17 種果實各自的樣子（作者 12/24「整體圖鑑幫我檢視」「可以」照順序做）
  *   每一株分兩塊：base 葉子、枝條（採完會留著）、ripe 花或果實（採走的）；每種只做一次大家共用
  *   大小照森林的採集點：半徑約 0.3、高約 0.3～0.45；正面朝 +z
- *   buildPlant(id) → { base, ripe, glow }（形狀）；不認得回傳 null
+ *   buildPlant(id) → { base, ripe, glow }（兩塊模型＋晚上發光的顏色）；不認得回傳 null
  */
 const TAU = Math.PI * 2;
 const C = (h) => new THREE.Color(h);
@@ -528,14 +529,19 @@ function litter(b, prof, [c1, c2], len, w) {
   for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.35; flatLeaf(b, Math.sin(a) * 0.05, 0.014 + (i % 3) * 0.009, 0.05 + Math.cos(a) * 0.05, a, 0.08 + (i % 2) * 0.12, { len: len * (0.85 + hash(i, 2) * 0.3), w, prof, c1: mix(c1, 0x6a4a20, hash(i, 4) * 0.3), c2, mid: mix(c2, 0xffffff, 0.35), cup: 0.12, bend: 0.08, nl: 14 }); }
 }
 
+const MATS = {}; // 全部共用（圖鑑一個、森林裡一個比較亮的）
 const made = new Map();
 export const PLANT_IDS = Object.keys(D);
-export function buildPlant(id) {
+export function buildPlant(id, bright = 1) {
   if (!D[id]) return null;
   if (!made.has(id)) {
     const [r, b] = [parts(), parts()];
     D[id](r, b);
-    made.set(id, { ripe: r.done(), base: b.done(), glow: r.glow ?? 0 });
+    made.set(id, { ripe: slimGeo(r.done()), base: slimGeo(b.done()), glow: r.glow ?? 0 });
   }
-  return made.get(id);
+  const mt = (MATS[bright] ??= new THREE.MeshStandardMaterial({ color: new THREE.Color().setScalar(bright), vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }));
+  const d = made.get(id);
+  const base = new THREE.Mesh(d.base, mt);
+  base.castShadow = true; // 影子只算葉子（花果面數多，手機省一點）
+  return { base, ripe: new THREE.Mesh(d.ripe, mt), glow: d.glow };
 }
