@@ -1,0 +1,188 @@
+// 模擬圖原始檔（12/24）：中性／中二／動漫髮飾 8 款（3 月候選）＋ 4 月小雨滴髮夾、雨靴
+import * as THREE from 'three';
+import { ProceduralFox } from '../src/player/characters/ProceduralFox.js';
+const S = 440;
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+R.setSize(S, S, false);
+R.outputColorSpace = THREE.SRGBColorSpace;
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, ...o });
+const add = (g, geo, m, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => {
+  const e = new THREE.Mesh(geo, m);
+  e.position.set(x, y, z);
+  e.scale.set(sx, sy, sz);
+  g.add(e);
+  return e;
+};
+const ball = (g, r, m, x, y, z, sx, sy, sz) => add(g, new THREE.SphereGeometry(r, 18, 12), m, x, y, z, sx, sy, sz);
+const plate = (pts, d, bevel = 0.006) => {
+  const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+  const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2 });
+  return g;
+};
+const tube = (pts, r, closed = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => V(...p)), closed), 40, r, 10, closed);
+/** 頭上的一點：side 側面角度、up 高度角 → 一個朝外的群組 */
+const on = (head, side, up, out = 0.02) => {
+  const d = V(Math.sin(side) * Math.cos(up), Math.sin(up), Math.cos(side) * Math.cos(up));
+  const g = new THREE.Group();
+  g.position.set(d.x * 0.37 * 1.1, d.y * 0.37 * 0.95, d.z * 0.37).addScaledVector(d, out);
+  g.lookAt(g.position.clone().add(d));
+  head.add(g);
+  return g;
+};
+const A = -0.92, B = 0.52; // 髮夾的位置（頭側前方）
+const ITEMS = {
+  // 中性
+  bolt: (h) => {
+    const g = on(h, A, B, 0.05);
+    g.rotateZ(0.18);
+    add(g, plate([[0.012, 0.11], [-0.062, -0.012], [-0.012, -0.012], [-0.03, -0.115], [0.062, 0.022], [0.012, 0.022], [0.045, 0.11]], 0.018, 0.008), M(0xffcf3a, { roughness: 0.35 }));
+    add(g, new THREE.BoxGeometry(0.17, 0.016, 0.012), M(0x3a3f4a, { metalness: 0.6, roughness: 0.3 }), 0, -0.01, -0.01);
+  },
+  carabiner: (h) => {
+    const g = on(h, A, B, 0.05);
+    g.rotateZ(-0.35);
+    const m = M(0x3f8fd8, { metalness: 0.45, roughness: 0.3 });
+    add(g, tube([[-0.05, 0.075, 0], [0.03, 0.095, 0], [0.062, 0.04, 0], [0.045, -0.05, 0], [0, -0.095, 0], [-0.045, -0.07, 0], [-0.056, 0, 0]], 0.0135, true), m);
+    add(g, new THREE.CylinderGeometry(0.019, 0.019, 0.05, 12), M(0xe8edf2, { metalness: 0.7, roughness: 0.25 }), 0.054, 0.0, 0).rotation.z = 0.12;
+    const c = add(g, tube([[-0.02, -0.095, 0], [-0.03, -0.14, 0.01], [0.01, -0.17, 0.01]], 0.008), M(0xf08a3c));
+    c.position.z = 0.004;
+    ball(g, 0.016, M(0xf08a3c), 0.012, -0.175, 0.01);
+  },
+  shark: (h) => {
+    const g = on(h, A, B, 0.045);
+    g.rotateZ(0.12);
+    const m = M(0x6f93b5), w = M(0xf7f4ee), k = M(0x1c1c22, { roughness: 0.2 });
+    ball(g, 0.075, m, 0, 0.022, 0.01, 1.35, 0.82, 0.8);
+    ball(g, 0.07, w, 0, -0.006, 0.012, 1.3, 0.62, 0.78);
+    add(g, new THREE.ConeGeometry(0.034, 0.075, 4), m, 0.012, 0.098, 0).rotation.z = -0.35;
+    add(g, new THREE.ConeGeometry(0.03, 0.06, 4), m, -0.125, 0.03, 0).rotation.z = 1.2;
+    for (const s of [-1, 1]) ball(g, 0.011, k, 0.045 + s * 0.0 + (s > 0 ? 0.03 : -0.035), 0.034, 0.066);
+    add(g, tube([[-0.02, -0.012, 0.066], [0.03, -0.024, 0.07], [0.078, -0.01, 0.052]], 0.006), M(0xb84a52));
+    for (let i = 0; i < 5; i++) add(g, new THREE.ConeGeometry(0.0085, 0.022, 4), w, -0.012 + i * 0.021, -0.03, 0.066 - Math.abs(i - 2) * 0.003).rotation.z = Math.PI;
+  },
+  // 中二
+  wing: (h) => {
+    // 頭側一片小翅膀：從耳朵下面往外、往上張開，三層羽毛
+    const g = new THREE.Group();
+    g.position.set(-0.37, 0.1, 0.02);
+    g.rotation.y = 0.5;
+    h.add(g);
+    const cols = [0x2b2836, 0x3d3950, 0x59526f];
+    [[6, 0.34, 1.32, 0.26], [5, 0.24, 1.36, 0.27], [4, 0.15, 1.4, 0.3]].forEach(([n, L, a0, da], row) => {
+      for (let k = 0; k < n; k++) {
+        const a = a0 - k * da;
+        const len = L * (1 - k * 0.11);
+        const f = ball(g, 0.5, M(cols[row], { roughness: 0.35 }), -Math.cos(a) * len * 0.5, Math.sin(a) * len * 0.5, row * 0.018 - k * 0.003, len, len * 0.24, 0.022);
+        f.rotation.z = -a;
+      }
+    });
+    ball(g, 0.03, M(0xe0405a, { roughness: 0.12, emissive: 0x9a1030, emissiveIntensity: 0.7 }), 0.005, 0.0, 0.07);
+  },
+  horns: (h) => {
+    for (const s of [-1, 1]) {
+      const g = on(h, s * 0.62, 0.86, 0);
+      const c = new THREE.CatmullRomCurve3([V(0, 0, -0.02), V(s * 0.012, 0.02, 0.06), V(s * 0.0, 0.065, 0.115), V(-s * 0.03, 0.115, 0.13)]);
+      for (let i = 0; i < 16; i++) {
+        const t = i / 15, p = c.getPointAt(t);
+        ball(g, 0.042 * (1 - t * 0.86), t > 0.62 ? M(0xff6a3a, { emissive: 0xd83a10, emissiveIntensity: 0.5 + t * 0.4 }) : M(0x3a2a34, { roughness: 0.4 }), p.x, p.y, p.z);
+      }
+    }
+  },
+  halo: (h) => {
+    const g = new THREE.Group();
+    g.position.set(0, 0.52, -0.02);
+    g.rotation.set(0.22, 0, 0.12);
+    h.add(g);
+    const m = M(0x8a6cf0, { emissive: 0x6a48e0, emissiveIntensity: 0.7 });
+    add(g, new THREE.TorusGeometry(0.19, 0.013, 10, 48), m).rotation.x = Math.PI / 2;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const e = add(g, new THREE.OctahedronGeometry(0.026), M(0x2a2436, { roughness: 0.3 }), Math.sin(a) * 0.19, 0, Math.cos(a) * 0.19, 0.7, 1.7, 0.7);
+      e.rotation.y = a;
+    }
+  },
+  // 動漫
+  ahoge: (h, fur) => {
+    const m = fur;
+    for (const [pts, r] of [[[[0, 0.33, 0], [0.01, 0.43, -0.01], [0.07, 0.52, 0], [0.16, 0.52, 0.03], [0.2, 0.45, 0.05]], 0.026], [[[-0.01, 0.33, 0], [-0.04, 0.4, 0], [-0.09, 0.44, 0.02], [-0.13, 0.42, 0.03]], 0.018]]) {
+      const c = new THREE.CatmullRomCurve3(pts.map((p) => V(...p)));
+      for (let i = 0; i < 90; i++) {
+        const t = i / 89, p = c.getPointAt(t);
+        ball(h, r * (1 - t * 0.85) * (0.8 + 0.5 * Math.sin(Math.min(1, t * 1.4) * Math.PI)) + 0.002, m, p.x, p.y, p.z, 1, 1, 0.7);
+      }
+    }
+  },
+  angry: (h) => {
+    const g = on(h, A, 0.5, 0.06);
+    const m = M(0xe23a3a, { roughness: 0.4 });
+    for (let i = 0; i < 4; i++) {
+      const q = new THREE.Group();
+      q.rotation.z = (i * Math.PI) / 2 + 0.2;
+      add(q, tube([[0.022, 0.1, 0], [0.026, 0.045, 0.004], [0.045, 0.026, 0.004], [0.1, 0.022, 0]], 0.0135), m);
+      ball(q, 0.0135, m, 0.022, 0.1, 0);
+      ball(q, 0.0135, m, 0.1, 0.022, 0);
+      g.add(q);
+    }
+    const d = on(h, 0.95, 0.42, 0.05);
+    const b = M(0x7cc8f4, { roughness: 0.15, transparent: true, opacity: 0.9 });
+    ball(d, 0.045, b, 0, -0.03, 0, 1, 1.1, 0.7);
+    add(d, new THREE.ConeGeometry(0.038, 0.09, 18), b, 0, 0.042, 0, 1, 1, 0.7);
+  },
+  // 4 月
+  drops: (h) => {
+    const g = on(h, A, B, 0.05);
+    g.scale.setScalar(1.35);
+    add(g, new THREE.BoxGeometry(0.2, 0.018, 0.014), M(0xfff6e4), 0, 0.03, -0.006);
+    for (const [x, y, s, c] of [[-0.06, -0.01, 0.8, 0x9fd0f2], [0.0, -0.035, 1.15, 0x6fb4ec], [0.062, -0.008, 0.8, 0xb6a4ea]]) {
+      const m = M(c, { roughness: 0.12 });
+      ball(g, 0.03 * s, m, x, y - 0.012 * s, 0.01, 1, 1.05, 0.7);
+      add(g, new THREE.ConeGeometry(0.0255 * s, 0.06 * s, 16), m, x, y + 0.032 * s, 0.01, 1, 1, 0.7);
+      ball(g, 0.007 * s, M(0xffffff), x - 0.01 * s, y - 0.004, 0.03 * s + 0.006);
+    }
+  },
+};
+function shot(id) {
+  const f = new ProceduralFox({ fur: ['bolt', 'halo', 'horns'].includes(id) ? 0 : 2, species: { bolt: 0, carabiner: 2, shark: 1, wing: 1, horns: 2, halo: 0, ahoge: 2, angry: 1, drops: 1, boots: 1 }[id] });
+  f._blinkTimer = 99;
+  for (let i = 0; i < 20; i++) f.update(0.05, 0, 0);
+  if (id === 'boots') {
+    const pal = [0xffd45e, 0x9fd6cf, 0xf5a9bd];
+    const g = new THREE.Group();
+    pal.forEach((c, k) => {
+      for (const s of [-1, 1]) {
+        const b = new THREE.Group();
+        b.position.set((k - 1) * 0.62 + s * 0.13, 0, k === 1 ? 0.12 : 0);
+        b.rotation.y = s * 0.12;
+        const m = M(c, { roughness: 0.22 }), w = M(0xfff8ee);
+        ball(b, 0.12, m, 0, 0.09, 0.055, 0.92, 0.75, 1.3);
+        add(b, new THREE.CylinderGeometry(0.1, 0.1, 0.2, 22, 1, true), M(c, { roughness: 0.22, side: THREE.DoubleSide }), 0, 0.2, -0.01);
+        add(b, new THREE.TorusGeometry(0.1, 0.02, 10, 26), w, 0, 0.3, -0.01).rotation.x = Math.PI / 2;
+        add(b, new THREE.CylinderGeometry(0.122, 0.126, 0.03, 24), w, 0, 0.012, 0.05, 0.92, 1, 1.32);
+        const h = M(k === 1 ? 0xf4a6c6 : 0x8fb4f0);
+        for (let i = 0; i < 5; i++) ball(b, 0.017, h, s * 0.092, 0.2 + Math.sin(i * 1.257) * 0.024, -0.01 + Math.cos(i * 1.257) * 0.024, 0.6, 1, 1);
+        ball(b, 0.01, w, s * 0.103, 0.2, -0.01);
+        g.add(b);
+      }
+    });
+    return view(g, 0.35, 0.55, V(0, 0.14, 0), 0.85);
+  }
+  ITEMS[id](f.head, f.furMat);
+  return view(f.root, id === 'horns' || id === 'halo' || id === 'ahoge' ? -0.3 : -0.55, 0.14, V(0, id === 'halo' ? 1.07 : id === 'ahoge' ? 1.02 : 0.95, 0), 0.62);
+}
+function view(o, yaw, up, c, r) {
+  const sc = new THREE.Scene();
+  sc.background = new THREE.Color(0xf3e6d2);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0xd8c0a0, 1.7), o);
+  const L = new THREE.DirectionalLight(0xffffff, 1.9);
+  L.position.set(-2, 4, 4);
+  sc.add(L);
+  const cam = new THREE.PerspectiveCamera(24, 1, 0.01, 60);
+  const d = r / Math.sin((12 * Math.PI) / 180);
+  cam.position.set(c.x + Math.sin(yaw) * d, c.y + d * up, c.z + Math.cos(yaw) * d);
+  cam.lookAt(c);
+  R.render(sc, cam);
+  return R.domElement.toDataURL('image/png');
+}
+window.shot = shot;
+document.title = 'ok';
