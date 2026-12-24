@@ -7551,6 +7551,8 @@ export const EN = {
   "毛毛蟲變蝴蝶裝": "Caterpillar-to-Butterfly Suit",
   "我的魚風箏": "My Fish Kite",
   "橘子": "Orange",
+  "🪄 聽說穿著魔法洋裝 🙏 拜拜會發生特別的事…在營火旁找朋友一起會更漂亮": "🪄 They say praying 🙏 in the magic dress makes something special happen... even prettier with a friend by the campfire",
+  "🪄 穿洋裝：拜拜會變魔法；3 件一起穿：會飄起來射出光": "🪄 Dress: pray to cast magic. All 3 pieces: float and shoot light",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",

@@ -191,7 +191,7 @@ export function createSocialTentRoom() {
         if (nearTable(actions)) {
           const drinks = [t('☕ 倒了一杯熱可可，暖暖的'), t('🍵 喝了一口熱茶，好放鬆'), t('🍪 拿了一塊餅乾，香香的')];
           actions.hud.toast(drinks[Math.floor(Math.random() * drinks.length)]);
-          actions.emote('pray'); // 雙手捧著杯子的樣子
+          actions.emote('pray', 'wish'); // 不算拜拜（穿魔法裝喝茶才不會飄起來）；雙手捧著杯子的樣子
         } else actions.hud.toast(t('走到中間的茶几旁邊按 E 喝杯茶 ☕'));
         return true;
       }

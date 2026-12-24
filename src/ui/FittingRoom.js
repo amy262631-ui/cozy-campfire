@@ -235,9 +235,9 @@ export class FittingRoom {
     const id = (sl) => String(w[sl] ?? '').split('~')[0];
     const line = (txt, has) => `<p class="fit-tip">${txt}<i>${t('現在 {n}／3 件', { n: has.filter(Boolean).length })}</i></p>`;
     if (os.some((o) => o.set === 'chef')) return line(t('🍳 穿 1 件：煮料理會翻炒、用烤箱會端烤盤；3 件一起穿：頭上再冒 👨‍🍳✨'), [id('head') === 'chef_hat', id('coat') === 'chef_coat', OUTFIT_BY_ID[id('apron')]?.set === 'chef']);
-    if (os.some((o) => o.set === 'heart')) return line(t('🪄 穿洋裝：在營火旁拜拜會變魔法；3 件一起穿：會飄起來射出光'), [id('coat') === 'hm_dress', id('clip') === 'hm_clip', id('hand') === 'hm_wand']);
     if (os.some((o) => o.kind === 'bugsuit')) return `<p class="fit-tip">${t('🐛 坐著不動 10 秒會結成蛹，站起來變蝴蝶 1 分鐘，再變回毛毛蟲')}</p>`;
     if (os.some((o) => o.kind === 'kite')) return `<p class="fit-tip">${t('🪁 在戶外會飛起來：跑步飛更高、跳一下會翻圈，朋友也在旁邊放會互相追。買一次，釣過的魚都能換')}</p>`;
+    if (os.some((o) => o.set === 'heart')) return line(t('🪄 穿洋裝：拜拜會變魔法；3 件一起穿：會飄起來射出光'), [id('coat') === 'hm_dress', id('clip') === 'hm_clip', id('hand') === 'hm_wand']);
     if (os.some((o) => o.set === 'robot')) return `<p class="fit-tip">${t('🤖 跳舞、拜拜時燈會亮；朋友也穿，站在一起會一起嗶嗶閃。穿身體時背包、圍巾會先收起來')}</p>`;
     return '';
   }

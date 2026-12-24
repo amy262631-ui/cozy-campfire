@@ -1381,7 +1381,7 @@ async function init() {
     player.character.setOutfit?.(withColors(fw.wear ?? {}, fw.wearC)); // 🎨 12/18 換色
     player.character.setRodSkin?.(rodLookNow()); // 🎄 釣竿皮膚
     fishing.setSkin?.(rodLookNow()); // 🎨 調色釣竿：釣線顏色、亮片也跟著
-    if (look.wear?.coat === 'hm_dress') tipOnce('magicshow', t('🪄 聽說穿著魔法洋裝，在營火旁 🙏 拜拜會發生特別的事…找朋友一起會更漂亮'));
+    if (look.wear?.coat === 'hm_dress') tipOnce('magicshow', t('🪄 聽說穿著魔法洋裝 🙏 拜拜會發生特別的事…在營火旁找朋友一起會更漂亮'));
   };
   const outfitName = (id) => (OUTFIT_BY_ID[id] ? `${OUTFIT_BY_ID[id].icon} ${t(OUTFIT_BY_ID[id].zh)}` : '');
   /** 怎麼拿到：長的說明（滑鼠移上去）、短的（卡片上） */
@@ -3928,8 +3928,9 @@ async function init() {
   // 🪄 12/24 作者：穿愛心魔法洋裝的人，魔法陣出現時會自己演一段
   const magicShow = initMagicShow({
     net,
-    parent: forest.group,
+    parent: scene, // 12/24 作者：每張地圖都可以
     inForest: () => roomMgr?.current?.id === 'forest_main',
+    room: () => roomMgr?.current,
     lowFx: lowPower,
     sfx: () => audio.sfx('magic'),
     people: () => [{ id: '', fox: player.character, at: () => player.position, praying: () => actions.state === 'pray' }, ...[...remotes.players.values()].map((r) => ({ id: r.id, fox: r.character, at: () => (r.group.parent ? r.group.position : null), praying: () => r.state === 'pray' }))],
