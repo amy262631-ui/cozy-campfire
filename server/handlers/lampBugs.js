@@ -5,7 +5,7 @@
  *   take(vid, p, k)      → { err } 或 { id }
  *   flee(vid, k)         → 嚇跑：過一下出現在別棵樹
  */
-import { lampOn, lampPick, LAMP_MAX, LAMP_NIGHT, LAMP_BACK, LAMP_FLEE, LAMP_NEAR, LAMP_TREES, nightKey, bugStar, rollBug, SHINY_BUG } from '../../src/game/lampBugs.js';
+import { lampOn, lampOpen, lampPick, LAMP_MAX, LAMP_NIGHT, LAMP_BACK, LAMP_FLEE, LAMP_NEAR, LAMP_TREES, nightKey, bugStar, rollBug, SHINY_BUG } from '../../src/game/lampBugs.js';
 import { GATHER_SPOTS, gatherItemAt, isNight } from '../../src/game/gathering.js';
 
 /** 🍄🌼🍓🪨🐚 12/24 蘑菇、野花、果實、湖邊的石頭貝殼也一樣：看到什麼採到什麼 */
@@ -70,7 +70,7 @@ export function createLampBugs({ totals, saveJson, boost = () => null }) {
     if (!a) airs.set(vid, (a = Object.fromEntries(AIR.map(([i]) => [i, airPick(i)]))));
     return a;
   }
-  const air = (vid) => Object.entries(airOf(vid)).map(([i, x]) => [Number(i), x.id, x.sh]);
+  const air = (vid) => Object.entries(airOf(vid)).filter(([i]) => typeOf[i] !== 'bug' || lampOpen()).map(([i, x]) => [Number(i), x.id, x.sh]); // 🦋 蟲 2/22 才開，其他 12/24 起
   /** 抓走第 i 個點那一隻，下次長回來是新的 */
   function airTake(vid, i) {
     const a = airOf(vid);

@@ -795,7 +795,7 @@ function pickTreasure() {
   for (const x of TREASURE_ITEMS) if ((r -= w(x)) <= 0) return x;
   return TREASURE_ITEMS[0];
 }
-const publicTreasures = (c) => (c.treasures ?? []).map((x) => ({ k: x.k, x: x.x, z: x.z, ...(lampOpen() ? { i: x.item } : {}) })) /* ✨ 2/22 走近看得到是什麼 */;
+const publicTreasures = (c) => (c.treasures ?? []).map((x) => ({ k: x.k, x: x.x, z: x.z, i: x.item })) /* ✨ 走近看得到是什麼 */;
 function tickTreasures() {
   const on = treasureOn();
   const now = Date.now();
@@ -7499,7 +7499,7 @@ io.on('connection', (socket) => {
   // 🍄 迷霧森林採集：每個人的採集點各自分開
   socket.on('gatherInfo', (data, ack) => {
     if (!wal) return ack?.({ ok: false });
-    ack?.({ ok: true, ready: GATHER_SPOTS.map((_, i) => wal.gat?.[i] ?? 0), basket: wal.bk ?? {}, gdex: gdexOf(wal), night: isNight(), now: Date.now(), net: !!wal.net, ...(lampOpen() && player?.vid ? { air: lampBugs.air(player.vid), bugs: lampBugs.book(wal, player.vid) } : {}) });
+    ack?.({ ok: true, ready: GATHER_SPOTS.map((_, i) => wal.gat?.[i] ?? 0), basket: wal.bk ?? {}, gdex: gdexOf(wal), night: isNight(), now: Date.now(), net: !!wal.net, ...(player?.vid ? { air: lampBugs.air(player.vid) } : {}), ...(lampOpen() && player?.vid ? { bugs: lampBugs.book(wal, player.vid) } : {}) }); // 12/24 作者：蘑菇花果石頭貝殼的新樣子提早開，蟲 2/22
   });
   // 🦋 2/22 蟲停在身上 10 分鐘（用掉採集籃 1 隻；時間到就飛走）
   socket.on('bugOn', (data = {}, ack) => {
@@ -7824,7 +7824,7 @@ io.on('connection', (socket) => {
     if (isClam && !aquaOpen()) return ack?.({ ok: false, reason: 'later' });
     let together = 1;
     if (isClam) for (const p of room?.players.values() ?? []) if (p.id !== socket.id && Math.hypot(p.x - player.x, p.z - player.z) < CLAM_TOGETHER_R) together++;
-    const airBug = SEEN_TYPES.includes(spot.type) && lampOpen() && player.vid ? lampBugs.airTake(player.vid, i) : null; // 🦋 2/22 看到哪一種就抓到哪一種
+    const airBug = SEEN_TYPES.includes(spot.type) && (spot.type !== 'bug' || lampOpen()) && player.vid ? lampBugs.airTake(player.vid, i) : null; // 🦋 2/22 看到哪一種就抓到哪一種
     const item = airBug ? GATHER_ITEMS.find((x) => x.id === airBug.id) : isClam ? clamPick(together) : gatherItemAt(spot.type, isNight(), Math.random, undefined, todaySpecial().gather); // 📅 今天特別多的那種
     wal.gat[i] = now + Math.round(isClam ? clamRegrowMs() : regrowMs());
     wal.bk ??= {};

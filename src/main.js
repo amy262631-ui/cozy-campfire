@@ -2034,7 +2034,7 @@ async function init() {
     return res;
   };
   for (const id of gatherRooms) rooms[id].gather.onGather = onGather;
-  for (const id of gatherRooms) rooms[id].gather.onFlip = () => lampOpen() && refreshGather(); // 🦋 白天晚上換了：換一批（森林、湖邊）
+  for (const id of gatherRooms) rooms[id].gather.onFlip = () => refreshGather(); // 🦋 白天晚上換了：換一批（森林、湖邊）
   let lampRefresh = null;
   if (lampOpen()) net.on('joined', () => setTimeout(() => !bugBook && net.request('gatherInfo').then((r) => r?.ok && (bugBook = r.bugs ?? null)), 4000)); // 📏 在別的地方開圖鑑也看得到蟲的大小
   const refreshGather = async () => {
