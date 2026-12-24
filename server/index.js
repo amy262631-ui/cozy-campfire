@@ -106,7 +106,7 @@ import { createCustomTitles } from './handlers/customTitles.js';
 import { createWeekPick } from './handlers/weekPick.js'; // 🎁 12/9 每週任務做完自己挑
 import { createAquaCage } from './handlers/aquaCage.js'; // 🪤 12/11 水底籠子
 import { createLampBugs } from './handlers/lampBugs.js'; // 🔦 2/22 迷霧森林照蟲
-import { lampOn } from '../src/game/lampBugs.js';
+import { lampOn, lampOpen, BUG_ON_MIN } from '../src/game/lampBugs.js';
 import { createNightWater } from './handlers/nightWater.js'; // 🔦 12/11 夜間照水（12/25 開）
 import { createOctopus } from './handlers/octopus.js'; // 🐙 12/12 湖中間的章魚壺（1/8 開）
 import { createShrimpPond } from './handlers/shrimpPond.js'; // 🎣 12/12 釣蝦場（1/15 開）
@@ -4961,7 +4961,7 @@ const weekPick = createWeekPick({ players, saveJson, grantOutfit, giveTo, MAKEUP
 const aquaCage = createAquaCage({ players, saveJson, discover, passTier, isAuthorW, giveTo }); // 🪤 12/11 水底籠子
 const nightWater = createNightWater({ channels, io, key, players, saveJson, discover, giveTo }); // 🔦 12/11 夜間照水
 setInterval(nightWater.tick, 5000);
-const lampBugs = createLampBugs(); // 🔦 2/22 迷霧森林照蟲
+const lampBugs = createLampBugs({ totals, saveJson }); // 🔦 2/22 迷霧森林照蟲
 const octo = createOctopus({ channels, io, key, players, saveJson, discover, giveTo }); // 🐙 12/12 章魚壺
 setInterval(octo.tick, 5000);
 const ctTitles = createCustomTitles({ io, players, totals, saveJson, translate, keyOk, escH, staffNav, socketsOf, titles, findVid, findByName, homeId, nameOfVid, logGrant: (vid, what, note) => {
@@ -5047,7 +5047,7 @@ function rpCatchUp(sock, ch, rk) {
   }
 }
 
-const publicInfo = (p) => ({ id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, oc: p.oc, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, ow: p.ow > Date.now() ? p.ow : undefined, ...rpPublic(p), ti: p.vid ? titles.tiOf(players[p.vid]) : undefined, eg: p.eg || undefined, nys: p.nys || undefined, wk: open1204() ? wkRank(p.vid) || undefined : undefined, s: packState(p) }); // dk：🦆 小鴨跟到幾點
+const publicInfo = (p) => ({ id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, oc: p.oc, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, bg: p.bg?.[2] > Date.now() ? p.bg : undefined, ow: p.ow > Date.now() ? p.ow : undefined, ...rpPublic(p), ti: p.vid ? titles.tiOf(players[p.vid]) : undefined, eg: p.eg || undefined, nys: p.nys || undefined, wk: open1204() ? wkRank(p.vid) || undefined : undefined, s: packState(p) }); // dk：🦆 小鴨跟到幾點
 
 /** 某個分流的某個房間，給新進玩家的完整資料 */
 function roomSnapshot(c, rid, selfId) {
@@ -5671,6 +5671,7 @@ io.on('connection', (socket) => {
     const firstVisit = !!myVid && !players[myVid]; // 第一次來（瀏覽器裡還沒有任何紀錄）
     if (session && firstVisit) session.newbie = true; // 統計：新旅人留不留得住
     wal = wallet(myVid);
+    if (wal?.bg?.[2] > Date.now()) player.bg = wal.bg; // 🦋 停在身上的蟲：重新整理還在
     if (authorTopUp(wal, myVid) | authorEarlyWigs(wal, myVid) | mergeOldColors(wal)) saveJson('players.json', players); // 🪄 作者帳號：登入時松果補滿 10,000、還沒開賣的造型先拿到
     if (wal) (player.ot = wearCodes(wal)), (player.oc = wearColorCodes(wal)); // 🎨 換色
     if (wal?.rod === XEV_ROD) [wal.rod, wal.rodX] = ['', true];
@@ -5969,7 +5970,7 @@ io.on('connection', (socket) => {
       name: player.name, // 隨機名字撞名時，伺服器換過的名字
       reward: player.rw,
       newsDay: campMeta.newsDay, // 📰 公告日期＝推上去那天
-      wallet: wal ? { pc: wal.pc, streak: wal.streak, daily, author: isAuthorW(wal, myVid) || undefined, mod: isMod(myVid) || undefined, eg: eggBits(wal) || undefined, nb: open1204() && wal.fd >= NB_FD && wal.nbd ? { d: wal.nbd, next: nbNextDay(wal.nbd) } : null, age: walletAge(wal), dex: dexView(wal), shiny: wal.shiny ?? {}, look: wal.look ?? null, outfit: outfitView(wal), basket: wal.bk ?? {}, gdex: gdexOf(wal), ...trashView(wal), dishes: wal.dish ?? {}, cooked: Object.keys(wal.cooked ?? {}), buff: activeBuff(wal.buff) ? wal.buff : null, net: !!wal.net, pass: passView(wal), xev: xevView(wal) } : null,
+      wallet: wal ? { bg: player.bg, pc: wal.pc, streak: wal.streak, daily, author: isAuthorW(wal, myVid) || undefined, mod: isMod(myVid) || undefined, eg: eggBits(wal) || undefined, nb: open1204() && wal.fd >= NB_FD && wal.nbd ? { d: wal.nbd, next: nbNextDay(wal.nbd) } : null, age: walletAge(wal), dex: dexView(wal), shiny: wal.shiny ?? {}, look: wal.look ?? null, outfit: outfitView(wal), basket: wal.bk ?? {}, gdex: gdexOf(wal), ...trashView(wal), dishes: wal.dish ?? {}, cooked: Object.keys(wal.cooked ?? {}), buff: activeBuff(wal.buff) ? wal.buff : null, net: !!wal.net, pass: passView(wal), xev: xevView(wal) } : null,
       myHome: publicHome(homes[player.vid]),
       plotNote, // 🏕️ 「你的帳篷有了固定門牌／搬到 X 區 N 號了」
       code: player.vid ? homeId(player.vid) : null, // 邀請連結用的公開代號
@@ -7474,7 +7475,19 @@ io.on('connection', (socket) => {
   // 🍄 迷霧森林採集：每個人的採集點各自分開
   socket.on('gatherInfo', (data, ack) => {
     if (!wal) return ack?.({ ok: false });
-    ack?.({ ok: true, ready: GATHER_SPOTS.map((_, i) => wal.gat?.[i] ?? 0), basket: wal.bk ?? {}, gdex: gdexOf(wal), night: isNight(), now: Date.now(), net: !!wal.net });
+    ack?.({ ok: true, ready: GATHER_SPOTS.map((_, i) => wal.gat?.[i] ?? 0), basket: wal.bk ?? {}, gdex: gdexOf(wal), night: isNight(), now: Date.now(), net: !!wal.net, ...(lampOpen() && player?.vid ? { air: lampBugs.air(player.vid), bugs: lampBugs.book(wal, player.vid) } : {}) });
+  });
+  // 🦋 2/22 蟲停在身上 10 分鐘（用掉採集籃 1 隻；時間到就飛走）
+  socket.on('bugOn', (data = {}, ack) => {
+    if (!wal || !player || !lampOpen()) return ack?.({ ok: false });
+    const id = String(data.id ?? '');
+    if (GATHER_ITEMS.find((x) => x.id === id)?.type !== 'bug' || !(wal.bk?.[id] > 0)) return ack?.({ ok: false, reason: 'none' });
+    wal.bk[id]--;
+    player.bg = wal.bg = [id, data.sh === true && wal.bugS?.[id] > 0 ? 1 : 0, Date.now() + BUG_ON_MIN * 60000];
+    saveJson('players.json', players);
+    bump('bugOn');
+    if (rkey) socket.to(rkey).emit('bugOn', { id: socket.id, bg: player.bg });
+    ack?.({ ok: true, bg: player.bg, basket: wal.bk });
   });
   // ✨ 撿到營火寶藏
   socket.on('treasure', (data = {}, ack) => {
@@ -7787,7 +7800,8 @@ io.on('connection', (socket) => {
     if (isClam && !aquaOpen()) return ack?.({ ok: false, reason: 'later' });
     let together = 1;
     if (isClam) for (const p of room?.players.values() ?? []) if (p.id !== socket.id && Math.hypot(p.x - player.x, p.z - player.z) < CLAM_TOGETHER_R) together++;
-    const item = isClam ? clamPick(together) : gatherItemAt(spot.type, isNight(), Math.random, undefined, todaySpecial().gather); // 📅 今天特別多的那種
+    const airBug = isBug && lampOpen() && player.vid ? lampBugs.airTake(player.vid, i) : null; // 🦋 2/22 看到哪一種就抓到哪一種
+    const item = airBug ? GATHER_ITEMS.find((x) => x.id === airBug.id) : isClam ? clamPick(together) : gatherItemAt(spot.type, isNight(), Math.random, undefined, todaySpecial().gather); // 📅 今天特別多的那種
     wal.gat[i] = now + Math.round(isClam ? clamRegrowMs() : regrowMs());
     wal.bk ??= {};
     // 🧺 吃了「採集達人」的料理：有機會多拿一個
@@ -7818,7 +7832,7 @@ io.on('connection', (socket) => {
     snowHelp(); // ⛄ B 採集順便幫雪人
     spiritGain(item.type === 'mush' || roomId === 'mist_forest' ? 'mushGather' : 'gather'); // 🍄 採蘑菇、在迷霧森林採集算蘑菇
     if (isClam) bump('clams'), tcount('clam'), together >= 3 && tcount('clamP'); // 🏅 12/12 水產稱號
-    ack?.({ ok: true, id: item.id, count: wal.bk[item.id], first, gain, bonus, extra, readyAt: wal.gat[i], now, together: isClam ? together : undefined });
+    ack?.({ ok: true, id: item.id, count: wal.bk[item.id], first, gain, bonus, extra, readyAt: wal.gat[i], now, together: isClam ? together : undefined, ...(airBug ? { m: lampBugs.measure(wal, player.vid, player.name, item.id, airBug.sh), air: lampBugs.air(player.vid), bugs: lampBugs.book(wal, player.vid) } : {}) });
   });
   socket.on('giftInfo', (data, ack) => {
     if (!wal || !player?.vid) return ack?.({ ok: false });
@@ -9845,6 +9859,7 @@ io.on('connection', (socket) => {
     const first = discover(wal, r.id); // 先記圖鑑再放進籃子
     wal.bk ??= {};
     wal.bk[r.id] = (wal.bk[r.id] ?? 0) + 1;
+    const m = lampBugs.measure(wal, player.vid, player.name, r.id, r.sh); // 📏 量大小
     let gain = 0;
     let bonus = 0;
     if (first) {
@@ -9858,7 +9873,7 @@ io.on('connection', (socket) => {
     if (item.rarity >= 2) chal('bug2');
     if (item.rarity >= 3) chal('mistRare');
     spiritGain('gather');
-    ack?.({ ok: true, id: r.id, count: wal.bk[r.id], first, gain, bonus, lamp: lampBugs.view(player.vid) });
+    ack?.({ ok: true, id: r.id, count: wal.bk[r.id], first, gain, bonus, m, bugs: lampBugs.book(wal, player.vid), lamp: lampBugs.view(player.vid) });
   });
   // 🪼 12/13 撈水母：先留住這隻（別人看到「撈撈中」），撈網小遊戲做完再 nightCatch { k, ok }
   socket.on('jellyStart', (data = {}, ack) => {

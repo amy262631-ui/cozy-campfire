@@ -14,6 +14,7 @@ import { HAIR_VOLUME } from '../hair3d.js';
 import { buildCream } from '../cream.js'; // 🍰 驚喜箱的奶油臉
 import { stickOut } from '../outfitManga.js';
 import { boxTick, BODY_BOX } from '../outfitBox.js'; // 📦 紙箱機器人
+import { setBugOn, placeBugOn, bugOnTick } from '../bugOn.js';
 import { buildClip, clipFit, clipOut } from '../clip3d.js';
 import { animateClip } from '../clipJan.js';
 import { mergeStatic } from '../../scene/mergeStatic.js';
@@ -942,6 +943,11 @@ export class ProceduralFox {
     inkFace(this, sec);
   }
 
+  /** 🦋 蟲停在身上：[種類, 異色, 到幾點]；null 拿掉 */
+  setBugOn(bg) {
+    setBugOn(this, bg);
+  }
+
   setProp(name, visible) {
     if (name === 'bike') {
       // 🚲 騎門口的腳踏車：腳踏車放在腳下（角色整個抬高坐在座墊上）
@@ -1172,6 +1178,7 @@ export class ProceduralFox {
         this.outfit.clip = g;
       }
     }
+    if (this.bugObj) placeBugOn(this); // 🦋 換帽子、頭髮：蟲重新停在最外面
     if (this.cream) this.setCream(this.cream.left); // 🍰 換帽子、頭髮：奶油重擺
     // 😵 吃了黑暗料理的時候換了頭髮：重新套一次（假髮要變焦黑、捲捲頭要拿掉或加回來）
     if (this.burnt) {
@@ -1348,6 +1355,7 @@ export class ProceduralFox {
     this.poseTime += dt;
     twinkleRod(this.rod, t);
     this.sparks?.update(dt);
+    bugOnTick(this, dt, t); // 🦋 停在身上的蟲
     octoFxUpdate(this, dt, t); // 🐙 12/21 拔河冒汗、臉上墨汁往下流
     if (this._stir && !this._stir.update(dt)) this._stir = null; // 🍳 廚師翻炒
     // ✋ 12/18 作者「釣魚或一些動作，包包還在嗎」：右手要拿別的東西時（釣竿、烤棉花糖、舉魚、搬柴、吃東西、捕蟲網、翻炒、騎車、裹毯子），手上的提包／魔杖先收起來，做完自動拿回來

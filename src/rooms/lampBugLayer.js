@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { t } from '../i18n/i18n.js';
 import { buildNightHalo } from './aquaModels.js';
 import { buildLampBug, LAMP_SCALE } from './lampBugModels.js';
-import { LAMP_TREES, LAMP_NEAR, LAMP_PATIENCE, LAMP_BEAM, LAMP_BEAM_STRONG } from '../game/lampBugs.js';
+import { LAMP_TREES, LAMP_NEAR, LAMP_PATIENCE, LAMP_PATIENCE_STRONG, LAMP_BEAM, LAMP_BEAM_STRONG } from '../game/lampBugs.js';
 import { makeRadialTexture } from '../scene/textures.js';
 
 /**
@@ -89,12 +89,12 @@ export function createLampBugLayer(group, { lite = false } = {}) {
     s.scale.setScalar(size);
     return s;
   };
-  const add = ([k, id, tr, a, y]) => {
-    const b = buildLampBug(id);
+  const add = ([k, id, tr, a, y, sh = 0]) => {
+    const b = buildLampBug(id, sh);
     if (!b) return;
     const [tx, tz, ts] = LAMP_TREES[tr];
     const r = (0.35 - (y / 4 / ts) * 0.13) * ts * 0.97; // 樹幹下粗上細，貼著樹皮
-    const o = { k, id, a, y, x: tx + Math.sin(a) * r, z: tz + Math.cos(a) * r, ...b, k2: 0, wait: 0, ph: (k * 1.7) % 6 };
+    const o = { k, id, sh, a, y, x: tx + Math.sin(a) * r, z: tz + Math.cos(a) * r, ...b, k2: 0, wait: 0, ph: (k * 1.7) % 6 };
     o.obj.position.set(o.x, y, o.z);
     o.obj.rotation.set(0, a, 0);
     o.eyes = new THREE.Group();
@@ -109,6 +109,11 @@ export function createLampBugLayer(group, { lite = false } = {}) {
     if (b.glow) {
       const d = dot(0xb8ff60, 0.42, 0.6); // 🐛 幼蟲屁股的光：沒照到也看得到一點
       d.position.set(...b.glow);
+      o.eyes.add(d);
+    }
+    if (sh) {
+      const d = dot(0xfff2c0, 0.9, 0.5); // ✨ 異色：身邊一圈淡淡的光
+      d.position.set(0, 0, 0.12);
       o.eyes.add(d);
     }
     o.obj.visible = false;
@@ -263,7 +268,7 @@ export function createLampBugLayer(group, { lite = false } = {}) {
         // 嚇跑：自己照著太久、用跑的靠近
         if (mine) o.wait += dt;
         else o.wait = Math.max(0, o.wait - dt * 0.5);
-        if ((mine && o.wait > LAMP_PATIENCE) || (running && mine && d < 2.4)) {
+        if ((mine && o.wait > (strong ? LAMP_PATIENCE_STRONG : LAMP_PATIENCE)) || (running && mine && d < 2.4)) {
           o.bye = 0.001;
           o.obj.visible = true;
           o.eyes.visible = false;

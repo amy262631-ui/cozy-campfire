@@ -4,7 +4,13 @@
  */
 import { t } from '../i18n/i18n.js';
 import { GATHER_BY_ID, gatherDexItems } from '../game/gathering.js';
-import { lampOpen, lampOn } from '../game/lampBugs.js';
+import { lampOpen, lampOn, bugStar } from '../game/lampBugs.js';
+
+/** 📏 抓到一隻：多大、有沒有破紀錄（接在「抓到了」後面） */
+export function bugSizeLine(m) {
+  if (!m) return '';
+  return `　${m.sh ? `${t('✨ 異色！')} ` : ''}${t('📏 {n} 公分', { n: m.cm })}${m.top ? `・${t('🏆 全營地最大！')}` : m.best ? `・${t('自己的新紀錄！')}` : ''}`;
+}
 
 export function setupLampBugs({ net, hud, audio, actions, player, input, remotes, room, found, setCoins, addBug, noNet, hasNet, inRoom, tipOnce }) {
   const layer = room.lampBugs;
@@ -64,9 +70,9 @@ export function setupLampBugs({ net, hud, audio, actions, player, input, remotes
     audio.sfx(r.first ? 'bell' : 'catch');
     if (r.first) {
       const all = gatherDexItems();
-      hud.toast(t('📖 圖鑑新收錄：{icon} {name}！+{n} 🌰（{c}／{t}）', { icon: it.icon, name: t(it.zh), n: r.gain, c: all.filter((x) => found(x.id)).length, t: all.length }), 4500);
+      hud.toast(t('📖 圖鑑新收錄：{icon} {name}！+{n} 🌰（{c}／{t}）', { icon: it.icon, name: t(it.zh), n: r.gain, c: all.filter((x) => found(x.id)).length, t: all.length }) + bugSizeLine(r.m), 5000);
       if (r.bonus) setTimeout(() => hud.toast(t('🏆 採集圖鑑全部收集完成！再送你 {n} 顆松果', { n: r.bonus }), 6000), 2500);
-    } else hud.toast(t('🔦 抓到{icon} {name}（採集籃裡有 {n} 個）', { icon: it.icon, name: t(it.zh), n: r.count }), 2400);
+    } else hud.toast(t('🔦 抓到{icon} {name}（採集籃裡有 {n} 個）', { icon: it.icon, name: t(it.zh), n: r.count }) + bugSizeLine(r.m), r.m?.top || r.m?.sh ? 4500 : 2800);
     if (!r.lamp?.left) setTimeout(() => hud.toast(t('🌙 今晚抓了好多，剩下的蟲都回家睡了，明天晚上再來'), 4500), 2600);
   };
   async function refresh(keep = false) {
@@ -76,7 +82,10 @@ export function setupLampBugs({ net, hud, audio, actions, player, input, remotes
     if (!inRoom() || !v?.ok) return;
     apply(v);
     layer.setTorches(v.torches);
-    if (v.on) tipOnce('lamp', t('🔦 晚上的森林：按「開燈」照照樹幹，有蟲躲在上面'));
+    if (!v.on) return;
+    const st = GATHER_BY_ID[bugStar()];
+    if (!keep) setTimeout(() => inRoom() && hud.toast(t('🌙 今晚的主角：{icon} {name}，特別多！', { icon: st.icon, name: t(st.zh) }), 4500), 1200);
+    tipOnce('lamp', t('🔦 晚上的森林：按「開燈」照照樹幹，有蟲躲在上面'));
   }
   /** 離開森林：燈收起來、蟲清掉 */
   room.onLeaveLamp = () => {

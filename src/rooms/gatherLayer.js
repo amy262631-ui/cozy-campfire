@@ -8,6 +8,7 @@ import { buildClamSpot } from './aquaModels.js';
 import { wadeOn, bedY } from './lakeWade.js';
 import { aquaOpen } from '../game/aquatic.js';
 import { mergeStatic } from '../scene/mergeStatic.js';
+import { buildLampBug } from './lampBugModels.js';
 
 /** 螢火蟲光暈：圓形漸層（沒有貼圖的 Sprite 會變成四方形） */
 let haloTex = null;
@@ -232,6 +233,48 @@ function buildBugSpot(rand) {
   return { group: g, ripe, bug: { wings, glow, halo, wingMat, phase: rand() * 6, speed: 0.35 + rand() * 0.25, r: 0.8 + rand() * (BUG_WANDER - 0.8) } };
 }
 
+/** 🦋 2/22 這個點現在是哪一種蟲（作者 12/24：看到什麼就抓到什麼）：換掉示意的蝴蝶；不會飛的放在草地上 */
+const GROUND = { cricket: 'hop', grasshopper: 'hop', katydid: 'hop', snail: 'crawl', mantis: 'crawl', stick_insect: 'crawl' };
+const GLOWS = { firefly: 0xd8ff7a, winter_firefly: 0x9fd8ff };
+const AIR_WING = new THREE.CircleGeometry(0.1, 12).scale(0.62, 1.5, 1).translate(0.075, -0.03, 0);
+const AIR_MAT = new THREE.MeshBasicMaterial({ color: 0xe8f4ff, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false });
+function setSpecies(s, id, sh) {
+  const b = s.bug;
+  if (b.id === id && b.sh === sh) return;
+  if (b.model) {
+    s.ripe.remove(b.pivot);
+    for (const m of b.model.mats) m.dispose();
+  }
+  const model = buildLampBug(id, sh);
+  if (!model) return;
+  for (const c of s.ripe.children) if (c !== b.halo) c.visible = false; // 示意的蝴蝶收起來
+  const pivot = new THREE.Group();
+  pivot.rotation.y = Math.PI;
+  if (!GROUND[id]) pivot.rotation.x = -0.6; // 飛的時候頭抬高一點，看得到背上的花紋
+  pivot.scale.setScalar(model.wings.length > 0 && id !== 'honeybee' ? 1.05 : 1.55); // 小隻的放大一點，遠遠看得出是什麼
+  model.obj.rotation.x = -Math.PI / 2; // 趴著：頭朝前、背朝上
+  pivot.add(model.obj);
+  b.airWings = [];
+  if (!model.wings.length && !GROUND[id])
+    for (const x of [-1, 1]) {
+      const w = new THREE.Group(); // 甲蟲飛的時候：兩片薄薄的翅膀
+      const m = new THREE.Mesh(AIR_WING, AIR_MAT);
+      m.scale.x = x;
+      w.position.set(x * 0.03, 0.05, 0.1);
+      w.rotation.z = x * -1.1;
+      w.add(m);
+      model.obj.add(w);
+      b.airWings.push({ w, x });
+    }
+  s.ripe.add(pivot);
+  for (const m of model.mats) m.color.setScalar(2); // 森林暗，亮一點看得到顏色
+  Object.assign(b, { id, sh, model, pivot, ground: GROUND[id] ?? null });
+  b.halo.position.set(0, GROUND[id] ? 0.16 : 0.02, GROUND[id] ? 0 : -0.05);
+  b.halo.material.color.setHex(sh ? 0xffe9a0 : (GLOWS[id] ?? 0xe8f4ff));
+  b.halo.scale.setScalar(GLOWS[id] ? 0.4 : 0.55);
+  b.glowK = GLOWS[id] ? 1 : sh ? 0.9 : 0.42;
+}
+
 const BUILDERS = { mush: buildMushSpot, fruit: buildFruitSpot, flower: buildFlowerSpot, bug: buildBugSpot, stone: buildStoneSpot, shell: buildShellSpot, clam: buildClamSpot }; // 🐚 12/11 摸蜆仔（aquaModels.js）
 
 /** 造景用（不能採）：跟採集點長得一樣，但沒有發光的圈圈 */
@@ -285,7 +328,8 @@ export function createGatherLayer(group, roomId, rand) {
       s.ripe.visible = r;
       if (s.sparkle) s.sparkle.visible = r;
       if (s.bug) {
-        s.bug.glow.visible = s.bug.halo.visible = night;
+        s.bug.glow.visible = night && !s.bug.model;
+        s.bug.halo.visible = night || !!s.bug.sh;
         s.bug.wingMat.emissive.setHex(night ? 0x223311 : 0x111111);
       }
     }
@@ -341,6 +385,7 @@ export function createGatherLayer(group, roomId, rand) {
       .then((res) => {
         if (res?.ok) {
           if (res.readyAt) s.readyAt = res.readyAt;
+          if (res.air) setTimeout(() => api.setAir(res.air), 1500); // 被抓走的收起來以後，再換成下一隻
         } else if (s.anim) {
           s.anim.cancel = true; // 沒採成：放回去
           if (res?.readyAt) s.readyAt = res.readyAt;
@@ -368,12 +413,22 @@ export function createGatherLayer(group, roomId, rand) {
     onGather: null,
     /** main.js 設定：沒有捕蟲網時按捕捉 */
     onNoNet: null,
-    setState({ ready: list, now: serverNow, night: n, net } = {}) {
+    /** main.js 設定：白天晚上換了，要重新跟伺服器拿蟲 */
+    onFlip: null,
+    setAir(list) {
+      for (const [i, id, sh] of list ?? []) {
+        const s = spots.find((x) => x.i === i);
+        if (s?.bug && !s.anim) setSpecies(s, id, sh);
+      }
+      refresh();
+    },
+    setState({ ready: list, now: serverNow, night: n, net, air } = {}) {
       online = true;
       if (serverNow) clockSkew = serverNow - Date.now();
       if (typeof n === 'boolean') night = n;
       if (net != null) hasNet = !!net;
       for (const s of spots) s.readyAt = list?.[s.i] || 0;
+      if (air) api.setAir(air);
       refresh();
     },
     setOffline() {
@@ -433,17 +488,29 @@ export function createGatherLayer(group, roomId, rand) {
           // 繞著自己的點飄來飄去（8 字形），翅膀拍拍
           const b = s.bug;
           const a = time * b.speed + b.phase;
-          const x = s.x + Math.sin(a) * b.r;
-          const z = s.z + Math.sin(a * 2) * b.r * 0.55;
-          const y = 1.1 + Math.sin(time * 1.7 + b.phase) * 0.35;
+          // 🦗 草地上的：慢慢繞；會跳的停一下跳一下
+          let u = a;
+          let hop = 0;
+          if (b.ground) {
+            const c = time * (b.ground === 'hop' ? 0.45 : 0.16) + b.phase;
+            const f = c % 1;
+            const k = b.ground === 'hop' ? Math.min(1, f / 0.28) : f;
+            u = (Math.floor(c) + (b.ground === 'hop' ? k * k * (3 - 2 * k) : k)) * (b.ground === 'hop' ? 0.42 : 0.2);
+            hop = b.ground === 'hop' ? Math.sin(k * Math.PI) * 0.32 : 0;
+          }
+          const x = s.x + Math.sin(u) * b.r * (b.ground ? 0.6 : 1);
+          const z = s.z + Math.sin(u * 2) * b.r * 0.55 * (b.ground ? 0.6 : 1);
+          const y = b.ground ? 0.03 + hop : 1.1 + Math.sin(time * 1.7 + b.phase) * 0.35;
           const dx = x - s.pos.x;
           const dz = z - s.pos.z;
           s.pos.set(x, y, z);
           s.group.position.set(x, y, z);
-          if (dx || dz) s.group.rotation.y = Math.atan2(dx, dz);
+          if (Math.abs(dx) + Math.abs(dz) > 1e-5) s.group.rotation.y = Math.atan2(dx, dz);
           const flap = Math.sin(time * 16 + b.phase) * 0.9;
           for (const w of b.wings) w.w.rotation.z = w.sx * flap;
-          if (night) b.halo.material.opacity = 0.3 + Math.sin(time * 3 + b.phase) * 0.2;
+          for (const w of b.model?.wings ?? []) w.w.rotation.y = -w.x * (0.15 + Math.sin(time * 9 + b.phase) * 0.75);
+          for (const w of b.airWings ?? []) w.w.rotation.y = w.x * Math.sin(time * 40 + b.phase) * 0.7;
+          if (b.halo.visible) b.halo.material.opacity = (0.3 + Math.sin(time * 3 + b.phase) * 0.2) * (b.glowK ?? 1);
         }
       }
       // 拔起來的動畫
@@ -501,6 +568,7 @@ export function createGatherLayer(group, roomId, rand) {
       if (n !== night) {
         night = n;
         refresh();
+        api.onFlip?.();
       }
       if (spots.some((s) => !s.anim && !s.ripe.visible && ready(s))) refresh(); // 長回來了
     },

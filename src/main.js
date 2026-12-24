@@ -76,8 +76,8 @@ import { WeekPick } from './ui/WeekPick.js'; // 🎁 12/9 每週任務做完自�
 import { setupPairEmotes } from './social/pairEmotes.js'; // 👯 12/12 雙人動作彩蛋
 import { setupSpiritMeet } from './social/spiritMeet.js'; // 🤝 12/18 兩個玩家靠近，小精靈互動
 import { CagePanel } from './ui/CagePanel.js'; // 🪤 12/11 水底籠子
-import { LAMP_BUGS, lampOpen } from './game/lampBugs.js';
-import { setupLampBugs } from './ui/LampBugUI.js';
+import { BUG_SIZE, BUG_ON_MIN, lampOpen } from './game/lampBugs.js';
+import { setupLampBugs, bugSizeLine } from './ui/LampBugUI.js';
 import { setupNightWater } from './ui/NightWaterUI.js'; // 🔦 12/11 夜間照水
 import { setupTidal } from './ui/TidalUI.js'; // 🦪 12/25 潮間帶
 import { setupEnnichi } from './ui/EnnichiUI.js'; // 🏮 營地緣日
@@ -2016,6 +2016,7 @@ async function init() {
     const res = await net.request('gather', { i });
     if (!res?.ok) return res;
     basket[res.id] = res.count;
+    if (res.bugs) bugBook = res.bugs;
     gdex.add(res.id);
     logToday({ gather: (todayLog.gather ?? 0) + 1 });
     const it = GATHER_BY_ID[res.id];
@@ -2023,16 +2024,18 @@ async function init() {
     if (it?.aq) return aquaToast(hud, it, { ...res, found }), res; // 🐚 12/11 摸蜆仔（AquaDex.js）
     if (res.first) {
       const n = gatherDexItems().filter((x) => found(x.id)).length;
-      hud.toast(t('📖 圖鑑新收錄：{icon} {name}！+{n} 🌰（{c}／{t}）', { icon: it.icon, name: t(it.zh), n: res.gain, c: n, t: gatherDexItems().length }), 4500);
+      hud.toast(t('📖 圖鑑新收錄：{icon} {name}！+{n} 🌰（{c}／{t}）', { icon: it.icon, name: t(it.zh), n: res.gain, c: n, t: gatherDexItems().length }) + bugSizeLine(res.m), res.m ? 5000 : 4500);
       if (res.bonus) setTimeout(() => hud.toast(t('🏆 採集圖鑑全部收集完成！再送你 {n} 顆松果', { n: res.bonus }), 6000), 2500);
       if (res.bonus) setTimeout(() => dexPop(t('採集圖鑑'), '🍄'), 9000);
     } else {
-      hud.toast(res.extra ? t('🧺 採到{icon} {name}，採集達人多拿一個！（採集籃裡有 {n} 個）', { icon: it.icon, name: t(it.zh), n: res.count }) : t('🧺 採到{icon} {name}（採集籃裡有 {n} 個）', { icon: it.icon, name: t(it.zh), n: res.count }), 2200);
+      hud.toast((res.extra ? t('🧺 採到{icon} {name}，採集達人多拿一個！（採集籃裡有 {n} 個）', { icon: it.icon, name: t(it.zh), n: res.count }) : t('🧺 採到{icon} {name}（採集籃裡有 {n} 個）', { icon: it.icon, name: t(it.zh), n: res.count })) + bugSizeLine(res.m), res.m?.top || res.m?.sh ? 4500 : res.m ? 2800 : 2200);
     }
     return res;
   };
   for (const id of gatherRooms) rooms[id].gather.onGather = onGather;
+  rooms.mist_forest.gather.onFlip = () => lampOpen() && refreshGather(); // 🦋 白天晚上換了：換一批蟲
   let lampRefresh = null;
+  if (lampOpen()) net.on('joined', () => setTimeout(() => !bugBook && net.request('gatherInfo').then((r) => r?.ok && (bugBook = r.bugs ?? null)), 4000)); // 📏 在別的地方開圖鑑也看得到蟲的大小
   const refreshGather = async () => {
     const room = roomMgr?.current;
     if (!room?.gather) return;
@@ -2042,6 +2045,7 @@ async function init() {
       basket = res.basket ?? basket;
       gdex = new Set(res.gdex ?? []);
       setNet(res.net);
+      bugBook = res.bugs ?? bugBook;
       room.gather.setState(res);
     }
     if (room.lampBugs) lampRefresh?.(); // 🔦 2/22 迷霧森林照蟲
@@ -2051,8 +2055,16 @@ async function init() {
   /** 採集圖鑑：找到過的（就算用掉、捐掉也算） */
   let gdex = new Set();
   const found = (id) => gdex.has(id) || basket[id] > 0;
+  /** 📏 蟲的大小紀錄：{ max, sh, top, star }（2/22 起） */
+  let bugBook = null;
+  const bugLines = (x) => {
+    const b = bugBook;
+    if (!b || x.type !== 'bug' || !b.max[x.id]) return '';
+    const tp = b.top[x.id];
+    return `<em class="bug-cm">${t('📏 最大 {n} 公分', { n: b.max[x.id] })}${b.sh[x.id] ? `　${t('✨ 異色 ×{n}', { n: b.sh[x.id] })}` : ''}</em>${tp ? `<em class="bug-cm">${tp[2] ? t('🏆 全營地最大就是你！') : t('🏆 全營地 {n} 公分・{name}', { n: tp[0], name: escapeHtml(tp[1]) })}</em>` : ''}`;
+  };
   /** 🔦 照得到的蟲在圖鑑、標本櫃用實物圖（作者 12/24：遊戲裡縮一半，圖鑑看得到花紋）；其他照舊小圖示 */
-  const dexIc = (x) => (lampOpen() && LAMP_BUGS.some((b) => b.id === x.id) ? `<img class="dex-pic" src="/pics/b/${x.id}.webp" alt="" loading="lazy">` : `<i class="dex-emoji">${x.icon}</i>`);
+  const dexIc = (x) => (lampOpen() && BUG_SIZE[x.id] ? `<img class="dex-pic" src="/pics/b/${x.id}.webp" alt="" loading="lazy">` : `<i class="dex-emoji">${x.icon}</i>`);
   const rarityStars = (r) => '★'.repeat(r);
   /** 通用的彈出視窗（借用圖鑑那個視窗） */
   const modal = {
@@ -2095,7 +2107,7 @@ async function init() {
     render: () => {
       const card = (x) =>
         found(x.id)
-          ? `<div class="dex-card rarity-${x.rarity}">${dexIc(x)}<b>${t(x.zh)}</b><small>${rarityStars(x.rarity)}${museum[x.id] ? ' 🏛️' : ''}</small><em>${t('採集籃裡 ×{n}', { n: basket[x.id] ?? 0 })}</em></div>`
+          ? `<div class="dex-card rarity-${x.rarity}">${dexIc(x)}<b>${t(x.zh)}</b><small>${rarityStars(x.rarity)}${museum[x.id] ? ' 🏛️' : ''}</small><em>${t('採集籃裡 ×{n}', { n: basket[x.id] ?? 0 })}</em>${bugLines(x)}</div>`
           : `<div class="dex-card unknown"><i class="dex-emoji">${x.icon}</i><b>${t('？？？')}</b><small>${rarityStars(x.rarity)}${x.night ? ' 🌙' : x.day ? ' ☀️' : ''}</small><em>${t(x.hint)}</em></div>`;
       const groups = GATHER_TYPES.filter((ty) => !ty.aq).map((ty) => { // 🦐 水中生物有自己的圖鑑頁
         const cards = GATHER_ITEMS.filter((x) => x.type === ty.id && !isLimited(x) && (gatherOpen(x) || found(x.id))).map(card).join('');
@@ -3285,7 +3297,7 @@ async function init() {
       for (const [, list] of groups)
         for (const x of list) {
           const gc = basketCat(x.id);
-          info[x.id] = `<b>${x.icon} ${t(x.zh)} ×${basket[x.id]}</b>${x.hint ? `<small class="fx-tag">${t(x.hint)}</small>` : ''}${gc && giftInfo(gc, x.id) ? `<button type="button" class="mini-btn" data-giftfr="${gc}|${x.id}">${t('🎁 送朋友')}</button>` : ''}<button type="button" class="mini-btn bin-btn" data-bin="bk|${x.id}|${basket[x.id]}">${t('🗑️ 丟掉')}</button>`;
+          info[x.id] = `<b>${x.icon} ${t(x.zh)} ×${basket[x.id]}</b>${x.hint ? `<small class="fx-tag">${t(x.hint)}</small>` : ''}${x.type === 'bug' && lampOpen() ? `<button type="button" class="mini-btn" data-bugon="${x.id}">${t('🦋 停在身上 {n} 分鐘', { n: BUG_ON_MIN })}</button>${bugBook?.sh[x.id] ? `<button type="button" class="mini-btn" data-bugon="${x.id}|1">${t('✨ 異色的停在身上')}</button>` : ''}` : ''}${gc && giftInfo(gc, x.id) ? `<button type="button" class="mini-btn" data-giftfr="${gc}|${x.id}">${t('🎁 送朋友')}</button>` : ''}<button type="button" class="mini-btn bin-btn" data-bin="bk|${x.id}|${basket[x.id]}">${t('🗑️ 丟掉')}</button>`;
         }
       html = groups.length
         ? groups.map(([title, list]) => `<div class="dex-note"${title === t('🥚 蛋') ? ' data-bkegg' : ''}>${title}</div><div class="inv-grid">${list.map((x) => cell(x.icon, t(x.zh), basket[x.id], x.id, (x.rarity ?? 0) >= 3 ? 3 : 0)).join('')}</div>`).join('')
@@ -3445,6 +3457,19 @@ async function init() {
               gb.addEventListener('click', (e) => {
                 const [cat, id, c] = e.currentTarget.dataset.giftfr.split('|');
                 pickFriendToGift(cat, id, tab, Number(c) || 0);
+              });
+            // 🦋 2/22 蟲停在身上
+            for (const bb of box.querySelectorAll('[data-bugon]'))
+              bb.addEventListener('click', async () => {
+                const [id, sh] = bb.dataset.bugon.split('|');
+                bb.disabled = true;
+                const r = await net.request('bugOn', { id, sh: !!sh });
+                if (!r?.ok) return (bb.disabled = false), hud.toast(t('還沒連上伺服器，等一下再試'));
+                basket = r.basket;
+                player.character.setBugOn(r.bg);
+                audio.sfx('bell');
+                modal.close();
+                hud.toast(t('🦋 {name}停在你頭上了！{n} 分鐘後會飛走', { name: t(GATHER_BY_ID[id].zh), n: BUG_ON_MIN }), 3500);
               });
             // 🍲 拿魚去煮：打開營火料理鍋（魚那一類）
             box.querySelector('[data-cookfish]')?.addEventListener('click', () => {
@@ -3878,6 +3903,7 @@ async function init() {
     };
     hud.toast(EGG_MSG[k] ?? EGG_MSG.jump, 6000);
   });
+  net.on('bugOn', ({ id, bg }) => remotes.get(id)?.character.setBugOn(bg)); // 🦋 別人身上停了蟲
   net.on('eggOn', ({ id, eg }) => {
     const r = remotes.get(id);
     if (r) r.eg = eg;
@@ -4888,7 +4914,7 @@ async function init() {
     if (r && k === 'cry') eggFx.tears(() => (r.group.parent ? r.character : null), 3000, () => r.state === 'cry');
   });
   rooms.lake_dock.nightWater.refresh = setupNightWater({ net, hud, audio, actions, player, remotes, lake: rooms.lake_dock, layer: () => rooms.lake_dock.nightWater, found, setCoins, social, get: () => ({ basket }), set: (o) => (({ basket = basket } = o), o.gdex && (gdex = new Set(o.gdex))) }).refresh; // 🔦 12/11 夜間照水（ui/NightWaterUI.js）
-  lampRefresh = setupLampBugs({ net, hud, audio, actions, player, input, remotes, room: rooms.mist_forest, found, setCoins, tipOnce, addBug: (r) => ((basket[r.id] = r.count), gdex.add(r.id), logToday({ gather: (todayLog.gather ?? 0) + 1 })), hasNet: () => rooms.mist_forest.gather.hasNet, noNet: () => rooms.mist_forest.gather.onNoNet?.(), inRoom: () => roomMgr?.current?.id === 'mist_forest' }).refresh; // 🔦 2/22 晚上照蟲（ui/LampBugUI.js）
+  lampRefresh = setupLampBugs({ net, hud, audio, actions, player, input, remotes, room: rooms.mist_forest, found, setCoins, tipOnce, addBug: (r) => ((basket[r.id] = r.count), (bugBook = r.bugs ?? bugBook), gdex.add(r.id), logToday({ gather: (todayLog.gather ?? 0) + 1 })), hasNet: () => rooms.mist_forest.gather.hasNet, noNet: () => rooms.mist_forest.gather.onNoNet?.(), inRoom: () => roomMgr?.current?.id === 'mist_forest' }).refresh; // 🔦 2/22 晚上照蟲（ui/LampBugUI.js）
   setupOctopus({ net, hud, audio, actions, player, lake: rooms.lake_dock, found, setCoins, get: () => ({ basket }), set: (o) => (({ basket = basket } = o), o.gdex && (gdex = new Set(o.gdex))) }); // 🐙🦑 12/12 章魚壺、夜釣（ui/OctopusGame.js）
   const weekPick = new WeekPick({ modal, request: (ev, d) => net.request(ev, d), outfit: (id) => (OUTFIT_BY_ID[id] ? { icon: OUTFIT_BY_ID[id].icon, name: t(OUTFIT_BY_ID[id].zh) } : null), toast: (s) => hud.toast(s), onDone: (view) => (setPickDot(view?.wkPick), questOpen && openQuest('weekly')) });
   /** 🔴 12/9 每週獎勵還沒挑：「📒 任務」右上角小紅點（跟好友、其他提醒一樣），挑完就消失 */
@@ -8458,6 +8484,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       myAuthor = !!w.author;
       setModOn(!!w.mod); // 🛡️ 12/20 營地管理員
       myEgg = w.eg ?? 0;
+      if (w.bg) player.character.setBugOn(w.bg); // 🦋 停在身上的蟲還沒飛走
       myAge = w.age ?? 99;
       if (myAge >= 1) ritual?.skipIntroIfVeteran(); // 老玩家換新裝置：不用再跑新手小任務
       if (myAge >= 99) setStage(4, true);

@@ -38,20 +38,46 @@ export const LAMP_NIGHT = 15; // 一個晚上最多抓幾隻
 export const LAMP_BACK = [180, 420]; // 抓走以後，幾秒後別棵樹再來一隻
 export const LAMP_FLEE = [15, 35]; // 嚇跑的，幾秒後出現在別棵樹
 export const LAMP_NEAR = 1.7; // 多近抓得到
+export const LAMP_PATIENCE_STRONG = 14; // 🔦 強光手電筒：蟲比較不怕（作者 12/24「3 可以」）
 export const LAMP_PATIENCE = 8; // 照著超過幾秒沒抓就飛走
 /** 燈照多遠、多寬（cos）：一般的燈／強光手電筒（緣日商店） */
 export const LAMP_BEAM = { far: 3.4, cos: 0.68 };
 export const LAMP_BEAM_STRONG = { far: 5.4, cos: 0.5 };
 
 /** 選一隻蟲、一棵沒有蟲的樹 */
-export function lampPick(used, rand = Math.random) {
+export function lampPick(used, rand = Math.random, star = null) {
   const free = LAMP_TREES.map((_, i) => i).filter((i) => !used.includes(i));
   const tr = free[Math.floor(rand() * free.length)];
   const pool = LAMP_BUGS.filter((b) => GATHER_BY_ID[b.id]);
-  let r = rand() * pool.reduce((a, b) => a + b.w, 0);
-  const b = pool.find((x) => (r -= x.w) <= 0) ?? pool[0];
+  const w = (x) => (x.id === star ? Math.max(x.w * 4, 12) : x.w); // 🌙 今晚的主角特別多
+  let r = rand() * pool.reduce((a, b) => a + w(b), 0);
+  const b = pool.find((x) => (r -= w(x)) <= 0) ?? pool[0];
   const [x, z] = LAMP_TREES[tr];
   // 趴在朝森林中間的那一面（左右各 70 度內），不會躲在走不到的邊界後面
   const a = Math.atan2(-x, -z) + (rand() - 0.5) * 2.4;
   return { id: b.id, tr, a: Math.round(a * 100) / 100, y: Math.round((b.y[0] + rand() * (b.y[1] - b.y[0])) * 100) / 100 };
 }
+
+/** 晚上 6 點～隔天早上 6 點算同一晚（台北日期） */
+export const nightKey = (now = Date.now()) => tzFmt('en-CA', { timeZone: 'Asia/Taipei' }).format(new Date(now - 6 * 3600000));
+/** 🌙 今晚的主角：照蟲的 7 種輪流，一輪 7 晚都不重複 */
+export function bugStar(now = Date.now()) {
+  const day = Math.round(Date.parse(`${nightKey(now)}T00:00:00Z`) / 86400000);
+  const order = [0, 4, 2, 5, 1, 6, 3]; // 常見和稀有錯開
+  return LAMP_BUGS[order[((day % 7) + 7) % 7]].id;
+}
+/** 📏 每一種蟲多大（公分）：[最小, 最大]；越接近最大越少見 */
+export const BUG_SIZE = {
+  firefly: [0.6, 1.8], ladybug: [0.4, 1.2], scarab: [1.4, 3], stag: [3, 8.5], rhino: [4, 9.5], luna_moth: [8, 14], cricket: [1.5, 3.4], snail: [1.5, 5], katydid: [3, 7], mantis: [4, 10.5], stick_insect: [8, 21], jewel_beetle: [2.4, 4.6], reindeer_beetle: [3, 7],
+  grasshopper: [2.5, 6], honeybee: [0.9, 1.7], blue_morpho: [9, 16.5], winter_firefly: [0.7, 2], firefly_larva: [0.8, 3], baby_stick: [2, 6.5], longarm: [4.5, 8], atlas_moth: [17, 30],
+};
+/** 量一隻：回傳公分（一位小數） */
+export function rollBug(id, rand = Math.random) {
+  const [a, b] = BUG_SIZE[id] ?? [1, 3];
+  const u = (rand() + rand() + rand()) / 3; // 大部分是中等
+  return Math.round((a + (b - a) * Math.min(1, u * (rand() < 0.08 ? 1.25 : 1))) * 10) / 10;
+}
+/** ✨ 異色蟲：多少機會 */
+export const SHINY_BUG = 1 / 50;
+/** 🦋 停在身上幾分鐘 */
+export const BUG_ON_MIN = 10;

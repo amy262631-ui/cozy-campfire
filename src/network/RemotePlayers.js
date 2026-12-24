@@ -93,7 +93,7 @@ const npcName = (name) => {
 };
 
 class RemotePlayer {
-  constructor({ id, name, fur, sp = 0, tl = '', er = '', rw = 0, ot = null, oc = null, pb = 0, rd = '', s, npc = false, mc = 0, rp = 0, rpd = 0, ti = '', wk = 0, ow = 0, eg = 0, nys = 0, gd = 0 }) {
+  constructor({ id, name, fur, sp = 0, tl = '', er = '', rw = 0, ot = null, oc = null, pb = 0, rd = '', s, npc = false, mc = 0, rp = 0, rpd = 0, ti = '', wk = 0, ow = 0, eg = 0, nys = 0, gd = 0, bg = null }) {
     this.id = id;
     this.npc = npc; // 營地居民（電腦角色）
     this.mc = !!mc; // 🛒 熊老闆（收購商）
@@ -118,6 +118,7 @@ class RemotePlayer {
     this.rpUntil = rp || 0; // 🧧 撒松果：金冠戴到幾點
     if (this.rpUntil > Date.now()) this.character.setTempHead(RP_OUTFIT);
     this.tagBase = this.#headTop();
+    if (bg) this.character.setBugOn(bg); // 🦋 停在身上的蟲
     this.tag.position.y = this.tagBase;
     this.group.add(this.tag);
 

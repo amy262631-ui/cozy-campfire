@@ -1,0 +1,47 @@
+// 模擬圖原始檔（12/24）：蟲屋家具（一般 250）
+import * as THREE from 'three';
+import { ProceduralFox } from '../src/player/characters/ProceduralFox.js';
+import { buildLampBug } from '../src/rooms/lampBugModels.js';
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+R.outputColorSpace = THREE.SRGBColorSpace;
+const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o });
+const add = (g, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const e = new THREE.Mesh(geo, m); e.position.set(x, y, z); e.rotation.set(rx, ry, rz); g.add(e); return e; };
+const tube = (g, pts, r, m, n = 20) => add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), n, r, 8), m);
+const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+function house(t = 0) {
+  const g = new THREE.Group();
+  const W = 0.74, D = 0.46, H = 0.5, Y = 0.1;
+  const wood = M(0xb07a4c), dark = M(0x8a5a36), moss = M(0x6f9a4a), moss2 = M(0x8ab85a);
+  add(g, box(W + 0.08, 0.07, D + 0.08), dark, 0, 0.055, 0);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) { add(g, new THREE.SphereGeometry(0.03, 12, 8), dark, x * (W / 2), 0.02, z * (D / 2)); add(g, new THREE.CylinderGeometry(0.018, 0.018, H, 8), wood, x * W / 2, Y + H / 2, z * D / 2); }
+  for (const z of [-1, 1]) add(g, box(W, 0.032, 0.036), wood, 0, Y + H, z * D / 2);
+  for (const x of [-1, 1]) add(g, box(0.036, 0.032, D), wood, x * W / 2, Y + H, 0);
+  // 小屋頂：兩片斜斜的木板＋葉子把手
+  for (const s of [-1, 1]) { const p = add(g, box(W + 0.12, 0.024, D * 0.66), wood, 0, Y + H + 0.09, s * D * 0.265, s * 0.56); void p; for (let i = 0; i < 5; i++) add(g, box(0.012, 0.03, D * 0.66), dark, -W / 2 + 0.03 + i * (W - 0.06) / 4, Y + H + 0.092, s * D * 0.265, s * 0.56); }
+  for (const x of [-1, 1]) { const s = new THREE.Shape(); s.moveTo(-D / 2, 0); s.lineTo(D / 2, 0); s.lineTo(0, 0.155); add(g, new THREE.ShapeGeometry(s), M(0xf0ddba, { side: THREE.DoubleSide }), x * (W / 2 + 0.005), Y + H + 0.01, 0, 0, Math.PI / 2); add(g, new THREE.SphereGeometry(0.03, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffe9a0 }), x * (W / 2 + 0.012), Y + H + 0.06, 0); }
+  const leaf = new THREE.SphereGeometry(1, 14, 8); for (const s of [-1, 1]) add(g, leaf, moss2, s * 0.05, Y + H + 0.205, 0, 0, 0, s * 0.5).scale.set(0.06, 0.012, 0.03);
+  // 裡面：青苔、樹枝、蘑菇、石頭、葉子
+  add(g, box(W - 0.03, 0.03, D - 0.03), M(0x7a5a3a), 0, Y + 0.005, 0);
+  for (const [x, z, r] of [[-0.24, 0.05, 0.12], [-0.05, -0.1, 0.13], [0.17, 0.06, 0.13], [0.28, -0.12, 0.09], [-0.28, -0.13, 0.08], [0.02, 0.13, 0.09]]) add(g, leaf, moss, x, Y + 0.015, z).scale.set(r, 0.035, r * 0.8);
+  const br = M(0x8a6440); tube(g, [[-0.32, Y + 0.02, -0.08], [-0.14, Y + 0.16, -0.04], [0.06, Y + 0.24, -0.06], [0.31, Y + 0.41, -0.05]], 0.022, br); tube(g, [[-0.08, Y + 0.18, -0.05], [-0.16, Y + 0.32, -0.02], [-0.25, Y + 0.41, -0.06]], 0.015, br); tube(g, [[0.1, Y + 0.26, -0.06], [0.2, Y + 0.24, 0.06]], 0.012, br);
+  const lf = M(0x8cc860, { side: THREE.DoubleSide }); for (const [x, y, z, rz] of [[0.31, 0.43, -0.05, 0.4], [0.2, 0.36, -0.03, -0.6], [-0.25, 0.43, -0.06, 0.7], [-0.17, 0.35, 0.0, -0.4], [0.21, 0.25, 0.08, 0.2]]) add(g, leaf, lf, x, Y + y, z, 0.3, 0, rz).scale.set(0.05, 0.007, 0.026);
+  for (const [x, z, s] of [[0.27, 0.13, 1], [0.32, 0.07, 0.7]]) { add(g, new THREE.CylinderGeometry(0.012 * s, 0.016 * s, 0.05 * s, 8), M(0xfff4e0), x, Y + 0.05 * s, z); add(g, new THREE.SphereGeometry(0.036 * s, 14, 8, 0, 7, 0, 1.6), M(0xe8605a), x, Y + 0.068 * s, z); }
+  add(g, leaf, M(0xa8a8a0), -0.1, Y + 0.03, 0.15).scale.set(0.04, 0.025, 0.03);
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xe8f6ff, transparent: true, opacity: 0.13, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide });
+  add(g, new THREE.PlaneGeometry(W, H), glass, 0, Y + H / 2, D / 2); add(g, new THREE.PlaneGeometry(W, H), glass, 0, Y + H / 2, -D / 2); for (const x of [-1, 1]) add(g, new THREE.PlaneGeometry(D, H), glass, x * W / 2, Y + H / 2, 0, 0, Math.PI / 2);
+  add(g, new THREE.PlaneGeometry(0.02, H * 0.7), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }), -W / 2 + 0.07, Y + H * 0.55, D / 2 + 0.002, 0, 0, -0.18);
+  // 名牌
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#f6e6c4'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#6a4326'; x.font = 'bold 38px sans-serif'; x.textAlign = 'center'; x.fillText('BUG HOUSE', 128, 46); const T = new THREE.CanvasTexture(c); T.colorSpace = THREE.SRGBColorSpace;
+  add(g, box(0.24, 0.055, 0.012), wood, 0, 0.062, D / 2 + 0.045); add(g, new THREE.PlaneGeometry(0.22, 0.042), M(0xffffff, { map: T }), 0, 0.062, D / 2 + 0.0525);
+  return { g, Y };
+}
+const put = (g, id, x, y, z, o = {}) => { const b = buildLampBug(id, o.sh ?? 0); const p = new THREE.Group(); p.position.set(x, y, z); if (o.flat) { b.obj.rotation.x = -Math.PI / 2; p.rotation.y = o.ry ?? 0; } else p.rotation.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0); b.obj.scale.setScalar(o.s ?? 0.34); b.mats.forEach((m) => m.color.setScalar(o.b ?? 1)); for (const w of b.wings) w.w.rotation.y = -w.x * (o.w ?? 0.35); p.add(b.obj); g.add(p); return p; };
+const GL = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(0.4, 'rgba(255,255,255,.4)'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const glow = (g, x, y, z, s, c = 0xd8ff7a) => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: GL, color: c, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); h.scale.setScalar(s); h.position.set(x, y, z); g.add(h); };
+const SC = {
+  a: () => { const { g, Y } = house(); put(g, 'atlas_moth', 0.05, Y + 0.33, 0.04, { rx: -0.25, s: 0.4 }); put(g, 'rhino', -0.17, Y + 0.17, 0.0, { rz: -0.9, rx: -0.5, s: 0.36 }); put(g, 'ladybug', 0.23, Y + 0.41, 0.0, { rz: -0.9, rx: -0.4, s: 0.34 }); put(g, 'snail', -0.2, Y + 0.05, 0.12, { flat: 1, ry: 2.1, s: 0.38 }); put(g, 'grasshopper', 0.12, Y + 0.05, 0.13, { flat: 1, ry: 2.6, s: 0.36 }); return [g, 0xf3e6d2, 1.7, 1.9]; },
+  b: () => { const { g, Y } = house(); for (const [x, y, z, r] of [[-0.18, 0.3, 0.08, 0.5], [0.16, 0.36, 0.1, -0.6], [0.02, 0.2, 0.12, 0.2]]) { put(g, 'firefly', x, Y + y, z, { rz: r, rx: -0.3, s: 0.3 }); glow(g, x + Math.sin(r) * 0.05, Y + y - 0.05, z + 0.04, 0.26); } put(g, 'luna_moth', 0.2, Y + 0.17, 0.02, { s: 0.36, rx: -0.2 }); put(g, 'firefly_larva', -0.22, Y + 0.08, 0.13, { rz: 0.8, rx: -0.6, s: 0.34 }); glow(g, -0.17, Y + 0.05, 0.17, 0.2, 0xb8ff60); return [g, 0x2a2430, 0.5, 0.35]; },
+  c: () => { const { g } = house(); const G = new THREE.Group(); G.add(g); g.position.x = -0.42; put(g, 'blue_morpho', 0.05, 0.42, 0.06, { rx: -0.2, s: 0.4 }); put(g, 'rhino', -0.17, 0.27, 0.0, { rz: -0.9, rx: -0.5, s: 0.36, sh: 1 }); put(g, 'mantis', 0.22, 0.3, 0.1, { rz: -0.3, rx: -0.4, s: 0.3 }); const f = new ProceduralFox({ fur: 1, species: 1 }); for (let i = 0; i < 20; i++) f.update(0.05, 1 + i * 0.05, 0); f.root.position.set(0.5, 0, 0.25); f.root.rotation.y = -0.75; G.add(f.root); return [G, 0xf3e6d2, 1.7, 1.9, 1]; },
+};
+window.shot = (k, W, H) => { R.setSize(W, H, false); const [o, bg, hl, dl, far] = SC[k](); const sc = new THREE.Scene(); sc.background = new THREE.Color(bg); sc.add(o, new THREE.HemisphereLight(0xffffff, 0xd8c0a0, hl)); const L = new THREE.DirectionalLight(0xffffff, dl); L.position.set(-2, 4, 4); sc.add(L); const cam = new THREE.PerspectiveCamera(24, W / H, 0.05, 50); cam.position.set(far ? 0.4 : 0.75, far ? 1.35 : 0.95, far ? 4.6 : 2.35); cam.lookAt(0, far ? 0.62 : 0.4, 0); R.render(sc, cam); return R.domElement.toDataURL('image/png'); };
+document.title = 'ok';
