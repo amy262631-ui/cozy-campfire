@@ -1418,6 +1418,7 @@ async function init() {
     ['🏮', '睡袋・燈架', ['bedroll', 'lanternpack']],
     ['📎', '髮夾', ['clip', 'mgpin', 'hclip', 'pclip']],
     ['🦊', '面具', ['foxmask']],
+    ['💢', '漫畫符號', ['manga']],
     ['💄', '妝容・貼紙', ['makeup']],
     ['🎅', '鬍子', ['beard']],
     ['🦺', '背心・外套', ['vest', 'lifejacket', 'psuit', 'pcoat']],

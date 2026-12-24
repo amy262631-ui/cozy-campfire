@@ -272,6 +272,10 @@ export const OUTFITS = [
   { id: 'enn_happi', slot: 'coat', kind: 'vest', deco: 'happi', c1: 0x26355a, c2: 0xf3efe6, icon: '🎽', zh: '祭典法被', src: 'fish', set: 'ennichi', from: '2027-01-01', price: 350 },
   // 🧧 12/23 財神帽：只有熊老闆初五戴（hold＝小舖、衣櫃都不出現；模型在 outfitCNY.js）
   { id: 'cny_godhat', hold: true, slot: 'head', kind: 'godhat', c1: 0xc8302a, c2: 0xf0c04a, icon: '🧧', zh: '財神帽', src: 'npc' },
+  // 💢 12/24 漫畫符號髮夾（作者 13:37：只要這 3 款；1/1 起一般玩家都能買；模型在 player/outfitManga.js，會輕輕動）
+  { id: 'mk_angry', slot: 'clip', kind: 'manga', st: 'angry', c1: 0xe23a3a, icon: '💢', zh: '怒筋髮夾', src: 'fish', from: '2027-01-01', price: 50 },
+  { id: 'mk_sweat', slot: 'clip', kind: 'manga', st: 'sweat', c1: 0x72c4f6, icon: '💦', zh: '冷汗髮夾', src: 'fish', from: '2027-01-01', price: 50 },
+  { id: 'mk_zzz', slot: 'clip', kind: 'manga', st: 'zzz', c1: 0x8f86d8, icon: '💤', zh: '打瞌睡髮夾', src: 'fish', from: '2027-01-01', price: 50 },
 ];
 // 🪄 hold：12/18 作者「魔法少女三套明年推，先隱藏銷售，後面要改設計」→ 小舖、衣櫃、月票每月造型都先不出現（有的人照樣看得到自己的）
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish' && !o.gone); // gone：不賣了（12/18 女僕圍裙併進洋裝）

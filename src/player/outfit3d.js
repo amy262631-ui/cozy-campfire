@@ -9,6 +9,7 @@ import { mergeStatic } from '../scene/mergeStatic.js';
 import { OUTFIT_BY_ID, splitColor, colorOf } from '../game/outfits.js';
 import { downPattern, chefPattern, addChefTrim, addDownTrim, buildChefHat, buildApron } from './outfitChef.js'; // 👨‍🍳 2027/1 廚師套裝、🧥 羽絨背心
 import { buildHair } from './hair3d.js';
+import { buildManga } from './outfitManga.js'; // 💢 2027/1 漫畫符號髮夾
 import { happiPattern, buildFoxMask } from './outfitEnnichi.js'; // 🏮 12/19 緣日：法被、狐狸面具
 import { buildHeartDress, buildHeartClip, buildHeartWand } from './outfitHeart.js'; // 💖 12/18 愛心蝴蝶結魔法少女
 import { buildDress, buildMagicDress, buildMagicPin, buildFlowerCrown, buildStarCape, buildMagicWand2, buildMaidApron, buildMaidHead, buildMaidNeckBow } from './outfitMagic.js'; // 🪄🎀 12/18 魔法少女三套、女僕
@@ -347,6 +348,9 @@ export function buildOutfit(id, opts = {}) {
       break;
     case 'hclip':
       buildHeartClip(add, sphere, mat, o, g);
+      break;
+    case 'manga':
+      buildManga(g, o.st, opts); // 💢 怒筋、冷汗、Zzz
       break;
     case 'foxmask':
       buildFoxMask(add, sphere, mat, o, g); // 🏮 緣日狐狸面具

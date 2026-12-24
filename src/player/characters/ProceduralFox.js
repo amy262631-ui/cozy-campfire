@@ -1129,13 +1129,14 @@ export class ProceduralFox {
       g.traverse((o) => o.isMesh && (o.castShadow = true));
       this.head.add(g);
       this.outfit.clip = g;
-    } else if (co?.kind === 'mgpin' || co?.kind === 'hclip' || co?.kind === 'pclip' || co?.kind === 'foxmask') { // 🦊 狐狸面具也掛在頭的右前側 // 💖 hclip＝愛心蝴蝶結髮夾（12/18）
+    } else if (co?.kind === 'mgpin' || co?.kind === 'hclip' || co?.kind === 'pclip' || co?.kind === 'foxmask' || co?.kind === 'manga') { // 🦊 狐狸面具也掛在頭的右前側 // 💖 hclip＝愛心蝴蝶結髮夾（12/18）
       // 🪄 12/18 魔法少女髮夾（🔥 小火苗、🌙 彎月）：頭的右前側；戴假髮時跟著頭髮蓬度往外一點
-      const g = buildOutfit(wearRaw.clip);
+      const g = buildOutfit(wearRaw.clip, co.kind === 'manga' ? fit : undefined);
       if (g) {
         g.scale.setScalar(1 + vol * 1.5);
         this.head.add(g);
-        if (this.outfit.hair) clipOut(g, this.outfit.hair); // 頭髮厚的往外推，不要被頭髮蓋住
+        if (co.st === 'zzz') hatTop && g.position.set(0.12, Math.max(0, hat.position.y + hatTop * hat.scale.y - 0.42), 0); // 💤 戴帽子就飄在帽子上面
+        else if (this.outfit.hair) clipOut(g, this.outfit.hair); // 頭髮厚的往外推，不要被頭髮蓋住
         this.outfit.clip = g;
       }
     }
@@ -1321,6 +1322,7 @@ export class ProceduralFox {
     }
     if (this.outfit?.back) animateOutfit(this.outfit.back, t);
     if (this.outfit?.head?.userData.ny) animateOutfit(this.outfit.head, t); // 🎆 2027 髮箍
+    this.outfit?.clip?.userData.manga?.(t); // 💢 漫畫符號輕輕動
     if (this.outfit?.clip?.userData.swing) animateClip(this.outfit.clip, dt); // 🎀 髮夾的緞帶、流蘇跟著甩
     if (this.outfit?.head?.userData.swing) animateClip(this.outfit.head, dt); // 🦁 舞獅毛帽的綁帶毛球跟著晃
     const k = 1 - Math.exp(-12 * dt);
