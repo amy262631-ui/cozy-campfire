@@ -13,6 +13,7 @@ import { buildBox } from './outfitBox.js'; // 📦 2027/4 紙箱機器人
 import { buildManga } from './outfitManga.js'; // 💢 2027/1 漫畫符號髮夾
 import { happiPattern, buildFoxMask } from './outfitEnnichi.js'; // 🏮 12/19 緣日：法被、狐狸面具
 import { buildHeartDress, buildHeartClip, buildHeartWand } from './outfitHeart.js'; // 💖 12/18 愛心蝴蝶結魔法少女
+import { buildLeafCape } from './outfitLeaf.js';
 import { buildDress, buildMagicDress, buildMagicPin, buildFlowerCrown, buildStarCape, buildMagicWand2, buildMaidApron, buildMaidHead, buildMaidNeckBow } from './outfitMagic.js'; // 🪄🎀 12/18 魔法少女三套、女僕
 import { buildPicnicBasket, buildRoundBag, buildBearBag, buildToteBag, buildTackleBox, buildMessengerBag, buildPearlNecklace } from './outfitBags.js'; // 👜 12/18 手提包
 import { tweedPattern, buildDeerstalker, buildBowler, addInvernessTrim, addTweedTrim, buildDocBag } from './outfitSherlock.js'; // 🔍 12/18 偵探組＋🩺 助手組
@@ -780,17 +781,7 @@ export function buildOutfit(id, opts = {}) {
         }
         break;
       }
-      const shape = new THREE.Shape();
-      shape.moveTo(-0.18, 0);
-      shape.quadraticCurveTo(-0.34, -0.3, -0.12, -0.5);
-      shape.lineTo(0, -0.42);
-      shape.lineTo(0.12, -0.5);
-      shape.quadraticCurveTo(0.34, -0.3, 0.18, 0);
-      shape.closePath();
-      const cape = add(new THREE.ExtrudeGeometry(shape, { depth: 0.02, bevelEnabled: false }), m1, 0, 0.7, -0.34);
-      cape.rotation.x = 0.18;
-      const vein = add(new THREE.BoxGeometry(0.015, 0.42, 0.01), m2, 0, 0.47, -0.37);
-      vein.rotation.x = 0.18;
+      buildLeafCape(add, o); // 🍃 12/24 作者「葉子很死板很不像，像一塊浮板」→ 重做
       break;
     }
     case 'wings': {
