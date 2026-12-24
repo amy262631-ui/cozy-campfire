@@ -1,3 +1,4 @@
+import { smallIcon } from './itemPic.js';
 import { t } from '../i18n/i18n.js';
 import { ALL_FURNITURE, FURNITURE_BY_ID, CATS } from '../game/furniture.js';
 import { TENT_STYLES } from '../game/tentStyles.js';
@@ -362,7 +363,7 @@ export class BuildPanel {
     this.title.textContent = t('🦐 放哪一種進去？');
     this.body.innerHTML =
       (list.length
-        ? list.map((x) => `<button type="button" class="build-item" data-op="fish" data-l="${this.fishPick}" data-fish="${x.id}"><span>${x.icon}</span>${t(x.zh)}<small>${'★'.repeat(x.rarity)}</small></button>`).join('')
+        ? list.map((x) => `<button type="button" class="build-item" data-op="fish" data-l="${this.fishPick}" data-fish="${x.id}"><span>${smallIcon(x)}</span>${t(x.zh)}<small>${'★'.repeat(x.rarity)}</small></button>`).join('')
         : `<div class="build-tip">${t('還沒有抓過蝦、蜆。湖畔碼頭摸蜆仔、放水底籠子就抓得到')}</div>`) +
       `<button type="button" class="build-act" data-op="fish" data-l="${this.fishPick}" data-fish="-1">${t('拿出來')}</button>`;
   }

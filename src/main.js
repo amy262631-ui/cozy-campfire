@@ -76,7 +76,8 @@ import { WeekPick } from './ui/WeekPick.js'; // 🎁 12/9 每週任務做完自�
 import { setupPairEmotes } from './social/pairEmotes.js'; // 👯 12/12 雙人動作彩蛋
 import { setupSpiritMeet } from './social/spiritMeet.js'; // 🤝 12/18 兩個玩家靠近，小精靈互動
 import { CagePanel } from './ui/CagePanel.js'; // 🪤 12/11 水底籠子
-import { BUG_SIZE, BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX, lampOpen } from './game/lampBugs.js';
+import { BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX, lampOpen } from './game/lampBugs.js';
+import { dexIcon, smallIcon } from './ui/itemPic.js';
 import { setupLampBugs, bugSizeLine } from './ui/LampBugUI.js';
 import { setupNightWater } from './ui/NightWaterUI.js'; // 🔦 12/11 夜間照水
 import { setupTidal } from './ui/TidalUI.js'; // 🦪 12/25 潮間帶
@@ -2064,7 +2065,7 @@ async function init() {
     return `<em class="bug-cm">${t('📏 最大 {n} 公分', { n: b.max[x.id] })}${b.sh[x.id] ? `　${t('✨ 異色 ×{n}', { n: b.sh[x.id] })}` : ''}</em>${tp ? `<em class="bug-cm">${tp[2] ? t('🏆 全營地最大就是你！') : t('🏆 全營地 {n} 公分・{name}', { n: tp[0], name: escapeHtml(tp[1]) })}</em>` : ''}`;
   };
   /** 🔦 照得到的蟲在圖鑑、標本櫃用實物圖（作者 12/24：遊戲裡縮一半，圖鑑看得到花紋）；其他照舊小圖示 */
-  const dexIc = (x) => (lampOpen() && (BUG_SIZE[x.id] || x.type === 'mush') ? `<img class="dex-pic" src="/pics/b/${x.id}.webp" alt="" loading="lazy">` : `<i class="dex-emoji">${x.icon}</i>`);
+  const dexIc = dexIcon;
   const rarityStars = (r) => '★'.repeat(r);
   /** 通用的彈出視窗（借用圖鑑那個視窗） */
   const modal = {
@@ -3297,10 +3298,10 @@ async function init() {
       for (const [, list] of groups)
         for (const x of list) {
           const gc = basketCat(x.id);
-          info[x.id] = `<b>${x.icon} ${t(x.zh)} ×${basket[x.id]}</b>${x.hint ? `<small class="fx-tag">${t(x.hint)}</small>` : ''}${x.type === 'bug' && lampOpen() ? `<button type="button" class="mini-btn" data-bugon="${x.id}">${t('🦋 停在身上 {n} 分鐘', { n: BUG_ON_MIN })}</button>${bugBook?.sh[x.id] ? `<button type="button" class="mini-btn" data-bugon="${x.id}|1">${t('✨ 異色的停在身上')}</button>` : ''}` : ''}${gc && giftInfo(gc, x.id) ? `<button type="button" class="mini-btn" data-giftfr="${gc}|${x.id}">${t('🎁 送朋友')}</button>` : ''}<button type="button" class="mini-btn bin-btn" data-bin="bk|${x.id}|${basket[x.id]}">${t('🗑️ 丟掉')}</button>`;
+          info[x.id] = `<b>${smallIcon(x)} ${t(x.zh)} ×${basket[x.id]}</b>${x.hint ? `<small class="fx-tag">${t(x.hint)}</small>` : ''}${x.type === 'bug' && lampOpen() ? `<button type="button" class="mini-btn" data-bugon="${x.id}">${t('🦋 停在身上 {n} 分鐘', { n: BUG_ON_MIN })}</button>${bugBook?.sh[x.id] ? `<button type="button" class="mini-btn" data-bugon="${x.id}|1">${t('✨ 異色的停在身上')}</button>` : ''}` : ''}${gc && giftInfo(gc, x.id) ? `<button type="button" class="mini-btn" data-giftfr="${gc}|${x.id}">${t('🎁 送朋友')}</button>` : ''}<button type="button" class="mini-btn bin-btn" data-bin="bk|${x.id}|${basket[x.id]}">${t('🗑️ 丟掉')}</button>`;
         }
       html = groups.length
-        ? groups.map(([title, list]) => `<div class="dex-note"${title === t('🥚 蛋') ? ' data-bkegg' : ''}>${title}</div><div class="inv-grid">${list.map((x) => cell(x.icon, t(x.zh), basket[x.id], x.id, (x.rarity ?? 0) >= 3 ? 3 : 0)).join('')}</div>`).join('')
+        ? groups.map(([title, list]) => `<div class="dex-note"${title === t('🥚 蛋') ? ' data-bkegg' : ''}>${title}</div><div class="inv-grid">${list.map((x) => cell(smallIcon(x), t(x.zh), basket[x.id], x.id, (x.rarity ?? 0) >= 3 ? 3 : 0)).join('')}</div>`).join('')
         : `<div class="dex-note">${t('採集籃是空的。去迷霧森林、湖邊採採看吧 🍄')}</div>`;
       html += `<div class="dex-note">${t('採集籃的東西可以煮料理（「🍲 營火料理」鍋子）、做家具（「📖 圖鑑 → 🔨 手作」）')}</div>`;
       // 🦀 12/19 海鮮的去處：蜆仔、溪蝦做蝦粉團；晚上在湖畔放生水母

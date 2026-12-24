@@ -15,7 +15,7 @@ export const picKeys = () => [
   ...YARD_ITEMS.map((y) => `y/${y.id}`),
   ...[...TENT_SHAPES, ...PASS_SHAPES].map((x) => `t/${x.id}`),
   ...Object.keys(BUG_SIZE).flatMap((id) => [`b/${id}`, `b/${id}~s`]), // 🦋 21 種蟲：圖鑑、標本櫃用
-  ...GATHER_ITEMS.filter((x) => x.type === 'mush').map((x) => `b/${x.id}`), // 🍄 蘑菇
+  ...GATHER_ITEMS.filter((x) => x.type === 'mush' || x.aq).map((x) => `b/${x.id}`), // 🍄 蘑菇
   'r/wood', ...ROD_SHOP.map((r) => `r/${r.id}`),
 ];
 picKeys.shape = (id) => [...TENT_SHAPES, ...PASS_SHAPES].find((x) => x.id === id);

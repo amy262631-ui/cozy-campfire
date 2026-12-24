@@ -1,4 +1,5 @@
 import { t } from '../i18n/i18n.js';
+import { dexIcon } from './itemPic.js';
 import { shrimpOpen } from '../game/shrimpPond.js';
 import { octoOpen } from '../game/octopus.js';
 import { tideOpen } from '../game/tidal.js';
@@ -24,7 +25,7 @@ export function aquaDexTab({ found, basket }) {
       const AQUA_ITEMS = openItems();
       const card = (x) =>
         found(x.id)
-          ? `<div class="dex-card rarity-${x.rarity}"><i class="dex-emoji">${x.icon}</i><b>${t(x.zh)}</b><small>${stars(x.rarity)}</small><em>${t('採集籃裡 ×{n}', { n: basket()[x.id] ?? 0 })}</em></div>`
+          ? `<div class="dex-card rarity-${x.rarity}">${dexIcon(x)}<b>${t(x.zh)}</b><small>${stars(x.rarity)}</small><em>${t('採集籃裡 ×{n}', { n: basket()[x.id] ?? 0 })}</em></div>`
           : `<div class="dex-card unknown"><i class="dex-emoji">${x.icon}</i><b>${t('？？？')}</b><small>${stars(x.rarity)}</small><em>${t(x.hint)}</em></div>`;
       const grp = (type, title) => `<div class="dex-note">${title}</div><div class="dex-grid">${AQUA_ITEMS.filter((x) => x.type === type || (type === 'tideshell' && x.type === 'tidebig')).map(card).join('')}</div>`;
       return `<div class="dex-note">${t('🐚 湖畔的水邊冒泡泡的地方，走過去按 E 摸蜆仔；附近一起摸的人越多，越容易摸到黃金蜆。')}</div>

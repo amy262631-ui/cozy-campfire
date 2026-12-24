@@ -40,16 +40,41 @@ export function buildAquaTank(id, g, h, opts = {}) {
     }
     return true;
   }
+  // 🐚 不太會動的（貝、牡蠣、竹蟶…）放在沙上；一種放兩三顆
+  if (['oyster', 'tideshell', 'tidebig'].includes(it.type)) {
+    const big = it.id.startsWith('tl_razor') || it.id === 'tl_pearl' || it.id === 'tl_bigoyster';
+    for (const [x, z, ry] of big ? [[-0.08, 0.06, 0.15], [0.12, -0.03, -0.35]] : [[-0.07, 0.05, 0.3], [0.07, 0.08, -0.4], [0.1, -0.05, 0.9]]) {
+      const o = buildAquaCreature(it);
+      o.position.set(x, 0.37, z);
+      o.rotation.y = ry;
+      o.scale.setScalar(1.25);
+      g.add(o);
+    }
+    return true;
+  }
   const c = buildAquaCreature(it);
   c.scale.setScalar(1.5);
+  if (it.type === 'octo' || it.id === 'tl_octopus' || it.type === 'squid') {
+    // 🐙🦑 臉朝前面慢慢飄（12/24 修：以前放章魚會變成一隻蝦）
+    const sq = it.type === 'squid';
+    c.scale.setScalar(sq ? 0.95 : it.id === 'oc_giant' ? 0.95 : 1.15);
+    const y = sq ? 0.43 : 0.385;
+    c.position.y = y;
+    c.userData.swim = { y, range: 0.13, zk: 0.45, face: 1 };
+    g.add(c);
+    return true;
+  }
   if (it.type === 'jelly') {
     // 🪼 水母：在水中間慢慢飄、一縮一放
     c.position.y = 0.42;
     c.userData.swim = { y: 0.42, range: 0.1, zk: 0.6 };
     g.userData.tick = (_dt, time) => c.userData.pulse(time);
   } else {
+    // 大鉗子、長觸角的蝦：縮到缸裡，游的時候也不會戳出玻璃
+    const w = new THREE.Box3().setFromObject(c).getSize(new THREE.Vector3()).x;
+    if (w > 0.34) c.scale.multiplyScalar(0.34 / w);
     c.position.y = 0.37;
-    c.userData.swim = { y: it.type === 'crab' ? 0.395 : 0.4, range: 0.16, zk: 0.4 }; // homeRoom 讓牠在缸底附近走來走去（螃蟹貼著沙）
+    c.userData.swim = { y: it.type === 'crab' ? 0.395 : 0.4, range: Math.min(0.14, 0.265 - Math.min(w, 0.34) / 2), zk: 0.4, face: it.type === 'crab' ? 1 : 0 }; // homeRoom 讓牠在缸底附近走來走去（螃蟹貼著沙）
   }
   g.add(c);
   return true;

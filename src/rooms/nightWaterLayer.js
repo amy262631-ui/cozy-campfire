@@ -128,10 +128,11 @@ export function createNightWaterLayer(group, waterY) {
         const obj = buildAquaCreature(it);
         obj.scale.setScalar(SCALE);
         // 晚上看得到：身體自己微微發光（材質是這一隻自己的，改了不影響缸裡的）
-        obj.traverse((m) => m.material?.emissive && m.material.emissiveIntensity < 0.4 && (m.material.emissive.setHex(it.color), (m.material.emissiveIntensity = 0.45)));
+        obj.traverse((m) => m.material?.vertexColors && m.material.color.setScalar(2.4)); // 🦀 新的樣子顏色寫在模型裡：調亮，看得清楚小臉
+        obj.traverse((m) => m.material?.emissive && !m.material.vertexColors && m.material.emissiveIntensity < 0.4 && (m.material.emissive.setHex(it.color), (m.material.emissiveIntensity = 0.45)));
         const jelly = it.type === 'jelly';
         obj.position.set(x, jelly ? waterY - 0.2 : 0.05, z);
-        obj.rotation.y = jelly ? Math.random() * Math.PI * 2 : Math.PI + (Math.random() - 0.5) * 0.4; // 螃蟹面向湖、橫著走
+        obj.rotation.y = (Math.random() - 0.5) * (jelly ? 0.8 : 0.5); // 小臉朝岸上，螃蟹橫著走
         const halo = buildNightHalo(new THREE.Color(it.color).lerp(WHITE, 0.35).getHex(), jelly ? 1.8 : 1.5, 0.9);
         halo.position.set(x, jelly ? waterY + 0.02 : 0.08, z);
         group.add(obj, halo);

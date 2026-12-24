@@ -13,6 +13,8 @@ import { buildTentShell } from '../../src/game/tentShapes.js';
 import { styleOf, tentTexture } from '../../src/game/tentStyles.js';
 import { createFishingRod } from '../../src/player/props.js';
 import { buildLampBug, bugYaw } from '../../src/rooms/lampBugModels.js';
+import { GATHER_ITEMS } from '../../src/game/gathering.js';
+import { buildAquaCreature } from '../../src/rooms/aquaModels.js';
 import { buildMush, MUSH_MODELS } from '../../src/rooms/mushModels.js';
 import { picKeys } from './keys.js';
 
@@ -99,6 +101,11 @@ window.take = (path) => {
   if (dir === 'f') return g.add(buildFurniture(key, key === 'bug_house' ? { bugs: [{ id: 'blue_morpho' }, { id: 'rhino' }, { id: 'ladybug' }, { id: 'snail' }] } : {})), g.children[0].userData.show?.(), g.children[0].userData.tick?.(0.05, 0.5), shoot(g, { yaw: 0.6, up: 0.4, zoom: 1.12 });
   if (dir === 'y') return g.add(key.startsWith('lan_') ? buildLantern(key) : buildYard(key)), shoot(g, { yaw: 0.55, up: 0.3, zoom: 1.12 });
   if (dir === 'b' && MUSH_MODELS.includes(key)) return g.add(buildMush(key).obj), shoot(g, { yaw: 0.12, up: key === 'earthstar' ? 0.62 : 0.3, zoom: 1.15 });
+  const sea = dir === 'b' && GATHER_ITEMS.find((x) => x.id === key && x.aq);
+  if (sea) {
+    const yaw = { shrimp: 0.62, pondshrimp: 0.62, clam: 0.35, tideshell: 0.35, tidebig: 0.7, oyster: 0.35, crab: 0.2, tiderock: 0.6 }[sea.type] ?? 0.3;
+    return g.add(buildAquaCreature(sea)), shoot(g, { yaw, up: { jelly: 0.12, octo: 0.32, squid: 0.1, crab: 0.5 }[sea.type] ?? 0.42, zoom: 1.12 });
+  }
   if (dir === 'b') return g.add(buildLampBug(key.split('~')[0], key.endsWith('~s') ? 1 : 0).obj), key.startsWith('snail') && (g.children[0].rotation.x = -Math.PI / 2), shoot(g, { yaw: bugYaw(key.split('~')[0]), up: 0.08, zoom: 1.08 });
   if (dir === 't') return g.add(tent(key)), shoot(g, { yaw: 0.45, up: 0.22, zoom: 1.12 });
   if (dir === 'r') {

@@ -5363,6 +5363,7 @@ body.touch .m-stack .fire-meter {
 }
 
 .dex-card .bug-cm { display: block; font-size: 11px; margin-top: 2px; opacity: 0.9; }
+.mini-pic { display: inline-block; width: 1.5em; height: 1.5em; border-radius: 0.35em; vertical-align: middle; object-fit: cover; }
 .dex-pic { display: block; width: 64px; height: 64px; margin: 0 auto 4px; border-radius: 12px; }
 
 .dex-card.unknown .dex-emoji {

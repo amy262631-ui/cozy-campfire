@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeStatic } from '../scene/mergeStatic.js';
+import { buildSea } from './seaModels.js';
 
 /**
  * 🦐 水中生物的小模型（12/11；規則在 game/aquatic.js）
@@ -98,6 +99,8 @@ export function buildCageBuoy() {
 
 /** 蝦蟹缸裡的小生物（約 0.1 大；頭朝 +x） */
 export function buildAquaCreature(item) {
+  const sea = buildSea(item); // 🦐 12/24 每一種有自己的樣子（seaModels.js）；水母照舊會一縮一放
+  if (sea) return sea;
   const g = new THREE.Group();
   const col = item?.color ?? 0xc8402a;
   if (item?.type === 'clam') {
