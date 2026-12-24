@@ -4922,13 +4922,14 @@ async function init() {
       setTimeout(p.play, 250); // 視窗剛關，等一下下再開始
     }, 300);
   };
-  net.on('cooked', ({ id, name, dish, n = 1, chef = 0 }) => {
+  net.on('cooked', ({ id, name, dish, n = 1, chef = 0, bake = 0 }) => {
     const d = DISH_BY_ID[dish];
     // 👨‍🍳 2027/1 穿廚師造型煮料理：拿平底鍋翻炒、冒熱氣；穿整套頭上多一個 👨‍🍳✨
     if (chef > 0) {
       const play = () => {
         const ch = id === net.id ? player?.character : remotes.get(id)?.character;
-        ch?.chefStir?.();
+        if (bake) ch?.chefTray?.(bake); // 🥧 12/24 用小烤箱：端出烤盤（不是拿平底鍋）
+        else ch?.chefStir?.();
         if (chef === 2) setTimeout(() => bubbles.show(id === net.id ? 'self' : id, '👨‍🍳✨', { emoji: true }), 900);
       };
       // 作者 12/15（選 A）：自己煮的時候料理視窗擋住角色 → 等視窗關掉、看得到自己才翻炒（連煮好幾道只播一次，1 分鐘內有效）

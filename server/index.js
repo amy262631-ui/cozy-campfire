@@ -8055,7 +8055,7 @@ io.on('connection', (socket) => {
       wal.cnt.chefSet = (wal.cnt.chefSet ?? 0) + made;
       titles.check(socket, wal);
     }
-    io.to(rkey).emit('cooked', { id: socket.id, name: player.name, dish: outId, n: made, chef: chefLook(wal.wear) });
+    io.to(rkey).emit('cooked', { id: socket.id, name: player.name, dish: outId, n: made, chef: chefLook(wal.wear), ...(atHome && at === 'oven' && { bake: bakeQ === 'gold' ? 2 : bakeQ === 'burnt' ? 3 : 1 }) });
     // 🍲 大菜（營火大鍋菜、營火麻辣鍋）：附近 6 公尺內的每個人都分到一份
     let shared = 0;
     if (d.big) {

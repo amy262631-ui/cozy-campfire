@@ -16,6 +16,7 @@ import { animateClip } from '../clipJan.js';
 import { mergeStatic } from '../../scene/mergeStatic.js';
 import { createCatchMesh, fishScale, applyHoldOffset, disposeFishMesh } from '../../fishing/fishModel.js';
 import { buildSleeve, buildPuff, makeStir } from '../outfitChef.js'; // 👨‍🍳 2027/1 廚師服袖子
+import { makeTray } from '../ovenTray.js'; // 🥧 12/24 廚師裝用小烤箱：端出烤盤
 import { buildYard } from '../../rooms/yardModels.js';
 
 /**
@@ -1282,6 +1283,13 @@ export class ProceduralFox {
     if (!this._stir) this._stir = makeStir(this);
   }
 
+  /** 🥧 穿廚師造型用小烤箱：戴隔熱手套端出烤盤（q：1 普通、2 金黃版、3 烤焦；手套跟圍裙同色，沒穿圍裙＝奶茶色） */
+  chefTray(q = 1) {
+    if (this._stir) return;
+    const [id, c] = splitColor(this._wear?.apron || 'apron_tea');
+    this._stir = makeTray(this, q, colorOf(OUTFIT_BY_ID[id] ?? OUTFIT_BY_ID.apron_tea, c));
+  }
+
   update(dt, t, speed) {
     this.poseTime += dt;
     twinkleRod(this.rod, t);
@@ -1816,6 +1824,8 @@ export class ProceduralFox {
       if (i === 1 && this._armOut && this.outfit?.hand?.visible) tg = (this._armTg ??= new THREE.Vector3()).copy(tg).add(this._armV ?? (this._armV = new THREE.Vector3(this._armOut, 0.02, 0)));
       // 🪄 魔法陣出現：右手（魔杖）高高舉起、左手往旁邊張開
       if (this.magic) tg = (this._mgTg ??= new THREE.Vector3()).copy(tg).lerp(i ? MAGIC_R : MAGIC_L, this.magic.e);
+      // 🥧 端烤盤：兩隻手扶著烤盤兩邊
+      if (this._stir?.hands) tg = (this._mgTg ??= new THREE.Vector3()).copy(tg).lerp(this._stir.hands[i], this._stir.e);
       a.position.lerp(tg, P === 'throw' ? 1 - Math.exp(-20 * dt) : k);
       // 🧥 12/23 作者「這是袖子跑到臉上嗎」：手舉起來時，袖子從肩膀接到手腕、貼著手，手掌露在外面（原本袖子永遠朝下，舉手就整隻手包在袖子裡）
       const slv = this.outfit?.sleeves?.[i];

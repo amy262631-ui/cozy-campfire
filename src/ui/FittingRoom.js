@@ -210,6 +210,15 @@ export class FittingRoom {
     const seen = new Set();
     return OUTFITS.filter((o) => o.set === set && (this.#owns(o) || this.#sale(o)) && !o.gone && !seen.has(o.slot) && seen.add(o.slot));
   }
+  /** 🍳🪄 有特殊動作的套裝：買之前先講清楚「穿幾件會怎樣」（作者 12/24「在小舖購買要有提醒文字」） */
+  #actTip(os) {
+    const w = this.shown().wear;
+    const id = (sl) => String(w[sl] ?? '').split('~')[0];
+    const line = (txt, has) => `<p class="fit-tip">${txt}<i>${t('現在 {n}／3 件', { n: has.filter(Boolean).length })}</i></p>`;
+    if (os.some((o) => o.set === 'chef')) return line(t('🍳 穿 1 件：煮料理會翻炒、用烤箱會端烤盤；3 件一起穿：頭上再冒 👨‍🍳✨'), [id('head') === 'chef_hat', id('coat') === 'chef_coat', OUTFIT_BY_ID[id('apron')]?.set === 'chef']);
+    if (os.some((o) => o.set === 'heart')) return line(t('🪄 穿洋裝：在營火旁拜拜會變魔法；3 件一起穿：會飄起來射出光'), [id('coat') === 'hm_dress', id('clip') === 'hm_clip', id('hand') === 'hm_wand']);
+    return '';
+  }
   /** 下面那條：還沒買的一起買 */
   #bar() {
     if (this.tidy) {
@@ -228,7 +237,7 @@ export class FittingRoom {
       ? `<button type="button" data-needpass>${t('🎫 看月票')}</button>`
       : short > 0 ? `<button type="button" disabled>${t('還差 {n} 🌰', { n: short.toLocaleString() })}</button>`
         : `<button type="button" data-buyall>${os.length > 1 ? t('一起買') : t('買')} 🌰 ${sum.toLocaleString()}${pearl ? `＋🫧${pearl}` : ''}</button>`;
-    return `<div class="fit-bar"><div><b>${t('還沒買 {n} 件', { n: os.length })}</b><small>${names}</small></div>${btn}</div>`;
+    return `<div class="fit-bar">${this.#actTip(os)}<div><b>${t('還沒買 {n} 件', { n: os.length })}</b><small>${names}</small></div>${btn}</div>`;
   }
 
   // ---------- 動作 ----------
