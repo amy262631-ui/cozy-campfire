@@ -33,6 +33,12 @@ export function parts() {
     eyes: (x, y, z, r) => {
       for (const s of [-1, 1]) api.ball(r, 0x15100c, s * x, y, z), api.ball(r * 0.34, 0xffffff, s * x - r * 0.25, y + r * 0.4, z + r * 0.8);
     },
+    /** 已經有自己顏色（頂點）的形狀 */
+    own: (geo) => {
+      const g = geo.index ? geo.toNonIndexed() : geo;
+      g.deleteAttribute('uv');
+      list.push(g);
+    },
     done: () => mergeGeometries(list, false),
   };
   return api;

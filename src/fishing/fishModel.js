@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeStatic } from '../scene/mergeStatic.js';
 import { FISH } from './fishData.js';
+import { buildFish } from './fishShapes.js';
 import { buildTrashModel } from '../rooms/trashLayer.js';
 import { TRASH_BY_ID } from '../game/trash.js';
 
@@ -190,6 +191,18 @@ export function createFishMesh(index, shiny = false) {
     return g;
   }
 
+  // 🐟 12/24 每一種有自己的樣子（fishShapes.js；作者「魚類圖鑑都很簡單」）
+  const own = !f.junk && buildFish(index, f, shiny);
+  if (own) {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, side: THREE.DoubleSide, ...(own.op ? { transparent: true, opacity: own.op } : {}), ...(f.glow ? { emissive: f.glow, emissiveIntensity: (f.legend ? 0.22 : 0.14) * (new THREE.Color(f.color).getHSL({}).l < 0.3 ? 0.3 : 1) } : {}) });
+    const body = new THREE.Mesh(own.body, m);
+    const tail = new THREE.Mesh(own.tail, m);
+    tail.position.set(own.tailX, own.tailY, 0);
+    g.add(body, tail);
+    if (shiny) addSparkle(g);
+    g.userData.tail = tail;
+    return g;
+  }
   // ⛵ 船釣限定：🦭 小海豹、🐳 藍鯨寶寶（不是魚的樣子，另外做）
   if (f.shape === 'seal' || f.shape === 'whale') {
     const whale = f.shape === 'whale';
@@ -626,16 +639,7 @@ export function createFishMesh(index, shiny = false) {
     body.material.emissiveIntensity = 0.9;
   }
   // ✨ 異色魚：身邊一圈小亮片
-  if (shiny && !f0.junk) {
-    const sp = new THREE.MeshBasicMaterial({ color: 0xfff6c0 });
-    for (const [x, y, z] of [[0.45, 0.32, 0.12], [-0.2, 0.38, -0.1], [0.1, -0.32, 0.14], [-0.5, 0.2, 0.1], [0.62, -0.1, -0.12]]) {
-      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.045), sp);
-      star.position.set(x, y, z);
-      star.scale.set(0.6, 1.4, 0.6);
-      g.add(star);
-    }
-    g.userData.shiny = true;
-  }
+  if (shiny && !f0.junk) addSparkle(g);
   // ⚡ 作者 11/30「不能增加卡頓」：零件多的新魚（葉脈、白點、牙齒⋯）合成幾塊再畫，只有會擺動的尾巴分開
   if (MERGE_SHAPES.has(f.shape)) {
     for (const c of [...g.children]) if (!c.visible && c !== tail) g.remove(c);
@@ -643,6 +647,17 @@ export function createFishMesh(index, shiny = false) {
   }
   g.userData.tail = tail;
   return g;
+}
+/** ✨ 異色魚身邊的小亮片 */
+function addSparkle(g) {
+  const sp = new THREE.MeshBasicMaterial({ color: 0xfff6c0 });
+  for (const [x, y, z] of [[0.45, 0.32, 0.12], [-0.2, 0.38, -0.1], [0.1, -0.32, 0.14], [-0.5, 0.2, 0.1], [0.62, -0.1, -0.12]]) {
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.045), sp);
+    star.position.set(x, y, z);
+    star.scale.set(0.6, 1.4, 0.6);
+    g.add(star);
+  }
+  g.userData.shiny = true;
 }
 const MERGE_SHAPES = new Set(['bamboo', 'blade', 'koi', 'angler', 'ray', 'antler']);
 
