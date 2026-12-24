@@ -434,7 +434,6 @@ export class FishingGame {
     if (this.t < this.window * 0.45 * (1 + (this.rodPerk?.()?.perfect ?? 0)) && !f.junk) { // 🎣 好釣竿：完美時機寬一點
       this.fish.size = Math.min(f.max, Math.round(this.fish.size * 1.15) + 1);
       this.fish.perfect = true; // 伺服器用同一個算法加大
-      this.hud.toast(t('🎯 時機抓得漂亮！'), 1600);
     }
     this.need = f.pull;
     this.fight = f.fight;
@@ -647,7 +646,7 @@ export class FishingGame {
         this.ui.setReel(this.progress, timeRatio, this.pulled);
         // 浮標隨進度被拉近，偶爾被魚扯一下
         // ⚡ 施工區 19：拉竿時每幀用同一組向量（不再每幀 new）
-        const near = (this._near ??= new THREE.Vector3()).set(this.spot.x + this.spot.dir[0] * 1.0, this.waterY, this.spot.z + this.spot.dir[1] * 1.0);
+        const near = (this._near ??= new THREE.Vector3()).set(this.spot.x + this.spot.dir[0] * (this.spot.pull ?? 1), this.waterY, this.spot.z + this.spot.dir[1] * (this.spot.pull ?? 1));
         const pos = (this._reelPos ??= new THREE.Vector3()).copy(this.target).lerp(near, this.progress);
         pos.x += Math.sin(time * 23) * 0.08;
         pos.z += Math.cos(time * 17) * 0.06;

@@ -108,10 +108,11 @@ function skin(p, o, paint) {
   p.own(g);
 }
 /** 一片鰭：外框點（x 往後是負的），兩種顏色（根部→邊緣），fold 波浪 */
-function finGeo(pts, c1, c2, { fold = 0, thick = 0.012 } = {}) {
+function finGeo(pts, c1, c2, { fold = 0, thick = 0.012, base = 0 } = {}) {
   const s = new THREE.Shape();
   const P = new THREE.SplineCurve(pts.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(pts.length * (pts.length > 7 ? 2 : 3));
   P.forEach((q, i) => (i ? s.lineTo(q.x, q.y) : s.moveTo(q.x, q.y)));
+  if (base) { const [a, b] = [pts[pts.length - 1], pts[0]]; for (let i = 1; i < base; i++) s.lineTo(a[0] + ((b[0] - a[0]) * i) / base, a[1] + ((b[1] - a[1]) * i) / base); } // 底邊切細，才能跟著魚背彎
   const g0 = new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false }).translate(0, 0, -thick / 2);
   const g = g0.index ? g0.toNonIndexed() : g0;
   const q = g.attributes.position;
@@ -171,8 +172,23 @@ function make(f, o) {
   const L = o.len ?? 1;
   const topAt = (u) => at(o, u, Math.PI / 2);
   const add = (g, x, y, z, rx = 0, ry = 0, rz = 0) => p.own(g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1))));
+  /** 背上（side 1）／肚子下（side -1）的鰭：底邊順著身體的弧度彎，前後兩端都插進身體裡，不會翹起來懸空 */
+  const ride = (pts, u0, side, c1, c2, opt = {}) => {
+    const g = finGeo(pts, c1, c2, { base: 8, ...opt });
+    const q = g.attributes.position;
+    const x0 = at(o, u0, Math.PI / 2).x;
+    for (let i = 0; i < q.count; i++) {
+      const x = x0 + q.getX(i);
+      const u = Math.max(0.02, Math.min(0.98, (X0 - x / L) / (X0 - X1)));
+      q.setXYZ(i, x, at(o, u, (side * Math.PI) / 2).y + side * (q.getY(i) - 0.022), q.getZ(i));
+    }
+    if (side < 0) for (const n of ['position', 'color']) { const a = g.attributes[n]; for (let i = 0; i < a.count; i += 3) { const t = [a.getX(i), a.getY(i), a.getZ(i)]; a.setXYZ(i, a.getX(i + 1), a.getY(i + 1), a.getZ(i + 1)); a.setXYZ(i + 1, ...t); } }
+    g.computeVertexNormals();
+    p.own(g);
+  };
   const kit = {
     p, soft: parts(), o, f, c, belly, back, fin1: fin, fin2, at: (u, a, out) => at(o, u, a, out), add,
+    ride,
     fin: (pts, u, a, opt = {}) => { const v = at(o, u, a, -0.012); add(finGeo(pts, opt.c1 ?? fin, opt.c2 ?? fin2, opt), v.x, v.y, v.z, opt.rx ?? 0, opt.ry ?? 0, opt.rz ?? 0); },
     ball: (r, col, v, sx = 1, sy = 1, sz = 1) => p.ball(r, col, v.x, v.y, v.z, sx, sy, sz),
     tube: (pts, r, col, n = 8) => p.tube(pts, r, col, n),
@@ -181,15 +197,15 @@ function make(f, o) {
     star: (u, a, r, col) => { const v = at(o, u, a, 0.006); const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const e = (i / 10) * Math.PI * 2 + Math.PI / 2; const R = i % 2 ? r * 0.45 : r; i ? s.lineTo(Math.cos(e) * R, Math.sin(e) * R) : s.moveTo(Math.cos(e) * R, Math.sin(e) * R); } const n = new THREE.Vector3(0, Math.sin(a), Math.cos(a)); p.geo(new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: false }).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n)).translate(v.x, v.y, v.z), col); },
   };
   // 背鰭、臀鰭、腹鰭、胸鰭
-  if (o.dorsal !== null) { const d = o.dorsal ?? 'tri'; const u = o.dorsalU ?? 0.42; const v = topAt(u); const k = o.dorsalK ?? 1; add(finGeo(DORSAL[d].map(([x, y]) => [x * k * L, y * k]), fin, o.finTip ?? fin2, { fold: d === 'flow' ? 0.012 : 0 }), v.x, v.y - 0.025, 0); }
-  if (o.anal !== null) { const v = at(o, o.analU ?? 0.7, -Math.PI / 2); const k = o.analK ?? 0.62; add(finGeo(DORSAL[o.anal ?? 'round'].map(([x, y]) => [x * k * L, y * k]), fin, o.finTip ?? fin2, { fold: o.anal === 'flow' ? 0.012 : 0 }), v.x, v.y + 0.02, 0, Math.PI); }
+  if (o.dorsal !== null) { const d = o.dorsal ?? 'tri'; const k = o.dorsalK ?? 1; ride(DORSAL[d].map(([x, y]) => [x * k * L, y * k]), o.dorsalU ?? 0.42, 1, fin, o.finTip ?? fin2, { fold: d === 'flow' ? 0.012 : 0 }); }
+  if (o.anal !== null) { const k = o.analK ?? 0.62; ride(DORSAL[o.anal ?? 'round'].map(([x, y]) => [x * k * L, y * k]), o.analU ?? 0.7, -1, fin, o.finTip ?? fin2, { fold: o.anal === 'flow' ? 0.012 : 0 }); }
   const pk = o.pec ?? 1;
   if (pk) for (const s of [-1, 1]) {
     const v = at(o, o.pecU ?? 0.27, s > 0 ? -0.35 : Math.PI + 0.35, -0.006);
-    const g = finGeo([[0.02, 0.02], [-0.06, 0.055], [-0.15, 0.04], [-0.17, -0.03], [-0.1, -0.07], [0.0, -0.03]].map(([x, y]) => [x * pk, y * pk]), fin, o.finTip ?? fin2, { thick: 0.008 });
+    const g = finGeo([[0.07, 0.03], [-0.06, 0.055], [-0.15, 0.04], [-0.17, -0.03], [-0.1, -0.07], [0.05, -0.035]].map(([x, y]) => [x * pk, y * pk]), fin, o.finTip ?? fin2, { thick: 0.008 });
     add(g, v.x, v.y, v.z, s * 0.5, s * 0.62, 0.35);
     const w = at(o, 0.46, s > 0 ? -1.15 : Math.PI + 1.15, -0.01);
-    add(finGeo([[0.02, 0], [-0.04, -0.06], [-0.1, -0.08], [-0.09, -0.02], [-0.04, 0]].map(([x, y]) => [x * pk, y * pk]), fin, o.finTip ?? fin2, { thick: 0.008 }), w.x, w.y, w.z, -s * 0.35);
+    add(finGeo([[0.03, 0.035], [-0.04, -0.06], [-0.1, -0.08], [-0.09, -0.02], [-0.05, 0.035]].map(([x, y]) => [x * pk, y * pk]), fin, o.finTip ?? fin2, { thick: 0.008 }), w.x, w.y, w.z, -s * 0.35);
   }
   // 眼睛、腮紅、嘴巴
   const eu = o.eyeU ?? 0.13;
@@ -249,7 +265,7 @@ const SPEC = {
   // 吳郭魚：高高的身體、直條紋、刺刺的背鰭
   1: (f) => ({ body: 'deep', dorsal: 'spiky', dorsalK: 1.15, dorsalU: 0.45, tail: 'fan', tailK: 0.85, paint: (q, u, y) => (u > 0.24 && Math.sin(u * 42) > 0.35 && y > -0.55 ? q.lerp(C(0x3c4434), 0.42) : q) }),
   // 香魚：腮後面一塊黃斑、鰭黃黃的
-  2: (f) => ({ body: 'slim', dorsal: 'sail', dorsalK: 0.9, fin: 0xe8c05a, extra: (k) => { for (const s of [0.05, Math.PI - 0.05]) k.dot(0.27, s, 0.032, 0xffd23a, 0.3); const v = k.at(0.82, Math.PI / 2, -0.01); k.add(finGeo([[0.03, 0], [-0.01, 0.045], [-0.045, 0.03], [-0.03, 0]], 0xff9a4a, 0xffc07a), v.x, v.y, 0); } }),
+  2: (f) => ({ body: 'slim', dorsal: 'sail', dorsalK: 0.9, fin: 0xe8c05a, extra: (k) => { for (const s of [0.05, Math.PI - 0.05]) k.dot(0.27, s, 0.032, 0xffd23a, 0.3); k.ride([[0.045, 0], [-0.01, 0.06], [-0.05, 0.045], [-0.035, 0]], 0.82, 1, 0xff9a4a, 0xffc07a); } }),
   3: (f) => ({ body: 'carp', h: 1.12, dorsal: 'sail', scales: 0.42 }),
   // 錦鯉：白底紅斑、飄飄的鰭
   4: (f) => ({ body: 'carp', belly: f.color, back: f.color, dorsal: 'flow', dorsalK: 0.72, tail: 'fan', fin: 0xffffff, fin2: 0xffe0d0, whisk: { l: 0.1, c: 0xe8c8a0 }, paint: (q, u, y, z) => (blot(u + (z > 0 ? 0 : 3), y * 0.32 + 1, 6.2, 11) > 0.56 && y > -0.35 ? C(f.patch) : u < 0.12 && y > 0.55 ? C(f.patch) : q) }),
@@ -276,7 +292,7 @@ const SPEC = {
   // 石斑仔：一塊一塊斑、厚嘴唇
   17: (f) => ({ body: 'carp', h: 1.05, dorsal: 'spiky', tail: 'round', eyeA: 0.55, mouth: 1.5, paint: (q, u, y, z) => (blot(u + (z > 0 ? 0 : 2), y * 0.4, 9, 5) > 0.55 ? q.lerp(C(f.patch), 0.75) : q) }),
   // 小蝦虎：頭大大、眼睛在上面、坐在石頭上的樣子
-  18: (f) => ({ body: 'goby', dorsal: 'round', dorsalU: 0.36, tail: 'round', eyeA: 0.95, eyeU: 0.12, eyeR: 0.05, pec: 1.35, pecU: 0.3, paint: (q, u, y) => (blot(u, y * 0.4, 11, 8) > 0.6 && y > -0.3 ? q.lerp(C(0x7a5a3a), 0.6) : q), extra: (k) => { const v = k.at(0.62, Math.PI / 2, -0.012); k.add(finGeo(DORSAL.round.map(([x, y]) => [x * 0.8, y * 0.75]), 0xb8a07a, 0xffe8b0), v.x, v.y, 0); } }),
+  18: (f) => ({ body: 'goby', dorsal: 'round', dorsalU: 0.36, tail: 'round', eyeA: 0.95, eyeU: 0.12, eyeR: 0.05, pec: 1.35, pecU: 0.3, paint: (q, u, y) => (blot(u, y * 0.4, 11, 8) > 0.6 && y > -0.3 ? q.lerp(C(0x7a5a3a), 0.6) : q), extra: (k) => { k.ride(DORSAL.round.map(([x, y]) => [x * 0.8, y * 0.75]), 0.62, 1, 0xb8a07a, 0xffe8b0); } }),
   // 泥鰍：細長彎彎的、嘴邊一圈鬍鬚
   19: (f) => ({ body: 'eel', wave: 0.055, waveN: 1.05, len: 1.08, dorsal: 'small', dorsalU: 0.58, tail: 'round', tailK: 0.62, pec: 0.6, eyeR: 0.026, eyeU: 0.09, eyeA: 0.5, whisk: { n: 3, l: 0.11, down: 0.7 }, paint: (q, u, y) => (blot(u, y * 0.3, 16, 3) > 0.62 && y > -0.2 ? q.lerp(C(0x3a3020), 0.6) : q) }),
   // 大肚魚：小小一隻、肚子圓滾滾
@@ -294,7 +310,7 @@ const SPEC = {
   // 抹茶鯉：頭上奶泡、小茶葉
   27: (f) => ({ body: 'carp', dorsal: 'sail', tail: 'fan', scales: 0.3, belly: 0xe8f2c8, whisk: { l: 0.09, c: 0xd8e8b0 }, extra: (k) => { for (let i = 0; i < 13; i++) { const u = 0.09 + (i % 5) * 0.048; const a = Math.PI / 2 + ((i % 3) - 1) * 0.5; k.dot(u, a, 0.034, i % 2 ? 0xffffff : 0xfaf6e4, 0.62); } leafTop(k, 0.17, 0x5f9a3a, 2, 1); } }),
   // 鱸魚：大嘴巴、側面一排深色斑
-  28: (f) => ({ body: 'trout', h: 1.1, dorsal: 'spiky', dorsalU: 0.36, tail: 'fan', mouth: 2.4, belly: 0xf2f0dc, paint: (q, u, y) => (Math.abs(y - 0.1) < 0.16 + blot(u, 1, 13, 6) * 0.22 && u > 0.18 ? q.lerp(C(0x2e3c26), 0.6) : q), extra: (k) => { const v = k.at(0.66, Math.PI / 2, -0.012); k.add(finGeo(DORSAL.round.map(([x, y]) => [x * 0.8, y * 0.95]), k.back, 0xc8d0a8), v.x, v.y, 0); } }),
+  28: (f) => ({ body: 'trout', h: 1.1, dorsal: 'spiky', dorsalU: 0.36, tail: 'fan', mouth: 2.4, belly: 0xf2f0dc, paint: (q, u, y) => (Math.abs(y - 0.1) < 0.16 + blot(u, 1, 13, 6) * 0.22 && u > 0.18 ? q.lerp(C(0x2e3c26), 0.6) : q), extra: (k) => { k.ride(DORSAL.round.map(([x, y]) => [x * 0.8, y * 0.95]), 0.66, 1, k.back, 0xc8d0a8); } }),
   // 鱘龍魚：長鼻子、背上一排骨板、像鯊魚的尾巴
   29: (f) => ({ body: 'long', len: 1.05, h: 1.15, w: 1.1, dorsal: 'tri', dorsalK: 0.7, dorsalU: 0.82, tail: 'shark', tailK: 0.85, eyeU: 0.12, eyeR: 0.027, mouth: null, belly: 0xf4f0e4, whisk: { n: 2, l: 0.09, fwd: 0.05, down: 1 }, extra: (k) => { const v = k.at(0.02, 0); k.p.geo(new THREE.ConeGeometry(0.05, 0.17, 10).rotateZ(-Math.PI / 2).scale(1, 0.55, 1), f.color, v.x + 0.06, v.y + 0.012, 0); for (let i = 0; i < 9; i++) { const u = 0.2 + i * 0.066; const w = k.at(u, Math.PI / 2); k.p.geo(new THREE.ConeGeometry(0.026, 0.045, 4), 0xd8d4c4, w.x, w.y + 0.012, 0); for (const s of [0.12, Math.PI - 0.12]) k.dot(u + 0.02, s, 0.0165, 0xd8d4c4, 0.7); } } }),
   // 河豚寶寶：圓球、小刺、白肚子
@@ -346,7 +362,7 @@ const SPEC = {
   // 🦈 大白鯊：流線身體、大白肚子、腮裂、尖牙（笑笑的）
   55: (f) => ({ hold: { x: 0, y: 0.08, z: 0 }, body: 'whale', h: 0.82, w: 0.82, dorsal: null, anal: null, tail: 'moon', tailK: 1.15, pec: 0, eyeR: 0.03, eyeA: 0.3, eyeU: 0.14, mouth: null, belly: 0xffffff, back: mix(f.color, 0x30405a, 0.45).getHex(), fin: f.fin, fin2: mix(f.fin, 0xffffff, 0.25).getHex(), paint: (q, u, y) => (y > 0.02 ? mix(f.color, 0x44546c, st(0.1, 1, y) * 0.6) : y < -0.1 ? C(0xffffff) : q), extra: (k) => { k.fin([[0.13, 0], [0.04, 0.17], [-0.06, 0.25], [-0.055, 0.1], [-0.1, 0]], 0.42, Math.PI / 2); k.fin([[0.04, 0], [0, 0.05], [-0.035, 0.05], [-0.04, 0]], 0.82, Math.PI / 2); for (const s of [-1, 1]) { const v = k.at(0.36, s > 0 ? -0.35 : Math.PI + 0.35, -0.01); k.add(finGeo([[0.05, 0], [-0.08, -0.1], [-0.22, -0.2], [-0.16, -0.06], [-0.08, 0]], f.fin, 0xd8e0ea), v.x, v.y, v.z, -s * 0.75); for (let i = 0; i < 4; i++) { const g = [0.34, 0.1, -0.14].map((a) => { const w = k.at(0.27 + i * 0.022, s > 0 ? a : Math.PI - a, 0.002); return [w.x, w.y, w.z]; }); k.p.tube(g, 0.0045, 0x4a5a70, 4); } } const m = []; for (let i = 0; i <= 8; i++) { const a = -Math.PI / 2 + (i / 8 - 0.5) * 2.3; const w = k.at(0.075 + Math.abs(i / 8 - 0.5) * 0.09, a, 0.002); m.push([w.x, w.y, w.z]); } k.p.tube(m, 0.0075, 0x8a3a4a, 14); for (let i = 1; i < 8; i++) k.p.geo(new THREE.ConeGeometry(0.0105, 0.026, 4).rotateX(Math.PI), 0xffffff, m[i][0] + 0.003, m[i][1] - 0.008, m[i][2]); const n = k.at(0.01, 0); k.p.ball(0.062, mix(f.color, 0x44546c, 0.35).getHex(), n.x - 0.045, n.y + 0.03, 0, 1.45, 0.8, 1.25); } }),
   // 翻車魚：大圓盤、上下兩片長鰭、荷葉邊的小尾巴
-  56: (f) => ({ soft: true, body: 'ball', len: 0.86, h: 0.98, w: 0.42, dorsal: null, anal: null, tail: 'round', tailK: 0.01, pec: 0.8, pecU: 0.44, eyeR: 0.042, eyeU: 0.17, eyeA: 0.35, belly: 0xf4f8fa, fin: f.fin, fin2: mix(f.fin, 0xffffff, 0.4).getHex(), paint: (q, u, y, z) => (blot(u + (z > 0 ? 0 : 3), y * 0.6, 8, 5) > 0.62 ? q.lerp(C(0xffffff), 0.45) : q), extra: (k) => { for (const s of [1, -1]) { const v = k.at(0.76, (s * Math.PI) / 2, -0.012); (s > 0 ? k.p : k.soft).own(finGeo([[0.08, 0], [0.03, 0.2 * s], [-0.05, 0.42 * s], [-0.1, 0.38 * s], [-0.09, 0.18 * s], [-0.09, 0]], k.fin1, k.fin2).translate(v.x, v.y, 0)); } }, tailExtra: ({ p }) => { for (let i = 0; i < 7; i++) p.ball(0.052, i % 2 ? f.fin : f.color, 0.03 - Math.cos((i - 3) * 0.42) * 0.03, (i - 3) * 0.064, 0, 0.95, 1, 0.42); } }),
+  56: (f) => ({ soft: true, body: 'ball', len: 0.86, h: 0.98, w: 0.42, dorsal: null, anal: null, tail: 'round', tailK: 0.01, pec: 0.8, pecU: 0.44, eyeR: 0.042, eyeU: 0.17, eyeA: 0.35, belly: 0xf4f8fa, fin: f.fin, fin2: mix(f.fin, 0xffffff, 0.4).getHex(), paint: (q, u, y, z) => (blot(u + (z > 0 ? 0 : 3), y * 0.6, 8, 5) > 0.62 ? q.lerp(C(0xffffff), 0.45) : q), extra: (k) => { for (const s of [1, -1]) { const v = k.at(0.76, (s * Math.PI) / 2, -0.012); (s > 0 ? k.p : k.soft).own(finGeo([[0.08, -0.03 * s], [0.03, 0.2 * s], [-0.05, 0.42 * s], [-0.1, 0.38 * s], [-0.09, 0.18 * s], [-0.06, -0.1 * s]], k.fin1, k.fin2).translate(v.x, v.y, 0)); } }, tailExtra: ({ p }) => { for (let i = 0; i < 7; i++) p.ball(0.052, i % 2 ? f.fin : f.color, 0.03 - Math.cos((i - 3) * 0.42) * 0.03, (i - 3) * 0.064, 0, 0.95, 1, 0.42); } }),
   // 皇帶魚：長長的銀帶子、紅色的冠和飄帶
   57: (f) => ({ body: 'eel', len: 1.18, h: 1.05, w: 0.55, wave: 0.045, waveN: 1.3, seg: 38, dorsal: null, anal: null, tail: 'flame', tailK: 0.4, pec: 0.45, eyeR: 0.034, eyeU: 0.07, belly: 0xffffff, fin: f.fin, fin2: 0xffa08a, paint: (q, u, y) => (Math.sin(u * 60) > 0.72 && Math.abs(y) < 0.7 ? q.lerp(C(0x7a9ac0), 0.4) : q), extra: (k) => { ridge(k, 0.1, 0.98, 22, 0.085, f.fin, 0xff9a80); const v = k.at(0.075, Math.PI / 2); for (let i = 0; i < 5; i++) k.p.tube([[v.x - i * 0.014, v.y - 0.01, 0], [v.x + 0.02 - i * 0.035, v.y + 0.15 - i * 0.012, (i % 2 ? 1 : -1) * 0.015], [v.x - 0.05 - i * 0.055, v.y + 0.24 - i * 0.024, 0]], 0.0075, f.fin, 8), k.p.ball(0.015, 0xff8a70, v.x - 0.05 - i * 0.055, v.y + 0.24 - i * 0.024, 0); for (const s of [-1, 1]) { const w = k.at(0.17, s > 0 ? -1.1 : Math.PI + 1.1); k.p.tube([[w.x, w.y, w.z], [w.x - 0.05, w.y - 0.12, w.z + s * 0.03], [w.x - 0.16, w.y - 0.19, w.z + s * 0.04]], 0.0055, f.fin, 8); k.p.ball(0.018, f.fin, w.x - 0.165, w.y - 0.195, w.z + s * 0.04, 1.5, 1, 0.6); } } }),
   // 鬼頭刀：高額頭、藍綠黃漸層、一整條背鰭

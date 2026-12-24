@@ -144,7 +144,7 @@ export function createResidents(api) {
     const pts = [];
     // 湖畔碼頭：碼頭伸進湖裡，碼頭上和岸上之間一定要先走到碼頭根部，不能斜斜穿過湖面
     if (n.room === 'lake_dock') {
-      const onDock = (p) => p.z < 2.0 && Math.abs(p.x) < 1.3;
+      const onDock = (p) => p.z < 2.0 && Math.abs(p.x) < 1.4;
       if (onDock(n) !== onDock(to)) pts.push({ x: DOCK_ROOT.x, z: DOCK_ROOT.z });
     }
     pts.push(to);

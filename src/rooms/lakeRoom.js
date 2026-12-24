@@ -19,13 +19,12 @@ import { t } from '../i18n/i18n.js';
 import { buildSnowfall, buildXmasExtras } from './xmasDecor.js';
 import { createBoatLayer } from './boatLayer.js';
 import { createBoatRaceLayer } from './boatRaceLayer.js';
-import { BOAT_FROM, BOATS } from '../game/boats.js';
+import { BOAT_FROM, BOATS, DOCK_END, DOCK_HALF } from '../game/boats.js';
 import { isOpen } from '../game/dailySpecial.js';
 
 export const LAKE_WATER_Y = -0.35;
 
 const WATER_Y = -0.35;
-const DOCK_END = -6.2;
 const MOON_DIR = new THREE.Vector3(-0.5, 0.75, -0.45).normalize(); // 與森林同一顆月亮
 
 function createWater() {
@@ -148,7 +147,7 @@ export function createLakeRoom() {
   const dock = new THREE.Group();
   const dockLen = 2.6 - DOCK_END;
   for (let i = 0; i < Math.floor(dockLen / 0.32); i++) {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.28), i % 3 === 0 ? lowpoly(0x6e4c30) : plank);
+    const p = new THREE.Mesh(new THREE.BoxGeometry(DOCK_HALF * 2, 0.06, 0.28), i % 3 === 0 ? lowpoly(0x6e4c30) : plank);
     p.position.set((rand() - 0.5) * 0.04, 0, 2.5 - i * 0.32);
     p.rotation.y = (rand() - 0.5) * 0.03;
     dock.add(p);
@@ -156,7 +155,7 @@ export function createLakeRoom() {
   for (let z = 2.2; z > DOCK_END; z -= 2) {
     for (const side of [-1, 1]) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.5, 6), lowpoly(0x5b3f28));
-      post.position.set(side * 0.72, -0.5, z);
+      post.position.set(side * (DOCK_HALF - 0.03), -0.5, z);
       dock.add(post);
     }
   }
@@ -166,7 +165,7 @@ export function createLakeRoom() {
   // 🎄 作者 11/18：湖畔釣魚區也有聖誕風：碼頭兩邊一串小燈、岸邊幾棵小聖誕樹
   /** 🎣 作者 12/12「那邊太擠，清出樹木」：釣蝦場開了以後，岸上右後方那一塊不放石頭、小聖誕樹 */
   const pondClear = (x, z) => shrimpOpen() && x > 0.9 && x < 11.8 && z > 3.3 && z < 8.7; // 🦐 12/19 池子變大＋攤位搬到右邊
-  const decoStrings = [-1, 1].map((side) => ({ x0: side * 0.8, z0: 2.5, x1: side * 0.8, z1: DOCK_END + 0.1, y: 0.07, n: 22 }));
+  const decoStrings = [-1, 1].map((side) => ({ x0: side * (DOCK_HALF + 0.05), z0: 2.5, x1: side * (DOCK_HALF + 0.05), z1: DOCK_END + 0.1, y: 0.07, n: 22 }));
   const decoSpots = [{ x: -2.4, z: 3.6, s: 1 }, { x: 2.6, z: 4.2, s: 0.9 }, { x: -4.6, z: 5.4, s: 1.1 }, { x: 4.8, z: 5.8, s: 1 }].filter((p) => !pondClear(p.x, p.z));
   const xmasDeco = buildXmasExtras({
     strings: decoStrings,
@@ -177,7 +176,7 @@ export function createLakeRoom() {
 
   // 碼頭盡頭的提燈
   const lanterns = [];
-  for (const [x, z] of [[-0.72, DOCK_END + 0.2], [0.72, 1.6]]) {
+  for (const [x, z] of [[-DOCK_HALF + 0.03, DOCK_END + 0.2], [DOCK_HALF - 0.03, 1.6]]) {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.2, 6), lowpoly(0x4d3524));
     pole.position.set(x, 0.6, z);
     group.add(pole);
@@ -267,7 +266,7 @@ export function createLakeRoom() {
     leafArea: (rnd) => {
       const x = (rnd() - 0.5) * 18;
       const z = 1.9 + rnd() * 6.5;
-      return Math.abs(x) < 1 || inPond(x, z, 0.3) ? null : { x, z };
+      return Math.abs(x) < DOCK_HALF + 0.25 || inPond(x, z, 0.3) ? null : { x, z };
     },
     shelters: PONDROOF,
     seed: 31,
@@ -369,7 +368,7 @@ export function createLakeRoom() {
   const landResolve = makeResolver(colliders, [
     tidal.area, // 🦪 退水時往湖裡多一塊
     { type: 'rect', minX: -LAKE_HALF, maxX: LAKE_HALF, minZ: 1.6, maxZ: 8.6 }, // 🏖️ 12/18 作者「海岸線太短」：左右 9 → 14
-    { type: 'rect', minX: -0.72, maxX: 0.72, minZ: DOCK_END, maxZ: 2.6 },
+    { type: 'rect', minX: 0.03 - DOCK_HALF, maxX: DOCK_HALF - 0.03, minZ: DOCK_END, maxZ: 2.6 },
     ...(wade ? [WADE_AREA] : []), // 🌊 淺灘
   ]);
   const wadeFx = wade ? createWadeFx(group, WATER_Y) : null;
@@ -383,13 +382,14 @@ export function createLakeRoom() {
    *   碼頭盡頭 → 面向湖心；碼頭中段 → 面向比較近的那一側；岸邊靠水 → 面向湖
    */
   function fishingSpot(pos) {
-    const onDock = Math.abs(pos.x) <= 0.8 && pos.z <= 1.0 && pos.z >= DOCK_END - 0.1;
+    const onDock = Math.abs(pos.x) <= DOCK_HALF + 0.05 && pos.z <= 1.0 && pos.z >= DOCK_END - 0.1;
     if (onDock) {
       if (pos.z < DOCK_END + 1.6) return { dir: [0, -1], face: Math.PI };
-      return pos.x >= 0 ? { dir: [1, 0], face: Math.PI / 2 } : { dir: [-1, 0], face: -Math.PI / 2 };
+      const pull = Math.max(1, DOCK_HALF + 0.3 - Math.abs(pos.x)); // 拉上來的魚停在棧板外面的水裡，不會鑽進木板下
+      return pos.x >= 0 ? { dir: [1, 0], face: Math.PI / 2, pull } : { dir: [-1, 0], face: -Math.PI / 2, pull };
     }
     if (wade && wadeY(pos.x, pos.z) < WATER_Y - 0.02) return null; // 🌊 站在水裡不能坐下釣魚（岸邊沙坡上可以）
-    if (pos.z <= 2.9 && Math.abs(pos.x) > 0.9) return { dir: [0, -1], face: Math.PI };
+    if (pos.z <= 2.9 && Math.abs(pos.x) > DOCK_HALF + 0.15) return { dir: [0, -1], face: Math.PI };
     return null;
   }
 
@@ -480,7 +480,7 @@ export function createLakeRoom() {
         }
         this.fishSpot = { x: p.x, z: p.z, face: spot.face };
         actions.start('fish');
-        this.fishing?.start(actions, { x: p.x, z: p.z, dir: spot.dir, group, waterY: WATER_Y, place: 'lake' });
+        this.fishing?.start(actions, { x: p.x, z: p.z, dir: spot.dir, pull: spot.pull, group, waterY: WATER_Y, place: 'lake' });
         return true;
       }
       // 🗑️ 作者 11/27：租船看板旁邊的垃圾撿不到（一直跳租船）→ 旁邊有垃圾、可以撿的石頭貝殼，先撿

@@ -45,7 +45,7 @@ export function digHoles(tideId) {
   while (out.length < 10) {
     const x = (rnd() * 2 - 1) * 8.4;
     const z = FLAT_Z[0] + 0.25 + rnd() * 1.6;
-    if (Math.abs(x) < 1.4) continue; // 碼頭
+    if (Math.abs(x) < 1.8) continue; // 碼頭
     if (out.some(([a, b]) => Math.hypot(a - x, b - z) < 1.2)) continue;
     out.push([+x.toFixed(2), +z.toFixed(2)]);
   }

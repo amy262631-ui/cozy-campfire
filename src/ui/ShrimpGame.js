@@ -1,3 +1,4 @@
+import { picUrl } from './itemPic.js'; // 🖼️ 實物圖
 import { t } from '../i18n/i18n.js';
 import * as THREE from 'three';
 import { POND, POND_SHRIMP, POND_BY_ID, POND_BAITS, POND_BAIT_BY_ID, BAIT_PRICE, BAIT_USES, baitFresh, POND_SEATS, seatLane } from '../game/shrimpPond.js';
@@ -547,7 +548,7 @@ export function setupShrimpGame(ctx) {
     ];
     const kinds = POND_SHRIMP.map((x) => {
       const has = found(x.id);
-      return `<div class="craft-row"><i class="dex-emoji">${has ? x.icon : '❔'}</i><div class="craft-info"><b>${has ? t(x.zh) : t('？？？')}</b><small>${has ? t('{a}～{b} 公分', { a: x.cm[0], b: x.cm[1] }) : t(x.hint)}</small>${best[x.id] ? `<div class="needs">${t('🏆 我的最大：{cm} 公分', { cm: best[x.id] })}</div>` : ''}</div></div>`;
+      return `<div class="craft-row">${has && picUrl(x) ? `<img src="${picUrl(x)}" alt="" loading="lazy" width="48" height="48" style="border-radius:10px">` : `<i class="dex-emoji">${has ? x.icon : '❔'}</i>`}<div class="craft-info"><b>${has ? t(x.zh) : t('？？？')}</b><small>${has ? t('{a}～{b} 公分', { a: x.cm[0], b: x.cm[1] }) : t(x.hint)}</small>${best[x.id] ? `<div class="needs">${t('🏆 我的最大：{cm} 公分', { cm: best[x.id] })}</div>` : ''}</div></div>`;
     }).join('');
     const bd = S.info?.board;
     const rank = bd?.list?.length

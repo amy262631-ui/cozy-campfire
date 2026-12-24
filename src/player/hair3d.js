@@ -573,11 +573,18 @@ for (let i = 0; i < 7; i++) pet({ phi: FRONT + PI + (i - 3) * 0.28, th0: PI * 0.
       tail([[0, -0.02, -0.34], [0, -0.1, -0.46], [0, -0.24, -0.56], [0.01, -0.38, -0.56], [0.03, -0.52, -0.5]], 0.11, 3); // ☂️ 雨帽：綁低一點，從帽簷下面出來
       return g;
     }
-    tail(fit.back ? [T, [0.01, 0.46 + lowY, -0.46], [0.03, 0.32 + lowY, -0.62], [0.04, 0.12, -0.68], [0.02, -0.06, -0.7]] : [T, [0.01, 0.47 + lowY, -0.44], [0.03, 0.34 + lowY, -0.62], [0.04, 0.06, -0.65], [0.01, -0.2, -0.56], [0.04, -0.36, -0.6]], 0.12, 3); // 背背包：短一點
+    // 🔗 12/24 21:51 作者「馬尾位處有斷點」：整束往下、往前貼回後腦勺（DY、DZ），髮根從頭髮裡面長出來
+    const DY = -0.035;
+    const DZ = 0.01;
+    const pts = (fit.back ? [T, [0.01, 0.46 + lowY, -0.46], [0.03, 0.32 + lowY, -0.62], [0.04, 0.12, -0.68], [0.02, -0.06, -0.7]] : [T, [0.01, 0.47 + lowY, -0.44], [0.03, 0.34 + lowY, -0.62], [0.04, 0.06, -0.65], [0.01, -0.2, -0.56], [0.04, -0.36, -0.6]]).map(([x, y, z]) => [x, y + DY, z + DZ]);
+    tail(pts, 0.12, 3); // 背背包：短一點
     const jade = new THREE.MeshStandardMaterial({ color: 0xe8c66a, metalness: 0.45, roughness: 0.3 });
-    const ring = add(new THREE.CylinderGeometry(0.07, 0.086, 0.07, 24), acc); ring.position.set(0, 0.405 + lowY, -0.325 + lowY * 0.4); ring.rotation.x = -0.95;
+    const ring = add(new THREE.CylinderGeometry(0.07, 0.086, 0.07, 24), acc); ring.position.set(0, 0.405 + lowY + DY, -0.325 + lowY * 0.4 + DZ); ring.rotation.x = -0.95;
     for (const y of [-0.034, 0.034]) { const r2 = new THREE.Mesh(new THREE.TorusGeometry(y < 0 ? 0.086 : 0.072, 0.008, 8, 26), jade); r2.position.y = y; r2.rotation.x = PI / 2; ring.add(r2); }
-    for (const sx of [-1, 1]) add(sheet((u, v) => [sx * (0.05 + 0.2 * Math.sin(v * 1.7)) + (u - 0.5) * 0.05, 0.42 + lowY - v * (fit.back ? 0.5 : 0.74) + 0.07 * Math.sin(v * 3), -0.4 - 0.2 * Math.sin(v * 2.4) + (u - 0.5) * 0.02], 3, 20), new THREE.MeshStandardMaterial({ color: c2, roughness: 0.6, side: THREE.DoubleSide }));
+    const root = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.125, 0.17, 20, 1, true), hm); // 髮根：從後腦勺收進髮圈
+    root.position.y = -0.1;
+    ring.add(root);
+    for (const sx of [-1, 1]) add(sheet((u, v) => [sx * (0.05 + 0.2 * Math.sin(v * 1.7)) + (u - 0.5) * 0.05, 0.42 + lowY + DY - v * (fit.back ? 0.5 : 0.74) + 0.07 * Math.sin(v * 3), -0.4 + DZ - 0.2 * Math.sin(v * 2.4) + (u - 0.5) * 0.02], 3, 20), new THREE.MeshStandardMaterial({ color: c2, roughness: 0.6, side: THREE.DoubleSide }));
   } else if (kind === 'layer') {
     // 蓬鬆層次短髮：厚厚碎瀏海蓋到眉毛，髮尾一片一片
     cap({ bottom: back(PI * 0.24, PI * 0.56), lift: 0.05, groove: 0.008, grooveN: 22 });

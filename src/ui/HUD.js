@@ -532,7 +532,7 @@ export class HUD {
       setTimeout(() => el.remove(), 500);
     }, ms);
     // 最多同時 3 則
-    const max = compactScreen() ? 2 : 3;
+    const max = document.body.classList.contains('fishing') ? 1 : compactScreen() ? 2 : 3; // 🎣 釣魚中只留 1 則（作者 12/24「中間一直跑東西很煩」）
     while (this.el.toasts.children.length > max) this.el.toasts.firstChild.remove();
     return el; // 12/16：讓呼叫的地方可以加按鈕（例：鴨蛋「看一下」）
   }

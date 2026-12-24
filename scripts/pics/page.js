@@ -68,6 +68,16 @@ function onFox(o, key, at = o.slot) {
   if (o.st === 'raincoat') g.rotation.y = Math.PI + 0.75; // 🐸 青蛙臉在背後的連帽上：轉過身拍背面
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6));
   m.position.y = y;
+  if (o.kind === 'clip') {
+    // 📎 12/24 作者「右邊髮夾展示要改方向」：夾在右前側的，鏡頭轉到髮夾那一邊、靠近一點拍
+    g.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(f.outfit.clip);
+    const c = b.getCenter(new THREE.Vector3());
+    m.position.set(c.x * 0.75, c.y * 0.85 + 0.95 * 0.15 - 0.02, c.z * 0.75);
+    m.scale.setScalar(Math.min(0.33, Math.max(0.27, b.getSize(new THREE.Vector3()).length() * 0.42)) / r);
+    m.updateMatrixWorld(true);
+    return shoot(g, { yaw: o.clip === 'curler' ? 0.3 : 0.72, up: 0.2, zoom: 1, focus: m });
+  }
   m.updateMatrixWorld(true);
   return shoot(g, { yaw, up: 0.16, zoom: 1, focus: m });
 }

@@ -162,39 +162,34 @@ export class FishingUI {
     return { newRecord, firstTime, crown, newCrown };
   }
 
-  showCard(index, size, { newRecord, firstTime, rank, shiny, crown, newCrown, trash } = {}) {
+  /** 釣到的小牌子（作者 12/24 23:03「牌子很占畫面，想要精簡化」）：一行寫完；第一次、新紀錄、皇冠、稀有的才多一行小字 */
+  showCard(index, size, { newRecord, firstTime, rank, shiny, crown, newCrown, trash, perfect } = {}) {
     const f = FISH[index];
     const tr = f.junk ? TRASH_BY_ID[trash] : null; // ♻️ 12/11：垃圾顯示放進袋子的那一件
     const badges = [];
-    if (crown && crownsOpen()) badges.push('<b class="badge crown">' + (newCrown ? t('👑 拿到皇冠！') : t('👑 皇冠尺寸')) + '</b>');
-    if (shiny) badges.push('<b class="badge shiny">' + t('✨ 異色') + '</b>');
-    if (firstTime && !f.junk) badges.push('<b class="badge new">' + t('第一次釣到') + '</b>');
-    else if (newRecord && !f.junk) badges.push('<b class="badge record">' + t('個人新紀錄') + '</b>');
-    if (rank) badges.push(`<b class="badge rank">${t('釣魚排行第 {rank} 名', { rank })}</b>`);
-    const title = f.junk ? t('撈到了垃圾⋯') : shiny ? t('✨ 哇！異色的！') : f.legend ? t('🐉 傳說之魚現身！') : f.rarity >= 4 ? t('🎉 大豐收！') : t('🎣 釣到了！');
+    if (crown && crownsOpen()) badges.push(newCrown ? t('👑 拿到皇冠！') : t('👑 皇冠尺寸'));
+    if (shiny) badges.push(t('✨ 異色'));
+    if (firstTime && !f.junk) badges.push(t('第一次釣到'));
+    else if (newRecord && !f.junk) badges.push(t('個人新紀錄'));
+    if (rank) badges.push(t('釣魚排行第 {rank} 名', { rank }));
+    const note = f.note && (firstTime || f.junk) && (!tr || trash === 'glass_bottle') ? f.note : '';
+    if (note) badges.push(note);
     this.el.card.className = `fish-card show rarity-${f.rarity}${shiny ? ' shiny' : ''}`;
-    this.el.card.innerHTML = `
-      <div class="fish-card-row">
-        <span class="fish-card-title">${title}</span>
-        <span class="fish-card-name">${tr ? `${tr.icon} ${t(tr.zh)}` : f.name}</span>
-        ${f.rarity ? `<span class="fish-card-stars">${stars(f.rarity)}</span>` : ''}
-      </div>
-      <div class="fish-card-size">${f.junk ? t('順手帶走，讓湖更乾淨 ♻️') : t('{size} 公分', { size })}${f.note && (!tr || trash === 'glass_bottle') ? `<small>・${f.note}</small>` : ''}</div>
-      ${badges.length ? `<div class="fish-card-badges">${badges.join('')}</div>` : ''}
-      <div class="fish-card-coin" hidden></div>
-    `;
+    this.el.card.innerHTML = `<div class="fish-card-row"><span class="fish-card-name">${tr ? `${tr.icon} ${t(tr.zh)}` : `${perfect ? '🎯 ' : ''}${f.name}`}</span>${f.rarity ? `<span class="fish-card-stars">${'★'.repeat(f.rarity)}</span>` : ''}${f.junk ? '' : `<span class="fish-card-size">${t('{size} 公分', { size })}</span>`}<span class="fish-card-coin" hidden></span></div>${badges.length ? `<div class="fish-card-sub">${badges.join('・')}</div>` : ''}`;
     // 作者 11/22：「釣到魚撿到 1 顆松果」跟魚卡片重疊 → 寫進卡片裡
     if (this._coin && performance.now() - this._coin.at < 6000) this.#showCoin(this._coin.n, this._coin.fl);
     this._coin = null;
     clearTimeout(this._cardTimer);
-    this._cardTimer = setTimeout(() => this.el.card.classList.remove('show'), 4200);
+    this._cardTimer = setTimeout(() => this.el.card.classList.remove('show'), badges.length || f.rarity >= 4 ? 3600 : 2600);
   }
 
   #showCoin(n, fl) {
     const el = this.el.card.querySelector('.fish-card-coin');
     if (!el) return;
     el.hidden = false;
-    el.textContent = t('🌰 還撿到 {n} 顆松果', { n }) + (this.leftNote?.(fl) ?? ''); // 🎣 12/12：★2、★3 後面寫今天照價剩幾條
+    el.textContent = `🌰+${n}`;
+    // 🎣 12/12：★2、★3 今天照價剩幾條 → 剩 3 條以內才寫，平常不佔位置
+    if (typeof fl === 'number' && fl <= 3 && this.leftNote && !this.el.card.querySelector('.fish-card-left')) this.el.card.insertAdjacentHTML('beforeend', `<div class="fish-card-sub fish-card-left">${this.leftNote(fl)}</div>`);
   }
   /** 釣到魚順便撿到的松果：卡片在顯示就寫進卡片，還沒出來就等卡片出來再寫；回傳 true＝不用再跳提示 */
   addCoin(n, fishingNow, fl) {

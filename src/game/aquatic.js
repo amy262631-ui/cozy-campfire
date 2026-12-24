@@ -93,7 +93,7 @@ export const CAGE_SLOTS = 2; // 同時放幾個（月票多 1 個）
 export const CAGE_SLOTS_PASS = 3;
 /** 放籠點：碼頭兩邊（站在碼頭上按 E）；只能往後加（伺服器用第幾個記） */
 export const CAGE_SPOTS = [
-  { x: -1.0, z: -1.2 }, { x: 1.0, z: -2.4 }, { x: -1.0, z: -3.6 }, { x: 1.0, z: -4.8 }, { x: -1.0, z: -5.6 }, { x: 1.0, z: -0.4 },
+  { x: -1.45, z: -1.2 }, { x: 1.45, z: -2.4 }, { x: -1.45, z: -3.6 }, { x: 1.45, z: -4.8 }, { x: -1.45, z: -5.6 }, { x: 1.45, z: -0.4 },
 ];
 export const CAGE_NEAR = 1.6;
 /** 餌：從採集籃（蟲、蔬菜）或保冷箱（魚）拿一個 */
@@ -141,12 +141,12 @@ export const nwRareMul = (n) => Math.min(1 + 0.5 * Math.max(0, n - 1), 3);
 export function nwSpot(kind, rand = Math.random, lowTide = false) {
   const side = rand() < 0.5 ? -1 : 1;
   const W = 11.8; // 🏖️ 12/18 海岸線延伸（左右 9 → 14）：螃蟹、水母也冒到新的那兩段（原本 7）
-  if (kind === 'crab') return { x: side * (1.6 + rand() * W), z: 1.8 + rand() * 1.4 };
+  if (kind === 'crab') return { x: side * (1.8 + rand() * W), z: 1.8 + rand() * 1.4 };
   // 🦪 12/25 潮間帶退水時，岸邊淺水變成濕沙 → 水母只冒在碼頭兩邊、濕沙外面的水裡
-  if (lowTide) return { x: side * (1.15 + rand() * 0.55), z: -1.9 - rand() * 3.9 };
+  if (lowTide) return { x: side * (1.6 + rand() * 0.55), z: -1.9 - rand() * 3.9 };
   // 作者 12/11「岸邊」：水母大多冒在岸邊淺水（站在岸上伸手撈），少數在碼頭兩邊
-  if (rand() < 0.3) return { x: side * (1.15 + rand() * 0.55), z: -0.4 - rand() * 5.4 };
-  return { x: side * (1.6 + rand() * W), z: 0.35 + rand() * 0.45 }; // 🌊 淺灘水裡（岸上伸手、或走進水裡撈）
+  if (rand() < 0.3) return { x: side * (1.6 + rand() * 0.55), z: -0.4 - rand() * 5.4 };
+  return { x: side * (1.8 + rand() * W), z: 0.35 + rand() * 0.45 }; // 🌊 淺灘水裡（岸上伸手、或走進水裡撈）
 }
 /**
  * 作者 12/11「淺灘的動物不要跟垃圾混在一起」：冒出來的位置跟垃圾、石頭貝殼蜆仔點、籠子木樁、其他螃蟹水母保持距離

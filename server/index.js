@@ -83,7 +83,7 @@ import { LEGENDS, LEGEND_BY_ID, LEGEND_GAIN, legendHour, taipeiHour } from '../s
 import { OWL_HOURS, OWL_STAY_MS, OWL_EVERY_MS, OWL_POOP_MS, OWL_NEAR } from '../src/game/owl.js';
 import { RIVER_FROM, COOP_GAIN, COOP_MIN_TAPS, COOP_SEC, SKIP_PER_DAY, SKIP_GOOD, skipBounces, DUCK_PER_DAY, DUCK_MS, DUCK_FIRST_GAIN, DUCK_EGG_CHANCE } from '../src/game/river.js';
 import { pickleCap, pickleState, PICKLE_MS } from '../src/game/pickle.js';
-import { BOATS, BOAT_FROM, BOAT_MS, BOAT_MAX, BOAT_SLOTS, FEED_PRICE, FEED_MS, BOAT_LUCK, DOCK_END, keepOnLake, seatAt, OWN_BOAT_PRICE, OWN_BOAT_MS, OWN_NAME_MAX, BOAT_COLORS, MOOR_SLOTS, OWN_SAIL_MAX, BOAT_COLLECT_FROM } from '../src/game/boats.js';
+import { BOATS, BOAT_FROM, BOAT_MS, BOAT_MAX, BOAT_SLOTS, FEED_PRICE, FEED_MS, BOAT_LUCK, DOCK_END, DOCK_HALF, keepOnLake, seatAt, OWN_BOAT_PRICE, OWN_BOAT_MS, OWN_NAME_MAX, BOAT_COLORS, MOOR_SLOTS, OWN_SAIL_MAX, BOAT_COLLECT_FROM } from '../src/game/boats.js';
 import { SOOTY_AT, potResult, parseToken, SEASON_BY_ID, SEASON_PRICE, SEASON_USES, SEASON_CAP, SEASON_MAX, POT_MAX, FISH_KEEP_CAP, POT_BY_ID } from '../src/game/potCooking.js';
 import { MUSEUM_BY_ID, DONATE_PER_DAY, dishFits, museumItems, museumCats, museumCountable, MUSEUM_ALL_PC } from '../src/game/museum.js';
 import { kiteMine } from '../src/game/kite.js'; // 🪁 魚風箏
@@ -796,7 +796,7 @@ function pickTreasure() {
   for (const x of TREASURE_ITEMS) if ((r -= w(x)) <= 0) return x;
   return TREASURE_ITEMS[0];
 }
-const publicTreasures = (c) => (c.treasures ?? []).map((x) => ({ k: x.k, x: x.x, z: x.z, ...(lampOpen() ? { i: x.item } : {}) })) /* ✨ 2/22 走近看得到是什麼 */;
+const publicTreasures = (c) => (c.treasures ?? []).map((x) => ({ k: x.k, x: x.x, z: x.z, i: x.item })) /* ✨ 走近看得到是什麼 */;
 function tickTreasures() {
   const on = treasureOn();
   const now = Date.now();
@@ -2522,7 +2522,7 @@ const boatOf = (key, sid) => [...(boatRooms.get(key)?.values() ?? [])].find((b) 
 /** 湖畔能站的地方（跟 lakeRoom.js 的 landResolve 一樣：岸邊＋碼頭）。在水上 → 回傳最近的岸上位置；本來就在岸上 → null */
 const LAKE_LAND = [
   { minX: -14, maxX: 14, minZ: 1.6, maxZ: 8.6 }, // 🏖️ 12/18 左右 9 → 14（跟 lakeWade.js LAKE_HALF 一樣）
-  { minX: -0.72, maxX: 0.72, minZ: DOCK_END, maxZ: 2.6 },
+  { minX: 0.03 - DOCK_HALF, maxX: DOCK_HALF - 0.03, minZ: DOCK_END, maxZ: 2.6 },
 ];
 function lakeLand(x, z) {
   let best = null;
@@ -2539,7 +2539,7 @@ function lakeLand(x, z) {
 function boatLanding(b, i) {
   const st = BOAT_SLOTS[b.slot] ?? BOAT_SLOTS[0];
   const side = st.x < 0 ? -1 : 1;
-  return { x: side * (0.2 + (i % 2) * 0.3), z: Math.max(DOCK_END + 0.5, Math.min(1.4, st.z)) + (i >> 1) * 0.55 }; // 停船位旁邊的碼頭上
+  return { x: side * (0.35 + (i % 2) * 0.45), z: Math.max(DOCK_END + 0.5, Math.min(1.4, st.z)) + (i >> 1) * 0.55 }; // 停船位旁邊的碼頭上
 }
 /** 某個人下船（回到碼頭上） */
 function boatDropRider(key, b, sid, why) {
@@ -7500,7 +7500,7 @@ io.on('connection', (socket) => {
   // 🍄 迷霧森林採集：每個人的採集點各自分開
   socket.on('gatherInfo', (data, ack) => {
     if (!wal) return ack?.({ ok: false });
-    ack?.({ ok: true, ready: GATHER_SPOTS.map((_, i) => wal.gat?.[i] ?? 0), basket: wal.bk ?? {}, gdex: gdexOf(wal), night: isNight(), now: Date.now(), net: !!wal.net, ...(lampOpen() && player?.vid ? { air: lampBugs.air(player.vid), bugs: lampBugs.book(wal, player.vid) } : {}) });
+    ack?.({ ok: true, ready: GATHER_SPOTS.map((_, i) => wal.gat?.[i] ?? 0), basket: wal.bk ?? {}, gdex: gdexOf(wal), night: isNight(), now: Date.now(), net: !!wal.net, ...(player?.vid ? { air: lampBugs.air(player.vid) } : {}), ...(lampOpen() && player?.vid ? { bugs: lampBugs.book(wal, player.vid) } : {}) }); // 12/24 作者：蘑菇花果石頭貝殼的新樣子提早開，蟲 2/22
   });
   // 🦋 2/22 蟲停在身上 10 分鐘（用掉採集籃 1 隻；時間到就飛走）
   socket.on('bugOn', (data = {}, ack) => {
@@ -7825,7 +7825,7 @@ io.on('connection', (socket) => {
     if (isClam && !aquaOpen()) return ack?.({ ok: false, reason: 'later' });
     let together = 1;
     if (isClam) for (const p of room?.players.values() ?? []) if (p.id !== socket.id && Math.hypot(p.x - player.x, p.z - player.z) < CLAM_TOGETHER_R) together++;
-    const airBug = SEEN_TYPES.includes(spot.type) && lampOpen() && player.vid ? lampBugs.airTake(player.vid, i) : null; // 🦋 2/22 看到哪一種就抓到哪一種
+    const airBug = SEEN_TYPES.includes(spot.type) && (spot.type !== 'bug' || lampOpen()) && player.vid ? lampBugs.airTake(player.vid, i) : null; // 🦋 2/22 看到哪一種就抓到哪一種
     const item = airBug ? GATHER_ITEMS.find((x) => x.id === airBug.id) : isClam ? clamPick(together) : gatherItemAt(spot.type, isNight(), Math.random, undefined, todaySpecial().gather); // 📅 今天特別多的那種
     wal.gat[i] = now + Math.round(isClam ? clamRegrowMs() : regrowMs());
     wal.bk ??= {};

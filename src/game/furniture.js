@@ -9,6 +9,7 @@ import { buildNY27 } from './furnitureNY27.js';
 import { buildKotatsu } from './furnitureKotatsu.js';
 import { buildJan15 } from './furnitureJan15.js';
 import { buildAquaTank } from './furnitureAqua.js';
+import { buildCraft } from './furnitureCraft.js'; // 🔨 12/24 手作家具新樣子（花、貝殼、蘑菇、蟲跟圖鑑同一種畫法）
 import { buildSea } from './furnitureSea.js'; // 🐚🧽 2/3 貝殼、菜瓜布手作
 import { buildBath } from './furnitureBath.js'; // 🛁 2/1 浴室系列
 import { buildGoal } from './furnitureGoal.js'; // 🏁 12/13 終點地墊
@@ -276,61 +277,6 @@ export function buildFurniture(id, opts = {}) {
 
   switch (id) {
     // ---------- 🔨 手作家具 ----------
-    case 'shellchime': {
-      // 漂流木橫桿上掛著一串串小貝殼
-      const wood = mat(0xb8a088);
-      cyl(0.03, 0.035, 1.1, wood, -0.28, 0.55);
-      cyl(0.03, 0.035, 1.1, wood, 0.28, 0.55);
-      const bar = cyl(0.03, 0.03, 0.66, wood, 0, 1.08);
-      bar.rotation.z = Math.PI / 2;
-      const shellC = [0xf3d8c8, 0xf3b0c0, 0xe8c8a8, 0xffffff];
-      for (let k = 0; k < 4; k++) {
-        const x = -0.2 + k * 0.135;
-        cyl(0.004, 0.004, 0.3, mat(0xcfc8b8), x, 0.92, 0, 4);
-        for (let j = 0; j < 3; j++) ball(0.03, mat(shellC[(k + j) % 4]), x, 0.74 + j * 0.09, 0, 1, 0.7, 0.4);
-      }
-      break;
-    }
-    case 'stonetower': {
-      let y = 0;
-      const cs = [0x8a8a84, 0xa89a8a, 0x6a7a6a, 0xd8d8d0, 0xc98a7a];
-      for (let k = 0; k < 5; k++) {
-        const r = 0.13 - k * 0.02;
-        ball(r, mat(cs[k]), (k % 2 ? 0.01 : -0.01), y + r * 0.55, 0, 1, 0.55, 1);
-        y += r * 1.05;
-      }
-      break;
-    }
-    case 'wreath': {
-      const ring = torus(0.15, 0.035, mat(0x5f8a4a), 0, 0.2, 0);
-      ring.rotation.x = -0.3;
-      const fc = [0xffd84a, 0xf3a6c0, 0xffffff, 0x8a5ac9, 0x7ab8f2];
-      for (let k = 0; k < 10; k++) {
-        const a = (k / 10) * Math.PI * 2;
-        ball(0.035, mat(fc[k % 5]), Math.cos(a) * 0.15, 0.2 + Math.sin(a) * 0.15 * Math.cos(0.3), Math.sin(a) * 0.15 * Math.sin(0.3) + 0.03);
-      }
-      cyl(0.012, 0.012, 0.12, mat(0x7a5236), 0, 0.06, -0.03, 4);
-      break;
-    }
-    case 'jam': {
-      const glass = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.15 });
-      cyl(0.08, 0.08, 0.16, mat(0xa8223a), 0, 0.075);
-      cyl(0.085, 0.085, 0.17, glass, 0, 0.085);
-      cyl(0.09, 0.09, 0.03, mat(0xf3e0c8), 0, 0.185);
-      cyl(0.11, 0.11, 0.01, mat(0xd2453c), 0, 0.2);
-      break;
-    }
-    case 'terrarium': {
-      const glass = new THREE.MeshStandardMaterial({ color: 0xdff6ff, transparent: true, opacity: 0.28, roughness: 0.1 });
-      cyl(0.13, 0.13, 0.04, mat(0x5a4030), 0, 0.02);
-      cyl(0.12, 0.12, 0.04, mat(0x4a7a3a), 0, 0.05);
-      for (const [x, z, c, sc] of [[-0.04, 0, 0xd2453c, 1], [0.05, 0.03, 0xf0a83a, 0.7], [0.01, -0.05, 0xf3ecdf, 0.6]]) {
-        cyl(0.012 * sc, 0.015 * sc, 0.08 * sc, mat(0xf3ecdf), x, 0.07 + 0.04 * sc, z, 6);
-        dome(0.04 * sc, mat(c), x, 0.07 + 0.08 * sc, z, 0.7);
-      }
-      add(new THREE.SphereGeometry(0.15, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), glass, 0, 0.07, 0).scale.y = 1.2;
-      break;
-    }
     case 'moon_pearl_lamp': {
       // 🫧 12/18 月光珍珠燈：打開的大貝殼（下殼像小碗、上殼斜斜掀開），中間一顆會發柔光的珍珠，旁邊幾顆小貝殼
       const shell = new THREE.MeshPhysicalMaterial({ color: 0xe8ddd0, roughness: 0.35, clearcoat: 0.8, iridescence: 0.6, iridescenceIOR: 1.6, side: THREE.DoubleSide });
@@ -349,170 +295,8 @@ export function buildFurniture(id, opts = {}) {
       ball(0.025, mat(0xe8c8a8), -0.16, 0.03, 0.12, 1, 0.6, 1);
       break;
     }
-    case 'pumpkinlamp': {
-      const glow = new THREE.MeshStandardMaterial({ color: 0xe0782a, emissive: 0xff8a20, emissiveIntensity: 0.55, roughness: 0.7 });
-      for (let k = 0; k < 6; k++) {
-        const a = (k / 6) * Math.PI * 2;
-        ball(0.09, glow, Math.cos(a) * 0.06, 0.12, Math.sin(a) * 0.06, 0.8, 1, 0.8);
-      }
-      cyl(0.015, 0.02, 0.07, mat(0x4a6a2a), 0, 0.25);
-      for (const s2 of [-1, 1]) ball(0.022, mat(0xffe08a, { emissive: 0xffd060, emissiveIntensity: 1 }), s2 * 0.045, 0.15, 0.15);
-      break;
-    }
-    case 'cornhang': {
-      const wood = mat(0x7a5236);
-      cyl(0.03, 0.035, 1.2, wood, 0, 0.6);
-      cyl(0.16, 0.18, 0.04, wood, 0, 0.02);
-      for (let k = 0; k < 3; k++) {
-        const a = -0.4 + k * 0.4;
-        const corn = ball(0.05, mat(0xf2c94e), Math.sin(a) * 0.09, 0.82, 0.07 + Math.cos(a) * 0.02, 1, 2.6, 1);
-        corn.rotation.z = a * 0.6;
-        const husk = cone(0.05, 0.14, mat(0xc8b070), Math.sin(a) * 0.08, 1.02, 0.07);
-        husk.rotation.x = Math.PI;
-      }
-      break;
-    }
-    case 'vegbasket': {
-      cyl(0.17, 0.13, 0.13, mat(0xb08a5a), 0, 0.065, 0, 14);
-      torus(0.17, 0.015, mat(0x8a6a3a), 0, 0.13, 0).rotation.x = Math.PI / 2;
-      ball(0.05, mat(0xe0443c), -0.06, 0.15, 0.03);
-      ball(0.06, mat(0x8ac96a), 0.06, 0.15, -0.02);
-      const ca = cone(0.025, 0.14, mat(0xf08a3c), 0, 0.17, 0.06);
-      ca.rotation.x = 1.2;
-      ball(0.045, mat(0xc8a06a), 0.02, 0.15, -0.08);
-      break;
-    }
-    case 'driftshelf': {
-      const wood = mat(0xb8a088);
-      for (const x of [-0.3, 0.3]) cyl(0.04, 0.05, 0.5, wood, x, 0.25);
-      box(0.72, 0.05, 0.3, wood, 0, 0.475);
-      box(0.66, 0.04, 0.26, wood, 0, 0.2);
-      ball(0.05, mat(0x9a9a94), -0.18, 0.25, 0, 1, 0.6, 1);
-      ball(0.04, mat(0xf3b0c0), 0.15, 0.24, 0.02, 1, 0.5, 0.8);
-      break;
-    }
     // ---------- 🔨 11/07 擴充：♻️ 回收手作 ----------
-    case 'bottle_lamp': {
-      // 寶特瓶小燈：兩個瓶子裡關著發光的螢火蟲
-      const pet = glass(0x9fd8ff, 0.4);
-      for (const x of [-0.06, 0.06]) {
-        cyl(0.045, 0.045, 0.16, pet, x, 0.08, 0, 10);
-        cyl(0.02, 0.035, 0.04, pet, x, 0.18, 0, 8);
-        cyl(0.022, 0.022, 0.02, mat(0x4a74b5), x, 0.21, 0, 8);
-        for (let k = 0; k < 3; k++) ball(0.012, glow(0xd8ff7a), x + (k - 1) * 0.015, 0.05 + k * 0.035, 0.01 * k);
-      }
-      break;
-    }
-    case 'tire_swing': {
-      // 輪胎鞦韆：木架吊著一個舊輪胎（可以坐）
-      const wood = mat(0xb8a088);
-      for (const x of [-0.36, 0.36]) {
-        const leg = cyl(0.035, 0.045, 1.5, wood, x, 0.72, 0);
-        leg.rotation.z = x > 0 ? 0.08 : -0.08;
-      }
-      const bar = cyl(0.035, 0.035, 0.84, wood, 0, 1.45, 0);
-      bar.rotation.z = Math.PI / 2;
-      for (const x of [-0.12, 0.12]) cyl(0.008, 0.008, 1.0, mat(0xd8c8a0), x, 0.95, 0, 4);
-      const tire = torus(0.2, 0.07, mat(0x2a2a2a), 0, 0.42, 0, Math.PI * 2, 14);
-      tire.rotation.x = Math.PI / 2;
-      break;
-    }
-    case 'bottle_charm': {
-      // 漂流瓶吊飾：漂流木架上掛著一個裝了小貝殼的玻璃瓶
-      const wood = mat(0xb8a088);
-      cyl(0.03, 0.04, 1.0, wood, 0, 0.5);
-      cyl(0.14, 0.16, 0.04, wood, 0, 0.02);
-      const arm = cyl(0.02, 0.02, 0.3, wood, 0.12, 0.98);
-      arm.rotation.z = Math.PI / 2;
-      cyl(0.004, 0.004, 0.16, mat(0xcfc8b8), 0.24, 0.9, 0, 4);
-      cyl(0.05, 0.05, 0.14, glass(0x5a9a5a, 0.45), 0.24, 0.73, 0, 10);
-      cyl(0.02, 0.03, 0.05, glass(0x5a9a5a, 0.45), 0.24, 0.825, 0, 8);
-      ball(0.025, mat(0xf3b0c0), 0.24, 0.69, 0, 1, 0.6, 0.5);
-      break;
-    }
-    case 'can_planter': {
-      // 鋁罐小盆栽：兩個紅色鋁罐種小野花
-      for (const [x, c] of [[-0.05, 0xd2453c], [0.06, 0x4a74b5]]) {
-        cyl(0.04, 0.04, 0.12, mat(c), x, 0.06, 0, 10);
-        cyl(0.036, 0.036, 0.01, mat(0x5a4030), x, 0.12, 0, 10);
-        cyl(0.004, 0.004, 0.08, mat(0x4f8a4a), x, 0.16, 0, 4);
-        ball(0.022, mat(x < 0 ? 0xffd84a : 0xf3a6c0), x, 0.205, 0);
-      }
-      break;
-    }
-    case 'net_basket': {
-      // 漁網吊籃：立架上吊著漁網做的籃子，裡面放了貝殼
-      const wood = mat(0xb8a088);
-      cyl(0.03, 0.04, 1.2, wood, -0.2, 0.6);
-      cyl(0.14, 0.16, 0.04, wood, -0.2, 0.02);
-      const arm = cyl(0.02, 0.02, 0.36, wood, -0.04, 1.18);
-      arm.rotation.z = Math.PI / 2;
-      cyl(0.004, 0.004, 0.3, mat(0x6a9a7a), 0.1, 1.03, 0, 4);
-      add(new THREE.SphereGeometry(0.15, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat(0x6a9a7a, { wireframe: true }), 0.1, 0.86, 0);
-      torus(0.15, 0.012, mat(0x6a9a7a), 0.1, 0.86, 0).rotation.x = Math.PI / 2;
-      ball(0.04, mat(0xf3d8c8), 0.08, 0.76, 0.02, 1, 0.6, 0.8);
-      ball(0.035, mat(0xf3b0c0), 0.14, 0.77, -0.03, 1, 0.6, 0.8);
-      break;
-    }
-    case 'umbrella_lamp': {
-      // 雨傘吊燈：倒過來的舊雨傘變成燈罩
-      cyl(0.025, 0.03, 1.3, mat(0x3a3a3a), 0, 0.65);
-      cyl(0.16, 0.18, 0.04, mat(0x3a3a3a), 0, 0.02);
-      const shade = add(new THREE.ConeGeometry(0.3, 0.2, 8, 1, true), mat(0x3a3a5a, { side: THREE.DoubleSide }), 0, 1.3, 0);
-      shade.rotation.x = 0;
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2;
-        cyl(0.004, 0.004, 0.32, mat(0x8a8a8a), Math.cos(a) * 0.15, 1.25, Math.sin(a) * 0.15, 3).rotation.set(Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1);
-      }
-      ball(0.06, glow(0xffe08a), 0, 1.18, 0);
-      break;
-    }
-    case 'slipper_pot': {
-      // 拖鞋花盆：單隻藍色拖鞋裡長出小花
-      box(0.12, 0.03, 0.26, mat(0x4a74b5), 0, 0.015, 0);
-      box(0.1, 0.04, 0.1, mat(0x4a74b5), 0, 0.05, 0.05);
-      box(0.08, 0.03, 0.12, mat(0x5a4030), 0, 0.045, -0.05);
-      for (const [x, z, c] of [[-0.02, -0.05, 0xffd84a], [0.025, -0.08, 0xffffff], [0.01, -0.02, 0xf3a6c0]]) {
-        cyl(0.004, 0.004, 0.1, mat(0x4f8a4a), x, 0.1, z, 4);
-        ball(0.022, mat(c), x, 0.15, z);
-      }
-      break;
-    }
-    case 'float_chime': {
-      // 浮標風鈴：漂流木橫桿掛著橘色的舊浮標和貝殼
-      const wood = mat(0xb8a088);
-      for (const x of [-0.26, 0.26]) cyl(0.03, 0.035, 1.1, wood, x, 0.55);
-      const bar = cyl(0.03, 0.03, 0.6, wood, 0, 1.08);
-      bar.rotation.z = Math.PI / 2;
-      for (const [x, c] of [[-0.12, 0xf08a3c], [0.12, 0xffffff]]) {
-        cyl(0.004, 0.004, 0.25, mat(0xcfc8b8), x, 0.94, 0, 4);
-        ball(0.06, mat(c), x, 0.76, 0);
-        ball(0.03, mat(0xd2453c), x, 0.82, 0, 1, 0.5, 1);
-      }
-      ball(0.03, mat(0xf3d8c8), 0, 0.84, 0, 1, 0.7, 0.4);
-      cyl(0.004, 0.004, 0.2, mat(0xcfc8b8), 0, 0.96, 0, 4);
-      break;
-    }
     // ---------- 🌿 自然手作 ----------
-    case 'log_bench': {
-      // 原木長凳：剖半的漂流木＋兩塊石頭腳（可以坐）
-      const wood = mat(0xa88a6a);
-      const top = cyl(0.12, 0.12, 0.74, wood, 0, 0.26, 0, 10);
-      top.rotation.z = Math.PI / 2;
-      top.scale.set(1, 1, 0.75);
-      for (const x of [-0.26, 0.26]) ball(0.11, mat(0x8a8a84), x, 0.1, 0, 1.2, 0.9, 1);
-      cyl(0.1, 0.1, 0.01, mat(0xd8c0a0), -0.37, 0.26, 0, 10).rotation.z = Math.PI / 2;
-      break;
-    }
-    case 'glowmush_lamp': {
-      // 發光蘑菇燈：月光小菇放在小木墩上，晚上淡淡發光
-      cyl(0.1, 0.11, 0.06, mat(0x7a5236), 0, 0.03);
-      for (const [x, z, sc] of [[0, 0, 1], [0.06, 0.04, 0.6], [-0.05, 0.04, 0.5]]) {
-        cyl(0.015 * sc, 0.02 * sc, 0.12 * sc, mat(0xe8f8f0), x, 0.06 + 0.06 * sc, z, 6);
-        dome(0.06 * sc, glow(0x9ff0e0), x, 0.06 + 0.12 * sc, z, 0.6);
-      }
-      break;
-    }
     // ---------- 🐻 熊老闆以物易物限定（作者 11/30 規劃的 5 款）----------
     case 'mer_cart': {
       // 🛒 迷你小攤車：熊老闆推的那台縮小版
@@ -704,74 +488,6 @@ export function buildFurniture(id, opts = {}) {
       for (const y of [0.12, 0.2]) ball(0.012, mat(DARK), 0, y, 0.155);
       break;
     }
-    case 'bug_frame': {
-      // 昆蟲標本框：木框裡一隻蝴蝶、一隻甲蟲
-      box(0.3, 0.24, 0.03, mat(0x7a5236), 0, 0.14);
-      box(0.25, 0.19, 0.032, mat(0xf3ead8), 0, 0.14);
-      for (const s2 of [-1, 1]) ball(0.035, mat(0xc8f0d8), -0.06 + s2 * 0.03, 0.16, 0.02, 1, 1.3, 0.3);
-      cyl(0.006, 0.006, 0.06, mat(0x3a2a1a), -0.06, 0.16, 0.02, 4);
-      ball(0.03, mat(0x3f9a6a), 0.06, 0.13, 0.02, 0.8, 1.2, 0.5);
-      box(0.12, 0.012, 0.012, mat(0x7a5236), 0, 0.03, -0.05).rotation.x = 0.4;
-      break;
-    }
-    case 'pressed_flower': {
-      // 押花畫：漂流木框＋壓平的野花
-      box(0.28, 0.34, 0.03, mat(0xb8a088), 0, 0.18);
-      box(0.22, 0.28, 0.032, mat(0xfaf3e6), 0, 0.18);
-      for (const [x, y, c] of [[-0.05, 0.24, 0xf3a6c0], [0.05, 0.2, 0xffd84a], [-0.02, 0.13, 0x8a5ac9], [0.06, 0.1, 0xffffff]]) {
-        ball(0.022, mat(c), x, y, 0.02, 1, 1, 0.2);
-        box(0.004, 0.08, 0.004, mat(0x4f8a4a), x, y - 0.05, 0.019);
-      }
-      box(0.12, 0.012, 0.012, mat(0xb8a088), 0, 0.03, -0.05).rotation.x = 0.4;
-      break;
-    }
-    case 'crystal_sun': {
-      // 水晶窗飾：立架上吊著白石英和湖玻璃，會反光
-      const wood = mat(0x7a5236);
-      cyl(0.025, 0.03, 1.3, wood, 0, 0.65);
-      cyl(0.14, 0.16, 0.04, wood, 0, 0.02);
-      const ring = torus(0.18, 0.012, mat(0xd8c890), 0, 1.1, 0);
-      ring.rotation.y = 0;
-      for (const [x, y, c] of [[0, 0.98, 0xf3f3f3], [-0.1, 1.02, 0x8ad0c8], [0.1, 1.02, 0x8ad0c8]]) {
-        cyl(0.003, 0.003, 0.08, mat(0xcfc8b8), x, y + 0.06, 0, 3);
-        add(new THREE.OctahedronGeometry(0.04, 0), mat(c, { emissive: c, emissiveIntensity: 0.25, roughness: 0.1 }), x, y, 0).scale.y = 1.5;
-      }
-      break;
-    }
-    case 'pearl_lamp': {
-      // 珍珠貝殼燈：打開的大貝殼裡放一顆發光的珍珠
-      dome(0.14, mat(0xf6f0e8), 0, 0.02, 0, 0.4);
-      const lid = dome(0.14, mat(0xf3d8c8), 0, 0.06, -0.08, 0.4);
-      lid.rotation.x = -1.1;
-      ball(0.045, glow(0xfff6e8), 0, 0.07, 0.02);
-      break;
-    }
-    case 'meteor_lamp': {
-      // 流星吊燈：立架上吊著流星碎片，旁邊繞著螢光水晶
-      cyl(0.025, 0.03, 1.4, mat(0x3a3a4a), 0, 0.7);
-      cyl(0.16, 0.18, 0.04, mat(0x3a3a4a), 0, 0.02);
-      const arm = cyl(0.018, 0.018, 0.34, mat(0x3a3a4a), 0.15, 1.38);
-      arm.rotation.z = Math.PI / 2;
-      cyl(0.004, 0.004, 0.2, mat(0xcfc8b8), 0.3, 1.28, 0, 3);
-      add(new THREE.DodecahedronGeometry(0.08, 0), glow(0xbfe0ff), 0.3, 1.13, 0);
-      const tail = cone(0.05, 0.22, glass(0xbfe0ff, 0.4), 0.38, 1.2, 0);
-      tail.rotation.z = 2.2;
-      add(new THREE.OctahedronGeometry(0.035, 0), glow(0x9ff0e0), 0.2, 1.05, 0.06);
-      break;
-    }
-    case 'shellframe': {
-      box(0.26, 0.32, 0.03, mat(0xe8dcc8), 0, 0.17);
-      box(0.18, 0.24, 0.032, mat(0x8ac0d8), 0, 0.17);
-      const sc = [0xf3b0c0, 0xf3d8c8, 0xffffff, 0xe8c8a8];
-      for (let k = 0; k < 10; k++) {
-        const top = k < 5;
-        const x = -0.1 + (k % 5) * 0.05;
-        ball(0.018, mat(sc[k % 4]), x, top ? 0.31 : 0.03, 0.02, 1, 0.8, 0.5);
-      }
-      ball(0.03, mat(0xffd84a), 0.06, 0.2, 0.02, 1, 1, 0.4);
-      cyl(0.006, 0.006, 0.08, mat(0x4f8a4a), 0.06, 0.15, 0.02, 4);
-      break;
-    }
     case 'hatrack': {
       // 衣帽架：木頭直立桿＋三根掛鉤，掛著主人收集到的造型（帽子、背包、圍巾）
       const wood = mat(0x7a5236);
@@ -814,11 +530,6 @@ export function buildFurniture(id, opts = {}) {
       cyl(0.05, 0.04, 0.08, mat(0xf2e6cc), 0.21, 0.365, 0.14); // 馬克杯（放角落，中間留給檯燈、盆栽）
       break;
     }
-    case 'jar':
-      cyl(0.12, 0.12, 0.28, glass(0xcfe8ff), 0, 0.14);
-      cyl(0.13, 0.13, 0.04, mat(0x8a5a36), 0, 0.3);
-      for (let i = 0; i < 6; i++) ball(0.025, glow(0xd4ff8a), Math.cos(i * 2.1) * 0.06, 0.06 + i * 0.035, Math.sin(i * 2.1) * 0.06);
-      break;
     case 'bookshelf': {
       const wood = mat(0x7a5236);
       box(0.66, 0.9, 0.04, wood, 0, 0.45, -0.17);
@@ -1119,13 +830,6 @@ export function buildFurniture(id, opts = {}) {
       cyl(0.015, 0.015, 0.5, mat(0x5a4636), 0, 0.27);
       cyl(0.09, 0.17, 0.18, glow(0xffd28a), 0, 0.58);
       break;
-    case 'mushlamp': {
-      cyl(0.045, 0.065, 0.16, mat(0xfff3e0), 0, 0.08);
-      dome(0.15, glow(0xffa8c8), 0, 0.15, 0, 0.7);
-      for (const [x, z] of [[0, 0], [0.08, 0.05], [-0.07, 0.06], [0, -0.09]]) ball(0.02, glow(0xffffff), x, 0.255 - Math.hypot(x, z) * 0.5, z, 1, 0.5, 1);
-      face(0, 0.07, 0.0, 0.055, { blush: true });
-      break;
-    }
     case 'starlamp': {
       cyl(0.1, 0.12, 0.04, mat(0x8a5a36), 0, 0.02);
       cyl(0.012, 0.012, 0.12, mat(0xd8a84a), 0, 0.1);
@@ -4019,24 +3723,6 @@ export function buildFurniture(id, opts = {}) {
       for (const [x, y] of [[0.01, 0.22], [-0.02, 0.26], [0.015, 0.3]]) ball(0.02, mat(0xffffff, { transparent: true, opacity: 0.55 }), x, y, 0);
       break;
     }
-    case 'q_mushlamp': {
-      // 🍄 蘑菇小夜燈（森林尋寶日）：會發光的大小兩朵蘑菇
-      for (const [x, s, c] of [[-0.04, 1, 0xf28a6a], [0.06, 0.65, 0xf6c86a]]) {
-        cyl(0.025 * s, 0.035 * s, 0.14 * s, mat(0xfff4e0, { emissive: 0xffe0a0, emissiveIntensity: 0.3 }), x, 0.07 * s, 0, 10);
-        ball(0.09 * s, mat(c, { emissive: c, emissiveIntensity: 0.45 }), x, 0.15 * s, 0, 1, 0.6, 1);
-        for (const a of [0.3, 2.2, 4.1]) ball(0.015 * s, mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.4 }), x + Math.cos(a) * 0.05 * s, 0.185 * s, Math.sin(a) * 0.05 * s);
-      }
-      cyl(0.14, 0.15, 0.02, mat(0x7a5236), 0.01, 0.01, 0, 14);
-      break;
-    }
-    case 'q_stonejar': {
-      // 🪨 打水漂石頭罐（河畔同樂日）：玻璃罐裝滿扁石頭
-      cyl(0.08, 0.08, 0.2, glass(0xd8eef4, 0.4), 0, 0.1, 0, 16); // 🐛 12/13 玩家：某些角度透過罐子看到一樓 → 跟其他玻璃一樣不寫深度
-      cyl(0.085, 0.085, 0.03, mat(0xb08446), 0, 0.215, 0, 16);
-      const sc = [0x9aa8b0, 0xc8ccc8, 0x7a8890, 0xb8a898, 0xa0b0b8];
-      for (let i = 0; i < 9; i++) ball(0.032, mat(sc[i % sc.length]), Math.cos(i * 2.4) * 0.035, 0.03 + i * 0.018, Math.sin(i * 2.4) * 0.035, 1.3, 0.45, 1).rotation.y = i;
-      break;
-    }
     case 'q_dice': {
       // 🎲 迷你桌遊組（桌遊同樂會）：小棋盤＋兩顆骰子＋棋子
       box(0.26, 0.02, 0.26, mat(0xf2e6c8), 0, 0.01, 0);
@@ -4106,7 +3792,7 @@ export function buildFurniture(id, opts = {}) {
       // 🐻 12/11 招財熊老闆系列在 furnitureMerJan.js
       // 🧧 12/11 2027/1 新年家具在 furnitureNY27.js
       // 🦐 12/11 蝦蟹缸在 furnitureAqua.js
-      if (!buildSea(id, g) && !buildOnsenFurn(id, g) && !buildMerFeb(id, g) && !buildSakura(id, g) && !buildRain(id, g) && !buildGoal(id, g, { box, cyl, mat }) && !buildBath(id, g, { box, cyl, ball, add, mat, torus, merge: mergeByMat }) && !buildMerJan(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildAquaTank(id, g, { box, cyl, ball, cone, mat, glass }, opts) && !buildNY27(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildKotatsu(id, g, { box, cyl, ball, add, mat, torus, shared: markShared }) && !buildJan15(id, g, { box, cyl, ball, add, mat, glow, shared: markShared }) && !buildExtraFurniture(id, g, { box, cyl, ball, add, mat }) && !buildEnnichiFurniture(id, g, { box, cyl, ball, cone, mat, glass }, opts)) box(0.3, 0.3, 0.3, mat(0xffffff));
+      if (!buildCraft(id, g) && !buildSea(id, g) && !buildOnsenFurn(id, g) && !buildMerFeb(id, g) && !buildSakura(id, g) && !buildRain(id, g) && !buildGoal(id, g, { box, cyl, mat }) && !buildBath(id, g, { box, cyl, ball, add, mat, torus, merge: mergeByMat }) && !buildMerJan(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildAquaTank(id, g, { box, cyl, ball, cone, mat, glass }, opts) && !buildNY27(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildKotatsu(id, g, { box, cyl, ball, add, mat, torus, shared: markShared }) && !buildJan15(id, g, { box, cyl, ball, add, mat, glow, shared: markShared }) && !buildExtraFurniture(id, g, { box, cyl, ball, add, mat }) && !buildEnnichiFurniture(id, g, { box, cyl, ball, cone, mat, glass }, opts)) box(0.3, 0.3, 0.3, mat(0xffffff));
   }
   // 兩格寬的月票新家具：模型是以中心畫的，往右挪半格（跟雙人沙發一樣從第一格往右佔一格）
   if (['pass_tv', 'pass_bathtub', 'pass_moonhammock', 'pass_photowall'].includes(id)) for (const ch of g.children) ch.position.x += 0.4;

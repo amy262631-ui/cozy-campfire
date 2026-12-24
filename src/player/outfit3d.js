@@ -15,6 +15,8 @@ import { buildBugSuit } from './outfitBug.js'; // 🐛🦋 2027/3 毛毛蟲變�
 import { buildManga } from './outfitManga.js'; // 💢 2027/1 漫畫符號髮夾
 import { happiPattern, buildFoxMask } from './outfitEnnichi.js'; // 🏮 12/19 緣日：法被、狐狸面具
 import { buildHeartDress, buildHeartClip, buildHeartWand } from './outfitHeart.js'; // 💖 12/18 愛心蝴蝶結魔法少女
+import { backWings, backRack, backPack } from './outfitBacks.js'; // 🎒 12/24 背後造型重做
+import { buildLeafCape } from './outfitLeaf.js';
 import { buildDress, buildMagicDress, buildMagicPin, buildFlowerCrown, buildStarCape, buildMagicWand2, buildMaidApron, buildMaidHead, buildMaidNeckBow } from './outfitMagic.js'; // 🪄🎀 12/18 魔法少女三套、女僕
 import { buildPicnicBasket, buildRoundBag, buildBearBag, buildToteBag, buildTackleBox, buildMessengerBag, buildPearlNecklace } from './outfitBags.js'; // 👜 12/18 手提包
 import { tweedPattern, buildDeerstalker, buildBowler, addInvernessTrim, addTweedTrim, buildDocBag } from './outfitSherlock.js'; // 🔍 12/18 偵探組＋🩺 助手組
@@ -732,13 +734,9 @@ export function buildOutfit(id, opts = {}) {
 
     // ---------------- 背 ----------------
     case 'backpack': {
-      add(new THREE.BoxGeometry(0.32, 0.34, 0.16), m1, 0, 0.42, -0.36);
-      dome(0.16, m1, 0.59).position.set(0, 0.585, -0.36);
-      add(new THREE.BoxGeometry(0.22, 0.12, 0.05), m2, 0, 0.36, -0.45);
-      for (const s of [-1, 1]) {
-        const strap = add(new THREE.BoxGeometry(0.04, 0.42, 0.03), m2, s * 0.12, 0.45, -0.28);
-        strap.rotation.x = 0.1;
-      }
+      const b = backPack(o.c1, o.c2, { pack_canvas: 'canvas', pack_mint: 'mint', pack_berry: 'berry' }[o.id]);
+      g.add(...b.children);
+      Object.assign(g.userData, b.userData);
       break;
     }
     case 'bedroll': {
@@ -783,53 +781,19 @@ export function buildOutfit(id, opts = {}) {
         }
         break;
       }
-      const shape = new THREE.Shape();
-      shape.moveTo(-0.18, 0);
-      shape.quadraticCurveTo(-0.34, -0.3, -0.12, -0.5);
-      shape.lineTo(0, -0.42);
-      shape.lineTo(0.12, -0.5);
-      shape.quadraticCurveTo(0.34, -0.3, 0.18, 0);
-      shape.closePath();
-      const cape = add(new THREE.ExtrudeGeometry(shape, { depth: 0.02, bevelEnabled: false }), m1, 0, 0.7, -0.34);
-      cape.rotation.x = 0.18;
-      const vein = add(new THREE.BoxGeometry(0.015, 0.42, 0.01), m2, 0, 0.47, -0.37);
-      vein.rotation.x = 0.18;
+      buildLeafCape(add, o); // 🍃 12/24 作者「葉子很死板很不像，像一塊浮板」→ 重做
       break;
     }
     case 'wings': {
-      for (const s of [-1, 1]) {
-        const up = sphere(0.16, m1, s * 0.2, 0.62, -0.36, 1, 1.3, 0.12);
-        up.rotation.z = s * -0.5;
-        const low = sphere(0.1, m2, s * 0.16, 0.42, -0.36, 1, 1.2, 0.12);
-        low.rotation.z = s * 0.4;
-        const parts = [up, low];
-        if (o.deco === 'firefly') {
-          // ✨ 螢火蟲翅膀：翅膀邊上幾顆會發光的小光點（跟著翅膀拍）
-          const dm = new THREE.MeshBasicMaterial({ color: 0xfff6a0 });
-          for (const [dx, dy] of [[0.1, 0.12], [0.16, -0.02], [0.04, 0.2]]) parts.push(sphere(0.025, dm, s * (0.2 + dx), 0.62 + dy, -0.38));
-        }
-        if (o.deco === 'ember') {
-          // 🔥 營火翅膀（作者 11/21）：螢光橘的翅膀，中間一層亮黃火心，旁邊飄著火星（尖尖的火苗作者說不用）
-          const core = mat(0xffd06a, true);
-          const inner = sphere(0.095, core, s * 0.21, 0.63, -0.375, 1, 1.25, 0.1);
-          inner.rotation.z = s * -0.5;
-          parts.push(inner);
-          const spark = new THREE.MeshBasicMaterial({ color: 0xffe9a0 });
-          for (const [dx, dy] of [[0.17, 0.24], [0.25, 0.05], [0.05, 0.32], [0.2, -0.12]]) parts.push(sphere(0.018, spark, s * (0.2 + dx), 0.62 + dy, -0.4));
-        }
-        g.userData[s < 0 ? 'wingL' : 'wingR'] = parts;
-      }
-      g.userData.flap = true;
+      const b = backWings({ butterfly: 'orange', wings_blue: 'blue', wk_moth: 'luna', dt_firefly_wings: 'firefly', dt_ember_wings: 'ember' }[o.id] ?? 'orange');
+      g.add(...b.children);
+      Object.assign(g.userData, b.userData);
       break;
     }
     case 'lanternpack': {
-      const frame = mat(o.c1);
-      cyl(0.02, 0.02, 0.62, frame, 0.12, 0.62, -0.34, 6);
-      const arm = add(new THREE.CylinderGeometry(0.015, 0.015, 0.24, 6), frame, 0.12, 0.92, -0.45);
-      arm.rotation.x = Math.PI / 2;
-      add(new THREE.BoxGeometry(0.26, 0.28, 0.1), frame, 0, 0.45, -0.36);
-      const lamp = add(new THREE.SphereGeometry(0.075, 14, 10), new THREE.MeshBasicMaterial({ color: o.c2 }), 0.12, 0.8, -0.56, 1, 1.25, 1);
-      g.userData.lamp = lamp;
+      const b = backRack(o.id === 'dt_meteor_pack' ? 'star' : 'paper', !!opts?.hat);
+      g.add(...b.children);
+      Object.assign(g.userData, b.userData);
       break;
     }
     case 'shell': {

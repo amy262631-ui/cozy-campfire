@@ -31,15 +31,11 @@ export class LakeNews {
   }
 
   push(item) {
+    if ((!item.kind || item.kind === 'fish') && item.name === this.me?.()) return; // 自己釣到的：魚卡片已經有了
     this.items.push(item);
     this.items = this.items.slice(-8);
     this.#show(item);
-    if (item.kind && item.kind !== 'fish') return;
-    const f = FISH[item.fish];
-    // 稀有魚（4 星）：跳出提示；五星以上另有全伺服器大公告（main.js 的 bigCatch）
-    if (f && f.rarity === 4 && !item.shiny) {
-      this.hud.toast(t('🎉 {name} 釣到了稀有的{fish}（{size} 公分）！', { name: item.name, fish: f.name, size: item.size }), 5000);
-    }
+    // 作者 12/24 23:03「有兩個重複通知」「中間一直跑東西很煩」：★4 只留上面這一行，畫面中間不再跳
   }
 
   #text(it) {
