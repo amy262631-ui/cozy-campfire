@@ -9,6 +9,9 @@ import { t } from '../i18n/i18n.js';
 import { buildSnowfall, buildXmasExtras } from './xmasDecor.js';
 import { buildSeasonDecor } from './seasonDecor.js';
 import { mazeOpen } from '../game/mistMaze.js';
+import { lampOpen, LAMP_TREES } from '../game/lampBugs.js';
+import { createMistFog, FOG_COLOR, FOG_DENSITY } from './mistFog.js';
+import { createLampBugLayer } from './lampBugLayer.js';
 
 const MIST_COLOR = 0x1c2a33;
 
@@ -17,7 +20,7 @@ const MIST_COLOR = 0x1c2a33;
  * 地上有蘑菇、果實、野花，晚上還有螢火蟲和甲蟲；走近就自動採進採集籃。
  * 每個人的採集點各自分開（伺服器記錄），採過的幾小時後長回來。
  */
-export function createMistForestRoom() {
+export function createMistForestRoom({ lite = false } = {}) {
   const group = new THREE.Group();
   const snowfall = buildSnowfall(); // 🌨️ 聖誕期間飄雪（作者 11/16）
   group.add(snowfall.obj);
@@ -212,15 +215,24 @@ export function createMistForestRoom() {
   group.add(closedSign);
   let lastClosedTip = 0;
 
+  // 🌫️🔦 2/22 起：淡淡的霧＋晚上照蟲
+  const foggy = lampOpen();
+  const mist = foggy ? createMistFog({ lite }) : null;
+  if (mist) group.add(mist.group);
+  const inner = trees.filter((tr) => tr.inner);
+  if (foggy && LAMP_TREES.some(([x, z], i) => Math.hypot(x - inner[i]?.x, z - inner[i]?.z) > 0.02 || !inner[i])) console.error('❌ 照蟲的樹跟森林的樹對不上（game/lampBugs.js LAMP_TREES）');
+  const lampBugs = foggy ? createLampBugLayer(group, { lite }) : null;
+
   const resolveCollision = makeResolver(colliders, { type: 'circle', r: MIST_R });
 
   return {
     id: 'mist_forest',
     label: t('🍄 迷霧森林'),
     group,
-    fog: new THREE.FogExp2(MIST_COLOR, 0.045),
-    background: new THREE.Color(MIST_COLOR),
+    fog: new THREE.FogExp2(foggy ? FOG_COLOR : MIST_COLOR, foggy ? FOG_DENSITY : 0.045),
+    background: new THREE.Color(foggy ? FOG_COLOR : MIST_COLOR),
     outdoor: true,
+    foggySky: foggy,
     occluders,
     entrances: [
       { to: 'forest_main', x: 0, z: MIST_R - 0.4, r: 0.8, label: t('回到營火') },
@@ -233,6 +245,10 @@ export function createMistForestRoom() {
     resolveCollision,
     gather,
     mini,
+    lampBugs,
+    onHide() {
+      this.onLeaveLamp?.();
+    },
 
     onAction(name, actions) {
       if (actions.state !== 'free') return false;
@@ -241,7 +257,10 @@ export function createMistForestRoom() {
         return true;
       }
       if (name === 'interact') {
+        const bug = lampBugs?.near(actions.player.position);
+        if (bug) return actions.onLampCatch?.(bug), true;
         if (gather.tryPick(actions) || gather.tryCatch(actions)) return true;
+        if (lampBugs?.canTorch) return actions.onLampTorch?.(), true;
         actions.hud.toast(t('走到發光圈圈按 E 採摘 🧺　蟲蟲用捕蟲網 🦋'));
         return true;
       }
@@ -249,13 +268,17 @@ export function createMistForestRoom() {
     },
 
     prompt(actions) {
-      return gather.prompt(actions);
+      const p = actions.player.position;
+      if (lampBugs?.near(p)) return lampBugs.prompt(p);
+      return gather.prompt(actions) ?? lampBugs?.prompt(p);
     },
 
     /** 手機的互動按鈕：採集點旁邊變「採摘」、蟲蟲在旁邊變「捕捉」 */
     interactHint(actions) {
+      if (lampBugs?.near(actions.player.position)) return ['🦋', t('捕捉')];
       if (gather.spotNear(actions)) return ['🧺', t('採摘')];
-      return gather.bugNear(actions) ? ['🦋', t('捕捉')] : null;
+      if (gather.bugNear(actions)) return ['🦋', t('捕捉')];
+      return lampBugs?.canTorch ? ['🔦', lampBugs.torchOn ? t('關燈') : t('開燈')] : null;
     },
 
     update(dt, time, _camera, actions) {
@@ -281,6 +304,8 @@ export function createMistForestRoom() {
       moteMat.color.setHex(night ? 0xd8ff7a : 0xe8f4ff);
       moteMat.opacity = night ? 0.6 + Math.sin(time * 2) * 0.3 : 0.4;
       gather.update(dt, time, actions);
+      mist?.update(time, night);
+      if (lampBugs) (lampBugs.running = !!this.lampRunning?.()), lampBugs.update(dt, time, actions?.player);
       mini.update(dt, time);
     },
   };

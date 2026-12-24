@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 
 root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 out = f'{root}/public/pics'
-for d in 'ofytr':
+for d in 'ofytrb':
     os.makedirs(f'{out}/{d}', exist_ok=True)
 tmp = tempfile.mkdtemp()
 subprocess.run([f'{root}/node_modules/.bin/esbuild', f'{root}/scripts/pics/page.js', '--bundle', f'--outfile={tmp}/p.js', '--log-level=error', '--loader:.glb=dataurl', '--define:import.meta.env={}'], check=True)

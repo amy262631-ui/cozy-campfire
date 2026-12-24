@@ -198,6 +198,11 @@ export const GATHER_ITEMS = [
   { id: 'tl_snail', type: 'tiderock', icon: '🐌', zh: '海蝸牛', rarity: 1, color: 0x6a5a4a, aq: true, from: '2026-12-25', hint: '黏在石頭底下，小小一顆' },
   { id: 'tl_mudskipper', type: 'tiderock', icon: '🐟', zh: '彈塗魚', rarity: 2, color: 0x7a6a4a, aq: true, from: '2026-12-25', hint: '眼睛凸凸的，會在泥上跳' },
   { id: 'tl_octopus', type: 'tiderock', icon: '🐙', zh: '石縫小章魚', rarity: 3, color: 0xc85a4a, aq: true, from: '2026-12-25', hint: '很少見；躲在石頭縫裡' },
+  // ---- 🔦 2/22 迷霧森林晚上照蟲（lampBugs.js；lamp＝要拿燈照樹幹才找得到，不會在空中飛）----
+  { id: 'firefly_larva', type: 'bug', icon: '🐛', zh: '螢火蟲幼蟲', rarity: 1, color: 0x6a5248, night: true, lamp: true, from: '2027-02-22', hint: '晚上拿燈照樹根，屁股有兩點小綠光' },
+  { id: 'baby_stick', type: 'bug', icon: '🌱', zh: '竹節蟲寶寶', rarity: 2, color: 0x8fcf5a, night: true, lamp: true, from: '2027-02-22', hint: '晚上拿燈照樹幹，綠綠細細的一小根' },
+  { id: 'longarm', type: 'bug', icon: '🪲', zh: '長臂金龜', rarity: 3, color: 0x2f8a4e, night: true, lamp: true, from: '2027-02-22', hint: '晚上拿燈照樹幹，前腳比身體還長' },
+  { id: 'atlas_moth', type: 'bug', icon: '🦋', zh: '皇蛾', rarity: 3, color: 0xc4682e, night: true, lamp: true, from: '2027-02-22', hint: '晚上拿燈照樹幹，翅膀大得像一片落葉' },
 ];
 /** 🗓️ 每月限定的東西（不算進全收集） */
 export const isLimited = (x) => !!(x?.month || x?.months);
@@ -305,7 +310,7 @@ export function isNight(now = new Date()) {
 /** 在某一型的採集點採到什麼（依稀有度抽：★★★ 很難遇到；白天、晚上的種類不一樣） */
 /** boost：📅 今天特別多的採集物 id（dailySpecial.js），比較容易採到 */
 export function gatherItemAt(type, night, rand = Math.random, month = undefined, boost = null) {
-  const pool = GATHER_ITEMS.filter((x) => x.type === type && (night ? !x.day : !x.night) && inSeason(x, month) && gatherOpen(x));
+  const pool = GATHER_ITEMS.filter((x) => x.type === type && !x.lamp && (night ? !x.day : !x.night) && inSeason(x, month) && gatherOpen(x));
   const weight = (x) => (x.id === boost ? Math.max([0, 14, 3, 0.5][x.rarity] * 4, 8) : [0, 14, 3, 0.5][x.rarity]);
   const total = pool.reduce((a, x) => a + weight(x), 0);
   let r = rand() * total;

@@ -955,6 +955,20 @@ export class ProceduralFox {
       if (this.bike) this.bike.visible = visible;
       return;
     }
+    if (name === 'torch') {
+      // 🔦 晚上照蟲：右手拿手電筒（第一次用才做；兩塊）
+      if (visible && !this.torchProp) {
+        this.torchProp = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.16, 10).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x3a4a5a, roughness: 0.5 }));
+        const head = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.036, 0.06, 12).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.5, emissive: 0xffe8a0, emissiveIntensity: 0.35 }));
+        head.position.z = 0.1;
+        this.torchProp.add(body, head);
+        this.torso.add(this.torchProp);
+      }
+      this._torchOn = !!visible;
+      if (this.torchProp) this.torchProp.visible = this._torchOn;
+      return;
+    }
     if (name === 'stick') this.stick.group.visible = visible;
     else if (name === 'rod') this.rod.group.visible = visible;
     else if (name === 'fish') this.heldFish.visible = visible;
@@ -1338,7 +1352,7 @@ export class ProceduralFox {
     if (this._stir && !this._stir.update(dt)) this._stir = null; // 🍳 廚師翻炒
     // ✋ 12/18 作者「釣魚或一些動作，包包還在嗎」：右手要拿別的東西時（釣竿、烤棉花糖、舉魚、搬柴、吃東西、捕蟲網、翻炒、騎車、裹毯子），手上的提包／魔杖先收起來，做完自動拿回來
     if (this.outfit?.hand) {
-      const busy = !!(this.rod?.group.visible || this.stick?.group.visible || this.heldFish?.visible || this.log?.visible || this.eatMallow?.visible || this.eatBowl?.visible || this.netProp?.visible || this.knifeProp?.visible || this.rakeProp?.visible || this._stir || this.bike?.visible || this.blanket?.body.visible);
+      const busy = !!(this.rod?.group.visible || this.stick?.group.visible || this.heldFish?.visible || this.log?.visible || this.eatMallow?.visible || this.eatBowl?.visible || this.netProp?.visible || this.torchProp?.visible || this.knifeProp?.visible || this.rakeProp?.visible || this._stir || this.bike?.visible || this.blanket?.body.visible);
       if (this.outfit.hand.visible === busy) this.outfit.hand.visible = !busy;
     }
     if (this.burnt) {
@@ -1827,6 +1841,17 @@ export class ProceduralFox {
 
     this.#updateEat(P, armsT, t);
     this.netProp.visible = P === 'catch';
+    if (this.torchProp) {
+      // 🔦 站著、走路時拿在前面；做別的動作先收起來
+      const hold = this._torchOn && (P === 'idle' || P === 'walk' || P === 'run');
+      this.torchProp.visible = hold;
+      if (hold) {
+        const z = this._boxB ? 0.46 : 0.33;
+        armsT[1].set(0.2, 0.46, z);
+        this.torchProp.position.set(0.2, 0.5, z + 0.09);
+        this.torchProp.rotation.x = -0.12 + Math.sin(t * 1.3) * 0.03;
+      }
+    }
     this.canProp.visible = P === 'water';
     this.knifeProp.visible = this.oysterProp.visible = P === 'shuck'; // 🦪 12/18
     this.rakeProp.visible = P === 'rake';

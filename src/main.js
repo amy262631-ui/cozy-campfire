@@ -76,6 +76,8 @@ import { WeekPick } from './ui/WeekPick.js'; // 🎁 12/9 每週任務做完自�
 import { setupPairEmotes } from './social/pairEmotes.js'; // 👯 12/12 雙人動作彩蛋
 import { setupSpiritMeet } from './social/spiritMeet.js'; // 🤝 12/18 兩個玩家靠近，小精靈互動
 import { CagePanel } from './ui/CagePanel.js'; // 🪤 12/11 水底籠子
+import { LAMP_BUGS, lampOpen } from './game/lampBugs.js';
+import { setupLampBugs } from './ui/LampBugUI.js';
 import { setupNightWater } from './ui/NightWaterUI.js'; // 🔦 12/11 夜間照水
 import { setupTidal } from './ui/TidalUI.js'; // 🦪 12/25 潮間帶
 import { setupEnnichi } from './ui/EnnichiUI.js'; // 🏮 營地緣日
@@ -304,7 +306,7 @@ async function init() {
     tent_social: createSocialTentRoom(),
     campground: createCampgroundRoom(), // 帳篷營地：大家的帳篷排在一起
     home: createHomeRoom({ lite: lowPower }), // 我的帳篷（每個人的帳篷共用這個房間，進來時換上主人的擺設）
-    mist_forest: createMistForestRoom(), // 迷霧森林：採蘑菇、果實、野花，晚上有螢火蟲
+    mist_forest: createMistForestRoom({ lite: lowPower }), // 迷霧森林：採蘑菇、果實、野花，晚上有螢火蟲
     onsen: createOnsenRoom({ lowFx: lowPower }), // ♨️ 溫泉谷：1/4 起（營火廣場樹屋旁邊的門口）；走進去才蓋
     maze: createMazeRoom(), // 🧭 迷霧迷宮：週六、週日才開（迷霧森林最裡面的木拱門）
   };
@@ -2030,6 +2032,7 @@ async function init() {
     return res;
   };
   for (const id of gatherRooms) rooms[id].gather.onGather = onGather;
+  let lampRefresh = null;
   const refreshGather = async () => {
     const room = roomMgr?.current;
     if (!room?.gather) return;
@@ -2041,12 +2044,15 @@ async function init() {
       setNet(res.net);
       room.gather.setState(res);
     }
+    if (room.lampBugs) lampRefresh?.(); // 🔦 2/22 迷霧森林照蟲
     if (room.cages) room.cages.setState(await net.request('cageInfo')), room.nightWater.refresh?.(), room.tidal?.refresh?.(); // 🪤 12/11 水底籠子、🔦 夜間照水、🦪 12/25 潮間帶
   };
   const escapeHtml = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   /** 採集圖鑑：找到過的（就算用掉、捐掉也算） */
   let gdex = new Set();
   const found = (id) => gdex.has(id) || basket[id] > 0;
+  /** 🔦 照得到的蟲在圖鑑、標本櫃用實物圖（作者 12/24：遊戲裡縮一半，圖鑑看得到花紋）；其他照舊小圖示 */
+  const dexIc = (x) => (lampOpen() && LAMP_BUGS.some((b) => b.id === x.id) ? `<img class="dex-pic" src="/pics/b/${x.id}.webp" alt="" loading="lazy">` : `<i class="dex-emoji">${x.icon}</i>`);
   const rarityStars = (r) => '★'.repeat(r);
   /** 通用的彈出視窗（借用圖鑑那個視窗） */
   const modal = {
@@ -2089,7 +2095,7 @@ async function init() {
     render: () => {
       const card = (x) =>
         found(x.id)
-          ? `<div class="dex-card rarity-${x.rarity}"><i class="dex-emoji">${x.icon}</i><b>${t(x.zh)}</b><small>${rarityStars(x.rarity)}${museum[x.id] ? ' 🏛️' : ''}</small><em>${t('採集籃裡 ×{n}', { n: basket[x.id] ?? 0 })}</em></div>`
+          ? `<div class="dex-card rarity-${x.rarity}">${dexIc(x)}<b>${t(x.zh)}</b><small>${rarityStars(x.rarity)}${museum[x.id] ? ' 🏛️' : ''}</small><em>${t('採集籃裡 ×{n}', { n: basket[x.id] ?? 0 })}</em></div>`
           : `<div class="dex-card unknown"><i class="dex-emoji">${x.icon}</i><b>${t('？？？')}</b><small>${rarityStars(x.rarity)}${x.night ? ' 🌙' : x.day ? ' ☀️' : ''}</small><em>${t(x.hint)}</em></div>`;
       const groups = GATHER_TYPES.filter((ty) => !ty.aq).map((ty) => { // 🦐 水中生物有自己的圖鑑頁
         const cards = GATHER_ITEMS.filter((x) => x.type === ty.id && !isLimited(x) && (gatherOpen(x) || found(x.id))).map(card).join('');
@@ -2178,10 +2184,10 @@ async function init() {
     const cards = ITEMS.filter((x) => x.type === museumCat)
       .map((x) => {
         const d = museum[x.id];
-        if (d) return `<div class="dex-card rarity-${x.rarity}"><i class="dex-emoji">${x.icon}</i><b>${nameOf(x)}</b><small>${x.type === 'legend' ? t('第一個遇見的人') : t('第一個捐的人')}</small><em>${escapeHtml(d.n)}</em></div>`;
+        if (d) return `<div class="dex-card rarity-${x.rarity}">${dexIc(x)}<b>${nameOf(x)}</b><small>${x.type === 'legend' ? t('第一個遇見的人') : t('第一個捐的人')}</small><em>${escapeHtml(d.n)}</em></div>`;
         if (x.type === 'legend') return `<div class="dex-card unknown"><i class="dex-emoji">${known(x) ? x.icon : '❔'}</i><b>${known(x) ? nameOf(x) : t('？？？')}</b><small>${rarityStars(x.rarity)}</small><em>${t('還沒有人遇見')}</em></div>`;
         const can = has(x) && info.left > 0;
-        return `<div class="dex-card ${has(x) ? 'can-donate' : 'unknown'}"><i class="dex-emoji">${x.icon}</i><b>${known(x) ? nameOf(x) : t('？？？')}</b><small>${rarityStars(x.rarity)}</small>${has(x) ? `<button type="button" class="mini-btn" data-donate="${x.id}" ${can ? '' : 'disabled'}>${x.type === 'fish' || x.type === 'shiny' || x.type === 'bfish' ? t('🎣 捐魚拓') : t('🎁 捐出')}</button>` : `<em>${t('還沒有人捐')}</em>`}</div>`;
+        return `<div class="dex-card ${has(x) ? 'can-donate' : 'unknown'}">${has(x) ? dexIc(x) : `<i class="dex-emoji">${x.icon}</i>`}<b>${known(x) ? nameOf(x) : t('？？？')}</b><small>${rarityStars(x.rarity)}</small>${has(x) ? `<button type="button" class="mini-btn" data-donate="${x.id}" ${can ? '' : 'disabled'}>${x.type === 'fish' || x.type === 'shiny' || x.type === 'bfish' ? t('🎣 捐魚拓') : t('🎁 捐出')}</button>` : `<em>${t('還沒有人捐')}</em>`}</div>`;
       })
       .join('');
     modal.open(
@@ -4882,6 +4888,7 @@ async function init() {
     if (r && k === 'cry') eggFx.tears(() => (r.group.parent ? r.character : null), 3000, () => r.state === 'cry');
   });
   rooms.lake_dock.nightWater.refresh = setupNightWater({ net, hud, audio, actions, player, remotes, lake: rooms.lake_dock, layer: () => rooms.lake_dock.nightWater, found, setCoins, social, get: () => ({ basket }), set: (o) => (({ basket = basket } = o), o.gdex && (gdex = new Set(o.gdex))) }).refresh; // 🔦 12/11 夜間照水（ui/NightWaterUI.js）
+  lampRefresh = setupLampBugs({ net, hud, audio, actions, player, input, remotes, room: rooms.mist_forest, found, setCoins, tipOnce, addBug: (r) => ((basket[r.id] = r.count), gdex.add(r.id), logToday({ gather: (todayLog.gather ?? 0) + 1 })), hasNet: () => rooms.mist_forest.gather.hasNet, noNet: () => rooms.mist_forest.gather.onNoNet?.(), inRoom: () => roomMgr?.current?.id === 'mist_forest' }).refresh; // 🔦 2/22 晚上照蟲（ui/LampBugUI.js）
   setupOctopus({ net, hud, audio, actions, player, lake: rooms.lake_dock, found, setCoins, get: () => ({ basket }), set: (o) => (({ basket = basket } = o), o.gdex && (gdex = new Set(o.gdex))) }); // 🐙🦑 12/12 章魚壺、夜釣（ui/OctopusGame.js）
   const weekPick = new WeekPick({ modal, request: (ev, d) => net.request(ev, d), outfit: (id) => (OUTFIT_BY_ID[id] ? { icon: OUTFIT_BY_ID[id].icon, name: t(OUTFIT_BY_ID[id].zh) } : null), toast: (s) => hud.toast(s), onDone: (view) => (setPickDot(view?.wkPick), questOpen && openQuest('weekly')) });
   /** 🔴 12/9 每週獎勵還沒挑：「📒 任務」右上角小紅點（跟好友、其他提醒一樣），挑完就消失 */

@@ -37,6 +37,7 @@ export class RoomManager {
   /** 立刻切到某個房間（不含淡出淡入與網路） */
   #activate(room, from = null) {
     if (this.current) this.current.group.visible = false;
+    if (this.current && this.current !== room) this.current.onHide?.(); // 🔦 離開房間：收拾（迷霧森林的蟲、燈）
     this.current = room;
     room.group.visible = true;
     this.scene.fog = room.fog ?? null;
@@ -45,7 +46,7 @@ export class RoomManager {
     // 星空：戶外房間共用森林那片天空
     const sky = this.forest.world.sky;
     if (room.outdoor) room.group.add(sky);
-    sky.visible = !!room.outdoor;
+    sky.visible = !!room.outdoor && !room.foggySky; // 🌫️ 起霧的森林：天空也是霧，看不到星星
 
     // 玩家位置
     const spawn = (from && room.returnSpawn?.[from]) || room.spawn;

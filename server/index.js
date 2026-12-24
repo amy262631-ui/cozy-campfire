@@ -105,6 +105,8 @@ import { grantTitleList, TITLE_BY_ID, SOCIAL_N } from '../src/game/titles.js';
 import { createCustomTitles } from './handlers/customTitles.js';
 import { createWeekPick } from './handlers/weekPick.js'; // 🎁 12/9 每週任務做完自己挑
 import { createAquaCage } from './handlers/aquaCage.js'; // 🪤 12/11 水底籠子
+import { createLampBugs } from './handlers/lampBugs.js'; // 🔦 2/22 迷霧森林照蟲
+import { lampOn } from '../src/game/lampBugs.js';
 import { createNightWater } from './handlers/nightWater.js'; // 🔦 12/11 夜間照水（12/25 開）
 import { createOctopus } from './handlers/octopus.js'; // 🐙 12/12 湖中間的章魚壺（1/8 開）
 import { createShrimpPond } from './handlers/shrimpPond.js'; // 🎣 12/12 釣蝦場（1/15 開）
@@ -4959,6 +4961,7 @@ const weekPick = createWeekPick({ players, saveJson, grantOutfit, giveTo, MAKEUP
 const aquaCage = createAquaCage({ players, saveJson, discover, passTier, isAuthorW, giveTo }); // 🪤 12/11 水底籠子
 const nightWater = createNightWater({ channels, io, key, players, saveJson, discover, giveTo }); // 🔦 12/11 夜間照水
 setInterval(nightWater.tick, 5000);
+const lampBugs = createLampBugs(); // 🔦 2/22 迷霧森林照蟲
 const octo = createOctopus({ channels, io, key, players, saveJson, discover, giveTo }); // 🐙 12/12 章魚壺
 setInterval(octo.tick, 5000);
 const ctTitles = createCustomTitles({ io, players, totals, saveJson, translate, keyOk, escH, staffNav, socketsOf, titles, findVid, findByName, homeId, nameOfVid, logGrant: (vid, what, note) => {
@@ -9821,6 +9824,41 @@ io.on('connection', (socket) => {
   socket.on('torch', (data = {}, ack) => {
     if (player && roomId === 'lake_dock' && rkey && nightWater.torch(player, data.on)) socket.to(rkey).emit('nightTorch', { id: socket.id, on: player.torch }), player.torch && tcount('torch', 1, 30);
     ack?.({ ok: true });
+  });
+  // 🔦 2/22 迷霧森林照蟲（handlers/lampBugs.js）：每個人自己的蟲；燈光大家看得到
+  socket.on('lampInfo', (_d, ack) => {
+    if (!wal || !player?.vid || roomId !== 'mist_forest') return ack?.({ ok: false });
+    ack?.({ ok: true, ...lampBugs.view(player.vid), strong: !!wal.etool?.torch2, torches: [...(room?.players.values() ?? [])].filter((p) => p.torch && p.id !== socket.id).map((p) => p.id) });
+  });
+  socket.on('lampTorch', (data = {}) => {
+    if (!player || roomId !== 'mist_forest' || !rkey || !!player.torch === (data.on === true && lampOn())) return;
+    player.torch = data.on === true && lampOn();
+    socket.to(rkey).emit('lampTorch', { id: socket.id, on: player.torch });
+  });
+  socket.on('lampFlee', (data = {}) => wal && player?.vid && roomId === 'mist_forest' && lampBugs.flee(player.vid, Number(data.k)));
+  socket.on('lampCatch', (data = {}, ack) => {
+    if (!wal || !player?.vid || roomId !== 'mist_forest' || cageGap()) return ack?.({ ok: false, reason: 'far' });
+    if (!wal.net) return ack?.({ ok: false, reason: 'noNet' });
+    const r = lampBugs.take(player.vid, player, Number(data.k));
+    if (r.err) return ack?.({ ok: false, reason: r.err });
+    const item = GATHER_ITEMS.find((x) => x.id === r.id);
+    const first = discover(wal, r.id); // 先記圖鑑再放進籃子
+    wal.bk ??= {};
+    wal.bk[r.id] = (wal.bk[r.id] ?? 0) + 1;
+    let gain = 0;
+    let bonus = 0;
+    if (first) {
+      gain = GATHER_FIRST_GAIN[item.rarity] ?? 2;
+      if (gatherDexItems().every((x) => wal.gdex[x.id])) bonus = GATHER_DEX_BONUS;
+      award(gain + bonus, 'gather');
+      chal('dexNew');
+    }
+    saveJson('players.json', players);
+    bump('lampCatch'), chal('bug'), chal('mistGather');
+    if (item.rarity >= 2) chal('bug2');
+    if (item.rarity >= 3) chal('mistRare');
+    spiritGain('gather');
+    ack?.({ ok: true, id: r.id, count: wal.bk[r.id], first, gain, bonus, lamp: lampBugs.view(player.vid) });
   });
   // 🪼 12/13 撈水母：先留住這隻（別人看到「撈撈中」），撈網小遊戲做完再 nightCatch { k, ok }
   socket.on('jellyStart', (data = {}, ack) => {
