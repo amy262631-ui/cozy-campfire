@@ -647,7 +647,7 @@ export class FishingGame {
         this.ui.setReel(this.progress, timeRatio, this.pulled);
         // 浮標隨進度被拉近，偶爾被魚扯一下
         // ⚡ 施工區 19：拉竿時每幀用同一組向量（不再每幀 new）
-        const near = (this._near ??= new THREE.Vector3()).set(this.spot.x + this.spot.dir[0] * 1.0, this.waterY, this.spot.z + this.spot.dir[1] * 1.0);
+        const near = (this._near ??= new THREE.Vector3()).set(this.spot.x + this.spot.dir[0] * (this.spot.pull ?? 1), this.waterY, this.spot.z + this.spot.dir[1] * (this.spot.pull ?? 1));
         const pos = (this._reelPos ??= new THREE.Vector3()).copy(this.target).lerp(near, this.progress);
         pos.x += Math.sin(time * 23) * 0.08;
         pos.z += Math.cos(time * 17) * 0.06;

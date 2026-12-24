@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { aquaOpen } from '../game/aquatic.js';
+import { DOCK_HALF } from '../game/boats.js';
 
 /**
  * 🌊 湖畔淺灘（作者 12/12「走進淺灘撈」；跟水產一起 12/18 開）
@@ -28,7 +29,7 @@ const smooth = (a, b, v) => {
 export const bedY = (z) => -0.62 + 0.57 * smooth(0.2, 1.62, z);
 export function wadeY(x, z) {
   if (z >= 1.6) return 0;
-  if (Math.abs(x) <= 0.75) return 0; // 碼頭上
+  if (Math.abs(x) <= DOCK_HALF) return 0; // 碼頭上
   return Math.min(0, bedY(z));
 }
 

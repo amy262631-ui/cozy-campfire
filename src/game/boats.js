@@ -62,21 +62,23 @@ export const BOAT_LUCK = 1.3;
 
 /** 湖畔碼頭（跟 lakeRoom.js 一樣） */
 export const DOCK_END = -6.2;
+/** 🪵 12/24 21:59 作者「木棧板改寬，現在兩人很擠」：半寬 0.75 → 1.2（兩個人能並排、錯身）。走路範圍、籠子、停船位、水母都照這個算 */
+export const DOCK_HALF = 1.2;
 /** 停船位：碼頭兩邊、碼頭前面，船頭朝湖心（ry＝π） */
 export const BOAT_SLOTS = [
-  { x: -2.3, z: -1.2 },
-  { x: 2.3, z: -1.2 },
-  { x: -2.3, z: -4.0 },
-  { x: 2.3, z: -4.0 },
-  { x: -2.3, z: -6.8 },
-  { x: 2.3, z: -6.8 },
+  { x: -2.75, z: -1.2 },
+  { x: 2.75, z: -1.2 },
+  { x: -2.75, z: -4.0 },
+  { x: 2.75, z: -4.0 },
+  { x: -2.75, z: -6.8 },
+  { x: 2.75, z: -6.8 },
   { x: -1.6, z: -9.6 },
   { x: 1.6, z: -9.6 },
 ].map((s) => ({ ...s, ry: Math.PI }));
 /** 船能划的範圍 */
 export const LAKE_BOX = { minX: -17, maxX: 17, minZ: -28, maxZ: -0.2 };
 /** 碼頭（船不能穿過去）：x 半寬、z 從碼頭盡頭到岸邊 */
-export const DOCK_BOX = { hx: 0.8, minZ: DOCK_END - 0.15, maxZ: 3 };
+export const DOCK_BOX = { hx: DOCK_HALF + 0.05, minZ: DOCK_END - 0.15, maxZ: 3 };
 
 /** 把船的中心推回湖面上（不穿過碼頭、不上岸）；r＝船的半徑 */
 export function keepOnLake(p, r) {
