@@ -77,7 +77,7 @@ import { FISH_CRAFT, FERT_MAX, DOUGH_MAX, craftableFish } from '../src/game/fish
 import { DRY_MS as DRY_MS_SERVER, dryCap, dryable, dryState, DRY_OUT, GLOW_MAX, JELLY_GLOW, sdoughable, SEABOX_N, SEABOX_FURN, seaBoxItems, takeFrom } from '../src/game/seafood.js';
 import { canMake, takeMaterials, materialOf } from '../src/game/materials.js';
 import { RECIPE_BY_ID } from '../src/game/crafting.js';
-import { DISH_BY_ID, dishFirstGain, BUFF_MS, DISH_FX, activeBuff, homeCanCook, dishOn, seaOk, OVEN_GAME, goldId, bookOver } from '../src/game/cooking.js';
+import { DISH_BY_ID, dishFirstGain, BUFF_MS, DISH_FX, activeBuff, homeCanCook, dishOn, seaOk, spaEggOk, takeSpaEgg, OVEN_GAME, goldId, bookOver } from '../src/game/cooking.js';
 import { HEN_FROM, COOP_PRICE, HEN_PRICE, HEN_MAX, FEED_PER_DAY, GOLD_EGG, HEN_COLORS, fatOf, fatNext, eggsOf, eggIn, canFeed, henMigrate, feedWait, layOnFeed, layMorning, morningPending } from '../src/game/hens.js';
 import { LEGENDS, LEGEND_BY_ID, LEGEND_GAIN, legendHour, taipeiHour } from '../src/game/legendRules.js';
 import { OWL_HOURS, OWL_STAY_MS, OWL_EVERY_MS, OWL_POOP_MS, OWL_NEAR } from '../src/game/owl.js';
@@ -8008,6 +8008,7 @@ io.on('connection', (socket) => {
     wal.bk ??= {};
     const enoughBk = () => (pick ? Object.entries(pick).every(([id, n]) => (wal.bk[id] ?? 0) >= n) : canMake(wal.bk, d.need));
     if (!enoughBk()) return ack?.({ ok: false, reason: 'need' });
+    if (!spaEggOk(d, wal.dish)) return ack?.({ ok: false, reason: 'need' }); // 🥚 要泡好的溫泉蛋
     if (!seaOk(d, wal.sea)) return ack?.({ ok: false, reason: 'sea' }); // 🧂 12/18 鹽烤竹蟶要用 1 次鹽
     // 🥧 12/20 小烤箱出爐小遊戲：gold＝金黃版（效果長一半）、ok＝普通、burnt＝烤焦變黑暗料理；沒玩（直接烤）＝普通
     let bakeQ = null;
@@ -8024,7 +8025,8 @@ io.on('connection', (socket) => {
     wal.cooked ??= {};
     const first = !wal.cooked[d.id] && bakeQ !== 'burnt';
     let made = 0;
-    while (made < want && enoughBk() && seaOk(d, wal.sea)) {
+    while (made < want && enoughBk() && seaOk(d, wal.sea) && spaEggOk(d, wal.dish)) {
+      if (d.spaEgg) takeSpaEgg(d, wal.dish);
       if (pick) for (const [id, n] of Object.entries(pick)) (wal.bk[id] -= n) <= 0 && delete wal.bk[id];
       else takeMaterials(wal.bk, d.need);
       for (const [k, n] of Object.entries(d.sea ?? {})) (wal.sea[k] -= n) <= 0 && delete wal.sea[k]; // 🧂 用掉調味料

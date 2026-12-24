@@ -170,7 +170,7 @@ const wdSw = (o, cc) => (cc[1] != null && o.colors.every((x) => x[0] === cc[0]) 
 import { SOOTY_AT, SEASONINGS, SEASON_BY_ID, SEASON_PRICE, SEASON_USES, SEASON_MAX, POT_MAX, POT_RECIPES, DARK, FLAVORS, FLAVOR_TOTAL, unlockHave, unlockLabel, potResult, POT_AQ_TYPES, POT_AQ_NO } from './game/potCooking.js';
 import { initAwayNews, replyBoxHtml, bindReplyBox } from './ui/AwayNews.js';
 import { openBottleBook } from './ui/BottleBook.js'; // 📜 12/15 我的漂流瓶
-import { DISHES, DISH_BY_ID, dishName, myDishes as ownedDishes, activeBuff, DISH_FX, BUFFS, BUFF_MS, homeCanCook, dishOn, dishLimited, seaOk, OVEN_GAME, bookOver } from './game/cooking.js';
+import { DISHES, DISH_BY_ID, dishName, myDishes as ownedDishes, activeBuff, DISH_FX, BUFFS, BUFF_MS, homeCanCook, dishOn, dishLimited, seaOk, spaEggN, spaEggOk, OVEN_GAME, bookOver } from './game/cooking.js';
 import { museumItems, museumCats, MUSEUM_BY_ID, dishFits } from './game/museum.js';
 import { autoLayout } from './game/autoLayout.js';
 import { TRASH, TRASH_BY_ID, RECYCLE_DAILY_CAP } from './game/trash.js';
@@ -2781,7 +2781,7 @@ async function init() {
             .join('')}</details>`
         : '';
       // 📖 食譜圖卡（12/15 作者：改成時下手遊樣式）：能煮的排前面、沒煮過的是剪影；點一張，下面滑出詳細＋煮
-      const can = (d) => !d.enn && !d.pond && canMake(basket, d.need) && seaHave(d) && (homeAt ? homeCanCook(d, homeAt) : !d.grill && !d.bake || grill && !d.bake) && dishOn(d); // 🏮 祭典小吃煮不出來
+      const can = (d) => !d.enn && !d.pond && canMake(basket, d.need) && seaHave(d) && spaEggOk(d, dishes) && (homeAt ? homeCanCook(d, homeAt) : !d.grill && !d.bake || grill && !d.bake) && dishOn(d); // 🏮 祭典小吃煮不出來
       const list = DISHES.filter((d) => (dishOn(d) || cooked.has(d.id)) && fxOk(d.id) && (!cookOnly || can(d)));
       const rank = (d) => (can(d) ? 0 : cooked.has(d.id) ? 1 : 2);
       list.sort((a, b) => rank(a) - rank(b));
@@ -2790,7 +2790,7 @@ async function init() {
       const cards = list
         .map((d) => {
           const known = cooked.has(d.id);
-          const icons = d.enn ? `<em>${d.spa ? '♨️' : d.lan ? '🏮' : '🎫'}</em>` : d.need.map((sp) => `<em class="${haveOf(basket, sp) >= sp.n ? '' : 'miss'}">${specLabel(sp, t).split(' ')[0]}</em>`).join('');
+          const icons = d.enn ? `<em>${d.spa ? '♨️' : d.lan ? '🏮' : '🎫'}</em>` : d.need.map((sp) => `<em class="${haveOf(basket, sp) >= sp.n ? '' : 'miss'}">${specLabel(sp, t).split(' ')[0]}</em>`).join('') + (d.spaEgg ? `<em class="${spaEggOk(d, dishes) ? '' : 'miss'}">♨️🥚</em>` : '');
           return `<button type="button" class="dish-card${can(d) ? ' ok' : ''}${known ? '' : ' lock'}${d.id === cookSel ? ' sel' : ''}" data-pick="${d.id}">${can(d) ? `<span class="dc-badge">${t('可煮')}</span>` : ''}<i class="dc-ic">${d.icon}</i><b class="dc-nm">${known ? dishName(d, t) : '？？？'}</b><span class="dc-mt">${icons}</span></button>`;
         })
         .join('');
@@ -2809,6 +2809,7 @@ async function init() {
         const miss = d.need.filter((sp) => haveOf(basket, sp) < sp.n).map((sp) => `${specLabel(sp, t)} ×${sp.n - haveOf(basket, sp)}`);
         if (miss.length) return t('還缺：{x}', { x: miss.join('、') });
         const sm = Object.entries(d.sea ?? {}).filter(([k, c]) => (pot?.sea?.[k] ?? 0) < c).map(([k]) => `${SEASON_BY_ID[k]?.icon ?? ''} ${t(SEASON_BY_ID[k]?.zh ?? k)}`);
+        if (!spaEggOk(d, dishes)) return t('還缺：{x}', { x: t('溫泉蛋（在溫泉谷的竹籃泡 5 分鐘）') });
         if (sm.length) return t('還缺調味料：{x}（到「🍳 自由料理」→「🧂 調味料」買）', { x: sm.join('、') });
         if (!net.online) return t('連線中斷，重新連上後再煮');
         return '';
@@ -2818,7 +2819,7 @@ async function init() {
         if (!d) return '';
         const known = cooked.has(d.id);
         const ok = can(d) && here;
-        const max = ok && !d.big ? Math.min(menuTimes(d.need), ...Object.entries(d.sea ?? {}).map(([k, c]) => Math.floor((pot?.sea?.[k] ?? 0) / c))) : 1;
+        const max = ok && !d.big ? Math.min(menuTimes(d.need), d.spaEgg ? Math.floor(spaEggN(dishes) / d.spaEgg) : 99, ...Object.entries(d.sea ?? {}).map(([k, c]) => Math.floor((pot?.sea?.[k] ?? 0) / c))) : 1;
         const tag = d.spa ? `<small class="grill-tag">${t('♨️ 在溫泉谷把蛋放進竹籃泡 5 分鐘')}</small>` : d.lan ? `<small class="grill-tag">${t('🏮 元宵猜燈謎猜對 3 題送的')}</small>` : d.enn ? `<small class="grill-tag">${t('🏮 緣日限定：在緣日看板用 🎫 祭典券換')}</small>` : d.grill ? `<small class="grill-tag">${t('🍖 門口烤肉爐限定')}</small>` : d.bake ? `<small class="grill-tag">${t('🥧 帳篷小烤箱限定')}</small>` : homeAt === 'oven' && !homeCanCook(d, 'oven') ? `<small class="grill-tag">${t('🥧 烤箱做不了，用瓦斯爐或灶台')}</small>` : d.month ? `<small class="grill-tag">${t('🗓️ {m} 月限定', { m: d.month })}</small>` : '';
         const needs = d.need
           .map((sp) => {
@@ -2828,6 +2829,7 @@ async function init() {
             return `<span class="cs-need ${have >= sp.n ? 'ok' : 'no'}"><b>${lab.slice(0, sp1)}</b>${lab.slice(sp1 + 1)} <i>${have}／${sp.n}</i></span>`;
           })
           .concat(Object.entries(d.sea ?? {}).map(([k, c]) => `<span class="cs-need ${(pot?.sea?.[k] ?? 0) >= c ? 'ok' : 'no'}"><b>${SEASON_BY_ID[k]?.icon ?? ''}</b>${t(SEASON_BY_ID[k]?.zh ?? k)} <i>${pot?.sea?.[k] ?? 0}／${c}</i></span>`))
+          .concat(d.spaEgg ? [`<span class="cs-need ${spaEggOk(d, dishes) ? 'ok' : 'no'}"><b>♨️🥚</b>${t('溫泉蛋')} <i>${spaEggN(dishes)}／${d.spaEgg}</i></span>`] : [])
           .join('');
         const why = cookWhy(d, grill, homeAt, here);
         // 🥧 12/20 作者：營火鍋那邊提示「在家裡用小烤箱烤會不一樣」

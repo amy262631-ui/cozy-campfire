@@ -97,11 +97,26 @@ export const DISHES = [
   { id: 'onsen_egg', icon: '🥚', zh: '溫泉蛋', need: [], enn: true, spa: true, from: '2027-01-04' },
   { id: 'onsen_duck', icon: '🪺', zh: '香濃鴨溫泉蛋', need: [], enn: true, spa: true, from: '2027-01-04' },
   { id: 'onsen_gold', icon: '🌟', zh: '黃金溫泉蛋', need: [], enn: true, spa: true, long: true, from: '2027-01-04' },
+  // 🥚 12/24 作者「照你說的吧」：溫泉蛋入菜（spaEgg＝要用掉幾顆泡好的溫泉蛋，三種都可以，先用最普通的）
+  { id: 'spa_curry', icon: '🍛', zh: '溫泉蛋咖哩飯', need: [{ id: 'rice', n: 1 }, { id: 'potato', n: 1 }, { id: 'carrot', n: 1 }], spaEgg: 1, from: '2027-01-18' },
+  { id: 'spa_rice', icon: '🍚', zh: '溫泉蛋蔥花拌飯', need: [{ id: 'rice', n: 1 }, { id: 'scallion', n: 1 }], spaEgg: 1, from: '2027-01-18' },
 ];
+/** 🥚 泡好的溫泉蛋（普通的排前面，煮菜先用掉） */
+export const SPA_EGGS = ['onsen_egg', 'onsen_duck', 'onsen_gold'];
+export const spaEggN = (dishes) => SPA_EGGS.reduce((a, id) => a + (dishes?.[id] ?? 0), 0);
+export const spaEggOk = (d, dishes, times = 1) => !d?.spaEgg || spaEggN(dishes) >= d.spaEgg * times;
+/** 煮一份用掉的溫泉蛋（會改 dishes） */
+export function takeSpaEgg(d, dishes) {
+  for (let k = d.spaEgg ?? 0; k > 0; k--) {
+    const id = SPA_EGGS.find((x) => dishes[x] > 0);
+    if (!id) return;
+    if (--dishes[id] <= 0) delete dishes[id];
+  }
+}
 /** 現在煮得出來嗎（每月限定看月份、水產看 12/18） */
 export const dishOn = (d) => (!d.month || monthOn(d.month)) && (!d.aq || aquaItemOpen(d)) && (d.aq || !d.from || isOpen(d)); // 🥒 12/18 一般料理有 from 也照日期開
 /** 限定料理（不算進全收集） */
-export const dishLimited = (d) => !!(d.month || d.aq || d.duck);
+export const dishLimited = (d) => !!(d.month || d.aq || d.duck || d.spa || d.spaEgg);
 const BASE_BY_ID = Object.fromEntries(DISHES.map((d) => [d.id, d]));
 /** 🥧 12/20 作者：這幾道用家裡的小烤箱烤有出爐小遊戲（營火鍋照樣能做普通版）；烤得剛好＝「⭐ 金黃版」，id 是「原本 id.g」，效果時間長一半 */
 export const OVEN_GAME = new Set(['berry_pie', 'carrot_cake', 'star_pudding', 'gold_tart', 'gingerbread']);
@@ -187,6 +202,8 @@ const BASE_FX = {
   tangyuan: ['gather', 2], // 🏮 元宵
   onsen_egg: ['idle', 1], // ♨️ 溫泉蛋：泡湯、掛機撿松果變快（每天上限不變）
   onsen_duck: ['idle', 2],
+  spa_curry: ['fish', 2],
+  spa_rice: ['gather', 1],
   onsen_gold: ['idle', 2], // 時間多一半
   bitter_clam_soup: ['fish', 2], // 🫧 12/18 挖貝改版料理
   gold_clam_soup: ['fish', 2],
@@ -247,7 +264,7 @@ export function bookMatches(tokens) {
   const its = tokens.map(parseToken);
   if (!its.length || its.some((x) => !x || x.k !== 'm')) return [];
   const fits = (d) => {
-    if (d.enn || !d.need?.length || d.need.reduce((s, x) => s + x.n, 0) !== its.length || !dishOn(d)) return false;
+    if (d.enn || d.spaEgg || !d.need?.length || d.need.reduce((s, x) => s + x.n, 0) !== its.length || !dishOn(d)) return false;
     const left = [...its];
     const need = [...d.need].sort((a, b) => (a.id ? 0 : 1) - (b.id ? 0 : 1)); // 先對指定的材料，再對「某一類」
     return need.every((nd) => {
