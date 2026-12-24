@@ -246,12 +246,13 @@ export function buildHair(kind, c1, c2, fit = {}) {
     bow(0.12, 0.21 + dy + lowY, -0.36 + dz, 0.85, 0.7);
   } else if (kind === 'wavy') {
     // 波浪長髮：中分，兩側一撮一撮波浪垂下來，後面是一大片有份量的捲髮
-    cap({ bottom: back(PI * 0.22, PI * 0.62), lift: 0.035, groove: 0.014, grooveN: 20 });
-    fringe({ n: 3, phiA: FRONT - 0.85, phiB: FRONT - 0.25, len: PI * 0.17, sweep: -0.2, seed: 31, thick: 0.035 });
-    fringe({ n: 3, phiA: FRONT + 0.25, phiB: FRONT + 0.85, len: PI * 0.17, sweep: 0.2, seed: 34, thick: 0.035 });
+    // 12/24 作者「那款長髮有點太厚重」：整體變薄、兩側的髮束變細，髮尾往裡收；長度不變
+    cap({ bottom: back(PI * 0.22, PI * 0.62), lift: 0.016, groove: 0.007, grooveN: 20 });
+    fringe({ n: 3, phiA: FRONT - 0.85, phiB: FRONT - 0.25, len: PI * 0.17, sweep: -0.2, seed: 31, thick: 0.028 });
+    fringe({ n: 3, phiA: FRONT + 0.25, phiB: FRONT + 0.85, len: PI * 0.17, sweep: 0.2, seed: 34, thick: 0.028 });
     // 作者 12/23「銜接處可以自然無斷點嗎」：後面的長髮從頭頂一路順到髮尾，整片一體（原本是一撮一撮另外接在下緣，會有一圈斷痕）
     {
-      const SPAN = 2.05; // 從後腦往兩邊包到耳朵後面
+      const SPAN = 1.92; // 從後腦往兩邊包到耳朵後面
       const N = 11; // 幾股波浪
       add(
         sheet(
@@ -262,7 +263,7 @@ export function buildHair(kind, c1, c2, fit = {}) {
             const ridge = Math.sin(PI * (s - n)) ** 0.75; // 每一股中間鼓、兩邊有溝
             const edge = Math.min(1, (1 - Math.abs(off) / SPAN) * 7); // 兩側的邊收進頭髮裡
             const grow = Math.min(1, v / 0.22);
-            const lift = 0.062 * Math.sqrt(edge) * (0.6 + 0.4 * grow);
+            const lift = 0.034 * Math.sqrt(edge) * (0.6 + 0.4 * grow);
             if (v <= 0.4) return sph(FRONT + PI + off, (v / 0.4) * PI * 0.5, R + lift + 0.014 * ridge * grow);
             const t = (v - 0.4) / 0.6;
             // 🎒 背東西：頭髮長度不變、貼著背往裡收，讓背包直接蓋在頭髮上面（作者 12/23：不要剪短一截）
@@ -272,7 +273,7 @@ export function buildHair(kind, c1, c2, fit = {}) {
             const soft = q * q * (3 - 2 * q); // 剛離開頭的那段先直直順下來，波浪慢慢才出來（不然中間會有一條折線）
             const wave = Math.sin(t * 7.5 + 0.6) * t * soft * (0.3 + 0.7 * w);
             const phi = FRONT + PI + off + 0.075 * wave;
-            const r = R + lift + ridge * (0.014 + 0.034 * w * Math.sin(PI * Math.min(1, t * 1.05)) * soft) + 0.016 * wave - 0.075 * t ** 3 - 0.075 * (1 - w) * Math.min(1, t / 0.4) ** 2 * (3 - 2 * Math.min(1, t / 0.4));
+            const r = R + lift + ridge * (0.01 + 0.024 * w * Math.sin(PI * Math.min(1, t * 1.05)) * soft) + 0.016 * wave - 0.078 * t ** 2.4 * w - 0.075 * t ** 3 * (1 - w) - 0.075 * (1 - w) * Math.min(1, t / 0.4) ** 2 * (3 - 2 * Math.min(1, t / 0.4));
             return [-r * Math.cos(phi) * HS[0], -long * t, r * Math.sin(phi) * HS[2]];
           },
           88,
@@ -282,18 +283,18 @@ export function buildHair(kind, c1, c2, fit = {}) {
     }
     // 臉頰兩邊（作者 12/23「稍微包一點臉部，這樣開開的」）：從額頭旁邊順著臉頰往下、尾巴往內收，外面再疊一股長的垂到胸前
     for (const sx of [-1, 1]) {
-      lock({ phi: FRONT + sx * 1.02, th0: PI * 0.14, len: PI * 0.6, w: 0.86, thick: 0.06, sweep: -sx * 0.16, curl: 0.012 });
-      lock({ phi: FRONT + sx * 0.8, th0: PI * 0.15, len: PI * 0.47, w: 0.52, thick: 0.05, sweep: -sx * 0.05, curl: 0.008, m: hm2 });
+      lock({ phi: FRONT + sx * 1.02, th0: PI * 0.14, len: PI * 0.6, w: 0.54, thick: 0.032, sweep: -sx * 0.16, curl: 0.006 });
+      lock({ phi: FRONT + sx * 0.8, th0: PI * 0.15, len: PI * 0.47, w: 0.38, thick: 0.034, sweep: -sx * 0.05, curl: 0.004, m: hm2 });
       tail(
         [
           // 圍圍巾時收短，垂在圍巾上面
-          [sx * 0.35, 0.16, 0.16],
-          [sx * 0.39, -0.02, 0.2],
-          [sx * 0.36, fit.neck ? -0.14 : -0.2, 0.22],
-          [sx * 0.37, fit.neck ? -0.2 : -0.32, 0.19],
-          [sx * 0.33, fit.neck ? -0.26 : -0.44, 0.2],
+          [sx * 0.34, 0.16, 0.16],
+          [sx * 0.375, -0.02, 0.19],
+          [sx * 0.34, fit.neck ? -0.14 : -0.2, 0.21],
+          [sx * 0.345, fit.neck ? -0.2 : -0.32, 0.18],
+          [sx * 0.31, fit.neck ? -0.26 : -0.44, 0.19],
         ],
-        0.068,
+        0.048,
         2,
       );
     }
