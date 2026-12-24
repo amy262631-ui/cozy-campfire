@@ -350,7 +350,7 @@ export function buildOutfit(id, opts = {}) {
       buildHeartClip(add, sphere, mat, o, g);
       break;
     case 'manga':
-      buildManga(g, o.st, opts); // 💢 怒筋、冷汗、Zzz
+      buildManga(g, o.st); // 💢 怒筋、冷汗、Zzz
       break;
     case 'foxmask':
       buildFoxMask(add, sphere, mat, o, g); // 🏮 緣日狐狸面具

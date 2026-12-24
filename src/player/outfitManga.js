@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
  * 💢 漫畫符號髮夾（作者 12/24 13:37 看模擬圖挑的 3 款：怒筋、冷汗、打瞌睡 Zzz；1/1 起一般玩家都能買）
  *   放在髮夾那一格；會輕輕動：怒筋一跳一跳、冷汗慢慢滑下來、Zzz 往上飄
  *   ⚡ 形狀和材質大家共用一份（userData.shared），戴幾個人都不多占
- *   戴帽子（opts.hat）：怒筋、冷汗移到帽子下面的臉旁邊；Zzz 由 ProceduralFox 移到帽子上面
+ *   戴帽子：高度不變、貼在帽子外面（作者 12/24 13:45）；Zzz 飄在帽子上面 → 都在 ProceduralFox 擺
  */
 const V = (p) => new THREE.Vector3(...p);
 const CACHE = {};
@@ -30,7 +30,9 @@ function spot(g, side, up, out, tilt = 0) {
   e.position.set(d.x * 0.407, d.y * 0.3515, d.z * 0.37).addScaledVector(d, out);
   e.lookAt(e.position.clone().add(d));
   e.rotateZ(tilt);
+  e.userData.dir = d;
   g.add(e);
+  (g.userData.spots ??= []).push(e);
   return e;
 }
 const angryGeo = () => {
@@ -49,11 +51,38 @@ const zGeo = () => {
   return merge([bar(0.07, 0.04, Math.PI / 2), bar(0.07, -0.04, Math.PI / 2), bar(0.105, 0, -0.72)]);
 };
 
-export function buildManga(g, st, opts = {}) {
+/** 🧢 高度不變，整個符號往外推到帽子、頭髮的表面外面（從外面往頭照幾條線，看最凸的地方在哪） */
+export function stickOut(g, covers) {
+  const head = g.parent;
+  covers = covers.filter((x) => x?.parent);
+  if (!head || !covers.length) return;
+  head.updateWorldMatrix(true, true);
+  const rc = new THREE.Raycaster();
+  const FAR = 0.7;
+  for (const e of g.userData.spots ?? []) {
+    const d = e.userData.dir;
+    const [w, up, down] = e.userData.r;
+    const ux = new THREE.Vector3(1, 0, 0).applyQuaternion(e.quaternion);
+    const uy = new THREE.Vector3(0, 1, 0).applyQuaternion(e.quaternion);
+    const aim = head.localToWorld(d.clone()).sub(head.localToWorld(new THREE.Vector3())).normalize().negate();
+    let push = 0;
+    for (let i = -2; i <= 2; i++)
+      for (let j = -2; j <= 2; j++) {
+        const p = e.position.clone().addScaledVector(ux, (i / 2) * w).addScaledVector(uy, (j / 2) * (j > 0 ? up : down)).addScaledVector(d, FAR);
+        rc.set(head.localToWorld(p.clone()), aim);
+        const hit = rc.intersectObjects(covers, true).find((h) => h.object.visible);
+        if (hit) push = Math.max(push, FAR - head.worldToLocal(hit.point.clone()).distanceTo(p) + 0.03);
+      }
+    e.position.addScaledVector(d, Math.min(push, 0.42));
+  }
+}
+
+export function buildManga(g, st) {
   if (st === 'angry') {
-    const e = spot(g, opts.hat ? -1.12 : -1.0, opts.hat ? -0.04 : 0.36, 0.045);
+    const e = spot(g, -1.0, 0.36, 0.045);
+    e.userData.r = [0.125, 0.125, 0.125]; // 符號多大：左右、往上、往下
     const m = mesh(e, once('angry', angryGeo), mat('angry', 0xe23a3a));
-    const k0 = opts.hat ? 0.8 : 1.05;
+    const k0 = 1.05;
     // 噗通、噗通，跳兩下停一下
     g.userData.manga = (t) => {
       const c = t % 1.7;
@@ -62,8 +91,10 @@ export function buildManga(g, st, opts = {}) {
     };
   } else if (st === 'sweat') {
     const blue = mat('sweat', 0x72c4f6, { roughness: 0.1, transparent: true, opacity: 0.92 });
-    const list = (opts.hat ? [[-1.1, 0.0, 0.95, 0], [-1.42, -0.1, 0.6, 1.3]] : [[-0.98, 0.52, 1.25, 0], [-1.28, 0.28, 0.75, 1.3]]).map(([s, u, k, p]) => {
-      const m = mesh(spot(g, s, u, 0.045), once('drop', dropGeo), blue);
+    const list = [[-0.98, 0.52, 1.25, 0], [-1.28, 0.28, 0.75, 1.3]].map(([s, u, k, p]) => {
+      const e = spot(g, s, u, 0.045);
+      e.userData.r = [0.05 * k, 0.1 * k, 0.09 * k + 0.063]; // 往下多算滑下去的那一段
+      const m = mesh(e, once('drop', dropGeo), blue);
       const w = new THREE.Mesh(once('shine', () => ball(0.011, [-0.018, -0.018, 0.031], [1, 1.6, 0.6])), mat('white', 0xffffff));
       w.userData.shared = true;
       m.add(w);
