@@ -55,6 +55,7 @@ const GADGET_HINT = {
   frogchoir: ['🐸', '請牠們唱', '請青蛙合唱團唱歌'], // 🐸 4/1 荷葉青蛙屋
   terusun: ['☀️', '拉娃娃', '拉一下晴天娃娃'],
   teru: ['☀️', '搖一搖', '搖一搖晴天娃娃'], // 🌧️ 4/1 春雨系列
+  onsenduck: ['🦆', '戳小鴨', '戳一下小鴨'], // ♨️ 12/24 開湯小木桶
   hydvase: ['💠', '換花色', '換繡球花的顏色'],
   balloonrope: ['🔥', '起飛', '拉繩子，讓熱氣球起飛'], // 🎈 12/23 熱氣球小屋
   radio: ['📻', '換歌', '轉收音機換一首歌'],
@@ -120,6 +121,7 @@ export function gadgetKind(id) {
   if (id === 'bookshelf' || id === 'books') return 'book';
   if (id === 'clock' || id === 'globe' || id === 'crystal' || id === 'easel') return id;
   if (id === 'teapot' || id === 'mug' || id === 'eu_teacart' || id === 'cn_teatable') return 'tea'; // 🍵 作者 11/30：下午茶推車、茶几和茶具也能喝茶
+  if (id === 'onsen_tub') return 'onsenduck'; // ♨️ 開湯小木桶：戳小鴨
   if (id === 'rain_teru') return 'teru'; // ☀️ 晴天娃娃
   if (id === 'rain_vase') return 'hydvase'; // 💠 繡球花瓶
   if (id === 'chime' || id === 'shellchime') return 'chime';

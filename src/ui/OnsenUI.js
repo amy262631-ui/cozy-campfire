@@ -49,6 +49,9 @@ const CSS = `
 .on-egg small { display: block; opacity: .75; font-size: 12px; }
 .on-egg button { width: 42px; height: 42px; border: 0; border-radius: 50%; background: rgba(255,245,230,.16); color: inherit; font-size: 22px; cursor: pointer; }
 .on-egg b { min-width: 26px; text-align: center; font-size: 19px; color: #ffd98a; }
+.on-names { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.on-names span { padding: 8px 4px; border-radius: 10px; background: rgba(255,245,230,.09); text-align: center; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.on-names .me { background: #e8934f; color: #fff; font-weight: 700; }
 .on-warn { margin: 6px 0; color: #ffb48a; font-size: 14px; }
 `;
 const STEP_ZH = ['清碎石', '挖池子', '蓋湯屋'];
@@ -265,11 +268,30 @@ export function initOnsen({ net, hud, audio, modal, pic, home, setHome, setCoins
           if (!g?.ok) return;
           modal.close();
           eggWatch();
+      if (r.stage >= 3) {
+        net.request('onsenNames', {}).then((q) => q?.ok && room().setNames(q));
+        setTimeout(() => tipOnce('onsenOpen', t('♨️ 走到池子、足湯旁邊按 E（手機按右下角 ♨️）就能泡湯')), 2200);
+      }
           audio.sfx('plop');
           say(t('🧺 蛋放好了，5 分鐘後來拿'), 3500);
         });
       },
     );
+  }
+  /** 🪵 開湯元老：入口木牌 */
+  async function names() {
+    const r = await net.request('onsenNames', {});
+    if (!r?.ok) return say(t('連上伺服器才能用'));
+    room().setNames(r);
+    const li = document.createElement('div');
+    li.className = 'on-names';
+    r.list.forEach((s, i) => {
+      const e = document.createElement('span');
+      e.textContent = s; // 名字是玩家打的：當文字放
+      if (i === r.me) e.className = 'me';
+      li[i === r.me ? 'prepend' : 'append'](e);
+    });
+    return modal.open(t('♨️ 開湯元老'), `<div class="dex-note">${t('這 {n} 個人一起蓋了溫泉谷，謝謝你們', { n: r.n })}</div><div id="on-names" style="margin-top:10px"></div>`, (el) => el.querySelector('#on-names').append(li));
   }
   function milk() {
     modal.open(
@@ -337,11 +359,13 @@ export function initOnsen({ net, hud, audio, modal, pic, home, setHome, setCoins
       7000,
     );
     room().cheer();
+    if (stage >= 3) net.request('onsenNames', {}).then((q) => q?.ok && room().setNames(q));
   });
   return {
     open,
     eggs,
     milk,
+    names,
     salts,
     update,
     /** 走進溫泉谷：拿最新進度、第一次來教一下 */

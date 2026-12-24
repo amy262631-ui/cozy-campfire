@@ -4,7 +4,7 @@ import { SIGNS, NEAR_FADE } from './shared.js';
 import { kit } from '../scene/bakeColors.js';
 import { GlowLight } from '../scene/GlowLight.js';
 import { createOnsenSite, rockGeo } from './onsenSite.js';
-import { createOnsenValley, soakSeats, DUSK } from './onsenValley.js';
+import { createOnsenValley, soakSeats, DUSK, NAMES } from './onsenValley.js';
 import { ONSEN_R, ONSEN_BOX, ONSEN_EGG, ONSEN_MILK } from '../game/onsen.js';
 import { t } from '../i18n/i18n.js';
 
@@ -37,6 +37,7 @@ export function createOnsenRoom({ lowFx = false } = {}) {
     return best ?? 'full';
   };
   const nearEgg = (p) => isOpenNow() && dist(p, ONSEN_EGG) < 1.05;
+  const nearNames = (p) => isOpenNow() && dist(p, NAMES) < 1.6;
   const nearMilk = (p) => isOpenNow() && dist(p, ONSEN_MILK) < 1.9;
   let wet = null;
 
@@ -170,6 +171,9 @@ export function createOnsenRoom({ lowFx = false } = {}) {
     onSalt: null,
     onEgg: null,
     onMilk: null,
+    onNames: null,
+    /** 木牌上的名字 */
+    setNames: (r) => site?.setNames?.(r),
     /** main 接：按 E 捐東西 */
     onGive: null,
     /** main 接：開幕那一刻人在裡面（站在池子的位置要移出來） */
@@ -225,6 +229,7 @@ export function createOnsenRoom({ lowFx = false } = {}) {
         if (room.nearBox(p)) return room.onGive?.(), true;
         if (nearEgg(p)) return room.onEgg?.(), true;
         if (nearMilk(p)) return room.onMilk?.(), true;
+        if (nearNames(p)) return room.onNames?.(), true;
         const s = freeSeat(p);
         if (s === 'full') actions.hud.toast(t('這裡坐滿了，換個位置吧 ♨️'));
         else if (s) actions.sit(s), site.cheer();
@@ -242,6 +247,7 @@ export function createOnsenRoom({ lowFx = false } = {}) {
       if (room.nearBox(p)) return ['🎁', t('捐東西')];
       if (nearEgg(p)) return ['🥚', t('溫泉蛋')];
       if (nearMilk(p)) return ['🥛', t('喝牛奶')];
+      if (nearNames(p)) return ['🪵', t('看名字')];
       const s = freeSeat(p);
       return s ? ['♨️', s.kind === 'foot' ? t('泡腳') : t('泡湯')] : null;
     },
@@ -250,6 +256,7 @@ export function createOnsenRoom({ lowFx = false } = {}) {
       if (room.nearBox(p)) return t('<kbd>E</kbd> 🎁 捐松果、捐東西，一起蓋溫泉');
       if (nearEgg(p)) return t('<kbd>E</kbd> 🥚 溫泉蛋');
       if (nearMilk(p)) return t('<kbd>E</kbd> 🥛 湯上牛奶');
+      if (nearNames(p)) return t('<kbd>E</kbd> 🪵 看開湯元老的名字');
       const s = freeSeat(p);
       return s ? (s.kind === 'foot' ? t('<kbd>E</kbd> ♨️ 泡腳') : t('<kbd>E</kbd> ♨️ 泡湯')) : null;
     },
@@ -260,13 +267,25 @@ export function createOnsenRoom({ lowFx = false } = {}) {
   return room;
 }
 
-/** 🚧 營火廣場上的小門口：兩根木柱＋招牌＋三角錐；2/22 才蓋 */
-export function buildOnsenGate() {
+/** 🚧 營火廣場上的小門口：兩根木柱＋招牌＋三角錐；2/22 才蓋。open＝開幕以後：竹籬笆、石燈籠、櫻花 */
+export function buildOnsenGate(open = false) {
   const k = kit();
+  let sd = 5;
+  const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
   for (const s of [-1, 1]) {
     k.cyl(0.1, 0.13, 2.5, 0xa9754a, s * 1.2, 1.25, 0, { seg: 9 });
     k.ball(0.15, 0xffdfa6, s * 0.92, 1.92, 0.05, { s: [1, 1.2, 1] });
     for (const q of [-1, 1]) k.cyl(0.075, 0.075, 0.04, 0x3a2a22, s * 0.92, 1.92 + q * 0.17, 0.05, { seg: 9 });
+    if (open) {
+      k.box(0.3, 0.1, 0.3, 0x9a9da2, s * 1.62, 0.05, 0.5);
+      k.cyl(0.08, 0.1, 0.42, 0x9a9da2, s * 1.62, 0.3, 0.5, { seg: 8 });
+      k.box(0.24, 0.2, 0.24, 0xffe0a0, s * 1.62, 0.6, 0.5);
+      k.add(new THREE.ConeGeometry(0.27, 0.2, 4), 0x7b7f87, s * 1.62, 0.79, 0.5, { r: [0, Math.PI / 4, 0] });
+      for (let i = 0; i < 4; i++) k.cyl(0.06, 0.06, 0.9 + (i % 2) * 0.1, i % 3 ? 0xc9b36a : 0xb59d52, s * (1.5 + i * 0.27), 0.47, -0.1, { seg: 6 });
+      k.box(1.1, 0.06, 0.05, 0x7a5236, s * 1.9, 0.66, -0.02);
+      [[1.28, 2.62, 0.26], [1.02, 2.72, 0.2], [1.5, 2.46, 0.2]].forEach(([x, y, r], i) => k.add(rockGeo(rnd, r, 1), [0xf7b9cf, 0xfad0de, 0xf29dbb][i], s * x, y, 0.06, { s: [1.15, 0.8, 1] }));
+      continue;
+    }
     k.add(new THREE.ConeGeometry(0.18, 0.55, 11), 0xf47a2a, s * 1.62, 0.3, 0.5);
     k.cyl(0.11, 0.135, 0.1, 0xffffff, s * 1.62, 0.31, 0.5, { seg: 11 });
     k.box(0.4, 0.05, 0.4, 0xf47a2a, s * 1.62, 0.025, 0.5);
@@ -276,8 +295,6 @@ export function buildOnsenGate() {
   k.box(3.0, 0.16, 0.22, 0x7a5236, 0, 2.5, 0);
   k.box(2.6, 0.12, 0.16, 0x7a5236, 0, 2.14, 0);
   for (let i = 0; i < 4; i++) k.cyl(0.32, 0.36, 0.06, [0x8d9096, 0x7b7f87][i % 2], Math.sin(i * 2) * 0.14, 0.03, 1.5 - i * 0.7, { seg: 7 });
-  let sd = 5;
-  const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
   for (const [x, z, r] of [[-1.7, -0.6, 0.35], [1.9, -0.7, 0.42], [2.4, -0.4, 0.26], [-2.3, -0.5, 0.3]]) k.add(rockGeo(rnd, r), 0x868b93, x, r * 0.5, z);
   const m = k.done(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, emissive: 0x2a1c10 }));
   m.castShadow = m.receiveShadow = true;

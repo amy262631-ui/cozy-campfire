@@ -616,9 +616,10 @@ export function createForestRoom() {
   entrances.push({ to: 'onsen', x: ONSEN_GATE.trigger.x, z: ONSEN_GATE.trigger.z, r: 0.9, label: t('♨️ 溫泉谷'), closed: () => !onsenOn() });
   returnSpawn.onsen = { ...ONSEN_GATE.back, ry: ONSEN_GATE.a + Math.PI };
   let onsenGate = null;
+  let onsenIsOpen = false; // 溫泉谷集滿開幕了（伺服器說的）
   const checkOnsen = () => {
     if (onsenGate || !onsenOn()) return;
-    onsenGate = buildOnsenGate();
+    onsenGate = buildOnsenGate(onsenIsOpen);
     onsenGate.position.set(ONSEN_GATE.x, 0, ONSEN_GATE.z);
     onsenGate.rotation.y = ONSEN_GATE.a + Math.PI;
     const sign = makeSign(t('♨️ 溫泉谷'));
@@ -632,6 +633,17 @@ export function createForestRoom() {
   };
   checkOnsen();
   setInterval(checkOnsen, 60 * 1000);
+  /** 開幕：三角錐、木板換成竹籬笆、石燈籠、櫻花（只換形狀，位置、碰撞一樣） */
+  function setOnsenOpen(on) {
+    if (on === onsenIsOpen) return;
+    onsenIsOpen = on;
+    if (!onsenGate) return;
+    const next = buildOnsenGate(on);
+    onsenGate.geometry.dispose();
+    onsenGate.geometry = next.geometry;
+    next.material.dispose();
+    for (const o of next.children) o.material?.dispose?.();
+  }
 
   // 🎄 聖誕造景（12/1～1/6 自動出現；網址 ?xmas=1 可以先看）
   //   作者 11/18：小聖誕樹散在廣場四周的空地（避開入口步道、其他東西），不圍成一圈
@@ -708,6 +720,7 @@ export function createForestRoom() {
     campfire,
     occluders,
     entrances,
+    setOnsenOpen,
     returnSpawn,
     cameraDistance: 7,
     audio: { fire: 1, wind: 1, ambient: 1, water: 0, music: 0.55, song: 5 },

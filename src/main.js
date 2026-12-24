@@ -3704,6 +3704,8 @@ async function init() {
   rooms.onsen.onGive = () => onsen.open();
   rooms.onsen.onEgg = () => onsen.eggs();
   rooms.onsen.onMilk = () => onsen.milk();
+  rooms.onsen.onNames = () => onsen.names();
+  net.on('onsenStep', ({ stage } = {}) => stage >= 3 && forest.setOnsenOpen(true));
   rooms.onsen.onSalt = () => onsen.salts();
   rooms.onsen.seatTaken = (seat) => remotes.anyNear(seat.x, seat.z, 0.4);
   rooms.onsen.onOpened = () => {
@@ -8145,6 +8147,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if ('mer' in res) merRoom = res.mer; // 🛒 熊老闆在哪
     merOpen = !!res.mer; // 🐻 熊老闆開張了（伺服器 MER_ON）
     if (res.areas) {
+      forest.setOnsenOpen(!!res.ons); // ♨️ 溫泉谷開幕了：門口換樣子
       forest.setAreas(res.areas);
       hud.setAreas(res.areas);
     }
@@ -8507,7 +8510,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (roomMgr?.current.id !== 'home') return;
     const gd = rooms.home.gadgets?.find((x) => x.id === g);
     if (!gd?.mesh?.userData.pop?.()) return;
-    audio.sfx(g === 'trainlever' ? 'train' : g === 'ticketpunch' ? 'stone' : g === 'storybook' || g === 'flybooks' ? 'kuji' : g === 'lightwheel' ? 'needle' : g === 'balloonrope' ? 'balloon' : g === 'raincloud' ? 'splash' : g === 'bubblemachine' ? 'plunk' : g === 'pearlshell' || g === 'starcord' || g === 'terusun' ? 'bell' : g === 'orrery' ? 'needle' : g === 'frogchoir' ? 'frogs' : 'tap'); // 🚃
+    audio.sfx(g === 'onsenduck' ? 'plop' : g === 'trainlever' ? 'train' : g === 'ticketpunch' ? 'stone' : g === 'storybook' || g === 'flybooks' ? 'kuji' : g === 'lightwheel' ? 'needle' : g === 'balloonrope' ? 'balloon' : g === 'raincloud' ? 'splash' : g === 'bubblemachine' ? 'plunk' : g === 'pearlshell' || g === 'starcord' || g === 'terusun' ? 'bell' : g === 'orrery' ? 'needle' : g === 'frogchoir' ? 'frogs' : 'tap'); // 🚃
     if (g === 'toastoven') setTimeout(() => audio.sfx('bell'), 1500);
     if (g === 'teastove') setTimeout(() => audio.sfx('splash'), 1700); // 🫖
     if (g === 'sugarjar') setTimeout(() => audio.sfx('plunk'), 900); // 🍬
@@ -8834,6 +8837,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     }
     // 🎄 回到營火廣場：跟伺服器拿最新的禮物盒、雪人（活動那幾天才問）
     if (room.id === 'onsen') onsen.enter();
+    if (room.id === 'forest_main' && res?.areas) forest.setOnsenOpen(!!res.ons); // ♨️ 開幕後廣場的門口換樣子
     if (room.id === 'forest_main' && xevLive()) net.request('xevInfo').then((r) => r?.ok && applyXev(r));
     // 📅 今日限定：第一次走到湖邊／迷霧森林時提醒一次（一天一次）
     {
@@ -11076,6 +11080,14 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       audio.sfx('bell');
       popEmoji('☀️');
       return hud.toast(pick([t('☀️ 明天要放晴喔'), t('☀️ 晴天娃娃轉了一圈'), t('🌧️ 下雨也沒關係，慢慢來')]), 3000);
+    }
+    if (id === 'onsenduck') {
+      // ♨️ 開湯小木桶：小鴨跳一下、濺水花（同屋的人都看得到）
+      if (!g?.mesh?.userData.pop?.()) return;
+      net.socket?.emit('homeFx', { g: id });
+      audio.sfx('plop');
+      popEmoji('🦆');
+      return hud.toast(pick([t('🦆 呱！'), t('🦆 呱呱？水溫剛剛好'), t('🦆 呱～別戳啦，人家在泡湯')]), 2200);
     }
     if (id === 'hydvase') {
       const k = g?.mesh?.userData.play?.() ?? 0;

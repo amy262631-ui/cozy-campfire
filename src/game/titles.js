@@ -164,6 +164,8 @@ export const TITLES = [
   { id: 'mk2', from: '2027-02-05', hint: '好多人家裡，都有一件寫著你名字的東西。', icon: '✋', zh: '手作名家', cat: 'social', how: '在週末市集賣出手作 {n} 件', howN: 20, prog: (f) => [f.mkH, 20] },
   { id: 'lan1', from: '2027-02-12', hint: '燈籠還沒看清楚，你已經說出答案了。', icon: '🏮', zh: '燈謎高手', cat: 'play', how: '元宵猜對燈謎 {n} 題', howN: 15, prog: (f) => [f.lanR, 15] },
   { id: 'lan2', from: '2027-02-12', hint: '別人眼中的垃圾，你點亮了它。', icon: '🐰', zh: '花燈工匠', cat: 'eco', how: '做出 {n} 款元宵花燈', howN: 4, prog: (f) => [f.lanM, 4] },
+  // ♨️ 12/24 溫泉谷：開幕前捐過的人（secret：開幕後才來的人拿不到，就不顯示，免得看了難過）
+  { id: 'onsen1', from: '2027-02-22', secret: true, hint: '那池熱水，有一格是你挖的。', icon: '♨️', zh: '開湯元老', cat: 'social', how: '溫泉谷開幕前，捐過東西一起蓋', prog: (f) => [f.onsen, 1] },
   // ---- 👗 穿搭比賽前 3 名（每月一場，12 號公布） ----
   { id: 'ct1', from: '2027-02-22', hint: '布幕拉開的時候，全營地都在看這一套。', icon: '👑', zh: '營地穿搭王', cat: 'social', how: '穿搭比賽拿到第 1 名', prog: (f) => [f.ct1, 1] },
   { id: 'ct2', from: '2027-02-22', hint: '舞台左邊的那盞燈，照著一個很會穿的人。', icon: '🎀', zh: '營地時尚家', cat: 'social', how: '穿搭比賽拿到第 2 名', prog: (f) => [f.ct2, 1] },
@@ -318,6 +320,7 @@ export function factsOf(w) {
     torch: w?.cnt?.torch ?? 0,
     // 🦪 12/25 潮間帶、🥒 12/19 苦瓜絲瓜
     tdO: w?.cnt?.tdO ?? 0,
+    onsen: w?.cnt?.onsen ?? 0, // ♨️ 12/24
     lion: w?.cnt?.lion ?? 0, // 🥁 12/23
     mkS: w?.cnt?.mkS ?? 0,
     mkH: w?.cnt?.mkH ?? 0,

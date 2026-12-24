@@ -2118,6 +2118,11 @@ const onsen = createOnsen({
     for (const c of channels.values()) io.to(key(c.ch, 'onsen')).emit(ev, d);
   },
   toAll: (ev, d) => io.emit(ev, d),
+  gift: (v) => grantGift(v, 'onsen_tub'),
+  titles: (v) => socketsOf(v)[0] && titles.check(socketsOf(v)[0], players[v]),
+  online: () => [...new Set([...io.sockets.sockets.values()].map((s) => s.data.vid).filter(Boolean))],
+  wallet: (v) => players[v],
+  nameOf: (v) => nameOfVid(v),
   bump: (k) => bump(k),
   log: (m) => console.log(m),
   save: () => (saveJson('totals.json', totals), saveJson('players.json', players)),
@@ -5060,6 +5065,7 @@ function roomSnapshot(c, rid, selfId) {
     treasures: id === 'forest_main' ? publicTreasures(c) : undefined,
     trash: PLACE_OF_ROOM[id] ? publicTrash(c, PLACE_OF_ROOM[id]) : undefined,
     areas: id === 'forest_main' ? areaCounts(c) : undefined,
+    ons: id === 'forest_main' && onsen.view().stage >= 3 ? 1 : undefined, // ♨️ 溫泉谷開幕了
     lakeNews: shared.lakeNews,
     today: todayPublic(),
     players: [...[...r.players.values()].filter((p) => p.id !== selfId).map(publicInfo), ...[...r.npcs.values()].map(publicNpc)],
@@ -5853,6 +5859,7 @@ io.on('connection', (socket) => {
         return daily;
       };
       daily = signIn();
+      setTimeout(() => socket.connected && wal && onsen.claim(player?.vid, wal), 9000); // ♨️ 溫泉谷開幕時不在的人：來了再送
       // 🌱 12/5 施工區 12：老玩家回溯補領「新手 7 天禮」（每個帳號只做一次，wal.nbBack 記下來）
       //   原本只給 11/28 以後才來的人 → 更早來的老玩家拿不到。來營地已經過了幾天（第一次來那天算第 1 天，沒有紀錄的當作超過 7 天）
       //   就補到第幾天；造型、家具已經有的不重複給；夜光餌放進魚餌背包（最多 20）
@@ -6402,6 +6409,7 @@ io.on('connection', (socket) => {
   socket.on('onsenEggTake', (_d, ack) => inOnsen(ack, () => onsen.eggTake(player.vid, wal, player)));
   socket.on('onsenMilk', (d, ack) => inOnsen(ack, () => onsen.milk(player.vid, wal, player, socket.id, d ?? {})));
   socket.on('onsenSalt', (d, ack) => inOnsen(ack, () => onsen.salt(player.vid, wal, player, d ?? {})));
+  socket.on('onsenNames', (_d, ack) => inOnsen(ack, () => onsen.names(player.vid)));
   socket.on('onsenWarm', () => player && roomId === 'onsen' && onsen.warm(player));
   socket.on('onsenGive', (d, ack) => ack?.(player?.vid && wal && roomId === 'onsen' ? onsen.give(player.vid, wal, d ?? {}) : { ok: false }));
   socket.on('ctInfo', (_d, ack) => {
@@ -8105,7 +8113,7 @@ io.on('connection', (socket) => {
     ack?.({ ok: false });
   });
   // ⛺ 12/20 帳篷本身的小互動（吐司麵包屋的烤窯、麵包籃…）：同一頂帳篷裡的人都看得到動畫（作者：朋友去也能互動比較好玩）
-  const HOME_FX = new Set(['toastoven', 'breadbasket', 'teastove', 'sugarjar', 'trainlever', 'ticketpunch', 'storybook', 'flybooks', 'lightwheel', 'towerscope', 'balloonrope', 'raincloud', 'bubblemachine', 'pearlshell', 'starcord', 'orrery', 'frogchoir', 'terusun']);
+  const HOME_FX = new Set(['onsenduck', 'toastoven', 'breadbasket', 'teastove', 'sugarjar', 'trainlever', 'ticketpunch', 'storybook', 'flybooks', 'lightwheel', 'towerscope', 'balloonrope', 'raincloud', 'bubblemachine', 'pearlshell', 'starcord', 'orrery', 'frogchoir', 'terusun']);
   let lastHomeFx = 0;
   // 🚲 12/22 坐上誰的後座：告訴同一個地方的人（別人畫面裡才知道後座要黏在哪台車；只靠距離找，車騎快時網路慢半拍會找不到）
   socket.on('pillionOn', (d = {}) => {

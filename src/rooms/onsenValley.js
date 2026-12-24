@@ -45,6 +45,8 @@ const HOUSE = { x: -5.5, z: -4.9, ry: 0.42, s: 1.12 };
 const FALL = { x: 4.4, z: -7.85 };
 /** 大池子的踏腳石在哪個方向 */
 export const STEP = 4.35;
+/** 🪵 開湯元老的名字木牌（入口左邊） */
+export const NAMES = { x: -3.2, z: 6.5, ry: 0.42 };
 const WOOD = 0xa9754a;
 const WOODD = 0x7a5236;
 const WOODL = 0xcf9f6c;
@@ -323,6 +325,52 @@ export function createOnsenValley(group, colliders, occluders, { lowFx = false }
   GK.box(4, 0.13, 0.18, WOODD, 0, 2.68, GZ);
   GK.box(2.1, 0.62, 0.1, WOODL, 0, 2.66, GZ + 0.14);
   GS.put(1.95, 0.56, [0, 2.66, GZ + 0.2], 0, [0, 0, 512, 146]);
+  // 🪵 名字木牌：字畫在自己的一張圖上（拿到名單才畫）
+  {
+    const c = Math.cos(NAMES.ry);
+    const s = Math.sin(NAMES.ry);
+    const at = (a, y, b) => [NAMES.x + c * a + s * b, y, NAMES.z - s * a + c * b];
+    const r = [0, NAMES.ry, 0];
+    for (const q of [-1, 1]) k.cyl(0.06, 0.07, 1.75, WOODD, ...at(q * 0.98, 0.87, -0.05), { seg: 8 });
+    k.box(1.94, 1.16, 0.08, WOODL, ...at(0, 1.05, 0), { r });
+    k.box(2.3, 0.09, 0.3, 0x46536b, 0, 1.74, 0.09, { r: [0.35, 0, 0], at: { p: [NAMES.x, 0, NAMES.z], r } });
+    k.box(2.3, 0.09, 0.3, 0x46536b, 0, 1.74, -0.13, { r: [-0.35, 0, 0], at: { p: [NAMES.x, 0, NAMES.z], r } });
+  }
+  const nc = document.createElement('canvas');
+  nc.width = 640;
+  nc.height = 384;
+  const nameT = new THREE.CanvasTexture(nc);
+  nameT.colorSpace = THREE.SRGBColorSpace;
+  nameT.anisotropy = 4;
+  const nameBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.84, 1.1), new THREE.MeshStandardMaterial({ map: nameT, transparent: true, roughness: 0.9 }));
+  nameBoard.position.set(NAMES.x + Math.sin(NAMES.ry) * 0.046, 1.05, NAMES.z + Math.cos(NAMES.ry) * 0.046);
+  nameBoard.rotation.y = NAMES.ry;
+  root.add(nameBoard);
+  /** r＝{ list, n, me }：自己的名字放第一個，其他輪流選 23 個（全部的按 E 看） */
+  function setNames({ list = [], n = 0, me = -1 }) {
+    const x = nc.getContext('2d');
+    x.clearRect(0, 0, 640, 384);
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    const F = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    const put = (s, cx, cy, size, maxW, color, w = 700) => {
+      let q = size;
+      do x.font = `${w} ${q}px ${F}`;
+      while (x.measureText(s).width > maxW && (q -= 1) > 9);
+      x.fillStyle = color;
+      x.fillText(s, cx, cy);
+    };
+    put(t('♨ 開湯元老 {n} 人', { n }), 320, 38, 40, 600, '#5a2f18', 900);
+    const off = list.length > 24 ? Math.floor(Math.random() * list.length) : 0;
+    const show = [];
+    if (me >= 0 && list[me]) show.push(me);
+    for (let i = 0; i < list.length && show.length < 24; i++) {
+      const j = (off + i) % list.length;
+      if (j !== me) show.push(j);
+    }
+    show.forEach((j, i) => put(list[j], 84 + (i % 4) * 157, 96 + Math.floor(i / 4) * 49, 25, 148, j === me ? '#c2532a' : '#7a4a2a', j === me ? 900 : 700));
+    nameT.needsUpdate = true;
+  }
   // 石燈籠
   for (const [x, z] of LAMPS) {
     const [k, L] = z > 7 ? [GK, GL] : main;
@@ -473,6 +521,7 @@ export function createOnsenValley(group, colliders, occluders, { lowFx = false }
   row(MILK, MILK.ry, 1.2, 0, 3, 0.5);
   for (const [x, z, s] of SAKURA) colliders.push({ x, z, r: 0.28 * s });
   for (const [x, z] of LAMPS) colliders.push({ x, z, r: 0.24 });
+  row(NAMES, NAMES.ry, 1.9, 0, 5, 0.3);
   for (const s of [-1, 1]) for (const a of [1.85, 2.5, 3.2, 3.9]) colliders.push({ x: s * a, z: GZ, r: 0.34 });
   for (let i = 0; i < 9; i++) colliders.push({ x: -1.5 + i * 1.35, z: -9.3 + Math.abs(i / 8 - 0.45) * 2.6, r: 1.1 });
   // 鏡頭不要鑽進湯屋、山壁：看不見的方塊
@@ -505,6 +554,7 @@ export function createOnsenValley(group, colliders, occluders, { lowFx = false }
   return {
     root,
     bigWater,
+    setNames,
     cheer: () => boss?.cheer(),
     /** 伺服器送來的：現在的入浴劑 { k, ms } */
     set(v) {

@@ -79,7 +79,10 @@ export function createOnsen(api) {
     today()[vid] = 1;
     const now = onsenStage(s.n);
     if (now > was) {
-      if (now >= ONSEN_STEPS.length) s.open = api.dayKey();
+      if (now >= ONSEN_STEPS.length) {
+        s.open = api.dayKey();
+        setTimeout(() => api.online().forEach((v) => claim(v, api.wallet(v))), 7000); // 等「蓋好了」的消息先出來
+      }
       api.toAll('onsenStep', { stage: now, who: Object.keys(s.who).length });
       api.log(`[溫泉谷] ♨️ 第 ${now} 段完成（${Object.keys(s.who).length} 人、${s.n} 格）`);
     }
@@ -153,9 +156,26 @@ export function createOnsen(api) {
     send(true);
     return { ok: true, home: api.publicHome(h) };
   }
+  /** 🎁 開湯元老：開幕前捐過的人都送稱號＋小木桶（捐多捐少一樣，一人一次）；開幕當下在線上的馬上送，其他人下次來再送 */
+  function claim(vid, w) {
+    if (!vid || !w || w.osGot || !open() || !st().who[vid]) return;
+    w.osGot = 1;
+    (w.cnt ??= {}).onsen = 1;
+    api.gift(vid);
+    api.save();
+    api.titles(vid);
+  }
+  /** 🪵 木牌上的名字（照第一次捐的順序）；名字 1 分鐘整理一次 */
+  let nameList = null;
+  let nameAt = 0;
+  function names(vid) {
+    const s = st();
+    if (!nameList || Date.now() - nameAt > 60e3) (nameList = Object.keys(s.who).map((v) => [v, String(api.nameOf(v)).slice(0, 16)])), (nameAt = Date.now());
+    return { ok: true, list: nameList.slice(0, 1500).map((x) => x[1]), n: nameList.length, me: nameList.findIndex((x) => x[0] === vid) };
+  }
   /** 離開池子：身上冒 5 分鐘熱氣（走到別的地方，新遇到的人也看得到） */
   function warm(p) {
     if (open()) p.ow = Date.now() + WARM_MS;
   }
-  return { view, info, give, eggPut, eggTake, milk, salt, warm };
+  return { view, info, give, claim, names, eggPut, eggTake, milk, salt, warm };
 }
