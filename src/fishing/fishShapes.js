@@ -365,6 +365,8 @@ const SPEC = {
 const made = new Map();
 const KEEP = 16;
 export const FISH_SHAPED = Object.keys(SPEC).map(Number);
+/** 📏 12/24 20:49 作者「魚的尺寸是不是變很小 本來很大」：每種放大到跟舊版看起來一樣大（面積相同；細長的最多比舊版長 2 成） */
+const GROW = { 0: 1.4, 1: 1.06, 2: 1.36, 3: 1.13, 4: 1.16, 5: 1.31, 7: 1.03, 10: 1.3, 11: 1.23, 12: 1.11, 13: 1.31, 14: 1.15, 15: 1.13, 16: 1.1, 17: 1.18, 18: 1.32, 19: 1.42, 20: 1.38, 21: 1.28, 22: 1.28, 23: 1.19, 25: 1.07, 26: 1.43, 27: 1.14, 28: 1.18, 29: 1.19, 30: 1.11, 31: 1.15, 32: 1.14, 33: 1.16, 34: 1.11, 35: 1.27, 36: 1.15, 37: 1.06, 39: 1.32, 40: 1.09, 41: 1.12, 42: 1.16, 44: 1.1, 47: 1.12, 48: 1.05, 49: 1.17, 50: 1.12, 52: 1.16, 53: 1.13, 54: 1.14, 55: 1.18, 56: 1.2, 57: 1.59, 58: 1.32, 61: 1.07, 64: 1.92, 65: 1.26, 67: 1.17 };
 export function buildFish(index, f, shiny = false) {
   if (!SPEC[index]) return null;
   const k = `${index}${shiny ? '~' : ''}${f.gf ?? ''}`; // gf：🏮 緣日撈到的金魚（顏色不同）
@@ -372,6 +374,12 @@ export function buildFish(index, f, shiny = false) {
   if (!r) {
     const o = SPEC[index](f);
     r = { ...make(f, o), op: o.op, hold: o.hold };
+    const big = GROW[index] ?? 1;
+    for (const g of [r.body, r.tail, r.soft]) g?.scale(big, big, big);
+    r.tailX *= big;
+    r.tailY *= big;
+    r.body.computeBoundingBox();
+    r.low = -r.body.boundingBox.min.y; // 肚子到中間多高（舉在頭上時用，不要蓋到臉）
     for (const g of [r.body, r.tail, r.soft]) if (g) slimGeo(g);
   } else made.delete(k); // 放回最後面＝最近用過
   made.set(k, r);
