@@ -1,6 +1,6 @@
 import { t } from '../i18n/i18n.js';
 import { ONSEN_CAP, ONSEN_STEPS, ONSEN_TOTAL, onsenWorth, onsenRare } from '../game/onsen.js';
-import { EGG_MAX, EGG_TO, MILKS, MILK_PRICE, WARM_MS } from '../game/onsen.js';
+import { saltOn, EGG_MAX, EGG_TO, MILKS, MILK_PRICE, WARM_MS } from '../game/onsen.js';
 import { bathWear, tickBathWear } from '../scene/bathWear.js';
 import { openSalts } from './BathPanel.js';
 import { materialOf } from '../game/materials.js';
@@ -339,7 +339,7 @@ export function initOnsen({ net, hud, audio, modal, pic, home, setHome, setCoins
     const here = rm.group.visible !== false && !!rm.soaking;
     const mine = here ? rm.soaking() : null;
     if (myPrev && !mine) net.socket?.emit('onsenWarm');
-    if (mine && !myPrev) tipOnce('onsenSoak', t('♨️ 泡著就好，跟坐營火一樣會慢慢撿到松果。帶「入浴劑」來可以讓整池變色'));
+    if (mine && !myPrev) tipOnce('onsenSoak', saltOn() ? t('♨️ 泡著就好，跟坐營火一樣會慢慢撿到松果。帶「入浴劑」來可以讓整池變色') : t('♨️ 泡著就好，跟坐營火一樣會慢慢撿到松果'));
     if (mine || myPrev) myPrev && !mine ? warm.set(player.character, Date.now() + WARM_MS) : null;
     myPrev = mine;
     look(player.character, mine);

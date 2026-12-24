@@ -1,6 +1,6 @@
 /**
  * ♨️ 迷霧溫泉谷（作者 12/24 定案；前端、伺服器共用）。設計 docs/設計_溫泉谷.md
- *   2/22 起樹屋旁邊多一個門口，走進去是溫泉谷（先是工地），全營地一起捐：松果 1 顆＝1 格，用不到的東西也能丟進去；集滿 10,000 格開幕，沒集滿就繼續集
+ *   1/4 起樹屋旁邊多一個門口，走進去是溫泉谷（先是工地），全營地一起捐：松果 1 顆＝1 格，用不到的東西也能丟進去；集滿 10,000 格開幕，沒集滿就繼續集
  *   🔁 閉環：松果和用不到的東西從玩家身上「收掉」，換來大家一起用的地方（不發松果）
  */
 import { isOpen } from './dailySpecial.js';
@@ -8,7 +8,7 @@ import { materialOf } from './materials.js';
 import { priceCap, isHandmade } from './market.js';
 import { CATALOG_BY_ID } from './furnitureCatalog.js';
 
-export const ONSEN_FROM = '2027-02-22';
+export const ONSEN_FROM = '2027-01-04';
 export const ONSEN_STEPS = [3000, 6500, 10000]; // 清碎石 → 挖池子 → 蓋湯屋（滿了就開幕）
 export const ONSEN_TOTAL = ONSEN_STEPS[ONSEN_STEPS.length - 1];
 export const ONSEN_CAP = 100; // 每人每天最多幾格
@@ -35,6 +35,8 @@ export const MILKS = { plain: { icon: '🥛', zh: '牛奶', color: 0xfffdf5 }, c
 export const EGG_TO = { egg: 'onsen_egg', duck_egg: 'onsen_duck', gold_egg: 'onsen_gold' };
 /** 可以倒進大池子的入浴劑（2/1 浴室的手作，同一種） */
 export const SALTS_OK = new Set(['salt_flower', 'salt_fruit', 'salt_sea']);
+/** 入浴劑開賣了沒（2/1 浴室系列一起開）；還沒開就不給倒的按鈕 */
+export const saltOn = () => isOpen(CATALOG_BY_ID.salt_flower ?? {});
 export const EGG_MAX = 10; // 一次最多放幾顆
 export const EGG_MS = 5 * 60e3;
 export const BATH_MS = 10 * 60e3; // 🧴 入浴劑變色多久

@@ -7446,6 +7446,7 @@ export const EN = {
   "♨️ 走到池子、足湯旁邊按 E（手機按右下角 ♨️）就能泡湯": "♨️ Walk up to a pool or the foot bath and press E (♨️ at the bottom right on phones) to soak",
   "那池熱水，有一格是你挖的。": "One corner of that hot pool was dug by you.",
   "溫泉谷開幕前，捐過東西一起蓋": "Donated before Hot Spring Valley opened",
+  "♨️ 泡著就好，跟坐營火一樣會慢慢撿到松果": "♨️ Just relax. You slowly find pinecones, like at the campfire",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",

@@ -137,7 +137,7 @@ const ROOM_DEFS = {
   campground: { label: '帳篷營地', capacity: 60 },
   mist_forest: { label: '迷霧森林', capacity: 60 },
   maze: { label: '迷霧迷宮', capacity: 60 }, // 🧭 12/20 週末才開
-  onsen: { label: '溫泉谷', capacity: 60 }, // ♨️ 12/24 2/22 才開
+  onsen: { label: '溫泉谷', capacity: 60 }, // ♨️ 12/24 1/4 才開
 };
 /** 分流：每個分流最多幾人、平常開幾個、最多開到幾個 */
 const CHANNEL_MAX = Number(process.env.CHANNEL_MAX) || 100;
@@ -6141,7 +6141,7 @@ io.on('connection', (socket) => {
     }
     if (!ROOM_DEFS[next]) return ack?.({ ok: false, reason: 'unknown' });
     if (next === 'maze' && !mazeOpen()) return ack?.({ ok: false, reason: 'closed' }); // 🧭 週末才開
-    if (next === 'onsen' && !onsenOn()) return ack?.({ ok: false, reason: 'closed' }); // ♨️ 2/22 才開
+    if (next === 'onsen' && !onsenOn()) return ack?.({ ok: false, reason: 'closed' }); // ♨️ 1/4 才開
     // 🏕️ 帳篷營地：要去哪一區（沒說就去自己帳篷那一區）
     const prevZone = campZone;
     const wantZone = next === 'campground' ? Math.floor(num(data.zone, 0, 59, homes[player.vid]?.plot?.z ?? 0)) : campZone;

@@ -5,7 +5,7 @@ import { kit } from '../scene/bakeColors.js';
 import { GlowLight } from '../scene/GlowLight.js';
 import { createOnsenSite, rockGeo } from './onsenSite.js';
 import { createOnsenValley, soakSeats, DUSK, NAMES } from './onsenValley.js';
-import { ONSEN_R, ONSEN_BOX, ONSEN_EGG, ONSEN_MILK } from '../game/onsen.js';
+import { ONSEN_R, ONSEN_BOX, ONSEN_EGG, ONSEN_MILK, saltOn } from '../game/onsen.js';
 import { t } from '../i18n/i18n.js';
 
 /**
@@ -214,7 +214,7 @@ export function createOnsenRoom({ lowFx = false } = {}) {
       seats.track(actions);
       if (seats.seatedOn()) {
         if (name === 'interact') {
-          if (seats.seatedOn().kind === 'big') room.onSalt?.();
+          if (seats.seatedOn().kind === 'big' && saltOn()) room.onSalt?.();
           else actions.stop();
         }
         return ['interact', 'roast', 'blanket', 'stargaze'].includes(name); // 泡湯的時候這些先不理（不然會站到水面上）
@@ -241,7 +241,7 @@ export function createOnsenRoom({ lowFx = false } = {}) {
       if (!actions?.player) return null;
       seats.track(actions);
       const on = seats.seatedOn();
-      if (on) return on.kind === 'big' ? ['🧴', t('入浴劑')] : ['🧍', t('起身')];
+      if (on) return on.kind === 'big' && saltOn() ? ['🧴', t('入浴劑')] : ['🧍', t('起身')];
       if (actions.state !== 'free') return null;
       const p = actions.player.position;
       if (room.nearBox(p)) return ['🎁', t('捐東西')];
@@ -267,7 +267,7 @@ export function createOnsenRoom({ lowFx = false } = {}) {
   return room;
 }
 
-/** 🚧 營火廣場上的小門口：兩根木柱＋招牌＋三角錐；2/22 才蓋。open＝開幕以後：竹籬笆、石燈籠、櫻花 */
+/** 🚧 營火廣場上的小門口：兩根木柱＋招牌＋三角錐；1/4 才蓋。open＝開幕以後：竹籬笆、石燈籠、櫻花 */
 export function buildOnsenGate(open = false) {
   const k = kit();
   let sd = 5;

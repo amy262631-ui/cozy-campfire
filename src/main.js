@@ -302,7 +302,7 @@ async function init() {
     campground: createCampgroundRoom(), // 帳篷營地：大家的帳篷排在一起
     home: createHomeRoom({ lite: lowPower }), // 我的帳篷（每個人的帳篷共用這個房間，進來時換上主人的擺設）
     mist_forest: createMistForestRoom(), // 迷霧森林：採蘑菇、果實、野花，晚上有螢火蟲
-    onsen: createOnsenRoom({ lowFx: lowPower }), // ♨️ 溫泉谷：2/22 起（營火廣場樹屋旁邊的門口）；走進去才蓋
+    onsen: createOnsenRoom({ lowFx: lowPower }), // ♨️ 溫泉谷：1/4 起（營火廣場樹屋旁邊的門口）；走進去才蓋
     maze: createMazeRoom(), // 🧭 迷霧迷宮：週六、週日才開（迷霧森林最裡面的木拱門）
   };
   const { world, campfire } = forest;

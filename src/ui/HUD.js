@@ -255,7 +255,7 @@ export class HUD {
       ['tent_focus', t('⛺ 專注帳篷')],
       ['map', `${t('🗺️ 營地地圖')}<small class="go-sub">${t('看大家住哪裡、直接傳送過去')}</small>`], // 作者 11/13
     ];
-    if (this.goState.onsen) PLACES.splice(3, 0, ['onsen', t('♨️ 溫泉谷')]); // ♨️ 2/22 起
+    if (this.goState.onsen) PLACES.splice(3, 0, ['onsen', t('♨️ 溫泉谷')]); // ♨️ 1/4 起
     if (this.goState.market) PLACES.splice(4, 0, ['market', `${t('🛍️ 逛市集')}<small class="go-sub">${t('大家帳篷門口的小攤，也可以自己擺攤')}</small>`]); // 🛍️ 週末市集（開著才出現）
     // 🏕️ 帳篷營地：只放一行（11/07 作者：區變多選單會太長）。有帳篷就到我家那一區，換區在營地裡右邊的「🏕️ A 區 ▾」
     const zi = this.zoneInfo?.() ?? { zones: [], mine: null, cur: -1 };
