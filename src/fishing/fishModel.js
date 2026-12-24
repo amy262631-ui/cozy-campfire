@@ -207,6 +207,7 @@ export function createFishMesh(index, shiny = false) {
       g.add(low);
       g.userData.hold = { up: true };
     }
+    g.userData.low = own.low;
     if (own.hold) g.userData.hold = own.hold; // 舉在頭上時的位置（不要碰到臉）
     if (shiny) addSparkle(g);
     g.userData.tail = tail;
@@ -712,7 +713,10 @@ export function applyHoldOffset(mesh, scale) {
       box.union(_hb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
     });
     mesh.position.set(-(box.min.x + box.max.x) / 2, -box.min.y + 0.05, 0);
-  } else if (h) mesh.position.set(h.x * scale, h.y * scale, h.z * scale);
+  } else {
+    if (h) mesh.position.set(h.x * scale, h.y * scale, h.z * scale);
+    if (mesh.userData.low) mesh.position.y = Math.max(mesh.position.y, mesh.userData.low * scale - 0.2); // 📏 12/24 很大的魚往上抬，貼著頭頂、不蓋住臉
+  }
 }
 
 /** 🧹 施工區 19：換掉舉著的魚時把舊模型的幾何、材質從顯示卡清掉（每條魚都是新建的，沒有共用） */
