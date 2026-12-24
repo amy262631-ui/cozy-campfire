@@ -194,11 +194,19 @@ export function createFishMesh(index, shiny = false) {
   // 🐟 12/24 每一種有自己的樣子（fishShapes.js；作者「魚類圖鑑都很簡單」）
   const own = !f.junk && buildFish(index, f, shiny);
   if (own) {
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, side: THREE.DoubleSide, ...(own.op ? { transparent: true, opacity: own.op } : {}), ...(f.glow ? { emissive: f.glow, emissiveIntensity: (f.legend ? 0.22 : 0.14) * (new THREE.Color(f.color).getHSL({}).l < 0.3 ? 0.3 : 1) } : {}) });
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.52, side: THREE.DoubleSide, ...(own.op ? { transparent: true, opacity: own.op } : {}), ...(f.glow ? { emissive: f.glow, emissiveIntensity: (f.legend ? 0.22 : 0.14) * (new THREE.Color(f.color).getHSL({}).l < 0.3 ? 0.3 : 1) } : {}) });
     const body = new THREE.Mesh(own.body, m);
     const tail = new THREE.Mesh(own.tail, m);
     tail.position.set(own.tailX, own.tailY, 0);
     g.add(body, tail);
+    if (own.soft) {
+      // 🐟 翻車魚：往上舉，圓身體在頭頂上方；底下的長鰭舉起來時半透明（作者 12/5）
+      const low = new THREE.Mesh(own.soft, m);
+      low.userData.holdSoft = true;
+      g.add(low);
+      g.userData.hold = { up: true };
+    }
+    if (own.hold) g.userData.hold = own.hold; // 舉在頭上時的位置（不要碰到臉）
     if (shiny) addSparkle(g);
     g.userData.tail = tail;
     return g;

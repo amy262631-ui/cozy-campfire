@@ -13,7 +13,7 @@ import { buildSeasonDecor } from './seasonDecor.js';
 import { shrimpOpen, POND } from '../game/shrimpPond.js';
 import { pickHint, pickPrompt, createTrashLayer } from './trashLayer.js';
 import { FOG_COLOR } from '../scene/World.js';
-import { createFishMesh, fishScale } from '../fishing/fishModel.js';
+import { createFishMesh, disposeFishMesh, fishScale } from '../fishing/fishModel.js';
 import { rollFish, rollSize } from '../fishing/fishData.js';
 import { t } from '../i18n/i18n.js';
 import { buildSnowfall, buildXmasExtras } from './xmasDecor.js';
@@ -676,6 +676,7 @@ export function createLakeRoom() {
         if (u >= 1) {
           splash(j.x + j.dir * 1.2, j.z);
           group.remove(j.mesh);
+          disposeFishMesh(j.mesh); // 🧹 12/24：跳完就清掉，待在湖邊很久也不會越來越重
           jumpers.splice(i, 1);
           continue;
         }

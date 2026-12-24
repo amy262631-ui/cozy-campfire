@@ -1,6 +1,5 @@
 import { FISH, stars, dexGain, DEX_BONUS, DEX_TOTAL, isDexFish, SHINY_TOTAL, SHINY_DEX_GAIN, SHINY_BONUS, fishMonth, isLimitedFish, isRodFish, isCrown, crownCm, crownCount } from '../fishing/fishData.js';
 import { monthOn } from '../game/season.js';
-import { shinyLook } from '../fishing/fishModel.js';
 import { t } from '../i18n/i18n.js';
 import { TRASH_BY_ID } from '../game/trash.js';
 import { isOpen } from '../game/dailySpecial.js';
@@ -299,13 +298,8 @@ export class FishingUI {
     const sub = (this._fsub = (sub0 === 'pathx' ? 'path' : sub0) ?? this._fsub ?? 'all'); // all＝一般、shiny＝✨ 異色、month＝🗓️ 每月限定
     const total = Object.values(this.creel).reduce((s, e) => s + e.count, 0);
     const found = this.dexCount;
-    const hex = (c) => `#${(c ?? 0x888888).toString(16).padStart(6, '0')}`;
     const rank = (f) => (f.legend ? t('🐉 傳說') + ' ' + stars(f.rarity) : f.rarity ? stars(f.rarity) : t('雜物'));
-    const look = (f) => {
-      const glow = f.glow ? `box-shadow:0 0 10px ${hex(f.glow)};` : '';
-      const patch = f.patch ? `background:linear-gradient(135deg, ${hex(f.color)} 55%, ${hex(f.patch)} 55%);` : `background:${hex(f.color)};`;
-      return patch + glow;
-    };
+    const pic = (i, sh = false) => `<img class="dex-pic" src="/pics/b/fish${i}${sh ? '~s' : ''}.webp" alt="" loading="lazy">`; // 🖼️ 12/24 每條魚自己的實物圖（作者「魚類圖鑑都很簡單」）
     // 👑 皇冠（作者 12/1）：圖鑑卡片右上角戴皇冠；還沒戴的寫要幾公分以上
     const crownOn = crownsOpen();
     const crownCls = (i, e) => (crownOn && isCrown(i, e?.best ?? 0) ? ' crown' : '');
@@ -330,7 +324,7 @@ export class FishingUI {
         .map(([f, i]) => {
           const best = this.shiny[i];
           if (!best) return unknown(f, f.month ? t('{m} 月限定', { m: f.month }) : f.boat ? t('⛵ 船釣限定') : f.fire || f.coop ? f.note : t('第一次釣到 +{n} 🌰', { n: SHINY_DEX_GAIN }));
-          return `<div class="dex-card shiny rarity-${f.rarity}${f.legend ? ' legend' : ''}"><i class="dex-fish" style="${look({ ...f, ...shinyLook(f) })}"></i><b>${f.name}</b><small>${rank(f)}</small><em>${t('最大 {size} 公分', { size: best })}</em></div>`;
+          return `<div class="dex-card shiny rarity-${f.rarity}${f.legend ? ' legend' : ''}">${pic(i, true)}<b>${f.name}</b><small>${rank(f)}</small><em>${t('最大 {size} 公分', { size: best })}</em></div>`;
         })
         .join('');
       body = `<div class="dex-note">${t('每條魚有 1% 機會是異色（顏色不一樣、身邊有亮片）。第一次釣到某種異色 +{n} 🌰；全部 {t} 種收集完再送 {b} 顆 🌰（每月限定的不算）', { n: SHINY_DEX_GAIN, t: SHINY_TOTAL, b: SHINY_BONUS })}</div><div class="dex-grid">${cards}</div>`;
@@ -343,7 +337,7 @@ export class FishingUI {
           const e = this.creel[i];
           const tag = f.boat || f.fire || f.coop ? (f.note ?? t('⛵ 船釣限定')) : monthOn(f.month) ? t('🟢 這個月釣得到') : t('{m} 月限定', { m: f.month });
           if (!e?.count) return unknown(f, tag);
-          return `<div class="dex-card rarity-${f.rarity}${crownCls(i, e)}"><i class="dex-fish" style="${look(f)}"></i><b>${f.name}</b><small>${rank(f)}</small><em>${t('最大 {size} 公分・×{n}', { size: e.best, n: e.count })}${crownHint(i, e)}<br>${tag}</em></div>`;
+          return `<div class="dex-card rarity-${f.rarity}${crownCls(i, e)}">${pic(i)}<b>${f.name}</b><small>${rank(f)}</small><em>${t('最大 {size} 公分・×{n}', { size: e.best, n: e.count })}${crownHint(i, e)}<br>${tag}</em></div>`;
         })
         .join('');
       body = `<div class="dex-note">${t('那個月才釣得到，隔年同一個月會再出現。不算進全收集。')}${FISH.some((f) => f.boat && isOpen(f)) ? `<br>${t('⛵ 船釣限定：在湖畔碼頭租船，坐在船上才釣得到。')}<br>${t('🔥 營火河畔限定：營火越旺，河裡的稀有魚越多。')}` : ''}</div><div class="dex-grid">${cards}</div>`;
@@ -386,7 +380,7 @@ export class FishingUI {
         .map(([f, i]) => {
           const e = this.creel[i];
           if (!e?.count) return unknown(f, f.note);
-          return `<div class="dex-card rarity-${f.rarity}${crownCls(i, e)}"><i class="dex-fish" style="${look(f)}"></i><b>${f.name}</b><small>${rank(f)}</small><em>${t('最大 {size} 公分・×{n}', { size: e.best, n: e.count })}${crownHint(i, e)}<br>${f.note}</em></div>`;
+          return `<div class="dex-card rarity-${f.rarity}${crownCls(i, e)}">${pic(i)}<b>${f.name}</b><small>${rank(f)}</small><em>${t('最大 {size} 公分・×{n}', { size: e.best, n: e.count })}${crownHint(i, e)}<br>${f.note}</em></div>`;
         })
         .join('');
       body = `<div class="dex-note">${t('拿著夠好的釣竿（小舖「🎣 道具」）才會上鉤；好釣竿也釣得到比較便宜的竿子的魚。釣魚大賽時不會出現，不算進全收集。')}</div><div class="dex-grid">${cards}</div>`;
@@ -398,7 +392,7 @@ export class FishingUI {
           const e = this.creel[i];
           const gain = dexGain(f);
           if (!e?.count) return unknown(f, f.note && (f.where || f.when) ? f.note : t('第一次釣到 +{n} 🌰', { n: gain }));
-          return `<div class="dex-card rarity-${f.rarity}${f.legend ? ' legend' : ''}${crownCls(i, e)}"><i class="dex-fish" style="${look(f)}"></i><b>${f.name}</b><small>${rank(f)}</small><em>${f.junk ? `×${e.count}` : t('最大 {size} 公分・×{n}', { size: e.best, n: e.count })}${crownHint(i, e)}</em></div>`;
+          return `<div class="dex-card rarity-${f.rarity}${f.legend ? ' legend' : ''}${crownCls(i, e)}">${pic(i)}<b>${f.name}</b><small>${rank(f)}</small><em>${f.junk ? `×${e.count}` : t('最大 {size} 公分・×{n}', { size: e.best, n: e.count })}${crownHint(i, e)}</em></div>`;
         })
         .join('');
       body = `<div class="dex-note">${t('第一次釣到新的魚會收進圖鑑，送松果（★ 越多送越多）；全部 {n} 種收集完再送 {b} 顆 🌰', { n: DEX_TOTAL, b: DEX_BONUS })}${crownOn ? `<br>${t('👑 皇冠：同一種魚釣到快要最大的尺寸（卡片上寫幾公分以上），那條魚就戴皇冠。家裡的魚拓標本也會變金框')}` : ''}</div><div class="dex-grid">${cards}</div>`;

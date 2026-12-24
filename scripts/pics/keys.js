@@ -6,6 +6,7 @@ import { YARD_ITEMS } from '../../src/game/yardCatalog.js';
 import { TENT_SHAPES, PASS_SHAPES } from '../../src/game/tentShapes.js';
 import { GATHER_ITEMS } from '../../src/game/gathering.js';
 import { BUG_SIZE } from '../../src/game/lampBugs.js';
+import { FISH } from '../../src/fishing/fishData.js';
 import { ROD_SHOP } from '../../src/game/rods.js';
 
 const month = new Set(Object.values(PASS_MONTH_FURN).flatMap((o) => Object.keys(o)));
@@ -16,6 +17,7 @@ export const picKeys = () => [
   ...[...TENT_SHAPES, ...PASS_SHAPES].map((x) => `t/${x.id}`),
   ...Object.keys(BUG_SIZE).flatMap((id) => [`b/${id}`, `b/${id}~s`]), // 🦋 21 種蟲：圖鑑、標本櫃用
   ...GATHER_ITEMS.filter((x) => x.type === 'mush' || x.aq).map((x) => `b/${x.id}`), // 🍄 蘑菇
+  ...FISH.flatMap((f, i) => [`b/fish${i}`, ...(f.junk ? [] : [`b/fish${i}~s`])]), // 🐟 魚圖鑑（第幾種＝fishData.js 的順序）
   'r/wood', ...ROD_SHOP.map((r) => `r/${r.id}`),
 ];
 picKeys.shape = (id) => [...TENT_SHAPES, ...PASS_SHAPES].find((x) => x.id === id);

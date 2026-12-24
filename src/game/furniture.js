@@ -3812,7 +3812,7 @@ export function buildFurniture(id, opts = {}) {
           const f = createFishMesh(m.f, !!m.sh);
           const bb = new THREE.Box3().setFromObject(f);
           const w = Math.max(0.01, bb.max.x - bb.min.x);
-          const k = 0.33 / w;
+          const k = Math.min(0.33 / w, 0.3 / Math.max(0.01, bb.max.y - bb.min.y)); // 🐟 高高的魚（翻車魚）也要放得進框
           f.scale.setScalar(k);
           f.position.set(cx - ((bb.max.x + bb.min.x) / 2) * k, 1.14 - ((bb.max.y + bb.min.y) / 2) * k, -0.03);
           f.rotation.z = 0.12; // 微微往上翹，像在跳
