@@ -180,17 +180,17 @@ export const OUTFITS = [
   { id: 'cny_lantern', slot: 'clip', kind: 'clip', clip: 'lantern', icon: '🏮', zh: '迷你燈籠髮夾', src: 'cny' },
   { id: 'cny_tang', slot: 'coat', kind: 'vest', deco: 'tang', c1: 0xc8302a, c2: 0xe8b84a, icon: '👘', zh: '賀年唐裝小外套', src: 'cny' },
   // 👘 2027/1 月票和風外套（作者 12/14：搭配和風髮飾、三色分開賣、和服不要袖子；男生款羽織也有三色；模型在 player/outfitJan.js）
-  { id: 'kimono_red', slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xc8302a, c2: 0xf2c14e, colors: [[0xc8302a, 0xf2c14e], [0xf6a7c1, 0xe0587e], [0xfaf4f0, 0x6a3a9a]], czh: ['紅金', '櫻粉', '白藤紫'], icon: '👘', zh: '和服小外套', src: 'pass', month: '2027-01', price: 550 }, // 🎨 12/18 作者「分色用一個品項選顏色，才不會佔太多按鈕」：3 色合成這一件
+  { id: 'kimono_red', slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xc8302a, c2: 0xf2c14e, colors: [[0xc8302a, 0xf2c14e], [0xf6a7c1, 0xe0587e], [0xfaf4f0, 0x6a3a9a]], czh: ['紅金', '櫻粉', '白藤紫'], icon: '👘', zh: '和服小外套', src: 'pass', month: '2027-01', price: 300 }, // 🎨 12/18 作者「分色用一個品項選顏色，才不會佔太多按鈕」：3 色合成這一件
   { id: 'kimono_sakura', gone: true, mergeTo: ['kimono_red', 1], slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xf6a7c1, c2: 0xe0587e, icon: '🌸', zh: '和服小外套（櫻粉）', src: 'pass', month: '2027-01', price: 300 },
   { id: 'kimono_fuji', gone: true, mergeTo: ['kimono_red', 2], slot: 'coat', kind: 'vest', gent: true, deco: 'kimono', c1: 0xfaf4f0, c2: 0x6a3a9a, icon: '🤍', zh: '和服小外套（白藤紫）', src: 'pass', month: '2027-01', price: 300 },
-  { id: 'haori_navy', slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x26324f, c2: 0xf2f0ea, colors: [[0x26324f, 0xf2f0ea], [0x2f4a3a, 0xeadfc4], [0x2a2626, 0xd2a650]], czh: ['深藍', '墨綠', '黑金'], icon: '🥋', zh: '羽織和風外套', src: 'pass', month: '2027-01', price: 700 }, // 🎨 12/18 作者「分色用一個品項選顏色，才不會佔太多按鈕」：3 色合成這一件
+  { id: 'haori_navy', slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x26324f, c2: 0xf2f0ea, colors: [[0x26324f, 0xf2f0ea], [0x2f4a3a, 0xeadfc4], [0x2a2626, 0xd2a650]], czh: ['深藍', '墨綠', '黑金'], icon: '🥋', zh: '羽織和風外套', src: 'pass', month: '2027-01', price: 350 }, // 🎨 12/18 作者「分色用一個品項選顏色，才不會佔太多按鈕」：3 色合成這一件
   { id: 'haori_green', gone: true, mergeTo: ['haori_navy', 1], slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x2f4a3a, c2: 0xeadfc4, icon: '🍵', zh: '羽織和風外套（墨綠）', src: 'pass', month: '2027-01', price: 400 },
   { id: 'haori_black', gone: true, mergeTo: ['haori_navy', 2], slot: 'coat', kind: 'vest', deco: 'haori', c1: 0x2a2626, c2: 0xd2a650, icon: '🖤', zh: '羽織和風外套（黑金）', src: 'pass', month: '2027-01', price: 400 },
   // 👡 2027/1 月票和風鞋（作者 12/14：草履配和服、木屐配羽織，各 3 色、250 🌰；模型在 outfitJan.js）
-  { id: 'zori_red', slot: 'feet', kind: 'boots', st: 'zori', c1: 0xc8302a, c2: 0xd8b47a, colors: [[0xc8302a, 0xd8b47a], [0xe0587e, 0xd8b47a], [0x6a3a9a, 0xd8b47a]], czh: ['紅', '櫻粉', '藤紫'], icon: '🩴', zh: '草履', src: 'pass', month: '2027-01', price: 450 }, // 🎨 12/18 作者「分色用一個品項選顏色，才不會佔太多按鈕」：3 色合成這一件
+  { id: 'zori_red', slot: 'feet', kind: 'boots', st: 'zori', c1: 0xc8302a, c2: 0xd8b47a, colors: [[0xc8302a, 0xd8b47a], [0xe0587e, 0xd8b47a], [0x6a3a9a, 0xd8b47a]], czh: ['紅', '櫻粉', '藤紫'], icon: '🩴', zh: '草履', src: 'pass', month: '2027-01', price: 200 }, // 🎨 12/18 作者「分色用一個品項選顏色，才不會佔太多按鈕」：3 色合成這一件
   { id: 'zori_sakura', gone: true, mergeTo: ['zori_red', 1], slot: 'feet', kind: 'boots', st: 'zori', c1: 0xe0587e, c2: 0xd8b47a, icon: '🩴', zh: '草履（櫻粉）', src: 'pass', month: '2027-01', price: 250 },
   { id: 'zori_fuji', gone: true, mergeTo: ['zori_red', 2], slot: 'feet', kind: 'boots', st: 'zori', c1: 0x6a3a9a, c2: 0xd8b47a, icon: '🩴', zh: '草履（藤紫）', src: 'pass', month: '2027-01', price: 250 },
-  { id: 'geta_navy', slot: 'feet', kind: 'boots', st: 'geta', c1: 0x26324f, c2: 0xe2c896, colors: [[0x26324f, 0xe2c896], [0x2f4a3a, 0xe2c896], [0x2a2626, 0xe2c896]], czh: ['深藍帶', '墨綠帶', '黑帶'], icon: '🩴', zh: '木屐', src: 'pass', month: '2027-01', price: 450 }, // 🎨 12/18 作者「分色用一個品項選顏色，才不會佔太多按鈕」：3 色合成這一件
+  { id: 'geta_navy', slot: 'feet', kind: 'boots', st: 'geta', c1: 0x26324f, c2: 0xe2c896, colors: [[0x26324f, 0xe2c896], [0x2f4a3a, 0xe2c896], [0x2a2626, 0xe2c896]], czh: ['深藍帶', '墨綠帶', '黑帶'], icon: '🩴', zh: '木屐', src: 'pass', month: '2027-01', price: 200 }, // 🎨 12/18 作者「分色用一個品項選顏色，才不會佔太多按鈕」：3 色合成這一件
   { id: 'geta_green', gone: true, mergeTo: ['geta_navy', 1], slot: 'feet', kind: 'boots', st: 'geta', c1: 0x2f4a3a, c2: 0xe2c896, icon: '🩴', zh: '木屐（墨綠帶）', src: 'pass', month: '2027-01', price: 250 },
   { id: 'geta_black', gone: true, mergeTo: ['geta_navy', 2], slot: 'feet', kind: 'boots', st: 'geta', c1: 0x2a2626, c2: 0xe2c896, icon: '🩴', zh: '木屐（黑帶）', src: 'pass', month: '2027-01', price: 250 },
   // ---- 👨‍🍳 2027/1 營地廚師套裝（作者 12/15；小舖「👒 造型」1/1 開賣，穿著煮料理有動作）＋🧥 羽絨背心（1/7 冬天）----
@@ -268,8 +268,8 @@ export const OUTFITS = [
   { id: 'rn_hat', slot: 'head', kind: 'phat', st: 'rainhat', c1: 0xffd45e, c2: 0x8fb4f0, colors: [[0xffd45e, 0x8fb4f0], [0x9fd6cf, 0xf4a6c6], [0xf5a9bd, 0x8fb4f0]], czh: ['檸檬黃', '薄荷綠', '草莓粉'], icon: '👒', zh: '繡球花雨帽', src: 'fish', set: 'rain', from: '2027-04-01', price: 200 },
   { id: 'rn_brolly', slot: 'hand', kind: 'pbrolly', st: 'brolly', c1: 0xffd45e, c2: 0x8fb4f0, colors: [[0xffd45e, 0x8fb4f0], [0x9fd6cf, 0xf4a6c6], [0xf5a9bd, 0xcdb4f2]], czh: ['檸檬黃', '薄荷綠', '草莓粉'], icon: '☂️', zh: '繡球花透明雨傘', src: 'fish', set: 'rain', from: '2027-04-01', price: 250 },
   // 🏮 12/19 營地緣日（作者 10:24 確認示意圖；1/14 開賣、之後一直賣；模型在 player/outfitEnnichi.js）
-  { id: 'enn_foxmask', slot: 'clip', kind: 'foxmask', c1: 0xf6f3ec, c2: 0xd8342c, icon: '🦊', zh: '緣日狐狸面具', src: 'fish', set: 'ennichi', from: '2027-01-14', price: 200 },
-  { id: 'enn_happi', slot: 'coat', kind: 'vest', deco: 'happi', c1: 0x26355a, c2: 0xf3efe6, icon: '🎽', zh: '祭典法被', src: 'fish', set: 'ennichi', from: '2027-01-14', price: 350 },
+  { id: 'enn_foxmask', slot: 'clip', kind: 'foxmask', c1: 0xf6f3ec, c2: 0xd8342c, icon: '🦊', zh: '緣日狐狸面具', src: 'fish', set: 'ennichi', from: '2027-01-01', price: 200 },
+  { id: 'enn_happi', slot: 'coat', kind: 'vest', deco: 'happi', c1: 0x26355a, c2: 0xf3efe6, icon: '🎽', zh: '祭典法被', src: 'fish', set: 'ennichi', from: '2027-01-01', price: 350 },
   // 🧧 12/23 財神帽：只有熊老闆初五戴（hold＝小舖、衣櫃都不出現；模型在 outfitCNY.js）
   { id: 'cny_godhat', hold: true, slot: 'head', kind: 'godhat', c1: 0xc8302a, c2: 0xf0c04a, icon: '🧧', zh: '財神帽', src: 'npc' },
 ];
