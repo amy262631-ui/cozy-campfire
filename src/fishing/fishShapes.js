@@ -287,7 +287,7 @@ const SPEC = {
   // 七星鱧：長長的、人字花紋、尾巴一顆眼點
   23: (f) => ({ body: 'eel', h: 1.35, w: 1.35, dorsal: 'sail', dorsalK: 1.35, dorsalU: 0.52, anal: 'sail', analK: 0.85, analU: 0.66, tail: 'round', mouth: 1.7, paint: (q, u, y) => (u > 0.2 && Math.abs(((u * 9 + Math.abs(y) * 0.9) % 1) - 0.5) < 0.17 ? q.lerp(C(f.patch), 0.8) : q), extra: (k) => { for (let i = 0; i < 7; i++) for (const s of [0.32, Math.PI - 0.32]) k.dot(0.28 + i * 0.093, s, 0.0125, 0xe8f4d8); }, tailExtra: ({ p }) => { for (const s of [-1, 1]) p.ball(0.042, 0x1a1a14, -0.1, 0.02, s * 0.006, 1, 1, 0.25), p.ball(0.018, 0xffd080, -0.1, 0.02, s * 0.012, 1, 1, 0.3); } }),
   // 金魚：圓肚子、大紗裙尾巴、凸眼睛
-  24: (f) => ({ body: 'round', len: 0.88, dorsal: 'flow', dorsalK: 0.72, anal: 'flow', analK: 0.5, tail: 'veil', tailK: 0.95, eyeR: 0.058, eyeRing: 0xffd8a0, scales: 0.35, fin: 0xff7a2a, fin2: 0xffe8c0, belly: 0xfff0d0, tailExtra: ({ add, p }) => { for (const s of [-1, 1]) p.own(finGeo(TAILS.veil.map(([x, y]) => [x * 0.75, y * 0.6 - 0.03]), 0xff8a3a, 0xfff0d0, { fold: 0.02 }).rotateY(s * 0.5)); } }),
+  24: (f) => ({ body: 'round', len: 0.88, dorsal: 'flow', dorsalK: 0.72, anal: 'flow', analK: 0.5, tail: 'veil', tailK: 0.95, eyeR: 0.058, eyeRing: 0xffd8a0, scales: 0.35, fin: f.gf ? f.color : 0xff7a2a, fin2: f.gf ? mix(f.color, 0xffffff, 0.7).getHex() : 0xffe8c0, belly: f.gf ? mix(f.color, 0xffffff, 0.55).getHex() : 0xfff0d0, ...(f.spot ? { paint: (q, u, y, z) => (blot(u + (z > 0 ? 0 : 3), y * 0.4, 5.5, 4) > 0.52 && y > -0.35 ? C(f.spot) : q) } : {}), tailExtra: ({ add, p }) => { for (const s of [-1, 1]) p.own(finGeo(TAILS.veil.map(([x, y]) => [x * 0.75, y * 0.6 - 0.03]), f.gf ? f.color : 0xff8a3a, f.gf ? mix(f.color, 0xffffff, 0.75).getHex() : 0xfff0d0, { fold: 0.02 }).rotateY(s * 0.5)); } }),
   // 藍鰓太陽魚：圓盤身體、橘肚子、藍腮
   25: (f) => ({ body: 'deep', h: 1.05, dorsal: 'spiky', dorsalU: 0.46, tail: 'fan', tailK: 0.8, belly: f.patch, paint: (q, u, y) => (u < 0.24 && y < 0.15 && y > -0.75 ? q.lerp(C(Math.sin(y * 26) > 0 ? 0x4ad0ff : f.patch), 0.65) : u > 0.28 && Math.sin(u * 36) > 0.5 && y > -0.3 ? q.lerp(C(0x2c4a70), 0.4) : q), extra: (k) => { for (const s of [0.12, Math.PI - 0.12]) k.dot(0.265, s, 0.036, 0x16264a, 0.4); } }),
   26: (f) => ({ body: 'slim', h: 0.86, dorsal: 'small', dorsalU: 0.56, tail: 'fork', tailK: 0.9, belly: 0xffffff, back: 0x7a9ab8, scales: 0.35, scaleC: 0xb0c8dc, eyeR: 0.04, extra: (k) => { for (const [u, a] of [[0.35, 0.5], [0.55, 0.35], [0.74, 0.5]]) for (const s of [a, Math.PI - a]) k.star(u, s, 0.02, 0xffffff); } }),
@@ -367,7 +367,7 @@ const KEEP = 16;
 export const FISH_SHAPED = Object.keys(SPEC).map(Number);
 export function buildFish(index, f, shiny = false) {
   if (!SPEC[index]) return null;
-  const k = `${index}${shiny ? '~' : ''}`;
+  const k = `${index}${shiny ? '~' : ''}${f.gf ?? ''}`; // gf：🏮 緣日撈到的金魚（顏色不同）
   let r = made.get(k);
   if (!r) {
     const o = SPEC[index](f);

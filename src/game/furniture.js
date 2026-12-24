@@ -1505,9 +1505,7 @@ export function buildFurniture(id, opts = {}) {
       for (let k = 0; k < 6; k++) ball(0.022, mat([0xffa8c8, 0xa8d8ff, 0xfff0a0][k % 3]), Math.cos(k) * 0.06, 0.045, Math.sin(k) * 0.06);
       cone(0.012, 0.09, mat(0x5aa04a), -0.04, 0.09, -0.03, 4);
       cone(0.012, 0.07, mat(0x5aa04a), -0.02, 0.08, -0.05, 4);
-      ball(0.035, mat(0xff8a3a), 0.02, 0.15, 0.02, 1.3, 1, 0.8);
-      cone(0.025, 0.04, mat(0xff8a3a), -0.03, 0.15, 0.02, 4).rotation.z = Math.PI / 2;
-      ball(0.008, mat(DARK), 0.055, 0.16, 0.035);
+      { const gf = createFishMesh(GOLDFISH_I); gf.scale.setScalar(0.145); gf.position.set(0.02, 0.155, 0.02); gf.rotation.y = -0.35; g.add(gf); } // 🐠 12/24 跟圖鑑的金魚同一條
       add(new THREE.SphereGeometry(0.16, 18, 12, 0, Math.PI * 2, 0.35, Math.PI - 0.35), glass(0xcfeeff, 0.28), 0, 0.15, 0);
       torus(0.055, 0.012, glass(0xe8f8ff, 0.5), 0, 0.3, 0, Math.PI * 2, 14).rotation.x = Math.PI / 2;
       break;
@@ -2124,7 +2122,7 @@ export function buildFurniture(id, opts = {}) {
       for (const [x, h] of [[-0.24, 0.26], [-0.18, 0.18], [0.25, 0.22]]) cone(0.03, h, mat(0x4f9a4a), x, 0.44 + h / 2, -0.12, 5);
       ball(0.04, mat(0xb0a898), 0.15, 0.45, 0.1);
       box(0.72, 0.03, 0.48, mat(0x5a3c26), 0, 0.825, 0);
-      const fish = tankFish(opts.fish, 0.62, 0.16, 1, DARK);
+      const fish = tankFish(opts.fish, 0.62, 0.16, 1, 0.34, 0.32);
       if (fish) g.add(fish);
       break;
     }
@@ -2134,7 +2132,7 @@ export function buildFurniture(id, opts = {}) {
       box(0.32, 0.03, 0.2, mat(0xe8d6a8), 0, 0.045, 0);
       box(0.32, 0.24, 0.2, glass(0x8ac8f0, 0.3), 0, 0.15, 0);
       cone(0.015, 0.1, mat(0x4f9a4a), -0.1, 0.1, -0.05, 4);
-      const fish = tankFish(opts.fish, 0.15, 0.07, 0.55, DARK);
+      const fish = tankFish(opts.fish, 0.15, 0.07, 0.55, 0.16, 0.17);
       if (fish) g.add(fish);
       break;
     }
@@ -2145,7 +2143,7 @@ export function buildFurniture(id, opts = {}) {
       cyl(0.2, 0.2, 0.03, mat(0xe8d6a8), 0, 0.37, 0, 14);
       cone(0.02, 0.18, mat(0x4f9a4a), 0.1, 0.46, -0.06, 4);
       torus(0.12, 0.02, glass(0xe8f8ff, 0.5), 0, 0.9, 0, Math.PI * 2, 14).rotation.x = Math.PI / 2;
-      const fish = tankFish(opts.fish, 0.62, 0.1, 0.85, DARK);
+      const fish = tankFish(opts.fish, 0.62, 0.1, 0.85, 0.24, 0.32);
       if (fish) g.add(fish);
       break;
     }
@@ -2158,7 +2156,7 @@ export function buildFurniture(id, opts = {}) {
       for (const [x, z] of [[0.1, 0.15], [-0.12, 0.18]]) ball(0.06, mat(0xb0a898), x, 0.38, z);
       box(0.8, 0.04, 0.62, mat(0x3a2a1a), 0, 1.28, 0);
       box(0.6, 0.02, 0.4, glow(0xbfe8ff), 0, 1.255, 0); // 水族燈
-      const fish = tankFish(opts.fish, 0.82, 0.2, 1.5, DARK);
+      const fish = tankFish(opts.fish, 0.82, 0.2, 1.5, 0.37, 0.6);
       if (fish) g.add(fish);
       break;
     }
@@ -2170,7 +2168,7 @@ export function buildFurniture(id, opts = {}) {
       cyl(0.105, 0.1, 0.2, glass(0x9ad4f2, 0.3), 0, 0.12, 0, 14);
       cyl(0.07, 0.08, 0.04, mat(0xc89a62), 0, 0.24, 0, 10); // 軟木塞
       cone(0.012, 0.08, mat(0x4f9a4a), 0.05, 0.08, -0.03, 4);
-      const fish = tankFish(opts.fish, 0.12, 0.03, 0.42, DARK);
+      const fish = tankFish(opts.fish, 0.12, 0.03, 0.42, 0.09, 0.14);
       if (fish) g.add(fish);
       break;
     }
@@ -2181,7 +2179,7 @@ export function buildFurniture(id, opts = {}) {
       box(0.28, 0.26, 0.28, glass(0x7ec4ee, 0.28), 0, 0.17, 0);
       for (const [x, z, c] of [[-0.08, 0.06, 0xb0a898], [0.07, -0.05, 0x8f8778]]) ball(0.03, mat(c), x, 0.07, z);
       cone(0.015, 0.14, mat(0x4f9a4a), -0.09, 0.13, -0.08, 4);
-      const fish = tankFish(opts.fish, 0.18, 0.06, 0.5, DARK);
+      const fish = tankFish(opts.fish, 0.18, 0.06, 0.5, 0.135, 0.19);
       if (fish) g.add(fish);
       break;
     }
@@ -2196,7 +2194,7 @@ export function buildFurniture(id, opts = {}) {
       box(0.66, 0.04, 0.46, wd, 0, 0.9, 0);
       cone(0.03, 0.22, mat(0x4f9a4a), -0.2, 0.59, -0.12, 5);
       ball(0.05, mat(0xb0a898), 0.18, 0.5, 0.1);
-      const fish = tankFish(opts.fish, 0.68, 0.15, 0.9, DARK);
+      const fish = tankFish(opts.fish, 0.68, 0.15, 0.9, 0.29, 0.3);
       if (fish) g.add(fish);
       break;
     }
@@ -2210,7 +2208,7 @@ export function buildFurniture(id, opts = {}) {
       for (const [x, z, r] of [[0.02, 0.05, 0.07], [-0.12, 0.1, 0.045], [0.2, 0.08, 0.05]]) ball(r, mat(0x8f8778), x, 0.41 + r * 0.6, z, 1.3, 0.8, 1);
       box(0.8, 0.04, 0.44, mat(0x2f3a2a), 0, 0.85, 0);
       box(0.6, 0.02, 0.3, glow(0xd8ffe8), 0, 0.825, 0);
-      const fish = tankFish(opts.fish, 0.66, 0.18, 1, DARK);
+      const fish = tankFish(opts.fish, 0.66, 0.18, 1, 0.37, 0.32);
       if (fish) g.add(fish);
       break;
     }
@@ -2224,7 +2222,7 @@ export function buildFurniture(id, opts = {}) {
       cone(0.04, 0.5, mat(0x3f8a4a), -0.12, 0.57, -0.08, 5);
       cone(0.03, 0.34, mat(0x5aa84a), 0.1, 0.49, -0.1, 5);
       for (let i = 0; i < 6; i++) ball(0.018, glass(0xe8f8ff, 0.55), 0.14, 0.45 + i * 0.16, 0.08);
-      const fish = tankFish(opts.fish, 0.9, 0.12, 1.1, DARK);
+      const fish = tankFish(opts.fish, 0.9, 0.12, 1.1, 0.24, 0.5);
       if (fish) g.add(fish);
       break;
     }
@@ -2260,7 +2258,7 @@ export function buildFurniture(id, opts = {}) {
       const lotus = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.07, 6), mat(0xf5a8c8));
       lotus.position.set(-0.25, 0.14, 0.2);
       pond.add(lotus);
-      const fish = tankFish(opts.fish, 0.08, 0.36, 1.2, DARK);
+      const fish = tankFish(opts.fish, 0.08, 0.36, 1.2, 0.58, 0.17);
       if (fish) {
         fish.userData.swim.zk = 1; // 圓圓的池子：繞圈游
         pond.add(fish);
@@ -2287,7 +2285,7 @@ export function buildFurniture(id, opts = {}) {
       const greens = [0x3f8a4a, 0x5aa84a, 0x2e7a50];
       [[-0.62, 0.7], [-0.5, 0.45], [-0.3, 0.3], [0.35, 0.55], [0.52, 0.8], [0.64, 0.4]].forEach(([x, h], i) => add2(new THREE.ConeGeometry(0.045, h, 5), mat(greens[i % 3]), x, 0.36 + h / 2, -0.1));
       for (const [x, r] of [[-0.1, 0.09], [0.12, 0.06], [0.45, 0.07]]) add2(new THREE.DodecahedronGeometry(r, 0), mat(0x8f8778), x, 0.38, 0.05);
-      const fish = tankFish(opts.fish, 1.0, 0.5, 1.6, DARK);
+      const fish = tankFish(opts.fish, 1.0, 0.5, 1.6, 0.71, 0.8);
       if (fish) {
         fish.userData.swim.zk = 0.2; // 水族箱很窄：前後少游一點
         wall.add(fish);
@@ -4127,26 +4125,24 @@ export function buildFurniture(id, opts = {}) {
   return g;
 }
 
-/** 🐠 魚缸裡的魚（y：游的高度、range：左右游多遠、k：大小） */
-function tankFish(index, y, range, k0, DARK) {
+const GOLDFISH_I = 24; // fishData.js 的金魚
+/** 🐠 魚缸裡的魚（y：游的高度、range：左右游多遠、k：大小、half：缸子半寬、tall：裡面多高）
+ *   12/24 作者「魚類魚缸內圖案一起更新嗎」：跟圖鑑、舉在頭上的同一條；太大的縮到放得下，游的範圍也跟著變小，不會穿出玻璃 */
+function tankFish(index, y, range, k0, half, tall) {
   const f = FISH[index];
   if (!f || f.junk) return null;
-  const fish = new THREE.Group();
   const k = k0 * (f.legend ? 1.5 : f.rarity >= 5 ? 1.3 : f.rarity >= 4 ? 1.15 : 1);
-  const body = f.glow ? mat(f.color, { emissive: f.glow, emissiveIntensity: 0.6 }) : mat(f.color);
-  const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 1), body);
-  b.scale.set(1.6, 1, 0.7);
-  fish.add(b);
-  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.08, 4), body);
-  tail.rotation.z = Math.PI / 2;
-  tail.position.x = -0.12;
-  fish.add(tail);
-  const eye = new THREE.Mesh(new THREE.IcosahedronGeometry(0.011, 0), mat(DARK));
-  eye.position.set(0.07, 0.015, 0.035);
-  fish.add(eye);
-  fish.scale.setScalar(k);
+  const m = createFishMesh(index);
+  const bb = new THREE.Box3().setFromObject(m);
+  const w = bb.max.x - bb.min.x;
+  const s = Math.min((0.3 * k) / w, tall / (bb.max.y - bb.min.y), (half * 1.7) / w);
+  m.scale.setScalar(s);
+  m.position.set((-(bb.max.x + bb.min.x) / 2) * s, (-(bb.max.y + bb.min.y) / 2) * s, 0);
+  const fish = new THREE.Group();
+  fish.add(m);
   fish.position.set(0, y, 0);
-  fish.userData.swim = { y, range }; // homeRoom 會讓牠游來游去
+  fish.userData.swim = { y, range: Math.max(0.01, Math.min(range, half - (w * s) / 2)) }; // homeRoom 會讓牠游來游去
+  fish.userData.tail = m.userData.tail;
   return fish;
 }
 

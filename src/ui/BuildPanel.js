@@ -587,7 +587,7 @@ export class BuildPanel {
       this.body.innerHTML =
         (caught.length
           ? caught
-              .map((i) => `<button type="button" class="build-item" data-op="fish" data-l="${this.fishPick}" data-fish="${i}"><span>${FISH[i].legend ? '🐉' : FISH[i].rarity >= 4 ? '🐠' : '🐟'}</span>${FISH[i].name}<small>${'★'.repeat(FISH[i].rarity)}</small></button>`)
+              .map((i) => `<button type="button" class="build-item" data-op="fish" data-l="${this.fishPick}" data-fish="${i}"><span><img class="mini-pic" src="/pics/b/fish${i}.webp" alt="" loading="lazy"></span>${FISH[i].name}<small>${'★'.repeat(FISH[i].rarity)}</small></button>`)
               .join('')
           : `<div class="build-tip">${t('還沒有釣過放得進這個魚缸的魚，去湖邊釣一條吧')}</div>`) +
         `<div class="build-tip">${tank.fish >= 6 ? t('什麼魚都放得下，魚王也可以 🐉') : t('最多放 {n} 星的魚；大魚、魚王要用巨型水族箱', { n: tank.fish })}</div>` +

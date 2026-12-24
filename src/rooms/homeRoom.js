@@ -2200,6 +2200,7 @@ export function createHomeRoom({ lite = false } = {}) {
         f.position.x = Math.sin(u) * sw.range;
         f.position.z = Math.cos(u * 0.8) * sw.range * (sw.zk ?? 0.5);
         f.position.y = sw.y + Math.sin(u * 1.7) * 0.03;
+        if (f.userData.tail) f.userData.tail.rotation.y = Math.sin(u * 7) * 0.35; // 尾巴擺一擺
         f.rotation.y = sw.face ? Math.sin(u * 0.6) * 0.45 : Math.cos(u) > 0 ? 0 : Math.PI; // 🐙 face：臉一直朝前面
       }
     },

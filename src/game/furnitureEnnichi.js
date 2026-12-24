@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CATALOG_BY_ID } from './furnitureCatalog.js';
 import { GOLDFISH_BY_ID, GF_IN_TANK } from './ennichi.js';
 import { isNight } from './gathering.js';
+import { buildFish } from '../fishing/fishShapes.js';
 
 /**
  * 🏮 營地緣日的家具（作者 12/19 10:10 確認示意圖；furniture.js 已經很大，規範 14 另開新檔）
@@ -130,32 +131,20 @@ function darumaMap() {
   return darumaTex;
 }
 
+const GOLD_I = 24; // fishData.js 的金魚
 /** 一條小金魚（缸裡游的；顏色跟撈到的一樣） */
 function goldfish(def) {
   const f = new THREE.Group();
-  const col = new THREE.Color(def.color);
-  const m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.5, emissive: def.rare ? 0x5a4000 : 0x000000 });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), m);
-  body.scale.set(1.6, 0.85, 0.75);
-  f.add(body);
-  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.04, 5), m);
-  tail.rotation.z = Math.PI / 2;
-  tail.scale.z = 0.25;
-  tail.position.x = -0.055;
-  f.add(tail);
-  if (def.spot) {
-    const sp = new THREE.Mesh(new THREE.SphereGeometry(0.017, 6, 5), new THREE.MeshStandardMaterial({ color: def.spot }));
-    sp.position.set(0.006, 0.012, 0);
-    sp.scale.set(1.3, 0.6, 0.9);
-    f.add(sp);
-  }
-  if (def.id === 'gf_black') {
-    for (const s of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 5), new THREE.MeshStandardMaterial({ color: 0xd8d8e0 }));
-      eye.position.set(0.036, 0.008, s * 0.018);
-      f.add(eye);
-    }
-  }
+  // 12/24 跟圖鑑的金魚同一個樣子（圓肚子、紗裙尾巴），顏色照撈到的
+  const d = buildFish(GOLD_I, { color: def.color, spot: def.spot, gf: def.id });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, side: THREE.DoubleSide, emissive: def.rare ? 0x5a4000 : 0x000000 });
+  const body = new THREE.Mesh(d.body, m);
+  const tail = new THREE.Mesh(d.tail, m);
+  tail.position.set(d.tailX, d.tailY, 0);
+  const s = new THREE.Group();
+  s.add(body, tail);
+  s.scale.setScalar(0.125);
+  f.add(s);
   f.userData.tail = tail;
   return f;
 }
