@@ -77,7 +77,7 @@ import { setupPairEmotes } from './social/pairEmotes.js'; // 👯 12/12 雙人�
 import { setupSpiritMeet } from './social/spiritMeet.js'; // 🤝 12/18 兩個玩家靠近，小精靈互動
 import { CagePanel } from './ui/CagePanel.js'; // 🪤 12/11 水底籠子
 import { BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX, lampOpen } from './game/lampBugs.js';
-import { dexIcon, smallIcon } from './ui/itemPic.js';
+import { dexIcon, smallIcon, picUrl } from './ui/itemPic.js';
 import { setupLampBugs, bugSizeLine } from './ui/LampBugUI.js';
 import { setupNightWater } from './ui/NightWaterUI.js'; // 🔦 12/11 夜間照水
 import { setupTidal } from './ui/TidalUI.js'; // 🦪 12/25 潮間帶
@@ -3272,6 +3272,9 @@ async function init() {
     // 11/09 作者：背包改成一般遊戲那種「格子＋縮圖」：大圖示、右下角數量、下面小字名稱；點一格看說明（料理可以吃）
     //   rar＝稀有度：2 格子底下一條綠色、3 以上紫色（一眼看得出哪些比較珍貴；採集★★★、魚★4／★5、大份料理）
     const cell = (icon, name, n, key, rar = 0) => `<button type="button" class="inv-cell${rar >= 3 ? ' r3' : rar >= 2 ? ' r2' : ''}" data-inv="${key}" title="${name}" aria-label="${name} ×${n}"><i>${icon}</i><em>${n}</em><small>${name}</small></button>`;
+    // 🖼️ 12/24 22:12 作者「點東西，右邊不能有實體可以看嗎」：格子和說明都放實物圖（拍好的商品圖，不用另外算 3D）；沒有圖的照舊用小圖示
+    const bagPic = (key) => (tab === 'furn' ? `/pics/f/${key}.webp` : tab === 'fish' && /^f\d+$/.test(key) ? `/pics/b/fish${key.slice(1)}.webp` : tab === 'basket' ? picUrl(GATHER_BY_ID[key] ?? TRASH_BY_ID[key]) : '');
+    const picCell = (key, icon) => `<img class="inv-pic-s" src="${bagPic(key)}" alt="" loading="lazy" data-ic="${icon}">`;
     let html = '';
     const info = {}; // 點格子後下面顯示的說明
     if (tab === 'dish') {
@@ -3340,7 +3343,7 @@ async function init() {
         .map(([k, c]) => `<button type="button" class="fcraft-b" data-fcraft="${k}" ${craftN < c.fish ? 'disabled' : ''}><i>${c.icon}</i><b>${t(c.zh)}</b><small>${t('{n} 條魚', { n: c.fish })}・${have[k]}</small></button>`)
         .join('')}<button type="button" class="fcraft-b" data-fpaste ${craftN < 3 ? 'disabled' : ''}><i>🍢</i><b>${t('打魚漿')}</b><small>${t('{n} 條魚', { n: 3 })}・${t('小遊戲')}</small></button></div><small class="fcraft-use">${t('🦐 蝦粉團：釣蝦場用（一包 5 次）・🪱 魚飼料：釣魚時「🪱 魚餌」・🌱 魚肥：菜園點格子「施魚肥」少等 1 小時')}</small></div>`;
       html = list.length
-        ? `<div class="dex-note">${t('🧊 釣到的魚都放在保冷箱，每種最多 99 條。可以拿去「🍲 營火料理」煮，或放生回湖裡。')}</div>${craftHtml}<div class="rel-line">${relLine}${relNote}${extra ? `<button type="button" class="mini-btn rel-all" data-relall="${KEEP}">${t('🌊 每種只留 {k} 條，其他 {n} 條一起放生', { k: KEEP, n: extra })}</button>` : ''}</div><div class="inv-grid">${list.map((x) => cell('🐟', t(x.f.name), x.n, `f${x.i}`, (x.f.rarity ?? 0) - 2)).join('')}</div>`
+        ? `<div class="dex-note">${t('🧊 釣到的魚都放在保冷箱，每種最多 99 條。可以拿去「🍲 營火料理」煮，或放生回湖裡。')}</div>${craftHtml}<div class="rel-line">${relLine}${relNote}${extra ? `<button type="button" class="mini-btn rel-all" data-relall="${KEEP}">${t('🌊 每種只留 {k} 條，其他 {n} 條一起放生', { k: KEEP, n: extra })}</button>` : ''}</div><div class="inv-grid">${list.map((x) => cell(picCell(`f${x.i}`, '🐟'), t(x.f.name), x.n, `f${x.i}`, (x.f.rarity ?? 0) - 2)).join('')}</div>`
         : `<div class="dex-note">${t('保冷箱裡還沒有魚。去湖邊或營火河畔釣魚吧 🎣')}</div>`;
     } else if (tab === 'furn') {
       // 🪑 作者 11/24：家具也放進背包看得到（擺在家裡的也算在數量裡）
@@ -3365,7 +3368,7 @@ async function init() {
       html = !myHome?.tent
         ? `<div class="dex-note">${t('還沒有帳篷。到營火旁的「🏪 營地小舖」買一頂，就能放家具了')}</div>`
         : spareOwn.length
-          ? `<div class="inv-grid">${spareOwn.map((o) => cell(o.f.icon, o.f.name, o.n - o.placed, o.id)).join('')}</div>${placedAll ? `<div class="dex-note">${t('🏠 家裡已經擺了 {n} 件（收回背包才會出現在這裡）', { n: placedAll })}</div>` : ''}`
+          ? `<div class="inv-grid">${spareOwn.map((o) => cell(picCell(o.id, o.f.icon), o.f.name, o.n - o.placed, o.id)).join('')}</div>${placedAll ? `<div class="dex-note">${t('🏠 家裡已經擺了 {n} 件（收回背包才會出現在這裡）', { n: placedAll })}</div>` : ''}`
           : own.length
             ? `<div class="dex-note">${t('家具都擺出來了 ✨ 家裡擺了 {n} 件', { n: placedAll })}</div>`
             : `<div class="dex-note">${t('還沒有家具。到「🏪 營地小舖」逛逛吧')}</div>`;
@@ -3444,12 +3447,18 @@ async function init() {
             openBag(b.dataset.bag);
           });
         for (const b of body.querySelectorAll('[data-fxf]')) b.addEventListener('click', () => ((dishFx = b.dataset.fxf), openBag('dish'))); // 🏷️ 料理依效果分類
+        const picFallback = (root) => {
+          for (const im of root.querySelectorAll('img[data-ic]')) im.addEventListener('error', () => im.replaceWith(Object.assign(document.createElement('i'), { textContent: im.dataset.ic || '🎁' })), { once: true });
+        };
+        picFallback(body);
         const box = body.querySelector('.inv-info');
         for (const c of body.querySelectorAll('[data-inv]')) {
           c.addEventListener('click', () => {
             for (const o of body.querySelectorAll('.inv-cell.on')) o.classList.remove('on');
             c.classList.add('on');
-            box.innerHTML = info[c.dataset.inv] ?? '';
+            const src = bagPic(c.dataset.inv);
+            box.innerHTML = `<div class="inv-pic">${src ? `<img src="${src}" alt="" data-ic="${c.querySelector('[data-ic]')?.dataset.ic ?? ''}">` : `<i>${c.querySelector('i')?.innerHTML ?? ''}</i>`}</div>${info[c.dataset.inv] ?? ''}`;
+            picFallback(box);
             box.hidden = false;
             bindEat(box);
             bindBin(box.querySelectorAll('[data-bin]'), body);

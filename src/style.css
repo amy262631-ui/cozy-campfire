@@ -10290,3 +10290,23 @@ body.shop-open:not(.touch) .toasts { top: 8px; }
 .hp-free { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 9px; font-size: 13px; }
 .hp-free input { width: 48px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
 @media (min-width: 900px) { .hp-pal { grid-template-columns: repeat(12, 1fr); } }
+
+/* 🖼️ 12/24 背包：格子和說明放實物圖；捲軸改深色 */
+.bag2-list, .bag2-foot { scrollbar-width: thin; scrollbar-color: #6b5440 transparent; }
+.inv-pic-s { width: 74%; aspect-ratio: 1; border-radius: 10px; object-fit: cover; }
+.bag2 .inv-grid .inv-cell i:has(.inv-pic-s) { display: flex; justify-content: center; width: 100%; }
+.bag2 .inv-grid .inv-cell i .mini-pic { width: 1.7em; height: 1.7em; border-radius: 10px; }
+.bag2-foot .inv-pic { flex: none; width: 84px; float: left; }
+.bag2-foot .inv-pic img { display: block; width: 100%; aspect-ratio: 1; border-radius: 14px; object-fit: cover; }
+.bag2-foot .inv-pic i { display: block; font-style: normal; font-size: 52px; line-height: 84px; text-align: center; }
+.bag2-foot .inv-info { display: block; }
+.bag2-foot .inv-info[hidden] { display: none; }
+.bag2-foot .inv-pic { margin: 0 12px 6px 0; }
+.bag2-foot .inv-info b { display: block; }
+.bag2-foot .inv-info .fx-tag { display: block; margin: 2px 0 8px; }
+.bag2-foot .inv-info .mini-btn { margin: 0 4px 6px 0; }
+@media (min-width: 1000px) and (min-height: 560px) {
+  .bag2-foot .inv-pic { float: none; width: 100%; max-width: 220px; margin: 2px auto 12px; }
+  .bag2-foot .inv-pic i { font-size: 96px; line-height: 160px; }
+}
+.bag2 .inv-grid .inv-cell em { z-index: 1; padding: 0 5px; border-radius: 8px; background: rgba(42, 31, 23, 0.82); line-height: 1.45; }
