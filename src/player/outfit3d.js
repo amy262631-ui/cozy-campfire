@@ -41,6 +41,32 @@ function mat(color, glow = false) {
 
 /** opts（頭髮用）：{ hat, back, neck } 同時戴了哪些，頭髮會自己讓開（不會跟帽子、背包、圍巾卡在一起） */
 /** 🔴 圓點圍巾（作者 11/12：紅底白色圓點點）：紅色圍巾，上面貼一顆一顆白色小圓點 */
+/** 🟥 格子布（12/24 作者「名稱跟設計圖有無搭配」：紅格子睡袋、格紋毛圍巾原本沒有格子）；同一種只做一次、大家共用 */
+const PLAID = {};
+function plaidMat(c1, c2, rx, ry) {
+  return (PLAID[`${c1}|${c2}|${rx}|${ry}`] ??= (() => {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 64;
+    const c = cv.getContext('2d');
+    c.fillStyle = `#${new THREE.Color(c1).getHexString()}`;
+    c.fillRect(0, 0, 64, 64);
+    c.globalAlpha = 0.62;
+    c.fillStyle = `#${new THREE.Color(c2).getHexString()}`;
+    c.fillRect(8, 0, 24, 64);
+    c.fillRect(0, 8, 64, 24);
+    c.globalAlpha = 0.9;
+    c.fillStyle = '#ffeccb';
+    c.fillRect(46, 0, 4, 64);
+    c.fillRect(0, 46, 64, 4);
+    const map = new THREE.CanvasTexture(cv);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.repeat.set(rx, ry);
+    const m = new THREE.MeshStandardMaterial({ map, roughness: 0.9 });
+    m.userData.shared = true;
+    return m;
+  })());
+}
 function buildDotScarf(g, add, sphere, base, dotM) {
   const ring = add(new THREE.TorusGeometry(0.25, 0.085, 10, 28), base, 0, 0.535, 0.03);
   ring.rotation.x = Math.PI / 2 - 0.12;
@@ -361,6 +387,30 @@ export function buildOutfit(id, opts = {}) {
         add(new THREE.ConeGeometry(0.07, 0.16, 8), new THREE.MeshBasicMaterial({ color: 0xff9a3a }), 0, 0.5, 0);
         add(new THREE.ConeGeometry(0.04, 0.1, 8), new THREE.MeshBasicMaterial({ color: 0xffe08a }), 0, 0.48, 0.01);
       } else sphere(0.075, m2, 0, 0.45, 0);
+      if (o.deco === 'snow') {
+        // ❄️ 12/24 雪花毛線帽：前面一大朵、兩邊各一小朵
+        const ice = mat(0x5aa9e6);
+        for (const [a, e, r] of [[0, 0.62, 0.085], [-0.95, 0.55, 0.06], [0.95, 0.55, 0.06], [Math.PI, 0.6, 0.075]]) {
+          const f = new THREE.Group();
+          const n = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+          f.position.set(n.x * 0.366 * 1.12, 0.12 + n.y * 0.366 * 0.85, n.z * 0.366 * 1.12);
+          f.lookAt(f.position.clone().add(new THREE.Vector3(n.x / 1.12, n.y / 0.85, n.z / 1.12)));
+          for (let i = 0; i < 6; i++) {
+            const arm = new THREE.Group();
+            arm.rotation.z = (i * Math.PI) / 3;
+            const bar = (w, h, x, y, z) => {
+              const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.012), ice);
+              b.position.set(x, y, 0);
+              b.rotation.z = z;
+              arm.add(b);
+            };
+            bar(r * 0.15, r, 0, r * 0.5, 0);
+            for (const s of [-1, 1]) bar(r * 0.12, r * 0.36, s * r * 0.13, r * 0.72, -s * 0.8);
+            f.add(arm);
+          }
+          g.add(f);
+        }
+      }
       g.userData.hatTop = 0.5;
       break;
     }
@@ -546,7 +596,8 @@ export function buildOutfit(id, opts = {}) {
         sphere(0.016 * S, mat(hatC), sx, sy + 0.035 * S, sz + 0.04, 1.6, 0.8, 0.6);
       }
       if (o.koi) addKoiCharm(add, sphere, mat); // 🧣 12/11 紅包錦鯉圍巾：吊一條小錦鯉＋小紅包（outfitCNY.js）
-      const ring = add(new THREE.TorusGeometry(0.25, 0.085, 10, 28), m1, 0, 0.535, 0.03);
+      const pl = (x, y) => (o.plaid ? plaidMat(o.c1, o.c2, x, y) : m1);
+      const ring = add(new THREE.TorusGeometry(0.25, 0.085, 10, 28), pl(12, 4), 0, 0.535, 0.03);
       ring.rotation.x = Math.PI / 2 - 0.12;
       ring.scale.set(1.18, 1, 1);
       // 垂下來的那一段：軟軟的弧線，順著肚子往下、末端圓圓的（11/07 作者：不要硬梆梆的方塊）
@@ -559,7 +610,7 @@ export function buildOutfit(id, opts = {}) {
       // 壓扁成布條的樣子（寬、薄），不要像一根管子
       const hg = new THREE.TubeGeometry(path, 20, 0.062, 12, false);
       hg.translate(-0.17, 0, -0.36).scale(1.55, 1, 0.5).translate(0.17, 0, 0.36);
-      const hang = new THREE.Mesh(hg, m1);
+      const hang = new THREE.Mesh(hg, pl(3, 4));
       hang.castShadow = true;
       g.add(hang);
       // 條紋圍巾：垂下來那段有一圈一圈的橫條紋（跟著布條一起壓扁）
@@ -577,10 +628,10 @@ export function buildOutfit(id, opts = {}) {
           flat.add(band);
         }
       }
-      sphere(0.062, m1, 0.2, 0.24, 0.37, 1.55, 1, 0.5); // 圓圓的尾端
+      sphere(0.062, pl(4, 2), 0.2, 0.24, 0.37, 1.55, 1, 0.5); // 圓圓的尾端
       // 尾端的流蘇（一排小穗，用第二個顏色）
       for (const dx of [-0.06, -0.02, 0.02, 0.06]) add(new THREE.CapsuleGeometry(0.012, 0.04, 3, 6), m2, 0.2 + dx, 0.17, 0.37);
-      sphere(0.07, m1, 0.12, 0.52, 0.31, 1, 0.9, 0.8); // 打結的地方
+      sphere(0.07, pl(5, 3), 0.12, 0.52, 0.31, 1, 0.9, 0.8); // 打結的地方
       break;
     }
     case 'bowtie': {
@@ -589,6 +640,11 @@ export function buildOutfit(id, opts = {}) {
         w.rotation.z = (sd * Math.PI) / 2;
         w.rotation.x = -0.25;
         w.scale.set(1, 1, 0.55);
+        if (o.dots) for (const [y, x] of [[-0.066, 0.044], [-0.066, -0.044], [-0.05, 0], [-0.018, 0.026], [-0.018, -0.026], [0.02, 0]]) {
+          const d = new THREE.Mesh(new THREE.SphereGeometry(0.0125, 8, 6), m2); // ⚪ 白點點，貼在布面上
+          d.position.set(x, y, (0.105 * (0.095 - y)) / 0.19 - Math.abs(x));
+          w.add(d);
+        }
       }
       sphere(0.055, m2, 0, 0.48, 0.355, 1, 1, 0.8);
       break;
@@ -668,7 +724,7 @@ export function buildOutfit(id, opts = {}) {
       break;
     }
     case 'bedroll': {
-      const roll = add(new THREE.CylinderGeometry(0.11, 0.11, 0.5, 16), m1, 0, 0.62, -0.32);
+      const roll = add(new THREE.CylinderGeometry(0.11, 0.11, 0.5, 16), o.plaid ? plaidMat(o.c1, 0x7a1f1c, 5, 4) : m1, 0, 0.62, -0.32);
       roll.rotation.z = Math.PI / 2;
       for (const s of [-1, 1]) {
         const band = add(new THREE.TorusGeometry(0.115, 0.012, 6, 16), m2, s * 0.14, 0.62, -0.32);

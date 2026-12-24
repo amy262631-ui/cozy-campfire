@@ -103,7 +103,7 @@ function brolly(g, o) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setIndex(ix);
   geo.computeVertexNormals();
-  add(c, geo, C(mix(o.h, 0xffffff, 0.45), { transparent: true, opacity: 0.45 }));
+  add(c, geo, C(mix(o.c1, 0xffffff, 0.2), { transparent: true, opacity: 0.55 })); // 12/24 傘面跟顏色名字一樣（原本是花的顏色：薄荷綠看起來是粉紅）
   for (let i = 0; i < N; i++) {
     const t = (i / N) * TAU;
     line(c, [[0, 0.245, 0], [Math.cos(t) * 0.3, 0.17, Math.sin(t) * 0.3], [Math.cos(t) * RR, -0.02, Math.sin(t) * RR]], 0.0055, white, 8);

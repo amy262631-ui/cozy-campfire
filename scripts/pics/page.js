@@ -55,7 +55,9 @@ function onFox(o, key, at = o.slot) {
   for (let i = 0; i < 20; i++) f.update(0.05, 0, 0);
   const g = new THREE.Group();
   g.add(f.root);
-  const [y, r, yaw] = ON[at];
+  const [y, r, yaw0] = ON[at];
+  const yaw = yaw0;
+  if (o.st === 'raincoat') g.rotation.y = Math.PI + 0.75; // 🐸 青蛙臉在背後的連帽上：轉過身拍背面
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6));
   m.position.y = y;
   m.updateMatrixWorld(true);

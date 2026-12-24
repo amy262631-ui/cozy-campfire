@@ -1425,13 +1425,20 @@ async function init() {
     ['👜', '包包', ['docbag', 'bagpicnic', 'baground', 'bagbear', 'bagtote', 'bagtackle', 'bagmess']],
     ['☂️', '雨傘', ['pbrolly']],
     ['🪄', '魔杖', ['mgwand', 'hwand']],
+    // 💇 12/24 作者「可」：頭髮分三類（馬尾、丸子頭、辮子都算綁髮）
+    ['🌊', '長髮', ['h_long']],
+    ['✂️', '短髮', ['h_short']],
+    ['🎀', '綁髮', ['h_tied']],
   ];
   const WD_GROUP_OF = Object.fromEntries(WD_GROUPS.flatMap(([ic, zh, kinds], i) => kinds.map((k) => [k, i])));
+  const HAIR_TIED = ['twin', 'bun', 'pony', 'scholar', 'braids'];
+  const HAIR_LONG = ['wavy']; // 新的長髮假髮加在這裡
+  const wdGroupOf = (o) => WD_GROUP_OF[o.slot === 'hair' ? (HAIR_TIED.includes(o.hair) ? 'h_tied' : HAIR_LONG.includes(o.hair) ? 'h_long' : 'h_short') : o.kind] ?? 99;
   /** 卡片照種類分組：只有一組就照舊一整片；兩組以上每組一排（標題＋那一排卡片） */
   const wdGrouped = (list, card) => {
     const groups = new Map();
     for (const o of list) {
-      const g = WD_GROUP_OF[o.kind] ?? 99;
+      const g = wdGroupOf(o);
       if (!groups.has(g)) groups.set(g, []);
       groups.get(g).push(o);
     }
@@ -1455,7 +1462,7 @@ async function init() {
     slot: () => lookSlot,
     coins: () => pinecones ?? 0,
     kinds: WD_GROUPS,
-    kindOf: (o) => WD_GROUP_OF[o.kind] ?? 99,
+    kindOf: (o) => wdGroupOf(o),
     ownCols: (o) => ownColsOf(look, o),
     sw: (o, cc) => wdSw(o, cc),
     apply: () => applyWear(),

@@ -448,6 +448,16 @@ function makeFaceTextures(kind = 'fox', makeup = '') {
  * ⚡ 效能（作者 11/28：營火旁 8 個人只剩 43 fps、807 次繪製）：造型（假髮 20 多顆小球、帽子、圍巾、背包）同一種材質的零件合成一塊
  *   一個穿滿的人從約 38 塊變成約 10 塊。會動的（翅膀 userData.wingL/R）、有名字的（紅鼻子）、被 userData 記住的（燈籠）不合
  */
+/** 🧹 12/24 換下來的衣服：從身上拿掉、把模型佔的顯示記憶體還回去（name＝'pass' 的是大家共用的，不動） */
+function offWear(o) {
+  if (!o) return;
+  o.removeFromParent();
+  o.traverse((m) => {
+    if (!m.isMesh || m.name === 'pass' || m.name === 'deerEar' || m.userData.shared) return;
+    m.geometry.dispose();
+    for (const x of [m.material].flat()) if (!x.userData.shared) for (const v of Object.values(x)) if (v?.isTexture) v.dispose(); // 布料圖案（格子、直條紋、布紋凹凸…）
+  });
+}
 function mergeOutfit(g) {
   const keep = new Set();
   for (const v of Object.values(g.userData)) for (const x of [v].flat()) if (x?.isObject3D) x.traverse((o) => keep.add(o));
@@ -1013,7 +1023,7 @@ export class ProceduralFox {
     const faceO = OUTFIT_BY_ID[wear.face];
     this.setMakeup(faceO?.kind === 'beard' ? '' : wear.face ?? ''); // 💄 臉妝（任務本集章送的；id 就是臉妝的樣子）
     // 🧔 臉妝格的鬍子（作者 11/30 聖誕老人）：是立體的，掛在頭上
-    if (this.outfit?.beard) this.outfit.beard.parent?.remove(this.outfit.beard);
+    offWear(this.outfit?.beard);
     const beard = faceO?.kind === 'beard' ? buildOutfit(wear.face) : null;
     if (beard) this.head.add(beard);
     this.outfit ??= {};
@@ -1021,15 +1031,14 @@ export class ProceduralFox {
     // 💇 頭髮會看同時戴了什麼：戴帽子就收起頭頂的丸子、刺刺；背背包、圍圍巾就把長髮收短一點
     const fit = { hat: !!wear.head && !OUTFIT_BY_ID[wear.head]?.band, back: !!wear.back && OUTFIT_BY_ID[wear.back]?.kind !== 'pbag', neck: !!wear.neck, wide: WIDE_COAT.includes(OUTFIT_BY_ID[wear.coat]?.kind), bare: !wear.coat && !wear.apron, hand: !!wear.hand, deep: OUTFIT_BY_ID[wear.head]?.st === 'rainhat', long: OUTFIT_BY_ID[wear.hair]?.hair === 'wavy' }; // 👜 側背包不在背後，長髮、尾巴都不用讓 // 🎀 12/18 髮箍（band）不算帽子：假髮的丸子、刺刺不用收
     for (const slot of ['head', 'back', 'neck', 'hair', 'coat', 'apron']) {
-      const old = this.outfit[slot];
-      if (old) old.parent?.remove(old);
+      offWear(this.outfit[slot]);
       const g = wear[slot] ? buildOutfit(wearRaw[slot], slot === 'hair' || slot === 'coat' || slot === 'back' ? fit : undefined) : null; // 🦺 背心也看有沒有圍圍巾（裝飾讓開）
       if (g) mergeOutfit(g);
       this.outfit[slot] = g;
       if (g) (slot === 'head' || slot === 'hair' ? this.head : this.torso).add(g);
     }
     // 👨‍🍳 有袖子的外套（2027/1 廚師服）：兩隻手各套一節袖子
-    for (const b of this.outfit.sleeves ?? []) b.parent?.remove(b);
+    for (const b of this.outfit.sleeves ?? []) offWear(b);
     this.outfit.sleeves = [];
     const coatO = OUTFIT_BY_ID[wear.coat];
     if (coatO?.kind === 'pdress' || coatO?.kind === 'psuit' || coatO?.kind === 'pcoat') {
@@ -1047,7 +1056,7 @@ export class ProceduralFox {
       }
     }
     // ✋ 12/18 手拿（醫生提包、魔杖）：掛在右手上，跟著手一起擺（手是壓扁的球，抵銷壓扁）
-    if (this.outfit.hand) this.outfit.hand.parent?.remove(this.outfit.hand);
+    offWear(this.outfit.hand);
     this.outfit.hand = null;
     this._armOut = 0;
     const handArm = this.arms?.[1];
@@ -1067,7 +1076,7 @@ export class ProceduralFox {
       }
     }
     // 🥾 鞋子（作者 11/29）：兩隻腳各套一隻（腳是壓扁的球，套進去時把壓扁抵銷掉）
-    for (const b of this.outfit.feetMeshes ?? []) b.parent?.remove(b);
+    for (const b of this.outfit.feetMeshes ?? []) offWear(b);
     this.outfit.feetMeshes = [];
     if (wear.feet) {
       for (const f of this.feet ?? []) {
@@ -1110,7 +1119,7 @@ export class ProceduralFox {
     // 🐟 舉魚炫耀：戴帽子（尤其大大的蘑菇帽）時魚舉高一點，不會卡在帽子裡（作者 11/12 回報）
     this.fishY = Math.max(1.42, 0.82 + (hatTop ? hat.position.y + hatTop * hat.scale.y + 0.3 : 0.4 + vol + 0.2));
     // 📎 髮夾（月票本月造型，作者 11/20：每種頭髮都適用）：照頭髮蓬度、有沒有戴帽子放在頭的右前側
-    if (this.outfit.clip) this.outfit.clip.parent?.remove(this.outfit.clip);
+    offWear(this.outfit.clip);
     this.outfit.clip = null;
     const co = colorOf(OUTFIT_BY_ID[wear.clip], splitColor(wearRaw.clip ?? '')[1]); // 🎨 12/18 流蘇、和風髮飾合成一件選顏色：照選的顏色畫
     if (co?.kind === 'clip') {

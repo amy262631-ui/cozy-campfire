@@ -60,11 +60,11 @@ export const OUTFITS = [
   { id: 'acorn_pendant', slot: 'neck', kind: 'pendant', c1: 0x8a5a32, c2: 0x3a2a1a, icon: '🌰', zh: '橡實小墜子', src: 'daily' },
   { id: 'pack_berry', slot: 'back', kind: 'backpack', c1: 0xb5466a, c2: 0xffd6e2, icon: '🎒', zh: '莓果色背包', src: 'daily' },
   { id: 'beanie_mint', slot: 'head', kind: 'beanie', c1: 0x9ed8c2, c2: 0xffffff, icon: '🧶', zh: '薄荷毛線帽', src: 'daily' },
-  { id: 'bow_dots', slot: 'neck', kind: 'bowtie', c1: 0x34466e, c2: 0xfff3e2, icon: '🎀', zh: '深藍點點領結', src: 'daily' },
+  { id: 'bow_dots', slot: 'neck', kind: 'bowtie', dots: true, c1: 0x34466e, c2: 0xfff3e2, icon: '🎀', zh: '深藍點點領結', src: 'daily' },
   { id: 'shell_pack', slot: 'back', kind: 'shell', c1: 0xd9a46a, c2: 0x8a5a32, icon: '🐌', zh: '蝸牛殼背包', src: 'daily' },
   { id: 'flower_crown', slot: 'head', kind: 'crown', c1: 0xf3a6c0, c2: 0x6aa35a, icon: '💐', zh: '粉紅花圈', src: 'daily' },
-  { id: 'scarf_plaid', slot: 'neck', kind: 'scarf', c1: 0x8a3a32, c2: 0x2f4a34, stripe: true, icon: '🧣', zh: '格紋毛圍巾', src: 'daily' },
-  { id: 'bedroll_red', slot: 'back', kind: 'bedroll', c1: 0xc9483c, c2: 0x5e3c20, icon: '🛌', zh: '紅格子睡袋', src: 'daily' },
+  { id: 'scarf_plaid', slot: 'neck', kind: 'scarf', c1: 0xb0443a, c2: 0x2f4a34, plaid: true, icon: '🧣', zh: '格紋毛圍巾', src: 'daily' },
+  { id: 'bedroll_red', slot: 'back', kind: 'bedroll', plaid: true, c1: 0xc9483c, c2: 0x5e3c20, icon: '🛌', zh: '紅格子睡袋', src: 'daily' },
   { id: 'beret_rose', slot: 'head', kind: 'beret', c1: 0xe58a9a, c2: 0xe58a9a, icon: '🎨', zh: '玫瑰貝雷帽', src: 'daily' },
   { id: 'bandana_red', slot: 'neck', kind: 'bandana', c1: 0xc9483c, c2: 0xffffff, icon: '🔺', zh: '紅色小領巾', src: 'daily' },
   { id: 'wings_blue', slot: 'back', kind: 'wings', c1: 0x8ec5f2, c2: 0x34466e, icon: '🦋', zh: '天藍蝴蝶翅膀', src: 'daily' },
@@ -77,7 +77,7 @@ export const OUTFITS = [
   { id: 'wk_star_scarf', slot: 'neck', kind: 'scarf', c1: 0x2a3560, c2: 0xffe08a, stripe: true, icon: '⭐', zh: '星夜圍巾', src: 'weekly' },
   { id: 'wk_forest_crown', slot: 'head', kind: 'crown', c1: 0xffd56a, c2: 0x3f7a3a, icon: '🌿', zh: '森林花冠', src: 'weekly' },
   { id: 'wk_cloud_pack', slot: 'back', kind: 'cloud', c1: 0xffffff, c2: 0xdbe8ff, icon: '☁️', zh: '雲朵背包', src: 'weekly' },
-  { id: 'wk_snow_hat', slot: 'head', kind: 'beanie', c1: 0xe9f0ff, c2: 0x8ec5f2, icon: '❄️', zh: '雪花毛線帽', src: 'weekly' },
+  { id: 'wk_snow_hat', slot: 'head', kind: 'beanie', deco: 'snow', c1: 0xe9f0ff, c2: 0x8ec5f2, icon: '❄️', zh: '雪花毛線帽', src: 'weekly' },
 
   // ---- 營火之約限定（朋友在 9:30 營火時間透過你的連結進來，兩個人都拿到） ----
   { id: 'dt_ember_scarf', slot: 'neck', kind: 'scarf', c1: 0xf08a3c, c2: 0xffd06a, glow: true, icon: '🔥', zh: '營火圍巾', src: 'date' },
