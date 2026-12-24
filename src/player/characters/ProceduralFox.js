@@ -11,7 +11,7 @@ import { buildOutfit, animateOutfit, addSoot } from '../outfit3d.js';
 import { OUTFIT_BY_ID, splitColor, colorOf } from '../../game/outfits.js';
 import { buildPassSleeve } from '../outfitPass.js';
 import { HAIR_VOLUME } from '../hair3d.js';
-import { buildClip, clipFit } from '../clip3d.js';
+import { buildClip, clipFit, clipOut } from '../clip3d.js';
 import { animateClip } from '../clipJan.js';
 import { mergeStatic } from '../../scene/mergeStatic.js';
 import { createCatchMesh, fishScale, applyHoldOffset, disposeFishMesh } from '../../fishing/fishModel.js';
@@ -1126,6 +1126,7 @@ export class ProceduralFox {
       if (g) {
         g.scale.setScalar(1 + vol * 1.5);
         this.head.add(g);
+        if (this.outfit.hair) clipOut(g, this.outfit.hair); // 頭髮厚的往外推，不要被頭髮蓋住
         this.outfit.clip = g;
       }
     }

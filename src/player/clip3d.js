@@ -165,3 +165,31 @@ export function clipFit(g, hair = '', hat = false, hairObj = null) {
   g.scale.setScalar(1.5 * (g.userData.s ?? 1));
   return g;
 }
+
+/**
+ * 📎 位置畫死在頭上的髮夾（愛心魔法、草莓、學院、髮簪、狐狸面具）：頭髮比較厚就往外推到剛好露出來
+ *   （12/24 作者回報「2 月長髮，魔法髮夾被擋」）；g 要先加到頭上、縮放好
+ */
+export function clipOut(g, hairObj) {
+  const head = g.parent;
+  if (!hairObj?.parent || !head) return;
+  head.updateWorldMatrix(true, true);
+  const box = new THREE.Box3().setFromObject(g);
+  if (box.isEmpty()) return;
+  const c = head.worldToLocal(box.getCenter(new THREE.Vector3()));
+  const dir = c.clone().normalize();
+  const u = new THREE.Vector3(0, 1, 0).cross(dir).normalize();
+  const v = dir.clone().cross(u);
+  const o0 = head.localToWorld(new THREE.Vector3());
+  const rc = new THREE.Raycaster();
+  const len = (h) => head.worldToLocal(h.point.clone()).length();
+  let push = 0;
+  for (const [a, b] of [[0, 0], [0.06, 0], [-0.06, 0], [0, 0.04], [0, -0.04], [0.035, 0.03], [-0.035, 0.03], [0.035, -0.03], [-0.035, -0.03]]) {
+    const to = head.localToWorld(c.clone().addScaledVector(u, a).addScaledVector(v, b));
+    rc.set(o0, to.sub(o0).normalize());
+    const hair = rc.intersectObject(hairObj, true).reduce((m, h) => (h.object.visible ? Math.max(m, len(h)) : m), 0);
+    const clip = rc.intersectObject(g, true).map(len);
+    if (hair && clip.length) push = Math.max(push, hair + 0.006 - Math.min(...clip)); // 髮夾的背面要貼在頭髮表面上
+  }
+  if (push > 0) g.position.addScaledVector(dir, Math.min(push, 0.16));
+}

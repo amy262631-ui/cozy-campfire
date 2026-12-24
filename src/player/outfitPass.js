@@ -203,13 +203,6 @@ function strawDress(g, o) {
   const b = bow(g, ...on(0, 0.505, 0.022), 1.45, o.c1);
   berry(b, 0, -0.002, 0.03, 0.62, 0, o.berry);
   bow(g, 0, 0.3, -0.37, 2.1, o.c1);
-  for (const s of [-1, 1]) {
-    sp(g, 0.098, C(o.c1, { roughness: 0.6 }), s * 0.3, 0.475, 0.01, 1, 0.82, 1);
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * TAU;
-      sp(g, 0.02, C(o.cream), s * (0.335 + Math.cos(a) * 0.02 * 0) + s * Math.cos(a) * 0.052, 0.41 + Math.cos(a) * -0.026, 0.01 + Math.sin(a) * 0.068);
-    }
-  }
 }
 function strawOver(g, o) {
   skin(g, C(o.top), 0.62, 1.75);
@@ -561,14 +554,6 @@ function sailor(g, o) {
     for (const j of [0, 1]) line(g, L[j], 0.0032, v, 80);
   }
   bow(g, ...on(0, 0.43, 0.03), 1.35, o.tie);
-  for (const s of [-1, 1]) {
-    sp(g, 0.09, C(o.top), s * 0.3, 0.47, 0.01, 1, 0.82, 1);
-    const c = add(g, new THREE.TorusGeometry(0.064, 0.015, 8, 22), n, s * 0.338, 0.415, 0.01);
-    c.rotation.set(F, 0, s * 0.5);
-    const c2 = add(g, new THREE.TorusGeometry(0.067, 0.004, 6, 22), v, s * 0.338, 0.418, 0.01);
-    c2.rotation.set(F, s * 0, s * 0.5);
-    c2.scale.setScalar(1.18);
-  }
   const [x, y, z] = on(-0.62, 0.38, 0.008);
   const an = grp(g, x, y, z, 0.9, -0.62);
   line(
@@ -722,7 +707,20 @@ const PAL = {
 PAL.strawClip = PAL.strawDress;
 PAL.schoolClip = PAL.sailor;
 const MAKE = { strawDress, strawOver, hanfu, robe, sailor, blazer, strawClip, sakuraPin, schoolClip };
+/** 🎀 12/24 泡泡短袖（水手服、草莓蛋糕洋裝）：套在手的上半截、跟著手一起動（原本黏在身體上，手一動就分家） */
+function puffArm(g, c) {
+  sp(g, 0.106, C(c), 0, 0.074, 0, 1, 0.78, 1);
+}
 const ARM = {
+  sailor: (g, o) => {
+    puffArm(g, o.top);
+    add(g, new THREE.TorusGeometry(0.081, 0.018, 8, 24), C(o.c1), 0, 0.012, 0).rotation.x = F;
+    add(g, new THREE.TorusGeometry(0.0985, 0.0042, 6, 24), C(o.line), 0, 0.014, 0).rotation.x = F;
+  },
+  strawDress: (g, o) => {
+    puffArm(g, o.c1);
+    for (let i = 0; i < 12; i++) sp(g, 0.021, C(o.cream), Math.cos((i / 12) * TAU) * 0.082, 0.014, Math.sin((i / 12) * TAU) * 0.082, 1, 0.8, 1);
+  },
   strawOver: (g, o) => sleeve(g, o.top, o.stripe),
   hanfu: (g, o) => wide(g, o.top, o.edge, 0.1, 0.135),
   robe: (g, o) => wide(g, o.c1, o.edge, 0.095, 0.13),
@@ -791,6 +789,7 @@ export function buildPassSleeve(st, i, arm) {
   const g = new THREE.Group();
   g.scale.set(1 / arm.scale.x, 1 / arm.scale.y, 1 / arm.scale.z);
   put(g, `${st}|${i}|arm`, ARM[st], palOf(st, i));
+  if (st === 'sailor' || st === 'strawDress') Object.assign(g.userData, { cuff: 0.004, top: 0.16 }); // 短袖：舉手時袖口不要跑到手腕
   g.userData.wide = st === 'hanfu' || st === 'robe'; // 👘 寬袖：舉手時要另外算長度（ProceduralFox）
   return g;
 }
