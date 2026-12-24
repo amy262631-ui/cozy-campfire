@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { parts } from './lampBugModels.js';
+import { slimGeo } from '../scene/slimGeo.js';
 
 /**
  * 🍄 16 種蘑菇各自的樣子（作者 12/24「香菇圖鑑是否也要建立」「蘑菇可以」）
@@ -177,7 +178,7 @@ export function buildMush(id) {
   if (!made.has(id)) {
     const p = parts();
     for (const s of d.list) one(p, s, d.draw);
-    made.set(id, p.done());
+    made.set(id, slimGeo(p.done()));
   }
   mat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, side: THREE.DoubleSide });
   glowMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: 0x3ad8c0, emissiveIntensity: 0.45, side: THREE.DoubleSide }); // 🌙 月光小菇

@@ -10,8 +10,18 @@ import { markShared } from './furniture.js';
  *   花、貝殼、蘑菇跟圖鑑同一種畫法；大小、位置跟舊的一樣（玩家擺好的不會跑掉）
  *   ⚡ 每款：主體一塊＋玻璃一塊＋發光一塊，只做一次、大家共用（清家具時留著）
  */
-const { C, mix, hash, mat, ring, blade, ball, geo, stem, face, lathe, LOW, TINY, TAU } = kit;
-const { paint, rockGeo, T3 } = kit2;
+const { C, mix, hash, mat, ring, blade, ball: ball0, geo, stem, face, lathe: lathe0, TAU } = kit;
+/** 📱 作者 12/24 23:25「直接調輕」：小顆的用面數很少、但光影一樣圓的球；舊手機帳篷擺很多也順 */
+const LOW = new THREE.SphereGeometry(1, 6, 4);
+const TINY = new THREE.OctahedronGeometry(1, 0);
+TINY.setAttribute('normal', TINY.attributes.position.clone());
+const NUT = new THREE.SphereGeometry(1, 5, 3); // 編織、玉米粒
+const BIG = new THREE.SphereGeometry(1, 12, 8);
+const MID = new THREE.SphereGeometry(1, 8, 6);
+const ball = (T, M, r, c, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, g = r < 0.02 ? LOW : r < 0.045 ? MID : undefined) => ball0(T, M, r, c, x, y, z, sx, sy, sz, g);
+const { paint, rockGeo: rock0, T3 } = kit2;
+const lathe = (pts, n = 18, m = 14) => lathe0(pts, Math.min(n, 20), m > 24 ? m : Math.ceil(m * 0.72));
+const rockGeo = (a, b, c, seed, amp, n) => rock0(a, b, c, seed, amp, Math.max(8, Math.round(n * 0.75)));
 const DRIFT = [0xa58c72, 0xd2bfa4];
 const WOOD = [0x7a4e30, 0xa87448];
 const H2 = Math.PI / 2;
@@ -28,17 +38,17 @@ function bar(T, M, w, h, d, c, ax = 'x') {
   const s = new THREE.Shape();
   const [x, y] = [w / 2 - r, h / 2 - r];
   s.moveTo(-x, -y).lineTo(x, -y).lineTo(x, y).lineTo(-x, y).lineTo(-x, -y);
-  paint(T, M, new THREE.ExtrudeGeometry(s, { depth: d - r * 2, bevelEnabled: true, bevelSize: r, bevelThickness: r, bevelSegments: 2 }).translate(0, 0, -d / 2 + r), typeof c === 'number' ? () => C(c) : grain(c, ax));
+  paint(T, M, new THREE.ExtrudeGeometry(s, { depth: d - r * 2, bevelEnabled: true, bevelSize: r, bevelThickness: r, bevelSegments: 1 }).translate(0, 0, -d / 2 + r), typeof c === 'number' ? () => C(c) : grain(c, ax));
 }
 /** 漂流木：彎彎的、粗細不一 */
 function drift(T, pts, r, c = DRIFT, n = 14) {
   const cv = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
-  const g = new THREE.TubeGeometry(cv, n, r, 9);
+  const g = new THREE.TubeGeometry(cv, n, r, 7);
   const q = g.attributes.position;
   for (let i = 0; i <= n; i++) {
     const o = cv.getPointAt(i / n);
     const k = 0.9 + 0.16 * Math.sin(i * 1.9 + pts[0][0] * 20);
-    for (let j = 0; j <= 9; j++) { const e = i * 10 + j; q.setXYZ(e, o.x + (q.getX(e) - o.x) * k, o.y + (q.getY(e) - o.y) * k, o.z + (q.getZ(e) - o.z) * k); }
+    for (let j = 0; j <= 7; j++) { const e = i * 8 + j; q.setXYZ(e, o.x + (q.getX(e) - o.x) * k, o.y + (q.getY(e) - o.y) * k, o.z + (q.getZ(e) - o.z) * k); }
   }
   g.computeVertexNormals();
   paint(T, mat(), g, (x, y, z, nx, ny, nz) => mix(c[0], c[1], 0.45 + 0.3 * Math.sin(nx * 5 + ny * 7 + nz * 3) + 0.25 * Math.sin((x + y) * 30)));
@@ -60,15 +70,15 @@ const PURP = { n: 5, len: 0.62, w: 0.5, prof: 'round', c1: 0xffe8a0, c2: 0x9a6ad
 const SUN = { n: 13, len: 0.58, w: 0.26, prof: 'point', c1: 0xffb020, c2: 0xffdc4a, core: 0x7a4a26, cr: 0.36 };
 /** 一朵花（M 的 +y 是花面；s 半徑） */
 function bloom(T, M, s, o, lift = 0.28) {
-  ring(T, M, o.n, { len: s * o.len, w: s * o.w, prof: o.prof, c1: o.c1, c2: o.c2, cup: 0.12, nl: 5, nw: 2 }, { r0: s * 0.24, lift });
-  if (o.n > 9) ring(T, M, o.n, { len: s * o.len * 0.82, w: s * o.w, prof: o.prof, c1: o.c1, c2: mix(o.c2, 0xffffff, 0.3), cup: 0.12, nl: 4, nw: 2 }, { r0: s * 0.22, lift: lift + 0.25, a0: 0.28, y: s * 0.03 });
+  ring(T, M, o.n, { len: s * o.len, w: s * o.w, prof: o.prof, c1: o.c1, c2: o.c2, cup: 0.12, nl: 3, nw: 2 }, { r0: s * 0.24, lift });
+  if (o.n > 9) ring(T, M, o.n, { len: s * o.len * 0.82, w: s * o.w, prof: o.prof, c1: o.c1, c2: mix(o.c2, 0xffffff, 0.3), cup: 0.12, nl: 2, nw: 2 }, { r0: s * 0.22, lift: lift + 0.25, a0: 0.28, y: s * 0.03 });
   ball(T, M, s * (o.cr ?? 0.27), o.core, 0, s * 0.05, 0, 1, 0.6, 1, LOW);
-  for (let i = 0; i < 6; i++) ball(T, M, s * 0.055, mix(o.core, 0xffffff, 0.45), Math.sin(i * 1.05) * s * 0.15, s * 0.2, Math.cos(i * 1.05) * s * 0.15, 1, 0.8, 1, TINY);
+  for (let i = 0; i < 4; i++) ball(T, M, s * 0.06, mix(o.core, 0xffffff, 0.45), Math.sin(i * 1.57) * s * 0.14, s * 0.2, Math.cos(i * 1.57) * s * 0.14, 1, 0.8, 1, TINY);
 }
-const leaf = (T, M, len, w, c1 = 0x4f8f45, c2 = 0x9ad070, bend = -0.1) => blade(T, M, { len, w, prof: 'oval', c1, c2, mid: 0xb8e090, cup: 0.2, bend, nl: 6, nw: 4 });
+const leaf = (T, M, len, w, c1 = 0x4f8f45, c2 = 0x9ad070, bend = -0.1) => blade(T, M, { len, w, prof: 'oval', c1, c2, cup: 0.2, bend, nl: 4, nw: 2 });
 /** 扇貝（尖端在下、開口朝 +y、鼓起來那面朝 +z） */
 function fan(T, M, r, c1, c2, rib = 6) {
-  const [nu, nv] = [6, rib * 3];
+  const [nu, nv] = [4, rib * 2];
   const [P, K, I] = [[], [], []];
   for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
     const [u, v] = [i / nu, (j / nv) * 2 - 1];
@@ -94,7 +104,7 @@ function conch(T, M, r, c1, c2) {
 }
 /** 海星 */
 function starfish(T, M, r, c) {
-  const g = new THREE.ExtrudeGeometry(kit2.starS(r, 0.42), { depth: r * 0.12, bevelEnabled: true, bevelSize: r * 0.12, bevelThickness: r * 0.12, bevelSegments: 2 });
+  const g = new THREE.ExtrudeGeometry(kit2.starS(r, 0.42), { depth: r * 0.12, bevelEnabled: true, bevelSize: r * 0.12, bevelThickness: r * 0.12, bevelSegments: 1 });
   paint(T, M, g, (x, y) => mix(c, 0xffffff, 0.45 - (Math.hypot(x, y) / r) * 0.4));
   for (let i = 0; i < 5; i++) ball(T, M, r * 0.07, mix(c, 0xffffff, 0.7), Math.cos(i * 1.2566 + H2) * r * 0.45, Math.sin(i * 1.2566 + H2) * r * 0.45, r * 0.25, 1, 1, 0.6, TINY);
 }
@@ -107,7 +117,7 @@ function shroom(T, M, s, cap, { T2 = T, dots = 0, dotC = 0xffffff, smile = false
   for (let i = 0; i < dots; i++) { const a = i * 2.4 + 0.3; const q = i ? 0.028 + (i % 3) * 0.012 : 0; ball(T2, M, (0.0105 - (i % 3) * 0.002) * s, dotC, Math.sin(a) * q * s, y * 0.9 + Math.sqrt(Math.max(0, 1 - (q / 0.079) ** 2)) * 0.064 * s, Math.cos(a) * q * s, 1, 0.55, 1, LOW); }
   if (smile) face(T, M.clone().multiply(mat(0, y * 0.52, 0.0215 * s)), 0.42 * s);
 }
-const moss = (T, M, rx, ry, rz, c1 = 0x4f8a3e, c2 = 0x9ccc66) => paint(T, M, rockGeo(rx, ry, rz, 2, 0.16, 18), (x, y, z) => mix(c1, c2, 0.35 + (y / ry) * 0.4 + hash(Math.round(x * 160), Math.round(z * 160)) * 0.25));
+const moss = (T, M, rx, ry, rz, c1 = 0x4f8a3e, c2 = 0x9ccc66) => paint(T, M, rockGeo(rx, ry, rz, 2, 0.16, 12), (x, y, z) => mix(c1, c2, 0.35 + (y / ry) * 0.4 + hash(Math.round(x * 160), Math.round(z * 160)) * 0.25));
 const pebbles = (T, L) => { for (const [x, y, z, r, c] of L) paint(T, mat(x, y, z), rockGeo(r, r * 0.62, r * 0.85, x * 90, 0.12, 10), (a, b) => mix(c, 0xffffff, 0.15 + (b / r) * 0.25)); };
 /** 相框（中心 y；開口 w×h；面向 +z；後面有支架） */
 function frame(T, w, h, t, y, c, paper) {
@@ -115,7 +125,7 @@ function frame(T, w, h, t, y, c, paper) {
     bar(T, mat(0, y + s * (h / 2 + t / 2), 0), w + t * 2, t, 0.03, c, 'x');
     bar(T, mat(s * (w / 2 + t / 2), y, 0), t, h, 0.028, c, 'y');
   }
-  paint(T, mat(0, y, 0), new THREE.PlaneGeometry(w + 0.004, h + 0.004, 6, 6).translate(0, 0, 0.004), (a, b) => mix(paper[0], paper[1], hash(Math.round(a * 60), Math.round(b * 60)) * 0.5 + 0.2));
+  paint(T, mat(0, y, 0), new THREE.PlaneGeometry(w + 0.004, h + 0.004, 3, 3).translate(0, 0, 0.004), (a, b) => mix(paper[0], paper[1], hash(Math.round(a * 60), Math.round(b * 60)) * 0.5 + 0.2));
   geo(T, mat(0, y, -0.012), new THREE.BoxGeometry(w + t, h + t, 0.006), c[0]);
   bar(T, mat(0, y * 0.52, -0.062, 0.36), 0.05, y * 1.12, 0.012, c, 'y');
 }
@@ -215,7 +225,7 @@ const D = {
       for (let i = 0; i < 4; i++) {
         const a = i * 2.1 + k * 1.3;
         const [fx, fy, fz] = [Math.sin(a) * 0.022, 0.05 + i * 0.03, Math.cos(a) * 0.022];
-        ball(L, M, 0.0105, 0xe4ff8a, fx, fy, fz, 1, 0.9, 1, LOW);
+        ball(L, M, 0.0105, 0xe4ff8a, fx, fy, fz, 1, 0.9, 1, MID);
         ball(T, M, 0.0075, 0x3a3030, fx, fy + 0.011, fz, 1, 0.8, 1, LOW);
         for (const s of [-1, 1]) ball(T, M, 0.007, 0xf0f8ff, fx + s * 0.009, fy + 0.014, fz, 1.2, 0.3, 0.8, TINY);
       }
@@ -298,6 +308,12 @@ const D = {
       geo(T, mat(x, x > 0.05 ? 0.062 : x > 0 ? 0.075 : 0.068, 0.006), new THREE.BoxGeometry(w, 0.013, 0.002), 0xffffff);
       geo(T, mat(x, x > 0.05 ? 0.062 : x > 0 ? 0.075 : 0.068, 0.0074), new THREE.BoxGeometry(w * 0.7, 0.0026, 0.001), 0x8a7a6a);
     }
+    const B = mat(0.027, 0.1, 0.012, 0, 0, 0.2);
+    ball(T, B, 0.0125, 0xe8443c, 0, 0, 0, 1, 1.12, 0.6, MID);
+    ball(T, B, 0.0075, 0x2a2428, 0, 0.0145, 0, 1.2, 0.8, 0.7);
+    geo(T, B.clone().multiply(mat(0, -0.001, 0.0075)), new THREE.BoxGeometry(0.0013, 0.023, 0.001), 0x2a2428);
+    for (const [x, y] of [[0.0055, 0.004], [-0.0055, 0.004], [0.006, -0.006], [-0.006, -0.006]]) ball(T, B, 0.0024, 0x2a2428, x, y, 0.0058, 1, 1, 0.5, TINY);
+    for (const s of [-1, 1]) for (const y of [0.006, -0.001, -0.008]) T.tube([[0.027 + s * 0.011, 0.1 + y, 0.009], [0.027 + s * 0.019, 0.1 + y * 1.4, 0.007]], 0.0011, 0x2a2428, 1);
     for (const s of [-1, 1]) for (const q of [-1, 1]) ball(T, mat(s * 0.14, 0.14 + q * 0.11, 0.016), 0.007, 0xe8c070, 0, 0, 0, 1, 1, 0.6, LOW);
   },
   /** 🌸 押花畫：壓平的野花、葉子、和紙 */
@@ -385,7 +401,7 @@ const D = {
     leaf(T, mat(0.012, 0.218, 0.01, 0, 0.9).multiply(mat(0, 0, 0, -0.15)), 0.085, 0.06, 0x4f8f45, 0x9ad070, -0.3);
     T.tube([[-0.005, 0.215, 0.01], [-0.045, 0.235, 0.03], [-0.07, 0.215, 0.04], [-0.06, 0.2, 0.06], [-0.085, 0.195, 0.05]], 0.0035, 0x7aa84a, 14);
     const on = (x, y) => [x, y, Math.sqrt(Math.max(0, 1 - (x / 0.147) ** 2 - ((y - 0.112) / 0.113) ** 2)) * 0.15 - 0.002];
-    for (const s of [-1, 1]) { ball(L, mat(...on(s * 0.05, 0.138)), 0.0185, 0xffe67a, 0, 0, 0, 1, 1.15, 0.45); ball(T, mat(...on(s * 0.083, 0.106)), 0.0145, 0xff8a7a, 0, 0, 0, 1.1, 0.65, 0.4, LOW); }
+    for (const s of [-1, 1]) { ball(L, mat(...on(s * 0.05, 0.138)), 0.0185, 0xffe67a, 0, 0, 0, 1, 1.15, 0.45, BIG); ball(T, mat(...on(s * 0.083, 0.106)), 0.0145, 0xff8a7a, 0, 0, 0, 1.1, 0.65, 0.4, LOW); }
     const m = [];
     for (let i = -4; i <= 4; i++) m.push(on(i * 0.0135, 0.093 + Math.abs(i / 4) ** 2 * 0.021).map((v, j) => (j === 2 ? v + 0.004 : v)));
     L.tube(m, 0.008, 0xffe67a, 14);
@@ -409,16 +425,16 @@ const D = {
   },
   /** 🧺 蔬菜籃：編織籃＋番茄、高麗菜、紅蘿蔔、馬鈴薯 */
   vegbasket(T) {
-    for (let r = 0; r < 6; r++) for (let j = 0; j < 22; j++) { const u = r / 5; const R = 0.128 + u * 0.044; const a = ((j + (r % 2) * 0.5) / 22) * TAU; ball(T, mat(Math.sin(a) * R, 0.012 + r * 0.0215, Math.cos(a) * R, 0, a), 0.0215, (j + r) % 2 ? 0xc89a62 : 0xa87844, 0, 0, 0, 1.15, 0.58, 0.45, TINY); }
+    for (let r = 0; r < 6; r++) for (let j = 0; j < 22; j++) { const u = r / 5; const R = 0.128 + u * 0.044; const a = ((j + (r % 2) * 0.5) / 22) * TAU; ball(T, mat(Math.sin(a) * R, 0.012 + r * 0.0215, Math.cos(a) * R, 0, a), 0.0215, (j + r) % 2 ? 0xc89a62 : 0xa87844, 0, 0, 0, 1.15, 0.58, 0.45, NUT); }
     paint(T, mat(), lathe([[0.0005, 0.001], [0.12, 0.001], [0.125, 0.01], [0.164, 0.115], [0.0005, 0.1]], 22, 10), () => C(0x7a5232));
-    for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU; ball(T, mat(Math.sin(a) * 0.175, 0.134, Math.cos(a) * 0.175, 0, a, 0.5), 0.022, i % 2 ? 0xd8ac74 : 0xb88850, 0, 0, 0, 1.1, 0.6, 0.7, TINY); }
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU; ball(T, mat(Math.sin(a) * 0.175, 0.134, Math.cos(a) * 0.175, 0, a, 0.5), 0.022, i % 2 ? 0xd8ac74 : 0xb88850, 0, 0, 0, 1.1, 0.6, 0.7, NUT); }
     T.tube([[-0.172, 0.13, 0], [-0.14, 0.24, 0], [0, 0.3, 0], [0.14, 0.24, 0], [0.172, 0.13, 0]], 0.0115, 0xb88850, 20);
     for (const s of [-1, 1]) bloom(T, mat(s * 0.17, 0.16, 0.012, H2, 0, 0), 0.022, DAISY);
     paint(T, mat(-0.062, 0.15, 0.062), rockGeo(0.052, 0.044, 0.052, 3, 0.03, 18), (x, y) => mix(0xd8342c, 0xff7a5a, 0.3 + y * 7));
     ring(T, mat(-0.062, 0.189, 0.062), 5, { len: 0.026, w: 0.011, prof: 'point', c1: 0x4f8f45, c2: 0x7ab850, cup: 0.1, nl: 4, nw: 2 }, { r0: 0.002, lift: -0.1 });
     const cb = mat(0.065, 0.152, -0.03);
     paint(T, cb, rockGeo(0.056, 0.052, 0.056, 5, 0.05, 16), (x, y) => mix(0x9ad070, 0xe4f4b8, 0.5 + y * 7));
-    for (let i = 0; i < 8; i++) blade(T, cb.clone().multiply(mat(0, -0.03, 0, 0, i * 0.785)).multiply(mat(0, 0, 0.036, -1.15)), { len: 0.082, w: 0.075, prof: 'round', c1: 0xc8e8a0, c2: i % 2 ? 0x7ac05a : 0x94d070, mid: 0xe8f8d0, cup: 0.25, bend: 0.35, nl: 6, nw: 4 });
+    for (let i = 0; i < 8; i++) blade(T, cb.clone().multiply(mat(0, -0.03, 0, 0, i * 0.785)).multiply(mat(0, 0, 0.036, -1.15)), { len: 0.082, w: 0.075, prof: 'round', c1: 0xc8e8a0, c2: i % 2 ? 0x7ac05a : 0x94d070, mid: 0xe8f8d0, cup: 0.25, bend: 0.35, nl: 4, nw: 2 });
     for (const [x, z, r] of [[0.03, 0.098, 0.9], [0.078, 0.082, 0.5]]) { const M = mat(x, 0.142, z, 0, r, 0).multiply(mat(0, 0, 0, 0, 0, H2 - 0.25)); paint(T, M, lathe([[0.0005, -0.075], [0.012, -0.045], [0.022, 0.0], [0.026, 0.035], [0.018, 0.046], [0.0005, 0.048]], 12, 14), (a, b) => mix(0xf07a28, 0xffa850, 0.5 + 0.4 * Math.sin(b * 260))); for (let i = 0; i < 5; i++) leaf(T, M.clone().multiply(mat(0, 0.045, 0, 0, i * 1.26)).multiply(mat(0, 0, 0, -1.15)), 0.055, 0.014, 0x4f8f45, 0x9ad070, -0.1); }
     for (const [x, y, z, r] of [[-0.06, 0.142, -0.06, 0.044], [-0.005, 0.148, -0.095, 0.038]]) { paint(T, mat(x, y, z, 0, x * 20), rockGeo(r * 1.15, r * 0.85, r, r * 100, 0.08, 14), (a, b) => mix(0xb88a50, 0xe4c08a, 0.5 + b * 9)); for (let i = 0; i < 4; i++) ball(T, mat(x, y, z), 0.004, 0x8a6238, Math.sin(i * 1.7) * r * 0.85, r * 0.5, Math.cos(i * 1.7) * r * 0.65, 1, 0.5, 1, TINY); }
     face(T, mat(-0.062, 0.15, 0.1135), 0.55);
@@ -438,7 +454,7 @@ const D = {
     for (const s of [-1, 1]) { drift(T, [[s * 0.42, 0, 0], [s * 0.392, 0.5, 0.006], [s * 0.372, 1.0, 0], [s * 0.35, 1.5, 0]], 0.038, DRIFT, 12); for (const z of [-1, 1]) drift(T, [[s * 0.42, 0.016, z * 0.17], [s * 0.41, 0.12, z * 0.085], [s * 0.4, 0.25, 0]], 0.02, DRIFT, 6); for (let i = 0; i < 4; i++) geo(T, mat(s * 0.355, 1.42 + i * 0.016, 0, H2 + s * 0.25), new THREE.TorusGeometry(0.042, 0.007, 4, 12), 0xf0e4cc); }
     drift(T, [[-0.46, 1.44, 0], [-0.15, 1.462, 0.006], [0.15, 1.448, 0], [0.46, 1.465, 0]], 0.036, DRIFT, 12);
     const tire = mat(0, 0.42, 0, H2);
-    paint(T, tire, new THREE.TorusGeometry(0.2, 0.07, 12, 40), (x, y, z) => { const r = Math.hypot(x, y); return Math.abs(r - 0.2) < 0.034 && Math.abs(z) > 0.05 ? C(0x6a6a72) : mix(0x34343c, 0x52525c, 0.5 + z * 6); });
+    paint(T, tire, new THREE.TorusGeometry(0.2, 0.07, 10, 28), (x, y, z) => { const r = Math.hypot(x, y); return Math.abs(r - 0.2) < 0.034 && Math.abs(z) > 0.05 ? C(0x6a6a72) : mix(0x34343c, 0x52525c, 0.5 + z * 6); });
     for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU; for (const s of [-1, 1]) geo(T, mat(Math.sin(a) * 0.266, 0.42 + s * 0.022, Math.cos(a) * 0.266, 0, a, s * 0.5), new THREE.BoxGeometry(0.036, 0.018, 0.014), 0x2a2a32); }
     for (const s of [-1, 1]) { T.tube([[s * 0.12, 1.45, 0], [s * 0.13, 1.0, 0], [s * 0.185, 0.52, 0]], 0.0095, 0xe4d2a8, 10); for (let i = 0; i < 3; i++) geo(T, mat(s * 0.12, 1.445, -0.014 + i * 0.014, 0, H2), new THREE.TorusGeometry(0.044, 0.007, 4, 12), 0xe4d2a8), geo(T, mat(s * 0.2, 0.42, -0.014 + i * 0.014, 0, 0), new THREE.TorusGeometry(0.078, 0.0075, 4, 16), 0xe4d2a8); ball(T, mat(s * 0.187, 0.51, 0), 0.02, 0xd8c090, 0, 0, 0, 1, 1.1, 1, LOW); }
     for (let i = 0; i < 8; i++) { const x = -0.3 + i * 0.086; leaf(T, mat(x, 1.47, 0.02, 0.4, (i % 2 ? 1 : -1) * 0.8), 0.06, 0.03, i % 2 ? 0x4f8f45 : 0x6aa85a, 0x9ad070, -0.4); }
@@ -579,7 +595,7 @@ const D = {
       const a = i * 2.2 + 0.4;
       const r = 0.035 + (i % 3) * 0.013;
       const M = mat(Math.sin(a) * r, 0.085 + i * 0.019, Math.cos(a) * r, 0, a, 0, 1);
-      ball(L, M, 0.0145, 0xe0ff8a, 0, -0.006, 0, 1, 0.9, 1.15, LOW);
+      ball(L, M, 0.0145, 0xe0ff8a, 0, -0.006, 0, 1, 0.9, 1.15, MID);
       ball(T, M, 0.0095, 0x3a3434, 0, 0.006, 0.008, 1, 0.8, 1.2, LOW);
       ball(T, M, 0.0055, 0xf09a5a, 0, 0.007, 0.018, 1, 0.9, 0.9, TINY);
       for (const s of [-1, 1]) ball(T, M, 0.0105, 0xf4fbff, s * 0.012, 0.012, 0, 1.25, 0.25, 0.75, TINY);
@@ -643,7 +659,6 @@ export function buildCraft(id, g) {
   if (id === 'bug_frame') {
     pin(g, 'blue_morpho', -0.045, 0.146, 0.165, 0.06);
     pin(g, 'rhino', 0.082, 0.142, 0.2, -0.06);
-    pin(g, 'ladybug', 0.026, 0.098, 0.09, 0.2);
   }
   if (id === 'mushlamp') { // 柄用一般的顏色材質：小舖買的可以換色（跟以前一樣）
     const st = new THREE.Mesh(M('stalkGeo', () => new THREE.LatheGeometry([[0.0005, 0], [0.062, 0], [0.066, 0.01], [0.056, 0.06], [0.045, 0.115], [0.046, 0.15]].map(([a, b]) => new THREE.Vector2(a, b)), 22)), M('stalk', () => new THREE.MeshStandardMaterial({ color: 0xfff3e0, roughness: 0.8 })));
