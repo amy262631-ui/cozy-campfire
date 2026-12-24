@@ -17,24 +17,24 @@ function sq(g,a,b,c,m,x,y,z,e=.6){const q=new THREE.SphereGeometry(1,40,28),p=q.
 const CP=[[0,.03],[.3,.035],[.5,.09],[.61,.22],[.635,.37],[.6,.52],[.52,.66],[.44,.78],[.4,.88],[.365,.99],[.3,1.09],[.2,1.155],[.1,1.18],[0,1.19]];
 const capR=(y)=>{for(let i=2;i<CP.length;i++)if(y<=CP[i][1]){const a=CP[i-1],b=CP[i];return a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1])}return 0};
 /** 毛毛的感覺：一張小圖（短短的毛），不是真的一根一根 */
-const furT=(()=>{const t=txt(512,512,(x,w,h)=>{x.fillStyle='#cd8d56';x.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const a=rnd()*w,b=rnd()*h,l=7+rnd()*13;x.strokeStyle=['rgba(160,98,54,.30)','rgba(238,186,130,.34)','rgba(186,120,70,.30)'][i%3];x.lineWidth=1+rnd()*1.4;x.beginPath();x.moveTo(a,b);x.lineTo(a+(rnd()-.5)*5,b+l);x.stroke()}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,1.4);return t})();
+const furT=(()=>{const t=txt(512,512,(x,w,h)=>{x.fillStyle='#d08c54';x.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const a=rnd()*w,b=rnd()*h,l=7+rnd()*13;x.strokeStyle=['rgba(160,98,54,.30)','rgba(238,186,130,.34)','rgba(186,120,70,.30)'][i%3];x.lineWidth=1+rnd()*1.4;x.beginPath();x.moveTo(a,b);x.lineTo(a+(rnd()-.5)*5,b+l);x.stroke()}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,1.4);return t})();
 /** 🦫 水豚老闆（12/24 作者「還是有點不像」第 3 版）：頭是橫的方塊、嘴跟頭差不多寬、深色鼻頭蓋住嘴的前上方、眼睛小小的在兩側上面、耳朵很小長在後面 */
 function capy(g,x,y,z,ry,{helmet,orange,towel,sleepy,s=1,soak,talk,line}={}){const o=grp(g,x,y,z,s);o.rotation.y=ry;const m=new THREE.MeshStandardMaterial({map:furT,roughness:1}),dk=M(0x6b4537,{roughness:.8}),dk2=M(0x7d5443,{roughness:.9}),ink=M(0x2c1c16,{roughness:.35});
- const P=[[0,.02],[.3,.03],[.5,.09],[.6,.22],[.62,.37],[.585,.53],[.52,.67],[.455,.79],[.39,.9],[.28,1.0],[0,1.03]];
+ const P=[[0,.02],[.3,.03],[.5,.09],[.6,.22],[.62,.37],[.6,.53],[.555,.67],[.495,.8],[.425,.93],[.33,1.06],[.18,1.14],[0,1.17]];
  const bd=add(o,new THREE.LatheGeometry(new THREE.SplineCurve(P.map(p=>new THREE.Vector2(...p))).getPoints(50),56),m,0,0,-.04);bd.scale.z=.98;
  const H=grp(o,0,.92,.1);H.rotation.x=soak?-.04:.03;
- sq(H,.375,.3,.4,m,0,.03,.02,.74);            // 頭
- sq(H,.305,.245,.31,m,0,-.045,.32,.66);       // 嘴（很寬）
- const nz=sq(H,.198,.142,.13,dk,0,.055,.53,.64);nz.rotation.x=-.2; // 鼻頭
- for(const q of[-1,1]){const e=ball(H,.024,ink,q*.095,.102,.638,1.15,.8,.5);e.rotation.set(-.35,q*.25,q*.5);
-  const er=grp(H,q*.275,.285,-.13);er.rotation.set(-.15,q*.35,-q*.45);ball(er,.075,dk2,0,0,0,1,.95,.5);ball(er,.048,dk,0,-.004,.028,1,.95,.4);
-  if(line){const n=V(q*.62,.12,.78).normalize();const e=grp(H,q*.298,.152,.332);e.quaternion.setFromUnitVectors(V(0,0,1),n);tube(e,[[-.056,q*.004,-.006],[-.02,-.004,.004],[.02,-.004,.004],[.056,-q*.004,-.006]],.0125,ink);for(const k of[-1,1])ball(e,.0125,ink,k*.056,-k*q*.004,-.006)}else if(sleepy){const a=tor(H,.05,.0135,ink,q*.3,.15,.33,PI*.9);a.rotation.set(-.12,q*.62,.1)}else{ball(H,.043,ink,q*.3,.165,.315,.85,1.05,.85);ball(H,.013,M(0xffffff),q*.312,.186,.35)}
-  const ck=ball(H,.055,M(0xee9a80),q*.335,.0,.3,.35,.62,1);ck.rotation.y=-q*.2;
+ sq(H,.375,.325,.4,m,0,.02,.0,.92);            // 頭
+ sq(H,.285,.245,.31,m,0,-.05,.3,.9);       // 嘴（很寬）
+ const nz=sq(H,.178,.168,.12,M(0x7c5344,{roughness:.8}),0,.03,.52,.86);{const p=nz.geometry.attributes.position;for(let i=0;i<p.count;i++){const k=p.getY(i)/.168;p.setX(i,p.getX(i)*(1+.1*k));p.setY(i,p.getY(i)*(k>0?.92:1.0))}nz.geometry.computeVertexNormals()}nz.rotation.x=-.12; // 鼻頭：上寬下窄、圓圓的，往下收到人中
+ for(const q of[-1,1]){const e=ball(H,.026,ink,q*.078,.09,.628,.8,1.1,.5);e.rotation.set(-.4,q*.3,-q*.5);
+  const er=grp(H,q*.285,.27,-.1);er.rotation.set(-.15,q*.35,-q*.45);ball(er,.08,dk2,0,0,0,1,1,.6);ball(er,.05,dk,0,-.004,.028,1,.95,.4);
+  if(line){const n=V(q*.62,.12,.78).normalize();const e=grp(H,q*.25,.165,.29);e.quaternion.setFromUnitVectors(V(0,0,1),n);tube(e,[[-.05,-.008,-.004],[-.02,.007,.005],[.02,.007,.005],[.05,-.008,-.004]],.0125,ink);for(const k of[-1,1])ball(e,.0125,ink,k*.05,-.008,-.004)}else if(sleepy){const a=tor(H,.05,.0135,ink,q*.3,.15,.33,PI*.9);a.rotation.set(-.12,q*.62,.1)}else{ball(H,.043,ink,q*.3,.165,.315,.85,1.05,.85);ball(H,.013,M(0xffffff),q*.312,.186,.35)}
+  const ck=ball(H,.055,M(0xee9a80),q*.3,.01,.27,.4,.62,1);ck.rotation.y=-q*.2;
   if(!soak){const A=V(q*.53,.58,.1),B=V(q*.37,.4,.53);const a=ball(o,.12,m,(A.x+B.x)/2,(A.y+B.y)/2,(A.z+B.z)/2,.95,2.05,.95);a.quaternion.setFromUnitVectors(V(0,1,0),A.clone().sub(B).normalize());const hd=grp(o,B.x,B.y-.01,B.z+.02);hd.rotation.set(.3,-q*.5,0);ball(hd,.07,dk,0,0,0,1.05,.8,.9);for(let i=-1;i<=1;i++)ball(hd,.028,dk,i*.04,-.045,.035,1,1.5,1);
    const ft=grp(o,q*.27,.04,.4);ft.rotation.y=q*.2;ball(ft,.12,dk,0,0,0,1,.48,1.2);for(let i=-1;i<=1;i++)ball(ft,.042,dk,i*.072,-.005,.13,1,.8,1.15)}}
  // 人中＋嘴巴
- tube(H,[[0,-.075,.628],[0,-.12,.632],[0,-.155,.622]],.008,ink);
- if(talk){ball(H,.075,M(0x5a2a26),0,-.19,.565,1.15,.62,.6);ball(H,.05,M(0xf08a86),0,-.215,.585,1.15,.5,.6)}else for(const q of[-1,1])tube(H,[[0,-.152,.625],[q*.06,-.185,.61],[q*.13,-.175,.58],[q*.18,-.14,.55]],.009,ink);
+ tube(H,[[0,-.125,.606],[0,-.15,.604],[0,-.168,.596]],.008,ink);
+ if(talk){ball(H,.075,M(0x5a2a26),0,-.19,.565,1.15,.62,.6);ball(H,.05,M(0xf08a86),0,-.215,.585,1.15,.5,.6)}else for(const q of[-1,1])tube(H,[[0,-.166,.597],[q*.045,-.192,.583],[q*.1,-.186,.562],[q*.135,-.158,.548]],.009,ink);
  if(helmet){const y0=M(0xffc93c,{roughness:.45});const h=grp(H,0,.25,-.03);h.rotation.x=-.08;add(h,new THREE.SphereGeometry(.34,32,16,0,TAU,0,PI/2),y0,0,0,0).scale.set(1,.78,1);cyl(h,.41,.41,.035,y0,0,.005,.03,32);box(h,.075,.05,.48,M(0xffe08a),0,.255,0);const c=cyl(h,.06,.06,.02,M(0xffffff),0,.12,.31,20);c.rotation.x=PI/2-.4}
  if(towel){const w=M(0xffffff,{roughness:1});sq(H,.23,.052,.18,w,0,.355,-.02,.5);sq(H,.22,.047,.17,w,0,.43,-.025,.5);box(H,.045,.13,.36,M(0x7fb6d8),-.13,.392,-.02)}
  if(orange){const h=towel?.575:.43;ball(H,.12,M(0xff9a2e),0,h,-.02,1,.88,1);ball(H,.02,M(0x5a8c3c),0,h+.108,-.02);const l=ball(H,.05,M(0x6fae4a),.05,h+.115,-.02,1.3,.2,.6);l.rotation.z=.4}
@@ -124,7 +124,6 @@ shot('c',g=>{for(let i=0;i<12;i++)pine(g,-13+i*2.3+rnd(),-9-rnd()*3,1.2+rnd()*.5
 /* ④ 水豚小圖 */
 const K={w:300,h:300,cam:[1.2,1.35,4.0],at:[0,.78,0],fov:29,bg:0xe2e0da,ground:0xf6ead7,sky:0xffffff,gr:0xd8c0a0,sun:0xffffff,si:1.9,amb:1.7,fog:[40,90],S:2,ex:1.1};
 const Q={...K,at:[0,.68,0],fov:27};const W={...K,at:[0,.68,0],fov:25};
-shot('k1',g=>capy(g,0,0,0,.28,{line:1}),W);shot('k2',g=>capy(g,0,0,0,.28,{sleepy:1}),W);shot('k3',g=>capy(g,0,0,0,.28,{}),W);
-shot('k4',g=>capy(g,0,0,0,.02,{line:1,helmet:1}),{...W,at:[0,.76,0],fov:27});shot('k5',g=>capy(g,0,0,0,.0,{line:1,towel:1,orange:1}),{...W,at:[0,.8,0],fov:28});
+shot('k1',g=>capy(g,0,0,0,.28,{line:1}),W);shot('k2',g=>capy(g,0,0,0,.8,{line:1}),W);shot('k3',g=>{capy(g,.5,0,0,-.1,{line:1,s:.9});fox(g,{},-.55,0,0,.25,0,0,'idle')},{...W,cam:[0,1.3,5.1],at:[0,.62,0],fov:27});shot('k4',g=>capy(g,0,0,0,.02,{line:1,helmet:1}),{...W,at:[0,.76,0],fov:27});shot('k5',g=>capy(g,0,0,0,.0,{line:1,towel:1,orange:1}),{...W,at:[0,.8,0],fov:28});
 shot('k6',g=>{pool(g,0,0,1.0,{n:18,rs:.24,c:0x86d8d0,sx:1.15,y:.3,a:.05});capy(g,0,-.12,-.1,.1,{towel:1,line:1,soak:1,orange:1});steam(g,0,.4,-.6,8,1.4,1.2,.9,.4)},{...K,cam:[1.0,1.9,4.4],at:[0,.6,0],fov:32});
 document.fonts.ready.then(()=>document.title='ok');
