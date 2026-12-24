@@ -19,6 +19,7 @@ import { buildMush, MUSH_MODELS } from '../../src/rooms/mushModels.js';
 import { createFishMesh } from '../../src/fishing/fishModel.js';
 import { buildPlant, PLANT_IDS } from '../../src/rooms/plantModels.js';
 import { buildTrinket, TRINKET_IDS } from '../../src/rooms/trinketModels.js';
+import { buildTrashModel } from '../../src/rooms/trashLayer.js';
 import { picKeys } from './keys.js';
 
 const S = 176;
@@ -110,6 +111,7 @@ window.take = (path) => {
     return g.add(q.base, q.ripe), shoot(g, { yaw: 0.12, up: 0.3, zoom: 1.28 }); // 🌼🍓
   }
   if (dir === 'b' && TRINKET_IDS.includes(key)) return g.add(buildTrinket(key).obj), shoot(g, { yaw: 0.12, up: 0.3, zoom: 1.2 }); // 🪨🐚✨
+  if (dir === 'b' && key.startsWith('tr_')) return g.add(buildTrashModel(key.slice(3))), shoot(g, { yaw: 0.12, up: 0.5, zoom: 1.18 }); // ♻️
   const sea = dir === 'b' && GATHER_ITEMS.find((x) => x.id === key && x.aq);
   if (sea) {
     const yaw = { shrimp: 0.62, pondshrimp: 0.62, clam: 0.35, tideshell: 0.35, tidebig: 0.7, oyster: 0.35, crab: 0.2, tiderock: 0.6 }[sea.type] ?? 0.3;

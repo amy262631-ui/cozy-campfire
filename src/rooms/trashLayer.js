@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TRASH_BY_ID } from '../game/trash.js';
 import { t } from '../i18n/i18n.js';
+import { buildTrashShape, TRASH_SHAPED } from './trashShapes.js';
 
 /**
  * ♻️ 地上的垃圾（湖邊、帳篷營地路邊、中央營火區）：伺服器說哪裡有就畫在哪裡，走近按 E 撿起來。
@@ -85,10 +86,12 @@ function buildHolEgg(gold) {
   }
   return g;
 }
-export function buildTrashModel(id) {
+export function buildTrashModel(id, bright) {
   if (isHolEgg(id)) return buildHolEgg(id === 'hgold');
   if (id === 'cnyred') return buildRedEnvelope();
   if (isXGift(id)) return buildXGift(id === 'xbig', id === 'nygift');
+  const own = buildTrashShape(id, bright); // ♻️ 12/24 34 種各自的樣子（下面是稀有 7 種，和以後新加還沒畫的）
+  if (own) return own;
   const it = TRASH_BY_ID[id];
   const g = new THREE.Group();
   const c = it?.color ?? 0xcccccc;
@@ -301,6 +304,16 @@ export function buildTrashModel(id) {
 
 export function createTrashLayer(group, { y = () => 0 } = {}) {
   const items = new Map(); // k → { g, x, z, item, ring }
+  const ringGeo = new THREE.RingGeometry(0.2, 0.25, 20);
+  /** 🧹 12/24：撿走的清掉（以前沒清，待越久越重）。34 種共用的不用清；稀有 7 種清形狀；彩蛋、禮物連材質一起清 */
+  const drop = (it) => {
+    if (TRASH_SHAPED.includes(it.item)) return;
+    it.g.traverse((o) => {
+      if (!o.isMesh || o.geometry === ringGeo) return;
+      o.geometry.dispose();
+      if (!TRASH_BY_ID[it.item]) o.material.dispose();
+    });
+  };
   const ringMat = new THREE.MeshBasicMaterial({ color: 0xbfe6a8, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false });
   return {
     items, // 測試用：現在地上有哪些
@@ -309,16 +322,17 @@ export function createTrashLayer(group, { y = () => 0 } = {}) {
       for (const [k, it] of items) {
         if (keep.has(k)) continue;
         group.remove(it.g);
+        drop(it);
         items.delete(k);
       }
       for (const x of list) {
         if (items.has(x.k)) continue;
         const g = new THREE.Group();
-        const m = buildTrashModel(x.item);
-        m.rotation.y = Math.random() * Math.PI * 2;
+        const m = buildTrashModel(x.item, 1.5); // 晚上地上暗，亮一點
+        m.rotation.y = TRASH_BY_ID[x.item] ? (Math.random() - 0.5) * 1.5 : Math.random() * Math.PI * 2; // 臉大致朝鏡頭，看得到委屈的表情
         g.add(m);
         // 淡淡的綠色小圈：提醒這是可以撿的
-        const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.25, 20), ringMat);
+        const ring = new THREE.Mesh(ringGeo, ringMat);
         ring.rotation.x = -Math.PI / 2;
         ring.position.y = 0.02;
         g.add(ring);

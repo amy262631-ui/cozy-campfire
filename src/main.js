@@ -7454,7 +7454,7 @@ async function init() {
     render: () => {
       const cards = TRASH.map((x) =>
         tdex[x.id]
-          ? `<div class="dex-card rarity-${x.rarity}"><i class="dex-emoji">${x.icon}</i><b>${t(x.zh)}</b><small>${rarityStars(x.rarity)}</small><em>${t('撿過 {n} 次', { n: tdex[x.id] })}</em></div>`
+          ? `<div class="dex-card rarity-${x.rarity}">${dexIcon(x)}<b>${t(x.zh)}</b><small>${rarityStars(x.rarity)}</small><em>${t('撿過 {n} 次', { n: tdex[x.id] })}</em></div>`
           : `<div class="dex-card unknown"><i class="dex-emoji">${x.icon}</i><b>${t('？？？')}</b><small>${rarityStars(x.rarity)}</small><em>${x.where.map((w) => ({ lake: t('湖裡'), shore: t('湖邊'), camp: t('營地路邊'), fire: t('營火區') })[w]).join('・')}</em></div>`,
       ).join('');
       const bag = Object.entries(tbag).filter(([, n]) => n > 0).map(([id, n]) => `${TRASH_BY_ID[id]?.icon ?? ''}×${n}`).join(' ');

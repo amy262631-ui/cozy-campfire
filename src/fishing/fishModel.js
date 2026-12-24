@@ -3,6 +3,7 @@ import { mergeStatic } from '../scene/mergeStatic.js';
 import { FISH } from './fishData.js';
 import { buildFish } from './fishShapes.js';
 import { buildTrashModel } from '../rooms/trashLayer.js';
+import { TRASH_SHAPED } from '../rooms/trashShapes.js';
 import { TRASH_BY_ID } from '../game/trash.js';
 
 /**
@@ -730,20 +731,23 @@ export function disposeFishMesh(obj) {
 
 /**
  * ♻️ 12/11 釣起來的東西：一般是魚；垃圾就照伺服器說的那一件（跟放進垃圾袋的一樣）。
- * 🥾 舊皮鞋、🍾 玻璃瓶用原本做得比較細的靴子、漂流瓶模型；其他用地上垃圾的小模型放大。
+ * 🍾 漂流瓶用原本的模型；其他用地上垃圾的模型放大（12/24 起跟地上、圖鑑同一個樣子）。
  */
 export function createCatchMesh(index, shiny = false, trash) {
   const f = FISH[index];
-  if (!f?.junk || !TRASH_BY_ID[trash] || trash === 'old_boot' || (trash === 'glass_bottle' && f.glass)) return createFishMesh(index, shiny);
+  if (!f?.junk || !TRASH_BY_ID[trash] || (trash === 'glass_bottle' && f.glass)) return createFishMesh(index, shiny);
   const g = new THREE.Group();
   const m = buildTrashModel(trash);
-  m.rotation.x = 0.9; // 地上的垃圾是平躺的 → 立起來朝鏡頭，比較看得清楚
+  const own = TRASH_SHAPED.includes(trash);
+  m.rotation.x = own ? 0.12 : 0.9; // 有臉的立著舉，臉朝前； 地上的垃圾是平躺的 → 立起來朝鏡頭，比較看得清楚
   // 地上的垃圾有大有小（輪胎很大、手機很小）→ 最長的一邊統一放大到跟釣起來的靴子差不多（換東西時才算一次）
   const box = new THREE.Box3().setFromObject(m);
   const sz = box.getSize(new THREE.Vector3());
   const k = 0.85 / Math.max(sz.x, sz.y, sz.z, 0.01);
   m.scale.setScalar(k);
+  const h = sz.y * k;
   m.position.copy(box.getCenter(sz)).multiplyScalar(-k); // 置中
+  if (own) m.position.y += Math.max(0, h / 2 - 0.14); // 高的往上抬，不要壓到頭、蓋住臉
   g.add(m);
   g.userData.sharedMat = true;
   return g;
