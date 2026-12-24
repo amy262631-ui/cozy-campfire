@@ -11,7 +11,7 @@ export const LAMP_SCALE = 0.45;
 const SPH = new THREE.SphereGeometry(1, 12, 8);
 
 /** 收集零件 → 合成一塊有顏色的形狀 */
-function parts() {
+export function parts() {
   const list = [];
   const put = (geo, color, m) => {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();

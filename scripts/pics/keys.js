@@ -4,6 +4,7 @@ import { FURNITURE_CATALOG } from '../../src/game/furnitureCatalog.js';
 import { PASS_MONTH_FURN } from '../../src/game/pass.js';
 import { YARD_ITEMS } from '../../src/game/yardCatalog.js';
 import { TENT_SHAPES, PASS_SHAPES } from '../../src/game/tentShapes.js';
+import { GATHER_ITEMS } from '../../src/game/gathering.js';
 import { BUG_SIZE } from '../../src/game/lampBugs.js';
 import { ROD_SHOP } from '../../src/game/rods.js';
 
@@ -14,6 +15,7 @@ export const picKeys = () => [
   ...YARD_ITEMS.map((y) => `y/${y.id}`),
   ...[...TENT_SHAPES, ...PASS_SHAPES].map((x) => `t/${x.id}`),
   ...Object.keys(BUG_SIZE).map((id) => `b/${id}`), // 🦋 21 種蟲：圖鑑、標本櫃用
+  ...GATHER_ITEMS.filter((x) => x.type === 'mush').map((x) => `b/${x.id}`), // 🍄 蘑菇
   'r/wood', ...ROD_SHOP.map((r) => `r/${r.id}`),
 ];
 picKeys.shape = (id) => [...TENT_SHAPES, ...PASS_SHAPES].find((x) => x.id === id);

@@ -26,20 +26,43 @@ export function setBugOn(fox, bg) {
   fox.head.add(b.obj);
   placeBugOn(fox);
 }
-/** 從頭中心往右上看，停在最外面那一層（頭髮、帽子、頭套）上 */
+/** 找停的地方：從幾個方向看頭（含頭髮、帽子、耳朵），量整隻蟲底下最高的那一點，停在那上面 → 翅膀不會穿過帽子（作者 12/24）
+ *   先試右上方；帽簷太寬、要浮太高的話換成比較靠頭頂的方向 */
+const TRY = [[0.62, 0.62, 0.48], [0.42, 0.8, 0.42], [0.2, 0.88, 0.42], [-0.3, 0.85, 0.42], [0, 0.98, 0.2], [0.3, 0.45, 0.84]].map((a) => new THREE.Vector3(...a).normalize());
+const FOOT = [[0, 0], [0.5, 0], [-0.5, 0], [1, 0.45], [-1, 0.45], [0.55, 0.55], [-0.55, 0.55], [0.55, -0.6], [-0.55, -0.6], [0.9, 0.05], [-0.9, 0.05], [0, 0.5], [0, -0.5]];
 export function placeBugOn(fox) {
   const b = fox.bugObj;
   if (!b) return;
   const head = fox.head;
   b.obj.visible = false;
   head.updateWorldMatrix(true, true);
-  const o = head.localToWorld(new THREE.Vector3());
-  const far = head.localToWorld(DIR.clone().multiplyScalar(1.2));
-  const rc = new THREE.Raycaster(far, o.clone().sub(far).normalize());
-  const hit = rc.intersectObject(head, true).find((h) => h.object.isMesh && h.object.visible && !h.object.material?.transparent);
-  const p = hit ? head.worldToLocal(hit.point.clone()) : DIR.clone().multiplyScalar(0.42);
-  b.obj.position.copy(p).addScaledVector(DIR, 0.012);
-  b.obj.quaternion.setFromUnitVectors(Z, DIR);
+  const rc = new THREE.Raycaster();
+  const sc = head.getWorldScale(new THREE.Vector3()).x || 1;
+  const [hw, hh] = b.wings.length ? [0.52, 0.36] : [0.24, 0.28]; // 半寬、半高（還沒縮小）
+  const k = b.obj.scale.x;
+  let best = null;
+  for (const dir of TRY) {
+    const q = new THREE.Quaternion().setFromUnitVectors(Z, dir);
+    const inw = dir.clone().negate().transformDirection(head.matrixWorld);
+    const from = dir.clone().multiplyScalar(1.4);
+    const at = (u, v) => {
+      const o = new THREE.Vector3(u * hw * k, v * hh * k, 0).applyQuaternion(q).add(from);
+      rc.set(head.localToWorld(o), inw);
+      rc.far = 1.6 * sc;
+      const h = rc.intersectObject(head, true).find((x) => x.object.isMesh && x.object.visible && !x.object.material?.transparent);
+      return h ? 1.4 - h.distance / sc : -9;
+    };
+    const c = at(0, 0);
+    if (c < 0) continue;
+    const top = Math.max(...FOOT.map(([u, v]) => at(u, v)));
+    const gap = top - c; // 要浮多高才不會碰到
+    if (!best || gap < best.gap - 0.02) best = { dir, q, top, gap };
+    if (gap < 0.045) break;
+  }
+  best ??= { dir: DIR, q: new THREE.Quaternion().setFromUnitVectors(Z, DIR), top: 0.42 };
+  b.dir = best.dir;
+  b.obj.position.copy(best.dir).multiplyScalar(best.top + 0.008);
+  b.obj.quaternion.copy(best.q);
   b.obj.visible = true;
   b.home = b.obj.position.clone();
 }
@@ -52,7 +75,7 @@ export function bugOnTick(fox, dt, t) {
   for (const w of b.wings) w.w.rotation.y = -w.x * (fly ? 0.5 + Math.sin(t * 34) * 0.8 : 0.2 + Math.max(0, Math.sin(t * 1.3)) * 0.75);
   if (fly) {
     const e = -gone / 1500;
-    b.obj.position.copy(b.home).addScaledVector(DIR, e * 0.9);
+    b.obj.position.copy(b.home).addScaledVector(b.dir, e * 0.9);
     b.obj.position.y += e * 0.8;
-  } else if (!b.wings.length) b.obj.position.copy(b.home).addScaledVector(DIR, Math.max(0, Math.sin(t * 2.2)) * 0.006);
+  } else if (!b.wings.length) b.obj.position.copy(b.home).addScaledVector(b.dir, Math.max(0, Math.sin(t * 2.2)) * 0.006);
 }
