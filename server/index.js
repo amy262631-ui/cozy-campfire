@@ -5038,7 +5038,7 @@ function rpCatchUp(sock, ch, rk) {
   }
 }
 
-const publicInfo = (p) => ({ id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, oc: p.oc, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, ...rpPublic(p), ti: p.vid ? titles.tiOf(players[p.vid]) : undefined, eg: p.eg || undefined, nys: p.nys || undefined, wk: open1204() ? wkRank(p.vid) || undefined : undefined, s: packState(p) }); // dk：🦆 小鴨跟到幾點
+const publicInfo = (p) => ({ id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, oc: p.oc, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, ow: p.ow > Date.now() ? p.ow : undefined, ...rpPublic(p), ti: p.vid ? titles.tiOf(players[p.vid]) : undefined, eg: p.eg || undefined, nys: p.nys || undefined, wk: open1204() ? wkRank(p.vid) || undefined : undefined, s: packState(p) }); // dk：🦆 小鴨跟到幾點
 
 /** 某個分流的某個房間，給新進玩家的完整資料 */
 function roomSnapshot(c, rid, selfId) {
@@ -6397,6 +6397,12 @@ io.on('connection', (socket) => {
   // 👗 穿搭比賽（handlers/contest.js）
   // ♨️ 溫泉谷捐贈
   socket.on('onsenInfo', (_d, ack) => ack?.(player?.vid && wal ? onsen.info(player.vid, wal) : { ok: false }));
+  const inOnsen = (ack, fn) => ack?.(player?.vid && wal && roomId === 'onsen' ? fn() : { ok: false });
+  socket.on('onsenEggPut', (d, ack) => inOnsen(ack, () => onsen.eggPut(player.vid, wal, player, d ?? {})));
+  socket.on('onsenEggTake', (_d, ack) => inOnsen(ack, () => onsen.eggTake(player.vid, wal, player)));
+  socket.on('onsenMilk', (d, ack) => inOnsen(ack, () => onsen.milk(player.vid, wal, player, socket.id, d ?? {})));
+  socket.on('onsenSalt', (d, ack) => inOnsen(ack, () => onsen.salt(player.vid, wal, player, d ?? {})));
+  socket.on('onsenWarm', () => player && roomId === 'onsen' && onsen.warm(player));
   socket.on('onsenGive', (d, ack) => ack?.(player?.vid && wal && roomId === 'onsen' ? onsen.give(player.vid, wal, d ?? {}) : { ok: false }));
   socket.on('ctInfo', (_d, ack) => {
     if (!player?.vid || !wal) return ack?.({ ok: false });

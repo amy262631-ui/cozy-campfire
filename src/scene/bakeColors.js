@@ -60,3 +60,16 @@ export function kit() {
   };
   return api;
 }
+
+/** 圓角方塊（鼻頭、毛巾） */
+export function softBox(a, b, c, e = 0.6, seg = 20) {
+  const g = new THREE.SphereGeometry(1, seg, Math.round(seg * 0.7));
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+    const n = (Math.abs(x) ** (2 / e) + Math.abs(y) ** (2 / e) + Math.abs(z) ** (2 / e)) ** (-e / 2);
+    p.setXYZ(i, x * n * a, y * n * b, z * n * c);
+  }
+  g.computeVertexNormals();
+  return g;
+}

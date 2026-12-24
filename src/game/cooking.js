@@ -93,6 +93,10 @@ export const DISHES = [
   { id: 'yakisoba', icon: '🍜', zh: '炒麵', need: [], enn: true, from: '2027-01-14' },
   { id: 'fest_corn', icon: '🌽', zh: '醬烤玉米', need: [], enn: true, from: '2027-01-14' },
   { id: 'tangyuan', icon: '🥣', zh: '彩色湯圓', need: [], enn: true, lan: true, from: '2027-02-12' }, // 🏮 元宵猜燈謎送的
+  // ♨️ 12/24 溫泉谷的竹籃泡 5 分鐘（spa：不能在鍋子煮；enn＝不進營火鍋、熊老闆不收，跟緣日小吃一樣）
+  { id: 'onsen_egg', icon: '🥚', zh: '溫泉蛋', need: [], enn: true, spa: true, from: '2027-02-22' },
+  { id: 'onsen_duck', icon: '🪺', zh: '香濃鴨溫泉蛋', need: [], enn: true, spa: true, from: '2027-02-22' },
+  { id: 'onsen_gold', icon: '🌟', zh: '黃金溫泉蛋', need: [], enn: true, spa: true, long: true, from: '2027-02-22' },
 ];
 /** 現在煮得出來嗎（每月限定看月份、水產看 12/18） */
 export const dishOn = (d) => (!d.month || monthOn(d.month)) && (!d.aq || aquaItemOpen(d)) && (d.aq || !d.from || isOpen(d)); // 🥒 12/18 一般料理有 from 也照日期開
@@ -181,6 +185,9 @@ const BASE_FX = {
   yakisoba: ['gather', 1],
   fest_corn: ['speed', 1],
   tangyuan: ['gather', 2], // 🏮 元宵
+  onsen_egg: ['idle', 1], // ♨️ 溫泉蛋：泡湯、掛機撿松果變快（每天上限不變）
+  onsen_duck: ['idle', 2],
+  onsen_gold: ['idle', 2], // 時間多一半
   bitter_clam_soup: ['fish', 2], // 🫧 12/18 挖貝改版料理
   gold_clam_soup: ['fish', 2],
   salt_razor: ['speed', 2],

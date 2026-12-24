@@ -3,6 +3,8 @@ import { kit } from '../scene/bakeColors.js';
 import { makeRadialTexture } from '../scene/textures.js';
 import { GlowLight } from '../scene/GlowLight.js';
 import { rockGeo, poolR } from './onsenSite.js';
+import { ONSEN_EGG, ONSEN_MILK } from '../game/onsen.js';
+import { SALTS } from '../game/furnitureBath.js';
 import { t } from '../i18n/i18n.js';
 
 /**
@@ -16,8 +18,29 @@ export const POOLS = {
   small: { x: -2.5, z: 2, r: 1.15, sx: 1.25, y: 0.26 },
 };
 export const FOOT = { x: 6.3, z: 2.3, ry: -0.42 };
-export const MILK = { x: -7, z: 1.6, ry: 0.85 };
+const MILK = ONSEN_MILK;
 export const BOSS = { x: 1.2, z: -3.7, ry: -0.08 };
+/** 泡湯的位子：{ x, z, h 坐多高, face 面向, out 起來站哪裡, kind } */
+// 大家都朝前面坐，才看得到臉
+export function soakSeats() {
+  const out = [];
+  const ring = (kind, p, angles, k, h) => {
+    for (const a of angles) {
+      const [x, z] = outline(p, a, k);
+      const [ox, oz] = outline(p, a, 1 + 0.95 / p.r);
+      out.push({ x, z, h, face: Math.atan2((p.x - x) * 0.55, 3), out: { x: ox, z: oz }, kind });
+    }
+  };
+  ring('big', POOLS.big, [0.15, 0.72, 1.25, 1.75, 2.3, 2.9, 3.55, 4.05, 4.75, 5.55], 0.74, -0.13);
+  ring('small', POOLS.small, [0.5, 2.6, 4.6], 0.52, -0.14);
+  const c = Math.cos(FOOT.ry);
+  const s = Math.sin(FOOT.ry);
+  for (const q of [-1, 1]) for (const a of [-0.8, 0, 0.8]) {
+    const at = (b) => ({ x: FOOT.x + c * a + s * q * b, z: FOOT.z - s * a + c * q * b });
+    out.push({ ...at(0.74), h: 0.47, face: FOOT.ry + (q > 0 ? Math.PI : 0), out: at(1.45), kind: 'foot', pen: q > 0 ? 3 : 0 });
+  }
+  return out;
+}
 const HOUSE = { x: -5.5, z: -4.9, ry: 0.42, s: 1.12 };
 const FALL = { x: 4.4, z: -7.85 };
 /** 大池子的踏腳石在哪個方向 */
@@ -57,7 +80,8 @@ const lathe = (k, x, y, z, s = 1) => {
 /** 全部的字畫在一張圖上（每塊牌子用圖的一角） */
 function makeSigns() {
   const c = document.createElement('canvas');
-  c.width = c.height = 512;
+  c.width = 512;
+  c.height = 640;
   const x = c.getContext('2d');
   x.textAlign = 'center';
   x.textBaseline = 'middle';
@@ -70,6 +94,7 @@ function makeSigns() {
   };
   text(t('迷霧溫泉谷'), 256, 72, 92, 490, '#5a2f18');
   text(t('湯上牛奶'), 256, 208, 88, 480, '#7a4a2a');
+  text(t('溫泉蛋'), 256, 576, 96, 480, '#7a4a2a');
   // 暖簾三片：湯、♨、屋
   x.fillStyle = '#35568c';
   x.fillRect(0, 272, 480, 240);
@@ -96,7 +121,7 @@ function makeSigns() {
   const o = new THREE.Object3D();
   const v = new THREE.Vector3();
   return {
-    /** 在（x,y,z）貼一塊 w×h；圖上的位置 u0,v0,u1,v1（0～512，上面是 0） */
+    /** 在（x,y,z）貼一塊 w×h；圖上的位置 u0,v0,u1,v1（寬 0～512、高 0～640，上面是 0） */
     put(w, h, [px, py, pz], ry, [u0, v0, u1, v1]) {
       o.position.set(px, py, pz);
       o.rotation.set(0, ry, 0);
@@ -105,7 +130,7 @@ function makeSigns() {
       for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
         v.set((a - 0.5) * w, (b - 0.5) * h, 0).applyMatrix4(o.matrix);
         pos.push(v.x, v.y, v.z);
-        uv.push((a ? u1 : u0) / 512, 1 - (b ? v0 : v1) / 512);
+        uv.push((a ? u1 : u0) / 512, 1 - (b ? v0 : v1) / 640);
       }
       idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
     },
@@ -237,8 +262,8 @@ function rim(k, rnd, p, n, rs, gap) {
     k.add(rockGeo(rnd, rs * (0.8 + rnd() * 0.45), 1), ROCK[Math.floor(rnd() * 4)], x, 0.12, z, { s: [1 + rnd() * 0.3, 0.78, 1], r: [0, rnd() * 6, 0] });
   }
 }
-const SAKURA = [[-1.9, -7.9, 1.35, 0], [8.8, -1.5, 1.35, 1], [-9.3, -1.3, 1.25, 2], [0.9, -9.3, 1.4, 2.4], [-7.2, 5.6, 1.15, 3], [7.6, 6.2, 1.1, 4]];
-const LAMPS = [[-3.6, -1.5], [7.4, -3.4], [-0.6, -0.9], [4.6, 0.2], [-1.5, 7.4], [1.5, 7.4]];
+const SAKURA = [[-1.9, -7.9, 1.35, 0], [8.8, -1.5, 1.35, 1], [-9.3, -1.3, 1.25, 2], [0.9, -9.3, 1.4, 2.4], [-9.5, 4.4, 1.1, 3], [7.6, 6.2, 1.1, 4]];
+const LAMPS = [[-3.6, -1.5], [7.4, -3.4], [-2.1, -1.9], [4.6, 0.2], [-1.5, 7.4], [1.5, 7.4]];
 
 /** 櫻花季的傍晚天色 */
 export const DUSK = { sky: 0x5b5f8c, fog: 0x5b5f8c, ground: 0x6f8b62, far: 0x465c4a, dome: [0x8a6a96, 0x575290, 0x252b5a] };
@@ -252,6 +277,7 @@ export function createOnsenValley(group, colliders, occluders, { lowFx = false }
   const L = kit(); // 發亮的
   const w = kit(); // 小池子、足湯的水
   const S = makeSigns();
+  const main = [k, L];
 
   // 後面的山壁、湯瀑兩邊的大石頭
   for (let i = 0; i < 15; i++) {
@@ -281,26 +307,39 @@ export function createOnsenValley(group, colliders, occluders, { lowFx = false }
     const [x, z] = outline(POOLS.big, a, 1.05 + i * 0.18);
     k.cyl(0.62, 0.68, 0.36 - i * 0.18, i ? 0x8d9096 : 0x9a9da2, x, 0.18 - i * 0.09, z, { seg: 8, s: [1.2, 1, 0.75] }); // 大池子的踏腳石
   }
-  // 大門
+  // 大門（自己一塊：走過去以後變淡，不會擋住鏡頭）
+  const GK = kit();
+  const GL = kit();
+  const GS = makeSigns();
   const GZ = 5;
   for (const s of [-1, 1]) {
-    k.cyl(0.13, 0.16, 3.15, WOOD, s * 1.85, 1.57, GZ, { seg: 10 });
-    lathe(k, s * 1.5, 2.24, GZ, 0.95);
-    L.ball(0.19, 0xffd08a, s * 1.5, 2.24, GZ, { s: [1, 1.2, 1] });
-    for (let i = 0; i < 8; i++) k.cyl(0.07, 0.07, 1 + rnd() * 0.14, i % 4 ? 0xc9b36a : 0xb59d52, s * (2.3 + i * 0.27), 0.52, GZ + i * 0.05, { seg: 6 });
-    k.box(2.1, 0.07, 0.05, WOODD, s * 3.25, 0.72, GZ + 0.13);
+    GK.cyl(0.13, 0.16, 3.15, WOOD, s * 1.85, 1.57, GZ, { seg: 10 });
+    lathe(GK, s * 1.5, 2.24, GZ, 0.95);
+    GL.ball(0.19, 0xffd08a, s * 1.5, 2.24, GZ, { s: [1, 1.2, 1] });
+    for (let i = 0; i < 8; i++) GK.cyl(0.07, 0.07, 1 + rnd() * 0.14, i % 4 ? 0xc9b36a : 0xb59d52, s * (2.3 + i * 0.27), 0.52, GZ + i * 0.05, { seg: 6 });
+    GK.box(2.1, 0.07, 0.05, WOODD, s * 3.25, 0.72, GZ + 0.13);
   }
-  k.box(4.6, 0.18, 0.28, WOODD, 0, 3.18, GZ);
-  k.box(4, 0.13, 0.18, WOODD, 0, 2.68, GZ);
-  k.box(2.1, 0.62, 0.1, WOODL, 0, 2.66, GZ + 0.14);
-  S.put(1.95, 0.56, [0, 2.66, GZ + 0.2], 0, [0, 0, 512, 146]);
+  GK.box(4.6, 0.18, 0.28, WOODD, 0, 3.18, GZ);
+  GK.box(4, 0.13, 0.18, WOODD, 0, 2.68, GZ);
+  GK.box(2.1, 0.62, 0.1, WOODL, 0, 2.66, GZ + 0.14);
+  GS.put(1.95, 0.56, [0, 2.66, GZ + 0.2], 0, [0, 0, 512, 146]);
   // 石燈籠
   for (const [x, z] of LAMPS) {
+    const [k, L] = z > 7 ? [GK, GL] : main;
     k.box(0.36, 0.12, 0.36, 0x9a9da2, x, 0.06, z);
     k.cyl(0.09, 0.12, 0.6, 0x9a9da2, x, 0.42, z, { seg: 8 });
     L.box(0.28, 0.26, 0.28, 0xffd58a, x, 0.85, z);
     k.add(new THREE.ConeGeometry(0.32, 0.24, 4), 0x7b7f87, x, 1.1, z, { r: [0, Math.PI / 4, 0] });
   }
+  // 🥚 溫泉蛋的竹籃（泡在大池子邊）＋小木牌
+  const E = ONSEN_EGG;
+  k.cyl(0.32, 0.25, 0.26, 0xb98a50, E.x, 0.36, E.z - 0.42, { seg: 16 });
+  k.cyl(0.27, 0.27, 0.02, 0x8a6236, E.x, 0.49, E.z - 0.42, { seg: 16 });
+  k.add(new THREE.TorusGeometry(0.3, 0.022, 6, 16, Math.PI), 0x8a6236, E.x, 0.48, E.z - 0.42);
+  for (const [a, b, c] of [[-0.1, -0.05, 0xfff3e0], [0.11, -0.06, 0xe4eef0], [0, 0.1, 0xffd45c]]) k.ball(0.095, c, E.x + a, 0.55, E.z - 0.42 + b, { s: [1, 1.2, 1], seg: 10 });
+  k.cyl(0.035, 0.04, 0.75, WOODD, E.x - 0.62, 0.37, E.z - 0.1, { seg: 7 });
+  k.box(0.72, 0.3, 0.05, WOODL, E.x - 0.62, 0.78, E.z - 0.06);
+  S.put(0.66, 0.17, [E.x - 0.62, 0.78, E.z - 0.03], 0, [0, 512, 512, 640]);
   // 竹管流水（小池子）、水面上的鴨鴨
   k.cyl(0.07, 0.07, 1.2, 0x9cb85a, -4.25, 0.6, 1.5, { seg: 9 });
   k.cyl(0.08, 0.08, 1.05, 0xb0c86a, -3.85, 1, 1.6, { r: [0, -0.2, Math.PI / 2 - 0.28], seg: 9 });
@@ -323,6 +362,10 @@ export function createOnsenValley(group, colliders, occluders, { lowFx = false }
   body.castShadow = body.receiveShadow = true;
   const lit = L.done(new THREE.MeshBasicMaterial({ vertexColors: true }));
   const wm = (o) => new THREE.MeshStandardMaterial({ roughness: 0.2, transparent: true, opacity: 0.86, ...o });
+  const gate = [GK.done(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })), GL.done(new THREE.MeshBasicMaterial({ vertexColors: true })), GS.done()];
+  gate[0].castShadow = gate[0].receiveShadow = true;
+  root.add(...gate);
+  let gateA = 1;
   const waters = w.done(wm({ vertexColors: true, emissive: 0x3a4a4a, emissiveIntensity: 0.5 }));
   const bigWater = new THREE.Mesh(poolDisc(POOLS.big), wm({ color: WATER, emissive: WATER, emissiveIntensity: 0.18 }));
   bigWater.receiveShadow = true;
@@ -442,6 +485,10 @@ export function createOnsenValley(group, colliders, occluders, { lowFx = false }
   wall.updateMatrixWorld(true);
   occluders.push(wall);
 
+  // 🧴 入浴劑：水慢慢換顏色
+  const goal = new THREE.Color(WATER);
+  const base = new THREE.Color(WATER);
+  let saltUntil = 0;
   let boss = null;
   let dead = false;
   import('../scene/capybara.js')
@@ -459,7 +506,27 @@ export function createOnsenValley(group, colliders, occluders, { lowFx = false }
     root,
     bigWater,
     cheer: () => boss?.cheer(),
-    update(dt, time, camera) {
+    /** 伺服器送來的：現在的入浴劑 { k, ms } */
+    set(v) {
+      saltUntil = v.salt ? Date.now() + v.salt.ms : 0;
+      if (v.salt) goal.set(SALTS[v.salt.k]?.water ?? WATER);
+    },
+    get salt() {
+      return Date.now() < saltUntil;
+    },
+    update(dt, time, camera, me) {
+      // 人已經走過大門、鏡頭還在門外 → 大門變淡
+      const want = me && camera && me.z < GZ - 0.3 && camera.position.z > GZ - 1 ? 0.12 : 1;
+      if (Math.abs(want - gateA) > 0.005) {
+        gateA += (want - gateA) * Math.min(1, dt * 7);
+        if (Math.abs(want - gateA) < 0.01) gateA = want;
+        gate.forEach((m, i) => {
+          m.material.transparent = i === 2 || gateA < 1;
+          m.material.depthWrite = gateA === 1;
+          m.material.opacity = gateA;
+        });
+        gate[0].castShadow = gateA > 0.5;
+      }
       if (camera) dome.position.copy(camera.position);
       boss?.update(dt, time);
       steam.userData.tick(time);
@@ -472,9 +539,12 @@ export function createOnsenValley(group, colliders, occluders, { lowFx = false }
       }
       duck.position.set(POOLS.small.x + 0.35 + Math.sin(time * 0.21) * 0.4, POOLS.small.y - 0.02 + Math.sin(time * 1.6) * 0.012, POOLS.small.z + Math.cos(time * 0.17) * 0.35);
       duck.rotation.y = time * 0.15;
+      const c = bigWater.material.color;
+      c.lerp(Date.now() < saltUntil ? goal : base, 1 - Math.exp(-1.2 * dt));
+      bigWater.material.emissive.copy(c);
       bigWater.material.emissiveIntensity = 0.18 + Math.sin(time * 1.3) * 0.04;
       const f = 1 + Math.sin(time * 3.1) * 0.06;
-      for (let i = 0; i < glows.length; i++) glows[i].intensity = (i < LAMPS.length ? 1.9 : 2.15) * f;
+      for (let i = 0; i < glows.length; i++) glows[i].intensity = (i < LAMPS.length ? 1.9 : 2.15) * f * (glows[i].position.z > GZ - 0.5 ? gateA : 1);
     },
     dispose() {
       dead = true;

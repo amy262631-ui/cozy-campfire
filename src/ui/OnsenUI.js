@@ -1,5 +1,8 @@
 import { t } from '../i18n/i18n.js';
 import { ONSEN_CAP, ONSEN_STEPS, ONSEN_TOTAL, onsenWorth, onsenRare } from '../game/onsen.js';
+import { EGG_MAX, EGG_TO, MILKS, MILK_PRICE, WARM_MS } from '../game/onsen.js';
+import { bathWear, tickBathWear } from '../scene/bathWear.js';
+import { openSalts } from './BathPanel.js';
 import { materialOf } from '../game/materials.js';
 import { DISH_BY_ID } from '../game/cooking.js';
 import { FISH } from '../fishing/fishData.js';
@@ -40,12 +43,18 @@ const CSS = `
 .on-n { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 10px 0; font-size: 26px; font-weight: 800; color: #ffd98a; }
 .on-n button { width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(255,245,230,.14); color: inherit; font-size: 24px; cursor: pointer; }
 .on-n span { min-width: 80px; }
+.on-egg { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px 12px; border-radius: 14px; background: rgba(255,245,230,.1); }
+.on-egg i { font-style: normal; font-size: 28px; }
+.on-egg div { flex: 1; font-size: 15px; line-height: 1.35; }
+.on-egg small { display: block; opacity: .75; font-size: 12px; }
+.on-egg button { width: 42px; height: 42px; border: 0; border-radius: 50%; background: rgba(255,245,230,.16); color: inherit; font-size: 22px; cursor: pointer; }
+.on-egg b { min-width: 26px; text-align: center; font-size: 19px; color: #ffd98a; }
 .on-warn { margin: 6px 0; color: #ffb48a; font-size: 14px; }
 `;
 const STEP_ZH = ['清碎石', '挖池子', '蓋湯屋'];
 const TABS = [['pc', '🌰', '松果'], ['bk', '🧺', '採集'], ['fk', '🐟', '魚'], ['dish', '🍲', '料理'], ['furn', '🪑', '家具']];
 
-export function initOnsen({ net, hud, audio, modal, pic, home, setHome, setCoins, setBasket, setDishes, setFish, room, tipOnce }) {
+export function initOnsen({ net, hud, audio, modal, pic, home, setHome, setCoins, setBasket, setDishes, setFish, room, tipOnce, actions, player, remotes, bubbles, popEmoji, goCraft }) {
   const css = document.createElement('style');
   css.textContent = CSS;
   document.head.appendChild(css);
@@ -152,7 +161,7 @@ export function initOnsen({ net, hud, audio, modal, pic, home, setHome, setCoins
     );
   }
   function take(r) {
-    v = { ...v, ...r };
+    v = { ...v, ...r, saltTo: Date.now() + (r.salt?.ms ?? 0) };
     setCoins(r.pc);
     setBasket(r.bk);
     setDishes(r.dish);
@@ -184,9 +193,142 @@ export function initOnsen({ net, hud, audio, modal, pic, home, setHome, setCoins
     if (r.stage >= 3) return modal.close();
     main();
   }
+  // ---------- ♨️ 開幕以後 ----------
+  const mins = (ms) => `${Math.floor(ms / 60000)}:${String(Math.ceil((ms % 60000) / 1000) % 60).padStart(2, '0')}`;
+  let eggTimer = 0;
+  /** 蛋好了提醒一聲（人在別的地方也會） */
+  const eggWatch = () => {
+    clearTimeout(eggTimer);
+    if (v?.egg?.ms > 0) eggTimer = setTimeout(() => (audio.sfx('ding'), say(t('🥚 溫泉蛋泡好了！回溫泉谷的竹籃拿'), 6000)), v.egg.ms + 500);
+  };
+  const farWhy = (r) => ({ far: t('再走近一點'), poor: t('松果不夠'), none: t('身上沒有蛋'), wait: t('還沒好，再等一下') })[r?.reason] ?? t('現在不能用，等一下再試');
+  async function ask(ev, d) {
+    if (busy) return null;
+    busy = true;
+    const r = await net.request(ev, d);
+    busy = false;
+    if (r?.pc != null) take(r);
+    if (!r?.ok) r?.reason !== 'fast' && say(r ? farWhy(r) : t('連上伺服器才能用'), 2500);
+    return r;
+  }
+  async function eggs() {
+    const r = await net.request('onsenInfo');
+    if (!r?.ok) return say(t('連上伺服器才能用'));
+    take(r);
+    if (r.egg) {
+      const line = Object.entries(r.egg.m).map(([id, n]) => `${materialOf(id).icon} ×${n}`).join('　');
+      if (r.egg.ms <= 0) {
+        const g = await ask('onsenEggTake', {});
+        if (!g?.ok) return null;
+        audio.sfx('ding');
+        room().cheer();
+        return say(t('🥚 拿到了：{list}。在「🍲 料理」吃，撿松果會變快', { list: Object.entries(g.got).map(([id, n]) => `${t(DISH_BY_ID[id].zh)} ×${n}`).join('、') }), 6000);
+      }
+      const until = Date.now() + r.egg.ms;
+      return modal.open(t('🥚 溫泉蛋'), `<div class="on-pick"><div class="big">🧺</div><div class="ct-h">${line}</div><div class="on-n"><span>${mins(r.egg.ms)}</span></div><div class="dex-note">${t('去泡個湯，好了會叫你')}</div></div>`, (el) => {
+        const s = el.querySelector('.on-n span');
+        const iv = setInterval(() => {
+          const left = until - Date.now();
+          if (!s.isConnected || !modal.isOpen) return clearInterval(iv);
+          if (left <= 0) return clearInterval(iv), modal.close();
+          s.textContent = mins(left);
+        }, 500);
+      });
+    }
+    const ids = Object.keys(EGG_TO).filter((id) => r.bk[id] > 0);
+    if (!ids.length) return say(t('🥚 帶蛋來泡吧！雞蛋、鴨蛋、金蛋都可以'), 4500);
+    const m = Object.fromEntries(ids.map((id) => [id, 0]));
+    if (ids[0] !== 'gold_egg') m[ids[0]] = Math.min(EGG_MAX, r.bk[ids[0]]); // 金蛋比較少，不先幫他放
+    const sum = () => ids.reduce((a, id) => a + m[id], 0);
+    return modal.open(
+      t('🥚 溫泉蛋'),
+      `<div class="dex-note">${t('放進竹籃泡 5 分鐘，一次最多 {n} 顆', { n: EGG_MAX })}</div>
+       ${ids.map((id) => `<div class="on-egg" data-e="${id}"><i>${materialOf(id).icon}</i><div>${t(materialOf(id).zh)} ×${r.bk[id]}<small>→ ${t(DISH_BY_ID[EGG_TO[id]].zh)}</small></div><button type="button" data-d="-1">－</button><b></b><button type="button" data-d="1">＋</button></div>`).join('')}
+       <button type="button" class="ct-btn" id="on-ok" style="margin-top:14px"></button>`,
+      (el) => {
+        const ok = el.querySelector('#on-ok');
+        const draw = () => {
+          for (const q of el.querySelectorAll('.on-egg')) q.querySelector('b').textContent = m[q.dataset.e];
+          ok.textContent = t('放進去（{n} 顆）', { n: sum() });
+          ok.disabled = !sum();
+        };
+        draw();
+        for (const q of el.querySelectorAll('.on-egg')) for (const b of q.querySelectorAll('button')) b.addEventListener('click', () => {
+          const id = q.dataset.e;
+          const n = m[id] + Number(b.dataset.d);
+          if (n < 0 || n > r.bk[id] || sum() + Number(b.dataset.d) > EGG_MAX) return;
+          m[id] = n;
+          draw();
+        });
+        ok.addEventListener('click', async () => {
+          const g = await ask('onsenEggPut', { m });
+          if (!g?.ok) return;
+          modal.close();
+          eggWatch();
+          audio.sfx('plop');
+          say(t('🧺 蛋放好了，5 分鐘後來拿'), 3500);
+        });
+      },
+    );
+  }
+  function milk() {
+    modal.open(
+      t('🥛 湯上牛奶'),
+      `<div class="dex-note">${t('泡完湯來一瓶，咕嚕咕嚕')}</div><div class="on-pc" style="margin-top:10px">${Object.entries(MILKS).map(([k, x]) => `<button type="button" data-m="${k}">${x.icon}<small>${t(x.zh)}<br>${MILK_PRICE} 🌰</small></button>`).join('')}</div>`,
+      (el) => {
+        for (const b of el.querySelectorAll('[data-m]')) b.addEventListener('click', async () => {
+          const r = await ask('onsenMilk', { k: b.dataset.m });
+          if (!r?.ok) return;
+          modal.close();
+          audio.sfx('tap');
+          actions.eatDish(MILKS[b.dataset.m].color);
+        });
+      },
+    );
+  }
+  const salts = () => openSalts({ item: '', cell: null }, { modal, net, hud, audio, room: { saltAt: () => (v?.salt && v.saltTo > Date.now() ? v.salt.k : null) }, getHome: home, setMyHome: setHome, popEmoji, goCraft, pour: (k) => net.request('onsenSalt', { k }) });
+  const charOf = (id) => (id === net.id ? player.character : remotes.get(id)?.character);
+  net.on('onsenMilk', ({ id, k } = {}) => {
+    const ch = charOf(id);
+    if (!ch || !MILKS[k]) return;
+    bathWear(ch).drink(MILKS[k].color);
+    const who = id === net.id ? 'self' : id;
+    setTimeout(() => bubbles.show(who, '😋💕', { emoji: true }), 1500);
+    setTimeout(() => bubbles.show(who, t('嗝～')), 3600);
+  });
+
+  // 泡湯的樣子：自己、別人都用同一套（看坐在哪個位子），不多傳資料
+  const warm = new WeakMap(); // 角色 → 熱氣冒到幾點
+  let myPrev = null;
+  let checkT = 0;
+  function look(ch, seat, until) {
+    if (seat) warm.set(ch, Date.now() + WARM_MS);
+    const hot = Math.max(warm.get(ch) ?? 0, until ?? 0) > Date.now();
+    if (!seat && !hot && !warm.has(ch)) return; // 沒泡過的人什麼都不做
+    if (!hot) warm.delete(ch);
+    bathWear(ch).set({ towel: !!seat && seat.kind !== 'foot', blush: !!seat || hot, steam: hot && !seat });
+  }
+  function update(dt, time) {
+    tickBathWear(dt, time);
+    checkT -= dt;
+    if (checkT > 0) return;
+    checkT = 0.25;
+    const rm = room();
+    const here = rm.group.visible !== false && !!rm.soaking;
+    const mine = here ? rm.soaking() : null;
+    if (myPrev && !mine) net.socket?.emit('onsenWarm');
+    if (mine && !myPrev) tipOnce('onsenSoak', t('♨️ 泡著就好，跟坐營火一樣會慢慢撿到松果。帶「入浴劑」來可以讓整池變色'));
+    if (mine || myPrev) myPrev && !mine ? warm.set(player.character, Date.now() + WARM_MS) : null;
+    myPrev = mine;
+    look(player.character, mine);
+    for (const r of remotes.players.values()) {
+      if (r.npc) continue;
+      look(r.character, here && (r.state === 'sofa' || r.state === 'eat') ? rm.seatAt(r.pos.x, r.pos.z) : null, r.ow);
+    }
+  }
   net.on('onsen', (x) => {
     room().set(x);
-    if (v) v = { ...v, ...x };
+    if (v) v = { ...v, ...x, saltTo: Date.now() + (x.salt?.ms ?? 0) };
   });
   net.on('onsenStep', ({ stage, who }) => {
     audio.sfx('bell');
@@ -198,12 +340,17 @@ export function initOnsen({ net, hud, audio, modal, pic, home, setHome, setCoins
   });
   return {
     open,
+    eggs,
+    milk,
+    salts,
+    update,
     /** 走進溫泉谷：拿最新進度、第一次來教一下 */
     async enter() {
       const r = await net.request('onsenInfo');
       if (!r?.ok) return;
-      v = r;
+      v = { ...r, saltTo: Date.now() + (r.salt?.ms ?? 0) };
       room().set(r);
+      eggWatch();
       if (r.stage < 3) setTimeout(() => tipOnce('onsen', t('♨️ 走到捐贈箱旁邊按 E（手機按右下角 🎁），松果、用不到的東西都能一起蓋溫泉')), 2200);
     },
   };

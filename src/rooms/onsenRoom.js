@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { makeSign, lowpoly, makeResolver } from './shared.js';
+import { makeSign, lowpoly, makeResolver, makeCushionSeats } from './shared.js';
 import { SIGNS, NEAR_FADE } from './shared.js';
 import { kit } from '../scene/bakeColors.js';
 import { GlowLight } from '../scene/GlowLight.js';
 import { createOnsenSite, rockGeo } from './onsenSite.js';
-import { createOnsenValley, DUSK } from './onsenValley.js';
-import { ONSEN_R, ONSEN_BOX } from '../game/onsen.js';
+import { createOnsenValley, soakSeats, DUSK } from './onsenValley.js';
+import { ONSEN_R, ONSEN_BOX, ONSEN_EGG, ONSEN_MILK } from '../game/onsen.js';
 import { t } from '../i18n/i18n.js';
 
 /**
@@ -21,6 +21,24 @@ export function createOnsenRoom({ lowFx = false } = {}) {
   let stuff = null;
   let site = null;
   let view = null;
+  // ♨️ 泡湯的位子（跟坐墊同一套：坐著位置固定、移動就起來）
+  const seats = makeCushionSeats(soakSeats(), 0);
+  const isOpenNow = () => !!site?.open;
+  const dist = (p, o) => Math.hypot(p.x - o.x, p.z - o.z);
+  /** 池子、足湯旁邊：最近的空位（都有人就回傳 'full'） */
+  const freeSeat = (p) => {
+    if (!isOpenNow()) return null;
+    const by = seats.seats.find((s) => dist(p, s.out) < 1.3 || dist(p, s) < 2.3);
+    if (!by) return null;
+    // 同一個池子裡最近的空位（旁邊有人就往下一個坐）
+    let best = null;
+    const far = (s) => dist(p, s) + (s.pen ?? 0); // 足湯先坐看得到臉的那一排
+    for (const s of seats.seats) if (s.kind === by.kind && (!best || far(s) < far(best)) && !room.seatTaken?.(s)) best = s;
+    return best ?? 'full';
+  };
+  const nearEgg = (p) => isOpenNow() && dist(p, ONSEN_EGG) < 1.05;
+  const nearMilk = (p) => isOpenNow() && dist(p, ONSEN_MILK) < 1.9;
+  let wet = null;
 
   function buildLand() {
     const g = new THREE.Group();
@@ -112,6 +130,12 @@ export function createOnsenRoom({ lowFx = false } = {}) {
     stuff.ground.color.set(DUSK.ground);
   }
 
+  const resolve = makeResolver(colliders, { type: 'circle', r: ONSEN_R });
+  const tmp = new THREE.Vector3();
+  /** 別人泡在池子裡、坐在足湯椅上的高度 */
+  const heightAt = () => 0;
+  heightAt.seat = (x, z) => room.seatAt(x, z)?.h ?? null;
+
   const room = {
     id: 'onsen',
     label: t('♨️ 溫泉谷'),
@@ -124,7 +148,28 @@ export function createOnsenRoom({ lowFx = false } = {}) {
     spawn: { x: 0, z: ONSEN_R - 2.9, ry: Math.PI, camYaw: 0, camPitch: 0.36 },
     cameraDistance: 6.2,
     audio: { fire: 0, wind: 0.45, ambient: 1, water: 0.55, music: 0.6, song: 0 },
-    resolveCollision: makeResolver(colliders, { type: 'circle', r: ONSEN_R }),
+    resolveCollision(pos, r) {
+      if (seats.snap(pos)) return void (wet = seats.seatedOn());
+      pos.y = 0;
+      if (wet) {
+        // 起來：站到池子外面（外面被擋住就走踏腳石那邊上來）
+        const o = tmp.set(wet.out.x, 0, wet.out.z);
+        resolve(o, r);
+        const ok = dist(o, wet.out) < 0.5;
+        pos.set(ok ? o.x : 1.3, 0, ok ? o.z : 0.2);
+        wet = null;
+      }
+      resolve(pos, r);
+    },
+    /** 自己正在泡的位子（沒有就 null） */
+    soaking: () => (isOpenNow() ? seats.seatedOn() : null),
+    /** 別人坐在哪個位子 */
+    seatAt: (x, z) => (isOpenNow() ? (seats.seats.find((s) => Math.hypot(s.x - x, s.z - z) < 0.4) ?? null) : null),
+    heightAt,
+    seatTaken: null,
+    onSalt: null,
+    onEgg: null,
+    onMilk: null,
     /** main 接：按 E 捐東西 */
     onGive: null,
     /** main 接：開幕那一刻人在裡面（站在池子的位置要移出來） */
@@ -148,6 +193,7 @@ export function createOnsenRoom({ lowFx = false } = {}) {
       free(stuff.g);
       colliders.length = occluders.length = 0;
       stuff = site = null;
+      wet = null;
     },
     set(v) {
       if (!v?.on) return;
@@ -161,21 +207,54 @@ export function createOnsenRoom({ lowFx = false } = {}) {
     cheer: () => site?.cheer(),
     nearBox: (p) => (view?.stage ?? 0) < 3 && Math.hypot(p.x - ONSEN_BOX.x, p.z - ONSEN_BOX.z) < 2.3,
     onAction(name, actions) {
+      seats.track(actions);
+      if (seats.seatedOn()) {
+        if (name === 'interact') {
+          if (seats.seatedOn().kind === 'big') room.onSalt?.();
+          else actions.stop();
+        }
+        return ['interact', 'roast', 'blanket', 'stargaze'].includes(name); // 泡湯的時候這些先不理（不然會站到水面上）
+      }
       if (actions.state !== 'free') return false;
       if (name === 'roast') {
         actions.hud.toast(t('這裡不能生火，回營火再烤棉花糖吧 🔥'));
         return true;
       }
       if (name === 'interact') {
-        if (room.nearBox(actions.player.position)) return room.onGive?.(), true;
+        const p = actions.player.position;
+        if (room.nearBox(p)) return room.onGive?.(), true;
+        if (nearEgg(p)) return room.onEgg?.(), true;
+        if (nearMilk(p)) return room.onMilk?.(), true;
+        const s = freeSeat(p);
+        if (s === 'full') actions.hud.toast(t('這裡坐滿了，換個位置吧 ♨️'));
+        else if (s) actions.sit(s), site.cheer();
         return true;
       }
       return false;
     },
-    interactHint: (actions) => (actions?.player && room.nearBox(actions.player.position) ? ['🎁', t('捐東西')] : null),
-    prompt: (actions) => (room.nearBox(actions.player.position) ? t('<kbd>E</kbd> 🎁 捐松果、捐東西，一起蓋溫泉') : null),
-    update(dt, time, camera) {
-      site?.update(dt, time, camera);
+    interactHint(actions) {
+      if (!actions?.player) return null;
+      seats.track(actions);
+      const on = seats.seatedOn();
+      if (on) return on.kind === 'big' ? ['🧴', t('入浴劑')] : ['🧍', t('起身')];
+      if (actions.state !== 'free') return null;
+      const p = actions.player.position;
+      if (room.nearBox(p)) return ['🎁', t('捐東西')];
+      if (nearEgg(p)) return ['🥚', t('溫泉蛋')];
+      if (nearMilk(p)) return ['🥛', t('喝牛奶')];
+      const s = freeSeat(p);
+      return s ? ['♨️', s.kind === 'foot' ? t('泡腳') : t('泡湯')] : null;
+    },
+    prompt(actions) {
+      const p = actions.player.position;
+      if (room.nearBox(p)) return t('<kbd>E</kbd> 🎁 捐松果、捐東西，一起蓋溫泉');
+      if (nearEgg(p)) return t('<kbd>E</kbd> 🥚 溫泉蛋');
+      if (nearMilk(p)) return t('<kbd>E</kbd> 🥛 湯上牛奶');
+      const s = freeSeat(p);
+      return s ? (s.kind === 'foot' ? t('<kbd>E</kbd> ♨️ 泡腳') : t('<kbd>E</kbd> ♨️ 泡湯')) : null;
+    },
+    update(dt, time, camera, actions) {
+      site?.update(dt, time, camera, actions?.player?.position);
     },
   };
   return room;

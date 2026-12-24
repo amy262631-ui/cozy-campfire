@@ -93,7 +93,7 @@ const npcName = (name) => {
 };
 
 class RemotePlayer {
-  constructor({ id, name, fur, sp = 0, tl = '', er = '', rw = 0, ot = null, oc = null, pb = 0, rd = '', s, npc = false, mc = 0, rp = 0, rpd = 0, ti = '', wk = 0, eg = 0, nys = 0, gd = 0 }) {
+  constructor({ id, name, fur, sp = 0, tl = '', er = '', rw = 0, ot = null, oc = null, pb = 0, rd = '', s, npc = false, mc = 0, rp = 0, rpd = 0, ti = '', wk = 0, ow = 0, eg = 0, nys = 0, gd = 0 }) {
     this.id = id;
     this.npc = npc; // 營地居民（電腦角色）
     this.mc = !!mc; // 🛒 熊老闆（收購商）
@@ -113,6 +113,7 @@ class RemotePlayer {
     this.tag = makeNameTag(rpd ? `🧧 ${this._tagText}` : this._tagText, npc, this._ti);
     this._rpd = !!rpd;
     this.eg = eg || 0; // 🥚 解鎖的彩蛋特效（1 跳舞舞台燈、2 鞠躬花瓣）
+    this.ow = ow || 0; // ♨️ 剛泡完湯：身上冒熱氣到幾點
     this.nys = nys || 0; // 🎇 12/6 跨年：手上拿著仙女棒
     this.rpUntil = rp || 0; // 🧧 撒松果：金冠戴到幾點
     if (this.rpUntil > Date.now()) this.character.setTempHead(RP_OUTFIT);

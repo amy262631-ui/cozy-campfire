@@ -2790,12 +2790,13 @@ async function init() {
       const cards = list
         .map((d) => {
           const known = cooked.has(d.id);
-          const icons = d.enn ? `<em>${d.lan ? '🏮' : '🎫'}</em>` : d.need.map((sp) => `<em class="${haveOf(basket, sp) >= sp.n ? '' : 'miss'}">${specLabel(sp, t).split(' ')[0]}</em>`).join('');
+          const icons = d.enn ? `<em>${d.spa ? '♨️' : d.lan ? '🏮' : '🎫'}</em>` : d.need.map((sp) => `<em class="${haveOf(basket, sp) >= sp.n ? '' : 'miss'}">${specLabel(sp, t).split(' ')[0]}</em>`).join('');
           return `<button type="button" class="dish-card${can(d) ? ' ok' : ''}${known ? '' : ' lock'}${d.id === cookSel ? ' sel' : ''}" data-pick="${d.id}">${can(d) ? `<span class="dc-badge">${t('可煮')}</span>` : ''}<i class="dc-ic">${d.icon}</i><b class="dc-nm">${known ? dishName(d, t) : '？？？'}</b><span class="dc-mt">${icons}</span></button>`;
         })
         .join('');
       // 🙅 12/20 作者：不能只寫「材料還不夠」，要寫清楚真正的原因（月份限定、要烤肉爐、缺哪樣、缺調味料⋯）
       const cookWhy = (d, grill, homeAt, here) => {
+        if (d.spa) return t('♨️ 在溫泉谷把蛋放進竹籃泡 5 分鐘');
         if (d.lan) return t('🏮 元宵猜燈謎猜對 3 題送的');
         if (d.enn) return t('🎫 緣日小吃：到緣日看板用祭典券換');
         // 🗓️ 12/21 作者：只寫「還沒開放」玩家不知道要等多久 → 有開放日就寫日期
@@ -2818,7 +2819,7 @@ async function init() {
         const known = cooked.has(d.id);
         const ok = can(d) && here;
         const max = ok && !d.big ? Math.min(menuTimes(d.need), ...Object.entries(d.sea ?? {}).map(([k, c]) => Math.floor((pot?.sea?.[k] ?? 0) / c))) : 1;
-        const tag = d.lan ? `<small class="grill-tag">${t('🏮 元宵猜燈謎猜對 3 題送的')}</small>` : d.enn ? `<small class="grill-tag">${t('🏮 緣日限定：在緣日看板用 🎫 祭典券換')}</small>` : d.grill ? `<small class="grill-tag">${t('🍖 門口烤肉爐限定')}</small>` : d.bake ? `<small class="grill-tag">${t('🥧 帳篷小烤箱限定')}</small>` : homeAt === 'oven' && !homeCanCook(d, 'oven') ? `<small class="grill-tag">${t('🥧 烤箱做不了，用瓦斯爐或灶台')}</small>` : d.month ? `<small class="grill-tag">${t('🗓️ {m} 月限定', { m: d.month })}</small>` : '';
+        const tag = d.spa ? `<small class="grill-tag">${t('♨️ 在溫泉谷把蛋放進竹籃泡 5 分鐘')}</small>` : d.lan ? `<small class="grill-tag">${t('🏮 元宵猜燈謎猜對 3 題送的')}</small>` : d.enn ? `<small class="grill-tag">${t('🏮 緣日限定：在緣日看板用 🎫 祭典券換')}</small>` : d.grill ? `<small class="grill-tag">${t('🍖 門口烤肉爐限定')}</small>` : d.bake ? `<small class="grill-tag">${t('🥧 帳篷小烤箱限定')}</small>` : homeAt === 'oven' && !homeCanCook(d, 'oven') ? `<small class="grill-tag">${t('🥧 烤箱做不了，用瓦斯爐或灶台')}</small>` : d.month ? `<small class="grill-tag">${t('🗓️ {m} 月限定', { m: d.month })}</small>` : '';
         const needs = d.need
           .map((sp) => {
             const have = haveOf(basket, sp);
@@ -3696,8 +3697,15 @@ async function init() {
     setFish: (fk) => bagFish && (bagFish = { ...bagFish, fk }),
     room: () => rooms.onsen,
     tipOnce: (...a) => tipOnce(...a),
+    actions, player, remotes, bubbles,
+    popEmoji: (e) => popEmoji(e),
+    goCraft: () => fishingUI.openCreel('craft'),
   });
   rooms.onsen.onGive = () => onsen.open();
+  rooms.onsen.onEgg = () => onsen.eggs();
+  rooms.onsen.onMilk = () => onsen.milk();
+  rooms.onsen.onSalt = () => onsen.salts();
+  rooms.onsen.seatTaken = (seat) => remotes.anyNear(seat.x, seat.z, 0.4);
   rooms.onsen.onOpened = () => {
     // 開幕時剛好站在工地後面的人，會卡在新的池子、湯屋裡 → 移到大門前
     if (roomMgr.current.id !== 'onsen' || player.position.z > 2.8) return;
@@ -12229,6 +12237,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     spiritMeet.update(dt); // 🤝 12/18 先決定誰跟誰玩，下面小精靈更新時才會飛過去
     remotes.update(dt, elapsed, updateSpirits(dt));
     rpFx.update(dt);
+    onsen.update(dt, elapsed); // ♨️ 泡湯的毛巾、熱氣
     eggFx.update(dt, elapsed);
     eggFx2.update(dt, elapsed);
     pairEmo.update(dt);

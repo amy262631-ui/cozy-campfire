@@ -26,6 +26,20 @@ export const ONSEN_GATE = { a: -2.47, ...polar(-2.47, 18.7), trigger: polar(-2.4
 export const ONSEN_R = 11.5;
 export const ONSEN_BOX = { x: 0.6, z: 4.2 };
 
+/** ♨️ 開幕以後（12/24 第 3 批）：蛋籃、牛奶攤在哪裡；要站在旁邊才能用 */
+export const ONSEN_EGG = { x: -0.45, z: -1.75 };
+export const ONSEN_MILK = { x: -7, z: 1.6, ry: 0.85 };
+export const MILK_PRICE = 3;
+export const MILKS = { plain: { icon: '🥛', zh: '牛奶', color: 0xfffdf5 }, coffee: { icon: '🤎', zh: '咖啡牛奶', color: 0xc08a5c }, berry: { icon: '🍓', zh: '草莓牛奶', color: 0xffc3d0 } };
+/** 🥚 溫泉蛋：作者「雞蛋，因為身上很多」「金蛋、鴨蛋也設計吧，不然玩家很煩」→ 三種都收、可以混著放，越稀有效果越好 */
+export const EGG_TO = { egg: 'onsen_egg', duck_egg: 'onsen_duck', gold_egg: 'onsen_gold' };
+/** 可以倒進大池子的入浴劑（2/1 浴室的手作，同一種） */
+export const SALTS_OK = new Set(['salt_flower', 'salt_fruit', 'salt_sea']);
+export const EGG_MAX = 10; // 一次最多放幾顆
+export const EGG_MS = 5 * 60e3;
+export const BATH_MS = 10 * 60e3; // 🧴 入浴劑變色多久
+export const WARM_MS = 5 * 60e3; // 離開池子後身上冒熱氣多久（純好看）
+
 const BY_RARITY = [0, 1, 2, 4, 6, 6];
 /**
  * 一個東西算幾格（0＝不收：限定的、釣竿、造型、魚王、月票贊助的）
