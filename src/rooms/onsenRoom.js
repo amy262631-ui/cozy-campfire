@@ -29,7 +29,7 @@ export function createOnsenRoom({ lowFx = false } = {}) {
   /** 池子、足湯旁邊：最近的空位（都有人就回傳 'full'） */
   const freeSeat = (p) => {
     if (!isOpenNow()) return null;
-    const by = seats.seats.find((s) => dist(p, s.out) < 1.3 || dist(p, s) < 2.3);
+    const by = seats.seats.find((s) => dist(p, s.out) < 1.6 || dist(p, s) < 2.9);
     if (!by) return null;
     // 同一個池子裡最近的空位（旁邊有人就往下一個坐）
     let best = null;
@@ -180,6 +180,14 @@ export function createOnsenRoom({ lowFx = false } = {}) {
     },
     /** 自己正在泡的位子（沒有就 null） */
     soaking: () => (isOpenNow() ? seats.seatedOn() : null),
+    /** 跟別人同一瞬間坐到同一格：換到同一個池子的下一個空位（沒有空位就不動） */
+    moveSeat(actions) {
+      const on = seats.seatedOn();
+      if (!on) return;
+      let best = null;
+      for (const s of seats.seats) if (s !== on && s.kind === on.kind && (!best || dist(s, on) < dist(best, on)) && !room.seatTaken?.(s)) best = s;
+      if (best) actions.sit(best);
+    },
     /** 別人坐在哪個位子 */
     seatAt: (x, z) => (isOpenNow() ? (seats.seats.find((s) => Math.hypot(s.x - x, s.z - z) < 0.4) ?? null) : null),
     heightAt,

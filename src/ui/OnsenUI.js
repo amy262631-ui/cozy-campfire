@@ -341,7 +341,9 @@ export function initOnsen({ net, hud, audio, modal, pic, home, setHome, setCoins
     look(player.character, mine);
     for (const r of remotes.players.values()) {
       if (r.npc) continue;
-      look(r.character, here && (r.state === 'sofa' || r.state === 'eat') ? rm.seatAt(r.pos.x, r.pos.z) : null, r.ow);
+      const seat = here && (r.state === 'sofa' || r.state === 'eat') ? rm.seatAt(r.pos.x, r.pos.z) : null;
+      look(r.character, seat, r.ow);
+      if (seat && seat === mine && String(net.id) > String(r.id)) rm.moveSeat(actions); // 同時搶同一格：代號大的讓位
     }
   }
   net.on('onsen', (x) => {

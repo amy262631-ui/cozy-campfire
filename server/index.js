@@ -5560,7 +5560,7 @@ io.on('connection', (socket) => {
         return;
       }
     }
-    let wanted = ROOM_DEFS[data.room] ? data.room : DEFAULT_ROOM;
+    let wanted = ROOM_DEFS[data.room] && (data.room !== 'onsen' || onsenOn()) ? data.room : DEFAULT_ROOM; // ♨️ 溫泉谷還沒開：回營火
     campZone = Math.floor(num(data.zone, 0, 59, 0));
     let wantCh = Math.floor(num(data.ch, 0, 999, 0));
     // 朋友的邀請連結（?with=朋友的訪客代號）：到朋友所在的分流、地點，出現在他旁邊
