@@ -1495,7 +1495,7 @@ async function init() {
   let fitKeep = null;
   const fitShopBar = () => `<div class="fit-shopbar"><button type="button" id="fit-shop">${t('← 回小舖')}</button><b>${t('👒 試衣間')}</b></div>`;
   const backToShop = () => {
-    fitKeep = { ...fit.trying };
+    fitKeep = { trying: { ...fit.trying }, bare: { ...fit.bare } };
     exitWardrobe();
     fishingUI.el.modal.classList.remove('show');
     shopPanel.resume();

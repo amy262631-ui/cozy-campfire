@@ -25,6 +25,7 @@ export class FittingRoom {
     this.filter = 'all';
     this.part = 0; // 🎨 假髮選色：0＝頭髮、1＝髮飾
     this.trying = {}; // 部位 → { id, c }（還沒買的，只有自己看得到）
+    this.bare = {}; // 試穿整套時先脫掉的部位（買了才真的脫，沒買離開就穿回來）
     this.hist = [];
     this.tidy = null; // 🗑️ 作者整理衣櫃：勾起來要拿掉的（Set）；null＝沒在整理
     this.info = { sets: [], pass: false, looks: new Map() };
@@ -33,9 +34,10 @@ export class FittingRoom {
   /** 進衣櫃：問伺服器現在月票賣哪些、我的搭配 */
   async enter(tryId = null, keep = null) {
     this.tidy = null;
-    this.trying = { ...keep }; // 從小舖來回逛：剛剛試穿的還在身上
+    this.trying = { ...keep?.trying }; // 從小舖來回逛：剛剛試穿的還在身上
+    this.bare = { ...keep?.bare };
     this.hist = [];
-    if (keep && Object.keys(keep).length) this.d.apply();
+    if (Object.keys(this.trying).length) this.d.apply();
     this.kind = 'all';
     this.filter = 'all';
     if (tryId && this.shown().wear[OUTFIT_BY_ID[tryId]?.slot] !== tryId) setTimeout(() => this.tap(tryId), 0); // 從小舖新品點進來：直接試穿那一件
@@ -48,6 +50,7 @@ export class FittingRoom {
   leave() {
     const had = Object.keys(this.trying).length;
     this.trying = {};
+    this.bare = {};
     this.hist = [];
     if (had) this.d.apply();
   }
@@ -56,6 +59,7 @@ export class FittingRoom {
     const lk = this.d.look();
     const wear = { ...(lk.wear ?? {}) };
     const wearC = { ...(lk.wearC ?? {}) };
+    for (const s of Object.keys(this.bare)) delete wear[s];
     for (const [s, x] of Object.entries(this.trying)) (wear[s] = x.id), (wearC[x.id] = x.c);
     return { wear, wearC };
   }
@@ -243,7 +247,7 @@ export class FittingRoom {
   // ---------- 動作 ----------
   #keep() {
     const lk = this.d.look();
-    this.hist.push({ wear: { ...(lk.wear ?? {}) }, wearC: { ...(lk.wearC ?? {}) }, trying: structuredCloneSafe(this.trying) });
+    this.hist.push({ wear: { ...(lk.wear ?? {}) }, wearC: { ...(lk.wearC ?? {}) }, trying: structuredCloneSafe(this.trying), bare: { ...this.bare } });
     if (this.hist.length > 20) this.hist.shift();
   }
   #setMine(wear, wearC) {
@@ -271,6 +275,7 @@ export class FittingRoom {
       this.#setMine(w);
     } else if (this.#owns(o)) {
       delete this.trying[o.slot];
+      delete this.bare[o.slot];
       this.#setMine({ ...(lk.wear ?? {}), [o.slot]: id });
     } else this.trying[o.slot] = { id, c: 0 };
     this.#done();
@@ -281,16 +286,26 @@ export class FittingRoom {
     this.#keep();
     if (this.#owns(o) && (o.src !== 'fish' || this.#colsOwned(o).includes(c))) {
       delete this.trying[o.slot];
+      delete this.bare[o.slot];
       this.#setMine({ ...(this.d.look().wear ?? {}), [o.slot]: id }, { [id]: c });
     } else this.trying[o.slot] = { id, c };
     this.#done();
   }
+  /** 換整套（作者 12/24「換整套應該把其他周邊移除」）：上一套的圍裙、手拿、鞋子⋯全部脫掉，只留頭髮和臉妝 */
   trySet(set) {
     this.#keep();
     const lk = this.d.look();
     const wear = { ...(lk.wear ?? {}) };
-    let mine = false;
-    for (const o of this.#setItems(set)) {
+    const items = this.#setItems(set);
+    const stay = (id) => OUTFIT_BY_ID[id]?.slot === 'hair' || (OUTFIT_BY_ID[id]?.slot === 'face' && !OUTFIT_BY_ID[id].set);
+    const inSet = new Set(items.map((o) => o.slot));
+    for (const [s, x] of Object.entries(this.trying)) if (!stay(x.id)) delete this.trying[s];
+    this.bare = {};
+    const off = Object.keys(wear).filter((s) => !inSet.has(s) && !stay(wear[s]));
+    if (items.every((o) => this.#owns(o))) for (const s of off) delete wear[s]; // 整套都是自己的 → 真的脫掉
+    else for (const s of off) this.bare[s] = 1; // 只是試穿 → 先藏起來，沒買離開會穿回來
+    let mine = items.length > 0 && !Object.keys(this.bare).length && off.length > 0;
+    for (const o of items) {
       if (this.#owns(o)) (wear[o.slot] = o.id), delete this.trying[o.slot], (mine = true);
       else this.trying[o.slot] = { id: o.id, c: 0 };
     }
@@ -302,16 +317,19 @@ export class FittingRoom {
     if (!h) return;
     this.trying = h.trying;
     this.#setMine(h.wear, h.wearC);
+    this.bare = h.bare;
     this.#done();
   }
   off() {
     if (!Object.keys(this.shown().wear).length) return;
     this.#keep();
     this.trying = {};
+    this.bare = {};
     this.#setMine({});
     this.#done();
   }
   #done() {
+    if (!Object.keys(this.trying).length) this.bare = {}; // 沒有在試穿了 → 自己的衣服穿回來
     this.d.apply();
     this.d.sfx('tap');
     this.d.redraw();
@@ -330,6 +348,12 @@ export class FittingRoom {
     this.d.bought(r);
     for (const x of items) if (this.trying[OUTFIT_BY_ID[x.id].slot]?.id === x.id) delete this.trying[OUTFIT_BY_ID[x.id].slot];
     this.hist = [];
+    if (Object.keys(this.bare).length) {
+      const w = { ...this.d.look().wear }; // 整套買了 → 試穿時脫掉的那些真的脫掉
+      for (const s of Object.keys(this.bare)) if (!items.some((x) => OUTFIT_BY_ID[x.id].slot === s)) delete w[s];
+      this.bare = {};
+      this.#setMine(w);
+    }
     this.d.apply();
     this.d.sfx('bell');
     this.d.toast(t('👒 買到 {n} 件，已經穿上了！', { n: items.length }));
@@ -348,6 +372,7 @@ export class FittingRoom {
     if (!s) return;
     this.#keep();
     this.trying = {};
+    this.bare = {};
     this.#setMine({ ...s.wear }, Object.fromEntries(Object.values(s.wear).map((id) => [id, s.wearC?.[id] | 0])));
     this.#done();
   }
@@ -372,7 +397,7 @@ export class FittingRoom {
     body.querySelectorAll('[data-save]').forEach((b) => b.addEventListener('click', () => this.#saved({ i: Number(b.dataset.save) })));
     body.querySelectorAll('[data-delset]').forEach((b) => b.addEventListener('click', () => this.#saved({ i: Number(b.dataset.delset), del: 1 })));
     body.querySelectorAll('[data-useset]').forEach((b) => b.addEventListener('click', () => this.#useSet(Number(b.dataset.useset))));
-    body.querySelector('[data-tidy]')?.addEventListener('click', () => ((this.tidy = new Set()), (this.filter = 'own'), (this.trying = {}), this.d.apply(), this.d.redraw()));
+    body.querySelector('[data-tidy]')?.addEventListener('click', () => ((this.tidy = new Set()), (this.filter = 'own'), (this.trying = {}), (this.bare = {}), this.d.apply(), this.d.redraw()));
     body.querySelector('[data-tidyoff]')?.addEventListener('click', () => ((this.tidy = null), this.d.redraw()));
     body.querySelector('[data-tossgo]')?.addEventListener('click', () => this.#toss({ ids: [...this.tidy] }));
     body.querySelector('[data-tossback]')?.addEventListener('click', () => this.#toss({ back: 1 }));
