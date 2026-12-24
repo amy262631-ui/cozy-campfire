@@ -4,6 +4,7 @@ import { SIGNS, NEAR_FADE } from './shared.js';
 import { kit } from '../scene/bakeColors.js';
 import { GlowLight } from '../scene/GlowLight.js';
 import { createOnsenSite, rockGeo } from './onsenSite.js';
+import { createOnsenValley, DUSK } from './onsenValley.js';
 import { ONSEN_R, ONSEN_BOX } from '../game/onsen.js';
 import { t } from '../i18n/i18n.js';
 
@@ -33,9 +34,10 @@ export function createOnsenRoom({ lowFx = false } = {}) {
       m.position.y = y;
       m.receiveShadow = true;
       g.add(m);
+      return m.material;
     };
-    flat(ONSEN_R + 16, 0x33472f, 0);
-    flat(ONSEN_R, 0x4d6646, 0.004);
+    const far = flat(ONSEN_R + 16, 0x33472f, 0);
+    const ground = flat(ONSEN_R, 0x4d6646, 0.004);
     let sd = 222;
     const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
     // 樹：外圈一大片（兩種顆粒各一塊，一次畫完）
@@ -84,7 +86,7 @@ export function createOnsenRoom({ lowFx = false } = {}) {
     const sign = makeSign(t('🔥 回到營火'));
     sign.position.set(0, 3.2, ONSEN_R + 4.5); // 放在鏡頭後面：剛走進來不擋畫面，走回去的時候才看到
     g.add(sign);
-    return { g, sign };
+    return { g, sign, far, ground };
   }
   const free = (g) =>
     g.traverse((o) => {
@@ -94,6 +96,21 @@ export function createOnsenRoom({ lowFx = false } = {}) {
         o.dispose?.();
       }
     });
+
+  /** 這一段該是工地還是溫泉；開幕那一刻，裡面的人會看到整個換掉 */
+  function build() {
+    const open = (view?.stage ?? 0) >= 3;
+    if (site && site.open === open) return;
+    site?.dispose();
+    colliders.length = occluders.length = 0;
+    site = (open ? createOnsenValley : createOnsenSite)(group, colliders, occluders, { lowFx });
+    site.open = open;
+    if (!open) return;
+    room.fog.color.set(DUSK.fog);
+    room.background.set(DUSK.sky);
+    stuff.far.color.set(DUSK.far);
+    stuff.ground.color.set(DUSK.ground);
+  }
 
   const room = {
     id: 'onsen',
@@ -110,6 +127,8 @@ export function createOnsenRoom({ lowFx = false } = {}) {
     resolveCollision: makeResolver(colliders, { type: 'circle', r: ONSEN_R }),
     /** main 接：按 E 捐東西 */
     onGive: null,
+    /** main 接：開幕那一刻人在裡面（站在池子的位置要移出來） */
+    onOpened: null,
     get stage() {
       return view?.stage ?? 0;
     },
@@ -117,8 +136,8 @@ export function createOnsenRoom({ lowFx = false } = {}) {
       if (stuff) return;
       stuff = buildLand();
       group.add(stuff.g);
-      site = createOnsenSite(group, colliders, occluders, { lowFx });
-      if (view) site.set(view);
+      build();
+      if (view) site.set?.(view);
     },
     leave() {
       if (!stuff) return;
@@ -133,7 +152,11 @@ export function createOnsenRoom({ lowFx = false } = {}) {
     set(v) {
       if (!v?.on) return;
       view = v;
-      site?.set(v);
+      if (!stuff) return;
+      const was = site.open;
+      build();
+      if (site.open && !was) room.onOpened?.();
+      site.set?.(v);
     },
     cheer: () => site?.cheer(),
     nearBox: (p) => (view?.stage ?? 0) < 3 && Math.hypot(p.x - ONSEN_BOX.x, p.z - ONSEN_BOX.z) < 2.3,
@@ -151,8 +174,8 @@ export function createOnsenRoom({ lowFx = false } = {}) {
     },
     interactHint: (actions) => (actions?.player && room.nearBox(actions.player.position) ? ['🎁', t('捐東西')] : null),
     prompt: (actions) => (room.nearBox(actions.player.position) ? t('<kbd>E</kbd> 🎁 捐松果、捐東西，一起蓋溫泉') : null),
-    update(dt, time) {
-      site?.update(dt, time);
+    update(dt, time, camera) {
+      site?.update(dt, time, camera);
     },
   };
   return room;

@@ -7,7 +7,7 @@ import { t } from '../i18n/i18n.js';
 
 /**
  * ♨️ 溫泉谷裡的工地（作者 12/24 看過模擬圖）：大家捐到哪一段，樣子就跟著變
- *   0 清碎石（一堆石頭、地上冒煙）→ 1 挖池子（坑裡開始有水）→ 2 蓋湯屋（池子好了、木屋骨架）→ 3 開幕（大門）
+ *   0 清碎石（一堆石頭、地上冒煙）→ 1 挖池子（坑裡開始有水）→ 2 蓋湯屋（池子好了、木屋骨架）；集滿以後換成 onsenValley.js
  *   ⚡ 每一段合成一塊，換段才重蓋；熱氣最多 9 朵；走進來才蓋、離開就全部丟掉（rooms/onsenRoom.js）
  */
 /** 工地在溫泉谷裡的位置、大小 */
@@ -24,8 +24,8 @@ function rng(seed) {
   return () => ((s = (s * 16807) % 2147483647) / 2147483647);
 }
 /** 一塊有稜有角的石頭 */
-export function rockGeo(rnd, r) {
-  const g = new THREE.IcosahedronGeometry(r, 0);
+export function rockGeo(rnd, r, detail = 0) {
+  const g = new THREE.IcosahedronGeometry(r, detail);
   const p = g.attributes.position;
   const m = new Map();
   for (let i = 0; i < p.count; i++) {
@@ -143,18 +143,8 @@ const STAGE = [
     k.box(1.0, 1.2, 0.08, 0xf3e6cf, x - 1.05, 0.95, z + 0.98);
     for (let i = 0; i < 4; i++) k.box(1.5, 0.08, 0.2, i % 2 ? WOODL : WOOD, x + 0.9, 0.3 + i * 0.09, z + 1.45, { r: [0, 0.1 * (i % 2), 0] });
   },
-  // 3 開幕：大門（第 2 批再接溫泉谷裡面）
-  (k, rnd) => {
-    for (const s of [-1, 1]) k.cyl(0.13, 0.16, 3, WOOD, s * 1.45, 1.5, 0, { seg: 10 });
-    k.box(3.7, 0.18, 0.26, WOODD, 0, 3.02, 0);
-    k.box(3.2, 0.14, 0.18, WOODD, 0, 2.55, 0);
-    k.box(1.9, 0.62, 0.1, WOODL, 0, 2.78, 0.14);
-    for (const s of [-1, 1]) for (let i = 0; i < 9; i++) k.cyl(0.07, 0.07, 1.1 + rnd() * 0.12, i % 4 ? 0xc9b36a : 0xb59d52, s * (1.95 + i * 0.25), 0.56, -0.05 - i * 0.05, { seg: 6 });
-    for (let i = 0; i < 7; i++) k.cyl(0.36, 0.4, 0.08, ROCK[i % 3], Math.sin(i * 1.7) * 0.25, 0.03, 2.6 - i * 0.8, { seg: 7, s: [1, 1, 0.78] });
-    for (let i = 0; i < 8; i++) rock(k, rnd, (i % 2 ? 1 : -1) * (2.3 + rnd() * 1.6), 0.14, 0.7 + rnd() * 0.6, 0.22 + rnd() * 0.2);
-  },
 ];
-const WATER = [null, { r: 0.85, x: 0.5, z: -1.6, y: 0.05 }, { r: 1.42, x: 1.35, z: -1.5, y: 0.2 }, null];
+const WATER = [null, { r: 0.85, x: 0.5, z: -1.6, y: 0.05 }, { r: 1.42, x: 1.35, z: -1.5, y: 0.2 }];
 
 const FONT = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
 function fitText(x, s, cx, cy, size, maxW, color, weight = 700) {
@@ -197,10 +187,9 @@ export function createOnsenSite(group, colliders, occluders, { lowFx = false } =
       root.add(p);
       return p;
     };
-    const A = plane(1.95, 0.92, -3.35, 1.45, 1.796, 0, 0.64, 0.48, 1);
-    const B = plane(0.82, 0.42, 1.35, 0.36, 3.106, 0.52, 0.72, 0.94, 1);
-    const C = plane(2.4, 1.42, 3.4, 1.55, 1.85, 0, 0, 0.59, 0.6);
-    const G = plane(1.8, 0.56, 0, 2.78, 0.2, 0.62, 0.3, 1, 0.5);
+    plane(1.95, 0.92, -3.35, 1.45, 1.796, 0, 0.64, 0.48, 1);
+    plane(0.82, 0.42, 1.35, 0.36, 3.106, 0.52, 0.72, 0.94, 1);
+    plane(2.4, 1.42, 3.4, 1.55, 1.85, 0, 0, 0.59, 0.6);
     const draw = () => {
       x.clearRect(0, 0, 1024, 640);
       x.textAlign = 'center';
@@ -208,11 +197,10 @@ export function createOnsenSite(group, colliders, occluders, { lowFx = false } =
       fitText(x, t('溫泉施工中'), 246, 86, 74, 450, '#5a2f18', 900);
       fitText(x, t('大家一起把它挖出來'), 246, 166, 38, 450, '#7a4a2a');
       fitText(x, t('捐贈箱'), 747, 90, 96, 400, '#fff3dc', 900);
-      fitText(x, t('迷霧溫泉谷'), 829, 384, 66, 360, '#5a2f18', 900);
       const X = 30;
       const W = 544;
       const y0 = 256;
-      fitText(x, v.stage >= 3 ? t('♨ 開幕了！') : t('♨ 第 {n} 段', { n: v.stage + 1 }), 302, y0 + 54, 56, 540, '#5a2f18', 900);
+      fitText(x, t('♨ 第 {n} 段', { n: v.stage + 1 }), 302, y0 + 54, 56, 540, '#5a2f18', 900);
       const Y = y0 + 122;
       const H = 72;
       const k = Math.min(1, v.n / ONSEN_TOTAL);
@@ -236,8 +224,6 @@ export function createOnsenSite(group, colliders, occluders, { lowFx = false } =
       });
       fitText(x, v.today ? t('今天 {n} 人幫忙', { n: v.today }) : t('松果、用不到的東西都可以'), 302, y0 + 322, 34, 530, '#7a4a2a');
       tex.needsUpdate = true;
-      A.visible = B.visible = C.visible = v.stage < 3;
-      G.visible = v.stage >= 3;
     };
     return draw;
   }
@@ -276,11 +262,10 @@ export function createOnsenSite(group, colliders, occluders, { lowFx = false } =
     const rnd = rng(1224 + s);
     STAGE[s](k, rnd);
     // 燈籠
-    for (const [x, y, z] of s < 3 ? [[-4.35, 2.1, 1.85], [-2.35, 2.1, 1.85]] : [[-1.1, 2.2, 0.08], [1.1, 2.2, 0.08]]) {
+    for (const [x, y, z] of [[-4.35, 2.1, 1.85], [-2.35, 2.1, 1.85]]) {
       k.ball(0.16, 0xffdfa6, x, y, z, { s: [1, 1.2, 1] });
       for (const q of [-1, 1]) k.cyl(0.08, 0.08, 0.04, 0x3a2a22, x, y + q * 0.18, z, { seg: 10 });
     }
-    S.glows.forEach((g, i) => g.position.set(...(s < 3 ? [-4.35 + i * 2, 2.1, 1.95] : [-1.1 + i * 2.2, 2.2, 0.2])));
     S.body = k.done(mat());
     S.body.castShadow = S.body.receiveShadow = true;
     root.add(S.body);
@@ -292,14 +277,12 @@ export function createOnsenSite(group, colliders, occluders, { lowFx = false } =
       S.water.geometry = disc(w.r);
       S.water.position.set(w.x, w.y, w.z);
     }
-    if (s >= 3) for (const c of cols) colliders.includes(c) && colliders.splice(colliders.indexOf(c), 1);
-    if (s >= 3 && !S.gate) colliders.push(...(S.gate = [-1.45, 1.45, -2.4, 2.4, -3.3, 3.3].map((x) => toWorld(x, 0, 0.45))));
   }
   /** 🦫 水豚工頭：走進溫泉谷才下載 */
   import('../scene/capybara.js')
     .then(({ buildCapybara }) => {
       if (dead) return;
-      capy = buildCapybara({ hat: v.stage >= 3 ? 'bath' : 'helmet' });
+      capy = buildCapybara({ hat: 'helmet' });
       capy.root.scale.setScalar(0.95);
       capy.root.position.set(-0.2, 0, 2.55);
       root.add(capy.root);
@@ -312,7 +295,7 @@ export function createOnsenSite(group, colliders, occluders, { lowFx = false } =
       v = { ...v, ...nv };
       setStage(v.stage);
       S.draw();
-      if (up) capy?.setHat(v.stage >= 3 ? 'bath' : 'helmet'), capy?.cheer(6);
+      if (up) capy?.cheer(6);
     },
     /** 有人捐：水豚開心一下 */
     cheer: () => capy?.cheer(),

@@ -7399,6 +7399,7 @@ export const EN = {
   "♨️ 溫泉谷蓋好了！{n} 個人一起完成的，快去看看": "♨️ The hot spring is finished! {n} people built it. Go take a look",
   "♨️ 溫泉谷的「{part}」完成了！{n} 個人一起幫忙": "♨️ Hot spring: \"{part}\" is done! {n} people helped",
   "♨️ 走到捐贈箱旁邊按 E（手機按右下角 🎁），松果、用不到的東西都能一起蓋溫泉": "♨️ Stand by the donation box and press E (🎁 on mobile). Pinecones and spare items all help",
+  "湯上牛奶": "After-bath milk",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",

@@ -3698,6 +3698,13 @@ async function init() {
     tipOnce: (...a) => tipOnce(...a),
   });
   rooms.onsen.onGive = () => onsen.open();
+  rooms.onsen.onOpened = () => {
+    // 開幕時剛好站在工地後面的人，會卡在新的池子、湯屋裡 → 移到大門前
+    if (roomMgr.current.id !== 'onsen' || player.position.z > 2.8) return;
+    const sp = rooms.onsen.spawn;
+    player.position.set(sp.x, 0, sp.z);
+    net.switchRoom('onsen', { x: sp.x, z: sp.z, ry: sp.ry }); // 告訴伺服器新位置（不然會被當成瞬移拉回來）
+  };
   // 🛍️ 12/23 週末市集（帳篷門口擺攤）
   const market = initMarket({
     net,
