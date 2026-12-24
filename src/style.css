@@ -10091,6 +10091,10 @@ body.wardrobe #pc-chip { position: relative; z-index: 60; }
 .fit-card > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 4px; font-size: 12px; line-height: 1.25; }
 .fit-card > em { display: block; margin-top: 1px; font-size: 12.5px; font-style: normal; font-weight: 700; color: #f7cf86; }
 .fit-card.own > em { color: #a9d8a0; }
+.pm-h { margin: 18px 2px 8px; padding: 7px 12px; border-left: 4px solid #e0a050; border-radius: 4px 12px 12px 4px; background: #ffffff0d; text-align: left; }
+.pm-h b { display: block; font-size: 16px; color: #ffe2b4; }
+.pm-h small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: #e3c9a4; }
+.fit-mon { position: absolute; left: 8px; top: 7px; padding: 0 6px; border-radius: 8px; background: #6d4a2b; color: #ffe2b4; font-size: 11px; font-weight: 700; }
 .fit-cn { position: absolute; right: 7px; top: 7px; padding: 0 5px; border-radius: 8px; background: rgba(40, 28, 20, 0.75); color: #ffe9c8; font-size: 11px; }
 .fit-card .wd-cols { gap: 5px; }
 .fit-bar { position: sticky; bottom: -10px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px -6px -10px; padding: 9px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 2px solid #a87a3c; border-radius: 14px 14px 0 0; background: #4b3524; }

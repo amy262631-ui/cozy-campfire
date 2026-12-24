@@ -15,6 +15,7 @@ import { lanOn } from '../game/lantern.js'; // 🏮 元宵花燈
 import { YARD_ITEMS, normYard, isBigYard, isDoorYard, YARD_SMALL_MAX } from '../game/yardCatalog.js';
 import { SIGNS } from '../game/signCatalog.js';
 import { TENT_NAME_MAX, TENT_NAME_PRICE, tentNamePrice } from '../game/tentName.js'; // 🏷️ 12/8 帳篷取名
+import { PASS_LOOK_PRICE, PASS_HAIR_OLD_PRICE } from '../game/pass.js';
 import { addCloseX } from './CloseX.js';
 import { isXmasShop as isXmas, seasonShop } from '../game/season.js'; // 🛒 聖誕商品 12/1～1/15
 import { isOpen, open1204, openNext, taipeiDay } from '../game/dailySpecial.js';
@@ -823,19 +824,28 @@ export class ShopPanel {
       const locked = !pmi.rank;
       const dis = done || pmi.preview || (!locked && (coins == null || coins < x.price)) || (!locked && kind === 'furn' && !pmi.tent); // 沒月票的：可以點開看樣子
       const st = pmi.preview ? 'aria-disabled="true"' : done ? 'aria-disabled="true"' : locked ? `data-needpass="${x.id}" data-pkind="${kind}" data-price="${x.price}"` : dis ? 'aria-disabled="true"' : `data-pm="${x.id}" data-kind="${kind}"`;
-      return this.#card({ pic: `${kind === 'look' ? 'o' : 'f'}/${x.id}`, icon: o.icon, name, attr: kind === 'look' && !pmi.preview ? `data-go="o:${x.id}"` : st, cls: done ? ' own' : '', poor: !done && !locked && (coins == null || coins < x.price), n: kind === 'furn' ? x.have : 0, line: done ? t('✔ 有') : `🌰 ${x.price.toLocaleString()}` });
+      return this.#card({ pic: `${kind === 'look' ? 'o' : 'f'}/${x.id}`, icon: o.icon, name, attr: kind === 'look' && !pmi.preview ? `data-go="o:${x.id}"` : st, cls: done ? ' own' : '', poor: !done && !locked && (coins == null || coins < x.price), n: kind === 'furn' ? x.have : 0, tag: x.mTag ? `<small class="fit-mon">${t('{m} 月', { m: Number(x.m.slice(5)) })}</small>` : '', line: done ? t('✔ 有') : `🌰 ${x.price.toLocaleString()}` });
     };
     const lookYm = pmi?.lookYm ?? pmi?.ym ?? '';
-    // 💇 作者 11/26：之前月份的假髮都能買（不下架） → 當月一區、前幾個月一區（舊伺服器沒給 m 就全部當當月）
-    const nowLooks = pmi?.looks?.filter((x) => !x.m || x.m === lookYm) ?? [];
-    const oldLooks = pmi?.looks?.filter((x) => x.m && x.m !== lookYm) ?? [];
+    // 💇 作者 12/24「可」：分 4 區 → 本月假髮、本月限定造型、一直都有賣的（愛心魔法少女）、之前月份的假髮（卡片角落標幾月）
+    const lookOf = (x) => this.outfitOf?.(x.id);
+    const mNow = Number(lookYm.slice(5));
+    const thisM = (x) => !x.m || x.m === lookYm;
+    const inShop = pmi?.looks ?? [];
+    const stays = inShop.filter((x) => lookOf(x)?.stay);
+    const wigs = inShop.filter((x) => lookOf(x)?.slot === 'hair' && thisM(x));
+    const limited = inShop.filter((x) => lookOf(x)?.slot !== 'hair' && !lookOf(x)?.stay && thisM(x));
+    const oldWigs = inShop.filter((x) => lookOf(x)?.slot === 'hair' && !thisM(x)).map((x) => ({ ...x, mTag: true }));
+    const lastDay = lookYm ? `${mNow}/${new Date(Number(lookYm.slice(0, 4)), mNow, 0).getDate()}` : '';
+    const lookSec = (title, hint, list) => (list.length ? `<div class="pm-h"><b>${title}</b><small>${hint}</small></div><div class="fit-grid">${list.map((x) => pmCard('look', x)).join('')}</div>` : '');
     const monthly = pmOn
-      ? `${pmi.looks.length ? `<div class="shop-sub">${t('💇 {m} 月造型', { m: Number(lookYm.slice(5)) })}</div>
-        <div class="shop-hint">${t('有月票的人才能買・假髮上架後一直都能買・買了永久是你的')}${pmi.preview ? `<br>${t('👀 這是預覽，{d} 起才能買', { d: openDay(pmi.ym) })}` : ''}</div>
-        <div class="fit-grid">${nowLooks.map((x) => pmCard('look', x)).join('')}</div>
-        ${oldLooks.length ? `<div class="shop-sub">${t('💇 之前的假髮（有月票都能買）')}</div><div class="fit-grid">${oldLooks.map((x) => pmCard('look', x)).join('')}</div>` : ''}` : ''}
+      ? `${inShop.length ? `<div class="shop-hint">${t('有月票的人才能買・買了永久是你的')}${pmi.preview ? `<br>${t('👀 這是預覽，{d} 起才能買', { d: openDay(pmi.ym) })}` : ''}</div>
+        ${lookSec(t('💇 {m} 月假髮', { m: mNow }), t('這個月 {a} 🌰，下個月起 {b} 🌰・一直都買得到', { a: PASS_LOOK_PRICE.hair, b: PASS_HAIR_OLD_PRICE }), wigs)}
+        ${lookSec(t('👘 {m} 月限定造型', { m: mNow }), t('只賣到 {d}，明年 {m} 月再回來', { d: lastDay, m: mNow }), limited)}
+        ${lookSec(t('💖 愛心魔法少女'), t('一直都有賣'), stays)}
+        ${lookSec(t('💇 之前月份的假髮'), t('每款 {b} 🌰・一直都買得到', { b: PASS_HAIR_OLD_PRICE }), oldWigs)}` : ''}
         ${pmi.looks.some((x) => this.outfitOf?.(x.id)?.slot === 'clip') ? `<div class="shop-hint">${t('📎 髮夾每種頭髮都能戴，也能跟帽子、假髮一起戴（造型 → 📎 髮夾）')}</div>` : ''}
-        ${pmi.furn.length ? `<div class="shop-sub">${t('🎄 {m} 月限定家具', { m: Number((pmi.lookYm ?? pmi.ym).slice(5)) })}</div><div class="fit-grid">${pmi.furn.map((x) => pmCard('furn', x)).join('')}</div>${pmi.tent ? '' : `<div class="shop-hint">${t('⛺ 先有帳篷，才能買家具')}</div>`}` : ''}`
+        ${pmi.furn.length ? `<div class="pm-h"><b>${t('🎄 {m} 月限定家具', { m: mNow })}</b><small>${t('只賣到 {d}，明年 {m} 月再回來', { d: lastDay, m: mNow })}</small></div><div class="fit-grid">${pmi.furn.map((x) => pmCard('furn', x)).join('')}</div>${pmi.tent ? '' : `<div class="shop-hint">${t('⛺ 先有帳篷，才能買家具')}</div>`}` : ''}`
       : '';
     // 🎫 作者 11/28：月票分頁最上面放「購買月票」（原本畫面上找不到買月票的地方）；有月票就顯示剩幾天＋續買／升級
     const pinfo = isPass ? this.passInfo?.() : null;
