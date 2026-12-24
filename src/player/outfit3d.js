@@ -10,6 +10,7 @@ import { OUTFIT_BY_ID, splitColor, colorOf } from '../game/outfits.js';
 import { downPattern, chefPattern, addChefTrim, addDownTrim, buildChefHat, buildApron } from './outfitChef.js'; // 👨‍🍳 2027/1 廚師套裝、🧥 羽絨背心
 import { buildHair } from './hair3d.js';
 import { buildBox } from './outfitBox.js'; // 📦 2027/4 紙箱機器人
+import { buildBugSuit } from './outfitBug.js'; // 🐛🦋 2027/3 毛毛蟲變蝴蝶裝
 import { buildManga } from './outfitManga.js'; // 💢 2027/1 漫畫符號髮夾
 import { happiPattern, buildFoxMask } from './outfitEnnichi.js'; // 🏮 12/19 緣日：法被、狐狸面具
 import { buildHeartDress, buildHeartClip, buildHeartWand } from './outfitHeart.js'; // 💖 12/18 愛心蝴蝶結魔法少女
@@ -354,6 +355,9 @@ export function buildOutfit(id, opts = {}) {
     case 'boxbody':
       buildBox(g, o.kind); // 📦 紙箱機器人
       if (o.kind === 'boxhead') g.userData.hatTop = 0.42;
+      break;
+    case 'bugsuit':
+      buildBugSuit(g, cIdx || 0); // 🐛🦋
       break;
     case 'manga':
       buildManga(g, o.st); // 💢 怒筋、冷汗、Zzz

@@ -1425,7 +1425,7 @@ async function init() {
     ['💢', '漫畫符號', ['manga']],
     ['💄', '妝容・貼紙', ['makeup']],
     ['🎅', '鬍子', ['beard']],
-    ['🦺', '背心・外套', ['vest', 'lifejacket', 'psuit', 'pcoat', 'boxbody']],
+    ['🦺', '背心・外套', ['vest', 'lifejacket', 'psuit', 'pcoat', 'boxbody', 'bugsuit']],
     ['👗', '洋裝', ['maiddress', 'mgdress', 'hdress', 'pdress']],
     ['👜', '包包', ['docbag', 'bagpicnic', 'baground', 'bagbear', 'bagtote', 'bagtackle', 'bagmess']],
     ['☂️', '雨傘', ['pbrolly']],

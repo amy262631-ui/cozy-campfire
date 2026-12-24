@@ -276,6 +276,8 @@ export const OUTFITS = [
   { id: 'mk_angry', slot: 'clip', kind: 'manga', st: 'angry', c1: 0xe23a3a, icon: '💢', zh: '怒筋髮夾', src: 'fish', from: '2027-01-01', price: 50 },
   { id: 'mk_sweat', slot: 'clip', kind: 'manga', st: 'sweat', c1: 0x72c4f6, icon: '💦', zh: '冷汗髮夾', src: 'fish', from: '2027-01-01', price: 50 },
   { id: 'mk_zzz', slot: 'clip', kind: 'manga', st: 'zzz', c1: 0x8f86d8, icon: '💤', zh: '打瞌睡髮夾', src: 'fish', from: '2027-01-01', price: 50 },
+  // 🐛🦋 2027/3 毛毛蟲變蝴蝶裝（作者 12/24 18:40；一整套占外套一格；模型和變身在 player/outfitBug.js）
+  { id: 'bug_suit', slot: 'coat', kind: 'bugsuit', c1: 0x9ed25a, c2: 0x7a56d8, colors: [[0x9ed25a, 0x7a56d8], [0xffb04a, 0x3a2418], [0xf8b0cc, 0xa878e0]], czh: ['青綠', '橘子', '粉紅'], icon: '🐛', zh: '毛毛蟲變蝴蝶裝', src: 'fish', from: '2027-03-01', price: 350 },
   // 📦 2027/4 紙箱機器人（作者 12/24 13:55 看模擬圖說可；模型在 player/outfitBox.js；跳舞、拜拜或兩台站一起燈會閃）
   { id: 'box_head', slot: 'head', kind: 'boxhead', c1: 0xcf9d63, c2: 0xe85a4a, icon: '🤖', zh: '紙箱機器人頭套', src: 'fish', set: 'robot', from: '2027-04-01', price: 150 },
   { id: 'box_body', slot: 'coat', kind: 'boxbody', c1: 0xcf9d63, c2: 0x4a90d8, icon: '📦', zh: '紙箱機器人身體', src: 'fish', set: 'robot', from: '2027-04-01', price: 240 },
