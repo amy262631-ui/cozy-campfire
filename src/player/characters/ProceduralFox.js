@@ -11,7 +11,9 @@ import { buildOutfit, animateOutfit, addSoot } from '../outfit3d.js';
 import { OUTFIT_BY_ID, splitColor, colorOf } from '../../game/outfits.js';
 import { buildPassSleeve } from '../outfitPass.js';
 import { HAIR_VOLUME } from '../hair3d.js';
+import { buildCream } from '../cream.js'; // 🍰 驚喜箱的奶油臉
 import { stickOut } from '../outfitManga.js';
+import { boxTick, BODY_BOX } from '../outfitBox.js'; // 📦 紙箱機器人
 import { buildClip, clipFit, clipOut } from '../clip3d.js';
 import { animateClip } from '../clipJan.js';
 import { mergeStatic } from '../../scene/mergeStatic.js';
@@ -1038,6 +1040,20 @@ export class ProceduralFox {
       this.outfit[slot] = g;
       if (g) (slot === 'head' || slot === 'hair' ? this.head : this.torso).add(g);
     }
+    // 📦 紙箱機器人：頭套裡看不到頭髮（會從箱子穿出來）、耳朵伸到箱頂外面；紙箱身體把背包、圍巾、圍裙先藏起來，手在箱子外面
+    const boxH = (this._boxH = OUTFIT_BY_ID[wear.head]?.kind === 'boxhead');
+    this._boxB = OUTFIT_BY_ID[wear.coat]?.kind === 'boxbody';
+    if (boxH && this.outfit.hair) this.outfit.hair.visible = false;
+    // 📦 箱子比肚子寬：釣竿、樹枝拿到箱子前面來，才不會插在箱子裡
+    this.rod.group.position.z = this._boxB ? 0.45 : 0.28;
+    this.stick.group.position.z = this._boxB ? 0.45 : 0.3;
+    this.log.position.z = this._boxB ? 0.5 : 0.34;
+    if (this._boxB) for (const k of ['back', 'neck', 'apron']) if (this.outfit[k]) this.outfit[k].visible = false;
+    for (const e of this.ears ?? []) {
+      const u = (e.userData.boxBase ??= { y: e.position.y, s: e.scale.clone() });
+      e.position.y = u.y + (boxH ? 0.1 : 0);
+      e.scale.copy(u.s).multiplyScalar(boxH ? 1.12 : 1);
+    }
     // 👨‍🍳 有袖子的外套（2027/1 廚師服）：兩隻手各套一節袖子
     for (const b of this.outfit.sleeves ?? []) offWear(b);
     this.outfit.sleeves = [];
@@ -1091,11 +1107,11 @@ export class ProceduralFox {
     // 耳朵太長（兔耳）時帽子稍微往上
     if (this.outfit.head && this.species.ears === 'long') this.outfit.head.position.y = 0.03;
     // 🎒 背了背包、翅膀、披風：尾巴往後下方翹開，不會插進背上的東西
-    const backOn = fit.back || OUTFIT_BY_ID[wear.coat]?.st === 'raincoat'; // ☂️ 雨衣背後有連帽，尾巴也要讓開
+    const backOn = fit.back || this._boxB || OUTFIT_BY_ID[wear.coat]?.st === 'raincoat'; // ☂️ 雨衣背後有連帽，尾巴也要讓開
     this.tail.rotation.x = backOn ? -0.75 : 0;
     this.tail.position.set(0, backOn ? 0.2 : 0.28, backOn ? -0.34 : -0.3);
     // 有頭髮的時候，帽子跟著頭髮的蓬度放大、往上一點，戴在頭髮上面（不會陷進頭髮裡）
-    const vol = this.outfit.hair ? (HAIR_VOLUME[OUTFIT_BY_ID[wear.hair]?.hair] ?? 0.04) : 0;
+    const vol = this.outfit.hair && !boxH ? (HAIR_VOLUME[OUTFIT_BY_ID[wear.hair]?.hair] ?? 0.04) : 0;
     if (this.outfit.head && vol) {
       this.outfit.head.scale.setScalar(1 + vol * 1.5);
       this.outfit.head.position.y += vol * (this.outfit.head.userData.low ? 0.18 : 0.6);
@@ -1142,6 +1158,7 @@ export class ProceduralFox {
         this.outfit.clip = g;
       }
     }
+    if (this.cream) this.setCream(this.cream.left); // 🍰 換帽子、頭髮：奶油重擺
     // 😵 吃了黑暗料理的時候換了頭髮：重新套一次（假髮要變焦黑、捲捲頭要拿掉或加回來）
     if (this.burnt) {
       this.setBurnt(false);
@@ -1235,6 +1252,16 @@ export class ProceduralFox {
   }
 
   /** 💀 吃了黑暗料理：臉焦黑、頭髮炸開、頭上冒綠煙（作者 11/19）；on＝false 恢復 */
+  /** 🍰 被驚喜箱噴到奶油（sec 秒後不見；0＝馬上拿掉） */
+  setCream(sec = 60) {
+    if (this.cream) this.head.remove(this.cream.g);
+    this.cream = null;
+    if (sec <= 0) return;
+    const g = buildCream(!!this.outfit?.head || !!this.outfit?.hair);
+    this.head.add(g);
+    this.cream = { g, left: sec };
+  }
+
   setBurnt(on) {
     if (!on) {
       if (this.burnt) this.head.remove(this.burnt.g);
@@ -1324,6 +1351,8 @@ export class ProceduralFox {
     }
     if (this.outfit?.back) animateOutfit(this.outfit.back, t);
     if (this.outfit?.head?.userData.ny) animateOutfit(this.outfit.head, t); // 🎆 2027 髮箍
+    boxTick(this); // 📦 紙箱機器人的燈
+    if (this.cream && (this.cream.left -= dt) <= 0) this.setCream(0);
     this.outfit?.clip?.userData.manga?.(t); // 💢 漫畫符號輕輕動
     if (this.outfit?.clip?.userData.swing) animateClip(this.outfit.clip, dt); // 🎀 髮夾的緞帶、流蘇跟著甩
     if (this.outfit?.head?.userData.swing) animateClip(this.outfit.head, dt); // 🦁 舞獅毛帽的綁帶毛球跟著晃
@@ -1791,6 +1820,7 @@ export class ProceduralFox {
       this.log.position.copy(armsT[0]).add(armsT[1]).multiplyScalar(0.5);
       this.log.position.y += 0.02;
       this.log.position.z += 0.06;
+      if (this._boxB) this.log.position.z = Math.max(this.log.position.z, 0.5);
     } else {
       headRZ = Math.sin(t * 0.7) * 0.06; // idle 歪頭晃晃
     }
@@ -1840,6 +1870,13 @@ export class ProceduralFox {
       if (this.magic) tg = (this._mgTg ??= new THREE.Vector3()).copy(tg).lerp(i ? MAGIC_R : MAGIC_L, this.magic.e);
       // 🥧 端烤盤：兩隻手扶著烤盤兩邊
       if (this._stir?.hands) tg = (this._mgTg ??= new THREE.Vector3()).copy(tg).lerp(this._stir.hands[i], this._stir.e);
+      // 📦 紙箱身體：手要在箱子外面（本來在肚子兩邊，會被箱子蓋住）
+      if (this._boxB && tg.y < BODY_BOX.y + 0.28 && Math.abs(tg.x) < 0.45 && tg.z < 0.43) {
+        const front = tg.z > 0.2;
+        tg = (this._mgTg ??= new THREE.Vector3()).set(front ? tg.x : i ? 0.45 : -0.45, tg.y, front ? 0.44 : tg.z);
+      }
+      // 📦 頭套：跳舞、舉高時手在頭箱外面（比在臉前面的不用動，從電視窗看得到）
+      if (this._boxH && tg.y >= 0.55 && tg.y < 1.3 && tg.z < 0.22 && Math.abs(tg.x) < 0.54) tg = (this._mgTg ??= new THREE.Vector3()).set(i ? 0.54 : -0.54, tg.y, tg.z);
       a.position.lerp(tg, P === 'throw' ? 1 - Math.exp(-20 * dt) : k);
       // 🧥 12/23 作者「這是袖子跑到臉上嗎」：手舉起來時，袖子從肩膀接到手腕、貼著手，手掌露在外面（原本袖子永遠朝下，舉手就整隻手包在袖子裡）
       const slv = this.outfit?.sleeves?.[i];

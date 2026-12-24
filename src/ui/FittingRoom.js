@@ -13,7 +13,7 @@ const TABS = [
   ['head', '👒', '帽子'], ['neck', '🧣', '圍巾'], ['coat', '👗', '衣服'], ['hair', '💇', '頭髮'], ['clip', '📎', '髮夾'], ['face', '😊', '臉部'], ['set', '✨', '整套'],
   ['back', '🎒', '背後'], ['hand', '✋', '手拿'], ['feet', '👟', '鞋子'], ['apron', '🍳', '圍裙'], ['body', '🐾', '外型'], ['rod', '🎣', '釣竿'],
 ];
-const SETS = [['heart', '💖 愛心魔法少女'], ['chef', '👨‍🍳 廚師套裝'], ['detective', '🔍 偵探組'], ['watson', '🩺 助手組'], ['maid', '🎀 女僕裝'], ['ennichi', '🏮 緣日'], ['straw', '🍓 草莓蛋糕'], ['hanfu', '🌸 櫻花漢服'], ['school', '⚓ 水手學院'], ['duffel', '🧥 冬日牛角扣'], ['stroll', '👜 春日散步'], ['rain', '☂️ 雨天']];
+const SETS = [['heart', '💖 愛心魔法少女'], ['chef', '👨‍🍳 廚師套裝'], ['detective', '🔍 偵探組'], ['watson', '🩺 助手組'], ['maid', '🎀 女僕裝'], ['ennichi', '🏮 緣日'], ['straw', '🍓 草莓蛋糕'], ['hanfu', '🌸 櫻花漢服'], ['school', '⚓ 水手學院'], ['duffel', '🧥 冬日牛角扣'], ['stroll', '👜 春日散步'], ['rain', '☂️ 雨天'], ['robot', '🤖 紙箱機器人']];
 const hex = (n) => `#${(n >>> 0).toString(16).padStart(6, '0')}`;
 const pic = (id, c = 0) => `/pics/o/${id}${c && !isPaintC(c) ? `~${c}` : ''}.webp`;
 
@@ -221,6 +221,7 @@ export class FittingRoom {
     const line = (txt, has) => `<p class="fit-tip">${txt}<i>${t('現在 {n}／3 件', { n: has.filter(Boolean).length })}</i></p>`;
     if (os.some((o) => o.set === 'chef')) return line(t('🍳 穿 1 件：煮料理會翻炒、用烤箱會端烤盤；3 件一起穿：頭上再冒 👨‍🍳✨'), [id('head') === 'chef_hat', id('coat') === 'chef_coat', OUTFIT_BY_ID[id('apron')]?.set === 'chef']);
     if (os.some((o) => o.set === 'heart')) return line(t('🪄 穿洋裝：在營火旁拜拜會變魔法；3 件一起穿：會飄起來射出光'), [id('coat') === 'hm_dress', id('clip') === 'hm_clip', id('hand') === 'hm_wand']);
+    if (os.some((o) => o.set === 'robot')) return `<p class="fit-tip">${t('🤖 跳舞、拜拜時燈會亮；朋友也穿，站在一起會一起嗶嗶閃。穿身體時背包、圍巾會先收起來')}</p>`;
     return '';
   }
   /** 下面那條：還沒買的一起買 */

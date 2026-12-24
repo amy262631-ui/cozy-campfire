@@ -713,6 +713,19 @@ export class AudioEngine {
           else tone(160, now + t0, 0.25, { to: 60, amp: 0.26 }), noise(now + t0, 0.55, 5200, 0.1), tone(1180, now + t0, 0.5, { type: 'triangle', amp: 0.035 }), tone(1730, now + t0, 0.4, { type: 'triangle', amp: 0.025 });
         }
         break;
+      case 'beep': // 🤖 紙箱機器人：嗶、嗶
+        for (const [t0, f] of [[0, 880], [0.2, 1175]]) tone(f, now + t0, 0.13, { type: 'square', amp: 0.035 });
+        break;
+      case 'boing': // 🎁 驚喜箱：彈簧「ㄉㄨㄞ～」
+        for (let i = 0; i < 6; i++) tone(190 + (i % 2) * 130, now + i * 0.1, 0.12, { type: 'triangle', to: 330 - (i % 2) * 120, amp: 0.13 * 0.78 ** i });
+        break;
+      case 'party': // 🎁 驚喜箱：拉炮
+        noise(now, 0.09, 1600, 0.35), noise(now + 0.03, 0.5, 5200, 0.07);
+        for (const [i, f] of [784, 988, 1319].entries()) tone(f, now + 0.1 + i * 0.09, 0.25, { type: 'triangle', amp: 0.06 });
+        break;
+      case 'cream': // 🎁 驚喜箱：噗～啪
+        noise(now, 0.32, 700, 0.22), tone(210, now + 0.5, 0.14, { to: 80, amp: 0.2 }), noise(now + 0.5, 0.12, 900, 0.2);
+        break;
       case 'balloon': // 🎈 12/23 熱氣球：火「呼～～呼～」，再一陣輕輕的風
         for (const [t0, d] of [[0.25, 1.1], [1.6, 0.8]]) noise(now + t0, d, 420, 0.3), noise(now + t0, d * 0.8, 1300, 0.08);
         noise(now + 2.8, 3.5, 600, 0.05);

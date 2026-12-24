@@ -1721,6 +1721,14 @@ export function createCampgroundRoom() {
       if (!y?.obj.userData.dance?.()) return Infinity;
       return Math.hypot(pos.x - y.col.x, pos.z - y.col.z);
     },
+    /** 🎁 打開這戶門口的驚喜箱（k：0 小丑、1 彩帶、2 奶油）；回傳離 pos 多遠（沒有＝無限遠） */
+    prankOpen(hid, k, pos) {
+      const p = plots.find((q) => q.tent?.hid === hid);
+      const y = p?.yards?.find((q) => q.id === 'prank_box');
+      if (!y) return Infinity;
+      y.obj.userData.prank?.(k);
+      return Math.hypot(pos.x - y.col.x, pos.z - y.col.z);
+    },
     towerFlash(hid) {
       for (const tw of towers) if (tw.userData.hid === hid) tw.userData.flash();
     },

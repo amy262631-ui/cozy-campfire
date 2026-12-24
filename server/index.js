@@ -2152,6 +2152,7 @@ const market = createMarket({
   savePlayers: () => saveJson('players.json', players),
 });
 setInterval(() => market.tick(), 60000).unref?.();
+const prankAt = new Map(); // 🎁 每一戶的驚喜箱上次打開的時間
 const lionAt = new Map(); // 🦁 每一戶的舞獅上次敲鼓的時間
 // 🧧 12/23 作者：新春紅包（壓歲錢、拜年、財神籤）→ server/handlers/cnyRed.js
 const cnyRed = createCnyRed({
@@ -9286,6 +9287,16 @@ io.on('connection', (socket) => {
     lionAt.set(owner, Date.now());
     io.to(rkey).emit('towerFx', { hid: homeId(owner), g: 'lion' });
     tcount('lion', 1, 10); // 🥁 稱號
+    ack?.({ ok: true });
+  });
+  // 🎁 2027/4 門口的驚喜箱：誰都能打開，隨機一種，同一區的人都看得到（每一個 5 秒開一次；不送松果）
+  socket.on('prankBox', (data = {}, ack) => {
+    const owner = vidOfHid(String(data.hid ?? ''));
+    const h = owner && homes[owner];
+    if (!player || roomId !== 'campground' || !rkey || !h?.plot || !hasYard(h, 'prank_box')) return ack?.({ ok: false });
+    if (Date.now() - (prankAt.get(owner) ?? 0) < 5000) return ack?.({ ok: false, reason: 'busy' });
+    prankAt.set(owner, Date.now());
+    io.to(rkey).emit('towerFx', { hid: homeId(owner), g: 'prank', k: Math.floor(Math.random() * 3), by: socket.id });
     ack?.({ ok: true });
   });
   // 📮 小郵筒：主人看誰來過、大家的留言；別人可以在郵筒留一句話

@@ -231,18 +231,76 @@ function surprise(open) {
   }
   return g;
 }
+/** 曲面 (u,v) → 點 */
+function sheet(fn, nu, nv) {
+  const pos = [], idx = [];
+  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) pos.push(...fn(i / nu, j / nv));
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+const HEAD = [0.407, 0.3515, 0.37];
+/** 🍰 一灘奶油：貼著頭，邊緣一瓣一瓣、往下流幾條（drips：[角度, 流多長, 多寬]） */
+function splat(side, up, R0, lobes, drips, thick) {
+  const c = new THREE.Vector3(Math.sin(side) * Math.cos(up), Math.sin(up), Math.cos(side) * Math.cos(up));
+  const ux = new THREE.Vector3(0, 1, 0).cross(c).normalize(), uy = c.clone().cross(ux);
+  return sheet((u, v) => {
+    const a = u * Math.PI * 2;
+    let L = R0 * (1 + 0.065 * Math.sin(a * lobes + 0.6) + 0.025 * Math.sin(a * (lobes * 2 - 3)));
+    let tip = 0;
+    for (const [da, dl, dw] of drips) {
+      const x = Math.atan2(Math.sin(a - da), Math.cos(a - da));
+      const k = Math.exp(-((x / dw) ** 2));
+      L += dl * k;
+      tip = Math.max(tip, k);
+    }
+    const r = v * L;
+    const d = c.clone().multiplyScalar(Math.cos(r)).addScaledVector(ux, Math.cos(a) * Math.sin(r)).addScaledVector(uy, Math.sin(a) * Math.sin(r));
+    const edge = Math.sqrt(Math.max(0, 1 - v ** 5));
+    const h = thick * edge * (0.82 + 0.14 * Math.sin(r * 20 - a * 3) * Math.sin(Math.PI * Math.min(1, v * 1.15)) + (0.18 + tip * 0.45) * v ** 4) - 0.006;
+    return [d.x * (HEAD[0] + h), d.y * (HEAD[1] + h), d.z * (HEAD[2] + h)];
+  }, 150, 26);
+}
+/** 🍦 擠花：一圈一圈轉上去、尖尖歪一邊 */
+const swirl = (r, hgt) => sheet((u, v) => {
+  const a = u * Math.PI * 2;
+  const tw = a - v * 5.2;
+  const step = 0.09 * Math.sin(v * Math.PI * 7) * (1 - v);
+  const rr = r * ((1 - v) ** 0.72 + step) * (1 + 0.17 * Math.cos(tw * 6) * (1 - v * 0.5));
+  const lean = v ** 3 * r * 0.55;
+  return [Math.cos(a) * rr + lean, v * hgt - v ** 6 * hgt * 0.06, Math.sin(a) * rr];
+}, 96, 46);
 function creamed() {
   const f = new ProceduralFox({ fur: 0, species: 1 });
   f._blinkTimer = 99;
   for (let i = 0; i < 24; i++) f.update(0.05, i * 0.05, 0);
-  const w = M(0xfffaf0, { roughness: 0.35 });
-  const on = (sx, up, r, k = 0.55) => {
-    const d = new THREE.Vector3(Math.sin(sx) * Math.cos(up), Math.sin(up), Math.cos(sx) * Math.cos(up));
-    const e = ball(f.head, r, w, d.x * 0.407, d.y * 0.352, d.z * 0.37);
-    e.lookAt(e.position.clone().add(d).applyMatrix4(f.head.matrixWorld));
-    e.scale.z = k;
+  const w = M(0xfffaf0, { roughness: 0.42, side: THREE.DoubleSide });
+  const D = -Math.PI / 2;
+  add(f.head, splat(0, 0.98, 0.72, 7, [[D + 0.02, 0.17, 0.2], [D - 0.62, 0.06, 0.2], [D + 0.72, 0.2, 0.19], [D - 1.2, 0.24, 0.17], [D + 1.45, 0.1, 0.2]], 0.052), w);
+  add(f.head, splat(-0.7, -0.3, 0.13, 4, [[D, 0.07, 0.5]], 0.04), w);
+  add(f.head, splat(0.86, -0.18, 0.1, 4, [[D, 0.06, 0.5]], 0.034), w);
+  const put = (side, up, r, h, tilt) => {
+    const d = new THREE.Vector3(Math.sin(side) * Math.cos(up), Math.sin(up), Math.cos(side) * Math.cos(up));
+    const g = new THREE.Group();
+    g.position.set(d.x * HEAD[0], d.y * HEAD[1], d.z * HEAD[2]).addScaledVector(d, 0.035);
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().lerp(new THREE.Vector3(0, 1, 0), tilt).normalize());
+    add(g, swirl(r, h), w);
+    f.head.add(g);
+    return g;
   };
-  [[0, 0.52, 0.12], [-0.25, 0.44, 0.09], [0.27, 0.46, 0.1], [0.72, 0.12, 0.07], [-0.7, 0.1, 0.075], [-0.5, 0.5, 0.07], [0.42, -0.2, 0.06], [-0.3, -0.32, 0.055], [0.1, 0.62, 0.07], [0.62, 0.42, 0.05], [-0.72, -0.18, 0.045]].forEach((x) => on(...x));
+  const top = put(0.05, 1.2, 0.16, 0.22, 0.5);
+  // 旁邊插半顆草莓
+  const b = new THREE.Group();
+  b.position.set(-0.12, 0.05, 0.07);
+  b.rotation.set(0.3, 0, 0.5);
+  const red = M(0xe2374a, { roughness: 0.3 });
+  ball(b, 0.055, red, 0, 0.03, 0, 1, 0.9, 1);
+  add(b, new THREE.ConeGeometry(0.05, 0.075, 18), red, 0, -0.025, 0).rotation.x = Math.PI;
+  for (let i = 0; i < 5; i++) ball(b, 0.024, M(0x5fae5a), Math.cos(i * 1.257) * 0.03, 0.078, Math.sin(i * 1.257) * 0.03, 1.2, 0.4, 0.7);
+  top.add(b);
   return f;
 }
 const SC = {
@@ -255,7 +313,8 @@ const SC = {
   a3: () => { const g = new THREE.Group(); const f = robot(1, 2, false); f.root.rotation.y = 2.5; g.add(f.root); return [g, 0, 0.12, [0, 0.72, 0], 0.98]; },
   c1: () => [surprise(false), 0.5, 0.35, [0, 0.33, 0], 0.72],
   c2: () => [surprise(true), 0.35, 0.2, [0, 0.72, 0], 1.05],
-  c3: () => { const f = creamed(); f.root.rotation.y = 0.2; const g = new THREE.Group(); g.add(f.root); return [g, 0, 0.12, [0, 0.72, 0], 0.86]; },
+  c4: () => { const f = creamed(); f.root.rotation.y = -0.75; const g = new THREE.Group(); g.add(f.root); return [g, 0, 0.12, [0, 0.98, 0], 0.62]; },
+  c3: () => { const f = creamed(); f.root.rotation.y = 0.2; const g = new THREE.Group(); g.add(f.root); return [g, 0, 0.12, [0, 0.98, 0], 0.62]; },
 };
 window.shot = (k) => {
   const [o, yaw, up, c, r] = SC[k]();

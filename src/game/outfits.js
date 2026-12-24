@@ -276,6 +276,9 @@ export const OUTFITS = [
   { id: 'mk_angry', slot: 'clip', kind: 'manga', st: 'angry', c1: 0xe23a3a, icon: '💢', zh: '怒筋髮夾', src: 'fish', from: '2027-01-01', price: 50 },
   { id: 'mk_sweat', slot: 'clip', kind: 'manga', st: 'sweat', c1: 0x72c4f6, icon: '💦', zh: '冷汗髮夾', src: 'fish', from: '2027-01-01', price: 50 },
   { id: 'mk_zzz', slot: 'clip', kind: 'manga', st: 'zzz', c1: 0x8f86d8, icon: '💤', zh: '打瞌睡髮夾', src: 'fish', from: '2027-01-01', price: 50 },
+  // 📦 2027/4 紙箱機器人（作者 12/24 13:55 看模擬圖說可；模型在 player/outfitBox.js；跳舞、拜拜或兩台站一起燈會閃）
+  { id: 'box_head', slot: 'head', kind: 'boxhead', c1: 0xcf9d63, c2: 0xe85a4a, icon: '🤖', zh: '紙箱機器人頭套', src: 'fish', set: 'robot', from: '2027-04-01', price: 150 },
+  { id: 'box_body', slot: 'coat', kind: 'boxbody', c1: 0xcf9d63, c2: 0x4a90d8, icon: '📦', zh: '紙箱機器人身體', src: 'fish', set: 'robot', from: '2027-04-01', price: 240 },
 ];
 // 🪄 hold：12/18 作者「魔法少女三套明年推，先隱藏銷售，後面要改設計」→ 小舖、衣櫃、月票每月造型都先不出現（有的人照樣看得到自己的）
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish' && !o.gone); // gone：不賣了（12/18 女僕圍裙併進洋裝）

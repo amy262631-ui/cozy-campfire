@@ -4,6 +4,7 @@ import { buildFurniture } from '../game/furniture.js';
 import { nyText } from '../game/furnitureNY27.js';
 import { buildRainPath } from './rainYard.js'; // 💠 繡球花小徑
 import { buildSakuraTree } from './sakuraYard.js'; // 🌸 門口櫻花樹
+import { buildSurprise } from './surpriseYard.js'; // 🎁 愚人節驚喜箱
 import { buildLion } from './lionYard.js'; // 🦁 舞獅門口擺飾
 import { buildYardEnnichi } from './yardEnnichi.js'; // 🏮 緣日手作：屋台、小神轎
 
@@ -508,6 +509,9 @@ export function buildYard(id) {
     case 'rain_path':
       buildRainPath(g);
       break;
+    case 'prank_box':
+      buildSurprise(g);
+      break;
     case 'cny_lion':
       buildLion(g);
       break;
@@ -695,4 +699,4 @@ export function buildYard(id) {
 }
 
 /** 擺設佔多大（營地裡擋路用，原尺寸的半徑） */
-export const yardRadius = (id) => ({ jeep: 1.6, camper: 2.2, airstream: 2.4, tarp: 1.6, hammock: 1.4, canoe: 1.3, picnic: 1.0, bench: 0.95, bistro: 0.95, firestool: 0.9, swing: 1.35, jp_garden: 1.25, jp_fence: 0.9, jp_lantern: 0.4, jp_torii: 0.05, eu_lamp: 0.25, eu_planter: 0.45, eu_rosearch: 0.05, eu_fountain: 1.1, cn_redlanterns: 0.1, cn_lions: 0.8, cny_lion: 0.62, sakura_tree: 1.0, rain_path: 1.0, cn_bamboo: 0.7, cn_pavilion: 1.15, enn_yatai: 1.1, enn_mikoshi: 1.0 })[id] ?? 0.6; // ⛩️ 小鳥居中間走得過去
+export const yardRadius = (id) => ({ jeep: 1.6, camper: 2.2, airstream: 2.4, tarp: 1.6, hammock: 1.4, canoe: 1.3, picnic: 1.0, bench: 0.95, bistro: 0.95, firestool: 0.9, swing: 1.35, jp_garden: 1.25, jp_fence: 0.9, jp_lantern: 0.4, jp_torii: 0.05, eu_lamp: 0.25, eu_planter: 0.45, eu_rosearch: 0.05, eu_fountain: 1.1, cn_redlanterns: 0.1, cn_lions: 0.8, cny_lion: 0.62, prank_box: 0.42, sakura_tree: 1.0, rain_path: 1.0, cn_bamboo: 0.7, cn_pavilion: 1.15, enn_yatai: 1.1, enn_mikoshi: 1.0 })[id] ?? 0.6; // ⛩️ 小鳥居中間走得過去

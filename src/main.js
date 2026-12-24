@@ -109,6 +109,7 @@ import { RedPackUI } from './ui/RedPackUI.js';
 import { createRedPackFx } from './scene/redpackFx.js';
 import { createEggFx } from './scene/eggFx.js';
 import { initMagicCircle } from './scene/magicCircle.js';
+import { initRobotPals } from './scene/robotPals.js'; // 🤖 紙箱機器人站一起燈會閃
 import { initMagicShow } from './scene/magicShow.js'; // 🪄 魔法裝在魔法陣旁邊的動作
 import { createEggFx2 } from './scene/eggFx2.js';
 import { initNewYear } from './ui/newYearUI.js';
@@ -1403,7 +1404,7 @@ async function init() {
   /** 👕 12/19 作者「衣櫃依分類放，圍巾一排、領結一排，不然找一條特定顏色的圍巾要翻好久」：同一格（slot）裡再照種類分組 */
   const WD_GROUPS = [
     ['🧶', '毛線帽', ['beanie']],
-    ['🎩', '帽子', ['straw', 'beret', 'cap', 'bucket', 'bowler', 'witch', 'chefhat', 'deerstalker', 'santa', 'phat']],
+    ['🎩', '帽子', ['straw', 'beret', 'cap', 'bucket', 'bowler', 'witch', 'chefhat', 'deerstalker', 'santa', 'phat', 'boxhead']],
     ['👑', '花冠・皇冠', ['crown', 'pinecrown', 'mgcrown']],
     ['🍄', '趣味頭套', ['mushroom', 'acorn', 'marsh', 'liondance', 'antlers', 'ny2027']],
     ['🎀', '耳罩・頭飾', ['earmuff', 'mhead']],
@@ -1421,7 +1422,7 @@ async function init() {
     ['💢', '漫畫符號', ['manga']],
     ['💄', '妝容・貼紙', ['makeup']],
     ['🎅', '鬍子', ['beard']],
-    ['🦺', '背心・外套', ['vest', 'lifejacket', 'psuit', 'pcoat']],
+    ['🦺', '背心・外套', ['vest', 'lifejacket', 'psuit', 'pcoat', 'boxbody']],
     ['👗', '洋裝', ['maiddress', 'mgdress', 'hdress', 'pdress']],
     ['👜', '包包', ['docbag', 'bagpicnic', 'baground', 'bagbear', 'bagtote', 'bagtackle', 'bagmess']],
     ['☂️', '雨傘', ['pbrolly']],
@@ -3895,6 +3896,11 @@ async function init() {
     sfx: () => audio.sfx('magic'),
     people: () => [{ id: '', fox: player.character, at: () => player.position, praying: () => actions.state === 'pray' }, ...[...remotes.players.values()].map((r) => ({ id: r.id, fox: r.character, at: () => (r.group.parent ? r.group.position : null), praying: () => r.state === 'pray' }))],
   });
+  const robotPals = initRobotPals({
+    me: () => ({ fox: player.character, at: player.position }),
+    others: () => [...remotes.players.values()].map((r) => ({ fox: r.character, at: r.pos })),
+    beep: () => audio.sfx('beep'),
+  });
   const onPairState = RemotePlayers.onState;
   RemotePlayers.onState = (r, a) => {
     onPairState?.(r, a);
@@ -5419,7 +5425,8 @@ async function init() {
             },
           },
         );
-      } else if (use === 'lion') opts.push({ label: t('🥁 敲鼓，叫舞獅起來'), fn: async () => (await net.request('lionDrum', { hid }))?.ok || hud.toast(t('舞獅還在表演，等一下再敲')) });
+      } else if (use === 'prank') opts.push({ label: t('🎁 打開驚喜箱'), fn: async () => (await net.request('prankBox', { hid }))?.ok || hud.toast(t('盒子剛被打開過，等一下再試')) });
+      else if (use === 'lion') opts.push({ label: t('🥁 敲鼓，叫舞獅起來'), fn: async () => (await net.request('lionDrum', { hid }))?.ok || hud.toast(t('舞獅還在表演，等一下再敲')) });
       else if (use === 'bike') opts.push({ label: t('🚲 騎上去（營地裡跑比較快）'), fn: () => actions.ride() });
       else if (use === 'canoe') opts.push({ label: t('🛶 划到湖畔碼頭'), fn: () => hud.onGo('lake_dock') });
       else if (use === 'drive') {
@@ -8561,10 +8568,17 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     showBanned(until);
     if (reason) document.getElementById('ban-card')?.insertAdjacentText('beforeend', `\n${t('原因：{r}', { r: t(reason) })}`); // 🛡️ 12/20 管理員停權會寫原因
   });
-  net.on('towerFx', ({ hid, g } = {}) => {
+  net.on('towerFx', ({ hid, g, k, by } = {}) => {
+    if (g === 'prank') return prankPlay(hid, k, by); // 🎁 有人打開驚喜箱
     if (g === 'lion') return lionPlay(hid); // 🦁 有人敲了門口的鼓
     rooms.campground?.towerFlash?.(hid); // 🗼 12/23 燈塔開燈
   });
+  /** 🎁 驚喜箱打開：0 小丑、1 彩帶、2 奶油（打開的人臉上沾奶油 1 分鐘，大家都看得到） */
+  const prankPlay = (hid, k, by) => {
+    const d = rooms.campground?.prankOpen?.(hid, k, player.position) ?? Infinity;
+    if (d < 13 && roomMgr?.current.id === 'campground') audio.sfx(k === 2 ? 'cream' : k ? 'party' : 'boing');
+    if (k === 2) setTimeout(() => (by === net.id ? player.character : remotes.get(by)?.character)?.setCream?.(60), 520);
+  };
   /** 🦁 舞獅動起來；離得近才聽得到鼓聲 */
   const lionPlay = (hid) => {
     const d = rooms.campground?.lionDance?.(hid, player.position) ?? Infinity;
@@ -12323,6 +12337,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     cnyRed.update(performance.now() / 1000);
     lantern.update();
     magicShow.update(dt); // 🪄 魔法裝的動作
+    robotPals(dt); // 🤖 紙箱機器人
     magicCircle.update(dt); // ✨ 魔法陣（播完自己丟掉）
     if (roomMgr.current?.id === 'forest_main') owlFx.update(dt, elapsed, camera.position);
     if (actions.state !== lastMyState) {
