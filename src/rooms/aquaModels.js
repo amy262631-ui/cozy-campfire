@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeStatic } from '../scene/mergeStatic.js';
 
 /**
  * 🦐 水中生物的小模型（12/11；規則在 game/aquatic.js）
@@ -208,6 +209,30 @@ function buildJelly(item, col) {
       dot.position.set(Math.sin(a) * 0.035, 0.08 + (k % 2) * 0.015, Math.cos(a) * 0.035);
       g.add(dot);
     }
+  // 小臉＋傘邊一圈花邊（12/24 作者：圖鑑太簡單）
+  const face = new THREE.Group();
+  const dk = new THREE.MeshBasicMaterial({ color: 0x2a2030 });
+  const pk = new THREE.MeshBasicMaterial({ color: 0xff8fae });
+  const wt = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const sg = new THREE.SphereGeometry(1, 8, 6);
+  const put = (mt, x, y, z, a, b, c) => {
+    const e = new THREE.Mesh(sg, mt);
+    e.position.set(x, y, z);
+    e.scale.set(a, b, c);
+    face.add(e);
+  };
+  for (const s of [-1, 1]) put(dk, s * 0.016, 0.078, 0.0465, 0.0058, 0.0066, 0.004), put(wt, s * 0.016 - 0.0018, 0.0805, 0.0502, 0.002, 0.002, 0.0015), put(pk, s * 0.028, 0.07, 0.0425, 0.0065, 0.004, 0.003);
+  put(dk, 0, 0.0705, 0.0492, 0.0042, 0.0014, 0.002);
+  g.add(mergeStatic(face));
+  const rim = new THREE.Group();
+  for (let k = 0; k < 14; k++) {
+    const a = (k / 14) * Math.PI * 2;
+    const e = new THREE.Mesh(sg, m);
+    e.position.set(Math.sin(a) * 0.048, 0.06, Math.cos(a) * 0.048);
+    e.scale.set(0.011, 0.008, 0.011);
+    rim.add(e);
+  }
+  g.add(mergeStatic(rim));
   const tm = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45, depthWrite: false });
   const tents = [];
   const tGeo = new THREE.CylinderGeometry(0.0025, 0.001, 0.08, 4);
