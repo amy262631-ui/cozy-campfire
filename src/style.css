@@ -10332,4 +10332,4 @@ body.fishing:not(.touch) .prompt { bottom: 70px; font-size: 13px; }
 body.touch.fishing .fish-card { top: 118px; bottom: auto; }
 @media (orientation: landscape) and (max-height: 500px) { body.touch.fishing .fish-card { top: 46px; } }
 body.fishing .xev-chip, body.fishing .shop-foot { display: none !important; }
-@media (max-width: 599px) and (min-height: 620px) { body.touch.fishing:has(#ritual:not([hidden])) .fish-card { top: 226px; } }
+@media (max-width: 599px) and (min-height: 620px) { body.touch.fishing:has(#ritual:not([hidden])) .fish-card { top: 276px; } }

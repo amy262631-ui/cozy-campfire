@@ -270,7 +270,7 @@ const D = {
     for (let i = 0; i <= 12; i++) for (let j = 0; j <= 5; j++) { const a = (i / 12) * Math.PI; const w = j / 5; P.push(-Math.cos(a) * 0.071 * (1 - 0.42 * w ** 3) + 0.002, 0.026 + Math.sin(a) ** 0.8 * 0.056 * (1 - 0.72 * w ** 2.2), -0.005 + w * 0.128 + Math.sin(a) * 0.012); }
     for (let i = 0; i < 12; i++) for (let j = 0; j < 5; j++) { const a = i * 6 + j; I.push(a, a + 1, a + 6, a + 1, a + 7, a + 6); }
     for (const k of [1, 0.93]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); paint(T, mat(0, (1 - k) * 0.02, 0).multiply(new THREE.Matrix4().makeScale(k, k, 1)), g, (x, y, z, nx, ny, nz, i) => (i % 6 === 1 ? C(0xfff8ec) : mix(0x3f78c4, 0x7ab0ea, y * 9))); }
-    face(T, mat(0.002, 0.0605, 0.0975, -0.8), 0.62);
+    face(T, mat(0.002, 0.0665, 0.0965, -0.8), 0.64);
     paint(T, mat(0.0, 0.036, -0.058), rockGeo(0.047, 0.026, 0.064, 4, 0.1, 16), (x, y, z) => mix(0x5a4030, 0x8a6448, hash(Math.round(x * 150), Math.round(z * 150))));
     moss(T, mat(0.012, 0.052, -0.03), 0.036, 0.014, 0.026);
     for (const [x, y, z, o, s] of [[-0.022, 0.16, -0.05, SUN, 0.036], [0.03, 0.135, -0.085, DAISY, 0.03], [0.02, 0.12, -0.025, PINK, 0.027], [-0.028, 0.108, -0.1, BLUE, 0.022]]) {
