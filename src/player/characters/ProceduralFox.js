@@ -1128,8 +1128,9 @@ export class ProceduralFox {
     if (this.outfit.head && this.species.ears === 'long') this.outfit.head.position.y = 0.03;
     // 🎒 背了背包、翅膀、披風：尾巴往後下方翹開，不會插進背上的東西
     const backOn = fit.back || this._boxB || OUTFIT_BY_ID[wear.coat]?.st === 'raincoat'; // ☂️ 雨衣背後有連帽，尾巴也要讓開
-    this.tail.rotation.x = backOn ? -0.75 : 0;
-    this.tail.position.set(0, backOn ? 0.2 : 0.28, backOn ? -0.34 : -0.3);
+    const low = ['wings', 'lanternpack', 'backpack', 'cape'].includes(OUTFIT_BY_ID[wear.back]?.kind); // 🎒 12/24：背這些時尾巴垂到最下面，不擋花紋
+    this.tail.rotation.x = low ? -1.5 : backOn ? -0.75 : 0;
+    this.tail.position.set(0, low ? 0.15 : backOn ? 0.2 : 0.28, backOn ? -0.34 : -0.3);
     // 有頭髮的時候，帽子跟著頭髮的蓬度放大、往上一點，戴在頭髮上面（不會陷進頭髮裡）
     const vol = this.outfit.hair && !boxH ? (HAIR_VOLUME[OUTFIT_BY_ID[wear.hair]?.hair] ?? 0.04) : 0;
     if (this.outfit.head && vol) {
