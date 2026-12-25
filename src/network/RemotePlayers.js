@@ -294,6 +294,7 @@ class RemotePlayer {
     if (spotFn && this.target?.a === 'sofa') {
       const s = spotFn(this.pos.x, this.pos.z, this.target.d ?? 0);
       if (s) this.group.position.copy(s);
+      if (s?.ry != null) this.ry = s.ry; // 🎠 臉跟著木馬轉
     }
     if (onBoat) {
       this.group.position.set(onBoat.x, onBoat.y, onBoat.z);

@@ -79,6 +79,7 @@ import { CagePanel } from './ui/CagePanel.js'; // 🪤 12/11 水底籠子
 import { BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX, lampOpen } from './game/lampBugs.js';
 import { dexIcon, smallIcon, picUrl } from './ui/itemPic.js';
 import { setupLampBugs, bugSizeLine } from './ui/LampBugUI.js';
+import { setupCarousel } from './ui/carousel.js'; // 🎠 3/1 櫻花旋轉木馬
 import { setupParrots } from './ui/ParrotUI.js'; // 🦜 3/15 鸚鵡
 import { parrotOpen } from './game/parrots.js';
 import { setupFruitTrees } from './ui/FruitTreeUI.js'; // 🌳 3/15 搖樹、木桶果樹
@@ -2039,6 +2040,7 @@ async function init() {
   for (const id of gatherRooms) rooms[id].gather.onGather = onGather;
   for (const id of gatherRooms) rooms[id].gather.onFlip = () => refreshGather(); // 🦋 白天晚上換了：換一批（森林、湖邊）
   let lampRefresh = null;
+  const carousel = setupCarousel({ net, hud, audio, popEmoji: (e) => popEmoji(e), inHome: () => roomMgr?.current === rooms.home }); // 🎠
   let parrots = null; // 🦜 3/15 鸚鵡（ui/ParrotUI.js）
   let myPt = null;
   let fruitUI = null; // 🌳 3/15 搖樹、木桶果樹（ui/FruitTreeUI.js）
@@ -8306,6 +8308,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       stopBuild();
       shownHomeOwner = res.owner;
       homeRoom.setHome(res.home, !!res.mine);
+      setTimeout(() => carousel.sync(res.home.car), 50); // 🎠 人家已經在轉：接著轉
       audio.setSharedSong(res.home?.song ?? 1); // 📀 12/15 這頂帳篷點的歌（還沒點過＝星空搖籃曲）
       buildPanel.showTools(homeRoom.mine, res.home?.open !== false);
     }
@@ -8648,6 +8651,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   // ⛺ 12/20 別人在同一頂帳篷按了烤窯、麵包籃 → 我這邊也播動畫和聲音
   net.on('homeFx', ({ g } = {}) => {
     if (roomMgr?.current.id !== 'home') return;
+    if (g === 'carousel') return carousel.turn(); // 🎠 別人上了發條
     const gd = rooms.home.gadgets?.find((x) => x.id === g);
     if (!gd?.mesh?.userData.pop?.()) return;
     audio.sfx(g === 'onsenduck' ? 'plop' : g === 'trainlever' ? 'train' : g === 'ticketpunch' ? 'stone' : g === 'storybook' || g === 'flybooks' ? 'kuji' : g === 'lightwheel' ? 'needle' : g === 'balloonrope' ? 'balloon' : g === 'raincloud' ? 'splash' : g === 'bubblemachine' ? 'plunk' : g === 'pearlshell' || g === 'starcord' || g === 'terusun' ? 'bell' : g === 'orrery' ? 'needle' : g === 'frogchoir' ? 'frogs' : 'tap'); // 🚃
@@ -8827,7 +8831,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       lakeNews.setRoom(room.id);
       setRemoteFireSeats(room.id === 'forest_main');
       setRemoteHeight(room.id === 'home' ? rooms.home.heightAt : room.id === 'campground' ? rooms.campground.heightAt : (room.heightAt ?? null)); // 坐在門口擺設上的人高度；🌊 湖畔淺灘
-      setRemoteSpot(room.id === 'campground' ? rooms.campground.remoteSpot : null); // 🪢 別人坐在樹屋鞦韆上也跟著盪
+      setRemoteSpot(room.id === 'campground' ? rooms.campground.remoteSpot : room.id === 'home' ? rooms.home.remoteSpot : null); // 🎠 // 🪢 別人坐在樹屋鞦韆上也跟著盪
       setRemoteBoat(room.id === 'lake_dock' ? (id) => rooms.lake_dock.boats.seatOf(id) : null); // ⛵ 別人坐在船上
       if (room.id !== 'lake_dock') rooms.lake_dock.boats.clear();
       else setTimeout(() => rooms.lake_dock.resyncBoats?.(), 2500); // 🛶 進湖畔後再對一次船名單（伺服器先送的可能被丟掉）
@@ -9011,6 +9015,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (room.id === 'home') {
       shownHomeOwner = res?.owner ?? null;
       homeRoom.setHome(res?.home ?? myHome, res ? !!res.mine : true);
+      setTimeout(() => carousel.sync(res?.home?.car), 50); // 🎠 人家已經在轉：接著轉
       audio.setSharedSong((res?.home ?? myHome)?.song ?? 1); // 📀 12/15 這頂帳篷點的歌（還沒點過＝星空搖籃曲）
       // 🚪 作者 12/2：照這間的形狀放到門口裡面一步，被家具擋住就找最近的空位（以前只改前後，雙層小屋會站到家具中間卡住）
       {
@@ -9431,9 +9436,15 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     const p = rooms.lake_dock.octoPose;
     return p === 'showOff' ? 'octoShow' : p || 'octo';
   };
+  /** 🎠 坐在旋轉木馬上：送「停著時那匹馬的位置」，別人那邊自己算轉到哪 */
+  const rideState = () => {
+    const q = roomMgr?.current === rooms.home ? rooms.home.rideSeat?.() : null;
+    return q ? { x: q.x, z: q.z, rotationY: q.a } : null;
+  };
   function netState(actionState) {
     return {
       ...player.getNetworkState(),
+      ...(rideState() ?? {}), // 🎠
       actionState: actionState ?? ((actions.state === 'fish' && fishing.netAction) || (actions.state === 'octo' && octoNetPose()) || player.actionState), // 拉竿、舉魚、🐙 12/21 拔河夜釣
       doneness: actions.state === 'roast' ? actions.doneness : actions.state === 'eat' ? actions.eatDone : actions.state === 'sofa' && actions.seat?.treeSwing ? (actions.seat.treeSwing.userData.level || 1) / 2 : 0, // 🪢 樹屋鞦韆：盪的段數（別人看到一樣的力道） // 吃棉花糖：讓別人看到烤得怎樣的反應
       // 舉起來的魚（魚種＋公分）：釣魚中舉著、或舉著到處走；不然就是頭上頂著石頭
@@ -11314,6 +11325,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       return hud.toast(t('☕ 煮了一杯香香的咖啡，暖呼呼的'));
     }
     if (id === 'parrot') return parrots.greet(mine, popEmoji); // 🦜
+    if (id === 'carousel') return carousel.wind(g); // 🎠
     if (id === 'bughouse') return openBugHouse(mine, g?.nth ?? 0);
     if (id === 'mount') return openMount(mine);
     if (id === 'pickle') {

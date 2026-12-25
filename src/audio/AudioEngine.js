@@ -848,6 +848,29 @@ export class AudioEngine {
     }
   }
 
+  /** 🎠 音樂盒的一個音：midi 音高、幾秒後、多大聲（跟著「音效」音量） */
+  boxNote(midi, after, vel) {
+    if (!this.running) return;
+    const ctx = this.ctx;
+    const at = ctx.currentTime + Math.max(0, after);
+    const f = 440 * 2 ** ((midi - 69) / 12);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(vel, at + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 1.7);
+    g.connect(this.sfxGain);
+    for (const [mult, amp] of [[1, 1], [3.01, 0.18]]) {
+      const o = ctx.createOscillator();
+      o.frequency.value = f * mult;
+      const og = ctx.createGain();
+      og.gain.value = amp;
+      o.connect(og);
+      og.connect(g);
+      o.start(at);
+      o.stop(at + 1.75);
+    }
+  }
+
   /** 番茄鐘提示音：清脆的三聲鈴 */
   chime(out = this.master) {
     if (!this.ctx) return;

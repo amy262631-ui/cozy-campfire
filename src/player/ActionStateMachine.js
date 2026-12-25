@@ -581,6 +581,7 @@ export class ActionStateMachine {
     if (this.state === 'sofa' && this.seat?.fire) return P.seat; // 營火圓木才有烤棉花糖、添柴（坐墊、門口擺設沒有）
     if (this.state === 'sofa' && this.bathSeat?.bathKind === 'soak') return t('<kbd>E</kbd> 🧴 加入浴劑　·　移動就起身');
     if (this.state === 'sofa' && this.seat?.kind === 'big' && saltOn()) return t('<kbd>E</kbd> 🧴 加入浴劑　·　移動就起身'); // ♨️ 溫泉谷大池子
+    if (this.state === 'sofa' && this.room?.rideSeat?.()) return t('<kbd>E</kbd> 🎠 上發條　·　移動就起身');
     if (this.state === 'sofa' && this.dineSeat) return this.room?.mine ? t('<kbd>E</kbd> 🍽️ 擺料理　·　移動就起身') : t('<kbd>E</kbd> 🍽️ 吃一份　·　移動就起身');
     if (this.state === 'blanket' && this.seat?.fire) return P.seatBlanket;
     if (this.state === 'free') {

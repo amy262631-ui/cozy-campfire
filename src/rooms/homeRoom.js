@@ -93,6 +93,7 @@ const GADGET_HINT = {
   gffeed: ['🐟', '餵金魚', '撒一點飼料給金魚'], // 🏮 緣日金魚缸
   ennyoyo: ['🎈', '彈一彈', '拉一下水風船'],
   enndaruma: ['🔴', '搖一搖', '輕輕推一下達摩'],
+  carousel: ['🎠', '上發條', '轉緊發條'], // 🎠 3/1
   parrot: ['🦜', '鸚鵡', '看看鸚鵡'], // 🦜 3/15
   bughouse: ['🦋', '蟲屋', '看看蟲屋、放蟲蟲'], // 🦋 2/22
   mount: ['🐟', '做標本', '把釣過的魚做成標本'], // 🐛 12/17 漏了這行 → 走近魚拓標本牆每一格都出錯，人整個卡住
@@ -116,6 +117,7 @@ export function gadgetKind(id) {
   if (MER_FEB_KIND.has(id)) return id; // 🐻 12/23 熊老闆 1/29～2/26 新貨
   if (id === 'pass_photowall') return 'photo';
   if (id === 'fish_mount') return 'mount'; // 🐟 魚拓標本牆：按 E 做標本
+  if (id === 'pass_carousel') return 'carousel'; // 🎠 3/1
   if (id === 'prt_perch' || id === 'prt_cage') return 'parrot'; // 🦜 3/15
   if (id === 'bug_house') return 'bughouse'; // 🦋 2/22 蟲屋：按 E 放蟲
   if (id === 'pickle_jar') return 'pickle'; // 🏺 12/15 醃鹹蛋陶缸
@@ -182,7 +184,7 @@ function fitScale(sh, g) {
   return { k: Math.max(1, (half * Math.SQRT2 + WALL_GAP) / sh.R), x: 0 };
 }
 /** 按了以後裡面的零件會變的家具（福袋、籤筒、煙火⋯）：不合 */
-const COMPACT_NO = new Set(['parrot', 'mer_tanghulu', 'mer_treasure', 'mer_tangyuan', 'mer_yam', 'mer_petalpile', 'mer_leafpile', 'mer_honey', 'mer_garden', 'mer_juice', 'mer_egg', 'mer_lucky', 'mer_fuku', 'mer_kuji', 'mer_mochi', 'ny_rack', 'nyfire', 'ennyoyo', 'enndaruma', 'xmtree', 'glowtree', 'snowglobe', 'tv', 'starlamp', 'photo', 'mount', 'bughouse', 'pickle', 'dry']);
+const COMPACT_NO = new Set(['carousel', 'parrot', 'mer_tanghulu', 'mer_treasure', 'mer_tangyuan', 'mer_yam', 'mer_petalpile', 'mer_leafpile', 'mer_honey', 'mer_garden', 'mer_juice', 'mer_egg', 'mer_lucky', 'mer_fuku', 'mer_kuji', 'mer_mochi', 'ny_rack', 'nyfire', 'ennyoyo', 'enndaruma', 'xmtree', 'glowtree', 'snowglobe', 'tv', 'starlamp', 'photo', 'mount', 'bughouse', 'pickle', 'dry']);
 /** @param lite 手機、平板：不會動的家具合起來畫（furnBatch.js） */
 export function createHomeRoom({ lite = false } = {}) {
   const group = new THREE.Group();
@@ -560,6 +562,23 @@ export function createHomeRoom({ lite = false } = {}) {
   /** 布置時正在擺哪一層：1 一樓、2 二樓 */
   let buildFloor = 1;
   let building = false;
+  /** 🎠 高的家具（tall 公尺）：往上量到屋頂、二樓地板有多高，不夠就整個縮小（最小七成） */
+  const fitTall = (m, tall) => {
+    shell.updateWorldMatrix(true, true);
+    m.updateWorldMatrix(true, false);
+    const o = m.children[0];
+    const rc = new THREE.Raycaster();
+    const up = new THREE.Vector3(0, 1, 0);
+    let k = 1;
+    for (const [x, z, need] of [[0, 0, tall], [0.85, 0, 2.35], [-0.85, 0, 2.35], [0, 0.85, 2.35], [0, -0.85, 2.35]]) {
+      rc.set(m.localToWorld(new THREE.Vector3(o.position.x + x, 0.5, o.position.z + z)), up);
+      rc.far = 4;
+      const h = rc.intersectObject(shell, true).find((q) => q.object.isMesh && q.object.visible);
+      if (h) k = Math.min(k, (h.distance + 0.5 - 0.04) / need);
+    }
+    m.userData.fitK = k = Math.max(0.7, k);
+    o.scale.setScalar(k);
+  };
   /** 某一格的中心（二樓的格子多一個高度） */
   const cellPos = (x, z) => {
     if (isLoftCell(z)) {
@@ -619,6 +638,7 @@ export function createHomeRoom({ lite = false } = {}) {
     if (rest) {
       if (rest.actions.state === rest.kind || (rest.kind === 'sofa' && rest.actions.state === 'eat')) {
         if (rest.mover?.parent) pos.copy(rest.mover.localToWorld(_restP.copy(rest.local))); // 🪑 跟著搖椅、吊籃一起動
+        if (rest.ride && rest.mover.parent) rest.actions.restFace = rest.actions.player.rotationY = yawOf(rest.mover); // 🎠 臉跟著木馬轉
         else pos.set(rest.x, rest.y, rest.z);
         return;
       }
@@ -813,6 +833,17 @@ export function createHomeRoom({ lite = false } = {}) {
    * 🪑 別人坐在／躺在／站在家具上時的高度（作者 11/30「喝茶後人物掉落」「彈簧床人物高低不同」）：
    *   伺服器只傳平面位置 → 找最近的座位，用跟自己這邊一樣的家具高度
    */
+  /** 🎠 會動的座位現在面向哪 */
+  const yawOf = (o) => Math.atan2(o.matrixWorld.elements[8], o.matrixWorld.elements[10]);
+  const _spot = new THREE.Vector3();
+  /** 🎠 別人坐在旋轉木馬上：跟著那匹馬走（伺服器只記他坐在哪一匹） */
+  const remoteSpot = (x, z) => {
+    const q = seats.find((s) => s.ride && Math.hypot(s.x - x, s.z - z) < 0.3);
+    if (!q?.mover.parent) return null;
+    q.mover.localToWorld(_spot.set(0, 0, 0));
+    _spot.ry = yawOf(q.mover);
+    return _spot;
+  };
   const seatNear = (x, z, baseY = 0) => {
     let best = null;
     let bd = 0.45;
@@ -990,6 +1021,7 @@ export function createHomeRoom({ lite = false } = {}) {
           rockingChairs.push(m);
         }
         m.traverse((o) => o.userData.sway && swingers.push({ o, m }));
+        if (m.userData.riders) fitTall(m, 2.98); // 🎠 二樓地板下面、斜屋頂旁邊：縮一點才不會穿出去
         if (m.userData.tick) tickers.push(m);
         if (m.userData.spSpot) {
           let seat = null;
@@ -1030,6 +1062,15 @@ export function createHomeRoom({ lite = false } = {}) {
           const ca = Math.cos(a0);
           const sa = Math.sin(a0);
           for (const [dx, dz, dr] of f.bathAt) seats.push({ x: c.x + dx * ca + dz * sa, z: c.z - dx * sa + dz * ca, y: c.y + stackY(stack, lv) + f.bathY, a: a0 + dr, sleep: false, loft: isLoftCell(z), bath: f.bathKind === 'soak', bathKind: f.bathKind, cell: { x, z }, item: it.i, reach: f.wide ? 1.65 : 1.05 });
+        }
+        // 🎠 旋轉木馬：每匹馬一個座位（x、z 是停著時的位置，坐上去跟著馬走）
+        if (f?.rideAt) {
+          const m = furnitureGroup.children.find((o) => o.userData.cell?.x === x && o.userData.cell?.z === z && o.userData.item === it.i);
+          const a0 = (it.r ?? 0) * (Math.PI / 2);
+          const ca = Math.cos(a0);
+          const sa = Math.sin(a0);
+          const k = m?.userData.fitK ?? 1;
+          f.rideAt.map(([dx, dz, dr]) => [0.4 + (dx - 0.4) * k, -0.4 + (dz + 0.4) * k, dr]).forEach(([dx, dz, dr], i) => m && seats.push({ mover: m.userData.riders[i], ride: true, x: c.x + dx * ca + dz * sa, z: c.z - dx * sa + dz * ca, y: c.y + stackY(stack, lv) + 0.76 * k, a: a0 + dr, sleep: false, loft: isLoftCell(z), reach: 1.4 }));
         }
         if (f?.seat == null) return;
         const a = (it.r ?? 0) * (Math.PI / 2);
@@ -1568,6 +1609,9 @@ export function createHomeRoom({ lite = false } = {}) {
     resolveCollision,
     cellPos: (x, z) => cellPos(x, z), // 測試用：格子的位置
     heightAt,
+    remoteSpot, // 🎠
+    /** 🎠 自己坐在木馬上：告訴別人的是「哪一匹」（停著時的位置），不用一直傳 */
+    rideSeat: () => (rest?.ride && rest.actions.state === rest.kind ? rest.ride : null),
     /** 站在二樓或樓梯上（布置模式、鏡頭用） */
     get upstairs() {
       return level > 0;
@@ -1999,6 +2043,10 @@ export function createHomeRoom({ lite = false } = {}) {
         actions.onSalt?.(actions.bathSeat);
         return true;
       }
+      if (actions.state === 'sofa' && name === 'interact' && rest?.ride) {
+        actions.onGadget?.('carousel', mine, { again: true }); // 🎠 坐著再上一次發條
+        return true;
+      }
       if (actions.state === 'sofa' && name === 'interact' && rest) {
         const tea = teaNear();
         if (tea) {
@@ -2039,8 +2087,16 @@ export function createHomeRoom({ lite = false } = {}) {
           const kind = s.piano ? 'piano' : s.bounce ? 'bounce' : s.sleep ? 'sleep' : 'sofa';
           const off = s.sleep ? 0.3 : s.dine || s.bounce || s.bath || s.bathKind || s.piano ? 0 : 0.06; // 餐桌椅子、彈簧床、浴缸：在正中間
           rest = { x: s.x + Math.sin(s.a) * off, y: s.y, z: s.z + Math.cos(s.a) * off, sx: s.x, sz: s.z, kind, actions, star: s.star };
+          if (s.ride) {
+            // 🎠 坐上去：跟著馬走，沒在轉就自己轉起來
+            rest.ride = s;
+            rest.mover = s.mover;
+            rest.local = new THREE.Vector3();
+            rest.back = { x: lastPos.x, z: lastPos.z };
+            actions.onGadget?.('carousel', mine, { seated: true });
+          }
           if (s.bathKind) rest.back = { x: lastPos.x, z: lastPos.z };
-          if (s.mover?.parent) {
+          if (s.mover?.parent && !s.ride) {
             // 🪑 坐的點換成「會動的那一塊」自己的座標，之後每幀跟著它（坐下那一刻的晃動角度很小，誤差看不出來）
             s.mover.updateMatrixWorld(true);
             rest.mover = s.mover;
@@ -2073,20 +2129,21 @@ export function createHomeRoom({ lite = false } = {}) {
       if (actions?.state === 'sofa' && rest && actions.bathSeat?.bathKind === 'soak') return ['🧴', t('入浴劑')];
       if (actions?.state === 'sofa' && actions.dineSeat && rest && !dineHasDish(actions.dineSeat) && teaNear()) return ['🍵', t('喝茶')];
       if (actions?.state === 'sofa' && actions.dineSeat) return ['🍽️', mine ? t('擺料理') : t('吃一份')];
+      if (actions?.state === 'sofa' && rest?.ride) return ['🎠', t('上發條')];
       if (actions?.state === 'sofa' && rest && teaNear()) return ['🍵', t('喝茶')];
       if (actions?.state === 'piano') return ['🎹', t('再彈一段')];
       if (actions?.state === 'sofa') return null; // 坐著、旁邊沒有茶具：不顯示按鈕
       const u = nearUse();
       if (u?.gadget) return [gadgetHint(u.gadget.id)[0], t(gadgetHint(u.gadget.id)[1])];
       const s = u?.seat;
-      if (s) return s.piano ? ['🎹', t('彈鋼琴')] : s.bounce ? ['🤸', t('跳上去')] : s.bath ? ['🛁', t('泡澡')] : s.bathKind === 'shower' ? ['🚿', t('沖澡')] : s.bathKind === 'toilet' ? ['🚽', t('坐下')] : s.vanity ? ['🪞', t('化妝')] : s.star ? ['🌠', t('看星星')] : s.sleep ? ['🛏️', t('躺下')] : ['🛋️', t('坐下')];
+      if (s) return s.piano ? ['🎹', t('彈鋼琴')] : s.bounce ? ['🤸', t('跳上去')] : s.bath ? ['🛁', t('泡澡')] : s.bathKind === 'shower' ? ['🚿', t('沖澡')] : s.bathKind === 'toilet' ? ['🚽', t('坐下')] : s.ride ? ['🎠', t('坐上去')] : s.vanity ? ['🪞', t('化妝')] : s.star ? ['🌠', t('看星星')] : s.sleep ? ['🛏️', t('躺下')] : ['🛋️', t('坐下')];
       return mine ? ['🛠️', t('布置')] : null;
     },
     prompt() {
       const u = nearUse();
       if (u?.gadget) return t('<kbd>E</kbd> {icon} {name}', { icon: gadgetHint(u.gadget.id)[0], name: t(gadgetHint(u.gadget.id)[2]) });
       const s = u?.seat;
-      if (s) return s.piano ? t('<kbd>E</kbd> 🎹 坐下來彈鋼琴') : s.bounce ? t('<kbd>E</kbd> 🤸 跳上彈簧床') : s.bath ? t('<kbd>E</kbd> 🛁 泡個澡') : s.bathKind === 'shower' ? t('<kbd>E</kbd> 🚿 沖個澡') : s.bathKind === 'toilet' ? t('<kbd>E</kbd> 🚽 坐馬桶') : s.vanity ? t('<kbd>E</kbd> 🪞 坐下來換造型') : s.star ? t('<kbd>E</kbd> 🌠 坐下來看星星') : s.sleep ? t('<kbd>E</kbd> 躺下睡一下') : t('<kbd>E</kbd> 坐下');
+      if (s) return s.piano ? t('<kbd>E</kbd> 🎹 坐下來彈鋼琴') : s.bounce ? t('<kbd>E</kbd> 🤸 跳上彈簧床') : s.bath ? t('<kbd>E</kbd> 🛁 泡個澡') : s.bathKind === 'shower' ? t('<kbd>E</kbd> 🚿 沖個澡') : s.bathKind === 'toilet' ? t('<kbd>E</kbd> 🚽 坐馬桶') : s.ride ? t('<kbd>E</kbd> 🎠 坐上小馬') : s.vanity ? t('<kbd>E</kbd> 🪞 坐下來換造型') : s.star ? t('<kbd>E</kbd> 🌠 坐下來看星星') : s.sleep ? t('<kbd>E</kbd> 躺下睡一下') : t('<kbd>E</kbd> 坐下');
       // 📱 手機右下角已經有「🛠️ 布置」圓按鈕（作者 12/1：布置出現三次太多）→ 手機不再顯示這行
       return mine && !document.body.classList.contains('touch') ? t('<kbd>E</kbd> 布置帳篷') : null;
     },

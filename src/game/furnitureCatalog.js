@@ -390,6 +390,8 @@ export const FURNITURE_CATALOG = [
   { id: 'pass_photowall', icon: '📷', zh: '照片網牆', price: 40, cat: 'deco', wide: 0.8, pass: 1, from: '2026-11-27', backWall: true }, // backWall：只擋格子後面那條（作者 11/30 空氣牆）
   // ♨️ 1/15（五）暖桌（被爐）：作者 12/12 定案（照一般家具選顏色＝棉被底色；4 人坐、4 份料理；坐進去縮在棉被裡、偶爾冒「呼～」）
   { id: 'pass_kotatsu', icon: '♨️', zh: '暖桌（被爐）', price: 90, cat: 'jp', cat2: 'table', style: 'jp', pass: 1, from: '2027-01-15', dine: 4, chairs: [[0, 0.54], [0, -0.54], [0.54, 0], [-0.54, 0]], chairY: 0.05, round: 0, dineY: 0.385, kotatsu: true },
+  // 🎠 2027/3/1 櫻花旋轉木馬音樂盒：2×2 格、2 人坐，坐上去就轉（furnitureCarousel.js）；rideAt：每匹馬 [往右, 往前, 面向]
+  { id: 'pass_carousel', icon: '🎠', zh: '櫻花旋轉木馬音樂盒', price: 180, cat: 'toy', pass: 1, from: '2027-03-01', wide: 0.8, long: 0.8, rideAt: [[0.28, 0.1, Math.PI / 2], [0.52, -0.9, -Math.PI / 2]] },
   { id: 'pass_bouncebed', icon: '🛏️', zh: '彈簧床', price: 80, cat: 'toy', seat: 0.3, bounce: true, pass: 1, from: '2026-11-27' }, // 站上去一直彈，大家都看得到
   // ---- 📒 任務獎勵（作者 11/22：小舖買不到，quest: 1；獎盃櫃在小舖賣） ----
   { id: 'q_plant', icon: '🪴', zh: '每週小盆栽', cat: 'plant', kind: 'small', quest: 1, trophy: true },

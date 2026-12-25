@@ -534,6 +534,7 @@ const bubbleFish = (h) => {
   const from = (Math.floor((Date.now() + 288e5) / 864e5) * 6) % list.length;
   return Array.from({ length: 6 }, (_, i) => list[(from + i) % list.length]).map((f) => [f, dex[f]]);
 };
+const carAt = new WeakMap(); // 🎠 這間屋子的旋轉木馬幾點開始轉（不存檔）
 const publicHome = (h) =>
   h
     ? {
@@ -556,6 +557,7 @@ const publicHome = (h) =>
         gifts: h.gifts ?? [],
         rack: h.rack ?? [],
         bugH: h.bugH?.length ? h.bugH : undefined, // 🦋 蟲屋裡的蟲 [{ id, sh } | null]
+        car: Date.now() - (carAt.get(h) ?? 0) < 40000 ? Date.now() - carAt.get(h) : undefined, // 🎠 旋轉木馬已經轉了幾毫秒（後來進門的人也對得上）
         prt: h.prt?.length ? h.prt : undefined, // 🦜 沒帶出門的鸚鵡（站在棲木、鳥籠上）
         mounts: h.mounts ?? [], // 🐟 魚拓標本 [{ f, s, d }]
         fd: h.shape === 'bubble' ? bubbleFish(h) : undefined, // 🫧 泡泡屋外面游的魚
@@ -8218,7 +8220,7 @@ io.on('connection', (socket) => {
     ack?.({ ok: false });
   });
   // ⛺ 12/20 帳篷本身的小互動（吐司麵包屋的烤窯、麵包籃…）：同一頂帳篷裡的人都看得到動畫（作者：朋友去也能互動比較好玩）
-  const HOME_FX = new Set(['onsenduck', 'toastoven', 'breadbasket', 'teastove', 'sugarjar', 'trainlever', 'ticketpunch', 'storybook', 'flybooks', 'lightwheel', 'towerscope', 'balloonrope', 'raincloud', 'bubblemachine', 'pearlshell', 'starcord', 'orrery', 'frogchoir', 'terusun']);
+  const HOME_FX = new Set(['onsenduck', 'toastoven', 'breadbasket', 'teastove', 'sugarjar', 'trainlever', 'ticketpunch', 'storybook', 'flybooks', 'lightwheel', 'towerscope', 'balloonrope', 'raincloud', 'bubblemachine', 'pearlshell', 'starcord', 'orrery', 'frogchoir', 'terusun', 'carousel']);
   let lastHomeFx = 0;
   // 🚲 12/22 坐上誰的後座：告訴同一個地方的人（別人畫面裡才知道後座要黏在哪台車；只靠距離找，車騎快時網路慢半拍會找不到）
   socket.on('pillionOn', (d = {}) => {
@@ -8241,6 +8243,11 @@ io.on('connection', (socket) => {
     const now = Date.now();
     if (now - lastHomeFx < 800) return;
     lastHomeFx = now;
+    if (d.g === 'carousel' && homes[homeOwner]) {
+      if (now - (carAt.get(homes[homeOwner]) ?? 0) < 38000) return; // 🎠 還在轉
+      carAt.set(homes[homeOwner], now);
+      bump('carousel');
+    }
     socket.to(rkey).emit('homeFx', { id: socket.id, g: d.g });
     // 🗼 12/23 燈塔開燈：帳篷營地同一區的人也看得到塔頂的光變亮
     const hm = homes[homeOwner];
