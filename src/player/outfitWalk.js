@@ -206,14 +206,14 @@ function cardi(g, o) {
     }
   }
 }
-/* ── 報童帽 ── */
+/* ── 報童帽（12/25 作者「不夠服貼」：帽圈貼著頭、帽身小一點、帽簷往下彎） ── */
 function newsboy(g0, o) {
-  const g = grp(g0, 0, 0.055, -0.04);
-  g.rotation.set(-0.3, 0, -0.06);
+  const g = grp(g0, 0, 0.03, -0.03);
+  g.rotation.set(-0.37, 0, -0.05); // 往後戴：瀏海露出來
   const a = new THREE.Color(o.c1),
     b = new THREE.Color(o.c2),
     c = new THREE.Color();
-  const geo = new THREE.SphereGeometry(0.46, 96, 20, 0, TAU, 0, Math.PI * 0.62),
+  const geo = new THREE.SphereGeometry(0.425, 96, 20, 0, TAU, 0, Math.PI * 0.64),
     P = geo.attributes.position,
     col = [];
   for (let i = 0; i < P.count; i++) {
@@ -221,11 +221,11 @@ function newsboy(g0, o) {
       y = P.getY(i),
       z = P.getZ(i),
       q = Math.atan2(z, x);
-    const k = 1 + 0.02 * Math.abs(Math.cos(q * 4)) * Math.min(1, (1 - y / 0.46) * 2) - 0.02;
+    const k = 1 + 0.02 * Math.abs(Math.cos(q * 4)) * Math.min(1, (1 - y / 0.425) * 2) - 0.02;
     P.setX(i, x * k);
     P.setZ(i, z * k);
     const s1 = ((((q / TAU) * 32) % 1) + 1) % 1 < 0.16,
-      s2 = (Math.acos(y / 0.46) * 9) % 1 < 0.17;
+      s2 = (Math.acos(y / 0.425) * 9) % 1 < 0.17;
     c.copy(a);
     if (s1) c.lerp(b, 0.5);
     if (s2) c.lerp(b, 0.5);
@@ -233,18 +233,33 @@ function newsboy(g0, o) {
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.computeVertexNormals();
-  add(g, geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), 0, 0.235, -0.02, 1.06, 0.5, 1);
-  add(g, new THREE.CylinderGeometry(0.408, 0.405, 0.07, 48, 1, true), C(o.band), 0, 0.165, 0, 1.09, 1, 1);
-  // 帽簷
-  const v = new THREE.Shape();
-  v.moveTo(-0.34, 0);
-  v.bezierCurveTo(-0.3, 0.26, 0.3, 0.26, 0.34, 0);
-  v.bezierCurveTo(0.2, 0.09, -0.2, 0.09, -0.34, 0);
-  const vg = new THREE.ExtrudeGeometry(v, { depth: 0.016, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.01, bevelSegments: 3, curveSegments: 24 });
-  const vm = add(g, vg, C(o.band), 0, 0.15, 0.36, 1, 1.25, 1);
-  vm.rotation.x = F + 0.22;
-  sp(g, 0.03, C(o.band), 0, 0.468, -0.02, 1, 0.6, 1);
-  sp(g, 0.012, C(o.btn), 0.3, 0.17, 0.29);
+  add(g, geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), 0, 0.215, -0.01, 1.07, 0.5, 1);
+  add(g, new THREE.CylinderGeometry(0.352, 0.366, 0.075, 48, 1, true), C(o.band, { side: THREE.DoubleSide }), 0, 0.15, 0, 1.1, 1, 1.02);
+  // 帽簷：從帽圈前面長出來，往前往下彎
+  const [nu, nv] = [6, 26];
+  const [vp, vi, rim] = [[], [], []];
+  for (let i = 0; i <= nu; i++)
+    for (let j = 0; j <= nv; j++) {
+      const t = (j / nv) * 2 - 1;
+      const w = t * 1.02;
+      const u = i / nu;
+      const r = u * 0.15 * Math.sqrt(Math.max(0, 1 - t * t));
+      const p = [Math.sin(w) * (0.39 + r * 0.7), 0.14 - 0.095 * u ** 1.3 * Math.sqrt(Math.max(0, 1 - t * t)) - 0.02 * t * t, Math.cos(w) * (0.362 + r)];
+      vp.push(...p);
+      if (i === nu) rim.push(p);
+      if (i && j) {
+        const e = i * (nv + 1) + j;
+        vi.push(e - nv - 2, e - 1, e - nv - 1, e - 1, e, e - nv - 1);
+      }
+    }
+  const vg = new THREE.BufferGeometry();
+  vg.setAttribute('position', new THREE.Float32BufferAttribute(vp, 3));
+  vg.setIndex(vi);
+  vg.computeVertexNormals();
+  add(g, vg, C(o.band, { side: THREE.DoubleSide }));
+  line(g, rim, 0.011, C(o.band), 40);
+  sp(g, 0.03, C(o.band), 0, 0.43, -0.01, 1, 0.6, 1);
+  sp(g, 0.012, C(o.btn), 0.3, 0.155, 0.272);
 }
 /* ── 側背包 ── */
 /** 👜 側背包掛的位置：貼著身體側前方（作者 12/23「離身體有點太遠」），穿大裙子時高一點、貼著裙子；fitTo：'wide' 大裙子、'bare' 沒穿衣服、不給＝一般衣服外面 */

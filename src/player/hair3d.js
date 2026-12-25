@@ -215,7 +215,7 @@ export function buildHair(kind, c1, c2, fit = {}) {
     }
     fringe({ n: 7, sweep: 0.25, len: PI * 0.17, seed: 11, thick: 0.04 });
     for (const sx of [-1, 1]) lock({ phi: FRONT - sx * 1.0, th0: PI * 0.25, len: PI * 0.3, w: 0.3, thick: 0.035, curl: 0.03 });
-    const lowY = fit.hat ? -0.1 : 0; // 戴帽子：丸子往下一點，不撞帽子
+    const lowY = fit.deep ? -0.5 : fit.tilt ? -0.38 : fit.hat ? -0.1 : 0; // 戴帽子：丸子往下一點，不撞帽子；往後戴的帽子（報童帽、雨帽）改成低低的丸子
     const bun = new THREE.Group();
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.15, 26, 20), hm);
     ball.scale.set(1, 0.92, 0.95);
@@ -229,7 +229,7 @@ export function buildHair(kind, c1, c2, fit = {}) {
     // 作者 12/11「正面看起來有點怪（看不到包包）」→ 丸子高度回到 11/21 第一次的位置（0.33）；髮圈、蝴蝶結跟著上去
     const BUN_Y = 0.33;
     const dy = BUN_Y - 0.2;
-    const dz = dy * 0.45;
+    const dz = dy * 0.45 - (fit.deep ? 0.02 : fit.tilt ? 0.06 : 0);
     bun.position.set(0, BUN_Y + lowY, -0.43 + dz);
     g.add(bun);
     // 從後腦勺梳過去的一小段頭髮，接住丸子

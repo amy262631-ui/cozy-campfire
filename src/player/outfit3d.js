@@ -342,7 +342,7 @@ export function buildOutfit(id, opts = {}) {
       break;
     case 'phat':
       buildPassWear(g, o.st, cIdx || 0);
-      g.userData.hatTop = o.st === 'knit' ? 0.8 : 0.5;
+      g.userData.hatTop = o.st === 'knit' ? 0.8 : 0.42;
       g.userData.low = true; // 往後戴的帽子：戴假髮時不用抬那麼高
       break;
     case 'pbag':

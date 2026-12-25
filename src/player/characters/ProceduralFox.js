@@ -1052,7 +1052,7 @@ export class ProceduralFox {
     this.outfit ??= {};
     this.outfit.beard = beard;
     // 💇 頭髮會看同時戴了什麼：戴帽子就收起頭頂的丸子、刺刺；背背包、圍圍巾就把長髮收短一點
-    const fit = { hat: !!wear.head && !OUTFIT_BY_ID[wear.head]?.band, back: !!wear.back && OUTFIT_BY_ID[wear.back]?.kind !== 'pbag', neck: !!wear.neck, wide: WIDE_COAT.includes(OUTFIT_BY_ID[wear.coat]?.kind), bare: !wear.coat && !wear.apron, hand: !!wear.hand, deep: OUTFIT_BY_ID[wear.head]?.st === 'rainhat', long: OUTFIT_BY_ID[wear.hair]?.hair === 'wavy' }; // 👜 側背包不在背後，長髮、尾巴都不用讓 // 🎀 12/18 髮箍（band）不算帽子：假髮的丸子、刺刺不用收
+    const fit = { hat: !!wear.head && !OUTFIT_BY_ID[wear.head]?.band, back: !!wear.back && OUTFIT_BY_ID[wear.back]?.kind !== 'pbag', neck: !!wear.neck, wide: WIDE_COAT.includes(OUTFIT_BY_ID[wear.coat]?.kind), bare: !wear.coat && !wear.apron, hand: !!wear.hand, deep: OUTFIT_BY_ID[wear.head]?.st === 'rainhat', tilt: ['rainhat', 'newsboy'].includes(OUTFIT_BY_ID[wear.head]?.st), long: OUTFIT_BY_ID[wear.hair]?.hair === 'wavy' }; // 👜 側背包不在背後，長髮、尾巴都不用讓 // 🎀 12/18 髮箍（band）不算帽子：假髮的丸子、刺刺不用收
     for (const slot of ['head', 'back', 'neck', 'hair', 'coat', 'apron']) {
       offWear(this.outfit[slot]);
       const g = wear[slot] ? buildOutfit(wearRaw[slot], slot === 'hair' || slot === 'coat' || slot === 'back' ? fit : undefined) : null; // 🦺 背心也看有沒有圍圍巾（裝飾讓開）
