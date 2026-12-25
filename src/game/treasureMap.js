@@ -29,6 +29,21 @@ export const TM_SPOTS = [
   { id: 'rocks', room: 'lake_dock', x: -12.4, z: 7.4, hint: '湖邊最左邊，石頭排成一排的地方' },
   { id: 'steps', room: 'forest_main', x: -9.4, z: 5, hint: '小鴨家的另一頭，有一排踏腳石' },
   { id: 'shroom', room: 'forest_main', x: 8.4, z: 9.6, hint: '心願大樹後面，樹下有白白的小蘑菇' },
+  // 12/25 作者：地圖盡量不重複 → 再加 14 張，共 26 張＝半年不重複
+  { id: 'campfire', room: 'campground', x: 0, z: -0.2, hint: '大家的帳篷那邊，圓圓的空地，木頭圍著營火' },
+  { id: 'cairn', room: 'forest_main', x: -6, z: 7.6, hint: '石頭圍成一圈的空地，中間放著一籃石頭' },
+  { id: 'chairs', room: 'lake_dock', x: 5.6, z: 8.1, hint: '釣蝦池的後面，有一排小椅子' },
+  { id: 'mapboard', room: 'campground', x: -4.6, z: 27.2, hint: '一走進帳篷營地，畫著營地地圖的牌子旁邊' },
+  { id: 'boardwalk', room: 'mist_forest', x: 0, z: 10.6, hint: '剛走進霧霧的森林，腳下的木板路' },
+  { id: 'lampfire', room: 'campground', x: -13.2, z: -15.6, hint: '帳篷營地最裡面，路燈旁邊的小營火' },
+  { id: 'board', room: 'forest_main', x: -15.4, z: 1.8, hint: '小鴨家的旁邊，寫著打水漂第幾名的牌子' },
+  { id: 'bait', room: 'lake_dock', x: 12.6, z: 3.6, hint: '湖邊的右邊，賣釣蝦餌的小攤子旁邊' },
+  { id: 'bike', room: 'campground', x: 3.2, z: 27.4, hint: '一走進帳篷營地，借腳踏車的地方' },
+  { id: 'sign', room: 'forest_main', x: 13.6, z: 8.2, hint: '心願大樹再過去，箭頭牌子和踏腳石那裡' },
+  { id: 'shells', room: 'lake_dock', x: -6.6, z: 4.6, hint: '湖邊的左邊，沙地上有貝殼，看得到木板路' },
+  { id: 'bendfire', room: 'campground', x: -8.6, z: 10.8, hint: '帳篷營地的小路轉彎，旁邊有一個小營火' },
+  { id: 'cabinet', room: 'forest_main', x: 5.6, z: -3.2, hint: '小舖旁邊，放大家捐的標本的那個櫃子前面' },
+  { id: 'pool', room: 'lake_dock', x: 0.9, z: 5.2, hint: '釣蝦池的旁邊，棚子底下兩排小椅子' },
 ];
 /** 第幾週（1/25 那週是 0）；day＝台北 YYYY-MM-DD */
 export const tmWeek = (day) => Math.floor((Date.parse(day) - Date.parse(TM_FROM)) / (7 * 864e5));
