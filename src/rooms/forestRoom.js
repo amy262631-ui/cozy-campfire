@@ -610,7 +610,7 @@ export function createForestRoom() {
   const treasures = createTreasures(group);
   const trash = createTrashLayer(group);
 
-  const stage = createContestStage(group, world, occluders); // 👗 穿搭比賽（2/22 起）
+  const stage = createContestStage(group, world, occluders); // 👗 穿搭比賽（1/25 起）
 
   // ♨️ 溫泉谷的門口（樹屋和帳篷營地中間；1/4 才蓋，開著過半夜也會出現）
   entrances.push({ to: 'onsen', x: ONSEN_GATE.trigger.x, z: ONSEN_GATE.trigger.z, r: 0.9, label: t('♨️ 溫泉谷'), closed: () => !onsenOn() });

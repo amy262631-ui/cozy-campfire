@@ -2107,7 +2107,7 @@ const lantern = createLantern({
   bump: (k) => bump(k),
   save: () => (saveJson('homes.json', homes), saveJson('players.json', players)),
 });
-// 👗 12/23 作者：營地穿搭比賽（每月一場，2/22 開始票選主題）→ server/handlers/contest.js
+// 👗 12/23 作者：營地穿搭比賽（每月一場，1/25 開始票選主題）→ server/handlers/contest.js
 const contest = createContest(
   { saveJson: (f, d) => saveJson(f, d), savePlayers: () => saveJson('players.json', players), dayKey: () => dayKey(), bump: (k) => bump(k), log: (m) => console.log(m) },
   asObject(await storage.load('contest.json')),

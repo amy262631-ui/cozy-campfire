@@ -1,13 +1,13 @@
 /**
  * 👗 營地穿搭比賽（作者 12/23 08:40 看過模擬圖定案）。前端、伺服器共用；伺服器在 server/handlers/contest.js
- *   每月一場，第一場 2027/3：
+ *   每月一場，第一場 2027/2：
  *     上個月最後 7 天  票選主題（隨機 3 個選 1 個，每人一票；正常、搞笑、難題各一個）
  *     1～7 號          營火廣場舞台拍照報名（野花 3 朵；拍好就定下來，之後換衣服不影響）
  *     8～11 號         投票（兩套選一套，一天最多 10 次，名字投完才公布）
  *     12～18 號        前 3 名站上舞台＋專屬稱號；報名的都有這一場的小徽章
  *   🔁 只能用現有造型；獎勵只有稱號、展示、徽章，不送松果；不存照片，只記穿了什麼＋姿勢，看的人手機自己畫
  */
-export const CT_FIRST = '2027-03';
+export const CT_FIRST = '2027-02'; // 作者 12/25 12:09：1 月底票選、2 月第一場（原本 3 月）
 export const CT_COST = [{ type: 'flower', n: 3 }];
 export const CT_VOTES = 10; // 一天最多投幾次
 export const CT_POSES = [
@@ -70,4 +70,4 @@ export const ctToday = (now = Date.now()) => new Date(now + 8 * 3600e3).toISOStr
 const A = 2.25;
 const at = (r) => ({ x: +(Math.sin(A) * r).toFixed(2), z: +(Math.cos(A) * r).toFixed(2) });
 export const CT_STAGE = { a: A, ...at(15.2), front: at(12.6) };
-export const ctStageOn = (day = ctToday()) => day >= '2027-02-22';
+export const ctStageOn = (day = ctToday()) => day >= '2027-01-25';

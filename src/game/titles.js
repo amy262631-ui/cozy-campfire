@@ -167,9 +167,9 @@ export const TITLES = [
   // ♨️ 12/24 溫泉谷：開幕前捐過的人（secret：開幕後才來的人拿不到，就不顯示，免得看了難過）
   { id: 'onsen1', from: '2027-01-04', secret: true, hint: '那池熱水，有一格是你挖的。', icon: '♨️', zh: '開湯元老', cat: 'social', how: '溫泉谷開幕前，捐過東西一起蓋', prog: (f) => [f.onsen, 1] },
   // ---- 👗 穿搭比賽前 3 名（每月一場，12 號公布） ----
-  { id: 'ct1', from: '2027-02-22', hint: '布幕拉開的時候，全營地都在看這一套。', icon: '👑', zh: '營地穿搭王', cat: 'social', how: '穿搭比賽拿到第 1 名', prog: (f) => [f.ct1, 1] },
-  { id: 'ct2', from: '2027-02-22', hint: '舞台左邊的那盞燈，照著一個很會穿的人。', icon: '🎀', zh: '營地時尚家', cat: 'social', how: '穿搭比賽拿到第 2 名', prog: (f) => [f.ct2, 1] },
-  { id: 'ct3', from: '2027-02-22', hint: '站上小舞台的人，都記得台下的掌聲。', icon: '👗', zh: '營地搭配師', cat: 'social', how: '穿搭比賽拿到第 3 名', prog: (f) => [f.ct3, 1] },
+  { id: 'ct1', from: '2027-01-25', hint: '布幕拉開的時候，全營地都在看這一套。', icon: '👑', zh: '營地穿搭王', cat: 'social', how: '穿搭比賽拿到第 1 名', prog: (f) => [f.ct1, 1] },
+  { id: 'ct2', from: '2027-01-25', hint: '舞台左邊的那盞燈，照著一個很會穿的人。', icon: '🎀', zh: '營地時尚家', cat: 'social', how: '穿搭比賽拿到第 2 名', prog: (f) => [f.ct2, 1] },
+  { id: 'ct3', from: '2027-01-25', hint: '站上小舞台的人，都記得台下的掌聲。', icon: '👗', zh: '營地搭配師', cat: 'social', how: '穿搭比賽拿到第 3 名', prog: (f) => [f.ct3, 1] },
   // ---- 🥒 12/18 苦瓜、絲瓜、竹瓜棚（12/19 開） ----
   { id: 'bitter1', from: '2026-12-19', hint: "越苦的瓜，越有人說好吃。", icon: '🍈', zh: '苦瓜農夫', cat: 'gather', how: "收成苦瓜 {n} 條", howN: 30, prog: (f) => [f.bitter, 30] },
   { id: 'sponge1', from: '2026-12-19', hint: "絲瓜忘了收，結果變成洗碗的好幫手。", icon: '🧽', zh: '菜瓜布達人', cat: 'gather', how: "收到菜瓜布 {n} 個（絲瓜放太久變老）", howN: 10, prog: (f) => [f.sponge, 10] },
