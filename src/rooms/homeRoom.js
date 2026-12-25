@@ -1191,7 +1191,8 @@ export function createHomeRoom({ lite = false } = {}) {
   }
 
   // ---------- 🏡 12/18 精靈在家裡遊蕩（作者 12/16 代辦 1；取代 11/16「一件家具住一隻、不會動」） ----------
-  //   收起來的小精靈（home.sps，最多 8 隻）在一樓散步：繞開家具和牆，偶爾停下來，輪流去「空的」精靈家具玩一陣子（小窩睡、鞦韆盪、玩具旁跳）
+  //   🪜 12/25 作者「改二樓也能上去」：有二樓的帳篷，偶爾沿著樓梯飛上去、飛下來，兩層的精靈家具都會去玩（w.up＝在二樓）
+  //   收起來的小精靈（home.sps，最多 8 隻）在家裡散步：繞開家具和牆，偶爾停下來，輪流去「空的」精靈家具玩一陣子（小窩睡、鞦韆盪、玩具旁跳）
   //   朋友來也看得到（每個人的畫面自己走，位置不會一模一樣）；主人身邊那隻要去玩時，遊蕩的會讓位
   //   ⚡ 手機：每幀只算 8 隻的位置；不 new 東西
   const WANDER_MAX = 8;
@@ -1204,8 +1205,36 @@ export function createHomeRoom({ lite = false } = {}) {
     const b = bounds[0];
     return b.type === 'rect' ? x > b.minX + R && x < b.maxX - R && z > b.minZ + R && z < b.maxZ - R : Math.hypot(x, z) < b.r - R;
   };
-  const groundFree = (x, z, R = 0.25) => insideGround(x, z, R) && colliders.every((c) => Math.hypot(x - c.x, z - c.z) > c.r + R);
-  function randFree() {
+  /** 二樓的地板範圍（樓梯那個洞在前緣外面，不會走到） */
+  const insideLoft = (x, z, R) => {
+    if (!loftShape) return false;
+    const [hw, hd, k] = [loftShape.W * scale, loftShape.D * scale, (loftShape.corner ?? 0) * scale];
+    const ax = Math.abs(x - offX);
+    if (ax > hw - 0.1 - R || z < -hd + 0.1 + R || z > CABIN.loftFront * scale - 0.1 - R) return false;
+    return !(ax > hw - k && z < -hd + k) || Math.hypot(ax - hw + k, z + hd - k) < k - 0.1 - R; // 🎈 圓角
+  };
+  const inside = (x, z, R, up) => (up ? insideLoft : insideGround)(x, z, R);
+  const groundFree = (x, z, R = 0.25, up = false) => inside(x, z, R, up) && (up ? colliders2 : colliders).every((c) => Math.hypot(x - c.x, z - c.z) > c.r + R);
+  const wanderY = (up) => WANDER_Y + (up ? CABIN.loftY * scaleY : 0);
+  /** 🪜 換樓層：先飛到樓梯口，再沿著樓梯上去（下來） */
+  const stairPt = (w, top) => {
+    w.tx = ((CABIN.stairX0 + CABIN.stairX1) / 2) * scale + offX;
+    w.tz = top ? CABIN.loftFront * scale - 0.45 : CABIN.stairBottom * scale + 0.3;
+  };
+  function wanderFly(w) {
+    w.mode = 'fly';
+    w.leg = 0;
+    stairPt(w, w.up);
+  }
+  function randFree(up = false) {
+    if (up) {
+      for (let i = 0; i < 24; i++) {
+        const x = offX + (Math.random() * 2 - 1) * loftShape.W * scale;
+        const z = (-loftShape.D + Math.random() * (loftShape.D + CABIN.loftFront)) * scale;
+        if (groundFree(x, z, 0.25, true)) return _wv.set(x, 0, z);
+      }
+      return null;
+    }
     const b = bounds[0];
     for (let i = 0; i < 24; i++) {
       const x = b.type === 'rect' ? b.minX + Math.random() * (b.maxX - b.minX) : (Math.random() * 2 - 1) * b.r;
@@ -1300,7 +1329,7 @@ export function createHomeRoom({ lite = false } = {}) {
   const meetStat = { try: 0, noMate: 0, blocked: 0, ok: 0 };
   function meetTry(w) {
     meetStat.try++;
-    const near = wanderers.filter((v) => v !== w && (v.mode === 'idle' || v.mode === 'walk') && Math.hypot(v.x - w.x, v.z - w.z) < 7); // 帳篷很大：太遠的不約
+    const near = wanderers.filter((v) => v !== w && !v.up === !w.up && (v.mode === 'idle' || v.mode === 'walk') && Math.hypot(v.x - w.x, v.z - w.z) < 7); // 帳篷很大：太遠的不約
     if (!near.length) return meetStat.noMate++, false;
     near.sort(() => Math.random() - 0.5);
     const dance = near.length >= 2 && Math.random() < 0.4;
@@ -1310,10 +1339,10 @@ export function createHomeRoom({ lite = false } = {}) {
     let cx = 0;
     let cz = 0;
     for (const u of mem) (cx += u.x / mem.length), (cz += u.z / mem.length);
-    if (!groundFree(cx, cz, R + 0.2)) return meetStat.blocked++, false;
+    if (!groundFree(cx, cz, R + 0.2, w.up)) return meetStat.blocked++, false;
     meetStat.ok++;
     const [t0, t1] = MEET[kind].t;
-    const m = { kind, cx, cz, R, ang: Math.random() * Math.PI * 2, t: 0, play: t0 + Math.random() * (t1 - t0), fxT: 0, wait: 0, mem };
+    const m = { kind, cx, cz, up: w.up, R, ang: Math.random() * Math.PI * 2, t: 0, play: t0 + Math.random() * (t1 - t0), fxT: 0, wait: 0, mem };
     mem.forEach((u, i) => {
       u.meet = m;
       u.side = kind === 'chase' ? i * 0.9 : (i / mem.length) * Math.PI * 2; // 追逐：前後差一點；其他：平均圍一圈
@@ -1346,7 +1375,7 @@ export function createHomeRoom({ lite = false } = {}) {
       if (m.kind === 'chase') m.ang += dt * 3.2;
       if (m.kind === 'dance') m.ang += dt * 1.1;
       m.fxT -= dt;
-      if (m.fxT <= 0) (m.fxT = m.kind === 'dance' ? 0.6 : 0.9), meetPuff(MEET[m.kind].fx, m.cx, WANDER_Y + 0.4, m.cz);
+      if (m.fxT <= 0) (m.fxT = m.kind === 'dance' ? 0.6 : 0.9), meetPuff(MEET[m.kind].fx, m.cx, wanderY(m.up) + 0.4, m.cz);
       if (m.t >= m.play) {
         meetEnd(m);
         return true;
@@ -1364,7 +1393,7 @@ export function createHomeRoom({ lite = false } = {}) {
     } else w.o.rotation.y = Math.atan2(m.cx - w.x, m.cz - w.z); // 面向中間（對方）
     if (m.kind === 'dance') hop = Math.max(0, Math.sin(time * 4 + w.side * 2)) * 0.14; // 跳舞：輪流跳起來
     w.o.rotation.z = Math.sin(time * (m.kind === 'dance' ? 4 : 6) + w.side) * (m.kind === 'dance' ? 0.2 : 0.12);
-    w.o.position.set(w.x, WANDER_Y + hop, w.z);
+    w.o.position.set(w.x, wanderY(w.up) + hop, w.z);
     return true;
   }
 
@@ -1382,9 +1411,10 @@ export function createHomeRoom({ lite = false } = {}) {
         const o = buildSpirit(x.p.type, x.p.stage, 'happy', undefined, x.p.acc, x.p.wing);
         o.scale.setScalar(base);
         o.userData.homeSpirit = true;
-        const at = randFree() ?? _wv.set(0, 0, 0);
-        const w = { o, base, x: at.x, z: at.z, tx: at.x, tz: at.z, mode: 'idle', t: Math.random() * 3, spot: null, ph: Math.random() * 10 };
-        o.position.set(w.x, WANDER_Y, w.z);
+        const high = !!loftShape && Math.random() < 0.35 && randFree(true); // 有二樓：有些一開始就在樓上
+        const at = high || (randFree() ?? _wv.set(0, 0, 0));
+        const w = { o, base, x: at.x, z: at.z, tx: at.x, tz: at.z, mode: 'idle', up: !!high, t: Math.random() * 3, spot: null, ph: Math.random() * 10 };
+        o.position.set(w.x, wanderY(w.up), w.z);
         group.add(o);
         wanderers.push(w);
       }
@@ -1400,11 +1430,13 @@ export function createHomeRoom({ lite = false } = {}) {
         w.o.rotation.set(0, 0, 0);
         w.o.scale.setScalar(w.base);
       }
-      if (!groundFree(w.x, w.z)) {
-        const at = randFree();
+      if (!loftShape) w.up = false; // 換成沒有二樓的帳篷
+      w.o.visible = true;
+      if (!groundFree(w.x, w.z, 0.25, w.up)) {
+        const at = (w.up && randFree(true)) || ((w.up = false), randFree());
         if (at) (w.x = at.x), (w.z = at.z);
       }
-      w.o.position.set(w.x, WANDER_Y, w.z);
+      w.o.position.set(w.x, wanderY(w.up), w.z);
       w.mode = 'idle';
       w.t = Math.random() * 2;
     }
@@ -1412,7 +1444,9 @@ export function createHomeRoom({ lite = false } = {}) {
   /** 每幀：散步 → 停一下 → 有空的精靈家具就去玩 */
   function wanderUpdate(dt, time, cam) {
     meetFxUpdate(dt);
+    const hideUp = underLoft || (building && buildFloor === 1 && !!loftShape); // 二樓先藏起來的時候，樓上的小精靈也一起藏
     for (const w of wanderers) {
+      w.o.visible = w.o.parent !== group || !w.up || !hideUp; // 坐在家具上的：跟著家具藏
       if (w.mode === 'meet' && !w.meet) (w.mode = 'idle'), (w.t = 1);
       if (w.mode === 'meet' && meetUpdate(w, dt, time)) {
         w.o.userData.update(dt, time + w.ph, cam);
@@ -1428,19 +1462,40 @@ export function createHomeRoom({ lite = false } = {}) {
         if (w.t <= 0) {
           // 💕 三成五機會先去約別隻（至少要有 2 隻）
           if (wanderers.length > 1 && Math.random() < 0.35 && meetTry(w)) continue;
-          const free = Math.random() < 0.4 ? spSpots.filter((q) => !q.loft && !q.res && !q.busy) : [];
-          const sp = free[Math.floor(Math.random() * free.length)];
+          const free = Math.random() < 0.4 ? spSpots.filter((q) => !q.res && !q.busy) : [];
+          const here = free.filter((q) => !q.loft === !w.up);
+          // 🪜 去另一層：平常一成五，另一層有空的精靈家具就多一點
+          if (loftShape && Math.random() < (free.length > here.length ? 0.4 : 0.15)) {
+            wanderFly(w);
+            continue;
+          }
+          const sp = here[Math.floor(Math.random() * here.length)];
           if (sp) {
             sp.busy = true; // 先占著，別隻、主人身邊那隻就不會搶
             sp.claim = w;
             w.spot = sp;
             w.mode = 'go';
           } else {
-            const at = randFree();
+            const at = randFree(w.up);
             if (at) (w.tx = at.x), (w.tz = at.z), (w.mode = 'walk');
             else w.t = 2;
           }
         }
+      }
+      if (w.mode === 'fly') {
+        const dx = w.tx - w.x;
+        const dz = w.tz - w.z;
+        const d = Math.hypot(dx, dz);
+        const step = Math.min(d, WANDER_SPEED * 1.6 * dt);
+        if (d > 0.05) (w.x += (dx / d) * step), (w.z += (dz / d) * step), (w.o.rotation.y += (Math.atan2(dx, dz) - w.o.rotation.y) * Math.min(1, dt * 4));
+        else if (w.leg === 0) (w.leg = 1), stairPt(w, !w.up);
+        else (w.up = !w.up), (w.mode = 'idle'), (w.t = 0.6 + Math.random() * 2);
+        // 第一段：升高一點飛過家具；第二段：高度跟著樓梯的斜坡
+        const q = Math.min(1, Math.max(0, (CABIN.stairBottom - w.z / scale) / (CABIN.stairBottom - CABIN.loftFront)));
+        w.lift = (w.lift ?? 0) + ((w.mode === 'fly' && w.leg === 0 && !groundFree(w.x, w.z, 0.18, w.up) ? 0.45 : 0) - (w.lift ?? 0)) * Math.min(1, dt * 5);
+        w.o.position.set(w.x, (w.mode === 'fly' && w.leg === 1 ? WANDER_Y + q * CABIN.loftY * scaleY : wanderY(w.up)) + w.lift + Math.sin(time * 2 + w.ph) * 0.05, w.z);
+        w.o.userData.update(dt, time + w.ph, cam);
+        continue;
       }
       if (w.mode === 'walk' || w.mode === 'go' || w.mode === 'meet') {
         if (w.mode === 'go') {
@@ -1464,7 +1519,7 @@ export function createHomeRoom({ lite = false } = {}) {
             w.o.rotation.y = Math.atan2(w.meet.cx - w.x, w.meet.cz - w.z);
             if (w === w.meet.mem.find((u) => u.there)) w.meet.wait += dt; // 等太久（有一隻被擋住）就算了
             if (w.meet.wait > 12) meetEnd(w.meet);
-            w.o.position.set(w.x, WANDER_Y + Math.sin(time * 2 + w.ph) * 0.05, w.z);
+            w.o.position.set(w.x, wanderY(w.up) + Math.sin(time * 2 + w.ph) * 0.05, w.z);
             w.o.userData.update(dt, time + w.ph, cam);
             continue;
           }
@@ -1491,9 +1546,9 @@ export function createHomeRoom({ lite = false } = {}) {
         const nz = w.z + (dz / d) * step;
         // 撞到家具或牆：換個方向（要去的精靈家具最後 0.9 公尺不擋，不然永遠到不了）
         // 💕 去赴約的：飛過家具（升高一點），只有撞牆才放棄
-        const over = w.mode === 'meet' && !groundFree(nx, nz, 0.18) && insideGround(nx, nz, 0.18);
+        const over = w.mode === 'meet' && !groundFree(nx, nz, 0.18, w.up) && inside(nx, nz, 0.18, w.up);
         w.lift = (w.lift ?? 0) + ((over ? 0.45 : 0) - (w.lift ?? 0)) * Math.min(1, dt * 5);
-        if (!over && !groundFree(nx, nz, 0.18) && !(w.mode === 'go' && d < 0.9)) {
+        if (!over && !groundFree(nx, nz, 0.18, w.up) && !(w.mode === 'go' && d < 0.9)) {
           if (w.mode === 'go') wanderLeave(w);
           else if (w.mode === 'meet' && d >= 0.5) meetEnd(w.meet); // 💕 路被擋住：不約了
           else if (w.mode !== 'meet') (w.mode = 'idle'), (w.t = 0.3 + Math.random());
@@ -1504,7 +1559,7 @@ export function createHomeRoom({ lite = false } = {}) {
         w.o.rotation.y += (Math.atan2(dx, dz) - w.o.rotation.y) * Math.min(1, dt * 4);
       }
       if (w.mode !== 'meet' && w.lift) w.lift = Math.max(0, w.lift - dt * 2);
-      w.o.position.set(w.x, WANDER_Y + (w.lift ?? 0) + Math.sin(time * 2 + w.ph) * 0.05 + (w.mode === 'idle' ? Math.abs(Math.sin(time * 3 + w.ph)) * 0.03 : 0), w.z);
+      w.o.position.set(w.x, wanderY(w.up) + (w.lift ?? 0) + Math.sin(time * 2 + w.ph) * 0.05 + (w.mode === 'idle' ? Math.abs(Math.sin(time * 3 + w.ph)) * 0.03 : 0), w.z);
       w.o.userData.update(dt, time + w.ph, cam);
     }
   }
@@ -2161,7 +2216,7 @@ export function createHomeRoom({ lite = false } = {}) {
     /** 別人（主人）的小精靈正在玩哪一件：用 key 找同一件家具 */
     /** 🔎 測試用：家裡遊蕩的小精靈現在在做什麼 */
     meetStat: () => meetStat,
-    wanderInfo: () => wanderers.map((w) => ({ kind: w.meet?.kind ?? '', mode: w.mode, x: +w.x.toFixed(2), z: +w.z.toFixed(2), there: !!w.there, meet: !!w.meet })),
+    wanderInfo: () => wanderers.map((w) => ({ kind: w.meet?.kind ?? '', mode: w.mode, up: !!w.up, y: +w.o.position.y.toFixed(2), x: +w.x.toFixed(2), z: +w.z.toFixed(2), there: !!w.there, meet: !!w.meet })),
     spotByKey(key) {
       const s = spSpots.find((q) => q.key === key);
       if (s?.res?.w) wanderLeave(s.res.w); // 🏡 12/18：遊蕩的小精靈讓位給主人身邊那隻
