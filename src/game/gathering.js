@@ -203,6 +203,8 @@ export const GATHER_ITEMS = [
   { id: 'baby_stick', type: 'bug', icon: '🌱', zh: '竹節蟲寶寶', rarity: 2, color: 0x8fcf5a, night: true, lamp: true, from: '2027-02-22', hint: '晚上拿燈照樹幹，綠綠細細的一小根' },
   { id: 'longarm', type: 'bug', icon: '🪲', zh: '長臂金龜', rarity: 3, color: 0x2f8a4e, night: true, lamp: true, from: '2027-02-22', hint: '晚上拿燈照樹幹，前腳比身體還長' },
   { id: 'atlas_moth', type: 'bug', icon: '🦋', zh: '皇蛾', rarity: 3, color: 0xc4682e, night: true, lamp: true, from: '2027-02-22', hint: '晚上拿燈照樹幹，翅膀大得像一片落葉' },
+  // ---- 🌳 3/15 果樹（fruitTrees.js；tree＝只有搖樹、自己種的樹才有，地上的採集點不會長）----
+  { id: 'loquat', type: 'fruit', icon: '🟠', zh: '枇杷', rarity: 2, color: 0xf6a63a, tree: true, from: '2027-03-15', hint: '春天才結果；去迷霧森林搖搖枇杷樹' },
 ];
 /** 🗓️ 每月限定的東西（不算進全收集） */
 export const isLimited = (x) => !!(x?.month || x?.months);
@@ -310,7 +312,7 @@ export function isNight(now = new Date()) {
 /** 在某一型的採集點採到什麼（依稀有度抽：★★★ 很難遇到；白天、晚上的種類不一樣） */
 /** boost：📅 今天特別多的採集物 id（dailySpecial.js），比較容易採到 */
 export function gatherItemAt(type, night, rand = Math.random, month = undefined, boost = null) {
-  const pool = GATHER_ITEMS.filter((x) => x.type === type && !x.lamp && (night ? !x.day : !x.night) && inSeason(x, month) && gatherOpen(x));
+  const pool = GATHER_ITEMS.filter((x) => x.type === type && !x.lamp && !x.tree && (night ? !x.day : !x.night) && inSeason(x, month) && gatherOpen(x));
   const weight = (x) => (x.id === boost ? Math.max([0, 14, 3, 0.5][x.rarity] * 4, 8) : [0, 14, 3, 0.5][x.rarity]);
   const total = pool.reduce((a, x) => a + weight(x), 0);
   let r = rand() * total;

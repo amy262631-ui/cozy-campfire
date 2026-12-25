@@ -38,6 +38,7 @@ const POSE_OF = {
   tug: 'tug', tugPull: 'tugPull', tugDrag: 'tugDrag', squid: 'squid', squidReel: 'squidReel', squidLunge: 'squidLunge', octoShow: 'showOff', // 🐙🦑 12/21 拔河、夜釣、舉起來
   wave: 'wave', salute: 'salute', bye: 'bye', pray: 'pray', wish: 'pray', dance: 'dance', clap: 'clap', jump: 'jump', heart: 'heart', bow: 'bow', think: 'think', cry: 'cry', // 表情動作
   pick: 'pick', catch: 'catch', plant: 'plant', water: 'water', // 採摘、揮網、種菜、澆水
+  shake: 'shake', // 🌳 搖樹
   snow: 'snow', snowCheer: 'snowCheer', // ⛄ 12/21 堆雪人
   shuck: 'shuck', rake: 'rake', // 🦪 12/18 潮間帶：撬牡蠣、挖貝
   paste: 'paste', // 🍢 12/19 打魚漿：抱碗擠魚丸

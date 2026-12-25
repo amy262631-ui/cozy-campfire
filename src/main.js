@@ -79,6 +79,7 @@ import { CagePanel } from './ui/CagePanel.js'; // 🪤 12/11 水底籠子
 import { BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX, lampOpen } from './game/lampBugs.js';
 import { dexIcon, smallIcon, picUrl } from './ui/itemPic.js';
 import { setupLampBugs, bugSizeLine } from './ui/LampBugUI.js';
+import { setupFruitTrees } from './ui/FruitTreeUI.js'; // 🌳 3/15 搖樹、木桶果樹
 import { setupNightWater } from './ui/NightWaterUI.js'; // 🔦 12/11 夜間照水
 import { setupTidal } from './ui/TidalUI.js'; // 🦪 12/25 潮間帶
 import { setupEnnichi } from './ui/EnnichiUI.js'; // 🏮 營地緣日
@@ -2036,6 +2037,7 @@ async function init() {
   for (const id of gatherRooms) rooms[id].gather.onGather = onGather;
   for (const id of gatherRooms) rooms[id].gather.onFlip = () => refreshGather(); // 🦋 白天晚上換了：換一批（森林、湖邊）
   let lampRefresh = null;
+  let fruitUI = null; // 🌳 3/15 搖樹、木桶果樹（ui/FruitTreeUI.js）
   if (lampOpen()) net.on('joined', () => setTimeout(() => !bugBook && net.request('gatherInfo').then((r) => r?.ok && (bugBook = r.bugs ?? null)), 4000)); // 📏 在別的地方開圖鑑也看得到蟲的大小
   const refreshGather = async () => {
     const room = roomMgr?.current;
@@ -2049,6 +2051,7 @@ async function init() {
       bugBook = res.bugs ?? bugBook;
       room.gather.setState(res);
     }
+    if (room.fruitTrees) fruitUI?.setState(res?.ft); // 🌳
     if (room.lampBugs) lampRefresh?.(); // 🔦 2/22 迷霧森林照蟲
     if (room.cages) room.cages.setState(await net.request('cageInfo')), room.nightWater.refresh?.(), room.tidal?.refresh?.(); // 🪤 12/11 水底籠子、🔦 夜間照水、🦪 12/25 潮間帶
   };
@@ -4927,6 +4930,7 @@ async function init() {
   });
   rooms.lake_dock.nightWater.refresh = setupNightWater({ net, hud, audio, actions, player, remotes, lake: rooms.lake_dock, layer: () => rooms.lake_dock.nightWater, found, setCoins, social, get: () => ({ basket }), set: (o) => (({ basket = basket } = o), o.gdex && (gdex = new Set(o.gdex))) }).refresh; // 🔦 12/11 夜間照水（ui/NightWaterUI.js）
   lampRefresh = setupLampBugs({ net, hud, audio, actions, player, input, remotes, room: rooms.mist_forest, found, setCoins, tipOnce, addBug: (r) => ((basket[r.id] = r.count), (bugBook = r.bugs ?? bugBook), gdex.add(r.id), logToday({ gather: (todayLog.gather ?? 0) + 1 })), hasNet: () => rooms.mist_forest.gather.hasNet, noNet: () => rooms.mist_forest.gather.onNoNet?.(), inRoom: () => roomMgr?.current?.id === 'mist_forest' }).refresh; // 🔦 2/22 晚上照蟲（ui/LampBugUI.js）
+  fruitUI = setupFruitTrees({ net, hud, audio, actions, player, room: rooms.mist_forest, camp: rooms.campground, modal, tipOnce, refreshCamp: () => refreshCamp(), inRoom: () => roomMgr?.current?.id === 'mist_forest', took: (r) => { for (const q of r.items) (basket[q.id] = q.count), gdex.add(q.id); if (r.bugs) bugBook = r.bugs; logToday({ gather: (todayLog.gather ?? 0) + 1 }); } });
   setupOctopus({ net, hud, audio, actions, player, lake: rooms.lake_dock, found, setCoins, get: () => ({ basket }), set: (o) => (({ basket = basket } = o), o.gdex && (gdex = new Set(o.gdex))) }); // 🐙🦑 12/12 章魚壺、夜釣（ui/OctopusGame.js）
   const weekPick = new WeekPick({ modal, request: (ev, d) => net.request(ev, d), outfit: (id) => (OUTFIT_BY_ID[id] ? { icon: OUTFIT_BY_ID[id].icon, name: t(OUTFIT_BY_ID[id].zh) } : null), toast: (s) => hud.toast(s), onDone: (view) => (setPickDot(view?.wkPick), questOpen && openQuest('weekly')) });
   /** 🔴 12/9 每週獎勵還沒挑：「📒 任務」右上角小紅點（跟好友、其他提醒一樣），挑完就消失 */
@@ -5413,6 +5417,7 @@ async function init() {
   actions.onYard = async (plot, seats, yard) => {
     if (yard.id === 'lantern') return lantern.openRiddle(plot.tent.hid, yard.lan, plot.tent.name); // 🏮 元宵花燈
     if (yard.id === 'market') return market.openStall(plot.tent); // 🛍️ 週末小攤
+    if (yard.id === 'fruit_tub') return fruitUI.openTub(plot, yard); // 🌳 木桶果樹
     if (!net.online) return hud.toast(t('連上伺服器才能用'));
     const id = yard.id;
     const u = YARD_USES[id] ?? {};
@@ -8616,6 +8621,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   });
   net.on('towerFx', ({ hid, g, k, by } = {}) => {
     if (g === 'prank') return prankPlay(hid, k, by); // 🎁 有人打開驚喜箱
+    if (g === 'tub') return fruitUI?.played(hid); // 🌳 有人採自己種的果子
     if (g === 'lion') return lionPlay(hid); // 🦁 有人敲了門口的鼓
     rooms.campground?.towerFlash?.(hid); // 🗼 12/23 燈塔開燈
   });

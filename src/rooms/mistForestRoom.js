@@ -13,6 +13,8 @@ import { mazeOpen } from '../game/mistMaze.js';
 import { lampOpen, LAMP_TREES } from '../game/lampBugs.js';
 import { createMistFog, FOG_COLOR, FOG_DENSITY } from './mistFog.js';
 import { createLampBugLayer } from './lampBugLayer.js';
+import { fruitOpen, FRUIT_TREES } from '../game/fruitTrees.js';
+import { createFruitTreeLayer } from './fruitTreeLayer.js';
 
 const MIST_COLOR = 0x1c2a33;
 
@@ -123,6 +125,9 @@ export function createMistForestRoom({ lite = false } = {}) {
   const field = new DecorField();
   field.add('stump', 0, 0);
   colliders.push({ x: 0, z: 0, r: 1.1 });
+  // 🌳 3/15 果樹：先佔好位置，佈景才不會長在樹裡
+  const fruitTrees = fruitOpen() ? createFruitTreeLayer(group) : null;
+  if (fruitTrees) for (const f of FRUIT_TREES) colliders.push({ x: f.x, z: f.z, r: 0.32 });
   const sign = makeSign(t('🍄 迷霧森林'), { height: 0.3 });
   sign.position.set(0, 1.9, 0);
   group.add(sign);
@@ -225,7 +230,9 @@ export function createMistForestRoom({ lite = false } = {}) {
     gather,
     mini,
     lampBugs,
+    fruitTrees,
     onHide() {
+      fruitTrees?.clear();
       this.onLeaveLamp?.();
     },
 
@@ -238,7 +245,10 @@ export function createMistForestRoom({ lite = false } = {}) {
       if (name === 'interact') {
         const bug = lampBugs?.near(actions.player.position);
         if (bug) return actions.onLampCatch?.(bug), true;
-        if (gather.tryPick(actions) || gather.tryCatch(actions)) return true;
+        if (gather.tryPick(actions)) return true;
+        const tree = lampBugs?.torchOn ? -1 : (fruitTrees?.near(actions.player.position) ?? -1); // 🔦 開燈時先照蟲，不會按錯
+        if (tree >= 0 && !fruitTrees.isDone(tree) && !fruitTrees.drops.length) return actions.onShakeTree?.(tree), true;
+        if (gather.tryCatch(actions)) return true;
         if (lampBugs?.canTorch) return actions.onLampTorch?.(), true;
         actions.hud.toast(t('走到發光圈圈按 E 採摘 🧺　蟲蟲用捕蟲網 🦋'));
         return true;
@@ -249,6 +259,8 @@ export function createMistForestRoom({ lite = false } = {}) {
     prompt(actions) {
       const p = actions.player.position;
       if (lampBugs?.near(p)) return lampBugs.prompt(p);
+      const tree = lampBugs?.torchOn ? null : fruitTrees?.prompt(p);
+      if (tree && !gather.spotNear(actions)) return tree;
       return gather.prompt(actions) ?? lampBugs?.prompt(p);
     },
 
@@ -256,6 +268,8 @@ export function createMistForestRoom({ lite = false } = {}) {
     interactHint(actions) {
       if (lampBugs?.near(actions.player.position)) return ['🦋', t('捕捉')];
       if (gather.spotNear(actions)) return ['🧺', t('採摘')];
+      const tree = lampBugs?.torchOn ? -1 : (fruitTrees?.near(actions.player.position) ?? -1);
+      if (tree >= 0 && !fruitTrees.isDone(tree) && !fruitTrees.drops.length) return ['🌳', t('搖一搖')];
       if (gather.bugNear(actions)) return ['🦋', t('捕捉')];
       return lampBugs?.canTorch ? ['🔦', lampBugs.torchOn ? t('關燈') : t('開燈')] : null;
     },
@@ -286,6 +300,7 @@ export function createMistForestRoom({ lite = false } = {}) {
       gather.update(dt, time, actions);
       mist?.update(time, night);
       if (lampBugs) (lampBugs.running = !!this.lampRunning?.()), lampBugs.update(dt, time, actions?.player);
+      fruitTrees?.update(dt, time, actions?.player?.position, _camera?.position);
       mini.update(dt, time);
     },
   };

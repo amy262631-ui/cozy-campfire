@@ -107,6 +107,7 @@ import { createWeekPick } from './handlers/weekPick.js'; // 🎁 12/9 每週任�
 import { createAquaCage } from './handlers/aquaCage.js'; // 🪤 12/11 水底籠子
 import { createLampBugs, SEEN_TYPES } from './handlers/lampBugs.js'; // 🔦 2/22 迷霧森林照蟲
 import { lampOn, lampOpen, BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX } from '../src/game/lampBugs.js';
+import { createFruitTrees } from './handlers/fruitTrees.js'; // 🌳 3/15 搖樹、木桶果樹
 import { createNightWater } from './handlers/nightWater.js'; // 🔦 12/11 夜間照水（12/25 開）
 import { createOctopus } from './handlers/octopus.js'; // 🐙 12/12 湖中間的章魚壺（1/8 開）
 import { createShrimpPond } from './handlers/shrimpPond.js'; // 🎣 12/12 釣蝦場（1/15 開）
@@ -160,7 +161,7 @@ const SPECIES_COUNT = 6; // 狐狸、貓、熊、兔、熊貓、柴犬
 const ACTION_STATES = new Set([
   'idle', 'walk', 'run', 'addWood', 'roast', 'eat', 'ride', 'blanket', 'stargaze', 'fish', 'reel', 'showFish', 'octo', // 🐙 拉章魚壺
   'wave', 'salute', 'bye', 'pray', 'wish', 'dance', 'clap', 'jump', 'heart', 'bow', 'think', 'cry', // 表情動作（11/30 多 7 個）
-  'pick', 'catch', 'plant', 'water', 'shuck', 'rake', 'paste', 'snow', 'snowCheer', // ⛄ 12/21 堆雪人 // 採摘、揮網捕蟲、種菜、澆水、🦪 撬牡蠣、挖貝、🍢 打魚漿
+  'pick', 'catch', 'plant', 'water', 'shuck', 'rake', 'paste', 'snow', 'snowCheer', 'shake', // ⛄ 12/21 堆雪人 // 採摘、揮網捕蟲、種菜、澆水、🦪 撬牡蠣、挖貝、🍢 打魚漿
   'sofa', 'sleep', 'bounce', 'piano', // 🛋️ 坐沙發、躺床、🛏️ 彈簧床、🎹 彈鋼琴
   'boat', // ⛵ 坐在船上
   'shrimp', // 🎣 1/15 坐在釣蝦池邊
@@ -715,6 +716,7 @@ function campList(zone = 0, selfVid = null) {
       hens: isOpen({ from: HEN_FROM }) ? (h.hens ?? []).map((x) => [x.c, fatOf(x.fed), (x.fd === dayKey() && x.fn > 0 ? 1 : 0) | (eggsOf(x) ? 2 : 0)]) : [], // 🐔 小肥雞（毛色、胖胖等級、狀態：1 今天吃過 2 有蛋可以撿——12/6 雞舍名牌用）
       yard: normYard(h.yard)?.on ?? null, // 大型擺設
       sm: h.yard?.sm ?? [], // 小型擺設（最多 3 個）
+      ft: h.yard?.sm?.includes('fruit_tub') ? fruitTrees.tubView(h) : undefined, // 🌳 木桶果樹 [哪一種, 階段]
       dc: h.yard ? normYard(h.yard).dc : [], // 🎄 門口裝飾（拱門、門上花圈）
       on: onv.has(vid),
       mk: market.shelf(h), // 🛍️ 週末小攤
@@ -4963,6 +4965,7 @@ const aquaCage = createAquaCage({ players, saveJson, discover, passTier, isAutho
 const nightWater = createNightWater({ channels, io, key, players, saveJson, discover, giveTo }); // 🔦 12/11 夜間照水
 setInterval(nightWater.tick, 5000);
 const lampBugs = createLampBugs({ totals, saveJson, boost: () => todaySpecial().gather }); // 🔦 2/22 迷霧森林照蟲
+const fruitTrees = createFruitTrees({ dayKey: () => dayKey() }); // 🌳 3/15
 const octo = createOctopus({ channels, io, key, players, saveJson, discover, giveTo }); // 🐙 12/12 章魚壺
 setInterval(octo.tick, 5000);
 const ctTitles = createCustomTitles({ io, players, totals, saveJson, translate, keyOk, escH, staffNav, socketsOf, titles, findVid, findByName, homeId, nameOfVid, logGrant: (vid, what, note) => {
@@ -7499,7 +7502,7 @@ io.on('connection', (socket) => {
   // 🍄 迷霧森林採集：每個人的採集點各自分開
   socket.on('gatherInfo', (data, ack) => {
     if (!wal) return ack?.({ ok: false });
-    ack?.({ ok: true, ready: GATHER_SPOTS.map((_, i) => wal.gat?.[i] ?? 0), basket: wal.bk ?? {}, gdex: gdexOf(wal), night: isNight(), now: Date.now(), net: !!wal.net, ...(player?.vid ? { air: lampBugs.air(player.vid) } : {}), ...(lampOpen() && player?.vid ? { bugs: lampBugs.book(wal, player.vid) } : {}) }); // 12/24 作者：蘑菇花果石頭貝殼的新樣子提早開，蟲 2/22
+    ack?.({ ok: true, ready: GATHER_SPOTS.map((_, i) => wal.gat?.[i] ?? 0), basket: wal.bk ?? {}, gdex: gdexOf(wal), night: isNight(), now: Date.now(), net: !!wal.net, ft: fruitTrees.view(wal), ...(player?.vid ? { air: lampBugs.air(player.vid) } : {}), ...(lampOpen() && player?.vid ? { bugs: lampBugs.book(wal, player.vid) } : {}) }); // 12/24 作者：蘑菇花果石頭貝殼的新樣子提早開，蟲 2/22
   });
   // 🦋 2/22 蟲停在身上 10 分鐘（用掉採集籃 1 隻；時間到就飛走）
   socket.on('bugOn', (data = {}, ack) => {
@@ -9898,6 +9901,78 @@ io.on('connection', (socket) => {
     if (item.rarity >= 3) chal('mistRare');
     spiritGain('gather');
     ack?.({ ok: true, id: r.id, count: wal.bk[r.id], first, gain, bonus, m, bugs: lampBugs.book(wal, player.vid), lamp: lampBugs.view(player.vid) });
+  });
+  // 🌳 3/15 搖樹掉水果、木桶果樹（handlers/fruitTrees.js）
+  const takeFruit = (list) => {
+    wal.bk ??= {};
+    let gain = 0;
+    const items = list.map(([id, n]) => {
+      const first = discover(wal, id); // 先記圖鑑再放進籃子
+      wal.bk[id] = (wal.bk[id] ?? 0) + n;
+      if (first) gain += GATHER_FIRST_GAIN[GATHER_BY_ID[id].rarity] ?? 2;
+      return { id, n, first, count: wal.bk[id] };
+    });
+    if (gain && gatherDexItems().every((x) => wal.gdex[x.id])) gain += GATHER_DEX_BONUS;
+    if (gain) award(gain, 'gather'), chal('dexNew');
+    return { items, gain };
+  };
+  socket.on('treeShake', (data = {}, ack) => {
+    if (!wal || !player?.vid || roomId !== 'mist_forest' || !rkey) return ack?.({ ok: false, reason: 'far' });
+    const i = Math.floor(num(data.k, -1, 99, -1));
+    const r = fruitTrees.shake(wal, player, i);
+    if (r.err) return ack?.({ ok: false, reason: r.err, done: fruitTrees.view(wal).done });
+    const gb = activeBuff(wal.buff);
+    const n = r.n + (gb?.k === 'gather' && Math.random() < gb.v ? 1 : 0); // 🧺 採集達人的料理
+    const got = takeFruit([[r.tree.fruit, n], ...(r.bug ? [[r.bug, 1]] : [])]);
+    const m = r.bug ? lampBugs.measure(wal, player.vid, player.name, r.bug, 0) : undefined;
+    saveJson('players.json', players);
+    bump('treeShake'), chal('gather'), chal('mistGather'), r.bug && chal('bug');
+    spiritGain('gather');
+    socket.to(rkey).emit('treeFx', { k: i });
+    ack?.({ ok: true, ...got, n, seed: r.seed, bug: r.bug, m, bugs: m && lampOpen() ? lampBugs.book(wal, player.vid) : undefined, done: fruitTrees.view(wal).done });
+  });
+  /** 門口擺著木桶的那一家（沒擺出來就不能用） */
+  const tubHome = (vid) => (vid && homes[vid]?.tent && hasYard(homes[vid], 'fruit_tub') ? homes[vid] : null);
+  socket.on('tubInfo', (data = {}, ack) => {
+    const owner = ownerOf(data.hid);
+    const h = tubHome(owner);
+    if (!h || !player?.vid) return ack?.({ ok: false });
+    ack?.(fruitTrees.tubInfo(h, homeId(player.vid), owner === player.vid, wal));
+  });
+  socket.on('tubPlant', (data = {}, ack) => {
+    const h = tubHome(player?.vid);
+    if (!h || !wal) return ack?.({ ok: false });
+    if (h.ft?.k && data.swap !== true) return ack?.({ ok: false, reason: 'busy' });
+    const r = fruitTrees.plant(h, wal, String(data.k ?? ''));
+    if (r.err) return ack?.({ ok: false, reason: r.err });
+    saveJson('homes.json', homes), saveJson('players.json', players);
+    bump('tubPlant'), chal('plant');
+    ack?.({ ok: true });
+  });
+  socket.on('tubHarvest', (_d, ack) => {
+    const h = tubHome(player?.vid);
+    if (!h || !wal) return ack?.({ ok: false });
+    const r = fruitTrees.harvest(h);
+    if (r.err) return ack?.({ ok: false, reason: r.err });
+    const got = takeFruit([[r.tree.fruit, r.n]]);
+    saveJson('homes.json', homes), saveJson('players.json', players);
+    bump('tubHarvest'), chal('harvest');
+    if (rkey && roomId === 'campground') socket.to(rkey).emit('towerFx', { hid: homeId(player.vid), g: 'tub' });
+    ack?.({ ok: true, ...got });
+  });
+  socket.on('tubWater', (data = {}, ack) => {
+    const owner = ownerOf(data.hid);
+    const h = tubHome(owner);
+    if (!h || !player?.vid || owner === player.vid) return ack?.({ ok: false, reason: 'own' });
+    if (Date.now() - lastWater < 1000) return ack?.({ ok: false, reason: 'tooFast' });
+    const r = fruitTrees.water(h, homeId(player.vid));
+    if (r.err) return ack?.({ ok: false, reason: r.err });
+    lastWater = Date.now();
+    saveJson('homes.json', homes);
+    bump('waters'), tcount('water', 1, 40), chal('water', 1, { who: owner }); // 🌻 跟幫菜園澆水一樣
+    for (const s2 of socketsOf(owner)) s2.emit('tubWatered', { name: player.name, k: r.k, hours: r.hours });
+    awayLog(owner, 'water', player.vid);
+    ack?.({ ok: true, hours: r.hours });
   });
   // 🪼 12/13 撈水母：先留住這隻（別人看到「撈撈中」），撈網小遊戲做完再 nightCatch { k, ok }
   socket.on('jellyStart', (data = {}, ack) => {

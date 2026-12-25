@@ -1793,6 +1793,16 @@ export class ProceduralFox {
       tailWag = Math.sin(pt * 10) * 0.7;
       this.rakeProp.position.set(0.04, 0.1 - pull * 0.05, 0.5 - pull * 0.18);
       this.rakeProp.rotation.set(1.15 + pull * 0.25, 0, 0);
+    } else if (P === 'shake') {
+      // 🌳 搖樹：兩隻手扶著樹幹，身體前後用力搖
+      const pt = this.poseTime;
+      ARMS_REACH.forEach((p, i) => armsT[i].set(p[0], p[1] + 0.16, p[2]));
+      const w = pt < 0.15 ? 0 : Math.sin((pt - 0.15) * 23) * Math.max(0, 1 - pt / 1.15);
+      torsoRX = 0.14 + w * 0.14;
+      torsoRZ = w * 0.06;
+      headRX = -0.22;
+      eyesOpen = pt < 0.8 ? 0.15 : 1;
+      tailWag = Math.sin(t * 14) * 0.5;
     } else if (P === 'water') {
       // 澆水：拿著小水壺往前傾，水滴灑下去，尾巴搖搖
       const pt = this.poseTime;

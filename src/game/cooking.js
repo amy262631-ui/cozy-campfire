@@ -100,6 +100,9 @@ export const DISHES = [
   // 🥚 12/24 作者「照你說的吧」：溫泉蛋入菜（spaEgg＝要用掉幾顆泡好的溫泉蛋，三種都可以，先用最普通的）
   { id: 'spa_curry', icon: '🍛', zh: '溫泉蛋咖哩飯', need: [{ id: 'rice', n: 1 }, { id: 'potato', n: 1 }, { id: 'carrot', n: 1 }], spaEgg: 1, from: '2027-01-18' },
   { id: 'spa_rice', icon: '🍚', zh: '溫泉蛋蔥花拌飯', need: [{ id: 'rice', n: 1 }, { id: 'scallion', n: 1 }], spaEgg: 1, from: '2027-01-18' },
+  // 🟠 3/15 枇杷料理（作者 12/25）
+  { id: 'loquat_syrup', icon: '🍮', zh: '冰糖枇杷', need: [{ id: 'loquat', n: 2 }], sea: { sugar: 1 }, from: '2027-03-15' },
+  { id: 'loquat_juice', icon: '🧃', zh: '枇杷蘋果汁', need: [{ id: 'loquat', n: 1 }, { id: 'wild_apple', n: 1 }], from: '2027-03-15' },
 ];
 /** 🥚 泡好的溫泉蛋（普通的排前面，煮菜先用掉） */
 export const SPA_EGGS = ['onsen_egg', 'onsen_duck', 'onsen_gold'];
@@ -212,6 +215,8 @@ const BASE_FX = {
   salt_bitter: ['fish', 2], // 🥒 12/18 苦瓜、絲瓜料理
   bitter_egg: ['speed', 1],
   white_bitter_salad: ['speed', 2],
+  loquat_syrup: ['idle', 2], // 🟠 枇杷
+  loquat_juice: ['gather', 2],
   bitter_apple_juice: ['gather', 2],
   wild_bitter_tea: ['idle', 1],
   loofah_egg: ['gather', 1], // 🦆 12/15 鹹鴨蛋料理（要醃一天，效果給第 2 級）

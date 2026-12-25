@@ -793,7 +793,7 @@ export function createCampgroundRoom() {
 
   let zoneNow = 0; // 🏕️ 現在顯示哪一區（門牌寫「A 區 7 號」用）
   const plotTitle = (i) => t('{z} 區 {n} 號', { z: zoneName(zoneNow), n: i + 1 });
-  const tentKey = (tent) => (tent ? [zoneNow, tent.sign ?? '', tent.hid, tent.mine, tent.demo, tent.name, tent.tn ?? '', tent.shape, tent.style, tent.frame ?? '', tent.open, tent.likes, tent.n, tent.yard ?? '', (tent.sm ?? []).join(','), (tent.dc ?? []).join(','), JSON.stringify(tent.garden ?? null), JSON.stringify(tent.hens ?? null), JSON.stringify(tent.mk ?? null)].join('|') : `empty:${zoneNow}`);
+  const tentKey = (tent) => (tent ? [zoneNow, tent.sign ?? '', tent.hid, tent.mine, tent.demo, tent.name, tent.tn ?? '', tent.shape, tent.style, tent.frame ?? '', tent.open, tent.likes, tent.n, tent.yard ?? '', (tent.sm ?? []).join(','), (tent.ft ?? []).join(','), (tent.dc ?? []).join(','), JSON.stringify(tent.garden ?? null), JSON.stringify(tent.hens ?? null), JSON.stringify(tent.mk ?? null)].join('|') : `empty:${zoneNow}`);
   const trash = createTrashLayer(group);
   const ridePicked = new Set(); // 騎車自動撿過的垃圾（避免同一件一直送）
   const _sw = new THREE.Vector3();
@@ -1096,6 +1096,7 @@ export function createCampgroundRoom() {
     for (const [id, lx, lz, ry, mirror] of place) {
       if (!id) continue;
       const y = buildYard(id);
+      if (id === 'fruit_tub') y.userData.setTree(...(tent.ft ?? [])); // 🌳 種了什麼、長到哪
       y.traverse((o) => o.isMesh && !o.userData.keepGeo && (o.userData.ownGeo = true));
       y.scale.setScalar(yardScale(id)); // 門口擺設比帳篷大一點：可以坐、躺，跟角色的比例才對
       // 大型擺設：車頭一律朝小路；門、遮陽棚那一側朝自己的帳篷（菜園在右邊時要鏡像，座位跟著一起翻）
@@ -1728,6 +1729,10 @@ export function createCampgroundRoom() {
       if (!y) return Infinity;
       y.obj.userData.prank?.(k);
       return Math.hypot(pos.x - y.col.x, pos.z - y.col.z);
+    },
+    /** 🌳 這戶的木桶果樹晃一晃 */
+    tubShake(hid) {
+      plots.find((q) => q.tent?.hid === hid)?.yards?.find((q) => q.id === 'fruit_tub')?.obj.userData.shake?.();
     },
     towerFlash(hid) {
       for (const tw of towers) if (tw.userData.hid === hid) tw.userData.flash();
