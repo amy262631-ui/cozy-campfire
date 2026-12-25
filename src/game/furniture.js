@@ -23,6 +23,7 @@ import { FURNITURE_CATALOG, FURNITURE_CATS, FURNITURE_COLORS, PASS_COLORS } from
 import { FISH, isCrown } from '../fishing/fishData.js';
 import { createFishMesh } from '../fishing/fishModel.js';
 import { buildBugHouse } from './furnitureBugs.js';
+import { buildParrotFurn } from '../player/parrotModels.js';
 import { buildMerchantCart } from '../rooms/merchantCart.js';
 
 /**
@@ -3411,6 +3412,10 @@ export function buildFurniture(id, opts = {}) {
       }
       break;
     }
+    case 'prt_perch': // 🦜 3/1 棲木、鳥籠（player/parrotModels.js）；沒給 birds＝商品預覽，放兩隻示意
+    case 'prt_cage':
+      buildParrotFurn(id, g, opts.birds ?? (id === 'prt_perch' ? ['tiel', 'green'] : ['too']));
+      break;
     case 'bug_house': // 🦋 2/22 蟲屋（furnitureBugs.js）
       buildBugHouse(g, opts.bugs ?? [], markShared);
       break;

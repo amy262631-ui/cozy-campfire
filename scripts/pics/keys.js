@@ -9,6 +9,7 @@ import { BUG_SIZE } from '../../src/game/lampBugs.js';
 import { FISH } from '../../src/fishing/fishData.js';
 import { TRASH } from '../../src/game/trash.js';
 import { ROD_SHOP } from '../../src/game/rods.js';
+import { PARROTS } from '../../src/game/parrots.js';
 
 const month = new Set(Object.values(PASS_MONTH_FURN).flatMap((o) => Object.keys(o)));
 export const picKeys = () => [
@@ -20,6 +21,7 @@ export const picKeys = () => [
   ...GATHER_ITEMS.filter((x) => ['mush', 'flower', 'fruit', 'stone', 'shell', 'treasure'].includes(x.type) || x.aq).map((x) => `b/${x.id}`), // 🍄🌼🍓 蘑菇、野花、果實
   ...FISH.flatMap((f, i) => [`b/fish${i}`, ...(f.junk ? [] : [`b/fish${i}~s`])]), // 🐟 魚圖鑑（第幾種＝fishData.js 的順序）
   ...TRASH.map((x) => `b/tr_${x.id}`), // ♻️ 垃圾
+  ...PARROTS.map((x) => `b/prt_${x.id}`), // 🦜 鸚鵡
   'r/wood', ...ROD_SHOP.map((r) => `r/${r.id}`),
 ];
 picKeys.shape = (id) => [...TENT_SHAPES, ...PASS_SHAPES].find((x) => x.id === id);

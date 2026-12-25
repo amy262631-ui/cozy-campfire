@@ -228,6 +228,8 @@ export const FURNITURE_CATALOG = [
   { id: 'mer_kuji', icon: '🎋', zh: '熊老闆的開運籤筒', cat: 'deco', kind: 'small', mer: true },
   { id: 'mer_lantern', icon: '🏮', zh: '招財熊老闆金燈籠', cat: 'light', mer: true }, // 🏮 收齊招財熊老闆 4 件的隱藏獎勵
   // 🦋 2027/2/22 蟲屋（作者 12/24）：放 5 隻抓到的蟲；按 E 換
+  { id: 'prt_perch', icon: '🦜', zh: '鸚鵡棲木', price: 120, cat: 'deco', color: false, from: '2027-03-01' }, // 🦜 沒帶出門的鸚鵡會站上來（2 隻）
+  { id: 'prt_cage', icon: '🪺', zh: '金色鳥籠', price: 250, cat: 'deco', color: false, from: '2027-03-01' }, // 1 隻，門開著
   { id: 'bug_house', icon: '🦋', zh: '蟲屋', price: 250, cat: 'deco', color: false, from: '2027-02-22', top: 0.8 },
   // 🌸 2027/3/1 櫻花系列（作者 12/23；買了永久；模型 furnitureSakura.js）
   { id: 'hanami_mat', icon: '🌸', zh: '賞花野餐墊', price: 60, cat: 'sit', seat: 0.08, wide: 0.8, walk: true, color: false, from: '2027-03-01' },

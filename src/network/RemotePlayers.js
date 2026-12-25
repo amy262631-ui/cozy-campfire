@@ -94,7 +94,7 @@ const npcName = (name) => {
 };
 
 class RemotePlayer {
-  constructor({ id, name, fur, sp = 0, tl = '', er = '', rw = 0, ot = null, oc = null, pb = 0, rd = '', s, npc = false, mc = 0, rp = 0, rpd = 0, ti = '', wk = 0, ow = 0, eg = 0, nys = 0, gd = 0, bg = null }) {
+  constructor({ id, name, fur, sp = 0, tl = '', er = '', rw = 0, ot = null, oc = null, pb = 0, rd = '', s, npc = false, mc = 0, rp = 0, rpd = 0, ti = '', wk = 0, ow = 0, eg = 0, nys = 0, gd = 0, bg = null, pt = null }) {
     this.id = id;
     this.npc = npc; // 營地居民（電腦角色）
     this.mc = !!mc; // 🛒 熊老闆（收購商）
@@ -118,6 +118,8 @@ class RemotePlayer {
     this.nys = nys || 0; // 🎇 12/6 跨年：手上拿著仙女棒
     this.rpUntil = rp || 0; // 🧧 撒松果：金冠戴到幾點
     if (this.rpUntil > Date.now()) this.character.setTempHead(RP_OUTFIT);
+    this.pt = pt; // 🦜 [哪一種, 站哪裡, 親密等級, 句子]
+    if (pt) this.character.setParrot(pt);
     this.tagBase = this.#headTop();
     if (bg) this.character.setBugOn(bg); // 🦋 停在身上的蟲
     this.tag.position.y = this.tagBase;
@@ -426,6 +428,14 @@ export class RemotePlayers {
   }
 
   /** ✨ 別人的小精靈換了樣子 */
+  /** 🦜 別人的鸚鵡：換一隻、換位置、學了新的話 */
+  setParrot(id, pt) {
+    const r = this.players.get(id);
+    if (!r) return;
+    r.pt = pt ?? null;
+    r.character.setParrot(r.pt);
+    r.refreshTag();
+  }
   setSpirit(id, sr, sn) {
     const sp = this.players.get(id)?.spirit;
     sp?.setCode(sr);

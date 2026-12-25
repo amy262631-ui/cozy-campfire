@@ -79,6 +79,8 @@ import { CagePanel } from './ui/CagePanel.js'; // 🪤 12/11 水底籠子
 import { BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX, lampOpen } from './game/lampBugs.js';
 import { dexIcon, smallIcon, picUrl } from './ui/itemPic.js';
 import { setupLampBugs, bugSizeLine } from './ui/LampBugUI.js';
+import { setupParrots } from './ui/ParrotUI.js'; // 🦜 3/1 鸚鵡
+import { parrotOpen } from './game/parrots.js';
 import { setupFruitTrees } from './ui/FruitTreeUI.js'; // 🌳 3/15 搖樹、木桶果樹
 import { setupNightWater } from './ui/NightWaterUI.js'; // 🔦 12/11 夜間照水
 import { setupTidal } from './ui/TidalUI.js'; // 🦪 12/25 潮間帶
@@ -2037,6 +2039,8 @@ async function init() {
   for (const id of gatherRooms) rooms[id].gather.onGather = onGather;
   for (const id of gatherRooms) rooms[id].gather.onFlip = () => refreshGather(); // 🦋 白天晚上換了：換一批（森林、湖邊）
   let lampRefresh = null;
+  let parrots = null; // 🦜 3/1 鸚鵡（ui/ParrotUI.js）
+  let myPt = null;
   let fruitUI = null; // 🌳 3/15 搖樹、木桶果樹（ui/FruitTreeUI.js）
   if (lampOpen()) net.on('joined', () => setTimeout(() => !bugBook && net.request('gatherInfo').then((r) => r?.ok && (bugBook = r.bugs ?? null)), 4000)); // 📏 在別的地方開圖鑑也看得到蟲的大小
   const refreshGather = async () => {
@@ -3151,6 +3155,7 @@ async function init() {
     ['look', '👕', t('衣櫃')],
     ['bait', '🪱', t('魚餌')], // 🪱 12/22 作者：背包看得到魚餌（夜光餌滿了不知道）
     ...(open1211() ? [['title', '🏅', t('稱號')]] : []), // 🏅 12/7 稱號櫃（12/11 開）
+    ...(parrotOpen() ? [['parrot', '🦜', t('鸚鵡')]] : []), // 🦜 3/1
     ['bottle', '📜', t('漂流瓶'), bottleNew], // 📜 12/15 我的漂流瓶（有新回信亮紅點）
   ].map(([id, icon, label, ...x]) => [id, icon, BAG_SHORT[lang]?.[id] ?? label, ...x]);
   const bagTabBar = (tab) => `<div class="bag2-tabs" role="tablist">${bagTabsOf().map(([id, icon, label, dot]) => `<button type="button" role="tab" aria-selected="${id === tab}" data-bag="${id}" class="${id === tab ? 'on' : ''}"><i>${icon}</i><span>${label}</span>${dot ? '<b class="bag2-dot"></b>' : ''}</button>`).join('')}</div>`;
@@ -3164,6 +3169,7 @@ async function init() {
     if (wardrobe && id !== 'look') exitWardrobe();
     if (id === 'look') return modal.close(), openWardrobe();
     if (id === 'title') return titlePanel.open(bagFrame('title'));
+    if (id === 'parrot') return parrots.open();
     if (id === 'bait') return openBaitBag();
     if (id === 'bottle') return (bottleNew = false), openBottleBook({ modal, request: (e, d) => net.request(e, d), toast: (m) => hud.toast(m), back: () => openBag('dish'), frame: bagFrame('bottle') });
     return openBag(id);
@@ -3443,7 +3449,7 @@ async function init() {
         jfGlowBag(body, tab); // 💡 12/19 放生水母亮燈引導
         for (const b of body.querySelectorAll('[data-bag]'))
           b.addEventListener('click', async () => {
-            if (['look', 'title', 'bottle', 'bait'].includes(b.dataset.bag)) return bagGo(b.dataset.bag); // 🎒 12/19 第 2 批：留在背包框裡
+            if (['look', 'title', 'bottle', 'bait', 'parrot'].includes(b.dataset.bag)) return bagGo(b.dataset.bag); // 🎒 12/19 第 2 批：留在背包框裡
             if (b.dataset.bag === 'fish') {
               const r = await net.request('potInfo', {});
               if (r?.ok) bagFish = { fk: r.fk ?? {}, rel: r.rel ?? { tot: 0, g: 0 }, craft: r.craft ?? {} };
@@ -4930,6 +4936,8 @@ async function init() {
   });
   rooms.lake_dock.nightWater.refresh = setupNightWater({ net, hud, audio, actions, player, remotes, lake: rooms.lake_dock, layer: () => rooms.lake_dock.nightWater, found, setCoins, social, get: () => ({ basket }), set: (o) => (({ basket = basket } = o), o.gdex && (gdex = new Set(o.gdex))) }).refresh; // 🔦 12/11 夜間照水（ui/NightWaterUI.js）
   lampRefresh = setupLampBugs({ net, hud, audio, actions, player, input, remotes, room: rooms.mist_forest, found, setCoins, tipOnce, addBug: (r) => ((basket[r.id] = r.count), (bugBook = r.bugs ?? bugBook), gdex.add(r.id), logToday({ gather: (todayLog.gather ?? 0) + 1 })), hasNet: () => rooms.mist_forest.gather.hasNet, noNet: () => rooms.mist_forest.gather.onNoNet?.(), inRoom: () => roomMgr?.current?.id === 'mist_forest' }).refresh; // 🔦 2/22 晚上照蟲（ui/LampBugUI.js）
+  parrots = setupParrots({ net, hud, audio, player, remotes, bubbles, modal, confirmBuy: () => confirmBuy, tipOnce, getCoins: () => pinecones, setCoins: (n) => setCoins(n), getBasket: () => basket, setBasket: (b) => (basket = b), roomId: () => roomMgr?.current?.id, frame: bagFrame });
+  if (myPt) parrots.setMine(myPt);
   fruitUI = setupFruitTrees({ net, hud, audio, actions, player, room: rooms.mist_forest, camp: rooms.campground, modal, tipOnce, refreshCamp: () => refreshCamp(), inRoom: () => roomMgr?.current?.id === 'mist_forest', took: (r) => { for (const q of r.items) (basket[q.id] = q.count), gdex.add(q.id); if (r.bugs) bugBook = r.bugs; logToday({ gather: (todayLog.gather ?? 0) + 1 }); } });
   setupOctopus({ net, hud, audio, actions, player, lake: rooms.lake_dock, found, setCoins, get: () => ({ basket }), set: (o) => (({ basket = basket } = o), o.gdex && (gdex = new Set(o.gdex))) }); // 🐙🦑 12/12 章魚壺、夜釣（ui/OctopusGame.js）
   const weekPick = new WeekPick({ modal, request: (ev, d) => net.request(ev, d), outfit: (id) => (OUTFIT_BY_ID[id] ? { icon: OUTFIT_BY_ID[id].icon, name: t(OUTFIT_BY_ID[id].zh) } : null), toast: (s) => hud.toast(s), onDone: (view) => (setPickDot(view?.wkPick), questOpen && openQuest('weekly')) });
@@ -8501,6 +8509,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       myAuthor = !!w.author;
       setModOn(!!w.mod); // 🛡️ 12/20 營地管理員
       myEgg = w.eg ?? 0;
+      (myPt = w.pt ?? null), parrots?.setMine(myPt); // 🦜 帶在身上的鸚鵡
       if (w.bg) player.character.setBugOn(w.bg); // 🦋 停在身上的蟲還沒飛走
       myAge = w.age ?? 99;
       if (myAge >= 1) ritual?.skipIntroIfVeteran(); // 老玩家換新裝置：不用再跑新手小任務
@@ -10185,6 +10194,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   // ✨ 小精靈分類：🥚 孵蛋器
   shopPanel.spirit = () => spiritSt;
   shopPanel.onSpirit = () => openSpirit();
+  shopPanel.onParrot = (k) => parrots.open(k); // 🦜
   // 🎀 小舖「✨ 小精靈」分頁裡買／戴小精靈造型（11/16）
   shopPanel.onSpiritAcc = (id, own) => spiritAccTap(id, own);
   shopPanel.onEgg = async () => {
@@ -11303,6 +11313,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       popEmoji('☕');
       return hud.toast(t('☕ 煮了一杯香香的咖啡，暖呼呼的'));
     }
+    if (id === 'parrot') return parrots.greet(mine, popEmoji); // 🦜
     if (id === 'bughouse') return openBugHouse(mine, g?.nth ?? 0);
     if (id === 'mount') return openMount(mine);
     if (id === 'pickle') {
@@ -12472,7 +12483,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     updateDozeZzz(dt);
     zzz.update(dt);
     plazaZzz.update(dt);
-    bubbles.update(dt, headOf);
+    bubbles.update(dt, (id, v) => parrots?.headOf(id, v) ?? headOf(id, v)); // 🦜 鸚鵡的泡泡在鸚鵡頭上
     pomodoro.update(dt);
     audio.setFireStrength(campfire.strength);
     audio.updateListener(camera);

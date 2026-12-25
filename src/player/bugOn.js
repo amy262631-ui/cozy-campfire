@@ -35,6 +35,9 @@ export function placeBugOn(fox) {
   if (!b) return;
   const head = fox.head;
   b.obj.visible = false;
+  const prt = fox.parrot?.obj; // 🦜 找位置時先當作鸚鵡不在，才不會停到鸚鵡頭上
+  const prtIn = prt?.parent;
+  prt?.removeFromParent();
   head.updateWorldMatrix(true, true);
   const rc = new THREE.Raycaster();
   const sc = head.getWorldScale(new THREE.Vector3()).x || 1;
@@ -65,6 +68,7 @@ export function placeBugOn(fox) {
   b.obj.quaternion.copy(best.q);
   b.obj.visible = true;
   b.home = b.obj.position.clone();
+  prtIn?.add(prt);
 }
 export function bugOnTick(fox, dt, t) {
   const b = fox.bugObj;

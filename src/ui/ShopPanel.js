@@ -2,6 +2,7 @@ import { ROD_SHOP, rodPerkLines, PAINT_RODS } from '../game/rods.js';
 import { LURES } from '../game/lures.js';
 import { FISH_OUTFITS } from '../game/outfits.js';
 import { newMark, markSeen } from './newBadge.js';
+import { PARROTS, PARROT_FIRST, PARROT_NEXT, parrotOpen } from '../game/parrots.js'; // 🦜 3/1
 import { t } from '../i18n/i18n.js';
 import { FURNITURE, FURNITURE_BY_ID, TENT_PRICE, CATS } from '../game/furniture.js';
 import { gridOf, expandPrice, EXPAND_PRICES, GRID_MAX, hasColors, inCat, ownMax, hasLoft } from '../game/furnitureCatalog.js';
@@ -36,7 +37,7 @@ const openDay = (ym) => { const d = PASS_LOOK_EARLY[ym] ?? `${ym}-01`; return `$
  *   onEdit(op, data) 換帳篷造型／花色（op：shape / style）→ Promise
  */
 /** 🧭 大分類 → 裡面有哪幾頁（12/23 小舖新版：8 個分頁＋16 小類 → 5 大類） */
-const MAIN = { new: ['home'], deco: ['furn', 'yard', 'room'], tent: ['look', 'tent', 'expand', 'name'], wear: ['wear'], tool: ['rod', 'bait', 'boat', 'spirit'] };
+const MAIN = { new: ['home'], deco: ['furn', 'yard', 'room'], tent: ['look', 'tent', 'expand', 'name'], wear: ['wear'], tool: ['rod', 'bait', 'boat', 'spirit', 'parrot'] };
 /** 布置的第二層：[id, 名字, 家具的哪幾類] */
 const GROUPS = [
   ['all', '全部'], ['sit', '坐臥', ['sit']], ['table', '桌櫃', ['table']], ['light', '燈光', ['light']], ['deco', '擺飾', ['deco', 'plant', 'toy', 'spirit']],
@@ -391,6 +392,12 @@ export class ShopPanel {
     if (this.isOpen) this.render();
   }
 
+  /** 🦜 鸚鵡：五種的照片，點一隻打開鸚鵡面板（買、教說話、餵水果都在那裡） */
+  #renderParrot() {
+    this.body.innerHTML = `${this.#chips()}<div class="prt"><div class="dex-note">${t('愛聊天的小夥伴：站在你頭上或肩膀上，你教牠什麼，牠就說什麼')}</div><div class="prt-row">${PARROTS.map((x) => `<button type="button" class="prt-cell" data-prtgo="${x.id}"><img src="/pics/b/prt_${x.id}.webp" alt=""><small>${t(x.zh)}</small></button>`).join('')}</div><div class="dex-note">${t('第一隻 {a} 🌰，之後每多養一種 {b} 🌰', { a: PARROT_FIRST, b: PARROT_NEXT })}</div></div>`;
+    for (const b of this.body.querySelectorAll('[data-prtgo]')) b.addEventListener('click', () => (this.close(), this.onParrot?.(b.dataset.prtgo)));
+  }
+
   /** ✨ 小精靈分類：🥚 孵蛋器（第一隻免費；買一個孵一隻新的小光點） */
   #renderSpirit(coins, hasTent) {
     this.preview.stop();
@@ -510,7 +517,7 @@ export class ShopPanel {
   /** 🛒 還沒買帳篷也能逛整間小舖（作者 11/15：不要像強迫買帳篷；看完自己決定要買還是存錢），只是家具、外觀要先有帳篷才能買 */
   render() {
     const real = this.getHome();
-    const noNeed = ['home', 'tent', 'spirit', 'rod', 'bait', 'boat'].includes(this.tab);
+    const noNeed = ['home', 'tent', 'spirit', 'parrot', 'rod', 'bait', 'boat'].includes(this.tab);
     this._browse = !real?.tent && !noNeed;
     if (!real?.tent && ['expand', 'name'].includes(this.tab)) (this.tab = 'tent'), (this._browse = false);
     if (real?.tent && this.tab === 'tent') this.tab = 'look';
@@ -548,7 +555,7 @@ export class ShopPanel {
     const btn = (attr, on, zh) => `<button type="button" ${attr} class="${on ? 'on' : ''}">${t(zh)}</button>`;
     const main = Object.keys(MAIN).find((k) => MAIN[k].includes(this.tab));
     if (main === 'deco') return `<div class="sp-chips c5">${GROUPS.map(([id, zh]) => btn(`data-cat="${id}"`, id === (this.tab === 'furn' ? this.cat : this.tab), zh)).join('')}</div>`;
-    const L = { tent: this.getHome()?.tent ? [['look', '外觀'], ['expand', '擴建'], ['name', '名字門牌']] : [['tent', '我的帳篷'], ['look', '外觀']], tool: [['rod', '釣竿'], ['bait', '魚餌'], ['boat', '船'], ['spirit', '✨ 小精靈']] }[main];
+    const L = { tent: this.getHome()?.tent ? [['look', '外觀'], ['expand', '擴建'], ['name', '名字門牌']] : [['tent', '我的帳篷'], ['look', '外觀']], tool: [['rod', '釣竿'], ['bait', '魚餌'], ['boat', '船'], ['spirit', '✨ 小精靈'], ...(parrotOpen() ? [['parrot', '🦜 鸚鵡']] : [])] }[main];
     return L ? `<div class="sp-chips c${L.length}">${L.map(([id, zh]) => btn(`data-tab="${id}"`, id === this.tab, zh)).join('')}</div>` : '';
   }
 
@@ -660,6 +667,7 @@ export class ShopPanel {
     if (this.tab !== 'tent' && this.tab !== 'look') this.preview.stop();
     if (this.tab === 'home') return this.#renderHome(home, coins);
     if (this.tab === 'spirit') return this.#renderSpirit(coins, home.tent); // ✨ 還沒買帳篷也能買孵蛋器
+    if (this.tab === 'parrot') return this.#renderParrot(); // 🦜 3/1
     if (this.tab === 'rod') return this.#renderRod(coins);
     if (this.tab === 'bait') return this.#renderBait(coins);
     if (this.tab === 'boat') return this.#renderBoat();

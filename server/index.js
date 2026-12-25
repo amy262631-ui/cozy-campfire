@@ -107,6 +107,7 @@ import { createWeekPick } from './handlers/weekPick.js'; // 🎁 12/9 每週任�
 import { createAquaCage } from './handlers/aquaCage.js'; // 🪤 12/11 水底籠子
 import { createLampBugs, SEEN_TYPES } from './handlers/lampBugs.js'; // 🔦 2/22 迷霧森林照蟲
 import { lampOn, lampOpen, BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX } from '../src/game/lampBugs.js';
+import { createParrots } from './handlers/parrots.js'; // 🦜 3/1 鸚鵡
 import { createFruitTrees } from './handlers/fruitTrees.js'; // 🌳 3/15 搖樹、木桶果樹
 import { createNightWater } from './handlers/nightWater.js'; // 🔦 12/11 夜間照水（12/25 開）
 import { createOctopus } from './handlers/octopus.js'; // 🐙 12/12 湖中間的章魚壺（1/8 開）
@@ -555,6 +556,7 @@ const publicHome = (h) =>
         gifts: h.gifts ?? [],
         rack: h.rack ?? [],
         bugH: h.bugH?.length ? h.bugH : undefined, // 🦋 蟲屋裡的蟲 [{ id, sh } | null]
+        prt: h.prt?.length ? h.prt : undefined, // 🦜 沒帶出門的鸚鵡（站在棲木、鳥籠上）
         mounts: h.mounts ?? [], // 🐟 魚拓標本 [{ f, s, d }]
         fd: h.shape === 'bubble' ? bubbleFish(h) : undefined, // 🫧 泡泡屋外面游的魚
         gfTank: h.gfTank ?? [], // 🏮 緣日金魚缸裡游的金魚（最新 5 條）
@@ -4965,6 +4967,7 @@ const aquaCage = createAquaCage({ players, saveJson, discover, passTier, isAutho
 const nightWater = createNightWater({ channels, io, key, players, saveJson, discover, giveTo }); // 🔦 12/11 夜間照水
 setInterval(nightWater.tick, 5000);
 const lampBugs = createLampBugs({ totals, saveJson, boost: () => todaySpecial().gather }); // 🔦 2/22 迷霧森林照蟲
+const parrots = createParrots({ dayKey: () => dayKey() }); // 🦜 3/1
 const fruitTrees = createFruitTrees({ dayKey: () => dayKey() }); // 🌳 3/15
 const octo = createOctopus({ channels, io, key, players, saveJson, discover, giveTo }); // 🐙 12/12 章魚壺
 setInterval(octo.tick, 5000);
@@ -5051,7 +5054,7 @@ function rpCatchUp(sock, ch, rk) {
   }
 }
 
-const publicInfo = (p) => ({ id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, oc: p.oc, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, bg: p.bg?.[2] > Date.now() ? p.bg : undefined, ow: p.ow > Date.now() ? p.ow : undefined, ...rpPublic(p), ti: p.vid ? titles.tiOf(players[p.vid]) : undefined, eg: p.eg || undefined, nys: p.nys || undefined, wk: open1204() ? wkRank(p.vid) || undefined : undefined, s: packState(p) }); // dk：🦆 小鴨跟到幾點
+const publicInfo = (p) => ({ id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, oc: p.oc, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, bg: p.bg?.[2] > Date.now() ? p.bg : undefined, pt: (p.vid && parrots.pub(players[p.vid])) || undefined, ow: p.ow > Date.now() ? p.ow : undefined, ...rpPublic(p), ti: p.vid ? titles.tiOf(players[p.vid]) : undefined, eg: p.eg || undefined, nys: p.nys || undefined, wk: open1204() ? wkRank(p.vid) || undefined : undefined, s: packState(p) }); // dk：🦆 小鴨跟到幾點
 
 /** 某個分流的某個房間，給新進玩家的完整資料 */
 function roomSnapshot(c, rid, selfId) {
@@ -5974,7 +5977,7 @@ io.on('connection', (socket) => {
       name: player.name, // 隨機名字撞名時，伺服器換過的名字
       reward: player.rw,
       newsDay: campMeta.newsDay, // 📰 公告日期＝推上去那天
-      wallet: wal ? { bg: player.bg, pc: wal.pc, streak: wal.streak, daily, author: isAuthorW(wal, myVid) || undefined, mod: isMod(myVid) || undefined, eg: eggBits(wal) || undefined, nb: open1204() && wal.fd >= NB_FD && wal.nbd ? { d: wal.nbd, next: nbNextDay(wal.nbd) } : null, age: walletAge(wal), dex: dexView(wal), shiny: wal.shiny ?? {}, look: wal.look ?? null, outfit: outfitView(wal), basket: wal.bk ?? {}, gdex: gdexOf(wal), ...trashView(wal), dishes: wal.dish ?? {}, cooked: Object.keys(wal.cooked ?? {}), buff: activeBuff(wal.buff) ? wal.buff : null, net: !!wal.net, pass: passView(wal), xev: xevView(wal) } : null,
+      wallet: wal ? { bg: player.bg, pt: parrots.pub(wal) ?? undefined, pc: wal.pc, streak: wal.streak, daily, author: isAuthorW(wal, myVid) || undefined, mod: isMod(myVid) || undefined, eg: eggBits(wal) || undefined, nb: open1204() && wal.fd >= NB_FD && wal.nbd ? { d: wal.nbd, next: nbNextDay(wal.nbd) } : null, age: walletAge(wal), dex: dexView(wal), shiny: wal.shiny ?? {}, look: wal.look ?? null, outfit: outfitView(wal), basket: wal.bk ?? {}, gdex: gdexOf(wal), ...trashView(wal), dishes: wal.dish ?? {}, cooked: Object.keys(wal.cooked ?? {}), buff: activeBuff(wal.buff) ? wal.buff : null, net: !!wal.net, pass: passView(wal), xev: xevView(wal) } : null,
       myHome: publicHome(homes[player.vid]),
       plotNote, // 🏕️ 「你的帳篷有了固定門牌／搬到 X 區 N 號了」
       code: player.vid ? homeId(player.vid) : null, // 邀請連結用的公開代號
@@ -7235,6 +7238,60 @@ io.on('connection', (socket) => {
     io.to(`home:${player.vid}`).emit('homeUpdate', { owner: homeId(player.vid), home: publicHome(h) });
     ack?.({ ok: true, basket: wal.bk, bugH: h.bugH });
   });
+  // 🦜 3/1 鸚鵡（handlers/parrots.js）：買、帶著、站哪裡、餵水果、教說話
+  const parrotDone = (ack, r, extra = {}) => {
+    if (r.err) return ack?.({ ok: false, reason: r.err });
+    const h = homes[player.vid];
+    if (h) {
+      const list = parrots.homeList(wal);
+      if ((h.prt ?? []).join() !== list.join()) {
+        h.prt = list;
+        saveJson('homes.json', homes);
+        io.to(`home:${player.vid}`).emit('homeUpdate', { owner: homeId(player.vid), home: publicHome(h) });
+      }
+    }
+    saveJson('players.json', players);
+    const pt = parrots.pub(wal);
+    const sig = JSON.stringify(pt);
+    if (sig !== socket.data.ptSig && rkey) socket.to(rkey).emit('parrot', { id: socket.id, pt });
+    socket.data.ptSig = sig;
+    ack?.({ ...parrots.view(wal), pt, ...extra });
+  };
+  const noBird = (ack) => (!wal || !player?.vid ? (ack?.({ ok: false }), true) : false);
+  socket.on('parrotInfo', (_d, ack) => noBird(ack) || parrotDone(ack, {}));
+  socket.on('parrotBuy', (data = {}, ack) => {
+    if (noBird(ack)) return;
+    if (Date.now() - lastBuy < 800) return ack?.({ ok: false, reason: 'tooFast' });
+    const r = parrots.buy(wal, String(data.k ?? ''));
+    if (!r.err) {
+      lastBuy = Date.now();
+      bump('parrotBuy'), bump('buys');
+      socket.emit('wallet', { pc: wal.pc, delta: -r.price, reason: 'buy' });
+      console.log(`[鸚鵡] ${player.name} 買了 ${data.k}（${r.price}）`);
+    }
+    parrotDone(ack, r, { pc: wal.pc });
+  });
+  socket.on('parrotSet', (data = {}, ack) => noBird(ack) || parrotDone(ack, parrots.set(wal, { on: data.on === undefined ? undefined : String(data.on), pos: data.pos, q: data.q === undefined ? undefined : data.q === true })));
+  socket.on('parrotFeed', (data = {}, ack) => {
+    if (noBird(ack)) return;
+    const r = parrots.feed(wal, String(data.k ?? ''), String(data.id ?? ''));
+    if (!r.err) bump('parrotFeed');
+    parrotDone(ack, r, { fav: r.fav, up: r.up, basket: wal.bk });
+  });
+  let lastTeach = 0;
+  socket.on('parrotTeach', (data = {}, ack) => {
+    if (noBird(ack)) return;
+    if (banOf(player.vid, 'mute')) return ack?.({ ok: false, reason: 'mute' });
+    if (Date.now() - lastTeach < 800) return ack?.({ ok: false, reason: 'tooFast' });
+    lastTeach = Date.now();
+    const r = parrots.teach(wal, String(data.k ?? ''), data.text);
+    if (r.text) {
+      bump('parrotTeach');
+      logChat({ at: Date.now(), name: player.name, hid: homeId(player.vid), where: '🦜 教鸚鵡', ch: chan?.ch ?? 0, text: r.text }); // 🛡️ 後台看得到教了什麼
+    }
+    parrotDone(ack, r, { text: r.text });
+  });
+  socket.on('parrotForget', (data = {}, ack) => noBird(ack) || parrotDone(ack, parrots.forget(wal, String(data.k ?? ''), Math.floor(num(data.i, 0, 99, 0)))));
   // 🏺 醃鹹蛋陶缸（作者 12/15）：按一下＝先收醃好的鹹鴨蛋，再把採集籃的鴨蛋放進去（放得下多少放多少）
   socket.on('pickle', (_d, ack) => {
     const h = player?.vid ? homes[player.vid] : null;

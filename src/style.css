@@ -10260,7 +10260,7 @@ body.wardrobe.wd-full .wd-rot { display: none; }
   .sp-tent { display: grid; grid-template-columns: 420px 1fr; align-items: center; gap: 18px; }
   .sp-tent .shop-pv { height: 220px; }
 }
-body.shop-open :is(.ui-size-btn, #lang, #mixer, #sound-unlock) { visibility: hidden; }
+body.shop-open :is(.ui-size-btn, #lang, #mixer, #sound-unlock, .camp-bar) { visibility: hidden; }
 /* 🎄 小舖開著：拆禮物那類小按鈕先收起來（會蓋到 ✕）；通知往上移，不擋月票 */
 body.shop-open .xev-chip { display: none; }
 body.shop-open:not(.touch) .toasts { top: 8px; }
@@ -10333,3 +10333,33 @@ body.touch.fishing .fish-card { top: 118px; bottom: auto; }
 @media (orientation: landscape) and (max-height: 500px) { body.touch.fishing .fish-card { top: 46px; } }
 body.fishing .xev-chip, body.fishing .shop-foot { display: none !important; }
 @media (max-width: 599px) and (min-height: 620px) { body.touch.fishing:has(#ritual:not([hidden])) .fish-card { top: 276px; } }
+
+/* 🦜 3/1 鸚鵡面板（ui/ParrotUI.js） */
+.prt { display: flex; flex-direction: column; gap: 9px; }
+.prt-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.prt-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px 6px; border: 2px solid transparent; border-radius: 14px; background: rgba(255, 240, 215, 0.08); color: inherit; font: inherit; cursor: pointer; }
+.prt-cell.on { border-color: #ffd07a; background: rgba(255, 208, 122, 0.16); }
+.prt-cell img { width: 100%; max-width: 78px; aspect-ratio: 1; border-radius: 11px; object-fit: cover; }
+.prt-cell.no img { opacity: 0.62; }
+.prt-cell small { font-size: 11px; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.prt-cell em { font-style: normal; font-size: 11px; opacity: 0.85; white-space: nowrap; }
+.prt-h { font-weight: 700; font-size: 14px; margin-top: 4px; }
+.prt-lv { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.prt-lv i { flex: 1; height: 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.prt-lv u { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #ff9ab4, #ff6f91); }
+.prt-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.prt-seg button { min-height: 40px; border: 1.5px solid rgba(255, 220, 170, 0.28); border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.prt-seg button.on { background: #f0b45c; border-color: #f0b45c; color: #3a2414; font-weight: 700; }
+.prt-w { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-radius: 12px; background: rgba(255, 240, 215, 0.1); font-size: 14px; }
+.prt-w span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.prt-w button { width: 40px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: inherit; font-size: 15px; opacity: 0.75; cursor: pointer; }
+.prt-in { display: flex; gap: 8px; align-items: center; border-radius: 14px; }
+.prt-in .join-input { flex: 1; min-width: 0; margin: 0; font-size: 16px; }
+.prt-in.glow { animation: prtGlow 1.3s ease-in-out 6; }
+@keyframes prtGlow { 50% { box-shadow: 0 0 0 3px rgba(255, 210, 120, 0.9), 0 0 18px rgba(255, 210, 120, 0.7); } }
+.prt-food { display: flex; flex-wrap: wrap; gap: 7px; }
+.prt-food button { position: relative; width: 52px; height: 52px; border: 0; border-radius: 13px; background: rgba(255, 240, 215, 0.12); color: inherit; font-size: 24px; cursor: pointer; padding: 0; }
+.prt-food button:disabled { opacity: 0.45; }
+.prt-food img { width: 44px; height: 44px; border-radius: 10px; }
+.prt-food em { position: absolute; right: 3px; bottom: 1px; font-style: normal; font-size: 11px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+.prt-food b { position: absolute; left: 1px; top: -3px; font-size: 13px; }
