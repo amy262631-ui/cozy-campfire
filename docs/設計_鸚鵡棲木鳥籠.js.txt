@@ -1,0 +1,78 @@
+import * as THREE from 'three';
+import { kit } from '../src/scene/bakeColors.js';
+import { ProceduralFox } from '../src/player/characters/ProceduralFox.js';
+const TAU=Math.PI*2,DARK=0x1c1512,GOLD=0xe8bf6a,WOOD=0x9a6a40,WOOD2=0xb98352;
+const vm=(o={})=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72,side:2,...o});
+const put=(g,make,o)=>{const k=kit();make(k);const m=k.done(vm(o));g.add(m);return m};
+const grp=(g,x=0,y=0,z=0)=>{const o=new THREE.Group();o.position.set(x,y,z);g.add(o);return o};
+const tube=(k,p,r,c,n=12,at)=>k.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(q=>new THREE.Vector3(...q))),n,r,7),c,0,0,0,at?{at}:{});
+// 一根粗細會變的彎管（嘴、冠羽）：P(u) 位置、W(u) 半寬、T(u) 半厚
+function horn(k,P,W,T,c,n=16,m=14){const V=[],I=[],e=new THREE.Vector3(),X=new THREE.Vector3(1,0,0),N=new THREE.Vector3();for(let i=0;i<=n;i++){const u=i/n,p=new THREE.Vector3(...P(u)),q=new THREE.Vector3(...P(Math.min(1,u+.01))),o=new THREE.Vector3(...P(Math.max(0,u-.01)));e.subVectors(q,o).normalize();N.crossVectors(X,e).normalize();for(let j=0;j<=m;j++){const t=j/m*TAU;V.push(p.x+Math.cos(t)*W(u),p.y+N.y*Math.sin(t)*T(u),p.z+N.z*Math.sin(t)*T(u))}}
+ for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=i*(m+1)+j;I.push(a,a+m+1,a+1,a+1,a+m+1,a+m+2)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(V,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(V.length/3*2),2));g.setIndex(I);g.computeVertexNormals();k.add(g,c)}
+const SP={
+ green:{body:0x7cc84a,belly:0xa4dc62,head:0x7cc84a,face:0xffe45e,wing:[0x5aa83c,0x7cc84a,0x4a8a3a],tail:[0x3a8ac0,0x5aa83c],beak:0xe8b45a,cheek:0xff9db0,bar:0x3a4a2a,spot:0x4a78d8},
+ blue:{body:0x2f86d8,belly:0xffc62e,head:0x2f86d8,face:0xfff8ec,wing:[0x1f62b8,0x2f86d8,0x1a4a94],tail:[0x1f62b8,0xffc62e],beak:0x2e2a2e,cheek:0xffa8a8,front:0x8ccf5a,lines:1,bib:0x2e2a2e},
+ red:{body:0xe23c34,belly:0xee5248,head:0xe23c34,face:0xfff4ea,wing:[0xe23c34,0xffc93a,0x2f7fd0],tail:[0xe23c34,0x2f7fd0],beak:0xf6e6c4,tip:0x3a3030,cheek:0xffa0a0,lines:1},
+ tiel:{body:0xa9aeb8,belly:0xc2c6ce,head:0xffec8a,face:0xffec8a,wing:[0x8a909c,0xf6f6f6,0x747a86],tail:[0x8a909c,0xffec8a],beak:0xc8b8b4,cheek:0xff8a3a,big:1,crest:[0xffe25a,0xf4d23a,0xa9aeb8]},
+ too:{body:0xffffff,belly:0xfffdf4,head:0xffffff,face:0xffffff,wing:[0xf4f4f0,0xffffff,0xe9e9e4],tail:[0xf4f4f0,0xfff0a0],beak:0x3a3638,cheek:0xffb4b4,crest:[0xffdc3a,0xffe76a,0xffc91e]},
+};
+export function parrot(kind,{flap=0,tilt=0,open=0}={}){const c=SP[kind],g=new THREE.Group();
+ put(g,k=>{ // 身體
+  k.ball(.105,c.body,0,.125,0,{s:[1,1.12,.95],seg:30,seg2:22});k.ball(.088,c.belly,0,.115,.032,{s:[.92,1.12,.86],seg:30,seg2:22});
+  // 尾巴
+  for(const[x,l,q]of[[-.028,.15,0],[.028,.15,0],[0,.19,1]])k.ball(.03,c.tail[q],x,.05-l*.1,-.1-l*.36,{s:[.85,.35,l/.034*.62],r:[-.3,x*2.5,0],seg:10,seg2:7});
+  // 腳
+  for(const s of[-1,1])for(const a of[-.45,0,.45])k.ball(.013,0xd8a08a,s*.036+Math.sin(a)*.02,.008,.028+Math.cos(a)*.016,{s:[.75,.7,1.6],r:[0,a,0],seg:7,seg2:5})});
+ const h=grp(g,0,.215,.005);h.rotation.z=tilt;h.rotation.y=tilt*.6;
+ put(h,k=>{k.ball(.112,c.head,0,.045,0,{s:[1.06,.98,.98],seg:34,seg2:24});
+  if(c.front)k.ball(.07,c.front,0,.105,.048,{s:[1.05,.55,.7],r:[-.6,0,0],seg:26,seg2:16});
+  if(kind==='green')k.ball(.094,c.face,0,.036,.032,{s:[1,.92,.88],seg:30,seg2:22});
+  if(c.lines)for(const s of[-1,1]){k.ball(.05,c.face,s*.062,.04,.066,{s:[.85,1.02,.62],r:[0,s*.62,0],seg:26,seg2:18})}
+  if(c.bib)k.ball(.05,c.bib,0,-.02,.07,{s:[1.05,.4,.7],seg:12});
+  // 眼睛
+  for(const s of[-1,1]){const at={p:[s*.056,.053,.0925-(kind==='green'?-.004:0)+(c.lines?.003:0)],r:[0,s*.5,0]};k.ball(.0225,DARK,0,0,0,{s:[1,1.12,.5],seg:14,seg2:10,at});k.ball(.0078,0xffffff,-.006,.009,.0105,{seg:8,seg2:6,at});k.ball(.004,0xffffff,.007,-.007,.0115,{seg:6,seg2:5,at});
+   k.ball(c.big?.024:.017,c.cheek,s*.077,.013,.076-(c.big?.004:0),{s:[1,c.big?1:.72,.35],r:[0,s*.75,0],seg:12,seg2:8})}
+  if(c.lines)for(const s of[-1,1])for(const i of[0,1])k.ball(.006,kind==='blue'?0x3a3a3a:0xd86a5a,s*(.064+i*.008),.022-i*.013,.0945-i*.004,{s:[2,.32,.4],r:[0,s*.6,0],seg:6,seg2:4});
+  if(c.spot)for(const s of[-1,1])k.ball(.008,c.spot,s*.05,-.012,.1,{s:[1,1.2,.5],seg:7,seg2:5});
+  // 嘴：上面彎彎的鉤、下面小小的
+  {const B=u=>[0,.052-(1-Math.cos(u*1.8))*.041,.088+Math.sin(u*1.8)*.037];const w=u=>.031*Math.sqrt(Math.max(.0,1-u**2.2))+.0012;horn(k,B,w,u=>w(u)*.8,c.beak,18,16);if(c.tip)horn(k,u=>B(.68+u*.32),u=>w(.68+u*.32)+.0012,u=>w(.68+u*.32)*.8+.0012,c.tip,8,14)}
+  k.ball(.017,c.tip??c.beak,0,.0-open*.014,.098,{s:[1.05,.62,.95],seg:12,seg2:8});
+  for(const s of[-1,1])k.ball(.0035,0x6a4a3a,s*.012,.052,.118,{seg:6,seg2:5});
+  // 冠羽
+  if(c.crest){const big=kind==='too';const T=big?[[0,1,0],[-.02,.92,1],[.02,.92,1],[-.036,.76,2],[.036,.76,2],[0,.7,2]]:[[0,.86,0],[-.014,.74,1],[.014,.74,1],[0,.55,2]];
+   T.forEach(([x,l,q],n)=>{const L=(big?.15:.125)*l;const b=n===T.length-1;horn(k,u=>[x*(1+u*(big?1.7:1)),.118+u*L*(big?.86:.9)-(b?.012:0),.03-u*L*.6+u*u*L*(big?.55:.3)-(b?.03:0)],u=>(big?.021:.0165)*Math.sin(Math.PI*(.2+u*.8))**.75+.0008,u=>(big?.01:.008)*Math.sin(Math.PI*(.2+u*.8))**.75+.0006,c.crest[q],14,10)})}
+ });
+ for(const s of[-1,1]){const w=grp(g,s*.093,.175,-.008);w.rotation.z=s*flap;put(w,k=>{k.ball(.075,c.wing[0],s*.006,-.052,0,{s:[.34,1.05,.82],r:[.18,0,s*.12],seg:14,seg2:11});for(let i=0;i<4;i++){const q=c.wing[1+(i>1?1:0)];k.ball(.03,q,s*(.014),-.07-i*.013,.034-i*.026,{s:[.42,1.75+i*.12,.72],r:[.24,0,s*.1],seg:10,seg2:8})}
+   if(c.bar)for(let i=0;i<4;i++)k.ball(.022,c.bar,s*.0285,-.028-i*.017,.012-i*.004,{s:[.2,.16,1.25],r:[.2,0,0],seg:8,seg2:5})})}
+ g.userData.head=h;return g}
+const fruits=(k,x,y,z)=>{k.ball(.034,0xd8362f,x,y,z);k.ball(.03,0xf6a63a,x+.045,y-.004,z+.012);k.ball(.022,0x5a2c6c,x-.012,y+.012,z+.036);k.ball(.022,0x5a2c6c,x+.018,y+.02,z+.034)};
+const D={
+ five(g){Object.keys(SP).forEach((k,i)=>{const p=parrot(k,{tilt:[0,.12,-.1,.14,-.06][i],flap:0});p.position.set((i-2)*.36,0,0);p.rotation.y=[.25,.15,0,-.12,-.22][i];g.add(p)})},
+ back(g){Object.keys(SP).forEach((k,i)=>{const p=parrot(k,{flap:i===2?1.25:i===0?.7:0});p.position.set((i-2)*.42,0,0);p.rotation.y=Math.PI-.5;g.add(p)})},
+ perch(g){put(g,k=>{k.cyl(.24,.27,.05,WOOD,0,.025,0,{seg:28});k.ring(.25,.014,0x7cba6a,0,.05,0,{r:[Math.PI/2,0,0],seg:30});tube(k,[[0,.04,0],[.018,.35,.01],[-.012,.62,0],[0,.93,0]],.034,WOOD2,16);tube(k,[[-.36,.9,.0],[-.12,.94,.01],[.12,.93,0],[.37,.97,0]],.027,0xc49160,16);k.ball(.032,0xd8b080,-.37,.9,0);k.ball(.032,0xd8b080,.38,.97,0);tube(k,[[.02,.6,0],[.1,.66,.03],[.17,.75,.05]],.018,WOOD2,8);
+   for(const[x,y,z,a]of[[.18,.77,.05,.5],[.13,.75,.08,-.6],[-.16,.9,-.03,1]])k.ball(.05,0x6ab04a,x,y,z,{s:[.5,.16,1],r:[.3,a,.2],seg:10,seg2:6});
+   // 吊碗、鈴鐺
+   k.cyl(.072,.05,.05,0xf4c0b8,-.27,.76,.03,{seg:20});k.ring(.072,.009,0xfff4e6,-.27,.785,.03,{r:[Math.PI/2,0,0],seg:22});for(const s of[-1,1])tube(k,[[-.27+s*.068,.785,.03],[-.27+s*.03,.86,.015],[-.27,.9,0]],.004,GOLD,6);fruits(k,-.285,.797,.03);
+   tube(k,[[.28,.95,0],[.28,.84,0],[.28,.78,0]],.005,0xe88aa0,4);k.ball(.03,GOLD,.28,.765,0,{s:[1,.95,1]});k.cyl(.034,.036,.012,GOLD,.28,.748,0,{seg:16});k.ball(.011,0x8a6a30,.28,.738,0)})},
+ cage(g){put(g,k=>{k.cyl(.3,.3,.05,WOOD2,0,.3,0,{seg:32});k.cyl(.27,.27,.02,0xf4e2b8,0,.33,0,{seg:30});for(let i=0;i<4;i++){const a=i/4*TAU+.785;tube(k,[[Math.sin(a)*.24,.29,Math.cos(a)*.24],[Math.sin(a)*.29,.14,Math.cos(a)*.29],[Math.sin(a)*.27,.01,Math.cos(a)*.27]],.02,WOOD,8);k.ball(.028,WOOD,Math.sin(a)*.27,.02,Math.cos(a)*.27)}
+   fruits(k,.13,.37,.1);k.cyl(.06,.045,.03,0xf4c0b8,.14,.35,.11,{seg:18});for(const[x,y,z,a]of[[-.2,.35,.16,.4],[-.15,.35,.2,-.8]])k.ball(.045,0x6ab04a,x,y,z,{s:[.5,.18,1],r:[.1,a,.2],seg:10,seg2:6})});
+  put(g,k=>{const R=.275,B=.34,T=.72,W=.0065,n=16;for(let i=0;i<n;i++){const a=i/n*TAU;if(i===0||i===1||i===n-1)continue;const P=[[Math.sin(a)*R,B,Math.cos(a)*R],[Math.sin(a)*R,(B+T)/2,Math.cos(a)*R],[Math.sin(a)*R,T,Math.cos(a)*R],[Math.sin(a)*R*.86,T+.14,Math.cos(a)*R*.86],[Math.sin(a)*R*.5,T+.235,Math.cos(a)*R*.5],[0,T+.27,0]];tube(k,P,W,GOLD,16)}
+   for(const i of[0,1,n-1]){const a=i/n*TAU,P=[[Math.sin(a)*R,T-.03,Math.cos(a)*R],[Math.sin(a)*R*.97,T+.06,Math.cos(a)*R*.97],[Math.sin(a)*R*.8,T+.17,Math.cos(a)*R*.8],[Math.sin(a)*R*.45,T+.24,Math.cos(a)*R*.45],[0,T+.27,0]];tube(k,P,W,GOLD,12)}
+   k.ring(R,.011,GOLD,0,B+.01,0,{r:[Math.PI/2,0,0],seg:40});const arc=(y)=>{const p=[];for(let i=0;i<=24;i++){const a=.62+i/24*(TAU-1.24);p.push([Math.sin(a)*R,y,Math.cos(a)*R])}tube(k,p,.008,GOLD,44)};arc(.53);k.ring(R,.01,GOLD,0,T-.03,0,{r:[Math.PI/2,0,0],seg:40});
+   k.ring(.045,.01,GOLD,0,T+.32,0,{seg:20});k.ball(.026,GOLD,0,T+.272,0);
+   // 打開的小門
+   const at={p:[.62*R,0,.8*R],r:[0,.95,0]};const dr=[[0,B+.02,0],[0,T-.06,0],[.2,T-.06,0],[.2,B+.02,0]];for(let i=0;i<4;i++){const a=dr[i],b=dr[(i+1)%4];tube(k,[a,[(a[0]+b[0])/2,(a[1]+b[1])/2,0],b],.008,GOLD,4,at)}for(const x of[.066,.133])tube(k,[[x,B+.02,0],[x,.5,0],[x,T-.06,0]],.006,GOLD,4,at);
+   // 裡面的鞦韆
+   for(const s of[-1,1])tube(k,[[s*.1,.47,0],[s*.09,.75,0],[s*.03,T+.25,0]],.005,GOLD,8)},{metalness:.35,roughness:.4});
+  put(g,k=>{k.cyl(.014,.014,.24,0xc49160,0,.465,0,{r:[0,0,Math.PI/2],seg:10});
+   for(const s of[-1,1]){k.ball(.05,0xff9ab4,s*.052,1.0,.03,{s:[1.15,.72,.45],r:[0,0,s*.35],seg:14});tube(k,[[s*.01,.99,.03],[s*.04,.93,.05],[s*.06,.88,.055]],.012,0xff9ab4,6)}k.ball(.022,0xff7a9c,0,.998,.045)})},
+};
+const S=620,R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+window.bubble=0;
+window.one=({id,W=S,H=S,yaw=.2,up=.22,z=1,w={},fur=2,sp=1,pk,on='head',at,look,r,k:kk})=>{R.setSize(W,H,false);const s=new THREE.Scene();s.background=new THREE.Color(0xf3e6d2);const g=new THREE.Group();s.add(g);
+ if(D[id])D[id](g);if(id==='perch'){const p=parrot('tiel',{tilt:.12});p.position.set(-.02,.955,.0);g.add(p);const q=parrot('green',{tilt:-.1});q.position.set(.2,.965,0);q.scale.setScalar(.9);g.add(q);p.position.x=-.12}if(id==='cage'){const p=parrot('too',{tilt:.1});p.position.set(0,.478,0);p.scale.setScalar(.92);g.add(p)}
+ if(id==='fox'){const f=new ProceduralFox({fur,species:sp});f.setOutfit(w);for(let i=0;i<14;i++)f.update(.05,i*.05,0);g.add(f.root);const p=parrot(pk,{tilt:.12,flap:0});p.position.set(...at);p.scale.setScalar(kk??1);p.rotation.y=on==='head'?-.1:.15;g.add(p)}
+ let t=0;g.traverse(m=>{if(m.geometry){t+=(m.geometry.index?.count??0)/3;m.castShadow=m.receiveShadow=true}});console.log(id,t|0);
+ g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3()),rr=r??b.getSize(new THREE.Vector3()).length()*.5/z;if(look)c.set(...look);
+ s.add(new THREE.HemisphereLight(0xffffff,0xd8c0a0,2));const L=new THREE.DirectionalLight(0xffffff,1.9);L.position.set(1.5,4,3.4);L.castShadow=true;L.shadow.mapSize.set(2048,2048);L.shadow.normalBias=.012;const q=L.shadow.camera;q.left=q.bottom=-1.8;q.right=q.top=1.8;s.add(L);const fl=new THREE.Mesh(new THREE.CircleGeometry(12,40),new THREE.MeshStandardMaterial({color:0xf0dfc6,roughness:1}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;s.add(fl);
+ const e=new THREE.PerspectiveCamera(24,W/H,.01,60),d=rr/Math.sin(.2094)/Math.max(1,W/H*.98);e.position.set(c.x+Math.sin(yaw)*d,c.y+d*up,c.z+Math.cos(yaw)*d);e.lookAt(c);R.render(s,e);return R.domElement.toDataURL('image/png')};document.title='ok';
