@@ -79,7 +79,7 @@ import { CagePanel } from './ui/CagePanel.js'; // 🪤 12/11 水底籠子
 import { BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX, lampOpen } from './game/lampBugs.js';
 import { dexIcon, smallIcon, picUrl } from './ui/itemPic.js';
 import { setupLampBugs, bugSizeLine } from './ui/LampBugUI.js';
-import { setupParrots } from './ui/ParrotUI.js'; // 🦜 3/1 鸚鵡
+import { setupParrots } from './ui/ParrotUI.js'; // 🦜 3/15 鸚鵡
 import { parrotOpen } from './game/parrots.js';
 import { setupFruitTrees } from './ui/FruitTreeUI.js'; // 🌳 3/15 搖樹、木桶果樹
 import { setupNightWater } from './ui/NightWaterUI.js'; // 🔦 12/11 夜間照水
@@ -2039,7 +2039,7 @@ async function init() {
   for (const id of gatherRooms) rooms[id].gather.onGather = onGather;
   for (const id of gatherRooms) rooms[id].gather.onFlip = () => refreshGather(); // 🦋 白天晚上換了：換一批（森林、湖邊）
   let lampRefresh = null;
-  let parrots = null; // 🦜 3/1 鸚鵡（ui/ParrotUI.js）
+  let parrots = null; // 🦜 3/15 鸚鵡（ui/ParrotUI.js）
   let myPt = null;
   let fruitUI = null; // 🌳 3/15 搖樹、木桶果樹（ui/FruitTreeUI.js）
   if (lampOpen()) net.on('joined', () => setTimeout(() => !bugBook && net.request('gatherInfo').then((r) => r?.ok && (bugBook = r.bugs ?? null)), 4000)); // 📏 在別的地方開圖鑑也看得到蟲的大小
@@ -3155,7 +3155,7 @@ async function init() {
     ['look', '👕', t('衣櫃')],
     ['bait', '🪱', t('魚餌')], // 🪱 12/22 作者：背包看得到魚餌（夜光餌滿了不知道）
     ...(open1211() ? [['title', '🏅', t('稱號')]] : []), // 🏅 12/7 稱號櫃（12/11 開）
-    ...(parrotOpen() ? [['parrot', '🦜', t('鸚鵡')]] : []), // 🦜 3/1
+    ...(parrotOpen() ? [['parrot', '🦜', t('鸚鵡')]] : []), // 🦜 3/15
     ['bottle', '📜', t('漂流瓶'), bottleNew], // 📜 12/15 我的漂流瓶（有新回信亮紅點）
   ].map(([id, icon, label, ...x]) => [id, icon, BAG_SHORT[lang]?.[id] ?? label, ...x]);
   const bagTabBar = (tab) => `<div class="bag2-tabs" role="tablist">${bagTabsOf().map(([id, icon, label, dot]) => `<button type="button" role="tab" aria-selected="${id === tab}" data-bag="${id}" class="${id === tab ? 'on' : ''}"><i>${icon}</i><span>${label}</span>${dot ? '<b class="bag2-dot"></b>' : ''}</button>`).join('')}</div>`;

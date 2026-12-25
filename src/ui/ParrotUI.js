@@ -1,5 +1,5 @@
 /**
- * 🦜 鸚鵡：前端接線（規則 game/parrots.js、模型 player/parrotModels.js；3/1 開）
+ * 🦜 鸚鵡：前端接線（規則 game/parrots.js、模型 player/parrotModels.js；3/15 開）
  *   main.js 只呼叫一次 setupParrots(...)，回傳 { open 打開鸚鵡面板, setMine 進來時, headOf 說話泡泡的位置, greet 棲木 }
  *   說話不用伺服器廣播：每個人的手機用同一個時間表算「現在輪到哪一句」（talkAt）
  */

@@ -93,7 +93,7 @@ const GADGET_HINT = {
   gffeed: ['🐟', '餵金魚', '撒一點飼料給金魚'], // 🏮 緣日金魚缸
   ennyoyo: ['🎈', '彈一彈', '拉一下水風船'],
   enndaruma: ['🔴', '搖一搖', '輕輕推一下達摩'],
-  parrot: ['🦜', '鸚鵡', '看看鸚鵡'], // 🦜 3/1
+  parrot: ['🦜', '鸚鵡', '看看鸚鵡'], // 🦜 3/15
   bughouse: ['🦋', '蟲屋', '看看蟲屋、放蟲蟲'], // 🦋 2/22
   mount: ['🐟', '做標本', '把釣過的魚做成標本'], // 🐛 12/17 漏了這行 → 走近魚拓標本牆每一格都出錯，人整個卡住
 };
@@ -116,7 +116,7 @@ export function gadgetKind(id) {
   if (MER_FEB_KIND.has(id)) return id; // 🐻 12/23 熊老闆 1/29～2/26 新貨
   if (id === 'pass_photowall') return 'photo';
   if (id === 'fish_mount') return 'mount'; // 🐟 魚拓標本牆：按 E 做標本
-  if (id === 'prt_perch' || id === 'prt_cage') return 'parrot'; // 🦜 3/1
+  if (id === 'prt_perch' || id === 'prt_cage') return 'parrot'; // 🦜 3/15
   if (id === 'bug_house') return 'bughouse'; // 🦋 2/22 蟲屋：按 E 放蟲
   if (id === 'pickle_jar') return 'pickle'; // 🏺 12/15 醃鹹蛋陶缸
   if (id === 'dry_tray') return 'dry'; // 🧺 12/19 竹篩曬盤

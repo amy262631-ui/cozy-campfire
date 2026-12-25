@@ -3412,7 +3412,7 @@ export function buildFurniture(id, opts = {}) {
       }
       break;
     }
-    case 'prt_perch': // 🦜 3/1 棲木、鳥籠（player/parrotModels.js）；沒給 birds＝商品預覽，放兩隻示意
+    case 'prt_perch': // 🦜 3/15 棲木、鳥籠（player/parrotModels.js）；沒給 birds＝商品預覽，放兩隻示意
     case 'prt_cage':
       buildParrotFurn(id, g, opts.birds ?? (id === 'prt_perch' ? ['tiel', 'green'] : ['too']));
       break;

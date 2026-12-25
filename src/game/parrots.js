@@ -1,5 +1,5 @@
 /**
- * 🦜 鸚鵡（作者 12/25 09:42「樣子可以、可以自己教、可以」；3/1 開）。前端、伺服器共用的規則
+ * 🦜 鸚鵡（作者 12/25 09:42「樣子可以、可以自己教、可以」；12/25 10:12「跟果樹一起開放」→ 3/15 開）。前端、伺服器共用的規則
  *   陪伴型：不產松果。第一隻 800、之後每種 600；站頭頂或肩膀；主人自己教牠說話；一天餵 3 次水果，越親學會越多句
  *   存檔：players[vid].prt = { b: { green: { xp, w: ['句子'], f: { d 日期, n 餵幾次 } } }, on 帶哪一隻, pos, q 安靜 }
  *         homes[vid].prt = [沒帶出門的，站在棲木、鳥籠上]
@@ -8,7 +8,7 @@
  */
 import { isOpen } from './dailySpecial.js';
 
-export const PARROT_FROM = '2027-03-01';
+export const PARROT_FROM = '2027-03-15';
 export const parrotOpen = () => isOpen({ from: PARROT_FROM });
 /** fav：最愛的水果，親密度加倍 */
 export const PARROTS = [

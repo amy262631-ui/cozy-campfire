@@ -107,7 +107,7 @@ import { createWeekPick } from './handlers/weekPick.js'; // 🎁 12/9 每週任�
 import { createAquaCage } from './handlers/aquaCage.js'; // 🪤 12/11 水底籠子
 import { createLampBugs, SEEN_TYPES } from './handlers/lampBugs.js'; // 🔦 2/22 迷霧森林照蟲
 import { lampOn, lampOpen, BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX } from '../src/game/lampBugs.js';
-import { createParrots } from './handlers/parrots.js'; // 🦜 3/1 鸚鵡
+import { createParrots } from './handlers/parrots.js'; // 🦜 3/15 鸚鵡
 import { createFruitTrees } from './handlers/fruitTrees.js'; // 🌳 3/15 搖樹、木桶果樹
 import { createNightWater } from './handlers/nightWater.js'; // 🔦 12/11 夜間照水（12/25 開）
 import { createOctopus } from './handlers/octopus.js'; // 🐙 12/12 湖中間的章魚壺（1/8 開）
@@ -4967,7 +4967,7 @@ const aquaCage = createAquaCage({ players, saveJson, discover, passTier, isAutho
 const nightWater = createNightWater({ channels, io, key, players, saveJson, discover, giveTo }); // 🔦 12/11 夜間照水
 setInterval(nightWater.tick, 5000);
 const lampBugs = createLampBugs({ totals, saveJson, boost: () => todaySpecial().gather }); // 🔦 2/22 迷霧森林照蟲
-const parrots = createParrots({ dayKey: () => dayKey() }); // 🦜 3/1
+const parrots = createParrots({ dayKey: () => dayKey() }); // 🦜 3/15
 const fruitTrees = createFruitTrees({ dayKey: () => dayKey() }); // 🌳 3/15
 const octo = createOctopus({ channels, io, key, players, saveJson, discover, giveTo }); // 🐙 12/12 章魚壺
 setInterval(octo.tick, 5000);
@@ -7238,7 +7238,7 @@ io.on('connection', (socket) => {
     io.to(`home:${player.vid}`).emit('homeUpdate', { owner: homeId(player.vid), home: publicHome(h) });
     ack?.({ ok: true, basket: wal.bk, bugH: h.bugH });
   });
-  // 🦜 3/1 鸚鵡（handlers/parrots.js）：買、帶著、站哪裡、餵水果、教說話
+  // 🦜 3/15 鸚鵡（handlers/parrots.js）：買、帶著、站哪裡、餵水果、教說話
   const parrotDone = (ack, r, extra = {}) => {
     if (r.err) return ack?.({ ok: false, reason: r.err });
     const h = homes[player.vid];

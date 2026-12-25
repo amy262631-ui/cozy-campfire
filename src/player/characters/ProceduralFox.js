@@ -15,7 +15,7 @@ import { buildCream } from '../cream.js'; // 🍰 驚喜箱的奶油臉
 import { stickOut } from '../outfitManga.js';
 import { boxTick, BODY_BOX } from '../outfitBox.js'; // 📦 紙箱機器人
 import { setBugOn, placeBugOn, bugOnTick } from '../bugOn.js';
-import { setParrot, placeParrot, parrotTick } from '../parrotOn.js'; // 🦜 3/1
+import { setParrot, placeParrot, parrotTick } from '../parrotOn.js'; // 🦜 3/15
 import { buildClip, clipFit, clipOut } from '../clip3d.js';
 import { animateClip } from '../clipJan.js';
 import { mergeStatic } from '../../scene/mergeStatic.js';

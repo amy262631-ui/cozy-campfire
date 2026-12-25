@@ -2,7 +2,7 @@ import { ROD_SHOP, rodPerkLines, PAINT_RODS } from '../game/rods.js';
 import { LURES } from '../game/lures.js';
 import { FISH_OUTFITS } from '../game/outfits.js';
 import { newMark, markSeen } from './newBadge.js';
-import { PARROTS, PARROT_FIRST, PARROT_NEXT, parrotOpen } from '../game/parrots.js'; // 🦜 3/1
+import { PARROTS, PARROT_FIRST, PARROT_NEXT, parrotOpen } from '../game/parrots.js'; // 🦜 3/15
 import { t } from '../i18n/i18n.js';
 import { FURNITURE, FURNITURE_BY_ID, TENT_PRICE, CATS } from '../game/furniture.js';
 import { gridOf, expandPrice, EXPAND_PRICES, GRID_MAX, hasColors, inCat, ownMax, hasLoft } from '../game/furnitureCatalog.js';
@@ -667,7 +667,7 @@ export class ShopPanel {
     if (this.tab !== 'tent' && this.tab !== 'look') this.preview.stop();
     if (this.tab === 'home') return this.#renderHome(home, coins);
     if (this.tab === 'spirit') return this.#renderSpirit(coins, home.tent); // ✨ 還沒買帳篷也能買孵蛋器
-    if (this.tab === 'parrot') return this.#renderParrot(); // 🦜 3/1
+    if (this.tab === 'parrot') return this.#renderParrot(); // 🦜 3/15
     if (this.tab === 'rod') return this.#renderRod(coins);
     if (this.tab === 'bait') return this.#renderBait(coins);
     if (this.tab === 'boat') return this.#renderBoat();
