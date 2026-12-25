@@ -29,7 +29,7 @@ export const cellCenter = (gx, gz, grid = GRID_BASE) => {
   return { x: -half + CELL / 2 + gx * CELL, z: -half + CELL / 2 + gz * CELL };
 };
 
-const MER_FEB_KIND = new Set(['mer_tanghulu', 'mer_treasure', 'mer_tangyuan', 'mer_yam', 'mer_petalpile', 'mer_leafpile']);
+const MER_FEB_KIND = new Set(['mer_tanghulu', 'mer_treasure', 'mer_tangyuan', 'mer_yam', 'mer_petalpile', 'mer_leafpile', 'mer_honey', 'mer_garden', 'mer_juice', 'mer_egg']);
 const GADGET_HINT = {
   mer_tanghulu: ['🍡', '抽一串', '抽一串糖葫蘆'], // 🐻 12/23 熊老闆 1/29～2/26 新貨
   mer_treasure: ['💰', '招財', '摸摸聚寶盆'],
@@ -37,6 +37,10 @@ const GADGET_HINT = {
   mer_yam: ['🍠', '翻地瓜', '翻一翻地瓜'],
   mer_petalpile: ['🌸', '找熊老闆', '看看花瓣堆裡有誰'],
   mer_leafpile: ['🍁', '找熊老闆', '看看落葉堆裡有誰'],
+  mer_honey: ['🍯', '拔出來', '幫熊老闆把頭拔出來'], // 🐻 12/25 熊老闆 3 月新貨
+  mer_garden: ['🌷', '澆花', '請熊老闆澆花'],
+  mer_juice: ['🍹', '榨果汁', '請熊老闆榨一杯果汁'],
+  mer_egg: ['🐣', '搖一搖', '看看蛋裡有誰'],
   toastoven: ['🍞', '烤吐司', '用烤窯烤一片吐司'], // ⛺ 12/20 吐司麵包屋
   breadbasket: ['🥐', '聞一聞', '聞聞麵包香'],
   teastove: ['🫖', '泡茶', '用大茶爐泡一杯茶'], // 🫖 12/23 茶壺屋
@@ -176,7 +180,7 @@ function fitScale(sh, g) {
   return { k: Math.max(1, (half * Math.SQRT2 + WALL_GAP) / sh.R), x: 0 };
 }
 /** 按了以後裡面的零件會變的家具（福袋、籤筒、煙火⋯）：不合 */
-const COMPACT_NO = new Set(['mer_tanghulu', 'mer_treasure', 'mer_tangyuan', 'mer_yam', 'mer_petalpile', 'mer_leafpile', 'mer_lucky', 'mer_fuku', 'mer_kuji', 'mer_mochi', 'ny_rack', 'nyfire', 'ennyoyo', 'enndaruma', 'xmtree', 'glowtree', 'snowglobe', 'tv', 'starlamp', 'photo', 'mount', 'bughouse', 'pickle', 'dry']);
+const COMPACT_NO = new Set(['mer_tanghulu', 'mer_treasure', 'mer_tangyuan', 'mer_yam', 'mer_petalpile', 'mer_leafpile', 'mer_honey', 'mer_garden', 'mer_juice', 'mer_egg', 'mer_lucky', 'mer_fuku', 'mer_kuji', 'mer_mochi', 'ny_rack', 'nyfire', 'ennyoyo', 'enndaruma', 'xmtree', 'glowtree', 'snowglobe', 'tv', 'starlamp', 'photo', 'mount', 'bughouse', 'pickle', 'dry']);
 /** @param lite 手機、平板：不會動的家具合起來畫（furnBatch.js） */
 export function createHomeRoom({ lite = false } = {}) {
   const group = new THREE.Group();
@@ -501,7 +505,7 @@ export function createHomeRoom({ lite = false } = {}) {
     if (!m) return null;
     if (rockingChairs.includes(m)) return m;
     let sw = null;
-    m.traverse((o) => !sw && o.userData.sway && (sw = o));
+    m.traverse((o) => !sw && (o.userData.sway || o.userData.ride) && (sw = o));
     return sw;
   };
   let lastPos = { x: 0, y: 0, z: 0 };

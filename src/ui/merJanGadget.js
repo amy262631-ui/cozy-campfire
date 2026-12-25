@@ -24,6 +24,11 @@ export function merJanGadget(id, g, { hud, audio, popEmoji }) {
     mer_yam: ['tap', '🍠', '🍠 地瓜翻面，香香甜甜快好了'],
     mer_petalpile: ['bell', '🌸', '🌸 哇！熊老闆躲在花瓣堆裡'],
     mer_leafpile: ['bell', '🍁', '🍁 哇！熊老闆躲在落葉堆裡'],
+    // 🐻 12/25 3 月新貨（furnitureMerMar.js）
+    mer_honey: ['plop', '🍯', '🍯 啵！拔出來了，熊老闆滿臉都是蜂蜜'],
+    mer_garden: ['splash', '🌷', '🌷 澆澆水，花兒開了'],
+    mer_juice: ['plunk', '🍹', '🍹 現榨果汁來囉！酸酸甜甜'],
+    mer_egg: ['stone', '🐣', '🐣 啾！小雞探頭出來跟你打招呼'],
   }[id];
   if (FEB) {
     m?.userData.play?.();

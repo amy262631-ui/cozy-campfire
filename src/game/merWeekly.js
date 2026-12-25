@@ -26,6 +26,11 @@ export const MER_NEW = [
   { from: '2027-02-12', id: 'mer_tangyuan', need: [{ id: 'egg', n: 4 }, { type: 'veg', n: 4 }], dish: 1, fish: 0 },
   { from: '2027-02-19', id: 'mer_yam', need: [{ type: 'veg', n: 5 }, { id: 'driftwood', n: 3 }], dish: 0, fish: 2 },
   { from: '2027-02-26', id: 'mer_petalpile', need: [{ type: 'flower', n: 5 }, { type: 'bug', n: 3 }], dish: 1, fish: 0 },
+  // 🐝🌷🍹🐣 作者 12/25 定案：春天（蘑菇和花 → 菜園漂流木 → 果樹的水果 → 復活節的蛋）
+  { from: '2027-03-05', id: 'mer_honey', need: [{ type: 'mush', n: 4 }, { type: 'flower', n: 4 }], dish: 1, fish: 0 },
+  { from: '2027-03-12', id: 'mer_garden', need: [{ type: 'veg', n: 5 }, { id: 'driftwood', n: 2 }], dish: 0, fish: 2 },
+  { from: '2027-03-19', id: 'mer_juice', need: [{ type: 'fruit', n: 7 }], dish: 1, fish: 0 },
+  { from: '2027-03-26', id: 'mer_egg', need: [{ id: 'egg', n: 5 }, { type: 'flower', n: 3 }, { type: 'bug', n: 2 }], dish: 0, fish: 0 },
   // 🍁 秋天
   { from: '2027-10-01', id: 'mer_leafpile', need: [{ type: 'mush', n: 5 }, { id: 'driftwood', n: 3 }], dish: 1, fish: 0 },
 ];
@@ -37,6 +42,7 @@ export const MER_SETS = [
   { id: 'mer_sign', of: MER_TRADES.map((x) => x.id) }, // 🏅 基本 5 款
   { id: 'mer_lantern', of: ['mer_lucky', 'mer_fuku', 'mer_mochi', 'mer_kuji'] }, // 🏮 招財熊老闆系列
   { id: 'mer_rocker', of: ['mer_tanghulu', 'mer_treasure', 'mer_tangyuan', 'mer_yam', 'mer_petalpile'], from: '2027-01-29' }, // 🐻 新春到櫻花系列（1/29 起才看得到）
+  { id: 'mer_belly', of: ['mer_honey', 'mer_garden', 'mer_juice', 'mer_egg'], from: '2027-03-05' }, // 🐻 春天系列（3/5 起才看得到）
 ];
 
 /** 1/1 起用新規則 */

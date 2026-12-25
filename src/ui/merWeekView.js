@@ -31,7 +31,7 @@ export function merWeekHtml(v, { card, jobHtml, pvHtml, pick }) {
   const sets = w.sets
     .map((s) => {
       const f = FURNITURE_BY_ID[s.id];
-      return `<div class="mer-bonus ${s.got ? 'got' : ''}">${s.got ? `${f?.icon ?? '🎁'} ${esc(f?.name ?? '')} ✅` : `🎁 ${s.id === 'mer_sign' ? t('基本 5 款都換到，熊老闆會再送你一個神秘的東西') : s.id === 'mer_rocker' ? t('新春到櫻花的 5 件新貨都換到，還有一個神秘的東西') : t('招財熊老闆 4 件都換到，還有一個神秘的東西')}（${s.n}/${s.of}）`}</div>`;
+      return `<div class="mer-bonus ${s.got ? 'got' : ''}">${s.got ? `${f?.icon ?? '🎁'} ${esc(f?.name ?? '')} ✅` : `🎁 ${s.id === 'mer_sign' ? t('基本 5 款都換到，熊老闆會再送你一個神秘的東西') : s.id === 'mer_belly' ? t('春天的 4 件新貨都換到，還有一個神秘的東西') : s.id === 'mer_rocker' ? t('新春到櫻花的 5 件新貨都換到，還有一個神秘的東西') : t('招財熊老闆 4 件都換到，還有一個神秘的東西')}（${s.n}/${s.of}）`}</div>`;
     })
     .join('');
   const html = `<div class="dex-note">${t('🐻 「每週五我會帶 1 款新貨來；以前的都放在舊貨架，一週可以挑 2 款」')}</div>

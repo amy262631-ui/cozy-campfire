@@ -26,7 +26,7 @@ const LEAF = [0xe0662f, 0xd8432f, 0xf0a33a, 0xe88a35, 0xc93a35];
 const PETAL = [0xffc4da, 0xffafcd, 0xffdce9, 0xf79ac0, 0xffeef5];
 
 const GEO = {};
-const once = (id, make) => {
+export const once = (id, make) => {
   if (!GEO[id]) {
     const k = kit();
     make(k);
@@ -34,9 +34,9 @@ const once = (id, make) => {
   }
   return GEO[id];
 };
-const vmat = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, ...o });
+export const vmat = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, ...o });
 const gold = () => vmat({ metalness: 0.5, roughness: 0.3, emissive: 0x6a4400, emissiveIntensity: 0.3 });
-const put = (g, id, make, mat) => {
+export const put = (g, id, make, mat) => {
   const m = new THREE.Mesh(once(id, make), mat);
   g.add(m);
   return m;
@@ -49,7 +49,7 @@ const group = (g, x = 0, y = 0, z = 0) => {
 };
 
 /** 熊頭（臉朝 +Z）；hat＝熊老闆的深藍貝雷帽 */
-function head(k, x, y, z, r, { hat = true } = {}) {
+export function head(k, x, y, z, r, { hat = true } = {}) {
   const at = { p: [x, y, z] };
   k.ball(r, BEAR, 0, 0, 0, { s: [1.1, 0.95, 1], seg: 20, seg2: 14, at });
   for (const s of [-1, 1]) {
@@ -66,7 +66,7 @@ function head(k, x, y, z, r, { hat = true } = {}) {
     k.ball(r * 0.11, 0x2a3a6a, r * 0.24, r * 1.14, -r * 0.08, { seg: 7, seg2: 5, at });
   }
 }
-const paw = (k, x, y, z, s = 1) => {
+export const paw = (k, x, y, z, s = 1) => {
   k.ball(0.06 * s, BEAR, x, y, z);
   k.ball(0.032 * s, PINK, x, y, z + 0.05 * s, { s: [1, 1, 0.4], seg: 9, seg2: 6 });
 };
@@ -91,7 +91,7 @@ function petalShape() {
 }
 const leaf = (k, x, y, z, s, i, r = [0, 0, 0], pink = false) => k.add(new THREE.ShapeGeometry(pink ? petalShape() : maple(), 3), (pink ? PETAL : LEAF)[i % 5], x, y, z, { s: [s, s, s], r });
 /** 五瓣小櫻花（黃花心） */
-function blossom(k, x, y, z, s, c, r) {
+export function blossom(k, x, y, z, s, c, r) {
   const at = { p: [x, y, z], r };
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * TAU;
@@ -158,7 +158,7 @@ function sign(text, w, h) {
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
 }
 /** 按 E 的動作：play() 從頭開始，tick 裡拿 0～1（沒在動＝-1） */
-function player(g, sec) {
+export function player(g, sec) {
   let t = -1;
   g.userData.play = () => (t = 0);
   return (dt) => {
