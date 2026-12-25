@@ -2,7 +2,7 @@
  * 🌳 搖樹掉水果＋木桶果樹（規則在 src/game/fruitTrees.js）
  *   規範 14：新功能放這裡；index.js 只接線（位置檢查、第一次收錄的松果、廣播在 index.js）
  */
-import { FRUIT_TREES, FRUIT_BY_ID, SHAKE_R, SEED_CHANCE, SEED_FIRST, SEED_SURE, BUG_CHANCE, SLEEPY_BUG, GROW_MS, REFRUIT_MS, TUB_WATER_MAX, TUB_WATER_MS, TUB_YIELD, tubStage, fruitOpen } from '../../src/game/fruitTrees.js';
+import { FRUIT_SPOTS, FRUIT_BY_ID, SHAKE_R, SEED_CHANCE, SEED_FIRST, SEED_SURE, BUG_CHANCE, SLEEPY_BUG, GROW_MS, REFRUIT_MS, TUB_WATER_MAX, TUB_WATER_MS, TUB_YIELD, tubStage, fruitOpen } from '../../src/game/fruitTrees.js';
 
 export function createFruitTrees({ dayKey }) {
   const today = (w) => {
@@ -11,17 +11,17 @@ export function createFruitTrees({ dayKey }) {
     if (w.ft.d !== d) (w.ft.d = d), (w.ft.s = []);
     return w.ft;
   };
-  /** 今天搖過哪幾棵、有哪些種子 */
+  /** 今天搖過哪幾種、有哪些種子 */
   const view = (w) => ({ done: w.ft?.d === dayKey() ? (w.ft.s ?? []) : [], seeds: w.seeds ?? {} });
 
   /** 搖第 i 棵 → { err } 或 { tree, n, seed, bug } */
   function shake(w, p, i) {
-    const tr = FRUIT_TREES[i];
+    const tr = FRUIT_SPOTS[i];
     if (!fruitOpen() || !tr) return { err: 'later' };
     if (!(Math.hypot(p.x - tr.x, p.z - tr.z) <= SHAKE_R + 2)) return { err: 'far' };
     const f = today(w);
-    if (f.s.includes(i)) return { err: 'done' };
-    f.s.push(i);
+    if (f.s.includes(tr.k)) return { err: 'done' };
+    f.s.push(tr.k);
     f.ms = (f.ms ?? 0) + 1;
     const seed = Math.random() < SEED_CHANCE || f.ms >= (f.got ? SEED_SURE : SEED_FIRST);
     if (seed) {

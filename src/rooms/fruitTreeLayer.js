@@ -1,25 +1,26 @@
 import * as THREE from 'three';
 import { t } from '../i18n/i18n.js';
-import { FRUIT_TREES, SHAKE_R, DROP_R } from '../game/fruitTrees.js';
+import { FRUIT_SPOTS, SHAKE_R, DROP_R } from '../game/fruitTrees.js';
 import { buildFruitTree, buildDrop, LEAF_GEO } from './fruitTreeModels.js';
 import { buildLampBug } from './lampBugModels.js';
 
 /**
- * 🌳 迷霧森林的 4 棵果樹（規則 game/fruitTrees.js、接線 ui/FruitTreeUI.js）
+ * 🌳 迷霧森林的 8 棵果樹（規則 game/fruitTrees.js、接線 ui/FruitTreeUI.js）
  *   搖一搖 → 樹晃、葉子飄、果子掉下來滾一下；走過去撿，8 秒沒撿會自己飛過來
  *   果子、種子、瓢蟲只是畫面，東西在搖的當下伺服器就給了（斷線、走掉都不會不見）
  */
 const LEAVES = 16;
 const BRIGHT = 1.6; // 森林暗，亮一點看得到顏色
-export function createFruitTreeLayer(group) {
-  const trees = FRUIT_TREES.map((x) => ({ def: x, t: 9, a: 1 }));
+export function createFruitTreeLayer(group, { lite = false } = {}) {
+  const trees = FRUIT_SPOTS.map((x) => ({ def: x, t: 9, a: 1 }));
   let leaf = null;
   /** ⚡ 第一次走進森林才做：一張畫面做一棵，不拖慢開遊戲 */
   const build = (x) => {
     Object.assign(x, buildFruitTree(x.def.id));
     // 每棵自己的材質：擋到鏡頭時可以變淡；森林暗，樹和果子亮一點看得到顏色
     x.mats = [x.up.children[0], x.ripe].map((m, i) => ((m.material = m.material.clone()), m.material.color.setScalar(i ? 2.1 : BRIGHT), m.material));
-    x.ripe.visible = !done.has(trees.indexOf(x));
+    if (lite) x.up.children[0].castShadow = false; // ⚡ 手機不算影子，8 棵樹才不會卡
+    x.ripe.visible = !done.has(x.def.k);
     x.group.position.set(x.def.x, 0, x.def.z);
     x.group.rotation.y = x.def.ry;
     group.add(x.group);
@@ -52,9 +53,9 @@ export function createFruitTreeLayer(group) {
     },
     setDone(list = []) {
       done = new Set(list);
-      trees.forEach((x, i) => x.ripe && (x.ripe.visible = !done.has(i)));
+      for (const x of trees) if (x.ripe) x.ripe.visible = !done.has(x.def.k);
     },
-    isDone: (i) => done.has(i),
+    isDone: (i) => done.has(trees[i].def.k),
     near(p) {
       let best = -1;
       let bd = SHAKE_R;
@@ -110,7 +111,7 @@ export function createFruitTreeLayer(group) {
     prompt(p) {
       const i = api.near(p);
       if (i < 0 || !trees[i].group || drops.length) return null;
-      return done.has(i) ? t('🌳 這棵今天搖過了，明天會再結果') : t('<kbd>E</kbd> 🌳 搖一搖{name}', { name: t(trees[i].def.zh) });
+      return api.isDone(i) ? t('🌳 這種樹今天搖過了，明天會再結果') : t('<kbd>E</kbd> 🌳 搖一搖{name}', { name: t(trees[i].def.zh) });
     },
     update(dt, time, p, cam) {
       const todo = trees.find((x) => !x.group);

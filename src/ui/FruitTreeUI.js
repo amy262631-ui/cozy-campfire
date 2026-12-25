@@ -4,7 +4,7 @@
  */
 import { t } from '../i18n/i18n.js';
 import { GATHER_BY_ID } from '../game/gathering.js';
-import { FRUIT_TREES, FRUIT_BY_ID, TUB_WATER_MAX, TUB_WATER_MS } from '../game/fruitTrees.js';
+import { FRUIT_TREES, FRUIT_SPOTS, FRUIT_BY_ID, TUB_WATER_MAX, TUB_WATER_MS } from '../game/fruitTrees.js';
 import { smallIcon } from './itemPic.js';
 import { bugSizeLine } from './LampBugUI.js';
 
@@ -27,19 +27,19 @@ export function setupFruitTrees({ net, hud, audio, actions, player, room, camp, 
     actions.onShakeTree = async (i) => {
       if (busy) return;
       if (!net.online) return hud.toast(t('連上伺服器才能用'));
-      if (layer.isDone(i)) return hud.toast(t('🌳 這棵今天搖過了，明天會再結果'), 2200);
-      const x = FRUIT_TREES[i];
+      if (layer.isDone(i)) return hud.toast(t('🌳 這種樹今天搖過了，明天會再結果'), 2200);
+      const x = FRUIT_SPOTS[i];
       if (!actions.perform('shake', 1.15, Math.atan2(x.x - player.position.x, x.z - player.position.z))) return;
       busy = true;
       const [r] = await Promise.all([net.request('treeShake', { k: i }), wait(280)]);
       busy = false;
       if (r?.done) layer.setDone(r.done);
-      if (!r?.ok) return hud.toast(r?.reason === 'done' ? t('🌳 這棵今天搖過了，明天會再結果') : t('再靠近一點'), 2200);
+      if (!r?.ok) return hud.toast(r?.reason === 'done' ? t('🌳 這種樹今天搖過了，明天會再結果') : t('再靠近一點'), 2200);
       if (!inRoom()) return took(r);
       layer.sway(i);
       audio.sfx('kuji');
       navigator.vibrate?.(60);
-      tipOnce('shake', t('🌳 果子掉下來了，走過去就撿得到！每棵樹一天搖一次'));
+      tipOnce('shake', t('🌳 果子掉下來了，走過去就撿得到！每種樹一天搖一次'));
       layer.drop(i, r, player.position, () => {
         took(r);
         const all = r.items.map((q) => `${nameOf(q.id)} ×${q.n}`).join('、');
