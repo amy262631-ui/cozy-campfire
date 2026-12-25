@@ -10260,7 +10260,7 @@ body.wardrobe.wd-full .wd-rot { display: none; }
   .sp-tent { display: grid; grid-template-columns: 420px 1fr; align-items: center; gap: 18px; }
   .sp-tent .shop-pv { height: 220px; }
 }
-body.shop-open :is(.ui-size-btn, #lang, #mixer, #sound-unlock, .camp-bar) { visibility: hidden; }
+body.shop-open :is(.ui-size-btn, #lang, #mixer, #sound-unlock, .camp-bar, .tmap-pin) { visibility: hidden; }
 /* 🎄 小舖開著：拆禮物那類小按鈕先收起來（會蓋到 ✕）；通知往上移，不擋月票 */
 body.shop-open .xev-chip { display: none; }
 body.shop-open:not(.touch) .toasts { top: 8px; }
@@ -10363,3 +10363,23 @@ body.fishing .xev-chip, body.fishing .shop-foot { display: none !important; }
 .prt-food img { width: 44px; height: 44px; border-radius: 10px; }
 .prt-food em { position: absolute; right: 3px; bottom: 1px; font-style: normal; font-size: 11px; font-weight: 700; text-shadow: 0 1px 2px #000; }
 .prt-food b { position: absolute; left: 1px; top: -3px; font-size: 13px; }
+
+/* 🗺️ 1/25 每週藏寶圖（ui/TreasureMapUI.js） */
+.tmap { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.tmap-pic { width: min(100%, 300px, 40vh); aspect-ratio: 1; margin: 2px auto 4px; display: block; transform: rotate(-1.4deg); filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.5)); clip-path: polygon(1% 2%, 14% 0, 31% 2%, 52% 0.5%, 74% 2.4%, 99% 0, 98% 22%, 100% 47%, 98.4% 71%, 99.6% 99%, 78% 97.8%, 55% 100%, 33% 98%, 12% 99.6%, 0.4% 98%, 2% 70%, 0 44%, 1.6% 21%); }
+.tmap-hint { padding: 9px 12px; border-radius: 12px; background: rgba(255, 220, 140, 0.16); font-size: 14px; line-height: 1.5; text-align: center; }
+.tmap-h { font-weight: 700; font-size: 15px; text-align: center; margin-top: 4px; }
+.tmap-bits { display: grid; grid-template-columns: repeat(4, 58px); gap: 8px; justify-content: center; }
+.tmap-bits i { width: 58px; height: 58px; border-radius: 9px; background-size: 200%; display: grid; place-items: center; font-style: normal; }
+.tmap-bits i.no { border: 2px dashed rgba(255, 240, 215, 0.28); color: rgba(255, 240, 215, 0.35); font-weight: 700; font-size: 20px; }
+.tmap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 7px; }
+.tmap-grid button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px; border: 0; border-radius: 13px; background: rgba(255, 240, 215, 0.09); color: inherit; font: inherit; cursor: pointer; }
+.tmap-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
+.tmap-grid small { font-size: 11.5px; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.tmap-pin { pointer-events: auto; position: fixed; right: calc(10px + env(safe-area-inset-right, 0px)); top: calc(92px + env(safe-area-inset-top, 0px)); z-index: 6; width: 86px; height: 86px; transform: rotate(2.5deg); }
+.tmap-pin[hidden] { display: none; }
+.tmap-open { width: 100%; height: 100%; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: #e8cea8; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55); cursor: pointer; }
+.tmap-open img { width: 100%; height: 100%; display: block; }
+.tmap-x { position: absolute; left: -10px; top: -10px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(28, 20, 16, 0.92); color: #f6e9d2; font-size: 13px; cursor: pointer; }
+.tmap-pic.small { width: 170px; }
+body.wardrobe .tmap-pin { visibility: hidden; }

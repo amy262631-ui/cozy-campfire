@@ -585,6 +585,8 @@ export class ActionStateMachine {
     if (this.state === 'sofa' && this.dineSeat) return this.room?.mine ? t('<kbd>E</kbd> 🍽️ 擺料理　·　移動就起身') : t('<kbd>E</kbd> 🍽️ 吃一份　·　移動就起身');
     if (this.state === 'blanket' && this.seat?.fire) return P.seatBlanket;
     if (this.state === 'free') {
+      const x = this.extraPrompt?.(); // 🗺️ 站在藏寶圖的 ✕ 旁邊
+      if (x) return x;
       if (this.room?.prompt) return this.room.prompt(this);
       return this.nearFire ? PROMPTS.near : null;
     }

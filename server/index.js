@@ -107,6 +107,7 @@ import { createWeekPick } from './handlers/weekPick.js'; // 🎁 12/9 每週任�
 import { createAquaCage } from './handlers/aquaCage.js'; // 🪤 12/11 水底籠子
 import { createLampBugs, SEEN_TYPES } from './handlers/lampBugs.js'; // 🔦 2/22 迷霧森林照蟲
 import { lampOn, lampOpen, BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX } from '../src/game/lampBugs.js';
+import { createTreasureMap } from './handlers/treasureMap.js'; // 🗺️ 1/25 每週藏寶圖
 import { createParrots } from './handlers/parrots.js'; // 🦜 3/15 鸚鵡
 import { createFruitTrees } from './handlers/fruitTrees.js'; // 🌳 3/15 搖樹、木桶果樹
 import { createNightWater } from './handlers/nightWater.js'; // 🔦 12/11 夜間照水（12/25 開）
@@ -4969,6 +4970,7 @@ const aquaCage = createAquaCage({ players, saveJson, discover, passTier, isAutho
 const nightWater = createNightWater({ channels, io, key, players, saveJson, discover, giveTo }); // 🔦 12/11 夜間照水
 setInterval(nightWater.tick, 5000);
 const lampBugs = createLampBugs({ totals, saveJson, boost: () => todaySpecial().gather }); // 🔦 2/22 迷霧森林照蟲
+const treasureMap = createTreasureMap({ dayKey: () => dayKey() }); // 🗺️ 1/25
 const parrots = createParrots({ dayKey: () => dayKey() }); // 🦜 3/15
 const fruitTrees = createFruitTrees({ dayKey: () => dayKey() }); // 🌳 3/15
 const octo = createOctopus({ channels, io, key, players, saveJson, discover, giveTo }); // 🐙 12/12 章魚壺
@@ -6426,6 +6428,41 @@ io.on('connection', (socket) => {
   socket.on('onsenNames', (_d, ack) => inOnsen(ack, () => onsen.names(player.vid)));
   socket.on('onsenWarm', () => player && roomId === 'onsen' && onsen.warm(player));
   socket.on('onsenGive', (d, ack) => ack?.(player?.vid && wal && roomId === 'onsen' ? onsen.give(player.vid, wal, d ?? {}) : { ok: false }));
+  // 🗺️ 1/25 每週藏寶圖（handlers/treasureMap.js）
+  const tmDone = (ack, r, extra = {}) => {
+    if (r.err) return ack?.({ ok: false, reason: r.err });
+    saveJson('players.json', players);
+    ack?.({ ...treasureMap.view(wal), ...extra });
+  };
+  socket.on('tmapInfo', (_d, ack) => ack?.(wal && player?.vid ? treasureMap.view(wal) : { ok: false }));
+  socket.on('tmapHint', (_d, ack) => {
+    if (!wal || !player?.vid) return ack?.({ ok: false });
+    const r = treasureMap.hint(wal);
+    tmDone(ack, r, { basket: wal.bk });
+  });
+  socket.on('tmapDig', (_d, ack) => {
+    if (!wal || !player?.vid) return ack?.({ ok: false });
+    const r = treasureMap.dig(wal, player, roomId);
+    if (!r.err) {
+      bump('tmapDig');
+      titles.check(socket, wal);
+    }
+    tmDone(ack, r);
+  });
+  socket.on('tmapPick', (data = {}, ack) => {
+    if (!wal || !player?.vid) return ack?.({ ok: false });
+    const h = homes[player.vid];
+    if (!h?.tent) return ack?.({ ok: false, reason: 'noTent' });
+    const f = CATALOG_BY_ID[String(data.id ?? '')];
+    const r = treasureMap.pick(wal, f, !!f && (h.inv[f.id] ?? 0) < ownMax(h, f));
+    if (!r.err) {
+      h.inv[f.id] = (h.inv[f.id] ?? 0) + 1;
+      saveJson('homes.json', homes);
+      bump('tmapPick');
+      io.to(`home:${player.vid}`).emit('homeUpdate', { owner: homeId(player.vid), home: publicHome(h) });
+    }
+    tmDone(ack, r, { home: publicHome(h) });
+  });
   socket.on('ctInfo', (_d, ack) => {
     if (!player?.vid || !wal) return ack?.({ ok: false });
     const r = contest.info(wal, player.vid);
