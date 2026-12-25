@@ -1,0 +1,51 @@
+# 每週藏寶圖：把遊戲畫面轉成手繪地圖（sk.py）＋拍角落（tmap.py 的 SHOOT）
+import cv2,numpy as np,sys
+rng=np.random.default_rng(3)
+def paper(w,h):
+    p=np.full((h,w,3),(168,206,232),np.float32)
+    for s,a in ((9,10),(60,14),(3,5)):
+        n=cv2.resize(rng.standard_normal((h//s+2,w//s+2)).astype(np.float32),(w,h),interpolation=cv2.INTER_CUBIC);p+=n[...,None]*a*np.array([1.1,1,.8])*.45
+    y,x=np.mgrid[0:h,0:w];d=np.minimum(np.minimum(x,w-x),np.minimum(y,h-y)).astype(np.float32)
+    p*=(1-.33*np.exp(-d/22))[...,None];return p
+def sketch(f,size=560):
+    im=cv2.imread(f);h,w=im.shape[:2];s=min(h,w);im=im[(h-s)//2:(h+s)//2,(w-s)//2:(w+s)//2];im=cv2.resize(im,(size,size),interpolation=cv2.INTER_AREA)
+    q=cv2.bilateralFilter(im,9,40,9)
+    e=np.zeros((size,size),np.float32)
+    for c in cv2.split(cv2.cvtColor(q,cv2.COLOR_BGR2LAB)):
+        c=c.astype(np.float32);gx=cv2.Sobel(c,3+2,1,0);gy=cv2.Sobel(c,5,0,1);e=np.maximum(e,np.hypot(gx,gy))
+    ink=np.clip((e-26)/70,0,1);ink=cv2.GaussianBlur(ink,(0,0),.7)
+    j=cv2.resize(rng.standard_normal((40,40)).astype(np.float32),(size,size),interpolation=cv2.INTER_CUBIC)
+    y,x=np.mgrid[0:size,0:size].astype(np.float32);ink=cv2.remap(ink,x+j*1.5,y+np.roll(j,9,1)*1.5,1)
+    g=cv2.cvtColor(q,cv2.COLOR_BGR2GRAY).astype(np.float32)/255
+    p=paper(size,size);y0=np.hypot((x-size/2)/(size*.5),(y-size/2)/(size*.5));v=np.clip((1.02-y0)/.22,0,1)
+    v*=1
+    tint=q.astype(np.float32);p=p*(1-.26*v[...,None])+.26*v[...,None]*np.clip(tint*.8+70,0,255)
+    hat=((x+y)%7<1.6)&(g<.3);p*=(1-.16*(hat*v))[...,None]
+    k=(ink*v)[...,None];return np.clip(p*(1-k*.85)+np.array([30,48,74])*k*.85,0,255).astype(np.uint8)
+if __name__=='__main__':
+    o=np.zeros((560,2240,3),np.uint8)
+    for n in range(8):
+        a=cv2.resize(sketch(f'/tmp/shot/tm{n}.png'),(280,280),interpolation=cv2.INTER_AREA);b=cv2.resize(cv2.imread(f'/tmp/shot/tm{n}.png'),(280,280));o[:280,n*280:n*280+280]=b;o[280:,n*280:n*280+280]=a
+    cv2.imwrite('/tmp/s.png',o)
+
+# ===== tmap.py =====
+src=open('/tmp/shot/zz3.py').read();i=src.index("import math\nfor z in (g,h)")
+exec(src[:i])
+import math,base64
+b2.close()
+g.set_viewport_size({'width':900,'height':900})
+def go(r,x,z):
+ g.evaluate("([r,x,z])=>__cozy.roomMgr.switchTo(r,()=>__cozy.net.switchRoom(r,{x:x,z:z,ry:0}),{force:true})",[r,x,z]);g.wait_for_timeout(6500);clear(g)
+SHOOT="""async([x,z,y,D,P])=>{const C=__cozy,s=C.scene,R=C.renderer;const Mesh=C.player.mesh.constructor;let cam=C.camera.clone();
+const hid=[];s.traverse(o=>{if((o.isSprite||o.isPoints||o.material?.isShaderMaterial||(o.isMesh&&o.material?.transparent&&o.material.opacity<.9))&&o.visible){hid.push(o);o.visible=false}});
+const pm=C.player.mesh,pv=pm.visible;pm.visible=false;const rem=[];for(const[,r]of C.remotes.players){rem.push([r.group,r.group.visible]);r.group.visible=false}
+cam.fov=46;cam.aspect=1;cam.updateProjectionMatrix();cam.position.set(x+Math.sin(y)*D,1.0+D*P,z+Math.cos(y)*D);cam.lookAt(x,.55,z);cam.updateMatrixWorld();
+const fog=s.fog,bg=s.background;s.fog=null;let L=null;s.traverse(o=>{if(!L&&o.isHemisphereLight||(!L&&o.isAmbientLight))L=o});const l0=L?.intensity,e0=R.toneMappingExposure;const c0=L?.color?.getHex(),g0=L?.groundColor?.getHex();L&&(L.intensity=9,L.color.setHex(0xffffff),L.groundColor?.setHex(0xddccbb));
+R.setRenderTarget(null);R.render(s,cam);const a=R.domElement.toDataURL('image/png');
+s.fog=fog;if(L){L.intensity=l0;L.color.setHex(c0);L.groundColor?.setHex(g0)}pm.visible=pv;rem.forEach(([o,v])=>o.visible=v);hid.forEach(o=>o.visible=true);return a}"""
+n=0
+for r,P in (('forest_main',[(9,-7,2.2),(-10,-6,3.6),(-9,8,0.6),(4,12,5.2)]),('mist_forest',[(1,1,1),(-6,-2,2.6)]),('lake_dock',[(-6,5,.6),(5,6,2.4)])):
+ go(r,P[0][0],P[0][1])
+ for x,z,y in P:
+  a=g.evaluate(SHOOT,[x,z,y,5.2,.42]);open(f'/tmp/shot/tm{n}.png','wb').write(base64.b64decode(a.split(',')[1]));n+=1
+print(n,errs);srv.kill();os._exit(0)
