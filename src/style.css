@@ -10405,3 +10405,20 @@ body.wardrobe .tmap-pin { visibility: hidden; }
 .qb-left { position: absolute; top: -8px; right: -3px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: #d9534f; color: #fff; font: 700 11px/18px system-ui, sans-serif; text-align: center; z-index: 1; }
 .qb-left.ok { background: #5b9a5b; }
 .qb-tabs { margin-top: 6px; }
+
+/* 🐿️ 4/2 松鼠搗蛋：找回一樣的小卡 */
+.sq-card { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 30; width: min(340px, calc(100vw - 28px)); box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: rgba(48, 32, 24, 0.95); color: #fff3e0; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); cursor: pointer; pointer-events: auto; }
+.sq-card[hidden] { display: none; }
+.sq-card > b { font-size: 17px; }
+.sq-row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 9px 0 7px; }
+.sq-row i { display: block; aspect-ratio: 1; min-width: 0; overflow: hidden; border-radius: 9px; background: rgba(255, 255, 255, 0.1); }
+.sq-row img { display: block; width: 100%; height: 100%; object-fit: contain; filter: brightness(0) invert(1); opacity: 0.18; }
+.sq-row .on { background: rgba(255, 214, 150, 0.28); }
+.sq-row .on img { filter: none; opacity: 1; }
+.sq-row .new { outline: 2px solid #ffc861; animation: sqNew 0.5s ease-out; }
+@keyframes sqNew { from { transform: scale(0.4); } 60% { transform: scale(1.18); } }
+.sq-card small { font-size: 13px; opacity: 0.92; }
+.sq-camp { position: relative; height: 20px; margin-top: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.sq-camp span { position: absolute; inset: 0 auto 0 0; background: #c9803e; }
+.sq-camp em { position: relative; display: block; font-size: 12px; line-height: 20px; font-weight: 700; font-style: normal; }
+@media (max-height: 500px) { .sq-card { bottom: 70px; } }

@@ -62,7 +62,7 @@ export function createLampBugs({ totals, saveJson, boost = () => null }) {
   let airKey = '';
   const airs = new Map(); // vid → { 點: { id, sh } }
   const typeOf = Object.fromEntries(AIR);
-  const airPick = (i) => ({ id: gatherItemAt(typeOf[i] ?? 'bug', isNight(), Math.random, undefined, boost()).id, sh: typeOf[i] === 'bug' ? shiny() : 0 });
+  const airPick = (i) => ({ id: gatherItemAt(typeOf[i] ?? 'bug', isNight(), Math.random, undefined, boost(typeOf[i])).id, sh: typeOf[i] === 'bug' ? shiny() : 0 });
   function airOf(vid) {
     const k = `${isNight() ? 'n' : 'd'}${nightKey()}`;
     if (k !== airKey) airs.clear(), (airKey = k);

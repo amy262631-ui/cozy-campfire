@@ -23,6 +23,7 @@ import { pickHint, pickPrompt, createTrashLayer } from './trashLayer.js';
 import { CT_STAGE } from '../game/contest.js';
 import { ONSEN_GATE, onsenOn } from '../game/onsen.js';
 import { buildOnsenGate } from './onsenRoom.js'; // ♨️ 溫泉谷的門口
+import { sqPetOn, SQ_HOME } from '../game/squirrel.js';
 import { createXevBox, createSnowman } from './xmasEvent3d.js';
 import { createNyBox } from './nyBox.js';
 import { createContestStage } from './contestStage.js'; // 👗 穿搭比賽的舞台
@@ -562,6 +563,7 @@ export function createForestRoom() {
   noticeBoard.group.rotation.y = BOARD_ANGLE + Math.PI; // 正面朝向營火
   group.add(noticeBoard.group);
   world.colliders.push({ x: boardPos.x, z: boardPos.z, r: 0.75 });
+  if (sqPetOn()) world.colliders.push({ x: SQ_HOME.x, z: SQ_HOME.z, r: 0.5 }); // 🐿️ 4/6 起：松鼠的小樹樁屋
   const boardFront = polar(BOARD_ANGLE, BOARD_R - 0.9);
   const nearBoard = (actions) => Math.hypot(actions.player.position.x - boardFront.x, actions.player.position.z - boardFront.z) < 2.0;
   const boardSign = makeSign(t('📌 營火告示牌'), { height: 0.22 });

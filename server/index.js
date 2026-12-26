@@ -111,6 +111,8 @@ import { lampOn, lampOpen, BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX } from '../src/gam
 import { createTreasureMap } from './handlers/treasureMap.js'; // 🗺️ 1/25 每週藏寶圖
 import { createHandHold } from './handlers/handHold.js'; // 🤝 12/26 牽手
 import { createParrots } from './handlers/parrots.js'; // 🦜 3/15 鸚鵡
+import { createSquirrels } from './handlers/squirrels.js'; // 🐿️ 4/2 松鼠搗蛋
+import { sqOn } from '../src/game/squirrel.js';
 import { createFruitTrees } from './handlers/fruitTrees.js'; // 🌳 3/15 搖樹、木桶果樹
 import { createNightWater } from './handlers/nightWater.js'; // 🔦 12/11 夜間照水（12/25 開）
 import { createOctopus } from './handlers/octopus.js'; // 🐙 12/12 湖中間的章魚壺（1/8 開）
@@ -4973,9 +4975,11 @@ const weekPick = createWeekPick({ players, saveJson, grantOutfit, giveTo, MAKEUP
 const aquaCage = createAquaCage({ players, saveJson, discover, passTier, isAuthorW, giveTo }); // 🪤 12/11 水底籠子
 const nightWater = createNightWater({ channels, io, key, players, saveJson, discover, giveTo }); // 🔦 12/11 夜間照水
 setInterval(nightWater.tick, 5000);
-const lampBugs = createLampBugs({ totals, saveJson, boost: () => todaySpecial().gather }); // 🔦 2/22 迷霧森林照蟲
+const lampBugs = createLampBugs({ totals, saveJson, boost: (ty) => (ty === 'fruit' && sqOn() ? 'acorn' : todaySpecial().gather) }); // 🔦 2/22 迷霧森林照蟲（🐿️ 松鼠搗蛋那幾天橡實多一些）
 const treasureMap = createTreasureMap({ dayKey: () => dayKey() }); // 🗺️ 1/25
 const hands = createHandHold({ io, bump: (k) => bump(k) }); // 🤝 12/26 牽手（最多 4 個人一串）
+const squirrels = createSquirrels({ io, players, totals, saveJson, dayKey: () => dayKey(), hands, bump: (k) => bump(k), onGot: (vid) => titleCheckVid(vid), isEmpty: (rk) => !io.sockets.adapter.rooms.get(rk)?.size }); // 🐿️ 4/2 松鼠搗蛋
+setInterval(squirrels.tick, 1000);
 const parrots = createParrots({ dayKey: () => dayKey() }); // 🦜 3/15
 const fruitTrees = createFruitTrees({ dayKey: () => dayKey() }); // 🌳 3/15
 const octo = createOctopus({ channels, io, key, players, saveJson, discover, giveTo }); // 🐙 12/12 章魚壺
@@ -6117,6 +6121,7 @@ io.on('connection', (socket) => {
     player.spk = k;
     if (rkey) socket.to(rkey).emit('spSpot', { id: socket.id, k: k ?? null });
   });
+  squirrels.wire(socket, () => ({ player, wal, rkey, roomId })); // 🐿️
   hands.wire(socket, () => ({ player, rkey, roomId, zone: campZone, owner: homeOwner }));
   socket.on('switchRoom', (data = {}, ack) => {
     if (!player) return ack?.({ ok: false, reason: 'notJoined' });

@@ -169,6 +169,8 @@ export const TITLES = [
   // ---- 🗺️ 每週藏寶圖 ----
   { id: 'tm1', from: '2027-01-25', hint: '破破的地圖拿在手上，心跳得好快。', icon: '🗺️', zh: '小小尋寶家', cat: 'play', how: '照著每週藏寶圖挖到 {n} 次', howN: 10, prog: (f) => [f.tm, 10] },
   { id: 'tm2', from: '2027-01-25', hint: '營地的每個角落，閉著眼睛都認得。', icon: '🧭', zh: '藏寶圖高手', cat: 'play', how: '照著每週藏寶圖挖到 {n} 次', howN: 30, prog: (f) => [f.tm, 30] },
+  // ---- 🐿️ 4/2～4/5 松鼠搗蛋（secret：活動過了才來的人拿不到，就不顯示） ----
+  { id: 'sq1', from: '2027-04-02', secret: true, hint: '草叢裡有一條大尾巴，你早就看到了。', icon: '🐿️', zh: '松鼠偵探', cat: 'play', how: '松鼠搗蛋那幾天，找回 {n} 樣不一樣的東西', howN: 8, prog: (f) => [f.sq, 8] },
   // ---- 👗 穿搭比賽前 3 名（每月一場，12 號公布） ----
   { id: 'ct1', from: '2027-01-25', hint: '布幕拉開的時候，全營地都在看這一套。', icon: '👑', zh: '營地穿搭王', cat: 'social', how: '穿搭比賽拿到第 1 名', prog: (f) => [f.ct1, 1] },
   { id: 'ct2', from: '2027-01-25', hint: '舞台左邊的那盞燈，照著一個很會穿的人。', icon: '🎀', zh: '營地時尚家', cat: 'social', how: '穿搭比賽拿到第 2 名', prog: (f) => [f.ct2, 1] },
@@ -328,6 +330,7 @@ export function factsOf(w) {
     mkS: w?.cnt?.mkS ?? 0,
     mkH: w?.cnt?.mkH ?? 0,
     tm: w?.cnt?.tm ?? 0, // 🗺️ 1/25
+    sq: w?.cnt?.sq ?? 0, // 🐿️ 4/2
     ct1: w?.cnt?.ct1 ?? 0,
     ct2: w?.cnt?.ct2 ?? 0,
     ct3: w?.cnt?.ct3 ?? 0,
