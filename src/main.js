@@ -8948,6 +8948,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     mazeT0 = Date.now();
     net.request('mazeStart', {}).then((r) => {
       if (!r?.ok) return;
+      if (r.wk && r.wk !== mazeRoom.week && mazeRoom.stage === 0) mazeRoom.ensureWeek(r.wk); // 📅 手機日期不準、剛好過半夜：照伺服器今天那張，大家才走同一張
       mazeRoom.setChest(r.chest); // 🎁 這週開過了：不發亮
       mazeRoom.setNames(r.names ?? []);
       // 🪑 今天走過休息點：可以從那裡繼續（不算排行榜）；🌳 今天走完了：可以直接到大樹下等朋友；或從頭開始（陪朋友走）
@@ -12545,7 +12546,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     boardUI.update(dt, elapsed);
     if (!actions.seat && !actions.boat && actions.state !== 'pillion') {
       const { x, z } = player.position;
-      remotes.pushOut(player.position, player.radius);
+      if (roomMgr.current.id !== 'maze') remotes.pushOut(player.position, player.radius); // 🧭 12/26 迷宮路窄：兩個人並排停著就整條堵住 → 迷宮裡不互推
       const px = player.position.x - x;
       const pz = player.position.z - z;
       if (px || pz) (player.position.x = x), (player.position.z = z), player.moveBy(px, pz, roomMgr.current); // 🐛 12/22 被別人擠到牆的另一邊：推開也要檢查牆

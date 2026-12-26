@@ -34,8 +34,15 @@ export function mazeOpen(now = new Date()) {
   const d = taipeiDay(now);
   return d.key >= MAZE_FROM && (d.wd === 6 || d.wd === 0);
 }
-/** 這週的鑰匙（星期一的日期）：寶箱每週一次照這個 */
-export const mazeWeek = (now = new Date()) => weekKey(taipeiDay(now).key);
+/**
+ * 這週的鑰匙（星期一的日期）：寶箱每週一次照這個
+ *   🐛 12/26 週日半夜 12 點還在裡面的人：走完、開寶箱要算「剛過完的這個週末」，不然會用掉下週的寶箱 → 星期一～五都算上個週末
+ */
+export const mazeWeek = (now = new Date()) => {
+  const d = taipeiDay(now);
+  if (d.wd === 6 || d.wd === 0) return weekKey(d.key);
+  return weekKey(new Date(Date.parse(`${d.key}T00:00:00Z`) - d.wd * 86400e3).toISOString().slice(0, 10));
+};
 /** 🗺️ 12/20 作者「週六、週日地圖盡量不要一樣」：路線、排行榜、大樹名牌每天換（照台北日期） */
 export const mazeDay = (now = new Date()) => taipeiDay(now).key;
 export const MAZE_NAMES_N = 12; // 大樹名牌：今天最先走到的幾位

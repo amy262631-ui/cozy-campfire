@@ -486,7 +486,7 @@ export function createMazeRoom() {
     names.slice(0, 12).forEach((n, i) => {
       const col = i < 6 ? 0 : 1;
       g.textAlign = 'left';
-      g.fillText(`${i + 1}. ${String(n).slice(0, 8)}`, 34 + col * 240, 104 + (i % 6) * 44);
+      g.fillText(`${i + 1}. ${String(n).slice(0, 8)}`, 30 + col * 234, 104 + (i % 6) * 44, 218); // 名字太長就縮窄，不要疊到右邊那排
     });
     plaqueTex.needsUpdate = true;
   };
@@ -699,8 +699,7 @@ export function createMazeRoom() {
       return starsOn;
     },
     /** 進來時：今天的路線（每天換） */
-    ensureWeek() {
-      const wk = mazeDay();
+    ensureWeek(wk = mazeDay()) {
       if (wk !== week) build(wk);
       room.stage = 0;
       stageT = 0;
@@ -759,6 +758,7 @@ export function createMazeRoom() {
       const inMeadow = p.z < -121;
       hemi.intensity = inMeadow ? 1.7 : p.z < -80 ? 1.35 : p.z < -37 ? 1.5 : 1.6;
       lowerHedges(p, camera, dt);
+      title.visible = beam.visible = !(camera && camera.position.z > 9.4 && p.z < 9.4); // 🧭 鏡頭在拱門後面時，招牌會蓋住自己（12/26 鏡頭拉高以後）→ 先藏起來
       // 3️⃣ 星光小徑：腳邊一圈小光
       lantern.intensity = p.z < -80 && p.z > -120 ? 2.4 : 0;
       lantern.position.set(p.x, 1.6, p.z);
