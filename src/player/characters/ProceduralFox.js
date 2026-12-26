@@ -54,6 +54,7 @@ const WIDE_COAT = ['maiddress', 'hdress', 'mgdress', 'pdress', 'pcoat']; // 👗
 const BAG_OUT = 0.06; // 👗 穿大裙子時，手提包再往外一點（手本身也張開 ARM_OUT）
 const ARM_OUT = 0.08; // 👗 12/19 作者「包包外移但手跟它分開」→ 拿包包那隻手一起往外張開，包包還是掛在手上
 const ARMS_ROAST = [[-0.1, 0.42, 0.3], [0.17, 0.44, 0.3]];
+const BOW_ASIDE = new Set(['roast', 'reel', 'squid', 'squidReel', 'squidLunge', 'ride', 'blanket', 'kotatsu']); // 💖 這些動作的手會碰到胸前大蝴蝶結
 const MAGIC_L = new THREE.Vector3(-0.4, 0.5, 0.08); // 🪄 魔法陣旁邊的動作
 const MAGIC_R = new THREE.Vector3(0.4, 0.84, 0.1);
 const ARMS_HOLD = [[-0.2, 0.5, 0.28], [0.2, 0.5, 0.28]];
@@ -1095,6 +1096,7 @@ export class ProceduralFox {
         if (b) a.add(b), this.outfit.sleeves.push(b);
       }
     }
+    this._bigBow = coatO?.kind === 'hdress';
     const puff = coatO?.kind === 'hdress' || coatO?.kind === 'maiddress'; // 🎀 泡泡短袖
     if (coatO?.sleeve || puff) {
       for (const a of this.arms ?? []) {
@@ -1937,6 +1939,8 @@ export class ProceduralFox {
       // 🥧 端烤盤：兩隻手扶著烤盤兩邊
       if (this._stir?.hands) tg = (this._mgTg ??= new THREE.Vector3()).copy(tg).lerp(this._stir.hands[i], this._stir.e);
       if (i === 1 && this.kite?.out) tg = kiteHand(this); // 🪁 手伸到身體外面拿線
+      // 💖 愛心魔法少女：胸前蝴蝶結很大，釣魚、烤棉花糖、騎車、蓋毯子時手往兩邊讓開，不插進蝴蝶結
+      if (this._bigBow && BOW_ASIDE.has(P)) tg = (this._mgTg ??= new THREE.Vector3()).set(i ? Math.max(tg.x, 0.215) : -0.235, tg.y - 0.02, tg.z + 0.02);
       // 📦 紙箱身體：手要在箱子外面（本來在肚子兩邊，會被箱子蓋住）
       if (this._boxB && tg.y < BODY_BOX.y + 0.28 && Math.abs(tg.x) < 0.45 && tg.z < 0.43) {
         const front = tg.z > 0.2;
@@ -1951,7 +1955,9 @@ export class ProceduralFox {
         const b = (slv.userData.base ??= slv.scale.clone());
         // 舉高、或往旁邊平伸（跳舞）才算；平常垂著、拿提包照舊
         const side = Math.min(1, Math.max(0, (Math.abs(a.position.x) - 0.32) / 0.04)) * Math.min(1, Math.max(0, (a.position.y - 0.4) / 0.04));
-        const up = Math.min(1, Math.max(0, (a.position.y - 0.47) / 0.07, side));
+        // 🎀 泡泡短袖：手伸到胸前（釣魚、烤棉花糖）時，袖子留在肩膀那邊，不跟著擠到蝴蝶結上
+        const front = slv.userData.puff ? Math.min(1, Math.max(0, (a.position.z - 0.16) / 0.08)) : 0;
+        const up = Math.min(1, Math.max(0, (a.position.y - 0.47) / 0.07, side, front));
         if (up) {
           const cuff = slv.userData.cuff ?? (slv.userData.wide ? 0.1 : 0.039); // 袖口離手的中心多遠（漢服寬袖比較長）
           const d = SLEEVE_D.set(a.position.x - (i ? 0.24 : -0.24), a.position.y - 0.45, a.position.z - 0.1);

@@ -86,6 +86,7 @@ export function buildPuff(o, frill) {
       g.add(b);
     }
   }
+  g.userData.puff = true;
   g.userData.cuff = 0.004; // 舉手時袖口離手的中心多遠
   g.userData.top = 0.16; // 袖子頂端離手的中心多遠
   return g;
