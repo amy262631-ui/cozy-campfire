@@ -121,7 +121,7 @@ window.take = (path) => {
     b.pose({ tilt: 0.12 });
     return g.add(b.obj), shoot(g, { yaw: 0.35, up: 0.14, zoom: 1.2 }); // 🦜
   }
-  if (dir === 'b' && key.startsWith('fish')) return g.add(createFishMesh(parseInt(key.slice(4), 10), key.endsWith('~s'))), shoot(g, { yaw: 0.42, up: 0.16, zoom: 1.14 }); // 🐟
+  if (dir === 'b' && key.startsWith('fish')) return g.add(createFishMesh(parseInt(key.slice(4), 10), key.endsWith('~s'))), shoot(g, key.startsWith('fish66') ? { yaw: 0.75, up: 0.95, zoom: 1.14 } : { yaw: 0.42, up: 0.16, zoom: 1.14 }); // 🐟（🌌 魟魚扁扁的 → 從上面拍）
   if (dir === 'b' && PLANT_IDS.includes(key)) {
     const q = buildPlant(key);
     return g.add(q.base, q.ripe), shoot(g, { yaw: 0.12, up: 0.3, zoom: 1.28 }); // 🌼🍓
