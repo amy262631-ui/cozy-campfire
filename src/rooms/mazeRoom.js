@@ -411,9 +411,16 @@ export function createMazeRoom() {
   const chest = new THREE.Group();
   const chestBody = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.6), lowpoly(0x8a5a2b));
   chestBody.position.y = 0.25;
-  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 10, 1, false, 0, Math.PI), lowpoly(0x9c6a35));
-  lid.rotation.z = Math.PI / 2;
-  lid.position.y = 0.5;
+  // 蓋子：圓弧的外殼＋裡面那一面（掀開才不會看穿），從後面的邊掀起來
+  const lid = new THREE.Group();
+  const lidTop = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 10, 1, false, 0, Math.PI), lowpoly(0x9c6a35));
+  lidTop.rotation.z = Math.PI / 2;
+  const lidRim = new THREE.Mesh(new THREE.BoxGeometry(0.885, 0.04, 0.59), lowpoly(0x8a5a2b));
+  const lidIn = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.02, 0.48), lowpoly(0x3a2414));
+  lidRim.position.y = 0.01;
+  lidIn.position.y = -0.012;
+  for (const m of [lidTop, lidRim, lidIn]) (m.position.z = 0.3), lid.add(m);
+  lid.position.set(0, 0.5, -0.3);
   const band = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 0.64), lowpoly(0xe0b24a));
   band.position.y = 0.4;
   chest.add(chestBody, lid, band);
@@ -433,8 +440,7 @@ export function createMazeRoom() {
     chestDone = !!done;
     chestGlow.visible = !chestDone;
     chestIn.visible = chestDone;
-    lid.position.set(0, chestDone ? 0.72 : 0.5, chestDone ? -0.36 : 0);
-    lid.rotation.x = chestDone ? -1.25 : 0;
+    lid.rotation.x = chestDone ? -1.75 : 0;
   };
   const board = new THREE.Group();
   const bp = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.6, 0.12), wood);
