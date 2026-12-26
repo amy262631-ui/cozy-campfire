@@ -39,6 +39,8 @@ export const mazeWeek = (now = new Date()) => weekKey(taipeiDay(now).key);
 /** 🗺️ 12/20 作者「週六、週日地圖盡量不要一樣」：路線、排行榜、大樹名牌每天換（照台北日期） */
 export const mazeDay = (now = new Date()) => taipeiDay(now).key;
 export const MAZE_NAMES_N = 12; // 大樹名牌：今天最先走到的幾位
+/** 🎁 12/26 補給：修好之前走完、寶箱卻說「要先走完三關」的人（沒有紀錄查得到是誰）→ 這個週末可以直接到大樹下開 */
+export const mazeMakeup = (now = new Date()) => mazeWeek(now) === '2026-12-21';
 /** 走太久的足跡提示：每一關待超過幾秒，就出現一段發光足跡（之後每 60 秒再一次） */
 export const MAZE_HINT_SEC = [90, 150, 200];
 
@@ -128,6 +130,15 @@ function bfs(n, south, east, sx, sy) {
     if (!east[y][x + 1]) go(x + 1, y);
   }
   return d;
+}
+
+/**
+ * 這一關最快幾秒走得完（擋傳送用）：照當天最短的路算，比跑步（5.1 m/s）再快一半都算數
+ *   🐛 12/26 玩家「跑完迷宮點禮物說要先通過三關」：以前固定 20／30／40 秒，跟著蘑菇跑 10 秒就走完第 1 關 → 被當成作弊、整趟不算
+ */
+export function mazeMinSec(stage, day) {
+  const m = makeMistMaze(stage, day);
+  return (bfs(m.n, m.south, m.east, m.inX, m.n - 1)[0][m.outX] * MAZE_CS) / 8;
 }
 
 /** 格子 → 世界座標（格子中心） */

@@ -12,8 +12,8 @@ import { MAZE_STAGES, MAZE_MEADOW, MAZE_PLAZA, MAZE_REST, MAZE_CS, MAZE_HINT_SEC
 const FOGS = [
   { z: 10, color: 0x22303a, d: 0.035 }, // 入口廣場
   { z: -27, color: 0x1d2b33, d: 0.04 }, // 1️⃣
-  { z: -70, color: 0x15222a, d: 0.06 }, // 2️⃣
-  { z: -119, color: 0x0d1420, d: 0.075 }, // 3️⃣
+  { z: -70, color: 0x15222a, d: 0.042 }, // 2️⃣（12/26 鏡頭拉高後霧調淡一點，才看得到路）
+  { z: -119, color: 0x0d1420, d: 0.045 }, // 3️⃣
   { z: -125, color: 0x4a6488, d: 0.012 }, // 🌳 終點（亮）
 ];
 
@@ -41,7 +41,7 @@ export function createMazeRoom() {
   const hemi = new THREE.HemisphereLight(0x9ab8d0, 0x22301f, 1.2);
   const moon = new THREE.DirectionalLight(0xc8dcff, 0.7);
   moon.position.set(-8, 20, 6);
-  const lantern = new THREE.PointLight(0xbfe3ff, 0, 7, 1.6);
+  const lantern = new THREE.PointLight(0xbfe3ff, 0, 11, 1.4);
   group.add(hemi, moon, lantern);
 
   // 地面：長長一條，從入口廣場一路到終點草原
@@ -70,6 +70,7 @@ export function createMazeRoom() {
   const glowBits = []; // 會一閃一閃的（蘑菇、螢火蟲）
   const fireflies = { mesh: null, pts: [] };
   let notes = []; // 📜 死路紙條 { x, z, text, read }
+  const hedges = []; // 每一關的樹籬 { inst, list, H, h: 每片現在多高 }
   let toExit = []; // 每一關：每一格往出口走的下一格（足跡提示用）
   // 👣 足跡：8 個發光小腳印，平常藏起來
   const pawM = new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0, depthWrite: false });
@@ -137,7 +138,7 @@ export function createMazeRoom() {
     const keep = walls.filter((w) => w.fixed); // 廣場、休息點、大樹的牆不會換
     walls.length = 0;
     walls.push(...keep);
-    occluders.length = 0;
+    hedges.length = 0;
     for (let i = glowBits.length - 1; i >= 0; i--) if (!glowBits[i].keep) glowBits.splice(i, 1);
     stars = [];
     starsOn = 0;
@@ -154,8 +155,9 @@ export function createMazeRoom() {
         inst.setMatrixAt(i, m4);
       });
       inst.castShadow = s === 0;
+      inst.frustumCulled = false; // 牆會變高變矮
       mazeGroup.add(inst);
-      if (s > 0) occluders.push(inst);
+      hedges.push({ inst, list, H, h: list.map(() => H) });
       const path = solution(m);
       toExit[s] = nextToExit(m);
       // 📜 死路紙條：不在對的路上的死路，每關 2～3 張
@@ -244,7 +246,7 @@ export function createMazeRoom() {
   }
 
   // ---------- 不會換的：入口廣場、休息點、終點草原 ----------
-  const occluders = [];
+  // 📱 12/26 作者「手機玩家看不到整體 很難走」：鏡頭拉高往下看（VIEW_HIGH）；人跟鏡頭中間擋住的樹籬先變矮，鏡頭不用再貼到後腦勺
   const wood = lowpoly(0x7a5638);
   // 入口拱門（回迷霧森林）
   const arch = new THREE.Group();
@@ -547,6 +549,59 @@ export function createMazeRoom() {
     return pos;
   }
 
+  /** 🌿 人和鏡頭中間的樹籬變矮（0.5 公尺），走開就長回來 */
+  const hm = new THREE.Matrix4();
+  function lowerHedges(p, camera, dt) {
+    if (!camera) return;
+    const cx = camera.position.x - p.x;
+    const cz = camera.position.z - p.z;
+    const cy = Math.max(0.2, camera.position.y - 0.9);
+    const k = 1 - Math.exp(-9 * dt);
+    hedges.forEach((q) => {
+      const S = Math.min(1, (q.H - 0.5) / cy + 0.03); // 視線在這個比例以內都比樹籬低 → 會被擋
+      const ex = cx * S;
+      const ez = cz * S;
+      let ch = false;
+      q.list.forEach((w, i) => {
+        // 線段（人 → 視線高過樹籬的地方）有沒有穿過這片（左右各多 0.35，身體才不會被切一半）
+        let t0 = 0;
+        let t1 = 1;
+        for (const [o, d, a, b] of [
+          [p.x, ex, w.minX - 0.35, w.maxX + 0.35],
+          [p.z, ez, w.minZ - 0.1, w.maxZ + 0.1],
+        ]) {
+          if (Math.abs(d) < 1e-6) {
+            if (o < a || o > b) t1 = -1;
+          } else {
+            const u = (a - o) / d;
+            const v = (b - o) / d;
+            t0 = Math.max(t0, Math.min(u, v));
+            t1 = Math.min(t1, Math.max(u, v));
+          }
+        }
+        const to = t0 <= t1 ? 0.5 : q.H;
+        if (Math.abs(q.h[i] - to) < 0.004) return;
+        q.h[i] += (to - q.h[i]) * k;
+        if (Math.abs(q.h[i] - to) < 0.01) q.h[i] = to;
+        hm.makeScale(w.maxX - w.minX, q.h[i], w.maxZ - w.minZ);
+        hm.setPosition((w.minX + w.maxX) / 2, q.h[i] / 2, (w.minZ + w.maxZ) / 2);
+        q.inst.setMatrixAt(i, hm);
+        ch = true;
+      });
+      if (ch) q.inst.instanceMatrix.needsUpdate = true;
+    });
+  }
+  /** ⭐ 點亮一顆星星石（自己碰到，或牽著手的朋友碰到） */
+  function lightStar(k, friend = false) {
+    const s = stars[k];
+    if (!s || s.on) return;
+    s.on = true;
+    starsOn++;
+    s.star.material = new THREE.MeshBasicMaterial({ color: 0xfff2a0 });
+    if (starsOn >= 2 && gateMesh) gateMesh.visible = false;
+    room.onStar?.(starsOn, k, friend);
+  }
+
   /** 👣 從現在這格亮一段足跡（8 步）：第 3 關還沒找滿星星石 → 帶去最近的那顆；其他 → 帶去出口 */
   function showPaws(p, cur, byGate) {
     lastHint = stageT;
@@ -588,13 +643,12 @@ export function createMazeRoom() {
     fog,
     background,
     outdoor: true,
-    occluders,
     entrances: [
       { to: 'mist_forest', x: 0, z: 9.8, r: 0.9, label: t('回迷霧森林') },
       { to: 'mist_forest', x: -3.2, z: M.z + M.r - 0.6, r: 0.9, label: t('回迷霧森林') },
     ],
-    spawn: { x: 0, z: 7.2, ry: Math.PI, camYaw: 0, camPitch: 0.42 },
-    cameraDistance: 5.5,
+    spawn: { x: 0, z: 7.2, ry: Math.PI, camYaw: 0, camPitch: 0.85 },
+    cameraDistance: 7,
     audio: { fire: 0, wind: 0.6, ambient: 1, water: 0.15, music: 0.5, song: 0 },
     resolveCollision,
     stage: 0, // 已經走過第幾關（0＝還沒、3＝走完）
@@ -613,6 +667,10 @@ export function createMazeRoom() {
       const r = MAZE_REST[s - 1];
       return { x: 0, z: (r.minZ + r.maxZ) / 2 + 2, ry: Math.PI };
     },
+    lightStar,
+    litStars: () => stars.map((s, k) => (s.on ? k : -1)).filter((k) => k >= 0),
+    /** 📱 現在該用高鏡頭嗎：三關裡面（廣場、休息點、大樹下用平常的） */
+    highView: (p) => MAZE_STAGES.some((_, s) => ((r) => p.z < r.maxZ + 0.5 && p.z > r.minZ - 0.5)(stageRect(s))),
     get starsOn() {
       return starsOn;
     },
@@ -648,6 +706,10 @@ export function createMazeRoom() {
       }
       return false;
     },
+    prompt(actions) {
+      const p = actions.player.position;
+      return room.nearChest(p) ? t('<kbd>E</kbd> 🎁 開寶箱') : room.nearBoard(p) ? t('<kbd>E</kbd> 🏆 看排行榜') : null;
+    },
     interactHint(actions) {
       const p = actions?.player?.position;
       if (p && room.nearChest(p)) return ['🎁', t('開寶箱')];
@@ -671,9 +733,10 @@ export function createMazeRoom() {
       fog.color.setHex(a.color).lerp(new THREE.Color(b.color), k);
       background.copy(fog.color);
       const inMeadow = p.z < -121;
-      hemi.intensity = inMeadow ? 1.7 : p.z < -80 ? 0.8 : p.z < -37 ? 1.2 : 1.6;
+      hemi.intensity = inMeadow ? 1.7 : p.z < -80 ? 1.35 : p.z < -37 ? 1.5 : 1.6;
+      lowerHedges(p, camera, dt);
       // 3️⃣ 星光小徑：腳邊一圈小光
-      lantern.intensity = p.z < -80 && p.z > -120 ? 1.6 : 0;
+      lantern.intensity = p.z < -80 && p.z > -120 ? 2.4 : 0;
       lantern.position.set(p.x, 1.6, p.z);
       // 走過一關：過了這關最北邊的線
       for (let s = room.stage; s < 3; s++) {
@@ -710,14 +773,7 @@ export function createMazeRoom() {
         if (pawT <= 0) paws.forEach((pw) => (pw.visible = false));
       }
       // 星星石
-      for (const s of stars)
-        if (!s.on && Math.hypot(p.x - s.x, p.z - s.z) < 1.3) {
-          s.on = true;
-          starsOn++;
-          s.star.material = new THREE.MeshBasicMaterial({ color: 0xfff2a0 });
-          room.onStar?.(starsOn);
-          if (starsOn >= 2 && gateMesh) gateMesh.visible = false;
-        }
+      stars.forEach((s, k) => !s.on && Math.hypot(p.x - s.x, p.z - s.z) < 1.3 && lightStar(k));
       for (const s of stars) {
         s.star.rotation.y = time * (s.on ? 2 : 0.8);
         s.star.position.y = 0.95 + Math.sin(time * 2) * 0.08;
@@ -745,7 +801,6 @@ export function createMazeRoom() {
         streamM.emissiveIntensity = 0.35 + Math.sin(time * 1.5) * 0.08;
         chestGlow.material.opacity = 0.4 + Math.sin(time * 3) * 0.25;
       }
-      void camera;
     },
   };
   build(mazeDay());

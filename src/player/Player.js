@@ -34,16 +34,17 @@ export class Player {
    *   { locked: boolean, pose: string|null, faceAngle: number|null, state: string }
    */
   update(dt, input, cameraYaw, world, elapsed, action) {
-    const move = action.locked ? { x: 0, y: 0 } : input.getMoveVector();
+    const pull = action.locked ? null : this.pull; // 🤝 12/26 被朋友牽著走：{ x, z, speed }（ui/HandHold.js 每幀算）
+    const move = action.locked || pull ? { x: 0, y: 0 } : input.getMoveVector();
     const sin = Math.sin(cameraYaw);
     const cos = Math.cos(cameraYaw);
 
     // 以相機為基準的前方 (-sin, -cos) 與右方 (cos, -sin)
-    const dirX = move.x * cos - move.y * sin;
-    const dirZ = -move.x * sin - move.y * cos;
+    const dirX = pull ? pull.x : move.x * cos - move.y * sin;
+    const dirZ = pull ? pull.z : -move.x * sin - move.y * cos;
 
-    const running = input.isRunning;
-    const speed = action.fixedSpeed ?? WALK_SPEED * (running ? RUN_MULTIPLIER : 1) * (action.speedMul ?? 1); // 🚲 騎腳踏車比較快；🚣 划船競速大家一樣快
+    const running = pull ? pull.speed > 3.7 : input.isRunning;
+    const speed = pull?.speed ?? action.fixedSpeed ?? WALK_SPEED * (running ? RUN_MULTIPLIER : 1) * (action.speedMul ?? 1); // 🚲 騎腳踏車比較快；🚣 划船競速大家一樣快
     const k = 1 - Math.exp(-ACCEL * dt);
     this.velocity.x += (dirX * speed - this.velocity.x) * k;
     this.velocity.z += (dirZ * speed - this.velocity.z) * k;

@@ -953,6 +953,10 @@ export class ProceduralFox {
   }
 
   /** 🦜 鸚鵡：[種類, 站哪裡]；null 拿掉 */
+  /** 🤝 牽手：i 0 左手、1 右手；p＝握手的位置（世界座標），null＝放開 */
+  holdHand(i, p) {
+    (this._hh ??= [null, null])[i] = p;
+  }
   setParrot(pt) {
     setParrot(this, pt);
   }
@@ -1938,6 +1942,13 @@ export class ProceduralFox {
       if (this.magic) tg = (this._mgTg ??= new THREE.Vector3()).copy(tg).lerp(i ? MAGIC_R : MAGIC_L, this.magic.e);
       // 🥧 端烤盤：兩隻手扶著烤盤兩邊
       if (this._stir?.hands) tg = (this._mgTg ??= new THREE.Vector3()).copy(tg).lerp(this._stir.hands[i], this._stir.e);
+      // 🤝 12/26 牽手：手伸到兩個人中間握在一起（站著、走路、跑步才牽；太遠、手上舉著東西就照原本）
+      const hh = this._hh?.[i];
+      if (hh && (P === 'idle' || P === 'walk' || P === 'run') && !this.heldFish.visible && !this.log.visible) {
+        const w = this.torso.worldToLocal((this._hhV ??= new THREE.Vector3()).copy(hh));
+        const r = Math.hypot(w.x, w.z);
+        if (r < 0.95) tg = w.set(r > 0.5 ? (w.x / r) * 0.5 : w.x, 0.42, r > 0.5 ? (w.z / r) * 0.5 : w.z);
+      }
       if (i === 1 && this.kite?.out) tg = kiteHand(this); // 🪁 手伸到身體外面拿線
       // 💖 愛心魔法少女：胸前蝴蝶結很大，釣魚、烤棉花糖、騎車、蓋毯子時手往兩邊讓開，不插進蝴蝶結
       if (this._bigBow && BOW_ASIDE.has(P)) tg = (this._mgTg ??= new THREE.Vector3()).set(i ? Math.max(tg.x, 0.215) : -0.235, tg.y - 0.02, tg.z + 0.02);

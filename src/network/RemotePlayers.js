@@ -376,6 +376,7 @@ export class RemotePlayers {
       p.spk = info.spk; // ✨ 主人的小精靈正在玩哪件精靈家具（main.js 每幀對上）
     }
     this.players.set(info.id, p);
+    p.hd = info.hd ?? null; // 🤝 牽著前面的誰
     this.scene.add(p.group);
     return p;
   }
@@ -505,7 +506,7 @@ export class RemotePlayers {
 
   pushOut(pos, radius) {
     for (const p of this.players.values()) {
-      if (p.npc) continue; // 營地居民會自己讓路，不推人
+      if (p.npc || p.noPush) continue; // 營地居民會自己讓路，不推人；🤝 牽著手的人不互推
       if (p.state === 'pillion' || p.state === 'ride') continue; // 🚲 12/22 雙載：後座跟騎車的人貼在一起，不要互相推（會一直閃、撞來撞去）
       const dx = pos.x - p.pos.x;
       const dz = pos.z - p.pos.z;

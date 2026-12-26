@@ -35,6 +35,7 @@ export class SocialPanel {
         <div class="emote-actions">
           ${EMOTES.map((e) => `<button type="button" data-emote="${e.id}"><span>${e.icon}</span><small>${e.label}</small></button>`).join('')}
         </div>
+        <button type="button" class="emote-hand" id="emote-hand">🤝 ${t('牽手')}</button>
         <div class="emote-emojis">
           ${EMOJIS.map((e) => `<button type="button" data-emoji="${e}">${e}</button>`).join('')}
         </div>
@@ -115,6 +116,10 @@ export class SocialPanel {
         this.el.menu.classList.remove('show');
       }),
     );
+    $('#emote-hand').addEventListener('click', () => {
+      this.el.menu.classList.remove('show');
+      this.onHand?.(); // 🤝 12/26（main.js 接 ui/HandHold.js）
+    });
     this.el.menu.querySelectorAll('[data-emoji]').forEach((b) =>
       b.addEventListener('click', () => {
         this.onEmoji?.(b.dataset.emoji);

@@ -82,6 +82,8 @@ import { setupLampBugs, bugSizeLine } from './ui/LampBugUI.js';
 import { setupCarousel } from './ui/carousel.js'; // 🎠 3/1 櫻花旋轉木馬
 import { setupTreasureMap } from './ui/TreasureMapUI.js'; // 🗺️ 1/25 每週藏寶圖
 import { tmOpen } from './game/treasureMap.js';
+import { mazeMakeup, mazeOpen } from './game/mistMaze.js';
+import { setupHandHold } from './ui/HandHold.js'; // 🤝 12/26 牽手
 import { setupParrots } from './ui/ParrotUI.js'; // 🦜 3/15 鸚鵡
 import { parrotOpen } from './game/parrots.js';
 import { setupFruitTrees } from './ui/FruitTreeUI.js'; // 🌳 3/15 搖樹、木桶果樹
@@ -2049,6 +2051,7 @@ async function init() {
   let lampRefresh = null;
   const carousel = setupCarousel({ net, hud, audio, popEmoji: (e) => popEmoji(e), inHome: () => roomMgr?.current === rooms.home }); // 🎠
   let tmap = null; // 🗺️ 1/25 每週藏寶圖（ui/TreasureMapUI.js）
+  let hand = null; // 🤝 12/26 牽手（ui/HandHold.js）
   let parrots = null; // 🦜 3/15 鸚鵡（ui/ParrotUI.js）
   let myPt = null;
   let fruitUI = null; // 🌳 3/15 搖樹、木桶果樹（ui/FruitTreeUI.js）
@@ -8916,12 +8919,21 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (!r?.ok) return;
       mazeRoom.setNames(r.names ?? []);
       // 🪑 今天走過休息點：可以從那裡繼續（不算排行榜）；🌳 今天走完了：可以直接到大樹下等朋友；或從頭開始（陪朋友走）
-      if (r.cp > 0 || r.doneToday)
+      if (r.cp > 0 || r.doneToday || r.makeup)
         return modal.open(
           t('🧭 要從哪裡開始？'),
-          `<div class="yard-opts" style="flex-direction:column;gap:8px"><button type="button" class="mini-btn ghost" id="mz-fresh">${t('🧭 從頭走（陪朋友走、或挑戰更快的成績）')}</button>${r.cp > 0 ? `<button type="button" class="mini-btn" id="mz-resume">${t('🪑 從第 {n} 個休息點繼續（這趟不算排行榜）', { n: r.cp })}</button>` : ''}${r.doneToday ? `<button type="button" class="mini-btn" id="mz-tree">${t('🌳 直接到大樹下等朋友（不拿獎勵、不算排行榜）')}</button>` : ''}</div>`,
+          `<div class="yard-opts" style="flex-direction:column;gap:8px"><button type="button" class="mini-btn ghost" id="mz-fresh">${t('🧭 從頭走（陪朋友走、或挑戰更快的成績）')}</button>${r.makeup ? `<button type="button" class="mini-btn" id="mz-mk">${t('🎁 我之前走完了，寶箱沒打開（直接到大樹下）')}</button>` : ''}${r.cp > 0 ? `<button type="button" class="mini-btn" id="mz-resume">${t('🪑 從第 {n} 個休息點繼續（這趟不算排行榜）', { n: r.cp })}</button>` : ''}${r.doneToday ? `<button type="button" class="mini-btn" id="mz-tree">${t('🌳 直接到大樹下等朋友（不拿獎勵、不算排行榜）')}</button>` : ''}</div>`,
           (body) => {
             body.querySelector('#mz-fresh').addEventListener('click', () => modal.close());
+            body.querySelector('#mz-mk')?.addEventListener('click', async () => {
+              modal.close();
+              const r2 = await net.request('mazeStart', { makeup: true }).catch(() => null);
+              if (!r2?.mk) return;
+              mazeRoom.stage = 2; // 站到大樹下 → 馬上算走完第 3 關
+              player.position.set(0, 0, -124);
+              player.rotationY = Math.PI;
+              hud.toast(t('🎁 對不起，讓你白跑一趟！寶箱就在大樹前面'), 5000);
+            });
             body.querySelector('#mz-tree')?.addEventListener('click', async () => {
               modal.close();
               const r2 = await net.request('mazeStart', { tree: true }).catch(() => null);
@@ -8951,6 +8963,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     mazeTimer = setInterval(mazeTick, 500);
     mazeTick();
   }
+  // 🎁 12/26～27：告訴大家寶箱修好了（每台裝置一次）
+  if (mazeMakeup() && mazeOpen()) setTimeout(() => tipOnce('mazeFix1226', t('🎁 迷宮的寶箱修好了！之前走完沒拿到的人，走進迷宮就可以直接去開')), 15000);
   mazeRoom.onStage = async (s) => {
     audio.sfx('bell');
     const r = await net.request('mazeStage', { s }).catch(() => null);
@@ -8976,12 +8990,15 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       kind === 'gate' ? t('⭐ 門還關著：先找到 2 顆星星石（{n}/2）。跟著地上的足跡走', { n }) : kind === 'star' ? t('👣 地上亮起一段足跡，跟著走去找星星石') : t('👣 迷路了嗎？地上亮起一段足跡，跟著走看看'),
       kind === 'gate' ? 5500 : 4000,
     );
-  mazeRoom.onStar = (n) => {
+  mazeRoom.onStar = (n, k, friend) => {
+    if (!friend) net.socket?.emit('handStar', { k }); // 🤝 牽著手的朋友一起亮
     audio.sfx(n >= 2 ? 'bell' : 'tap');
     hud.toast(n >= 2 ? t('⭐ 兩顆星星石都亮了！星光門打開了') : t('⭐ 星星石亮了（{n}/2），再找一顆', { n }), 3500);
   };
   mazeRoom.onChest = async () => {
-    const r = await net.request('mazeChest', {}).catch(() => null);
+    let r = await net.request('mazeChest', {}).catch(() => null);
+    // 🛟 人已經走到大樹下、伺服器卻沒收到（斷線）：補報一次再開
+    if (r?.reason === 'notDone' && mazeRoom.stage >= 3 && (await net.request('mazeStage', { s: 3 }).catch(() => null))?.ok) r = await net.request('mazeChest', {}).catch(() => null);
     if (!r?.ok) return hud.toast(r?.reason === 'opened' ? t('🎁 這週的寶箱已經開過了，下週路線換了再來！') : r?.reason === 'notDone' ? t('🎁 要從入口走完三關，寶箱才打得開喔') : t('🎁 打不開，等一下再試試'), 3500);
     audio.sfx('bell');
     popEmoji('🎁');
@@ -8997,6 +9014,37 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     const rows = r.rows.map((x, i) => `<div class="mz-row${x.me ? ' me' : ''}"><b>${['🥇', '🥈', '🥉'][i] ?? i + 1}</b><span>${escapeHtml(x.n)}</span><em>${fmtMs(x.ms)}</em></div>`).join('') || `<div class="dex-note">${t('今天還沒有人走出來，你可以當第一個！')}</div>`;
     modal.open(t('🏆 今天的迷宮排行榜'), `<div class="dex-note">${t('今天已經有 {n} 位旅人走到大樹下・路線每天換', { n: r.first })}</div><div class="mz-board">${rows}</div>${r.me ? `<div class="dex-note">${t('你的最好成績：第 {rank} 名・{time}', { rank: r.me.rank, time: fmtMs(r.me.ms) })}</div>` : ''}`);
   };
+  // 📱 12/26 迷宮鏡頭：走進關卡拉高往下看，走到休息點、大樹下恢復（只在切換的那一下調，之後玩家自己轉都可以）
+  let mazeHigh = null;
+  const mazeView = () => {
+    const h = roomMgr?.current?.id !== 'maze' ? null : mazeRoom.highView(player.position) ? 'high' : player.position.z > 0 ? 'plaza' : 'low';
+    if (h === mazeHigh) return;
+    mazeHigh = h;
+    if (h != null && !cameraRig.portrait) Object.assign(cameraRig.target, { high: { pitch: 1.12, distance: 12 }, plaza: { pitch: 0.85, distance: 7 }, low: { pitch: 0.42, distance: 7 } }[h]);
+  };
+  // 🤝 12/26 牽手：帶路的人換地圖，後面的人一起過去
+  hand = setupHandHold({
+    net, hud, audio, player, remotes, actions, input, modal, sharePop, tipOnce,
+    maze: mazeRoom,
+    roomId: () => roomMgr?.current?.id,
+    room: () => roomMgr.current,
+    busy: () => roomMgr.busy || zoneBusy,
+    carry: ({ room, zone, hid, mine }) => {
+      shopPanel.close();
+      stopBuild();
+      if (room === 'home') {
+        if (mine) return goHome();
+        homeRoom.setExit('campground');
+        return roomMgr.switchTo('home', () => net.switchRoom('home', { hid, x: 0, z: homeRoom.spawn.z, ry: Math.PI }), { force: inHome() });
+      }
+      if (room === 'campground') {
+        if (roomMgr.current.id === 'campground') return switchZone(zone);
+        forceZone = zone;
+      }
+      if (roomMgr.current.id !== room) roomMgr.switchTo(room, switchOnServer);
+    },
+  });
+  social.onHand = () => hand.ask(); // 已經牽著也可以再牽一個（最多 4 個）
   roomMgr.onSwitched = (room, res) => {
     // 🛟 12/5（作者：平板畫面會跑回營火）：記住現在在哪裡；畫面被瀏覽器收回、自動重新整理後回到原地（不只自己的帳篷）
     try {
@@ -12438,6 +12486,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     legendShow.update(dt, roomMgr.current.id);
     placeFurnPop();
     pillionTick();
+    hand?.update(dt); // 🤝
+    mazeView();
     const action = actions.update(dt, input.hasMoveInput);
     player.update(dt, input, cameraRig.yaw, room, elapsed, action);
     // 🗼 第一次踏上燈塔的旋轉樓梯：教一次怎麼爬（這台裝置只跳一次）
@@ -12510,11 +12560,13 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
 
     const goTo = roomMgr.update(dt, elapsed, camera);
     checkMini();
-    if (goTo?.startsWith?.('zone:')) {
+    if (goTo?.startsWith?.('zone:') && hand?.following()) {
+      /* 🤝 跟著帶路的人一起換區 */
+    } else if (goTo?.startsWith?.('zone:')) {
       // 🏕️ 走進中央草原的區域拱門：換到隔壁區
       const z = Number(goTo.slice(5));
       if (!zoneBusy) switchZone(z, z > campZone ? 'next' : 'prev');
-    } else if (goTo) roomMgr.switchTo(goTo, switchOnServer);
+    } else if (goTo && !hand?.following()) roomMgr.switchTo(goTo, switchOnServer); // 🤝 被牽著的人等帶路的人走進去才一起過去
 
     updateNearFade(camera, compactPortrait());
     updateDozeZzz(dt);
