@@ -10399,3 +10399,9 @@ body.wardrobe .tmap-pin { visibility: hidden; }
 @media (max-height: 500px) { .bait-btn.hand-btn, body.touch .bait-btn.hand-btn { top: calc(30% - 72px); right: 84px; } }
 .hh-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid rgba(120, 90, 60, 0.18); }
 .hh-row b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 📒 12/26 任務本分頁：還剩幾題 */
+.qb-tabs button { position: relative; }
+.qb-left { position: absolute; top: -8px; right: -3px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: #d9534f; color: #fff; font: 700 11px/18px system-ui, sans-serif; text-align: center; z-index: 1; }
+.qb-left.ok { background: #5b9a5b; }
+.qb-tabs { margin-top: 6px; }

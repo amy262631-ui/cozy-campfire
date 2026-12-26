@@ -4572,6 +4572,22 @@ async function init() {
       : `<div class="dex-note">${t('現在沒有進行中的活動，時間到了會提醒你 ⏰')}</div>`;
     return [`<div class="dex-note">${t('今天的活動（台灣時間）')}</div><div class="qd-list">${html}</div>${foot}`, cur?.go ?? null];
   }
+  /** 📒 12/26 作者：每日、假日兩組 3 題搞混 → 分頁上直接寫還剩幾題（做完打勾） */
+  const qLeft = (id, v) => {
+    const L = id === 'daily' ? v.daily : id === 'weekly' ? v.weekly : id === 'holiday' && v.hol?.id ? v.hol.tasks : null;
+    return L ? L.filter((x) => x.have < x.need).length : null;
+  };
+  const qLeftTag = (id, v) => {
+    const n = qLeft(id, v);
+    return n == null ? '' : n ? `<i class="qb-left" title="${t('還有 {n} 題', { n })}">${n}</i>` : id === 'weekly' && v.wkPick ? '<i class="qb-left">🎁</i>' : '<i class="qb-left ok">✔</i>';
+  };
+  /** 一組剛做完：說清楚另一組還有幾題 */
+  const qGroupDone = (done, v) => {
+    const has = (k) => done.some(([x, id]) => x === k && id !== HOL_MAZE_TASK.id);
+    const [d, h] = [qLeft('daily', v), qLeft('holiday', v)];
+    const say = has('h') && h === 0 ? (d ? t('🎉 假日任務都做完了！📅 每日任務還有 {n} 題', { n: d }) : t('🎉 假日任務都做完了！')) : has('d') && d === 0 ? (h ? t('📅 每日任務都做完了！🎉 假日任務還有 {n} 題', { n: h }) : t('📅 每日任務都做完了！')) : null;
+    if (say) setTimeout(() => hud.toast(say, 5000), 1500);
+  };
   async function openQuest(tab = questTab) {
     if (!net.online) return hud.toast(t('連上伺服器才能看任務'));
     const v = await net.request('questInfo', {});
@@ -4639,7 +4655,7 @@ async function init() {
     }
     modal.open(
       t('📒 任務本'),
-      `<div class="shop-tabs qb-tabs">${tabs.map(([id, l]) => `<button type="button" class="${id === tab ? 'on' : ''}" data-qtab="${id}">${l}${(id === 'daily' && !v.dailyDone) || (id === 'holiday' && v.hol?.id) || (id === 'weekly' && v.wkPick) ? ' •' : ''}</button>`).join('')}</div>${body}`,
+      `<div class="shop-tabs qb-tabs">${tabs.map(([id, l]) => `<button type="button" class="${id === tab ? 'on' : ''}" data-qtab="${id}">${l}${qLeftTag(id, v)}</button>`).join('')}</div>${body}`,
       (b) => {
         for (const btn of b.querySelectorAll('[data-qtab]')) btn.addEventListener('click', () => openQuest(btn.dataset.qtab));
         b.querySelector('[data-qintro]')?.addEventListener('click', () => (modal.close(), ritual?.open()));
@@ -4973,6 +4989,7 @@ async function init() {
       const q = k === 'd' ? DAILY_BY_ID[id] : k === 'h' ? HOL_TASK_BY_ID[id] : WEEKLY_BY_ID[id];
       if (q) hud.toast(t('📒 任務完成：{icon} {name}', { icon: q.icon, name: t(q.zh) }), 3500);
     }
+    if (view && done?.length) qGroupDone(done, view);
     if (questOpen && modal.isOpen && fishingUI.el.modalTitle.textContent === t('📒 任務本')) openQuest();
   });
   fishingUI.el.modal.addEventListener('transitionend', () => (spiritOpen = modal.isOpen && spiritOpen));
