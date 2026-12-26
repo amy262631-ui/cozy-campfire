@@ -70,7 +70,7 @@ export function createMazeRoom() {
   const glowBits = []; // 會一閃一閃的（蘑菇、螢火蟲）
   const fireflies = { mesh: null, pts: [] };
   let notes = []; // 📜 死路紙條 { x, z, text, read }
-  const hedges = []; // 每一關的樹籬 { inst, list, H, h: 每片現在多高 }
+  const hedges = []; // 每一關的樹籬 { inst, ghost, list, H, a: 每片多不透明, hold: 幾秒後才變回來 }
   let toExit = []; // 每一關：每一格往出口走的下一格（足跡提示用）
   // 👣 足跡：8 個發光小腳印，平常藏起來
   const pawM = new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0, depthWrite: false });
@@ -89,6 +89,24 @@ export function createMazeRoom() {
 
   const HEDGE = [lowpoly(0x58944a), lowpoly(0x3a6a44), lowpoly(0x34465a)];
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  /**
+   * 🌿 12/27 作者「牆壁感覺上升下降 不能改透明」：樹籬高度不動，擋到自己的那幾片變半透明
+   *   每片一個數字 aA（1＝不透明）。同一批畫兩層：inst 畫不透明的、ghost 只畫半透明的；影子照舊，不會跟著閃
+   */
+  const fadeMat = (base, ghost) => {
+    const m = base.clone();
+    if (ghost) Object.assign(m, { transparent: true, depthWrite: false });
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float aA;\nvarying float vA;')
+        .replace('#include <project_vertex>', `#include <project_vertex>\nvA = aA;\nif (aA ${ghost ? '>' : '<'} 0.995) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vA;').replace('#include <opaque_fragment>', `#include <opaque_fragment>${ghost ? '\ngl_FragColor.a = vA;' : ''}`);
+    };
+    m.customProgramCacheKey = () => (ghost ? 'mazeGhost' : 'mazeSolid');
+    return m;
+  };
+  const HEDGE_IN = HEDGE.map((m) => fadeMat(m, false));
+  const HEDGE_GHOST = HEDGE.map((m) => fadeMat(m, true));
 
   /** 這一關「對的路」：出口 → 入口一路的格子 */
   function solution(m) {
@@ -138,6 +156,7 @@ export function createMazeRoom() {
     const keep = walls.filter((w) => w.fixed); // 廣場、休息點、大樹的牆不會換
     walls.length = 0;
     walls.push(...keep);
+    for (const q of hedges) q.inst.geometry.dispose(), q.inst.dispose(), q.ghost.dispose();
     hedges.length = 0;
     for (let i = glowBits.length - 1; i >= 0; i--) if (!glowBits[i].keep) glowBits.splice(i, 1);
     stars = [];
@@ -148,16 +167,23 @@ export function createMazeRoom() {
       const list = mazeWalls(m);
       walls.push(...list);
       const H = MAZE_STAGES[s].h;
-      const inst = new THREE.InstancedMesh(boxGeo, HEDGE[s], list.length);
+      const geo = boxGeo.clone();
+      const a = new Float32Array(list.length).fill(1);
+      geo.setAttribute('aA', new THREE.InstancedBufferAttribute(a, 1).setUsage(THREE.DynamicDrawUsage));
+      const inst = new THREE.InstancedMesh(geo, HEDGE_IN[s], list.length);
       list.forEach((w, i) => {
         m4.makeScale(w.maxX - w.minX, H, w.maxZ - w.minZ);
         m4.setPosition((w.minX + w.maxX) / 2, H / 2, (w.minZ + w.maxZ) / 2);
         inst.setMatrixAt(i, m4);
       });
       inst.castShadow = s === 0;
-      inst.frustumCulled = false; // 牆會變高變矮
-      mazeGroup.add(inst);
-      hedges.push({ inst, list, H, h: list.map(() => H) });
+      inst.frustumCulled = false;
+      const ghost = new THREE.InstancedMesh(geo, HEDGE_GHOST[s], list.length);
+      ghost.instanceMatrix = inst.instanceMatrix; // 同一批位置
+      ghost.frustumCulled = false;
+      ghost.visible = false;
+      mazeGroup.add(inst, ghost);
+      hedges.push({ inst, ghost, list, H, a, hold: new Float32Array(list.length) });
       const path = solution(m);
       toExit[s] = nextToExit(m);
       // 📜 死路紙條：不在對的路上的死路，每關 2～3 張
@@ -246,7 +272,7 @@ export function createMazeRoom() {
   }
 
   // ---------- 不會換的：入口廣場、休息點、終點草原 ----------
-  // 📱 12/26 作者「手機玩家看不到整體 很難走」：鏡頭拉高往下看（VIEW_HIGH）；人跟鏡頭中間擋住的樹籬先變矮，鏡頭不用再貼到後腦勺
+  // 📱 12/26 作者「手機玩家看不到整體 很難走」：鏡頭拉高往下看（VIEW_HIGH）；人跟鏡頭中間擋住的樹籬變半透明，鏡頭不用再貼到後腦勺
   const wood = lowpoly(0x7a5638);
   // 入口拱門（回迷霧森林）
   const arch = new THREE.Group();
@@ -568,19 +594,20 @@ export function createMazeRoom() {
     return pos;
   }
 
-  /** 🌿 人和鏡頭中間的樹籬變矮（0.5 公尺），走開就長回來 */
-  const hm = new THREE.Matrix4();
-  function lowerHedges(p, camera, dt) {
+  /** 🌿 人和鏡頭中間的樹籬變半透明，走開 0.4 秒後才慢慢變回來（走在牆邊才不會一直閃） */
+  function fadeHedges(p, camera, dt) {
     if (!camera) return;
     const cx = camera.position.x - p.x;
     const cz = camera.position.z - p.z;
     const cy = Math.max(0.2, camera.position.y - 0.9);
-    const k = 1 - Math.exp(-9 * dt);
+    const out = 1 - Math.exp(-9 * dt);
+    const back = 1 - Math.exp(-4 * dt);
     hedges.forEach((q) => {
       const S = Math.min(1, (q.H - 0.5) / cy + 0.03); // 視線在這個比例以內都比樹籬低 → 會被擋
       const ex = cx * S;
       const ez = cz * S;
       let ch = false;
+      let any = false;
       q.list.forEach((w, i) => {
         // 線段（人 → 視線高過樹籬的地方）有沒有穿過這片（左右各多 0.35，身體才不會被切一半）
         let t0 = 0;
@@ -598,16 +625,18 @@ export function createMazeRoom() {
             t1 = Math.min(t1, Math.max(u, v));
           }
         }
-        const to = t0 <= t1 ? 0.5 : q.H;
-        if (Math.abs(q.h[i] - to) < 0.004) return;
-        q.h[i] += (to - q.h[i]) * k;
-        if (Math.abs(q.h[i] - to) < 0.01) q.h[i] = to;
-        hm.makeScale(w.maxX - w.minX, q.h[i], w.maxZ - w.minZ);
-        hm.setPosition((w.minX + w.maxX) / 2, q.h[i] / 2, (w.minZ + w.maxZ) / 2);
-        q.inst.setMatrixAt(i, hm);
-        ch = true;
+        if (t0 <= t1) q.hold[i] = 0.4;
+        else if (q.hold[i] > 0) q.hold[i] -= dt;
+        const to = q.hold[i] > 0 ? 0.4 : 1;
+        if (q.a[i] !== to) {
+          q.a[i] += (to - q.a[i]) * (to < 1 ? out : back);
+          if (Math.abs(q.a[i] - to) < 0.01) q.a[i] = to;
+          ch = true;
+        }
+        if (q.a[i] < 1) any = true;
       });
-      if (ch) q.inst.instanceMatrix.needsUpdate = true;
+      q.ghost.visible = any;
+      if (ch) q.inst.geometry.attributes.aA.needsUpdate = true;
     });
   }
   /** ⭐ 點亮一顆星星石（自己碰到，或牽著手的朋友碰到） */
@@ -757,7 +786,7 @@ export function createMazeRoom() {
       background.copy(fog.color);
       const inMeadow = p.z < -121;
       hemi.intensity = inMeadow ? 1.7 : p.z < -80 ? 1.35 : p.z < -37 ? 1.5 : 1.6;
-      lowerHedges(p, camera, dt);
+      fadeHedges(p, camera, dt);
       title.visible = beam.visible = !(camera && camera.position.z > 9.4 && p.z < 9.4); // 🧭 鏡頭在拱門後面時，招牌會蓋住自己（12/26 鏡頭拉高以後）→ 先藏起來
       // 3️⃣ 星光小徑：腳邊一圈小光
       lantern.intensity = p.z < -80 && p.z > -120 ? 2.4 : 0;
