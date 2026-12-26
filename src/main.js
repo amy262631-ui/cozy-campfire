@@ -10644,12 +10644,13 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     for (const f of mutual) if (f.staff && f.name === '🪄 營地作者') f.name = t('🪄 營地作者'); // 💬 12/9 作者私訊（平常是作者遊戲裡的名字）
     const one = grid ? friendChipHtml : friendRowHtml;
     const fr =
-      pending.map((f) => one({ ...f, last: null, unread: 0 }, tagsOf(f), t('⏳ 等對方同意'))).join('') +
+      pending.map((f) => one({ ...f, last: null }, tagsOf(f), t('⏳ 等對方同意'))).join('') +
       mutual.map((f) => one(f, tagsOf(f), grid ? '' : f.online ? t('🟢 在線上，打聲招呼吧') : t('還沒聊過，點一下打招呼'))).join('');
     modal.open(
       t('👫 好友'),
       `<div class="dex-note">${t('🆔 我的玩家編號：{id}', { id: `<b class="gift-id-inline">${r.code}</b>` })}</div>
       ${cnyRed.friendNote()}
+      ${r.badge?.sup ? `<div class="craft-row"><div class="craft-info"><b>${t('🛠️ 作者回覆你的來信了')}</b></div><button type="button" class="mini-btn" id="fr-sup-new">${t('看回覆')}</button></div>` : ''}
       ${reqs ? `<div class="dex-note">${t('📮 好友邀請')}</div>${reqs}` : ''}
       <div class="fr-head"><span class="dex-note">${t('💌 我的好友（互相加好友才能密頻，對方不在線上也會留著）')}</span>${fr ? `<span class="fr-view"><button type="button" data-frview="list" class="${grid ? '' : 'on'}" title="${t('☰ 清單')}">☰</button><button type="button" data-frview="grid" class="${grid ? 'on' : ''}" title="${t('▦ 方塊')}">▦</button></span>` : ''}</div>
       ${fr ? `<div class="${grid ? 'fr-chips' : 'fr-lines'}">${fr}</div>` : `<div class="dex-note">${t('還沒有好友，從下面加一位吧')}</div>`}
@@ -10676,6 +10677,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         for (const row of body.querySelectorAll('[data-chat]')) row.addEventListener('click', () => openDm(row.dataset.chat));
         for (const b of body.querySelectorAll('[data-frview]')) b.addEventListener('click', () => b.classList.contains('on') || (setFriendView(b.dataset.frview), openFriends()));
         body.querySelector('#fr-support').addEventListener('click', openSupport);
+        body.querySelector('#fr-sup-new')?.addEventListener('click', () => openSupport('reply'));
         body.querySelector('#fr-loc').addEventListener('click', async () => {
           const q = await net.request('locShare', { on: !r.locOn });
           if (!q?.ok) return;
@@ -10888,6 +10890,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
             body.querySelectorAll('[data-supcat]').forEach((x) => x.classList.toggle('ghost', x !== btn));
           }),
         );
+        if (pre === 'reply') setTimeout(() => body.querySelector('.sup-re')?.closest('.sup-item').scrollIntoView({ block: 'center' }), 60); // 🛠️ 直接看到作者的回覆
         if (pre === 'abroad') {
           body.querySelector('[data-supcat="pay"]').click();
           ta.value = t('我不在台灣，想買月票。我在：');

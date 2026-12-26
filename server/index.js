@@ -1531,13 +1531,15 @@ function socialBadge(vid) {
   const w = players[vid];
   if (!w) return { dm: 0, req: 0, sup: 0 };
   let dm = 0;
+  // ⚠️ 這裡算進去的，好友清單（friendList／openFriends）一定要看得到，不然數字會一直亮著點不掉（12/26 玩家回報）
   for (const f of dmFriendsOf(vid)) { // 🪄 12/12 作者角色那一串（不是好友也算）
+    if (!players[f]) continue;
     const list = dms[pairKey(vid, f)] ?? [];
     const read = w.dmr?.[f] ?? 0;
     dm += list.filter((m) => m.f !== vid && m.at > read).length;
   }
   dm += staffChat?.unread(vid) ?? 0; // 💬 12/9 作者私訊（好友清單最上面）
-  return { dm, req: (w.frq ?? []).length, sup: support.filter((x) => x.vid === vid && x.re && !x.seen).length };
+  return { dm, req: (w.frq ?? []).filter((f) => players[f]).length, sup: support.filter((x) => x.vid === vid && x.re && !x.seen).length };
 }
 const pushBadge = (vid) => {
   const b = socialBadge(vid);

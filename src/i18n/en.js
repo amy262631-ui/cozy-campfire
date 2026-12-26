@@ -7793,6 +7793,8 @@ export const EN = {
   "松鼠偵探": "Squirrel Detective",
   "松鼠搗蛋那幾天，找回 {n} 樣不一樣的東西": "Get back {n} different things while the squirrels are up to mischief",
   "草叢裡有一條大尾巴，你早就看到了。": "You spotted that big tail in the grass long ago.",
+  "🛠️ 作者回覆你的來信了": "🛠️ The creator replied to your message",
+  "看回覆": "View reply",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",
