@@ -84,6 +84,7 @@ export function createMazeRoom() {
   let pawT = 0; // 足跡還亮幾秒
   let stageT = 0; // 在這一關待了幾秒
   let lastHint = -999;
+  let atGate = false;
 
   const HEDGE = [lowpoly(0x58944a), lowpoly(0x3a6a44), lowpoly(0x34465a)];
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -111,12 +112,13 @@ export function createMazeRoom() {
     return path.reverse();
   }
 
-  /** 這一關每一格往出口的下一格（從出口倒著找） */
-  function nextToExit(m) {
+  /** 這一關每一格往出口的下一格（從出口倒著找）；給 to＝往那一格（星星石） */
+  function nextToExit(m, to) {
     const n = m.n;
     const nx = Array.from({ length: n }, () => Array(n).fill(null));
-    const q = [[m.outX, 0]];
-    nx[0][m.outX] = [m.outX, -1]; // 出口那格：再往北走就出去了
+    const q = [to ?? [m.outX, 0]];
+    if (to) nx[to[1]][to[0]] = [-1, -1]; // 到了
+    else nx[0][m.outX] = [m.outX, -1]; // 出口那格：再往北走就出去了
     while (q.length) {
       const [x, y] = q.shift();
       const go = (a, b) => a >= 0 && b >= 0 && a < n && b < n && !nx[b][a] && ((nx[b][a] = [x, y]), q.push([a, b]));
@@ -216,7 +218,7 @@ export function createMazeRoom() {
           star.position.y = 0.95;
           g.add(rock, star);
           mazeGroup.add(g);
-          stars.push({ x: p.x, z: p.z, star, on: false });
+          stars.push({ x: p.x, z: p.z, star, on: false, next: nextToExit(m, [c.x, c.y]) });
         }
         gate = starGate(m);
         gateMesh = new THREE.Group();
@@ -545,6 +547,40 @@ export function createMazeRoom() {
     return pos;
   }
 
+  /** 👣 從現在這格亮一段足跡（8 步）：第 3 關還沒找滿星星石 → 帶去最近的那顆；其他 → 帶去出口 */
+  function showPaws(p, cur, byGate) {
+    lastHint = stageT;
+    const S = MAZE_STAGES[cur];
+    const W = S.n * MAZE_CS;
+    let cx = Math.floor((p.x + W / 2) / MAZE_CS);
+    let cy = Math.floor((p.z - (S.z0 - W)) / MAZE_CS);
+    let nx = toExit[cur];
+    const left = cur === 2 ? stars.filter((q) => !q.on) : [];
+    if (left.length) {
+      const steps = (f) => {
+        let [x, y, n] = [cx, cy, 0];
+        while (f[y]?.[x] && f[y][x][0] >= 0 && n < 200) [x, y, n] = [...f[y][x], n + 1];
+        return n;
+      };
+      nx = left.map((q) => [steps(q.next), q.next]).sort((a, b) => a[0] - b[0])[0][1];
+    }
+    paws.forEach((pw) => (pw.visible = false));
+    for (let i = 0; i < paws.length && nx?.[cy]?.[cx]; i++) {
+      const [ax, ay] = nx[cy][cx];
+      if (ax < 0) break; // 星星石就在這格
+      const a = cellPos(cur, cx, cy);
+      const b = ay < 0 ? { x: a.x, z: a.z - MAZE_CS } : cellPos(cur, ax, ay);
+      const pw = paws[i];
+      pw.visible = true;
+      pw.position.set((a.x + b.x) / 2 + (i % 2 ? 0.18 : -0.18), 0.03, (a.z + b.z) / 2);
+      pw.rotation.z = -Math.atan2(b.x - a.x, -(b.z - a.z));
+      if (ay < 0) break;
+      [cx, cy] = [ax, ay];
+    }
+    pawT = 12;
+    room.onHint?.(byGate ? 'gate' : left.length ? 'star' : '', starsOn);
+  }
+
   const room = {
     id: 'maze',
     label: t('🧭 迷霧迷宮'),
@@ -587,6 +623,7 @@ export function createMazeRoom() {
       room.stage = 0;
       stageT = 0;
       lastHint = -999;
+      atGate = false;
       for (const nt of notes) nt.read = false;
       starsOn = 0;
       for (const s of stars) {
@@ -660,28 +697,12 @@ export function createMazeRoom() {
         const r = stageRect(cur);
         const inside = p.x > r.minX && p.x < r.maxX && p.z > r.minZ && p.z < r.maxZ;
         if (inside) stageT += dt;
-        if (inside && stageT > MAZE_HINT_SEC[cur] && stageT - lastHint > 60) {
-          lastHint = stageT;
-          const S = MAZE_STAGES[cur];
-          const W = S.n * MAZE_CS;
-          let cx = Math.floor((p.x + W / 2) / MAZE_CS);
-          let cy = Math.floor((p.z - (S.z0 - W)) / MAZE_CS);
-          const nx = toExit[cur];
-          paws.forEach((pw) => (pw.visible = false));
-          for (let i = 0; i < paws.length && nx?.[cy]?.[cx]; i++) {
-            const [ax, ay] = nx[cy][cx];
-            const a = cellPos(cur, cx, cy);
-            const b = ay < 0 ? { x: a.x, z: a.z - MAZE_CS } : cellPos(cur, ax, ay);
-            const pw = paws[i];
-            pw.visible = true;
-            pw.position.set((a.x + b.x) / 2 + (i % 2 ? 0.18 : -0.18), 0.03, (a.z + b.z) / 2);
-            pw.rotation.z = -Math.atan2(b.x - a.x, -(b.z - a.z));
-            if (ay < 0) break;
-            [cx, cy] = [ax, ay];
-          }
-          pawT = 12;
-          room.onHint?.();
-        }
+        if (inside && stageT > MAZE_HINT_SEC[cur] && stageT - lastHint > 60) showPaws(p, cur);
+        // ⭐ 走到關著的星光門：說清楚還差幾顆，足跡馬上帶去找星星石（作者 12/26「腳步引導到透明門出不去」）
+        if (cur === 2 && gate && starsOn < 2 && inside && Math.abs(p.x - gate.cx) < 1.6 && p.z - gate.z < 1.3) {
+          if (!atGate) showPaws(p, cur, true);
+          atGate = true;
+        } else if (atGate && Math.hypot(p.x - gate.cx, p.z - gate.z) > 4) atGate = false;
       }
       if (pawT > 0) {
         pawT -= dt;

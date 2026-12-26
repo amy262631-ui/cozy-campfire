@@ -7720,6 +7720,8 @@ export const EN = {
   "帳篷營地的小路轉彎，旁邊有一個小營火": "Where the tent-ground path bends, near a little campfire",
   "小舖旁邊，放大家捐的標本的那個櫃子前面": "By the shop, in front of the cabinet of donated specimens",
   "釣蝦池的旁邊，棚子底下兩排小椅子": "Beside the shrimp pond, with two rows of chairs under the awning",
+  "⭐ 門還關著：先找到 2 顆星星石（{n}/2）。跟著地上的足跡走": "⭐ The gate is still closed: find 2 star stones first ({n}/2). Follow the footprints",
+  "👣 地上亮起一段足跡，跟著走去找星星石": "👣 Footprints light up on the ground. Follow them to a star stone",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",

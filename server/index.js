@@ -42,7 +42,7 @@ import { createCnyRed } from './handlers/cnyRed.js'; // 🧧 2/5～2/11 新春�
 import { createEnnichi } from './handlers/ennichi.js'; // 🏮 營地緣日
 import { createHomeLayouts } from './handlers/homeLayouts.js';
 import { makeMaze } from '../src/game/maze.js'; // 🌀 12/13 作者的迷宮配置（/api/maze）
-import { mazeOpen, mazeWeek, mazeDay, MAZE_STAGES, MAZE_CHEST_PC, MAZE_PRIZE, MAZE_BOARD_N, MAZE_NAMES_N } from '../src/game/mistMaze.js'; // 🧭 12/20 迷霧迷宮
+import { mazeOpen, mazeWeek, mazeDay, MAZE_STAGES, MAZE_REST, MAZE_CHEST_PC, MAZE_PRIZE, MAZE_BOARD_N, MAZE_NAMES_N } from '../src/game/mistMaze.js'; // 🧭 12/20 迷霧迷宮
 import { packItems, LAYOUT_SLOTS } from '../src/game/homeLayouts.js';
 import { merchantWants, merBag, MER_CAP, MER_NEAR, merOn, MER_TRADES, MER_TRADE_BY_ID, merTradeToday, merMonthly, merPool, MER_BONUS, merJobToday } from '../src/game/merchant.js';
 import { merWeekOn, merWeekKey, merNews, merOldShelf, merOldLeft, MER_SETS, OLD_PER_WEEK } from '../src/game/merWeekly.js';
@@ -1350,6 +1350,8 @@ const SIT_GAIN = 2;
 const SIT_DAILY_CAP = FREE.sit; // 每天靠「待著」最多撿幾顆（免費玩家；月票更多，見 pass.js）
 const QUEST_GAIN = 5;
 const FISH_RARITY = FISH.map((f) => f.rarity);
+const MAZE_POS = 160; // 🧭 迷宮很長（最裡面 z＝-153）：以前跟大家一樣只到 45，過了第 1 關別人看到的位置就停在同一條線上、像在穿牆（作者 12/26）
+const posMax = (rid) => (rid === 'maze' ? MAZE_POS : POS_MAX);
 const POS_MAX = 45; // 座標上限（帳篷營地到 ±37；以前限制 ±20，營地外圍的垃圾撿不到）
 const MAX_SPEED = 8; // 每秒最多移動幾公尺（跑步大約 5.1；騎腳踏車大約 6.9）
 const FISH_ROLL_GAP = 4000; // 兩次拋竿（要魚）最少間隔
@@ -5625,8 +5627,8 @@ io.on('connection', (socket) => {
       tl: TAIL_BY_ID[data.tail] ? data.tail : '', // 🐾 尾巴、耳朵形狀（下面會檢查有沒有買）
       er: EAR_BY_ID[data.ear] ? data.ear : '',
       rw: 0, // 贊助回饋：0 無、1 小黃花、2 四葉草（由伺服器判斷，玩家改不了）
-      x: num(data.x, -POS_MAX, POS_MAX, 0),
-      z: num(data.z, -POS_MAX, POS_MAX, 6),
+      x: num(data.x, -posMax(wanted), posMax(wanted), 0),
+      z: num(data.z, -posMax(wanted), posMax(wanted), 6),
       ry: num(data.ry, -10, 10, Math.PI),
       a: 'idle',
       d: 0,
@@ -6080,8 +6082,8 @@ io.on('connection', (socket) => {
       const now = Date.now();
       const dt = Math.min(Math.max((now - (player.posAt ?? now)) / 1000, 0.05), 1.5);
       player.posAt = now;
-      const tx = num(s[0], -POS_MAX, POS_MAX, player.x);
-      const tz = num(s[1], -POS_MAX, POS_MAX, player.z);
+      const tx = num(s[0], -posMax(roomId), posMax(roomId), player.x);
+      const tz = num(s[1], -posMax(roomId), posMax(roomId), player.z);
       const dx = tx - player.x;
       const dz = tz - player.z;
       const dist = Math.hypot(dx, dz);
@@ -6170,8 +6172,8 @@ io.on('connection', (socket) => {
     }
 
     leave(next);
-    player.x = num(data.x, -POS_MAX, POS_MAX, 0);
-    player.z = num(data.z, -POS_MAX, POS_MAX, 0);
+    player.x = num(data.x, -posMax(next), posMax(next), 0);
+    player.z = num(data.z, -posMax(next), posMax(next), 0);
     player.ry = num(data.ry, -1000, 1000, 0);
     player.a = 'idle';
     player.d = 0;
@@ -8301,6 +8303,7 @@ io.on('connection', (socket) => {
     const tree = !!d.tree && doneToday; // 🌳 12/20 作者：今天走完的人可以直接到大樹下等朋友（不拿獎勵、不算排行榜）
     const resume = !tree && !!d.resume && cp > 0;
     socket.data.maze = { wk: b.wk, t0: Date.now(), last: Date.now(), s: tree ? 3 : resume ? cp : 0, resumed: resume || tree };
+    if (tree || resume) Object.assign(player, { x: 0, z: tree ? -124 : (MAZE_REST[cp - 1].minZ + MAZE_REST[cp - 1].maxZ) / 2 + 2, dirty: true }); // 直接到休息點、大樹下：別人看到的也直接過去
     ack?.({ ok: true, wk: b.wk, cp, doneToday, tree, resumed: resume, best: b.rows.find((r) => r.v === player.vid)?.ms ?? 0, done: wal?.mz?.done === mazeWeek(), chest: wal?.mz?.ch === mazeWeek(), names: b.names.slice(0, MAZE_NAMES_N) });
   });
   socket.on('mazeStage', (d = {}, ack) => {

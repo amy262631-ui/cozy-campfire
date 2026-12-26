@@ -8971,7 +8971,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     audio.sfx('tap');
     hud.toast(`📜 「${text}」`, 4500);
   };
-  mazeRoom.onHint = () => hud.toast(t('👣 迷路了嗎？地上亮起一段足跡，跟著走看看'), 4000);
+  mazeRoom.onHint = (kind, n) =>
+    hud.toast(
+      kind === 'gate' ? t('⭐ 門還關著：先找到 2 顆星星石（{n}/2）。跟著地上的足跡走', { n }) : kind === 'star' ? t('👣 地上亮起一段足跡，跟著走去找星星石') : t('👣 迷路了嗎？地上亮起一段足跡，跟著走看看'),
+      kind === 'gate' ? 5500 : 4000,
+    );
   mazeRoom.onStar = (n) => {
     audio.sfx(n >= 2 ? 'bell' : 'tap');
     hud.toast(n >= 2 ? t('⭐ 兩顆星星石都亮了！星光門打開了') : t('⭐ 星星石亮了（{n}/2），再找一顆', { n }), 3500);
