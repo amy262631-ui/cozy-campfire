@@ -423,6 +423,19 @@ export function createMazeRoom() {
   chestGlow.rotation.x = -Math.PI / 2;
   chestGlow.position.set(0, 0.03, 3.2);
   meadow.add(chestGlow);
+  // 🎁 12/26 作者「拿過寶藏箱的不該一直亮起」：這週開過 → 蓋子掀開、空空的、不發亮，也不再跳「開寶箱」
+  const chestIn = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.02, 0.48), lowpoly(0x3a2414));
+  chestIn.position.y = 0.5;
+  chestIn.visible = false;
+  chest.add(chestIn);
+  let chestDone = false;
+  const setChest = (done) => {
+    chestDone = !!done;
+    chestGlow.visible = !chestDone;
+    chestIn.visible = chestDone;
+    lid.position.set(0, chestDone ? 0.72 : 0.5, chestDone ? -0.36 : 0);
+    lid.rotation.x = chestDone ? -1.25 : 0;
+  };
   const board = new THREE.Group();
   const bp = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.6, 0.12), wood);
   bp.position.y = 0.8;
@@ -662,6 +675,11 @@ export function createMazeRoom() {
     onNote: null,
     onHint: null,
     setNames: drawPlaque,
+    /** 🎁 這週的寶箱開過了嗎 */
+    setChest,
+    get chestDone() {
+      return chestDone;
+    },
     /** 🪑 休息點繼續：第 s 個休息點的位置（長椅旁邊） */
     restSpawn(s) {
       const r = MAZE_REST[s - 1];
@@ -690,7 +708,7 @@ export function createMazeRoom() {
       }
       if (gateMesh) gateMesh.visible = true;
     },
-    nearChest: (p) => Math.hypot(p.x - M.x, p.z - (M.z + 3.2)) < 1.6,
+    nearChest: (p) => !chestDone && Math.hypot(p.x - M.x, p.z - (M.z + 3.2)) < 1.6,
     nearBoard: (p) => Math.hypot(p.x - (M.x + 3.4), p.z - (M.z + 4.4)) < 1.6,
 
     onAction(name, actions) {

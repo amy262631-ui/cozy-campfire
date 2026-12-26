@@ -8934,6 +8934,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     mazeT0 = Date.now();
     net.request('mazeStart', {}).then((r) => {
       if (!r?.ok) return;
+      mazeRoom.setChest(r.chest); // 🎁 這週開過了：不發亮
       mazeRoom.setNames(r.names ?? []);
       // 🪑 今天走過休息點：可以從那裡繼續（不算排行榜）；🌳 今天走完了：可以直接到大樹下等朋友；或從頭開始（陪朋友走）
       if (r.cp > 0 || r.doneToday || r.makeup)
@@ -8991,7 +8992,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (r.names) mazeRoom.setNames(r.names);
     hud.toast(r.resumed ? t('🌳 走出迷宮了！（從休息點繼續的這趟不算排行榜）') : t('🌳 走出迷宮了！花了 {time}・今天第 {rank} 名', { time: fmtMs(r.ms), rank: r.rank }), 6000);
     if (r.nth) setTimeout(() => hud.toast(t('🎉 你是今天第 {n} 位走到這裡的旅人，名字刻在大樹旁的名牌上了', { n: r.nth }), 4500), 2500);
-    setTimeout(() => hud.toast(t('🎁 大樹下的寶箱可以打開喔'), 4000), 5000);
+    if (!mazeRoom.chestDone) setTimeout(() => hud.toast(t('🎁 大樹下的寶箱可以打開喔'), 4000), 5000);
   };
   // 🌳 有人走到大樹下（同一個迷宮裡的人都會收到）
   net.on('mazeArrive', ({ name } = {}) => {
@@ -9016,6 +9017,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     let r = await net.request('mazeChest', {}).catch(() => null);
     // 🛟 人已經走到大樹下、伺服器卻沒收到（斷線）：補報一次再開
     if (r?.reason === 'notDone' && mazeRoom.stage >= 3 && (await net.request('mazeStage', { s: 3 }).catch(() => null))?.ok) r = await net.request('mazeChest', {}).catch(() => null);
+    if (r?.ok || r?.reason === 'opened') mazeRoom.setChest(true);
     if (!r?.ok) return hud.toast(r?.reason === 'opened' ? t('🎁 這週的寶箱已經開過了，下週路線換了再來！') : r?.reason === 'notDone' ? t('🎁 要從入口走完三關，寶箱才打得開喔') : t('🎁 打不開，等一下再試試'), 3500);
     audio.sfx('bell');
     popEmoji('🎁');
