@@ -4614,7 +4614,7 @@ async function init() {
       const rows = v.daily.map((x) => qRow(DAILY_BY_ID[x.id], x, x.have >= x.need ? qStamp(true) : `${qStamp(false, `+${DAILY_GAIN}🌰`)}${v.swapped ? '' : `<button type="button" class="qb-swap" data-qswap="${x.id}" title="${t('換一題')}">🔄</button>`}`)).join('');
       const stamps = Array.from({ length: v.stampNeed }, (_, i) => `<span class="qb-mini${i < v.stamps ? ' ok' : ''}"></span>`).join('');
       body = `<div class="dex-note">${t('今天的 3 題・每題 +{n} 🌰；3 題都做完送今天的造型，再蓋 1 個章', { n: DAILY_GAIN })}${v.swapped ? '' : `・${t('🔄 每天可以換 1 題')}`}</div>${rows}
-        <div class="qb-rew${v.dailyDone ? ' ok' : ''}">🎁 ${t('做完 3 題')}：<b>${outName(v.dailyOutfit)}</b>${look.outfits.includes(v.dailyOutfit) && !v.dailyDone ? `<small class="qb-dup">${t('（已經有了，改送 🌰 {n}）', { n: DAILY_DUP_PC })}</small>` : ''}${v.dailyDone ? ' ✔' : ''}</div>
+        <div class="qb-rew${v.dailyDone ? ' ok' : ''}">🎁 ${t('做完 3 題')}：${look.outfits.includes(v.dailyOutfit) && !v.dailyDone ? `<b>🌰 ${DAILY_DUP_PC}</b><small class="qb-dup">${t('（今天的造型你已經有了）')}</small>` : `<b>${outName(v.dailyOutfit)}</b>`}${v.dailyDone ? ' ✔' : ''}</div>
         <div class="dex-note">${t('📍 這個月集章 {n}／{need}', { n: Math.min(v.stamps, v.stampNeed), need: v.stampNeed })}・${v.stampGot ? t('這個月已經集滿了 🎉') : t('集滿送 🏆 金獎盃')}</div><div class="qb-stamps">${stamps}</div>`;
     } else if (tab === 'weekly') {
       const rows = v.weekly.map((x) => qRow(WEEKLY_BY_ID[x.id], x, qStamp(x.have >= x.need, t('章')))).join('');
@@ -10071,7 +10071,9 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       const img = snapshot(`${daily.gift}|0`, () => buildFurniture(daily.gift, {}));
       rows.push(`<div class="lc-row lc-gift">${img ? `<img src="${img}" alt="">` : `<span class="ic">${f.icon}</span>`}<div><b>${t('🎉 第 7 天大禮：🌰 30＋{icon} {name}', { icon: f.icon, name: f.name })}</b><small>${t('已經放進你的帳篷背包')}</small></div></div>`);
     }
-    if (today) rows.push(`<div class="lc-row" data-prev="outfit:${today.id}"><span class="ic">${today.icon}</span><div><b>${t('今天的每日造型：{name}', { name: t(today.zh) })} 🔍</b><small>${outfit?.dailyGot ? t('✅ 已經拿到了') : t('做完「📒 任務」每日 3 題，或朋友點你的連結就拿到')}</small></div></div>`);
+    // 🌰 12/27 作者「已經領過直接跳松果」：今天這款早就有了 → 不寫造型，直接寫今天能拿的松果
+    if (today && outfit?.dailyGot) rows.push(`<div class="lc-row"><span class="ic">🌰</span><div><b>${t('今天的每日獎勵：🌰 {n}', { n: DAILY_DUP_PC })}</b><small>${t('做完「📒 任務」每日 3 題就拿到（今天的造型你已經有了）')}</small></div></div>`);
+    else if (today) rows.push(`<div class="lc-row" data-prev="outfit:${today.id}"><span class="ic">${today.icon}</span><div><b>${t('今天的每日造型：{name}', { name: t(today.zh) })} 🔍</b><small>${t('做完「📒 任務」每日 3 題，或朋友點你的連結就拿到')}</small></div></div>`);
     const xm = daily.xmas;
     if (xm) {
       const go = xm.got ? OUTFIT_BY_ID[xm.got] : null;
@@ -10100,7 +10102,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (nx) rows.push(`<div class="lc-row"><span class="ic lc-sil">${nx.icon}</span><div><b>${daily.nb.inDays === 1 ? t('明天的禮物：{name}', { name: escapeHtml(nbName(nx)) }) : t('{n} 天後的禮物：{name}', { n: daily.nb.inDays, name: escapeHtml(nbName(nx)) })}</b><small>${t('新手 7 天禮，不用連續來')}</small></div></div>`);
     }
     if (!todaySpecial().off) rows.push(todayRow()); // 📅 11/20 起
-    if (tmr) rows.push(`<div class="lc-row"><span class="ic lc-sil">${tmr.icon}</span><div><b>${t('明天的每日造型：？？？')}</b><small>${t('明天來揭曉 ✨')}</small></div></div>`);
+    if (tmr && !outfit?.outfits?.includes(tmr.id)) rows.push(`<div class="lc-row"><span class="ic lc-sil">${tmr.icon}</span><div><b>${t('明天的每日造型：？？？')}</b><small>${t('明天來揭曉 ✨')}</small></div></div>`);
     if (!daily.gift) {
       const left = 7 - ld;
       const nf = fur(daily.next);
