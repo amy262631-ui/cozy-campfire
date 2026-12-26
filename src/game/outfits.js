@@ -276,6 +276,10 @@ export const OUTFITS = [
   { id: 'mk_angry', slot: 'clip', kind: 'manga', st: 'angry', c1: 0xe23a3a, icon: '💢', zh: '怒筋髮夾', src: 'fish', from: '2027-01-01', price: 50 },
   { id: 'mk_sweat', slot: 'clip', kind: 'manga', st: 'sweat', c1: 0x72c4f6, icon: '💦', zh: '冷汗髮夾', src: 'fish', from: '2027-01-01', price: 50 },
   { id: 'mk_zzz', slot: 'clip', kind: 'manga', st: 'zzz', c1: 0x8f86d8, icon: '💤', zh: '打瞌睡髮夾', src: 'fish', from: '2027-01-01', price: 50 },
+  // 🐛🦋 2027/3 毛毛蟲變蝴蝶裝（作者 12/24 18:40；一整套占外套一格；模型和變身在 player/outfitBug.js）
+  { id: 'bug_suit', slot: 'coat', kind: 'bugsuit', c1: 0x9ed25a, c2: 0x7a56d8, colors: [[0x9ed25a, 0x7a56d8], [0xffb04a, 0x3a2418], [0xf8b0cc, 0xa878e0]], czh: ['青綠', '橘子', '粉紅'], icon: '🐛', zh: '毛毛蟲變蝴蝶裝', src: 'fish', from: '2027-03-01', price: 350 },
+  // 🪁 2027/3/1 我的魚風箏：放哪一條魚塞在「第幾色」裡（game/kite.js）；買一次，自己釣過的都能換
+  { id: 'fish_kite', slot: 'hand', kind: 'kite', fishPick: 1, c1: 0xffa040, c2: 0xe8a050, icon: '🪁', zh: '我的魚風箏', src: 'fish', from: '2027-03-01', price: 275 },
   // 📦 2027/4 紙箱機器人（作者 12/24 13:55 看模擬圖說可；模型在 player/outfitBox.js；跳舞、拜拜或兩台站一起燈會閃）
   { id: 'box_head', slot: 'head', kind: 'boxhead', c1: 0xcf9d63, c2: 0xe85a4a, icon: '🤖', zh: '紙箱機器人頭套', src: 'fish', set: 'robot', from: '2027-04-01', price: 150 },
   { id: 'box_body', slot: 'coat', kind: 'boxbody', c1: 0xcf9d63, c2: 0x4a90d8, icon: '📦', zh: '紙箱機器人身體', src: 'fish', set: 'robot', from: '2027-04-01', price: 240 },
@@ -305,7 +309,7 @@ export const paintC = (rgb, acc = -1) => (rgb & 0xffffff) + 0x1000000 + (acc + 1
 /** → { rgb, acc }（acc＝色盤第幾個，-1＝照原本） */
 export const paintOfC = (c) => ({ rgb: c & 0xffffff, acc: (c >> 25) - 1 });
 /** 這件能不能用這個顏色 */
-export const okC = (o, c) => !!o?.colors?.[c] || (!!o?.paint && (c === 0 || (Number.isInteger(c) && isPaintC(c) && ((c >> 24) & 1) === 1 && (c >> 25) <= (o.paint > 1 ? HAIR_PALETTE.length : 0))));
+export const okC = (o, c) => !!o?.colors?.[c] || (!!o?.fishPick && kiteOk(c)) || (!!o?.paint && (c === 0 || (Number.isInteger(c) && isPaintC(c) && ((c >> 24) & 1) === 1 && (c >> 25) <= (o.paint > 1 ? HAIR_PALETTE.length : 0))));
 /** 換成第 c 個顏色的造型資料（不能換色、c 不對 → 原本那份） */
 export const colorOf = (o, c) => {
   if (o?.paint && c && okC(o, c)) {
@@ -338,6 +342,7 @@ export const outfitCode = (id) => (OUTFIT_BY_ID[id] ? OUTFITS.indexOf(OUTFIT_BY_
 export const outfitOfCode = (n) => OUTFITS[n - 1] ?? null;
 
 import { isXmasDay } from './season.js';
+import { kiteOk } from './kite.js'; // 🪁 魚風箏選哪一條魚
 export const XMAS_OUTFITS = OUTFITS.filter((o) => o.src === 'xmas');
 export const CNY_OUTFITS = OUTFITS.filter((o) => o.src === 'cny'); // 🦁 2027/1 新年：連續上線每 3 天送 1 款
 export const DAILY_OUTFITS = OUTFITS.filter((o) => o.src === 'daily');

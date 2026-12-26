@@ -12,6 +12,7 @@ const FOOT = [[0, 0], [0.045, 0.02], [-0.045, 0.02], [0, 0.05], [0, -0.04]];
 const BIG_HEAD = new Set(['boxhead']);
 /** 戴著帽子嗎（髮箍不算） */
 const hat = (fox) => {
+  if (fox.bugSuit) return 'big'; // 🐛 毛毛蟲裝、蛹、蝴蝶：肩膀被包住，一律站頭上
   const w = fox._wear?.head;
   const o = w && OUTFIT_BY_ID[splitColor(w)[0]];
   if (BIG_HEAD.has(o?.kind)) return 'big';
@@ -51,9 +52,10 @@ export function placeParrot(fox) {
     const ys = FOOT.map(([x, z]) => {
       rc.set(head.localToWorld(new THREE.Vector3(x, 1.5, z)), down);
       rc.far = 1.7 * sc;
-      const h = rc.intersectObject(head, true).find((q) => {
+      const on = fox._pupa && fox.bugSuit?.pupa ? fox.bugSuit.pupa : head; // 結成蛹：站在蛹上面
+      const h = rc.intersectObject(on, true).find((q) => {
         if (!q.object.isMesh || !q.object.visible || q.object.material?.transparent) return false;
-        for (let o = q.object; o && o !== head; o = o.parent) if (!o.visible || o === bug) return false;
+        for (let o = q.object; o && o !== on; o = o.parent) if (!o.visible || o === bug) return false;
         return true;
       });
       return h ? 1.5 - h.distance / sc : -1;
@@ -97,6 +99,7 @@ function lieCheck(fox, b) {
 export function parrotTick(fox, dt, t, speed) {
   const b = fox.parrot;
   if (!b) return;
+  if (b.bug !== (b.bug = fox.bugSuit?.ph)) placeParrot(fox); // 🐛 變成蛹、蝴蝶：重新站好
   if ((b.lt = (b.lt ?? 0) - dt) <= 0) (b.lt = 0.25), lieCheck(fox, b);
   b.talk = Math.max(0, (b.talk ?? 0) - dt);
   b.fly = (b.fly ?? 0) + ((speed > 3.4 ? 1 : 0) - (b.fly ?? 0)) * Math.min(1, dt * 5);

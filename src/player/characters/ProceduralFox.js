@@ -14,6 +14,8 @@ import { HAIR_VOLUME } from '../hair3d.js';
 import { buildCream } from '../cream.js'; // 🍰 驚喜箱的奶油臉
 import { stickOut } from '../outfitManga.js';
 import { boxTick, BODY_BOX } from '../outfitBox.js'; // 📦 紙箱機器人
+import { kiteOn, kiteOff, kiteTick, kiteHand } from '../kite.js'; // 🪁 我的魚風箏
+import { bugSuitOn, bugSuitOff, bugSuitTick } from '../outfitBug.js'; // 🐛🦋 毛毛蟲變蝴蝶裝
 import { setBugOn, placeBugOn, bugOnTick } from '../bugOn.js';
 import { setParrot, placeParrot, parrotTick } from '../parrotOn.js'; // 🦜 3/15
 import { buildClip, clipFit, clipOut } from '../clip3d.js';
@@ -1045,6 +1047,8 @@ export class ProceduralFox {
     const key = `${wear.head ?? ''}|${wear.back ?? ''}|${wear.neck ?? ''}|${wear.hair ?? ''}|${wear.clip ?? ''}|${wear.face ?? ''}|${wear.coat ?? ''}|${wear.feet ?? ''}|${wear.apron ?? ''}|${wear.hand ?? ''}`;
     if (this._outfitKey === key) return;
     this._outfitKey = key;
+    const bugWas = this.bugSuit; // 🐛 換別的部位時，蛹、蝴蝶接著原本的樣子
+    bugSuitOff(this);
     // 🎨 12/18 換色：部位的值可能是 'id~色'；做模型用原本的字串（wearRaw），查造型資料用拿掉顏色的（wear）
     const wearRaw = wear;
     this.wearNow = wear; // 🪄 現在穿什麼（魔法裝在魔法陣旁邊會演，scene/magicShow.js）
@@ -1068,7 +1072,8 @@ export class ProceduralFox {
     }
     // 📦 紙箱機器人：頭套裡看不到頭髮（會從箱子穿出來）、耳朵伸到箱頂外面；紙箱身體把背包、圍巾、圍裙先藏起來，手在箱子外面
     const boxH = (this._boxH = OUTFIT_BY_ID[wear.head]?.kind === 'boxhead');
-    this._boxB = OUTFIT_BY_ID[wear.coat]?.kind === 'boxbody';
+    this._bugB = OUTFIT_BY_ID[wear.coat]?.kind === 'bugsuit'; // 🐛 身體也比較胖，手跟紙箱一樣放外面
+    this._boxB = OUTFIT_BY_ID[wear.coat]?.kind === 'boxbody' || this._bugB;
     if (boxH && this.outfit.hair) this.outfit.hair.visible = false;
     // 📦 箱子比肚子寬：釣竿、樹枝拿到箱子前面來，才不會插在箱子裡
     this.rod.group.position.z = this._boxB ? 0.45 : 0.28;
@@ -1102,9 +1107,11 @@ export class ProceduralFox {
     offWear(this.outfit.hand);
     this.outfit.hand = null;
     this._armOut = 0;
+    const kiteC = OUTFIT_BY_ID[wear.hand]?.kind === 'kite' ? splitColor(wearRaw.hand)[1] || 0 : -1; // 🪁 換衣服時風箏不用重做
+    if (this.kite?.c !== kiteC) kiteOff(this), kiteC >= 0 && kiteOn(this, kiteC);
     const handArm = this.arms?.[1];
     if (wear.hand && handArm) {
-      const hg = buildOutfit(wearRaw.hand);
+      const hg = buildOutfit(wearRaw.hand, { held: true });
       if (hg) {
         const k = hg.scale.x; // 👜 12/18 手提包自己放大一點（outfit3d 設的），一起算進去
         hg.scale.set(k / handArm.scale.x, k / handArm.scale.y, k / handArm.scale.z);
@@ -1112,7 +1119,7 @@ export class ProceduralFox {
         //   （魔杖不用：拿在手上、本來就在裙子上面）
         const wide = WIDE_COAT.includes(OUTFIT_BY_ID[splitColor(wearRaw.coat ?? '')[0]]?.kind);
         const bag = OUTFIT_BY_ID[splitColor(wearRaw.hand)[0]]?.kind;
-        this._armOut = wide && bag && !['mgwand', 'hwand', 'pbrolly'].includes(bag) ? ARM_OUT : 0;
+        this._armOut = wide && bag && !['mgwand', 'hwand', 'pbrolly', 'kite'].includes(bag) ? ARM_OUT : 0;
         if (this._armOut) hg.position.x += BAG_OUT / handArm.scale.x;
         handArm.add(hg);
         this.outfit.hand = hg;
@@ -1186,6 +1193,7 @@ export class ProceduralFox {
         this.outfit.clip = g;
       }
     }
+    if (this._bugB) bugSuitOn(this, bugWas); // 🐛🦋 帽子、後面幾節、蛹、翅膀
     if (this.parrot) placeParrot(this); // 🦜 換帽子、頭髮：重新站好
     if (this.bugObj) placeBugOn(this); // 🦋 換帽子、頭髮：蟲重新停在最外面
     if (this.cream) this.setCream(this.cream.left); // 🍰 換帽子、頭髮：奶油重擺
@@ -1370,7 +1378,7 @@ export class ProceduralFox {
     if (this._stir && !this._stir.update(dt)) this._stir = null; // 🍳 廚師翻炒
     // ✋ 12/18 作者「釣魚或一些動作，包包還在嗎」：右手要拿別的東西時（釣竿、烤棉花糖、舉魚、搬柴、吃東西、捕蟲網、翻炒、騎車、裹毯子），手上的提包／魔杖先收起來，做完自動拿回來
     if (this.outfit?.hand) {
-      const busy = !!(this.rod?.group.visible || this.stick?.group.visible || this.heldFish?.visible || this.log?.visible || this.eatMallow?.visible || this.eatBowl?.visible || this.netProp?.visible || this.torchProp?.visible || this.knifeProp?.visible || this.rakeProp?.visible || this._stir || this.bike?.visible || this.blanket?.body.visible);
+      const busy = !!(this.rod?.group.visible || this.stick?.group.visible || this.heldFish?.visible || this.log?.visible || this.eatMallow?.visible || this.eatBowl?.visible || this.netProp?.visible || this.torchProp?.visible || this.knifeProp?.visible || this.rakeProp?.visible || this._stir || this.bike?.visible || this.blanket?.body.visible || this._pupa);
       if (this.outfit.hand.visible === busy) this.outfit.hand.visible = !busy;
     }
     if (this.burnt) {
@@ -1384,6 +1392,9 @@ export class ProceduralFox {
     if (this.outfit?.back) animateOutfit(this.outfit.back, t);
     if (this.outfit?.head?.userData.ny) animateOutfit(this.outfit.head, t); // 🎆 2027 髮箍
     boxTick(this); // 📦 紙箱機器人的燈
+    this._sitNow = SIT_POSES.has(this.pose);
+    bugSuitTick(this, dt, t, (this.pose === 'walk' || this.pose === 'run') && speed > 0.3); // 🐛🦋
+    if (this.kite) kiteTick(this, dt, t); // 🪁
     if (this.cream && (this.cream.left -= dt) <= 0) this.setCream(0);
     this.outfit?.clip?.userData.manga?.(t); // 💢 漫畫符號輕輕動
     if (this.outfit?.clip?.userData.swing) animateClip(this.outfit.clip, dt); // 🎀 髮夾的緞帶、流蘇跟著甩
@@ -1904,6 +1915,8 @@ export class ProceduralFox {
       eyesOpen = 0.1;
     }
 
+    if (this._pupa) (eyesOpen = 0.1), (headRX = headRZ = 0); // 🐛 在蛹裡睡覺
+
     // 套用（插值讓姿勢切換平滑）
     const tor = this.torso;
     tor.position.y += (torsoY - tor.position.y) * (moving || P === 'bounce' ? 1 : k);
@@ -1923,6 +1936,7 @@ export class ProceduralFox {
       if (this.magic) tg = (this._mgTg ??= new THREE.Vector3()).copy(tg).lerp(i ? MAGIC_R : MAGIC_L, this.magic.e);
       // 🥧 端烤盤：兩隻手扶著烤盤兩邊
       if (this._stir?.hands) tg = (this._mgTg ??= new THREE.Vector3()).copy(tg).lerp(this._stir.hands[i], this._stir.e);
+      if (i === 1 && this.kite?.out) tg = kiteHand(this); // 🪁 手伸到身體外面拿線
       // 📦 紙箱身體：手要在箱子外面（本來在肚子兩邊，會被箱子蓋住）
       if (this._boxB && tg.y < BODY_BOX.y + 0.28 && Math.abs(tg.x) < 0.45 && tg.z < 0.43) {
         const front = tg.z > 0.2;
@@ -1966,7 +1980,7 @@ export class ProceduralFox {
       hopY = Math.sin((1 - this._hopT / 0.35) * Math.PI) * 0.22;
       for (const a of this.arms) a.position.y += hopY * 0.8; // 手舉起來一點
     }
-    this.root.position.y = this._baseY + hopY;
+    this.root.position.y = this._baseY + hopY + (this._flyLift ?? 0); // 🦋 變蝴蝶時離地一點點
     // 🪄 魔法裝：飄起來、轉圈（坐著就只舉手，腳才不會穿過木頭）
     if (this.magic) {
       this.root.position.y += sitting ? 0 : this.magic.lift;

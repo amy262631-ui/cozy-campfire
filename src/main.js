@@ -118,6 +118,9 @@ import { RedPackUI } from './ui/RedPackUI.js';
 import { createRedPackFx } from './scene/redpackFx.js';
 import { createEggFx } from './scene/eggFx.js';
 import { initMagicCircle } from './scene/magicCircle.js';
+import { initKitePals } from './scene/kitePals.js'; // 🪁 兩隻魚風箏互相追
+import { kiteSky } from './player/kite.js';
+import { kiteC } from './game/kite.js';
 import { initRobotPals } from './scene/robotPals.js'; // 🤖 紙箱機器人站一起燈會閃
 import { initMagicShow } from './scene/magicShow.js'; // 🪄 魔法裝在魔法陣旁邊的動作
 import { createEggFx2 } from './scene/eggFx2.js';
@@ -1431,10 +1434,11 @@ async function init() {
     ['💢', '漫畫符號', ['manga']],
     ['💄', '妝容・貼紙', ['makeup']],
     ['🎅', '鬍子', ['beard']],
-    ['🦺', '背心・外套', ['vest', 'lifejacket', 'psuit', 'pcoat', 'boxbody']],
+    ['🦺', '背心・外套', ['vest', 'lifejacket', 'psuit', 'pcoat', 'boxbody', 'bugsuit']],
     ['👗', '洋裝', ['maiddress', 'mgdress', 'hdress', 'pdress']],
     ['👜', '包包', ['docbag', 'bagpicnic', 'baground', 'bagbear', 'bagtote', 'bagtackle', 'bagmess']],
     ['☂️', '雨傘', ['pbrolly']],
+    ['🪁', '風箏', ['kite']],
     ['🪄', '魔杖', ['mgwand', 'hwand']],
     // 💇 12/24 作者「可」：頭髮分三類（馬尾、丸子頭、辮子都算綁髮）
     ['🌊', '長髮', ['h_long']],
@@ -1475,6 +1479,7 @@ async function init() {
     kinds: WD_GROUPS,
     kindOf: (o) => wdGroupOf(o),
     ownCols: (o) => ownColsOf(look, o),
+    fishes: () => FISH.flatMap((f, i) => (f.junk ? [] : [...(fishingUI.creel[i]?.best > 0 ? [kiteC(i)] : []), ...(fishingUI.shiny[i] > 0 ? [kiteC(i, true)] : [])])), // 🪁
     sw: (o, cc) => wdSw(o, cc),
     apply: () => applyWear(),
     redraw: () => wardrobe && fishingUI._tab === 'outfit' && lookSlot !== 'body' && lookSlot !== 'rod' && redrawLook(),
@@ -3961,6 +3966,11 @@ async function init() {
     others: () => [...remotes.players.values()].map((r) => ({ fox: r.character, at: r.pos })),
     beep: () => audio.sfx('beep'),
   });
+  const kitePals = initKitePals({
+    me: () => ({ fox: player.character, at: player.position }),
+    others: () => [...remotes.players.values()].map((r) => ({ fox: r.character, at: r.pos })),
+  });
+  const bugSfx = (ph) => audio.sfx(ph === 2 ? 'magic' : 'tap'); // 🐛 結蛹、變蝴蝶
   const onPairState = RemotePlayers.onState;
   RemotePlayers.onState = (r, a) => {
     onPairState?.(r, a);
@@ -8837,6 +8847,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (room.id !== 'forest_main') forest.dropStone(player.character);
       cairnPanel.close();
       lakeNews.setRoom(room.id);
+      kiteSky.on = ['forest_main', 'lake_dock', 'campground', 'onsen'].includes(room.id); // 🪁 看得到天空的地方才飛得起來（迷霧森林樹太密）
       setRemoteFireSeats(room.id === 'forest_main');
       setRemoteHeight(room.id === 'home' ? rooms.home.heightAt : room.id === 'campground' ? rooms.campground.heightAt : (room.heightAt ?? null)); // 坐在門口擺設上的人高度；🌊 湖畔淺灘
       setRemoteSpot(room.id === 'campground' ? rooms.campground.remoteSpot : room.id === 'home' ? rooms.home.remoteSpot : null); // 🎠 // 🪢 別人坐在樹屋鞦韆上也跟著盪
@@ -12461,6 +12472,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     lantern.update();
     magicShow.update(dt); // 🪄 魔法裝的動作
     robotPals(dt); // 🤖 紙箱機器人
+    (player.character.inWorld = !wardrobe), (player.character.onBugSuit = bugSfx); // 🪁 試衣間裡先拿在手上看
+    kitePals(dt); // 🪁
     magicCircle.update(dt); // ✨ 魔法陣（播完自己丟掉）
     if (roomMgr.current?.id === 'forest_main') owlFx.update(dt, elapsed, camera.position);
     if (actions.state !== lastMyState) {
