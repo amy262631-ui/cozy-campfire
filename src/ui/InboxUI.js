@@ -27,7 +27,7 @@ function when(at) {
   return `${Number(mo)}/${Number(d)}`;
 }
 
-export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSupport, openQuest, questLeft, market }) {
+export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSupport, openQuest, questLeft, market, goEvent, eventDone }) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.id = 'inbox-btn';
@@ -51,7 +51,7 @@ export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSup
   };
   const newEvents = () => {
     const s = evSeen();
-    return bigEvents().filter((e) => !s.has(e.id));
+    return bigEvents().filter((e) => !s.has(e.id) && !eventDone?.(e.id));
   };
   let ready = false; // 進營地、公告日期都拿到了才算（剛進來的新朋友不會先閃一堆紅點）
   const total = () => !ready ? 0 : srvN + newEvents().length + updNews.list(NEWS_N).filter((x) => x.fresh).length + (market.payRow() ? 1 : 0); // 跟裡面「全部」的數字一樣
@@ -81,7 +81,7 @@ export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSup
   /** 公告＋大活動（前端自己有的） */
   function local() {
     const s = evSeen();
-    const ev = bigEvents().map((e) => ({ k: 'event', id: e.id, at: e.at, icon: e.icon, b: t('{name}開始了！', { name: t(e.zh) }), s: t(e.sub), new: !s.has(e.id) }));
+    const ev = bigEvents().map((e) => ({ k: 'event', id: e.id, at: e.at, icon: e.icon, b: e.raw ? t(e.zh) : t('{name}開始了！', { name: t(e.zh) }), s: eventDone?.(e.id) ? t('✔ 已經拿到了') : t(e.sub), go: eventDone?.(e.id) ? '' : e.go, new: !s.has(e.id) && !eventDone?.(e.id) }));
     const mk = market.payRow(); // 🛍️ 市集賣掉的：領了才會不見
     return [...(mk ? [{ k: 'mk', ...mk, new: true }] : []), ...ev, ...updNews.list(NEWS_N).map((x) => ({ k: 'news', at: x.at, page: x.page, icon: '📢', b: x.title, s: t('更新公告'), new: x.fresh }))];
   }
@@ -89,7 +89,7 @@ export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSup
   function look(r) {
     const q = (x) => t('「{text}」', { text: x });
     if (r.k === 'news') return { icon: r.icon, b: r.b, s: r.s, act: ['news', t('看')] };
-    if (r.k === 'event') return { icon: r.icon, b: r.b, s: r.s, act: null };
+    if (r.k === 'event') return { icon: r.icon, b: r.b, s: r.s, act: r.go ? ['go', t('去')] : null };
     if (r.k === 'mk') return { icon: '🛍️', b: t('市集賣掉 {n} 件', { n: r.n }), s: `${r.names}・${t('市集收 1 成，已經扣掉了')}`, act: ['mk', t('領 +{n} 🌰', { n: r.sum })] };
     if (r.k === 'note') return { icon: '📖', b: t('{name} 在你的帳篷留言', { name: r.n }), s: q(r.x), act: null };
     if (r.k === 'noteRe') return { icon: '↩️', b: t('{name} 回覆了你的留言', { name: r.n }), s: q(r.x), act: null };
@@ -125,7 +125,7 @@ export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSup
     if (!r?.ok) return hud.toast(t('還沒連上伺服器，等一下再試'));
     if (updNews.visible) updNews.hide(); // 公告開著時按信箱：先關公告，不疊在後面
     audio.sfx('tap');
-    rows = [...r.rows, ...local()].sort((a, b) => b.at - a.at);
+    rows = [...r.rows, ...local()].sort((a, b) => !!b.go - !!a.go || b.at - a.at); // 還沒去的活動排最上面，其他照時間
     tab = 'all';
     // 打開就算看過
     srvN = told = 0;
@@ -218,6 +218,7 @@ export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSup
           }
           const x = rows[Number(e.target.closest('[data-ib]').dataset.ib)];
           modal.close();
+          if (k === 'go') return goEvent?.(x.go); // 👉 活動：帶他走過去
           updNews.show(x.page);
         });
         body.querySelector('.ib-quest')?.addEventListener('click', () => openQuest());

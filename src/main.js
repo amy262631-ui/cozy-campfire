@@ -720,7 +720,7 @@ async function init() {
     },
     onWish: (text) => {
       ritual?.event('ema');
-      if (net.online) net.wish(text);
+      if (net.online) net.wish(text), newYear.wished(), setTimeout(nyChipSet, 3000); // 🎆 繪馬禮送了，提醒就收起來
       else {
         localWishes.push({ name: myName, text, at: Date.now() });
         applyWishes(localWishes);
@@ -1315,7 +1315,7 @@ async function init() {
     getNy: () => newYear.ny, // 🎆 跨年：免費領 2027 髮箍
     onNyHat: async () => {
       const ok = await newYear.claimHat();
-      if (ok) treePanel.close(), nyChip?.remove(), (nyChip = null); // 領到了：右邊發亮的按鈕馬上收起來
+      if (ok) treePanel.close(), nyChipSet(); // 領到了：右邊的按鈕馬上收起來（還沒掛繪馬就換成掛願望）
       return ok;
     },
     getEvent: () => currentEvent(),
@@ -3730,48 +3730,72 @@ async function init() {
   /**
    * 🎆 12/18 作者「跨年要跟聖誕樹領禮物一樣有引導：心願樹領 2027 彈簧髮箍；仙女棒」：
    *   活動期間還沒領髮箍 → 右邊一顆發亮的「🎆 領 2027 髮箍」，一天跳一次提示＋👉 帶我去（走到心願大樹、打開面板）；領了就收起來
+   * 🎋 12/28 作者「要提醒」：12/31 起還沒掛繪馬的人也一樣提醒（走到祈福處、直接打開寫繪馬）；掛過就不再提醒
    */
   let nyChip = null;
   let nyToldDay = '';
-  const goNyTree = () => {
+  let nyWishDay = '';
+  const goNy = (kind) => {
     nyChip?.classList.remove('tip-glow');
     if (roomMgr.current.id !== 'forest_main') {
       shopPanel.close();
       stopBuild();
       roomMgr.switchTo('forest_main', switchOnServer);
     }
-    autoWalk = { kind: 'nytree', best: Infinity, stuckT: 0, sideT: 0, side: 1, tries: 0 };
+    autoWalk = { kind, best: Infinity, stuckT: 0, sideT: 0, side: 1, tries: 0 };
     input.markActive();
   };
-  setInterval(() => {
-    const ny = newYear?.ny;
-    const d = taipeiDay().key;
-    // 髮箍 12/30 就領好的人：12/31 當天說一次仙女棒和煙火時間
-    if (ny?.on && ny.hat && d === '2026-12-31' && nyToldDay !== d && net.online) {
-      nyToldDay = d;
-      hud.toast(t('🎆 今晚跨年！營火旁的木箱可以拿仙女棒，晚上 11 點和 12 點放煙火'), 8000)?.classList.add('wrap');
-    }
-    const on = !!ny?.hatOn && !ny.hat && net.online;
-    if (!on) return nyChip && (nyChip.remove(), (nyChip = null));
-    if (!nyChip) {
-      nyChip = document.createElement('button');
-      nyChip.type = 'button';
-      nyChip.className = 'xev-chip tip-glow';
-      nyChip.textContent = t('🎆 領 2027 髮箍');
-      nyChip.addEventListener('click', goNyTree);
-      document.getElementById('ui').append(nyChip);
-    }
-    if (nyToldDay === d) return;
-    nyToldDay = d;
-    const el = hud.toast(!ny.on ? t('🎆 快跨年了！心願大樹下可以免費領「2027 彈簧髮箍」，先戴起來等倒數') : t('🎆 跨年活動開始了！心願大樹下可以免費領「2027 彈簧髮箍」，營火旁的木箱還能拿仙女棒'), 9000);
+  /** 提示＋👉 帶我去 */
+  const nyTell = (text, kind) => {
+    const el = hud.toast(text, 9000);
     if (!el) return;
     el.classList.add('wrap');
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'toast-btn';
     b.textContent = t('👉 帶我去');
-    b.addEventListener('click', () => (el.remove(), goNyTree()));
+    b.addEventListener('click', () => (el.remove(), goNy(kind)));
     el.append(b);
+  };
+  /** 右邊發亮的按鈕：還沒領髮箍 → 領髮箍；領了、還沒掛繪馬 → 掛新年願望（作者 12/28 07:25「要提醒」）；都好了就收起來 */
+  const nyChipSet = () => {
+    const ny = newYear?.ny;
+    const kind = !net.online ? '' : ny?.hatOn && !ny.hat ? 'nytree' : ny?.on && !ny.wish ? 'nywish' : '';
+    if ((nyChip?.dataset.go ?? '') === kind) return kind;
+    nyChip?.remove();
+    nyChip = null;
+    if (!kind) return kind;
+    nyChip = document.createElement('button');
+    nyChip.type = 'button';
+    nyChip.className = 'xev-chip tip-glow';
+    nyChip.dataset.go = kind;
+    nyChip.textContent = kind === 'nytree' ? t('🎆 領 2027 髮箍') : t('🎋 掛新年願望');
+    nyChip.addEventListener('click', () => goNy(kind));
+    document.getElementById('ui').append(nyChip);
+    return kind;
+  };
+  setInterval(() => {
+    const ny = newYear?.ny;
+    const d = taipeiDay().key;
+    const kind = nyChipSet();
+    if (!net.online) return;
+    if (kind === 'nytree') {
+      if (nyToldDay !== d) {
+        nyToldDay = d;
+        nyTell(!ny.on ? t('🎆 快跨年了！心願大樹下可以免費領「2027 彈簧髮箍」，先戴起來等倒數') : t('🎆 跨年活動開始了！心願大樹下可以免費領「2027 彈簧髮箍」，營火旁的木箱還能拿仙女棒'), 'nytree');
+        return; // 一次只跳一個提示，繪馬的下一輪（20 秒後）再說
+      }
+    } else if (ny?.on && ny.hat && d === '2026-12-31' && nyToldDay !== d) {
+      // 髮箍 12/30 就領好的人：12/31 當天說一次仙女棒和煙火時間
+      nyToldDay = d;
+      hud.toast(t('🎆 今晚跨年！營火旁的木箱可以拿仙女棒，晚上 11 點和 12 點放煙火'), 8000)?.classList.add('wrap');
+      return;
+    }
+    // 🎋 繪馬禮：活動期間還沒掛過的人，一天提醒一次
+    if (ny?.on && !ny.wish && nyWishDay !== d) {
+      nyWishDay = d;
+      nyTell(t('🎋 到祈福處掛一張新年願望，會變成金邊繪馬，還送「迷你桌面煙火筒」'), 'nywish');
+    }
   }, 20000);
   const newYear = initNewYear({ scene, camera, net, hud, forest, roomOf: () => roomMgr?.current?.id, player, remotes, actions, lowFx: lowPower, audio, wake: () => input.markActive() });
   // 🏮 12/23 元宵花燈（猜燈謎、放天燈）
@@ -9179,7 +9203,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   };
   const updNews = new UpdateNews();
   // 📬 12/27 我的信箱：留言、回覆、誰來過、漂流瓶、作者回信、公告、大活動
-  const inbox = setupInbox({
+  const inbox = setupInbox({ goEvent: (k) => goNy(k), eventDone: (id) => (id === 'nyhat27' ? !!newYear?.ny.hat : id === 'nywish27' ? !!newYear?.ny.wish : false),
     net, hud, audio, modal, updNews, replyNote,
     market,
     openSupport: (k) => openSupport(k),
@@ -12528,7 +12552,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (autoWalk.kind === 'lake' && rid === 'lake_dock') Object.assign(autoWalk, { kind: 'dock', best: Infinity, stuckT: 0, tries: 0 });
     if (autoWalk.hop && rid !== 'forest_main') return; // 正在回營火
     const okRoom = autoWalk.kind === 'dock' ? rid === 'lake_dock' : rid === 'forest_main';
-    if ((autoWalk.kind === 'xbox' || autoWalk.kind === 'snow' || autoWalk.kind === 'nytree' || autoWalk.kind === 'stage') && rid !== 'forest_main') return; // 🎁⛄ 換房間中，等到了營火廣場再走
+    if ((autoWalk.kind === 'xbox' || autoWalk.kind === 'snow' || autoWalk.kind === 'nytree' || autoWalk.kind === 'nywish' || autoWalk.kind === 'stage') && rid !== 'forest_main') return; // 🎁⛄ 換房間中，等到了營火廣場再走
     // 🐛 12/22 坐著（烤完棉花糖還坐在木頭上）按「帶我去」沒反應 → 還沒開始走以前先幫他站起來；丟木頭的動作等它做完
     if (!input.userMoving && okRoom && actions.state !== 'free' && !autoWalk.go) {
       if (actions.state === 'addWood') return;
@@ -12538,13 +12562,13 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (input.userMoving || !okRoom || actions.state !== 'free') return stopAutoWalk();
     autoWalk.go = true;
     const p = player.position;
-    const tg = autoWalk.kind === 'pot' ? POT_POS : autoWalk.kind === 'stage' ? forest.stage.pos : autoWalk.kind === 'nytree' ? forest.wishTree.pos : autoWalk.kind === 'snow' ? forest.snowman.pos : autoWalk.kind === 'xbox' ? forest.xevBox.pos : autoWalk.kind === 'seat' ? ritualState.freeSeat() : autoWalk.kind === 'lake' ? ritualState.lakeGate : autoWalk.kind === 'dock' ? ritualState.dockEnd : { x: 0, z: 0 };
-    const stopAt = autoWalk.kind === 'pot' ? 1.2 : autoWalk.kind === 'stage' ? 0.9 : autoWalk.kind === 'nytree' ? 2.6 : autoWalk.kind === 'snow' ? 2.4 : autoWalk.kind === 'xbox' ? 1.3 : autoWalk.kind === 'seat' ? 0.75 : autoWalk.kind === 'lake' ? 0 : autoWalk.kind === 'dock' ? 0.8 : 2.4;
+    const tg = autoWalk.kind === 'pot' ? POT_POS : autoWalk.kind === 'stage' ? forest.stage.pos : autoWalk.kind === 'nytree' ? forest.wishTree.pos : autoWalk.kind === 'nywish' ? forest.shrineFront : autoWalk.kind === 'snow' ? forest.snowman.pos : autoWalk.kind === 'xbox' ? forest.xevBox.pos : autoWalk.kind === 'seat' ? ritualState.freeSeat() : autoWalk.kind === 'lake' ? ritualState.lakeGate : autoWalk.kind === 'dock' ? ritualState.dockEnd : { x: 0, z: 0 };
+    const stopAt = autoWalk.kind === 'pot' ? 1.2 : autoWalk.kind === 'stage' ? 0.9 : autoWalk.kind === 'nytree' ? 2.6 : autoWalk.kind === 'nywish' ? 1.2 : autoWalk.kind === 'snow' ? 2.4 : autoWalk.kind === 'xbox' ? 1.3 : autoWalk.kind === 'seat' ? 0.75 : autoWalk.kind === 'lake' ? 0 : autoWalk.kind === 'dock' ? 0.8 : 2.4;
     let dx = tg.x - p.x;
     let dz = tg.z - p.z;
     const d = Math.hypot(dx, dz);
     // 🔥 去湖邊會經過營火：直線穿過營火和圓木那圈就繞著外圈走（不然會卡在圓木上）
-    if (autoWalk.kind === 'lake' || autoWalk.kind === 'pot') {
+    if (autoWalk.kind === 'lake' || autoWalk.kind === 'pot' || autoWalk.kind === 'nywish') {
       const R = 2.7;
       const along = Math.max(0, Math.min(1, -(p.x * dx + p.z * dz) / (d * d || 1)));
       const cx = p.x + dx * along;
@@ -12566,6 +12590,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (kind === 'xbox') actions.onXevBox?.(); // 🎁 走到聖誕樹下：直接幫他拆（12/19：不再看畫面上的盒子在不在，伺服器會確認距離和今天拆過沒）
       if (kind === 'stage') contest.open(); // 👗
       if (kind === 'pot') actions.onCook(); // 🍲
+      if (kind === 'nywish') shrinePanel.openEma(); // 🎋 直接打開寫繪馬
       if (kind === 'nytree') treePanel.open(); // 🎆 走到心願大樹：直接打開（裡面有「領 2027 髮箍」）
       return;
     }

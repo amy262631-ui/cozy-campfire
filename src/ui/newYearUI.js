@@ -33,7 +33,7 @@ export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, r
   document.head.appendChild(style);
   const fw = createFireworks(scene, { lowFx, camera });
   const sp = createSparklers(scene, { lowFx });
-  const state = { on: nyForce(), hatOn: nyForce(), hat: false };
+  const state = { on: nyForce(), hatOn: nyForce(), hat: false, wish: false };
   let mine = false;
   let countEnd = 0;
   let countId = '';
@@ -55,17 +55,20 @@ export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, r
   };
 
   // 問伺服器現在是不是活動期間（伺服器的時鐘才準）：還沒連上就 3 秒後再問，問到了之後每 5 分鐘問一次
+  let timer = 0;
   const refresh = async () => {
+    clearTimeout(timer);
     const r = net.online ? await net.request('nyInfo') : null;
     if (r?.ok) {
       state.on = !!r.on || nyForce();
       state.hatOn = !!r.hatOn || state.on; // 髮箍早一天（12/30）就可以領
       state.hat = !!r.hat;
+      state.wish = !!r.wish; // 活動期間掛過繪馬了（禮物送過了）
       if (r.show && !fw.on) play(r.show.ms); // 煙火放到一半才上線：補看剩下的
     }
-    setTimeout(refresh, r?.ok ? 5 * 60 * 1000 : 3000);
+    timer = setTimeout(refresh, r?.ok ? 5 * 60 * 1000 : 3000);
   };
-  setTimeout(refresh, 3000);
+  timer = setTimeout(refresh, 3000);
 
   net.on('nySoon', ({ id, min }) => {
     if (id !== 'cny') state.on = state.hatOn = true; // 🧧 新春煙火：不要打開跨年的髮箍、仙女棒
@@ -111,8 +114,10 @@ export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, r
     _sp: sp,
     _count: startCount,
     get ny() {
-      return { on: state.on, hatOn: state.hatOn, hat: state.hat };
+      return { on: state.on, hatOn: state.hatOn, hat: state.hat, wish: state.wish };
     },
+    /** 剛掛了繪馬：問一下伺服器禮物送了沒（送了提醒就收起來） */
+    wished: () => state.on && !state.wish && setTimeout(refresh, 1200),
     /** 心願大樹的按鈕 */
     async claimHat() {
       if (!net.online) {

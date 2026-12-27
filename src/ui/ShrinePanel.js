@@ -73,6 +73,12 @@ export class ShrinePanel {
     this.el.classList.add('show');
   }
 
+  /** 🎆 直接打開「寫繪馬」 */
+  openEma() {
+    this.#ema();
+    this.el.classList.add('show');
+  }
+
   close() {
     this.el.classList.remove('show');
     // 把鍵盤還給遊戲（不然游標還留在剛剛的輸入框，按 E 會沒反應）
