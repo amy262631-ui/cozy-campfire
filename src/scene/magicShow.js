@@ -234,6 +234,10 @@ function together(parent) {
   const g = new THREE.Group();
   const hm = new THREE.MeshBasicMaterial({ color: 0xff6fa8, transparent: true, fog: false, opacity: 0.95 });
   const h = new THREE.Mesh(G.big, hm);
+  // 正面朝著看的人（每支手機自己算）：站在營火旁邊、對面都看得到翅膀和四葉，不會只看到側面一條
+  let face = 0;
+  h.frustumCulled = false;
+  h.onBeforeRender = (_r, _s, cam) => (face = Math.atan2(cam.position.x, cam.position.z));
   const gm = glow(0xff8ab8);
   const halo = new THREE.Mesh(G.big, gm);
   const lm = glow(0xff8fc0, { opacity: 0 });
@@ -293,7 +297,8 @@ function together(parent) {
       const re = ease(rk) * e;
       const ce = ease(ck) * e;
       h.position.set(0, 2.4 + e * 0.7 + re * 0.25 + Math.sin(t * 2) * 0.05, 0);
-      h.rotation.y = Math.sin(t * 0.9) * 0.7; // 左右搖，不要轉到側面看不出是愛心
+      const sway = Math.sin(t * 0.9);
+      h.rotation.y = face + sway * 0.55; // 左右搖，不要轉到側面看不出是愛心
       const s = Math.max(0.0001, e * (0.42 + Math.max(0, Math.sin(t * 6)) * 0.05) * (1 + re * 0.45)); // 噗通噗通
       h.scale.setScalar(Math.max(0.0001, s * (1 - ce))); // 四葉打開時，大愛心縮進去
       halo.position.copy(h.position);
@@ -304,8 +309,8 @@ function together(parent) {
       if (clover) {
         const c = clover.g;
         c.visible = ce > 0.01;
-        c.position.set(0, h.position.y + 0.35 * ce, 0);
-        c.rotation.set(0, h.rotation.y * 0.6, (ce - 1) * 3 + Math.sin(t * 0.7) * 0.25); // 轉著打開，之後慢慢搖
+        c.position.set(0, h.position.y + 0.1 * ce, 0);
+        c.rotation.set(0, face + sway * 0.35, (ce - 1) * 3 + Math.sin(t * 0.7) * 0.25); // 轉著打開，之後慢慢搖
         c.scale.setScalar(Math.max(0.0001, ce * (0.46 + Math.max(0, Math.sin(t * 6)) * 0.04)));
       }
       if (ring) {
