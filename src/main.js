@@ -5431,7 +5431,7 @@ async function init() {
     actions.sit({ ...st, yard: true });
     return true;
   };
-  /** ↩️ 12/27 主人回覆一則留言（留言本、郵筒共用）；空字＝拿掉。回傳錯誤的字，成功回 null */
+  /** ↩️ 12/27 主人回覆一則留言（留言本、信箱共用）；空字＝拿掉。回傳錯誤的字，成功回 null */
   async function replyNote(at, text) {
     const r = await net.request('homeNoteRe', { at, text });
     if (r?.ok) {
@@ -5445,31 +5445,8 @@ async function init() {
     audio.sfx('bell');
     hud.toast(t('📖 {name} 回覆了你的留言：「{text}」', { name, text }), 7000); // 📬 信箱裡也有
   });
-  async function openMailbox() {
-    const res = await net.request('mailbox');
-    if (!res?.ok) return hud.toast(t('還沒連上伺服器，等一下再試'));
-    const when = (at) => new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(at));
-    const visits = res.visits.length ? res.visits.map((v) => `<div class="craft-row"><div class="craft-info"><b>👣 ${escapeHtml(v.n)}</b><small>${when(v.at)}</small></div></div>`).join('') : `<div class="dex-note">${t('還沒有人來過，邀朋友來玩吧！')}</div>`;
-    let reply;
-    const notes = () => res.notes.length ? res.notes.map((n) => `<div class="craft-row"><div class="craft-info"><b>✉️ ${escapeHtml(n.n)}</b><div>${escapeHtml(n.t)}</div><small>${when(n.at)}</small>${reply.html(n, true)}</div></div>`).join('') : `<div class="dex-note">${t('還沒有留言')}</div>`;
-    modal.open(t('📮 帳篷郵筒'), `<div class="dex-note">${t('👣 最近誰來過我家')}</div>${visits}<div class="dex-note">${t('✉️ 大家的留言')}</div><div id="mb-notes"></div>`, (body) => {
-      const list = body.querySelector('#mb-notes');
-      const render = () => reply.keep(() => (list.innerHTML = notes()));
-      reply = createNoteReply({
-        list,
-        render,
-        onReply: async (at, text) => {
-          const e = await replyNote(at, text);
-          const n = res.notes.find((x) => x.at === at);
-          if (!e && n) n.re = text ? { t: text } : undefined;
-          return e;
-        },
-      });
-      render();
-    });
-  }
   function writeYardNote(hid, name) {
-    modal.open(t('✉️ 在 {name} 的郵筒留言', { name: name || t('旅人') }), `<div class="dex-note">${t('留一句話給主人（最多 60 字），主人打開郵筒就看得到')}</div><input class="join-input" id="ynote" maxlength="60" /><div class="outfit-today"><button type="button" id="ynote-go">${t('投進郵筒')}</button></div>`, (body) => {
+    modal.open(t('✉️ 在 {name} 的郵筒留言', { name: name || t('旅人') }), `<div class="dex-note">${t('留一句話給主人（最多 60 字），主人的 📬 信箱會收到')}</div><input class="join-input" id="ynote" maxlength="60" /><div class="outfit-today"><button type="button" id="ynote-go">${t('投進郵筒')}</button></div>`, (body) => {
       const inp = body.querySelector('#ynote');
       inp.addEventListener('keydown', (e) => e.stopPropagation());
       body.querySelector('#ynote-go').addEventListener('click', async () => {
@@ -5529,7 +5506,7 @@ async function init() {
       opts.push({ label, fn: () => sitYard(st) && yard.id === 'swing' && actions.onFun?.('swing') }); // 🪢 雙人鞦韆椅也算盪鞦韆（12/7 稱號）
     }
     for (const use of u.use ?? []) {
-      if (use === 'mail') opts.push(mine ? { label: t('📮 看信箱（誰來過、留言）'), fn: openMailbox } : { label: t('✉️ 在郵筒留一句話'), fn: () => writeYardNote(hid, owner) });
+      if (use === 'mail') opts.push(mine ? { label: t('📬 打開我的信箱'), fn: () => inbox.open() } : { label: t('✉️ 在郵筒留一句話'), fn: () => writeYardNote(hid, owner) });
       else if (use === 'picnic') {
         if (mine) opts.push({ label: t('🍽️ 把料理放上桌'), fn: putPicnic });
         const pic = info?.picnic;
@@ -9186,7 +9163,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   };
   const updNews = new UpdateNews();
   // 📬 12/27 我的信箱：留言、回覆、誰來過、漂流瓶、作者回信、公告、大活動
-  setupInbox({
+  const inbox = setupInbox({
     net, hud, audio, modal, updNews, replyNote,
     openSupport: (k) => openSupport(k),
     openQuest: () => openQuest(),

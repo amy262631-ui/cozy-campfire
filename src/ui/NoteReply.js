@@ -1,5 +1,5 @@
 /**
- * ↩️ 12/27 主人回覆留言（玩家建議、作者「1.是 2 可」）：帳篷留言本（GuestPanel）和門口郵筒（main.js openMailbox）共用
+ * ↩️ 12/27 主人回覆留言（玩家建議、作者「1.是 2 可」）：帳篷留言本（GuestPanel）和 📬 我的信箱（InboxUI）共用
  *   只有主人能回、一則留言回一則（60 字，可以改、可以拿掉）；大家都看得到
  *   伺服器：homeNoteRe（server/index.js）、被回的人的提示在 handlers/away.js
  */

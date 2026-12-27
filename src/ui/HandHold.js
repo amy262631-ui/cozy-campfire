@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { t } from '../i18n/i18n.js';
+import { RemotePlayers } from '../network/RemotePlayers.js';
 
 const GAP = 0.8; // 前後兩個人離多遠
 const SEE = 2.6; // 多近才能問
@@ -31,6 +32,24 @@ export function setupHandHold({ net, hud, audio, player, remotes, actions, input
     holding() ? off() : ask();
   });
   document.getElementById('ui').appendChild(btn);
+
+  // 🤝 別人牽著誰：畫面上直接畫在那個人旁邊（RemotePlayers #rope）
+  const meF = { x: 0, z: 0, speed: 0 };
+  RemotePlayers.handFront = (id) => {
+    if (id !== net.id) {
+      const r = remotes.get(id);
+      return r && { x: r.pos.x, z: r.pos.z, speed: r.speed };
+    }
+    return meF;
+  };
+  /** 自己走多快（照實際移動算） */
+  const meSpeed = (dt) => {
+    const p = player.position;
+    const v = dt > 0 ? Math.hypot(p.x - meF.x, p.z - meF.z) / dt : 0;
+    meF.speed += (Math.min(v, 9) - meF.speed) * (1 - Math.exp(-10 * dt));
+    meF.x = p.x;
+    meF.z = p.z;
+  };
 
   const real = (r) => !r.npc && !r.mc;
   const followers = () => [...remotes.players.values()].filter((r) => r.hd === net.id);
@@ -163,15 +182,17 @@ export function setupHandHold({ net, hud, audio, player, remotes, actions, input
         trail.splice(0, i + 1);
         break;
       }
+    // 停下來後靠太近（快疊在一起）：自己輕輕退開一點
+    if (r.speed < 0.3 && d < 0.66 && d > 0.05) return void (player.pull = { x: (p.x - r.pos.x) / d, z: (p.z - r.pos.z) / d, speed: 0.7 });
     let left = 0;
     let at = p;
     for (const q of [...trail, r.pos]) (left += Math.hypot(q.x - at.x, q.z - at.z)), (at = q);
-    if (left < GAP + 0.06 || d < GAP * 0.75) return void (stuckT = 0);
+    if (left < GAP + (r.speed > 0.4 ? 0 : 0.06) || d < GAP * 0.75) return void (stuckT = 0);
     const to = trail[0] ?? r.pos;
     const dx = to.x - p.x;
     const dz = to.z - p.z;
     const L = Math.hypot(dx, dz) || 1;
-    player.pull = { x: dx / L, z: dz / L, speed: Math.min(7.4, (left - GAP) * 5 + 0.5) };
+    player.pull = { x: dx / L, z: dz / L, speed: Math.min(9, Math.max(0, r.speed + (left - GAP) * 6)) }; // 12/27 跟前面的人一樣快＋補上落後的（原本只看落後多少，跑起來永遠差一截）
     // 卡住了（樹、石頭、門）：1.2 秒沒前進就直接站到他後面
     stuckT = Math.hypot(p.x - last.x, p.z - last.z) < 0.01 ? stuckT + dt : 0;
     last = { x: p.x, z: p.z };
@@ -216,6 +237,7 @@ export function setupHandHold({ net, hud, audio, player, remotes, actions, input
     holding,
     following: () => !!prev,
     update(dt) {
+      meSpeed(dt);
       follow(dt);
       if (used.size || prev || [...remotes.players.values()].some((r) => r.hd)) hands();
       if ((near2 += dt) < 0.3) return;

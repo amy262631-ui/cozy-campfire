@@ -7855,6 +7855,8 @@ export const EN = {
   "消息留 14 天，之後自動清掉（漂流瓶的信會一直留著）": "Messages are kept for 14 days (bottle letters stay)",
   "📌 收藏好了！在 📬 我的信箱 →「📜 漂流瓶」看得到": "📌 Saved! See it in 📬 My inbox → “📜 Bottles”",
   "橡實背包": "Acorn backpack",
+  "📬 打開我的信箱": "📬 Open my inbox",
+  "留一句話給主人（最多 60 字），主人的 📬 信箱會收到": "Leave a line for the owner (up to 60 characters). It goes to their 📬 inbox",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",

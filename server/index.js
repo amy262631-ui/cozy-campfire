@@ -9510,12 +9510,7 @@ io.on('connection', (socket) => {
     io.to(rkey).emit('towerFx', { hid: homeId(owner), g: 'prank', k: Math.floor(Math.random() * 3), by: socket.id });
     ack?.({ ok: true });
   });
-  // 📮 小郵筒：主人看誰來過、大家的留言；別人可以在郵筒留一句話
-  socket.on('mailbox', (data, ack) => {
-    const h = homes[player?.vid];
-    if (!h?.tent) return ack?.({ ok: false });
-    ack?.({ ok: true, visits: liveVN(h.visits).reverse(), notes: liveHomeNotes(h.notes).reverse() }); // 12/5：跟著改名
-  });
+  // 📮 小郵筒：別人可以在郵筒留一句話；主人按 E 打開 📬 我的信箱（12/27 合併）
   socket.on('yardNote', (data = {}, ack) => {
     if (!player || roomId !== 'campground') return ack?.({ ok: false });
     const owner = vidOfHid(String(data.hid ?? ''));

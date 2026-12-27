@@ -30,6 +30,7 @@ export const wearOfCodes = (ot, oc) => {
 
 const POS_SMOOTH = 10; // 位置插值係數（越大越貼近最新位置，越小越平滑）
 const ROT_SMOOTH = 10;
+const HAND_GAP = 0.8; // 🤝 牽著手前後離多遠（跟 ui/HandHold.js 的 GAP 一樣）
 const SNAP_DIST = 4; // 一次跳太遠（例如重連）就直接瞬移
 
 /** 遠端玩家的動作狀態 → 角色姿勢 */
@@ -193,6 +194,31 @@ class RemotePlayer {
     }
   }
 
+  /**
+   * 🤝 12/27 被牽著的人（作者「中間隔一段距離」）：網路會慢半拍，照網路的位置畫會落在 2 公尺外
+   *   → 每支手機自己把他畫在前面那個人旁邊、像繩子一樣跟著；停下來才慢慢回到他真正站的位置
+   */
+  #rope(dt, px, pz) {
+    const t = this.target;
+    const f = this.hd && (t.a === 'idle' || t.a === 'walk' || t.a === 'run') ? RemotePlayers.handFront?.(this.hd) : null;
+    let dx = f ? f.x - px : 99;
+    let dz = f ? f.z - pz : 0;
+    let d = Math.hypot(dx, dz);
+    if (d > 7) return void (this.hl = 0); // 沒牽手、剛換地圖還沒站好
+    this.hl = Math.max(HAND_GAP, Math.min(this.hl || d, d) - dt * 4); // 剛牽上：慢慢靠近，不要一下跳過去
+    if (f.speed < 0.4) {
+      const k = 1 - Math.exp(-3 * dt);
+      px += (t.x - px) * k;
+      pz += (t.z - pz) * k;
+      dx = f.x - px;
+      dz = f.z - pz;
+      d = Math.hypot(dx, dz);
+    } else if (d > HAND_GAP * 0.9) this.ry = lerpAngle(this.ry, Math.atan2(dx, dz), 1 - Math.exp(-ROT_SMOOTH * dt));
+    const m = d > this.hl ? (d - this.hl) / d : 0;
+    this.pos.x = px + dx * m;
+    this.pos.z = pz + dz * m;
+  }
+
   /** far：離鏡頭很遠（看不清楚）→ 骨架／姿勢動畫降到每秒約 10 次（施工區 19：遠處的人不用每幀算） */
   update(dt, elapsed, zzz, far = false) {
     if (this.rpUntil && this.rpUntil < Date.now()) this.setRedPack(0, false); // 🧧 1 小時到了，冠拿掉
@@ -212,6 +238,7 @@ class RemotePlayer {
         this.ry = r.ry + Math.PI / 2;
       }
     }
+    this.#rope(dt, prevX, prevZ);
 
     // 用實際位移估算速度，讓走路動畫的快慢自然
     const v = dt > 0 ? Math.hypot(this.pos.x - prevX, this.pos.z - prevZ) / dt : 0;
