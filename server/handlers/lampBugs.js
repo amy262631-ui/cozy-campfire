@@ -17,7 +17,7 @@ export function createLampBugs({ totals, saveJson, boost = () => null }) {
   let night = '';
   const me = new Map(); // vid → { list, wait: [時間], got }
   const secs = ([a, b]) => (a + Math.random() * (b - a)) * 1000;
-  const shiny = () => (Math.random() < SHINY_BUG ? 1 : 0);
+  const shiny = () => (lampOpen() && Math.random() < SHINY_BUG ? 1 : 0); // ✨ 異色 2/22 才有
   const add = (m) => m.list.push({ k: ++seq, sh: shiny(), ...lampPick(m.list.map((x) => x.tr), Math.random, bugStar()) });
 
   function state(vid) {
@@ -70,7 +70,7 @@ export function createLampBugs({ totals, saveJson, boost = () => null }) {
     if (!a) airs.set(vid, (a = Object.fromEntries(AIR.map(([i]) => [i, airPick(i)]))));
     return a;
   }
-  const air = (vid) => Object.entries(airOf(vid)).filter(([i]) => typeOf[i] !== 'bug' || lampOpen()).map(([i, x]) => [Number(i), x.id, x.sh]); // 🦋 蟲 2/22 才開，其他 12/24 起
+  const air = (vid) => Object.entries(airOf(vid)).map(([i, x]) => [Number(i), x.id, x.sh]); // 🦋 飛的蟲 12/27 提早換新樣子（作者 15:44）；比大小、異色、照蟲還是 2/22
   /** 抓走第 i 個點那一隻，下次長回來是新的 */
   function airTake(vid, i) {
     const a = airOf(vid);

@@ -496,7 +496,7 @@ export function createMazeRoom() {
   const plaquePost = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1, 0.1), wood);
   plaquePost.position.set(-1.6, 0.5, 1);
   meadow.add(plaquePost);
-  const drawPlaque = (names = []) => {
+  const drawPlaque = (names = [], total = 0) => {
     const g = plaqueC.getContext('2d');
     g.fillStyle = '#8a5d36';
     g.fillRect(0, 0, 512, 384);
@@ -514,6 +514,11 @@ export function createMazeRoom() {
       g.textAlign = 'left';
       g.fillText(`${i + 1}. ${String(n).slice(0, 8)}`, 30 + col * 234, 104 + (i % 6) * 44, 218); // 名字太長就縮窄，不要疊到右邊那排
     });
+    if (total > 12) {
+      g.textAlign = 'center';
+      g.font = '500 20px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+      g.fillText(t('走近看全部（{n} 位）', { n: total }), 256, 360);
+    }
     plaqueTex.needsUpdate = true;
   };
   drawPlaque();
@@ -703,6 +708,8 @@ export function createMazeRoom() {
     onStage: null, // main 接：走過一關
     onChest: null,
     onBoard: null,
+    /** main.js 設定：看今天走到大樹的全部旅人 */
+    onNames: null,
     onStar: null,
     get week() {
       return week;
@@ -742,7 +749,9 @@ export function createMazeRoom() {
       }
       if (gateMesh) gateMesh.visible = true;
     },
-    nearChest: (p) => !chestDone && Math.hypot(p.x - M.x, p.z - (M.z + 3.2)) < 1.6,
+    // 寶箱和名牌靠很近：離哪個近就按哪個
+    nearChest: (p) => !chestDone && Math.hypot(p.x - M.x, p.z - (M.z + 3.2)) < Math.min(1.6, Math.hypot(p.x - (M.x - 1.6), p.z - (M.z + 1.9)) + 0.01),
+    nearNames: (p) => Math.hypot(p.x - (M.x - 1.6), p.z - (M.z + 1.9)) < 1.7,
     nearBoard: (p) => Math.hypot(p.x - (M.x + 3.4), p.z - (M.z + 4.4)) < 1.6,
 
     onAction(name, actions) {
@@ -755,17 +764,19 @@ export function createMazeRoom() {
         const p = actions.player?.position ?? actions.position;
         if (p && room.nearChest(p)) return room.onChest?.(), true;
         if (p && room.nearBoard(p)) return room.onBoard?.(), true;
+        if (p && room.nearNames(p)) return room.onNames?.(), true;
       }
       return false;
     },
     prompt(actions) {
       const p = actions.player.position;
-      return room.nearChest(p) ? t('<kbd>E</kbd> 🎁 開寶箱') : room.nearBoard(p) ? t('<kbd>E</kbd> 🏆 看排行榜') : null;
+      return room.nearChest(p) ? t('<kbd>E</kbd> 🎁 開寶箱') : room.nearBoard(p) ? t('<kbd>E</kbd> 🏆 看排行榜') : room.nearNames(p) ? t('<kbd>E</kbd> 🌳 看全部旅人') : null;
     },
     interactHint(actions) {
       const p = actions?.player?.position;
       if (p && room.nearChest(p)) return ['🎁', t('開寶箱')];
       if (p && room.nearBoard(p)) return ['🏆', t('排行榜')];
+      if (p && room.nearNames(p)) return ['🌳', t('看全部')];
       return null;
     },
 

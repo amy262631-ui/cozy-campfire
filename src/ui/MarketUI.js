@@ -257,39 +257,26 @@ export function initMarket({ net, hud, audio, modal, esc, pic, home, setHome, co
     );
   }
 
-  /** 你不在的時候賣掉的 */
-  function openPay() {
-    const list = v.pay;
-    if (!list.length) return;
-    const sum = list.reduce((a, x) => a + x.g, 0);
-    const pay = async (e) => {
-      e.currentTarget.disabled = true; // 按一次就好
-      modal.close();
-      const r = await net.request('mkClaim');
-      v.pay = [];
-      if (r?.ok) audio.sfx('bell');
-    };
-    modal.open(
-      t('🛍️ 你不在的時候，賣掉 {n} 件', { n: list.length }),
-      `${list
-        .slice(-8)
-        .reverse()
-        .map((x) => `<div class="mk-row">${img(x.i, x.c)}<div>${nameOf(x.i, x.c)}<br>${t('{name} 買走了', { name: esc(x.n) })}</div><b>+${x.g} 🌰</b></div>`)
-        .join('')}<div class="mk-c"><div class="dex-note" style="margin-top:10px">${t('市集收 1 成，已經扣掉了')}</div><div class="mk-price"><span>+${sum} 🌰</span></div><button type="button" class="mini-btn" id="mk-get">${t('收下')}</button></div>`,
-      (body) => body.querySelector('#mk-get').addEventListener('click', pay),
-    );
-  }
-  const payWhenFree = (left = 200) => {
-    if (!v.pay.length || left <= 0) return;
-    if (document.getElementById('login-card') || modal.isOpen) return void setTimeout(payWhenFree, 1500, left - 1);
-    openPay();
+  /** 📬 賣掉的放進信箱，在那裡領（12/27 作者「可以放入」；原本一上線就跳視窗） */
+  const payRow = () => {
+    const list = v.pay ?? [];
+    if (!list.length) return null;
+    const n = new Map();
+    for (const x of list) n.set(nameOf(x.i, x.c), (n.get(nameOf(x.i, x.c)) ?? 0) + 1);
+    const names = [...n].map(([k, c]) => (c > 1 ? `${k} ×${c}` : k));
+    return { at: Math.max(...list.map((x) => x.at ?? 0)), n: list.length, sum: list.reduce((a, x) => a + x.g, 0), names: names.slice(0, 4).join(t('、')) + (names.length > 4 ? '⋯' : '') };
   };
+  async function claim() {
+    const r = await net.request('mkClaim').catch(() => null);
+    if (r) v.pay = []; // 沒得領（別台手機領過了）也收掉
+    if (r?.ok) audio.sfx('bell');
+    return !!r;
+  }
   async function refresh() {
     const r = await net.request('mkMine');
     if (!r?.ok) return;
     got(r);
     hud.setGoState({ market: r.open });
-    if (r.pay.length) setTimeout(payWhenFree, 5000);
     if (r.open && r.tent && told !== r.key) {
       told = r.key;
       afterKid(90, () => tipOnce(`mk_${r.key}`, t('🛍️ 週末市集開始了！點「🧭 去哪裡 → 逛市集」，可以擺攤，也可以去買')));
@@ -317,6 +304,8 @@ export function initMarket({ net, hud, audio, modal, esc, pic, home, setHome, co
     openMine: () => openStall({ mine: true }),
     openStall,
     refresh,
+    payRow,
+    claim,
     get v() {
       return v;
     },

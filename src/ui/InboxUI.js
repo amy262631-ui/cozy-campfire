@@ -14,7 +14,7 @@ import { translateChatEx } from '../network/chatTranslate.js';
 const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const EV_KEY = 'cc_ib_ev';
 const NEWS_N = 5; // 公告列最近幾則
-const TAB_OF = { reply: 'bottle', bottle: 'bottle', tent: 'tent', news: 'news', event: 'news' }; // 其他都是 msg
+const TAB_OF = { mk: 'tent', reply: 'bottle', bottle: 'bottle', tent: 'tent', news: 'news', event: 'news' }; // 其他都是 msg
 
 /** 3 個以內列名字，多的寫「等 N 人」 */
 const who = (list = []) => (list.length > 3 ? t('{list} 等 {n} 人', { list: list.slice(0, 3).join(t('、')), n: list.length }) : list.join(t('、')));
@@ -27,7 +27,7 @@ function when(at) {
   return `${Number(mo)}/${Number(d)}`;
 }
 
-export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSupport, openQuest, questLeft }) {
+export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSupport, openQuest, questLeft, market }) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.id = 'inbox-btn';
@@ -54,7 +54,7 @@ export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSup
     return bigEvents().filter((e) => !s.has(e.id));
   };
   let ready = false; // 進營地、公告日期都拿到了才算（剛進來的新朋友不會先閃一堆紅點）
-  const total = () => !ready ? 0 : srvN + newEvents().length + updNews.list(NEWS_N).filter((x) => x.fresh).length; // 跟裡面「全部」的數字一樣
+  const total = () => !ready ? 0 : srvN + newEvents().length + updNews.list(NEWS_N).filter((x) => x.fresh).length + (market.payRow() ? 1 : 0); // 跟裡面「全部」的數字一樣
   const badge = () => {
     const n = total();
     dot.hidden = !n;
@@ -82,13 +82,15 @@ export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSup
   function local() {
     const s = evSeen();
     const ev = bigEvents().map((e) => ({ k: 'event', id: e.id, at: e.at, icon: e.icon, b: t('{name}開始了！', { name: t(e.zh) }), s: t(e.sub), new: !s.has(e.id) }));
-    return [...ev, ...updNews.list(NEWS_N).map((x) => ({ k: 'news', at: x.at, page: x.page, icon: '📢', b: x.title, s: t('更新公告'), new: x.fresh }))];
+    const mk = market.payRow(); // 🛍️ 市集賣掉的：領了才會不見
+    return [...(mk ? [{ k: 'mk', ...mk, new: true }] : []), ...ev, ...updNews.list(NEWS_N).map((x) => ({ k: 'news', at: x.at, page: x.page, icon: '📢', b: x.title, s: t('更新公告'), new: x.fresh }))];
   }
   /** 一列的 { icon, b 粗字, s 小字, act 按鈕 } */
   function look(r) {
     const q = (x) => t('「{text}」', { text: x });
     if (r.k === 'news') return { icon: r.icon, b: r.b, s: r.s, act: ['news', t('看')] };
     if (r.k === 'event') return { icon: r.icon, b: r.b, s: r.s, act: null };
+    if (r.k === 'mk') return { icon: '🛍️', b: t('市集賣掉 {n} 件', { n: r.n }), s: `${r.names}・${t('市集收 1 成，已經扣掉了')}`, act: ['mk', t('領 +{n} 🌰', { n: r.sum })] };
     if (r.k === 'note') return { icon: '📖', b: t('{name} 在你的帳篷留言', { name: r.n }), s: q(r.x), act: null };
     if (r.k === 'noteRe') return { icon: '↩️', b: t('{name} 回覆了你的留言', { name: r.n }), s: q(r.x), act: null };
     if (r.k === 'reply') return { icon: '✉️', b: t('{name} 回了你的漂流瓶', { name: r.n }), s: q(r.x), act: ['bottle', t('看')] };
@@ -198,6 +200,16 @@ export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSup
         list.addEventListener('click', (e) => {
           const k = e.target.closest('[data-iba]')?.dataset.iba;
           if (!k) return;
+          if (k === 'mk') {
+            const b = e.target.closest('[data-iba]');
+            b.disabled = true; // 按一次就好
+            return market.claim().then((ok) => {
+              if (!ok) return void (b.disabled = false);
+              rows = rows.filter((x) => x.k !== 'mk');
+              badge();
+              if (list.isConnected) draw();
+            });
+          }
           if (k === 'sup') return openSupport('reply');
           if (k === 'bottle') {
             tab = 'bottle';

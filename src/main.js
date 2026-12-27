@@ -8951,7 +8951,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (!r?.ok) return;
       if (r.wk && r.wk !== mazeRoom.week && mazeRoom.stage === 0) mazeRoom.ensureWeek(r.wk); // 📅 手機日期不準、剛好過半夜：照伺服器今天那張，大家才走同一張
       mazeRoom.setChest(r.chest); // 🎁 這週開過了：不發亮
-      mazeRoom.setNames(r.names ?? []);
+      mazeRoom.setNames(r.names ?? [], r.nameN);
       // 🪑 今天走過休息點：可以從那裡繼續（不算排行榜）；🌳 今天走完了：可以直接到大樹下等朋友；或從頭開始（陪朋友走）
       if (r.cp > 0 || r.doneToday || r.makeup)
         return modal.open(
@@ -9005,7 +9005,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (s < 3) return hud.toast(s === 1 ? t('✨ 第 1 關過了！前面有休息的長椅，下一關要跟著螢火蟲') : t('✨ 第 2 關過了！最後一關很暗，找到 2 顆星星石，門才會打開'), 4500);
     popEmoji('🌳');
     if (!r?.ok) return hud.toast(t('🌳 走到迷霧的盡頭了！'), 4000);
-    if (r.names) mazeRoom.setNames(r.names);
+    if (r.names) mazeRoom.setNames(r.names, r.nameN);
     hud.toast(r.resumed ? t('🌳 走出迷宮了！（從休息點繼續的這趟不算排行榜）') : t('🌳 走出迷宮了！花了 {time}・今天第 {rank} 名', { time: fmtMs(r.ms), rank: r.rank }), 6000);
     if (r.nth) setTimeout(() => hud.toast(t('🎉 你是今天第 {n} 位走到這裡的旅人，名字刻在大樹旁的名牌上了', { n: r.nth }), 4500), 2500);
     if (!mazeRoom.chestDone) setTimeout(() => hud.toast(t('🎁 大樹下的寶箱可以打開喔'), 4000), 5000);
@@ -9042,6 +9042,15 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (r.home) setMyHome({ ...r.home });
       setTimeout(() => hud.toast(t('🌱 還有限定小物「發光小樹苗」！放在家具背包裡'), 5000), 1800);
     }
+  };
+  // 🌳 12/27 大樹名牌走近看全部（作者 15:46「不能點 去看全部嗎」）
+  mazeRoom.onNames = async () => {
+    const r = await net.request('mazeBoard', {}).catch(() => null);
+    if (!r?.ok) return;
+    modal.open(
+      t('🌳 今天走到這裡的旅人'),
+      `<div class="dex-note">${t('今天已經有 {n} 位旅人走到大樹下・路線每天換', { n: r.first })}</div><div class="mz-names">${r.names.map((n, i) => `<div${n === player.name ? ' class="me"' : ''}><b>${i + 1}</b><span>${escapeHtml(n)}</span></div>`).join('') || `<div class="dex-note">${t('（還沒有人，你會是第一個！）')}</div>`}</div>`,
+    );
   };
   mazeRoom.onBoard = async () => {
     const r = await net.request('mazeBoard', {}).catch(() => null);
@@ -9165,6 +9174,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   // 📬 12/27 我的信箱：留言、回覆、誰來過、漂流瓶、作者回信、公告、大活動
   const inbox = setupInbox({
     net, hud, audio, modal, updNews, replyNote,
+    market,
     openSupport: (k) => openSupport(k),
     openQuest: () => openQuest(),
     questLeft: async () => {

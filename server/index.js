@@ -7949,7 +7949,7 @@ io.on('connection', (socket) => {
     if (isClam && !aquaOpen()) return ack?.({ ok: false, reason: 'later' });
     let together = 1;
     if (isClam) for (const p of room?.players.values() ?? []) if (p.id !== socket.id && Math.hypot(p.x - player.x, p.z - player.z) < CLAM_TOGETHER_R) together++;
-    const airBug = SEEN_TYPES.includes(spot.type) && (spot.type !== 'bug' || lampOpen()) && player.vid ? lampBugs.airTake(player.vid, i) : null; // 🦋 2/22 看到哪一種就抓到哪一種
+    const airBug = SEEN_TYPES.includes(spot.type) && player.vid ? lampBugs.airTake(player.vid, i) : null; // 🦋 2/22 看到哪一種就抓到哪一種
     const item = airBug ? GATHER_ITEMS.find((x) => x.id === airBug.id) : isClam ? clamPick(together) : gatherItemAt(spot.type, isNight(), Math.random, undefined, todaySpecial().gather); // 📅 今天特別多的那種
     wal.gat[i] = now + Math.round(isClam ? clamRegrowMs() : regrowMs());
     wal.bk ??= {};
@@ -7981,7 +7981,7 @@ io.on('connection', (socket) => {
     snowHelp(); // ⛄ B 採集順便幫雪人
     spiritGain(item.type === 'mush' || roomId === 'mist_forest' ? 'mushGather' : 'gather'); // 🍄 採蘑菇、在迷霧森林採集算蘑菇
     if (isClam) bump('clams'), tcount('clam'), together >= 3 && tcount('clamP'); // 🏅 12/12 水產稱號
-    ack?.({ ok: true, id: item.id, count: wal.bk[item.id], first, gain, bonus, extra, readyAt: wal.gat[i], now, together: isClam ? together : undefined, ...(airBug ? { m: isBug ? lampBugs.measure(wal, player.vid, player.name, item.id, airBug.sh) : undefined, air: lampBugs.air(player.vid), bugs: lampBugs.book(wal, player.vid) } : {}) });
+    ack?.({ ok: true, id: item.id, count: wal.bk[item.id], first, gain, bonus, extra, readyAt: wal.gat[i], now, together: isClam ? together : undefined, ...(airBug ? { m: isBug && lampOpen() ? lampBugs.measure(wal, player.vid, player.name, item.id, airBug.sh) : undefined, air: lampBugs.air(player.vid), bugs: lampBugs.book(wal, player.vid) } : {}) });
   });
   socket.on('giftInfo', (data, ack) => {
     if (!wal || !player?.vid) return ack?.({ ok: false });
@@ -8336,7 +8336,7 @@ io.on('connection', (socket) => {
     }
     if (wal) wal.mz = { ...(wal.mz ?? {}), run: tree ? null : socket.data.maze };
     if (tree || resume) Object.assign(player, { x: 0, z: tree ? -124 : (MAZE_REST[cp - 1].minZ + MAZE_REST[cp - 1].maxZ) / 2 + 2, dirty: true }); // 直接到休息點、大樹下：別人看到的也直接過去
-    ack?.({ ok: true, wk: b.wk, cp, doneToday, makeup, mk, tree, resumed: resume, best: b.rows.find((r) => r.v === player.vid)?.ms ?? 0, done: wal?.mz?.done === mazeWeek(), chest: wal?.mz?.ch === mazeWeek(), names: b.names.slice(0, MAZE_NAMES_N) });
+    ack?.({ ok: true, wk: b.wk, cp, doneToday, makeup, mk, tree, resumed: resume, best: b.rows.find((r) => r.v === player.vid)?.ms ?? 0, done: wal?.mz?.done === mazeWeek(), chest: wal?.mz?.ch === mazeWeek(), names: b.names.slice(0, MAZE_NAMES_N), nameN: b.first ?? 0 });
   });
   socket.on('mazeStage', (d = {}, ack) => {
     // 🛟 12/26 斷線重連、伺服器重開：這一趟記在玩家身上，接著算（以前只記在連線上，手機斷一下整趟就不算）
@@ -8365,7 +8365,7 @@ io.on('connection', (socket) => {
     wal.mz = { ...(wal.mz ?? {}), done: mazeWeek(), day: b.wk, ever: (wal.mz?.ever ?? 0) + 1, cp: null, run: null };
     if (firstToday) {
       b.first = (b.first ?? 0) + 1;
-      if (b.names.length < 30) b.names.push(player.name); // 🪵 大樹名牌
+      if (b.names.length < 200) b.names.push(player.name); // 🪵 大樹名牌（12/27 走近按 E 看全部）
     }
     let rank = 0;
     let mine = null;
@@ -8387,7 +8387,7 @@ io.on('connection', (socket) => {
     questEv(player.vid, 'mazeDone'); // 🎉 假日活動加碼題
     console.log(`[迷宮] ${player.name} 走完 ${(ms / 1000).toFixed(1)} 秒${mz.resumed ? '（休息點繼續）' : `，第 ${rank} 名`}`);
     bump('mazeDone');
-    ack?.({ ok: true, s, ms, rank, resumed: !!mz.resumed, nth: firstToday ? b.first : 0, firstTime, best: mine ? Math.min(mine.ms, ms) : ms, names: b.names.slice(0, MAZE_NAMES_N) });
+    ack?.({ ok: true, s, ms, rank, resumed: !!mz.resumed, nth: firstToday ? b.first : 0, firstTime, best: mine ? Math.min(mine.ms, ms) : ms, names: b.names.slice(0, MAZE_NAMES_N), nameN: b.first ?? 0 });
   });
   socket.on('mazeChest', (_d, ack) => {
     if (!player || !wal || roomId !== 'maze') return ack?.({ ok: false });
@@ -8411,7 +8411,7 @@ io.on('connection', (socket) => {
   socket.on('mazeBoard', (_d, ack) => {
     const b = mazeBoardNow();
     const me = b.rows.findIndex((r) => r.v === player?.vid);
-    ack?.({ ok: true, wk: b.wk, first: b.first ?? 0, names: b.names.slice(0, MAZE_NAMES_N), rows: b.rows.slice(0, MAZE_BOARD_N).map((r) => ({ n: r.n, ms: r.ms, me: r.v === player?.vid })), me: me >= 0 ? { rank: me + 1, ms: b.rows[me].ms } : null });
+    ack?.({ ok: true, wk: b.wk, first: b.first ?? 0, names: b.names, rows: b.rows.slice(0, MAZE_BOARD_N).map((r) => ({ n: r.n, ms: r.ms, me: r.v === player?.vid })), me: me >= 0 ? { rank: me + 1, ms: b.rows[me].ms } : null });
   });
   // 🥧 12/20 開始烤（記時間：出爐太快的不算）
   socket.on('bakeStart', (_d, ack) => {
