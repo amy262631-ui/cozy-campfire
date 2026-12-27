@@ -22,6 +22,7 @@ export function awayRows(v = {}) {
   const notes = (v.note ?? []).slice().reverse();
   for (const e of notes.slice(0, 3)) rows.push(t('📖 {name} 留言：「{text}」', { name: e.n, text: e.x }));
   if (notes.length > 3) rows.push(t('⋯還有 {n} 則留言（帳篷裡的留言本、門口郵筒看得到）', { n: notes.length - 3 }));
+  for (const e of (v.noteRe ?? []).slice(-3).reverse()) rows.push(t('📖 {name} 回覆了你的留言：「{text}」', { name: e.n, text: e.x })); // ↩️ 12/27
   for (const e of (v.dine ?? []).slice(-3).reverse()) {
     const d = DISH_BY_ID[e.x];
     rows.push(t('🍽️ {name} 吃了你的{icon} {dish}', { name: e.n, icon: d?.icon ?? '', dish: d ? dishName(d, t) : '' }));

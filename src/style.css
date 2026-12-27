@@ -10422,3 +10422,16 @@ body.wardrobe .tmap-pin { visibility: hidden; }
 .sq-camp span { position: absolute; inset: 0 auto 0 0; background: #c9803e; }
 .sq-camp em { position: relative; display: block; font-size: 12px; line-height: 20px; font-weight: 700; font-style: normal; }
 @media (max-height: 500px) { .sq-card { bottom: 70px; } }
+
+/* ↩️ 12/27 主人回覆留言（留言本、郵筒） */
+.nr { margin-top: 7px; text-align: left; }
+.nr-box { position: relative; padding: 6px 30px 7px 9px; border-left: 3px solid #ffc861; border-radius: 4px 10px 10px 4px; background: rgba(255, 200, 97, 0.13); }
+.nr-box > b { display: block; font-size: 12px; color: #ffd58a; }
+.nr-t { overflow-wrap: anywhere; }
+.nr-edit { position: absolute; top: 0; right: 0; width: 34px; height: 34px; border: 0; background: none; font-size: 14px; cursor: pointer; }
+.nr-b { min-height: 32px; padding: 4px 13px; border: 1px solid rgba(255, 214, 150, 0.4); border-radius: 999px; background: none; color: #ffe3b3; font: inherit; font-size: 13px; cursor: pointer; }
+.nr-form .nr-in { width: 100%; margin: 0; box-sizing: border-box; }
+.nr-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.nr-err { display: block; margin-top: 4px; color: #ffb4a0; }
+.guest-panel.show { z-index: 26; } /* 「🛒 小舖」那排不要浮在留言本上面 */
+.guest-card:has(.nr-form) > .guest-form { display: none; } /* 正在回覆：先收起下面的留言框，不要打錯格 */

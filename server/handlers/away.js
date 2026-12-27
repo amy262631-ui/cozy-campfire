@@ -4,7 +4,7 @@
  * 你不在的時候⋯
  *   主人不在線時，別人對他做的事先記下來（players[vid].aw），下次進來 5 秒後送 awayNews，送出去才清掉
  *   k：visit 來過帳篷、like 按讚、note 留言本／郵筒、dine 吃了餐桌上的料理、water 幫菜園澆水、
- *      bottle 漂流瓶被按愛心、reply 漂流瓶收到回信（y＝原本的信）
+ *      bottle 漂流瓶被按愛心、noteRe 主人回覆了我的留言（r＝哪一則）、reply 漂流瓶收到回信（y＝原本的信）
  *   只記人不在的時候（在線上本來就有即時提示）；最多 AWAY_MAX 筆、AWAY_DAYS 天前的不顯示；
  *   名字顯示時才用 vid 查（改名也會是新名字）
  *
@@ -48,6 +48,28 @@ export function createAway(api) {
     api.saveJson('players.json', players);
   }
 
+  /**
+   * ↩️ 12/27 主人回覆留言：讓留言的人知道。r＝那則留言的時間
+   *   在線上 → 馬上跳（只有第一次回才跳，之後改字不再吵）；不在 → 寫進「你不在的時候⋯」，主人又改、拿掉就跟著改
+   */
+  function noteRe(owner, to, r, text, first) {
+    const w = to && to !== owner && players[to];
+    if (!w) return;
+    const old = w.aw?.find((e) => e.k === 'noteRe' && e.r === r && e.v === owner);
+    if (old) {
+      if (text) old.x = text;
+      else w.aw = w.aw.filter((e) => e !== old);
+      return api.saveJson('players.json', players);
+    }
+    if (!text || !first) return;
+    const on = api.socketsOf(to);
+    for (const s of on) s.emit('noteRe', { name: api.nameOfVid(owner), text });
+    if (on.length) return;
+    log(owner === to ? null : to, 'noteRe', owner, text);
+    const e = w.aw?.at(-1);
+    if (e?.k === 'noteRe') Object.assign(e, { r, x: text });
+  }
+
   /** 整理成小卡要的樣子：{ visit: [名字], like: [名字], note: [{n,x}], dine: [{n,x}], water: [名字], bottle: [{n,x}], reply: [{n,x,y}] } */
   function view(w) {
     const cut = Date.now() - AWAY_DAYS * 86400e3;
@@ -58,7 +80,7 @@ export function createAway(api) {
       const n = api.nameOfVid(e.v);
       const g = (out[e.k] ??= []);
       if (e.k === 'reply') g.push({ n, x: e.x ?? '', y: e.y ?? '' });
-      else if (e.k === 'note' || e.k === 'bottle' || e.k === 'dine') g.push({ n, x: e.x ?? '' });
+      else if (e.k === 'note' || e.k === 'noteRe' || e.k === 'bottle' || e.k === 'dine') g.push({ n, x: e.x ?? '' });
       else if (!g.includes(n)) g.push(n);
     }
     return out;
@@ -139,5 +161,5 @@ export function createAway(api) {
     return { ok: true, kept: wal.bkp };
   }
 
-  return { log, view, deliver, bottleReply, myBottles, keep };
+  return { log, noteRe, view, deliver, bottleReply, myBottles, keep };
 }

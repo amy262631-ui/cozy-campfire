@@ -3,17 +3,19 @@ import { fitLeftStack } from './fitLeftStack.js';
 import { addCloseX } from './CloseX.js';
 import { translateChatEx } from '../network/chatTranslate.js';
 import { modBtn } from './ModTools.js';
+import { createNoteReply } from './NoteReply.js';
 
 /**
  * 帳篷裡的「按讚」「留言本」：拜訪別人的帳篷時可以按讚、留一句話；主人看得到大家的留言。
  *   onLike()      → Promise<{ liked, likes } | null>
  *   onNote(text)  → Promise<string | null>（錯誤訊息）
  *   onDelNote(at) → Promise<boolean>（主人刪掉一則留言）
+ *   onReply(at, text) → Promise<string | null>（主人回覆一則留言；空字＝拿掉；回傳錯誤訊息）
  */
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 export class GuestPanel {
-  constructor({ onLike, onNote, onDelNote, onLeave, onHome, root = document.getElementById('ui') }) {
+  constructor({ onLike, onNote, onDelNote, onReply, onLeave, onHome, root = document.getElementById('ui') }) {
     this.root = root;
     Object.assign(this, { onLike, onNote, onDelNote, onLeave, onHome });
     this.home = null;
@@ -53,6 +55,7 @@ export class GuestPanel {
     this.bookBtn = $('#guest-book');
     this.panel = $('#guest-panel');
     this.list = $('#guest-list');
+    this.reply = createNoteReply({ list: this.list, onReply, render: () => this.render() }); // ↩️ 12/27 主人回覆
     this.titleEl = $('#guest-title');
     this.input = $('#guest-input');
     this.msg = $('#guest-msg');
@@ -144,6 +147,7 @@ export class GuestPanel {
     } else if (this.tools.parentElement !== this.root) this.root.append(this.tools);
     this.tools.classList.toggle('stacked', this.tools.parentElement === homeTools);
     requestAnimationFrame(() => fitLeftStack(this.tools.classList.contains('stacked') ? homeTools : this.tools)); // 📱 不壓到聊天列、搖桿
+    this.reply.reset();
     if (!home) this.close();
     this.render();
   }
@@ -215,23 +219,27 @@ export class GuestPanel {
     if (!this.panel.classList.contains('show')) return;
     // 🏷️ 12/8 帳篷有名字：「📖 小熊的森林小屋・主人 小熊」
     this.titleEl.textContent = h.tn ? (this.mine ? t('📖 {tn}・我的留言本', { tn: h.tn }) : t('📖 {tn}・主人 {name}', { tn: h.tn, name: h.name || t('旅人') })) : this.mine ? t('📖 我的帳篷留言本') : t('📖 {name} 的留言本', { name: h.name || t('旅人') });
-    this.list.innerHTML = notes.length
+    const html = notes.length
       ? [...notes]
           .reverse()
-          .map((n, i) => `<div class="guest-note" data-gi="${i}"><b>${esc(n.n)}${this.mine && n.v ? ` <small class="guest-id">${esc(n.v)}</small>` : ''}</b><span>${esc(n.t)}</span>${this.mine ? `<button type="button" class="guest-del" data-gdel="${n.at}" title="${t('刪掉這則留言？')}">🗑️</button>` : h.au ? modBtn({ kind: 'home', key: n.at, hid: n.v, name: n.n, text: n.t }) : ''}</div>`)
+          .map((n, i) => `<div class="guest-note" data-gi="${i}"><b>${esc(n.n)}${this.mine && n.v ? ` <small class="guest-id">${esc(n.v)}</small>` : ''}</b><span>${esc(n.t)}</span>${this.mine ? `<button type="button" class="guest-del" data-gdel="${n.at}" title="${t('刪掉這則留言？')}">🗑️</button>` : h.au ? modBtn({ kind: 'home', key: n.at, hid: n.v, name: n.n, text: n.t }) : ''}${this.reply.html(n, this.mine)}</div>`)
           .join('')
       : `<div class="guest-empty">${this.mine ? t('還沒有人留言，開放參觀後旅人就能來留言') : t('還沒有人留言，當第一個吧')}</div>`;
+    this.reply.keep(() => (this.list.innerHTML = html));
     // 🌐 作者 11/28：別國語言的留言自動翻成自己的語言（每則下面多一行；伺服器翻過的大家共用，翻不了就只顯示原文）
     const list = this.list;
-    [...notes].reverse().slice(0, 40).forEach((n, i) => {
-      translateChatEx(n.t, true).then((r) => {
-        const el = r?.out && list.querySelector(`.guest-note[data-gi="${i}"]`);
-        if (!el || el.querySelector('.guest-tr')) return;
+    const put = (text, i, sel) =>
+      translateChatEx(text, true).then((r) => {
+        const el = r?.out && list.querySelector(`.guest-note[data-gi="${i}"] ${sel}`);
+        if (!el || el.nextElementSibling?.classList.contains('guest-tr')) return;
         const tr = document.createElement('div');
         tr.className = 'guest-tr';
         tr.textContent = `🌐 ${r.out}`;
-        el.querySelector('span')?.after(tr);
+        el.after(tr);
       });
+    [...notes].reverse().slice(0, 40).forEach((n, i) => {
+      put(n.t, i, '> span');
+      if (n.re) put(n.re.t, i, '.nr-t');
     });
   }
 }

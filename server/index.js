@@ -9432,13 +9432,36 @@ io.on('connection', (socket) => {
     ack?.({ ok: true });
   });
 
+  // ↩️ 12/27 主人回覆自己留言本的一則（玩家建議）：{ at, text }；空字＝拿掉。一則留言一個回覆，不送松果
+  let lastNoteRe = 0;
+  socket.on('homeNoteRe', (data = {}, ack) => {
+    const h = player?.vid && homes[player.vid];
+    const note = h?.notes?.find((x) => x.at === Number(data.at));
+    if (!note) return ack?.({ ok: false });
+    const text = String(data.text ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 60);
+    const now = Date.now();
+    if (text) {
+      if (banOf(player.vid, 'mute')) return ack?.({ ok: false, reason: 'muted' });
+      if (now - lastNoteRe < 2000) return ack?.({ ok: false, reason: 'tooFast' });
+      lastNoteRe = now;
+      note.re = { t: text, at: now };
+    } else if (note.re) delete note.re;
+    else return ack?.({ ok: false });
+    away.noteRe(player.vid, note.v && vidOfHidAny(note.v), note.at, text, !note.rn);
+    if (text) note.rn = 1; // 通知過了：再改字不會一直跳
+    saveJson('homes.json', homes);
+    io.to(`home:${player.vid}`).emit('homeUpdate', { owner: homeId(player.vid), home: publicHome(h) });
+    ack?.({ ok: true });
+  });
+
   socket.on('homeNoteDel', (data = {}, ack) => {
     const h = player?.vid && homes[player.vid];
     if (!h?.notes) return ack?.({ ok: false });
     const at = Number(data.at);
-    const before = h.notes.length;
-    h.notes = h.notes.filter((x) => x.at !== at);
-    if (h.notes.length === before) return ack?.({ ok: false });
+    const gone = h.notes.find((x) => x.at === at);
+    if (!gone) return ack?.({ ok: false });
+    h.notes = h.notes.filter((x) => x !== gone);
+    if (gone.re) away.noteRe(player.vid, vidOfHidAny(gone.v), at, ''); // ↩️ 對方還沒看到的回覆也收回
     saveJson('homes.json', homes);
     io.to(`home:${player.vid}`).emit('homeUpdate', { owner: homeId(player.vid), home: publicHome(h) });
     ack?.({ ok: true });

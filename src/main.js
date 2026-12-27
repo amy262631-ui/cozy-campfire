@@ -71,6 +71,7 @@ import { ALL_COLORS, CATALOG_BY_ID, gridOf, expandPrice, fishFits, stackAt, canA
 import { YARD_BY_ID, YARD_USES } from './game/yardCatalog.js';
 import { FUR_PALETTES } from './player/characters/furPalettes.js';
 import { BASE_FUR, PREMIUM_FUR, TAILS, EARS, TAIL_BY_ID, EAR_BY_ID, SPECIES_TAIL, SPECIES_EARS } from './game/looks.js';
+import { createNoteReply } from './ui/NoteReply.js';
 import { GuestPanel } from './ui/GuestPanel.js';
 import { WeekPick } from './ui/WeekPick.js'; // 🎁 12/9 每週任務做完自己挑
 import { setupPairEmotes } from './social/pairEmotes.js'; // 👯 12/12 雙人動作彩蛋
@@ -5436,13 +5437,44 @@ async function init() {
     actions.sit({ ...st, yard: true });
     return true;
   };
+  /** ↩️ 12/27 主人回覆一則留言（留言本、郵筒共用）；空字＝拿掉。回傳錯誤的字，成功回 null */
+  async function replyNote(at, text) {
+    const r = await net.request('homeNoteRe', { at, text });
+    if (r?.ok) {
+      audio.sfx('tap');
+      hud.toast(text ? t('↩️ 回覆了，對方會收到') : t('🗑️ 刪掉了'), 2500);
+      return null;
+    }
+    return !r ? t('還沒連上伺服器，等一下再試') : r.reason === 'muted' ? t('🔇 你暫時不能說話') : r.reason === 'tooFast' ? t('等一下再試') : t('沒有送出，再試一次');
+  }
+  net.on('noteRe', ({ name, text } = {}) => {
+    audio.sfx('bell');
+    const msg = t('📖 {name} 回覆了你的留言：「{text}」', { name, text });
+    social.addLog('', msg, { system: true, big: true });
+    hud.toast(msg, 7000);
+  });
   async function openMailbox() {
     const res = await net.request('mailbox');
     if (!res?.ok) return hud.toast(t('還沒連上伺服器，等一下再試'));
     const when = (at) => new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(at));
     const visits = res.visits.length ? res.visits.map((v) => `<div class="craft-row"><div class="craft-info"><b>👣 ${escapeHtml(v.n)}</b><small>${when(v.at)}</small></div></div>`).join('') : `<div class="dex-note">${t('還沒有人來過，邀朋友來玩吧！')}</div>`;
-    const notes = res.notes.length ? res.notes.map((n) => `<div class="craft-row"><div class="craft-info"><b>✉️ ${escapeHtml(n.n)}</b><div>${escapeHtml(n.t)}</div><small>${when(n.at)}</small></div></div>`).join('') : `<div class="dex-note">${t('還沒有留言')}</div>`;
-    modal.open(t('📮 我的信箱'), `<div class="dex-note">${t('👣 最近誰來過我家')}</div>${visits}<div class="dex-note">${t('✉️ 大家的留言')}</div>${notes}`);
+    let reply;
+    const notes = () => res.notes.length ? res.notes.map((n) => `<div class="craft-row"><div class="craft-info"><b>✉️ ${escapeHtml(n.n)}</b><div>${escapeHtml(n.t)}</div><small>${when(n.at)}</small>${reply.html(n, true)}</div></div>`).join('') : `<div class="dex-note">${t('還沒有留言')}</div>`;
+    modal.open(t('📮 我的信箱'), `<div class="dex-note">${t('👣 最近誰來過我家')}</div>${visits}<div class="dex-note">${t('✉️ 大家的留言')}</div><div id="mb-notes"></div>`, (body) => {
+      const list = body.querySelector('#mb-notes');
+      const render = () => reply.keep(() => (list.innerHTML = notes()));
+      reply = createNoteReply({
+        list,
+        render,
+        onReply: async (at, text) => {
+          const e = await replyNote(at, text);
+          const n = res.notes.find((x) => x.at === at);
+          if (!e && n) n.re = text ? { t: text } : undefined;
+          return e;
+        },
+      });
+      render();
+    });
   }
   function writeYardNote(hid, name) {
     modal.open(t('✉️ 在 {name} 的郵筒留言', { name: name || t('旅人') }), `<div class="dex-note">${t('留一句話給主人（最多 60 字），主人打開郵筒就看得到')}</div><input class="join-input" id="ynote" maxlength="60" /><div class="outfit-today"><button type="button" id="ynote-go">${t('投進郵筒')}</button></div>`, (body) => {
@@ -9499,6 +9531,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (!res) return t('還沒連上伺服器，等一下再試');
       return res.reason === 'tooFast' ? t('慢慢來，15 秒後再留言 🙂') : res.reason === 'muted' ? t('🔇 你暫時不能說話') : t('沒留成，再試一次吧');
     },
+    onReply: (at, text) => replyNote(at, text),
     onDelNote: async (at) => {
       const res = await net.request('homeNoteDel', { at });
       if (res?.ok) hud.toast(t('🗑️ 刪掉了'));
