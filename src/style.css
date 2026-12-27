@@ -9397,7 +9397,7 @@ body .bulk-bar.idle { left: auto; right: 10px; top: 118px; bottom: auto; transfo
 .bb-text { font-size: 15px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
 .bb-meta { font-size: 13px; color: #8a7458; margin-top: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .bb-reply { font-size: 14px; margin-top: 4px; padding: 4px 8px; background: #f3ead8; border-radius: 8px; }
-.bb-del { margin-left: auto; }
+.bb-del { margin-left: auto; color: #6d4a2c !important; background: #f0dfc0 !important; }
 .bb-back { margin-top: 10px; width: 100%; }
 
 /* 🎵 12/15 選歌＋新歌教學亮燈 */
@@ -10447,8 +10447,9 @@ body.sw .ui-size-btn { right: 156px; }
 .ib-quest { display: flex; align-items: center; width: 100%; padding: 10px 12px; border: 0; border-radius: 12px; background: rgba(255, 200, 97, 0.16); color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 .ib-quest b { margin: 0 3px; color: #ffc861; }
 .ib-quest span { margin-left: auto; color: #ffd58a; white-space: nowrap; }
-.ib-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 11px 0 9px; }
-.ib-tabs button { position: relative; padding: 8px 2px; border: 1px solid transparent; border-radius: 12px; background: rgba(255, 255, 255, 0.07); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.ib-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin: 11px 0 9px; }
+.ib-tabs button { position: relative; padding: 8px 2px; border: 1px solid transparent; border-radius: 12px; background: rgba(255, 255, 255, 0.07); color: inherit; font: inherit; font-size: 12px; white-space: nowrap; overflow: visible; cursor: pointer; }
+.ib-tabs b { display: block; font-size: 17px; line-height: 1.3; }
 .ib-tabs .on { background: #6d4a2c; border-color: #ffc861; }
 .ib-tabs i { position: absolute; top: -7px; right: -3px; min-width: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #e5484d; color: #fff; font: 700 11px/18px sans-serif; }
 .ib-list { display: flex; flex-direction: column; gap: 6px; }
@@ -10462,6 +10463,7 @@ body.sw .ui-size-btn { right: 156px; }
 .ib-row .ib-at { font-size: 11.5px; opacity: 0.6; }
 .ib-row > .mini-btn { align-self: center; flex: none; }
 .ib-foot { text-align: center; opacity: 0.7; }
+@media (max-width: 480px) { body.sw:not(.touch) .title-main { max-width: calc(100vw - 230px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 /* 直拿的手機：右上角多一顆 📬，左邊的標題縮一點，營火那條才不會被蓋住（外文標題太長用…） */
 @media (max-width: 480px) {
   body.touch .title { gap: 8px; width: calc(100vw - 172px); }

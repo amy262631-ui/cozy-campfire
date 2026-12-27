@@ -8,11 +8,12 @@ import { t } from '../i18n/i18n.js';
 import { DISH_BY_ID, dishName } from '../game/cooking.js';
 import { bigEvents } from '../game/inboxEvents.js';
 import { createNoteReply } from './NoteReply.js';
+import { bottleBook } from './BottleBook.js';
 import { translateChatEx } from '../network/chatTranslate.js';
 
 const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const EV_KEY = 'cc_ib_ev';
-const TAB_OF = { tent: 'tent', news: 'news', event: 'news' }; // 其他都是 msg
+const TAB_OF = { reply: 'bottle', bottle: 'bottle', tent: 'tent', news: 'news', event: 'news' }; // 其他都是 msg
 
 /** 3 個以內列名字，多的寫「等 N 人」 */
 const who = (list = []) => (list.length > 3 ? t('{list} 等 {n} 人', { list: list.slice(0, 3).join(t('、')), n: list.length }) : list.join(t('、')));
@@ -25,7 +26,7 @@ function when(at) {
   return `${Number(mo)}/${Number(d)}`;
 }
 
-export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSupport, openBottles, openQuest, questLeft, onBottle }) {
+export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSupport, openQuest, questLeft }) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.id = 'inbox-btn';
@@ -55,11 +56,10 @@ export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSup
     dot.hidden = !n;
     dot.textContent = n > 99 ? '99+' : n;
   };
-  net.on('inbox', ({ n = 0, hello, bottle } = {}) => {
+  net.on('inbox', ({ n = 0, hello } = {}) => {
     const more = n > srvN;
     srvN = n;
     badge();
-    if (bottle) onBottle();
     if (hello && n) {
       // 登入卡、更新公告先跳完，晚一點再說一句（不疊在一起）
       setTimeout(() => {
@@ -129,19 +129,29 @@ export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSup
     badge();
     modal.open(
       t('📬 我的信箱'),
-      `${left ? `<button type="button" class="ib-quest">${t('📒 今天的任務還剩 {n} 題', { n: `<b>${left}</b>` })}<span>${t('去看 ›')}</span></button>` : ''}<div class="ib-tabs"></div><div class="ib-list"></div><div class="dex-note ib-foot">${t('消息留 14 天，之後自動清掉')}</div>`,
+      `${left ? `<button type="button" class="ib-quest">${t('📒 今天的任務還剩 {n} 題', { n: `<b>${left}</b>` })}<span>${t('去看 ›')}</span></button>` : ''}<div class="ib-tabs"></div><div class="ib-list"></div><div class="dex-note ib-foot">${t('消息留 14 天，之後自動清掉（漂流瓶的信會一直留著）')}</div>`,
       (body) => {
         const list = body.querySelector('.ib-list');
         const tabs = body.querySelector('.ib-tabs');
         let reply = null;
+        const book = bottleBook((e, d) => net.request(e, d)); // 📜 漂流瓶
         const draw = () => {
           const of = (x) => TAB_OF[x.k] ?? 'msg';
-          tabs.innerHTML = [['all', t('全部')], ['msg', t('💬 留言')], ['tent', t('🏕️ 帳篷')], ['news', t('📢 公告')]]
+          tabs.innerHTML = [['all', t('📬 全部')], ['msg', t('💬 留言')], ['bottle', t('📜 漂流瓶')], ['tent', t('🏕️ 帳篷')], ['news', t('📢 公告')]]
             .map(([id, zh]) => {
+              const [ic, ...nm] = zh.split(' ');
               const n = rows.filter((x) => x.new && (id === 'all' || of(x) === id)).length;
-              return `<button type="button" data-ibt="${id}" class="${id === tab ? 'on' : ''}">${zh}${n ? `<i>${n}</i>` : ''}</button>`;
+              return `<button type="button" data-ibt="${id}" class="${id === tab ? 'on' : ''}"><b>${ic}</b>${nm.join(' ')}${n ? `<i>${n}</i>` : ''}</button>`;
             })
             .join('');
+          if (tab === 'bottle') {
+            // 新的回信、愛心就寫在信上面；整本留著，不受 14 天限制
+            list.innerHTML = '';
+            const box = document.createElement('div');
+            list.append(box);
+            book.load().then(() => box.isConnected && book.draw(box));
+            return;
+          }
           const L = rows.map((x, i) => [x, i]).filter(([x]) => tab === 'all' || of(x) === tab);
           reply.keep(() => {
             list.innerHTML = L.length
@@ -182,7 +192,11 @@ export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSup
           const k = e.target.closest('[data-iba]')?.dataset.iba;
           if (!k) return;
           if (k === 'sup') return openSupport('reply');
-          if (k === 'bottle') return openBottles();
+          if (k === 'bottle') {
+            tab = 'bottle';
+            reply.reset();
+            return draw();
+          }
           const x = rows[Number(e.target.closest('[data-ib]').dataset.ib)];
           modal.close();
           updNews.show(x.page);

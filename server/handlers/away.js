@@ -128,7 +128,7 @@ export function createAway(api) {
     setTimeout(() => {
       if (!socket.connected || !players[vid]) return;
       const L = rows(vid).filter((x) => x.new);
-      socket.emit('inbox', { n: L.length, hello: 1, bottle: L.some((x) => x.k === 'reply') });
+      socket.emit('inbox', { n: L.length, hello: 1 });
     }, 5000);
   }
   /** 打開信箱：全部看過了 */
@@ -167,7 +167,6 @@ export function createAway(api) {
     api.saveBottles();
     api.saveJson('players.json', players);
     const orig = b.text.slice(0, 16);
-    if (players[b.v]) players[b.v].bnew = 1; // 📜 背包「漂流瓶」分頁亮紅點
     for (const s2 of api.socketsOf(b.v)) s2.emit('bottleReply', { name: player.name, text: orig, reply: text });
     log(b.v, 'reply', player.vid, text, orig);
     ack?.({ ok: true });
@@ -179,10 +178,11 @@ export function createAway(api) {
    */
   function myBottles(player, wal) {
     if (!player?.vid || !wal) return { ok: false };
+    const last = (b) => b.rps?.at(-1)?.at ?? b.at; // 剛有人回信的排最上面
     const mine = bottles
       .filter((b) => b.v === player.vid)
       .slice(-30)
-      .reverse()
+      .sort((p, q) => last(q) - last(p))
       .map((b) => ({ k: b.k, text: b.text, at: b.at, hearts: (b.hv ?? []).length, read: b.read ?? 0, rps: (b.rps ?? []).map((r) => ({ n: api.nameOfVid(r.v) || '?', t: r.t, at: r.at })) }));
     const kept = wal.bkp ?? [];
     delete wal.bnew;

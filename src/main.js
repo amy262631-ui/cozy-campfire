@@ -189,7 +189,6 @@ const ownColsOf = (lk, o) => (o.src !== 'fish' ? o.colors.map((_, i) => i) : lk.
 const wdSw = (o, cc) => (cc[1] != null && o.colors.every((x) => x[0] === cc[0]) ? `linear-gradient(135deg, ${wdHex(cc[0])} 45%, ${wdHex(cc[1])} 45%)` : wdHex(cc[0]));
 import { SOOTY_AT, SEASONINGS, SEASON_BY_ID, SEASON_PRICE, SEASON_USES, SEASON_MAX, POT_MAX, POT_RECIPES, DARK, FLAVORS, FLAVOR_TOTAL, unlockHave, unlockLabel, potResult, POT_AQ_TYPES, POT_AQ_NO } from './game/potCooking.js';
 import { initAwayNews, replyBoxHtml, bindReplyBox } from './ui/AwayNews.js';
-import { openBottleBook } from './ui/BottleBook.js'; // 📜 12/15 我的漂流瓶
 import { DISHES, DISH_BY_ID, dishName, myDishes as ownedDishes, activeBuff, DISH_FX, BUFFS, BUFF_MS, homeCanCook, dishOn, dishLimited, seaOk, spaEggN, spaEggOk, OVEN_GAME, bookOver } from './game/cooking.js';
 import { museumItems, museumCats, MUSEUM_BY_ID, dishFits } from './game/museum.js';
 import { autoLayout } from './game/autoLayout.js';
@@ -3152,16 +3151,13 @@ async function init() {
     }
   }
   let bagFish = null; // 🐟 背包「魚」分頁：伺服器給的保冷箱 { fk, rel }
-  let bottleNew = false; // 📜 12/15 有新的漂流瓶回信（背包分頁亮 🔴）
-  net.on('bottleReply', () => (bottleNew = true));
   /** 🎒 背包（11/07 作者：吃料理不用再進圖鑑或造型）：🍱 料理、🧺 採集籃、👒 造型 */
   // 🎒 12/19 背包改版第 2 批（作者 13:38 確認示意圖）：衣櫃、稱號、漂流瓶也在同一個背包框裡打開，上面的分頁列一直都在
   // 12/22 外文分類名稱太長會被切掉 → 分頁列用短的（中文不變）
   const BAG_SHORT = {
-    en: { dish: 'Food', furn: 'Decor', look: 'Outfits', bottle: 'Bottles' },
+    en: { dish: 'Food', furn: 'Decor', look: 'Outfits' },
     ja: { look: '服' },
-    ko: { bottle: '유리병' },
-    ru: { dish: 'Еда', basket: 'Сбор', look: 'Наряды', bait: 'Наживка', bottle: 'Письма' },
+    ru: { dish: 'Еда', basket: 'Сбор', look: 'Наряды', bait: 'Наживка' },
   };
   const bagTabsOf = () => [
     ['dish', '🍱', t('料理')],
@@ -3173,7 +3169,6 @@ async function init() {
     ...(open1211() ? [['title', '🏅', t('稱號')]] : []), // 🏅 12/7 稱號櫃（12/11 開）
     ...(tmOpen() ? [['tmap', '🗺️', t('藏寶圖'), tmap?.dot()]] : []), // 🗺️ 1/25
     ...(parrotOpen() ? [['parrot', '🦜', t('鸚鵡')]] : []), // 🦜 3/15
-    ['bottle', '📜', t('漂流瓶'), bottleNew], // 📜 12/15 我的漂流瓶（有新回信亮紅點）
   ].map(([id, icon, label, ...x]) => [id, icon, BAG_SHORT[lang]?.[id] ?? label, ...x]);
   const bagTabBar = (tab) => `<div class="bag2-tabs" role="tablist">${bagTabsOf().map(([id, icon, label, dot]) => `<button type="button" role="tab" aria-selected="${id === tab}" data-bag="${id}" class="${id === tab ? 'on' : ''}"><i>${icon}</i><span>${label}</span>${dot ? '<b class="bag2-dot"></b>' : ''}</button>`).join('')}</div>`;
   /** 稱號、漂流瓶：外面包一層背包框（分頁列＋內容） */
@@ -3189,7 +3184,6 @@ async function init() {
     if (id === 'parrot') return parrots.open();
     if (id === 'tmap') return tmap.open();
     if (id === 'bait') return openBaitBag();
-    if (id === 'bottle') return (bottleNew = false), openBottleBook({ modal, request: (e, d) => net.request(e, d), toast: (m) => hud.toast(m), back: () => openBag('dish'), frame: bagFrame('bottle') });
     return openBag(id);
   };
   /**
@@ -3467,7 +3461,7 @@ async function init() {
         jfGlowBag(body, tab); // 💡 12/19 放生水母亮燈引導
         for (const b of body.querySelectorAll('[data-bag]'))
           b.addEventListener('click', async () => {
-            if (['look', 'title', 'bottle', 'bait', 'parrot', 'tmap'].includes(b.dataset.bag)) return bagGo(b.dataset.bag); // 🎒 12/19 第 2 批：留在背包框裡
+            if (['look', 'title', 'bait', 'parrot', 'tmap'].includes(b.dataset.bag)) return bagGo(b.dataset.bag); // 🎒 12/19 第 2 批：留在背包框裡
             if (b.dataset.bag === 'fish') {
               const r = await net.request('potInfo', {});
               if (r?.ok) bagFish = { fk: r.fk ?? {}, rel: r.rel ?? { tot: 0, g: 0 }, craft: r.craft ?? {} };
@@ -6477,7 +6471,7 @@ async function init() {
           const btn = e.currentTarget;
           btn.disabled = true;
           const r = await net.request('bottleKeep', { k });
-          if (r?.ok) (btn.textContent = t('📌 已收藏')), hud.toast(t('📌 收藏好了！在 🎒 背包 →「📜 漂流瓶」看得到'));
+          if (r?.ok) (btn.textContent = t('📌 已收藏')), hud.toast(t('📌 收藏好了！在 📬 我的信箱 →「📜 漂流瓶」看得到'));
           else (btn.disabled = false), hud.toast(r?.reason === 'full' ? t('收藏滿 30 封了，先拿掉幾封吧') : t('沒收藏成，再試一次吧'));
         });
         body.querySelector('#btl-rep')?.addEventListener('click', async (e) => {
@@ -9195,13 +9189,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   setupInbox({
     net, hud, audio, modal, updNews, replyNote,
     openSupport: (k) => openSupport(k),
-    openBottles: () => openBag('bottle'),
     openQuest: () => openQuest(),
     questLeft: async () => {
       const v = await net.request('questInfo', {});
       return v?.ok ? (qLeft('daily', v) ?? 0) + (qLeft('holiday', v) ?? 0) : 0;
     },
-    onBottle: () => (bottleNew = true),
   });
   updNews.payOn = () => payOn; // 💝 月票開通了才顯示月票的公告
   // 🎣 作者 11/29：12/4 凌晨 0 點新東西自動打開；那時候還在線上的人也直接跳公告（不用重新整理）

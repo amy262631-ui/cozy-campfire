@@ -15,7 +15,7 @@ import { buildBugSuit } from './outfitBug.js'; // 🐛🦋 2027/3 毛毛蟲變�
 import { buildManga } from './outfitManga.js'; // 💢 2027/1 漫畫符號髮夾
 import { happiPattern, buildFoxMask } from './outfitEnnichi.js'; // 🏮 12/19 緣日：法被、狐狸面具
 import { buildHeartDress, buildHeartClip, buildHeartWand } from './outfitHeart.js'; // 💖 12/18 愛心蝴蝶結魔法少女
-import { backWings, backRack, backPack } from './outfitBacks.js'; // 🎒 12/24 背後造型重做
+import { backWings, backRack, backPack, backShell, backAcorn } from './outfitBacks.js'; // 🎒 12/24 背後造型重做
 import { buildLeafCape } from './outfitLeaf.js';
 import { buildDress, buildMagicDress, buildMagicPin, buildFlowerCrown, buildStarCape, buildMagicWand2, buildMaidApron, buildMaidHead, buildMaidNeckBow } from './outfitMagic.js'; // 🪄🎀 12/18 魔法少女三套、女僕
 import { buildPicnicBasket, buildRoundBag, buildBearBag, buildToteBag, buildTackleBox, buildMessengerBag, buildPearlNecklace } from './outfitBags.js'; // 👜 12/18 手提包
@@ -796,24 +796,12 @@ export function buildOutfit(id, opts = {}) {
       Object.assign(g.userData, b.userData);
       break;
     }
-    case 'shell': {
-      const shell = add(new THREE.TorusGeometry(0.13, 0.08, 10, 20), m1, 0, 0.5, -0.38);
-      shell.rotation.y = Math.PI / 2;
-      sphere(0.09, m2, 0, 0.5, -0.38, 0.9, 1, 1);
+    case 'shell':
+      g.add(...backShell(o.c1, o.c2).children);
       break;
-    }
-    case 'pinepack': {
-      const body = sphere(0.18, m1, 0, 0.47, -0.38, 0.95, 1.2, 0.8);
-      body.rotation.x = 0.1;
-      for (let r = 0; r < 4; r++) {
-        for (let i = 0; i < 5; i++) {
-          const a = -0.9 + (i / 4) * 1.8;
-          const sc = add(new THREE.ConeGeometry(0.04, 0.06, 4), m2, Math.sin(a) * 0.15, 0.33 + r * 0.09, -0.44 - Math.cos(a) * 0.08);
-          sc.rotation.x = -1.2;
-        }
-      }
+    case 'pinepack':
+      g.add(...backAcorn(o.c1, o.c2).children);
       break;
-    }
     case 'cloud': {
       for (const [x, y, r] of [[0, 0.5, 0.15], [-0.14, 0.44, 0.11], [0.14, 0.45, 0.12], [0.06, 0.6, 0.11], [-0.07, 0.58, 0.1]]) {
         sphere(r, x === 0 && y === 0.5 ? m1 : m2, x, y, -0.38, 1, 1, 0.75);

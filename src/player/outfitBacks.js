@@ -151,3 +151,61 @@ export function backPack(c1, c2, deco) {
   for (const c of g.children) c.position.z += 0.03;
   return bake(g);
 }
+
+/** 背帶：從包包繞過肩膀到胸前（蝸牛殼、橡實用） */
+function straps(g, color) {
+  const m = M(color);
+  for (const q of [-1, 1]) {
+    const p = new THREE.CatmullRomCurve3([[0.1, 0.6, -0.3], [0.17, 0.66, -0.12], [0.2, 0.62, 0.12], [0.215, 0.48, 0.25], [0.2, 0.34, 0.2], [0.24, 0.3, 0], [0.13, 0.33, -0.28]].map(([x, y, z]) => new THREE.Vector3(q * x, y, z)));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(p, 20, 0.017, 6), m));
+  }
+}
+/** 🐌 蝸牛殼（12/27 作者「方向照本來，要避開尾巴」）：螺旋在左右兩側、從後面看是一圈圓圓的殼；整顆往上移 */
+export function backShell(c1, c2) {
+  const g = new THREE.Group();
+  // 裡面看不到的那半圈不畫（省一半）
+  const N = 72, K = 18, P = [], C = [], I = [];
+  const A = col(c1), B = col(c2), L = col(0xf6dcb4), c = new THREE.Color();
+  for (const q of [-1, 1]) {
+    const base = P.length / 3;
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, a = -1.35 + u * 5.25 * PI; // 由外往內繞，愈來愈細、愈來愈往旁邊凸；頭尾收圓，不會看到空心
+      const r = 0.145 * (1 - u) ** 1.15 + 0.004, tr = (0.08 * (1 - u) ** 0.95 + 0.015) * Math.sin(Math.min(1, (i + 0.05) / 6, (N - i + 0.05) / 5) * PI / 2), out = -0.012 + 0.15 * u ** 0.85;
+      for (let k = 0; k <= K; k++) {
+        const b = (k / K) * PI * 2, cb = Math.cos(b), sb = Math.sin(b), rr = r + cb * tr;
+        P.push(q * (out + sb * tr), Math.sin(a) * rr, Math.cos(a) * rr);
+        c.copy(A);
+        if (cb < -0.45) c.lerp(B, 0.9); // 兩圈中間的縫
+        else if (cb > 0.35 && cb < 0.8 && sb > 0) c.lerp(B, 0.62);
+        else if (sb > 0.8) c.lerp(L, 0.7);
+        if (Math.sin(a * 9) > 0.93) c.lerp(B, 0.22); // 一條一條的生長紋
+        C.push(c.r, c.g, c.b);
+        if (i < N && k < K && (i < N * 0.45 || Math.sin(((k + 0.5) / K) * PI * 2) > -0.45)) { const v = base + i * (K + 1) + k; I.push(v, v + K + 1, v + 1, v + 1, v + K + 1, v + K + 2); }
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); geo.setIndex(I); geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, paint({ roughness: 0.4 })); m.position.set(0, 0.555, -0.4);
+  const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 6), M(0x7fae5a)); leaf.scale.set(0.55, 1, 0.2); leaf.position.set(0.09, 0.735, -0.35); leaf.rotation.z = -0.8; g.add(leaf);
+  straps(g, 0x7a4c2c);
+  bake(g);
+  g.add(m);
+  return g;
+}
+/** 🌰 橡實背包（12/27 作者給參考圖；帽子要光滑，不要小顆粒） */
+export function backAcorn(c1, c2) {
+  const g = new THREE.Group(), s = new THREE.Group();
+  const lathe = (p) => new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), 24);
+  const curve = (p, n) => new THREE.SplineCurve(p.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(n).map((v) => [Math.max(0.0001, v.x), v.y]);
+  s.add(new THREE.Mesh(lathe(curve([[0, -0.228], [0.012, -0.217], [0.06, -0.182], [0.118, -0.118], [0.158, -0.045], [0.172, 0.03]], 16)), M(c1, { side: THREE.DoubleSide })));
+  s.add(new THREE.Mesh(lathe(curve([[0.15, 0.004], [0.185, -0.012], [0.203, 0.012], [0.198, 0.06], [0.165, 0.118], [0.1, 0.158], [0, 0.172]], 20)), M(c2, { side: THREE.DoubleSide })));
+  const stem = new THREE.CatmullRomCurve3([[0, 0.155, 0], [0.006, 0.205, 0], [0.034, 0.252, 0]].map((v) => new THREE.Vector3(...v)));
+  s.add(new THREE.Mesh(new THREE.TubeGeometry(stem, 8, 0.018, 8), M(0x8a4a26)));
+  const cut = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), M(0xa86238)); cut.scale.y = 0.55; cut.position.set(0.035, 0.254, 0); s.add(cut);
+  const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 6), M(0x7fae5a)); leaf.scale.set(1, 0.42, 0.16); leaf.position.set(-0.05, 0.212, -0.01); leaf.rotation.z = -0.5; s.add(leaf);
+  for (const [y, h, r] of [[-0.05, 0.032, 0.157], [-0.105, 0.015, 0.127]]) { const w = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), M(0xffe9a8)); const a = -PI / 2 + 0.5; w.scale.set(0.012, h, 0.012); w.position.set(Math.cos(a) * r, y, Math.sin(a) * r); w.rotation.x = -0.3; s.add(w); }
+  s.position.set(0, 0.54, -0.425); s.rotation.set(-0.06, 0, 0.14); g.add(s);
+  straps(g, 0x7a4c2c);
+  return bake(g);
+}
