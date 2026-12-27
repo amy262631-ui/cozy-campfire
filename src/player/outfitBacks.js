@@ -204,7 +204,6 @@ export function backAcorn(c1, c2) {
   s.add(new THREE.Mesh(new THREE.TubeGeometry(stem, 8, 0.018, 8), M(0x8a4a26)));
   const cut = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), M(0xa86238)); cut.scale.y = 0.55; cut.position.set(0.035, 0.254, 0); s.add(cut);
   const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 6), M(0x7fae5a)); leaf.scale.set(1, 0.42, 0.16); leaf.position.set(-0.05, 0.212, -0.01); leaf.rotation.z = -0.5; s.add(leaf);
-  for (const [y, h, r] of [[-0.05, 0.032, 0.157], [-0.105, 0.015, 0.127]]) { const w = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), M(0xffe9a8)); const a = -PI / 2 + 0.5; w.scale.set(0.012, h, 0.012); w.position.set(Math.cos(a) * r, y, Math.sin(a) * r); w.rotation.x = -0.3; s.add(w); }
   s.position.set(0, 0.54, -0.425); s.rotation.set(-0.06, 0, 0.14); g.add(s);
   straps(g, 0x7a4c2c);
   return bake(g);
