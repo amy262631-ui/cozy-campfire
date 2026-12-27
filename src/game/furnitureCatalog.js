@@ -502,6 +502,11 @@ export function canAddTo(stack, id) {
   if (f.kind === 'wall' && CATALOG_BY_ID[stack.at(-1)?.i]?.kind === 'wall') return wallsIn(stack).length < WALLS_PER_CELL;
   return canStackOn(stack.at(-1)?.i ?? null, id);
 }
+/** ⬆️ 12/27 小東西能不能「放在上面」（桌子、櫃子、展示櫃…；地墊、隔間牆不算上面） */
+export function canPutOnTop(stack, id) {
+  const top = CATALOG_BY_ID[stack.at(-1)?.i];
+  return CATALOG_BY_ID[id]?.kind === 'small' && !!top && !stack.some((it) => it.i === 'tent') && (stack.some((it) => CATALOG_BY_ID[it.i]?.shelf) || !['mat', 'wall'].includes(top.kind)) && canAddTo(stack, id);
+}
 /** 一格最多幾片牆（兩片＝轉角） */
 export const WALLS_PER_CELL = 2;
 const wallsIn = (stack) => stack.filter((it) => CATALOG_BY_ID[it.i]?.kind === 'wall');

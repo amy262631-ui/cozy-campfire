@@ -68,7 +68,7 @@ import { ConfirmBuy } from './ui/ConfirmBuy.js';
 import { buildYard } from './rooms/yardModels.js';
 import { buildSign } from './rooms/signModels.js';
 import { SIGN_BY_ID } from './game/signCatalog.js';
-import { ALL_COLORS, CATALOG_BY_ID, gridOf, expandPrice, fishFits, stackAt, canAddTo, hasLoft, maxItems, ownMax, recycleValue } from './game/furnitureCatalog.js';
+import { ALL_COLORS, CATALOG_BY_ID, gridOf, expandPrice, fishFits, stackAt, canAddTo, canPutOnTop, hasLoft, maxItems, ownMax, recycleValue } from './game/furnitureCatalog.js';
 import { YARD_BY_ID, YARD_USES } from './game/yardCatalog.js';
 import { FUR_PALETTES } from './player/characters/furPalettes.js';
 import { BASE_FUR, PREMIUM_FUR, TAILS, EARS, TAIL_BY_ID, EAR_BY_ID, SPECIES_TAIL, SPECIES_EARS } from './game/looks.js';
@@ -11818,6 +11818,9 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     const p = homeRoom.cellWorld(cell.x, cell.z);
     const cur = cameraRig.focusTarget ?? player.position;
     if (Math.hypot(p.x - cur.x, p.z - cur.z) < 1.5) return; // 附近的格子不用動，免得畫面一直晃
+    // 12/27：本來就看得清楚的（不在邊邊、沒被下面那條蓋住）也不動，才看得到要放去哪張桌子
+    _popV.set(p.x, p.y, p.z).project(camera);
+    if (Math.abs(_popV.x) < 0.72 && _popV.y < 0.66 && _popV.y > -0.2) return;
     cameraRig.focusTarget = new THREE.Vector3(p.x, p.y, p.z);
     cameraRig.focusMix = 1;
   }
@@ -11832,10 +11835,21 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     }
     buildLastPos = { x: p.x, z: p.z };
   }, 150);
+  let topHint = false; // 現在亮著的綠格子是「放得上去」的提示
   function selectFurn(cell, layer = 0) {
     buildFocus(cell);
     furnSel = cell ? { x: cell.x, z: cell.z, layer } : null;
     homeRoom.select(furnSel, layer);
+    {
+      // ⬆️ 選到小東西：放得上去的桌子、櫃子亮綠色，再點一下就放上去
+      const it = cell && stackAt(homeRoom.home?.items, cell.x, cell.z)[layer];
+      const tops = it ? homeRoom.topCells(it.i, cell) : [];
+      if (tops.length) {
+        homeRoom.bulkMarks(tops, 0x8fe39a);
+        topHint = true;
+        tipOnce('puttop', t('⬆️ 點綠色的桌子、櫃子，就能把它放上去'));
+      } else if (topHint) (topHint = false), homeRoom.bulkClear();
+    }
     // 選到家具：下面的背包留著（可以一直擺），動作用家具頭上的小按鈕；點到空格：下面列出可以放這格的東西
     const has = cell && stackAt(homeRoom.home?.items, cell.x, cell.z).length;
     buildPanel.select(cell && !has ? { x: cell.x, z: cell.z } : null);
@@ -11855,13 +11869,14 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   const furnPop = document.createElement('div');
   furnPop.className = 'furn-pop';
   furnPop.hidden = true;
-  furnPop.innerHTML = `<button type="button" data-fop="rotate">🔄<small>${t('轉向')}</small></button><button type="button" data-fop="remove">📦<small>${t('收起')}</small></button><button type="button" data-fop="fish" hidden>🐠<small>${t('放魚')}</small></button><button type="button" data-fop="stack" hidden>⬆️<small>${t('放上去')}</small></button><button type="button" data-fop="dine" hidden>🍽️<small>${t('擺料理')}</small></button><button type="button" data-fop="buy" hidden>🛒<small>${t('再買')}</small></button>`;
+  furnPop.innerHTML = `<button type="button" data-fop="rotate">🔄<small>${t('轉向')}</small></button><button type="button" data-fop="move">✋<small>${t('移動')}</small></button><button type="button" data-fop="remove">📦<small>${t('收起')}</small></button><button type="button" data-fop="fish" hidden>🐠<small>${t('放魚')}</small></button><button type="button" data-fop="stack" hidden>⬆️<small>${t('放上去')}</small></button><button type="button" data-fop="dine" hidden>🍽️<small>${t('擺料理')}</small></button><button type="button" data-fop="buy" hidden>🛒<small>${t('再買')}</small></button>`;
   document.getElementById('ui').appendChild(furnPop);
   furnPop.addEventListener('pointerdown', (e) => e.stopPropagation());
   furnPop.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-fop]');
     if (!b || !furnSel || buildPanel.busy) return;
     const op = b.dataset.fop;
+    if (op === 'move') return buildPanel.startMove(furnSel); // ✋ 再點地板、桌子、櫃子就搬過去（按住直接拖也可以）
     if (op === 'buy') return rebuyFurn(stackAt(homeRoom.home?.items, furnSel.x, furnSel.z)[furnSel.layer]);
     if (op === 'dine') {
       const c = { x: furnSel.x, z: furnSel.z };
@@ -11918,7 +11933,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   }
   const _popV = new THREE.Vector3();
   function placeFurnPop() {
-    const top = buildPanel.active && inHome() && furnSel && !homeRoom.dragging ? homeRoom.selTop : null;
+    if (topHint && !furnSel) (topHint = false), homeRoom.bulkClear(); // 復原、全部收起之後，綠格子跟著收
+    const top = buildPanel.active && inHome() && furnSel && !homeRoom.dragging && !buildPanel.moving && !buildPanel.cell ? homeRoom.selTop : null;
     if (!top) {
       furnPop.hidden = true;
       return;
@@ -11959,7 +11975,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         down.dragging = true;
         buildPanel.dragHint(true);
       }
-      homeRoom.dragTo(homeRoom.cellAtScreen(e.clientX, e.clientY, camera, dom, true));
+      homeRoom.dragTo(homeRoom.putCellAt(e.clientX, e.clientY, camera, dom, stackAt(homeRoom.home?.items, down.cell.x, down.cell.z)[down.cell.layer ?? 0]?.i));
     });
     dom.addEventListener('pointerup', async (e) => {
       const d = down;
@@ -11987,7 +12003,24 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || !d.cell) return; // 拖曳＝轉鏡頭
       const cell = { x: d.cell.x, z: d.cell.z };
       // 「✋ 移動」按鈕：點的這格就是要搬去的地方
-      if (buildPanel.moving) return void buildPanel.moveTo(cell);
+      if (buildPanel.moving) {
+        const to = await buildPanel.moveTo(cell);
+        if (to) selectFurn(to, Math.max(0, stackAt(homeRoom.home?.items, to.x, to.z).length - 1));
+        return;
+      }
+      // ⬆️ 12/27 作者「直接點東西再點櫃子或桌子」：選著小東西時點桌子、櫃子＝放上去
+      if (furnSel && d.cell.hit && (furnSel.x !== cell.x || furnSel.z !== cell.z)) {
+        const from = { x: furnSel.x, z: furnSel.z };
+        const l = furnSel.layer ?? 0;
+        const it = stackAt(homeRoom.home?.items, from.x, from.z)[l];
+        if (it && canPutOnTop(stackAt(homeRoom.home.items, cell.x, cell.z), it.i)) {
+          if (await buildPanel.dragMove(from, l, cell)) {
+            hud.toast(t('⬆️ 放上去了！不對的話按 ↩️ 復原'), 2200);
+            selectFurn(cell, stackAt(homeRoom.home.items, cell.x, cell.z).length - 1);
+          }
+          return;
+        }
+      }
       // 點同一件第二次＝取消選取
       if (furnSel && furnSel.x === cell.x && furnSel.z === cell.z && furnSel.layer === (d.cell.layer ?? 0) && d.cell.hit) return selectFurn(null);
       if (furnSel && !d.cell.hit) return selectFurn(null); // 選到家具時點旁邊的空地＝放開（12/27）

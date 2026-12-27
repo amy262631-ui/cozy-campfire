@@ -44,8 +44,10 @@ export function createBuildStamp({ homeRoom, buildPanel, camera, dom, hud, inHom
     const f = s && FURNITURE_BY_ID[s.i];
     buildPanel.setHold(s ? `${f?.name ?? ''} ×${Math.max(0, left(s.i, s.c))}` : null); // 上面那顆寫拿著什麼、還有幾個
     if (!s) return;
+    const tops = paint ? [] : homeRoom.topCells(s.i); // ⬆️ 小東西：放得上去的桌子、櫃子亮綠色
+    if (!paint) homeRoom.bulkClear(), tops.length && homeRoom.bulkMarks(tops, 0x8fe39a);
     const btn = (id, ic, label, key, cls = '') => `<button type="button" data-sb="${id}" class="${cls}"><i>${ic}</i><span>${label}</span>${key ? `<kbd>${key}</kbd>` : ''}</button>`;
-    bar.innerHTML = `<span class="sb-tip">${paint ? t('按住拖過去，一路放下去（放開才送出）') : t('點地板放下，可以一直放')}</span>
+    bar.innerHTML = `<span class="sb-tip">${paint ? t('按住拖過去，一路放下去（放開才送出）') : tops.length ? t('點地板，或點綠色的桌子、櫃子放上去') : t('點地板放下，可以一直放')}</span>
       <div class="sb-row">${btn('end', '✕', put ? t('好了') : t('放回背包'), 'Esc')}${btn('rot', '🔄', t('轉向'), 'R')}${btn('paint', '🖌️', t('連續畫'), 'B', paint ? 'on' : '')}${touch() && !paint ? btn('put', '✓', t('放這裡'), '', 'go') : ''}</div>`;
   };
   bar.addEventListener('click', (e) => {
@@ -140,7 +142,7 @@ export function createBuildStamp({ homeRoom, buildPanel, camera, dom, hud, inHom
     start(i, c);
     if (!on()) return;
     bar.hidden = true;
-    const at = (e) => homeRoom.cellAtScreen(e.clientX, e.clientY - (e.pointerType === 'mouse' ? 0 : 34), camera, dom, true); // 手機：影子在手指上面一點，才看得到
+    const at = (e) => homeRoom.putCellAt(e.clientX, e.clientY - (e.pointerType === 'mouse' ? 0 : 34), camera, dom, i); // 手機：影子在手指上面一點，才看得到
     const move = (e) => e.pointerId === ev.pointerId && homeRoom.stampTo(at(e));
     const up = async (e) => {
       if (e.pointerId !== ev.pointerId) return;

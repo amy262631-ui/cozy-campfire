@@ -332,6 +332,7 @@ export class BuildPanel {
       }
       if (e.target.closest('[data-cancel-move]')) {
         this.moving = null;
+        this.onUnselect?.();
         this.render();
         return;
       }
@@ -457,6 +458,16 @@ export class BuildPanel {
     if (cell) (this.deco = null), (this.mode = 'furn'); // 點了地板的格子：回到家具
     if (cell && this.lays) this.lays.on = false;
     this.fishPick = null;
+    this.render();
+  }
+
+  /** ✋ 移動：再點一格（地板、桌子、櫃子）就搬過去 */
+  startMove(sel) {
+    const it = stackAt(this.getHome()?.items, sel.x, sel.z)[sel.layer ?? 0];
+    if (!it) return;
+    this.mode = 'furn';
+    this.cell = null;
+    this.moving = { x: sel.x, z: sel.z, l: sel.layer ?? 0, i: it.i };
     this.render();
   }
 

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { makeResolver, lowpoly, shadowAll } from './shared.js';
 import { disposeFurniture, buildFurniture, FURNITURE_BY_ID, markShared } from '../game/furniture.js';
 import { KOTATSU_SEATS } from '../game/furnitureKotatsu.js';
-import { CATALOG_BY_ID, stackAt, stackY, stackOffset, gridOf, GRID_BASE, LOFT_Z, loftRows, isLoftCell, hasLoft, moveStack, DINE_SLOTS, canAddTo, roomFor } from '../game/furnitureCatalog.js';
+import { CATALOG_BY_ID, stackAt, stackY, stackOffset, gridOf, GRID_BASE, LOFT_Z, loftRows, isLoftCell, hasLoft, moveStack, DINE_SLOTS, canPutOnTop, canAddTo, roomFor } from '../game/furnitureCatalog.js';
 import { DISH_BY_ID } from '../game/cooking.js';
 import { styleOf, tentTexture } from '../game/tentStyles.js';
 import { FLOOR_BY_ID, WALL_BY_ID, floorTexture, tinted } from '../game/homeDeco.js';
@@ -1922,6 +1922,23 @@ export function createHomeRoom({ lite = false } = {}) {
       bulk.tiles.instanceMatrix.needsUpdate = true;
       if (bulk.tiles.instanceColor) bulk.tiles.instanceColor.needsUpdate = true;
       bulk.tiles.visible = n > 0;
+    },
+    /** ⬆️ 這件小東西能放在上面的格子（桌子、櫃子…）；現在這一樓的，不含 skip 那格 */
+    topCells(id, skip = null) {
+      const up = buildFloor === 2 && !!loftShape;
+      const seen = new Set();
+      return (home.items ?? []).filter((it) => {
+        const k = `${it.x},${it.z}`;
+        if (seen.has(k) || isLoftCell(it.z) !== up || (skip && it.x === skip.x && it.z === skip.z)) return false;
+        seen.add(k);
+        return canPutOnTop(stackAt(home.items, it.x, it.z), id);
+      }).map((it) => ({ x: it.x, z: it.z }));
+    },
+    /** 拖家具時手指指到哪一格：指著放得上去的桌子、櫃子就是那一格（不會跑到它後面的地板），其他照地板算 */
+    putCellAt(x, y, camera, dom, id) {
+      const h = cellAtScreen(x, y, camera, dom);
+      const own = drag && h && h.x === drag.cell.x && h.z === drag.cell.z;
+      return h?.hit && !own && canPutOnTop(stackAt(home.items, h.x, h.z), id) ? h : cellAtScreen(x, y, camera, dom, true);
     },
     bulkClear() {
       for (const o of bulk.pool) {
