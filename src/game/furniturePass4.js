@@ -486,7 +486,7 @@ const smile = (k) => {
 // ---------- 組起來 ----------
 const PARTS = { pass_sink: sink, pass_gramophone: gram, pass_tv: tv, pass_speaker: spk, pass_coffee: coffee, pass_bathtub: tub, pass_vanity: vanity, pass_jelly: jelly, pass_bouncebed: bounce };
 /** 會換顏色的部分（預設顏色） */
-const TINT = { mint: 0x9fd6c4, horn: 0xe9bd62, wood: 0xd8b48a, cream: 0xf6ead6, shell: 0xf7c9cf, pink: 0xf5bcc8, cap: 0xf2b4c4, pad: 0xffb0c8, net: 0x86cdea };
+const TINT = { mint: 0x9fd6c4, horn: 0xe9bd62, wood: 0xd8b48a, cream: 0xf6ead6, shell: 0xfbf6ee, pink: 0xf5bcc8, cap: 0xf2b4c4, pad: 0xffb0c8, net: 0x86cdea };
 let MT = null;
 const mats = () => {
   const M = (o) => markShared(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o }));
