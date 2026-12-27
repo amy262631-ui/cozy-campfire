@@ -592,7 +592,7 @@ export function createLakeRoom() {
       if (nwFirst(actions)) return [nwFirst(actions).type === 'crab' ? '🦀' : '🪼', t('撈起來')];
       if (darkFirst(actions)) return ['🔦', t('開燈')];
       const td = tidal.near(actions.player.position);
-      const tdHint = td && (td.k === 'shop' ? ['🧰', t('工具')] : td.k === 'oyster' ? ['🔪', t('撬牡蠣')] : td.k === 'dig' ? ['🪏', t('挖貝')] : ['🪨', t('翻石頭')]); // 🦪 潮間帶
+      const tdHint = td && (td.k === 'shop' ? ['🧰', t('工具')] : td.k === 'oyster' ? ['🔪', t('撬牡蠣')] : td.k === 'dig' ? ['⛏️', t('挖貝')] : ['🪨', t('翻石頭')]); // 🦪 潮間帶
       if (td && !td.later && !(td.k === 'shop' && pickFirst(actions))) return tdHint;
       if (trash.near(actions.player.position)) return pickHint(trash.near(actions.player.position).item);
       if (gather.spotNear(actions)) return ['🧺', t('撿起來')];

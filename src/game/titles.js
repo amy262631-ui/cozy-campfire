@@ -150,7 +150,7 @@ export const TITLES = [
   // ---- 🦪 12/18 作者「新功能對應的稱號也要一起設計」：潮間帶（12/25 開，開了才出現） ----
   { id: 'tide1', from: '2026-12-25', hint: "退水的時候，木樁上掛滿了灰灰的殼。", icon: '🦪', zh: '撬蚵新手', cat: 'aqua', how: "撬牡蠣 {n} 次", howN: 10, prog: (f) => [f.tdO, 10] },
   { id: 'tide2', from: '2026-12-25', hint: "刀子一插、一扭，殼就開了。", icon: '🔪', zh: '蚵田職人', cat: 'aqua', how: "撬牡蠣 {n} 次", howN: 100, prog: (f) => [f.tdO, 100] },
-  { id: 'dig1', from: '2026-12-25', hint: "沙子冒泡泡的地方，一定有東西。", icon: '🪏', zh: '挖貝小幫手', cat: 'aqua', how: "挖貝 {n} 次", howN: 30, prog: (f) => [f.tdD, 30] },
+  { id: 'dig1', from: '2026-12-25', hint: "沙子冒泡泡的地方，一定有東西。", icon: '⛏️', zh: '挖貝小幫手', cat: 'aqua', how: "挖貝 {n} 次", howN: 30, prog: (f) => [f.tdD, 30] },
   { id: 'rock1', from: '2026-12-25', hint: "每一顆石頭底下，都住著一個小家庭。", icon: '🪨', zh: '翻石頭的人', cat: 'aqua', how: "潮間帶翻石頭 {n} 次", howN: 50, prog: (f) => [f.tdR, 50] },
   { id: 'tideP', from: '2026-12-25', hint: "退水的鐘聲一響，大家一起捲起褲管。", icon: '👥', zh: '退水揪團', cat: 'aqua', how: "跟 2 個以上的人一起撬牡蠣、挖貝 {n} 次", howN: 20, prog: (f) => [f.tdP, 20] },
   { id: 'pearl', from: '2026-12-25', hint: "殼打開的那一刻，裡面閃了一下。", icon: '🫧', zh: '珍珠獵人', cat: 'aqua', how: '撬到珍珠', has: (f) => !!f.gd.tl_pearl, prog: (f) => [f.gd.tl_pearl ? 1 : 0, 1] },

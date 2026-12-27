@@ -639,7 +639,7 @@ export class ProceduralFox {
     this.canProp.visible = false;
     torso.add(this.canProp);
 
-    // 🦪 12/18 潮間帶：🔪 蚵刀＋手上一顆牡蠣（撬牡蠣 shuck）、🪏 長柄耙子（挖貝 rake）；別人也看得到在做什麼
+    // 🦪 12/18 潮間帶：🔪 蚵刀＋手上一顆牡蠣（撬牡蠣 shuck）、⛏️ 長柄耙子（挖貝 rake）；別人也看得到在做什麼
     this.knifeProp = new THREE.Group();
     const blade = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.012, 0.11), new THREE.MeshStandardMaterial({ color: 0xd8dce0, roughness: 0.25, metalness: 0.7 }));
     blade.position.z = 0.07;
@@ -1806,7 +1806,7 @@ export class ProceduralFox {
         this.pasteBall.position.set(0.08 + toss * 0.24, 0.52 + toss * 0.1 - toss * toss * 0.25, 0.5 + toss * 0.1);
       }
     } else if (P === 'rake') {
-      // 🪏 挖貝：拿著長耙子往後扒沙，一下一下，屁股翹起來、尾巴甩
+      // ⛏️ 挖貝：拿著長耙子往後扒沙，一下一下，屁股翹起來、尾巴甩
       const pt = this.poseTime;
       const stroke = (pt * 1.6) % 1; // 一下大約 0.6 秒
       const pull = stroke < 0.45 ? stroke / 0.45 : 1 - (stroke - 0.45) / 0.55;

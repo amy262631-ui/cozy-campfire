@@ -114,7 +114,7 @@ function build(group, waterY, api) {
     flat.add(g);
     return { x, z, g };
   });
-  // 🪏 挖貝的小洞：10 個，換一批只是搬位置；沒挖過的冒小泡泡
+  // ⛏️ 挖貝的小洞：10 個，換一批只是搬位置；沒挖過的冒小泡泡
   const holeMat = new THREE.MeshBasicMaterial({ color: 0x241c14 });
   const bubMat = new THREE.MeshStandardMaterial({ color: 0xe8f0f4, roughness: 0.2, transparent: true, opacity: 0.85 });
   const bubGeo = new THREE.SphereGeometry(0.025, 6, 5);
@@ -226,10 +226,10 @@ function build(group, waterY, api) {
 export function tidePrompt(s, tl = {}) {
   if (!s) return null;
   if (s.k === 'shop') return t('<kbd>E</kbd> 🧰 看看潮間帶工具（蚵刀、耙子）');
-  if (s.done) return s.k === 'oyster' ? t('🪵 這根這次撬過了，換一根吧') : s.k === 'dig' ? t('🪏 這個洞挖過了，找別的冒泡小洞') : t('🪨 這顆翻過了');
+  if (s.done) return s.k === 'oyster' ? t('🪵 這根這次撬過了，換一根吧') : s.k === 'dig' ? t('⛏️ 這個洞挖過了，找別的冒泡小洞') : t('🪨 這顆翻過了');
   const knife = (tl.knife2 ?? 0) + (tl.knife ?? 0);
   const rake = tl.rake2 === -1 ? '∞' : (tl.rake2 ?? 0) + (tl.rake ?? 0);
   if (s.k === 'oyster') return knife ? t('<kbd>E</kbd> 🔪 撬牡蠣（蚵刀還能用 {n} 次）', { n: knife }) : t('<kbd>E</kbd> 🔪 撬牡蠣');
-  if (s.k === 'dig') return rake ? t('<kbd>E</kbd> 🪏 挖貝（耙子還能用 {n} 次）', { n: rake }) : t('<kbd>E</kbd> 🪏 挖貝');
+  if (s.k === 'dig') return rake ? t('<kbd>E</kbd> ⛏️ 挖貝（耙子還能用 {n} 次）', { n: rake }) : t('<kbd>E</kbd> ⛏️ 挖貝');
   return t('<kbd>E</kbd> 🪨 翻石頭看看');
 }

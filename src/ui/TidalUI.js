@@ -33,7 +33,7 @@ export function setupTidal({ net, hud, audio, actions, player, lake, modal, conf
       `<div class="craft-row"><div class="craft-info"><b>${x.icon} ${t(x.zh)}</b><small>${x.uses < 0 ? t('永久不會壞，黃金文蛤比較好挖到') : t('可以用 {n} 次', { n: x.uses })}${x.luck && x.uses > 0 ? t('，大顆牡蠣比較好撬到') : ''}・${usesText(tl, x)}</small></div><button type="button" class="mini-btn" data-tool="${x.id}" ${x.uses < 0 && tl[x.id] === -1 ? 'disabled' : ''}>🌰 ${x.price}</button></div>`;
     modal.open(
       t('🧰 潮間帶工具'),
-      `<div class="dex-note">${t('退水時（每天 6、11、16、19、21 點，每次 40 分鐘）：🔪 蚵刀撬左邊木樁上的牡蠣、🪏 耙子挖濕沙上冒泡的小洞；右邊的石頭用手翻就好。工具用一次少一次，用完再來買。')}</div>${list.map(row).join('')}${tool2Open() ? '' : `<div class="dex-note">${t('🔜 1/1 起還有不鏽鋼蚵刀、黃金耙')}</div>`}`,
+      `<div class="dex-note">${t('退水時（每天 6、11、16、19、21 點，每次 40 分鐘）：🔪 蚵刀撬左邊木樁上的牡蠣、⛏️ 耙子挖濕沙上冒泡的小洞；右邊的石頭用手翻就好。工具用一次少一次，用完再來買。')}</div>${list.map(row).join('')}${tool2Open() ? '' : `<div class="dex-note">${t('🔜 1/1 起還有不鏽鋼蚵刀、黃金耙')}</div>`}`,
       (body) => {
         for (const b of body.querySelectorAll('[data-tool]')) {
           b.addEventListener('click', async () => {
@@ -72,11 +72,11 @@ export function setupTidal({ net, hud, audio, actions, player, lake, modal, conf
       return openShop(info);
     }
     const face = Math.atan2(s.x - player.position.x, s.z - player.position.z);
-    // 🔪🪏 12/18 作者「要有真實感、讓人投入」「別人看到動作很有趣」：撬牡蠣、挖貝是小遊戲；玩的時候角色一直在撬／扒（別人也看得到）
+    // 🔪⛏️ 12/18 作者「要有真實感、讓人投入」「別人看到動作很有趣」：撬牡蠣、挖貝是小遊戲；玩的時候角色一直在撬／扒（別人也看得到）
     const tl = layer.info?.tl ?? {};
     const hasTool = s.k === 'rock' || (s.k === 'oyster' ? (tl.knife2 ?? 0) + (tl.knife ?? 0) > 0 : (tl.rake2 ?? 0) !== 0 || (tl.rake ?? 0) > 0) || !layer.info?.gifted;
     if (!hasTool) {
-      hud.toast(s.k === 'oyster' ? t('🔪 要有蚵刀才能撬牡蠣，到岸上的「🧰 潮間帶工具」買一把') : t('🪏 要有耙子才能挖貝，到岸上的「🧰 潮間帶工具」買一把'), 4500);
+      hud.toast(s.k === 'oyster' ? t('🔪 要有蚵刀才能撬牡蠣，到岸上的「🧰 潮間帶工具」買一把') : t('⛏️ 要有耙子才能挖貝，到岸上的「🧰 潮間帶工具」買一把'), 4500);
       return;
     }
     // 🐛 12/22 這次退水已經撿滿：先說，不要玩完小遊戲才說（換一次退水就重新算）
@@ -132,14 +132,14 @@ export function setupTidal({ net, hud, audio, actions, player, lake, modal, conf
       for (const g of r2.got) markFound(g.id);
       const big = GATHER_BY_ID.tl_razor_big;
       const raz = GATHER_BY_ID.tl_razor;
-      hud.toast(`${t('🪏 挖到')}${raz.icon} ${t(raz.zh)}${r2.got[0]?.n > 1 ? ` ×${r2.got[0].n}` : ''}` + (r2.q === 'big' ? `・${t('🎉 還有一支')}${big.icon} ${t(big.zh)}！` : '') + (r2.gain ? ` +${r2.gain} 🌰` : ''), 3500);
+      hud.toast(`${t('⛏️ 挖到')}${raz.icon} ${t(raz.zh)}${r2.got[0]?.n > 1 ? ` ×${r2.got[0].n}` : ''}` + (r2.q === 'big' ? `・${t('🎉 還有一支')}${big.icon} ${t(big.zh)}！` : '') + (r2.gain ? ` +${r2.gain} 🌰` : ''), 3500);
       if (r.broke) setTimeout(() => hud.toast(t('{name}用壞了，到岸上的「🧰 潮間帶工具」再買一把', { name: toolName(r.broke) }), 4500), 3600);
       return;
     }
     busy = false;
     if (r?.reason === 'noTool') {
       apply(await net.request('tideInfo'));
-      hud.toast(r.need === 'knife' ? t('🔪 要有蚵刀才能撬牡蠣，到岸上的「🧰 潮間帶工具」買一把') : t('🪏 要有耙子才能挖貝，到岸上的「🧰 潮間帶工具」買一把'), 4500);
+      hud.toast(r.need === 'knife' ? t('🔪 要有蚵刀才能撬牡蠣，到岸上的「🧰 潮間帶工具」買一把') : t('⛏️ 要有耙子才能挖貝，到岸上的「🧰 潮間帶工具」買一把'), 4500);
       return;
     }
     if (!r?.ok) return hud.toast(failMsg(r));
@@ -154,7 +154,7 @@ export function setupTidal({ net, hud, audio, actions, player, lake, modal, conf
         markFound(r.got.id);
         aquaToast(hud, it, { first: true, gain: r.gain, found });
       } else {
-        const verb = s.k === 'oyster' ? t('🔪 撬到') : s.k === 'dig' ? t('🪏 挖到') : t('🪨 石頭底下有');
+        const verb = s.k === 'oyster' ? t('🔪 撬到') : s.k === 'dig' ? t('⛏️ 挖到') : t('🪨 石頭底下有');
         hud.toast((r.crack ? t('💥 殼碎了，只剩') : '') + `${verb}${it.icon} ${t(it.zh)}${r.got.n > 1 ? ` ×${r.got.n}` : ''}` + (s.k === 'rock' ? t('・看一看放回去，+1 🌰') : '') + (r.together >= 2 ? `・${t('👥 {n} 個人一起，稀有的比較好遇到', { n: r.together })}` : ''), 2800);
       }
       if (r.broke) setTimeout(() => hud.toast(t('{name}用壞了，到岸上的「🧰 潮間帶工具」再買一把', { name: toolName(r.broke) }), 4500), 3000);

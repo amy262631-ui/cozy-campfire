@@ -5,7 +5,7 @@
  *     2. 扭開：按住不放，力氣條往上升、殼「喀…喀…」裂開（手機輕震），停在綠色那段放手
  *        太大力＝殼碎了（拿到的比較少）、太小力＝還沒開，再扭一次
  *     3. 「啵」：殼打開
- *   rakeGame()：🪏 挖貝：先找冒泡的洞（12/18），再連按「扒！」3 下（第一下開始 2.4 秒內），太慢貝會鑽進沙裡跑掉
+ *   rakeGame()：⛏️ 挖貝：先找冒泡的洞（12/18），再連按「扒！」3 下（第一下開始 2.4 秒內），太慢貝會鑽進沙裡跑掉
  *   saltGame()：🧂 挖到竹蟶才有：撒鹽等它探頭，冒到綠色拉
  *   回傳 Promise：'ok'｜'crack'（殼碎了）｜'fail'｜'quit'
  */
@@ -290,17 +290,17 @@ function shuckPlay({ audio } = {}) {
   });
 }
 
-/** 🪏 挖貝 */
+/** ⛏️ 挖貝 */
 /**
- * 🪏 挖貝（12/18 作者選 1＋2）：① 找泡泡：幾個洞裡只有一個在冒泡，點它（點錯＝空洞，這次沒挖到，不哭、不扣耐用）
+ * ⛏️ 挖貝（12/18 作者選 1＋2）：① 找泡泡：幾個洞裡只有一個在冒泡，點它（點錯＝空洞，這次沒挖到，不哭、不扣耐用）
  *   ② 連按「扒！」3 下；③ 挖到竹蟶的話另外玩 saltGame()
  *   回傳 'ok'｜'empty'（點錯洞）｜'fail'｜'quit'
  */
 export async function rakeGame(opts = {}) {
-  return withHelp('cc_tg_rake2', t('🪏 第一次挖貝'), [
+  return withHelp('cc_tg_rake2', t('⛏️ 第一次挖貝'), [
     t('🫧 沙上有好幾個小洞，只有一個會「噗噗」冒泡泡，點冒泡的那個洞'),
     t('點錯就是空洞，這次沒挖到也沒關係，再找下一個'),
-    t('點對了：連按「🪏 扒！」3 下把沙扒開（電腦按空白鍵或 E）'),
+    t('點對了：連按「⛏️ 扒！」3 下把沙扒開（電腦按空白鍵或 E）'),
     t('要快一點！太慢貝會鑽進沙裡跑掉'),
   ], rakeAll, opts);
 }
@@ -476,7 +476,7 @@ function saltPlay({ audio } = {}) {
 }
 function rakePlay({ audio } = {}) {
   return new Promise((resolve) => {
-    const p = panel(t('🪏 挖貝'));
+    const p = panel(t('⛏️ 挖貝'));
     p.stage.innerHTML = `<div class="tg-sand"><i class="tg-mound"></i><i class="tg-mound m2"></i><i class="tg-mound m3"></i><span class="tg-shell">🐚</span><span class="tg-bubs">◦ ° ◦</span></div><div class="tg-dots"><i></i><i></i><i></i></div>`;
     const mounds = [...p.stage.querySelectorAll('.tg-mound')];
     const dots = [...p.stage.querySelectorAll('.tg-dots i')];
@@ -525,7 +525,7 @@ function rakePlay({ audio } = {}) {
       if (e.key === 'Escape') finish('quit');
     };
     window.addEventListener('keydown', onKey);
-    p.btn.textContent = t('🪏 扒！');
+    p.btn.textContent = t('⛏️ 扒！');
     p.tip.textContent = t('小洞在冒泡！連按「扒！」3 下，太慢貝會鑽走');
     p.btn.addEventListener('pointerdown', (e) => (e.preventDefault(), tap()));
     p.quit.addEventListener('click', () => finish('quit'));

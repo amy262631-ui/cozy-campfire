@@ -1,7 +1,7 @@
 /**
  * 🦪 湖畔潮間帶（作者 12/18 設計稿 docs/設計_潮間帶_瓜棚.md；12/25 開、高級工具 1/1）
  *   退水：台北時間每天 06、11、16、19、21 點，每次 40 分鐘；前 5 分鐘先提醒。退水時水邊往外退，露出濕沙：
- *     🪵 撬木樁牡蠣（左邊 8 根木樁，要 🔪 蚵刀）、🪏 挖貝（濕沙上冒泡的小洞，每次退水換位置，要耙子）、🪨 翻石頭（右邊 12 顆，不用工具）
+ *     🪵 撬木樁牡蠣（左邊 8 根木樁，要 🔪 蚵刀）、⛏️ 挖貝（濕沙上冒泡的小洞，每次退水換位置，要耙子）、🪨 翻石頭（右邊 12 顆，不用工具）
  *   每人每次退水：每根木樁、每個洞、每顆石頭各一次；牡蠣最多 6、貝最多 8（防刷）
  *   👥 附近一起挖的人越多，稀有的越容易出現（跟摸蜆仔一樣）
  *   工具會磨損：基本蚵刀 30 松果／20 次、基本耙子 40／25 次；不鏽鋼蚵刀 300／200 次（大顆牡蠣＋5%）、黃金耙 1000 永久（黃金文蛤＋5%）
@@ -19,12 +19,12 @@ export const TIDE_R = 1.4; // 離多近才能撬／挖／翻
 export const FLAT_Z = [-1.5, 1.0]; // 退水露出來的濕沙（z 範圍；x 跟岸邊一樣 ±14）
 export const TIDE_NEAR_R = 6; // 附近幾公尺內算「一起挖」
 
-/** 🔪🪏 工具（wal.tl[id]＝還能用幾次；黃金耙 -1＝永久） */
+/** 🔪⛏️ 工具（wal.tl[id]＝還能用幾次；黃金耙 -1＝永久） */
 export const TIDE_TOOLS = [
   { id: 'knife', icon: '🔪', zh: '基本蚵刀', use: 'oyster', price: 30, uses: 20, from: TIDE_FROM },
-  { id: 'rake', icon: '🪏', zh: '基本耙子', use: 'dig', price: 40, uses: 25, from: TIDE_FROM },
+  { id: 'rake', icon: '⛏️', zh: '基本耙子', use: 'dig', price: 40, uses: 25, from: TIDE_FROM },
   { id: 'knife2', icon: '🔪', zh: '不鏽鋼蚵刀', use: 'oyster', price: 300, uses: 200, from: TOOL2_FROM, luck: 0.05 },
-  { id: 'rake2', icon: '🪏', zh: '黃金耙', use: 'dig', price: 1000, uses: -1, from: TOOL2_FROM, luck: 0.05 },
+  { id: 'rake2', icon: '⛏️', zh: '黃金耙', use: 'dig', price: 1000, uses: -1, from: TOOL2_FROM, luck: 0.05 },
 ];
 export const TIDE_TOOL_BY_ID = Object.fromEntries(TIDE_TOOLS.map((x) => [x.id, x]));
 /** 撬牡蠣／挖貝要用哪一把（好的先用）；沒有就回 null */
@@ -36,7 +36,7 @@ export function toolFor(tl, use) {
 /** 🪵 木樁蚵田（左邊）、🪨 礫石灘（右邊）：固定位置（x, z） */
 export const OYSTER_POSTS = [[-13.4, -0.9], [-12.6, -0.2], [-12.2, -1.1], [-11.4, -0.5], [-10.8, -1.2], [-10.2, 0.1], [-9.6, -0.7], [-9.0, -1.3]];
 export const TIDE_ROCKS = [[9.4, -0.3], [9.9, -1.1], [10.4, 0.2], [10.8, -0.7], [11.3, -1.3], [11.6, 0.0], [12.1, -0.6], [12.5, -1.2], [12.9, 0.1], [13.3, -0.5], [13.6, -1.1], [10.1, -0.1]];
-/** 🪏 挖貝的小洞：每次退水換一批（10 個，在中間那一大片濕沙，避開碼頭） */
+/** ⛏️ 挖貝的小洞：每次退水換一批（10 個，在中間那一大片濕沙，避開碼頭） */
 export function digHoles(tideId) {
   let seed = 0;
   for (const ch of String(tideId)) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;

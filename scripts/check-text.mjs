@@ -58,6 +58,17 @@ for (const [k, at] of texts) {
 // 📱 iOS 16.3 以前看不懂 (?<=…)、(?<!…)：只要有一個，整個遊戲打不開
 for (const f of js(`${root}src`)) if (/\/[^\n]*\(\?<[=!]/.test(fs.readFileSync(f, 'utf8'))) bad.push(`${path.relative(root, f)} 用了 (?<= 或 (?<!，舊 iPhone 會打不開`);
 
+// 🔤 太新的小圖案（12/27 作者回報「挖到前面沒有圖案」）：2024 年以後的都不要用；2021～2022 的要在 public/fonts/emoji-new.woff2 裡（src/ui/emojiFix.js）
+const NEW16 = [0x1f6d8, 0x1fa89, 0x1fa8a, 0x1fa8e, 0x1fa8f, 0x1fabe, 0x1fac6, 0x1fac8, 0x1facd, 0x1fadc, 0x1fadf, 0x1fae9, 0x1faea, 0x1faef];
+const NEW14 = [[0x1f6dc, 0x1f6df], [0x1fa75, 0x1fa77], [0x1fa7b, 0x1fa7c], [0x1fa87, 0x1fa88], [0x1faa9, 0x1faaf], [0x1fab7, 0x1fabf], [0x1fac3, 0x1fac5], [0x1face, 0x1facf], [0x1fad7, 0x1fadb], [0x1fae0, 0x1fae8], [0x1faf0, 0x1faf8]];
+const FONT = new Set([0x1f6dd, 0x1f6de, 0x1f6df, 0x1fa75, 0x1fa76, 0x1fa77, 0x1faa9, 0x1fab7, 0x1fab8, 0x1faba, 0x1fabb, 0x1fabc, 0x1fad7, 0x1fad8, 0x1fad9, 0x1fadb, 0x1fae0, 0x1fae1, 0x1fae7, 0x1faf6]);
+for (const f of [...js(`${root}src`), ...js(`${root}server`, ['data', 'node_modules'])])
+  for (const ch of new Set(fs.readFileSync(f, 'utf8'))) {
+    const c = ch.codePointAt(0);
+    if (NEW16.includes(c)) bad.push(`${path.relative(root, f)} 用了太新的圖案 U+${c.toString(16)}，很多手機會變框框，換一個`);
+    else if (NEW14.some(([a, b]) => c >= a && c <= b) && !FONT.has(c)) bad.push(`${path.relative(root, f)} 的 ${ch} 不在小字型裡：重做 public/fonts/emoji-new.woff2（做法看 docs/交接說明.md）並加進 FONT`);
+  }
+
 const server = js(`${root}server`, ['data', 'node_modules']).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 if (/\bkey\(chan,/.test(server)) bad.push('伺服器有 key(chan, …)：要用 rkey 或 key(chan.ch, …)，不然沒人收得到');
 const heard = new Set([...server.matchAll(/\.on\(\s*'([^']+)'/g)].map((m) => m[1]));

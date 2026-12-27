@@ -3,6 +3,7 @@ import { randomName, isAutoName } from './social/names.js';
 import * as THREE from 'three';
 import './style.css';
 import { t, translateStatic, lang } from './i18n/i18n.js';
+import { fixEmoji } from './ui/emojiFix.js';
 import { Player } from './player/Player.js';
 import { InputController } from './player/InputController.js';
 import { ActionStateMachine } from './player/ActionStateMachine.js';
@@ -229,6 +230,7 @@ async function init() {
     location.replace(clean.href);
     return;
   }
+  fixEmoji(); // 🔤 舊電腦看不到的新圖案
   translateStatic(); // index.html 裡的固定文字
   // 📲 桌面捷徑的名字跟著遊戲語言（11/09）：iPhone 看 apple 標題、Android／電腦看 manifest
   try {
