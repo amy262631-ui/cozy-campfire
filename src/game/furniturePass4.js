@@ -318,14 +318,26 @@ const tub = {
   },
   water: (k) => k.cyl(1, 1, 0.02, 0xa6dcf0, 0, 0.42, 0, { s: [TX * 0.945, 1, TZ * 0.93], seg: 40 }),
 };
-const FOAM = Array.from({ length: 58 }, (_, i) => {
-  const a = i * 2.39996;
-  const r = Math.sqrt((i + 0.5) / 58) * 0.81;
-  return [cos(a) * r * TX, 0.43 + ((i * 7) % 5) * 0.006 + (i % 9 === 0 ? 0.022 : 0), sin(a) * r * TZ, 0.05 + ((i * 13) % 7) * 0.0062];
-});
+// 泡沫：幾朵平滑的「雲」，不要用一顆一顆的小球（作者 12/28：太密集會噁心）
+const FOAM = [ // [x, z, 半徑, 高, 花邊幾瓣, 轉多少, 第幾組]
+  [0.31, -0.11, 0.19, 0.095, 5, 0.4, 0],
+  [0.2, 0.25, 0.165, 0.075, 5, 1.3, 1],
+  [-0.3, 0.27, 0.13, 0.06, 4, 0.2, 0],
+  [-0.12, -0.3, 0.125, 0.055, 4, 2.1, 1],
+];
 const foam = (h) => (k) => {
-  FOAM.forEach(([x, y, z, r], i) => i % 2 === h && k.ball(r, i % 5 ? W : 0xf1f8ff, x, y, z, { s: [1, 0.82, 1], ...seg(9, 6) }));
-  for (let i = 0; i < 5; i++) k.ball(0.02, [0xffa9b8, 0xffc9d4][i % 2], FOAM[20 + i * 7][0], FOAM[20 + i * 7][1] + FOAM[20 + i * 7][3] * 0.82, FOAM[20 + i * 7][2], { s: [1.1, 0.22, 0.75], r: [0.2, i, 0.1], ...seg(7, 4) });
+  for (const [x, z, r, up, n, ph, g] of FOAM) {
+    if (g !== h) continue;
+    cloth(k, W, 48, 10, (u, v) => {
+      const a = -u * TAU;
+      const q = cos(v * PI * 0.5); // 1＝邊邊、0＝正中間
+      const wave = cos(a * n + ph) * q ** 4; // 花邊只在外圈，中間才不會有摺痕
+      const w = r * q * (1 + 0.12 * wave);
+      const [px, pz] = [x + cos(a) * w * 1.12, z + sin(a) * w * 0.9];
+      const in1 = Math.min(1, 0.9 / Math.hypot(px / TX, pz / TZ)); // 不穿出浴缸
+      return [px * in1, 0.422 + up * Math.sqrt(1 - q * q) * (1 + 0.14 * wave), pz * in1];
+    });
+  }
 };
 const duck = (k) => {
   const Y = 0xffd84a;
