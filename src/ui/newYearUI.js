@@ -14,6 +14,8 @@ import { drawNYFrame } from './shareFrameNY.js';
  */
 const CSS = `
 .ny-count { position: fixed; left: 0; right: 0; top: 20vh; display: flex; justify-content: center; pointer-events: none; z-index: 60; } /* 作者 12/6：不要擋到角色 → 放在畫面上方，角色在中間 */
+/* 12/28：display:flex 會蓋過 hidden → 「新年快樂」大字一直留在畫面上，要自己寫 */
+.ny-count[hidden] { display: none; }
 .ny-count b { font-size: min(18vw, 120px); line-height: 1; font-weight: 900; color: #fff2b0; text-shadow: 0 0 18px rgba(255, 200, 80, 0.9), 0 3px 0 #a8631a; animation: nyPop 0.9s ease-out; }
 .ny-count b.ny-hny { font-size: min(8.5vw, 60px); text-align: center; line-height: 1.2; padding: 0 16px; }
 @media (max-width: 600px) { .ny-count { top: 31vh; } .ny-count b { font-size: 16vw; } .ny-count b.ny-hny { font-size: 7vw; } } /* 手機：上方有新手任務卡，放在卡片和角色中間 */
@@ -25,7 +27,7 @@ const CSS = `
 const SHOW_NAME = { jk: () => t('日韓場'), tw: () => t('台灣場'), cny: () => t('新春') };
 const CENTERS = { forest_main: { x: 0, z: 0 }, lake_dock: { x: 0, z: -22 } };
 
-export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, remotes, actions, lowFx, audio }) {
+export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, remotes, actions, lowFx, audio, wake }) {
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.appendChild(style);
@@ -37,6 +39,7 @@ export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, r
   let countId = '';
   let shown = -1;
   let hnyUntil = 0;
+  let wakeAt = 0;
   const box = document.createElement('div');
   box.className = 'ny-count';
   box.hidden = true;
@@ -44,12 +47,20 @@ export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, r
 
   ShareCard.decorate = (g, w, h) => state.on && drawNYFrame(g, w, h);
 
+  /** 放煙火（還剩 ms 毫秒）：在別的地方也先記著，走到營火廣場、湖畔碼頭就看得到；營火也變彩虹 */
+  const play = (ms) => {
+    const left = Math.min(ms, NY_SHOW.ms);
+    fw.show(left, () => CENTERS[roomOf()] ?? null);
+    forest.campfire.rainbowUntil = Math.max(forest.campfire.rainbowUntil || 0, Date.now() + left);
+  };
+
   // 問伺服器現在是不是活動期間（伺服器的時鐘才準）：還沒連上就 3 秒後再問，問到了之後每 5 分鐘問一次
   const refresh = async () => {
     const r = net.online ? await net.request('nyInfo') : null;
     if (r?.ok) {
       state.on = !!r.on || nyForce();
       state.hat = !!r.hat;
+      if (r.show && !fw.on) play(r.show.ms); // 煙火放到一半才上線：補看剩下的
     }
     setTimeout(refresh, r?.ok ? 5 * 60 * 1000 : 3000);
   };
@@ -66,10 +77,11 @@ export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, r
   };
   net.on('nyCount', startCount);
   net.on('nyShow', ({ ms }) => {
-    fw.show(Math.min(ms, NY_SHOW.ms), () => CENTERS[roomOf()] ?? null);
+    play(ms);
     audio?.sfx?.('bell');
   });
-  net.on('nyShowAll', ({ id }) => {
+  net.on('nyShowAll', ({ id, ms }) => {
+    if (ms && !fw.on) play(ms);
     if (CENTERS[roomOf()]) return;
     hud.toast(t('🎆 {name}煙火開始了！到營火廣場或湖畔碼頭看', { name: SHOW_NAME[id]?.() ?? '' }), 6000);
   });
@@ -140,6 +152,11 @@ export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, r
       } else if (hnyUntil && now > hnyUntil) {
         hnyUntil = 0;
         box.hidden = true;
+      }
+      // 12/28 倒數、放煙火的時候：站著等的人不算發呆（鏡頭不會跑去巡航、不會坐下來睡著）
+      if ((countEnd || hnyUntil || fw.on) && CENTERS[room] && now > wakeAt) {
+        wakeAt = now + 4000;
+        wake?.();
       }
       fw.update(dt);
       sp.update(dt);

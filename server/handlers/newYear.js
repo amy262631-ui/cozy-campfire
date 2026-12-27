@@ -45,10 +45,19 @@ export function createNewYear(api) {
         const left = t + NY_SHOW.ms - now;
         for (const k of roomsOf(NY_SHOW.rooms)) api.io.to(k).emit('nyShow', { id: s.id, ms: left });
         for (const k of roomsOf(['forest_main'])) api.io.to(k).emit('rainbowFire', { until: Date.now() + left, ms: left });
-        api.io.emit('nyShowAll', { id: s.id }); // 不在現場的人：提示一下
+        api.io.emit('nyShowAll', { id: s.id, ms: left }); // 不在現場的人：提示一下；12/28 多送還剩多久 → 看到提示才走過來的人也看得到煙火
         setTimeout(() => drop(s.id), Math.max(0, NY_SHOW.boxAt - (now - t)));
         console.log(`[跨年] 🎆 ${s.zh} 煙火開始`);
       }
+    }
+  }
+
+  /** 🎆 12/28 正在放的那一場（中途才上線的人補看）；沒有就 undefined */
+  function showing() {
+    const now = clock();
+    for (const s of [...NY_SHOWS, HB_SHOW]) {
+      const left = taipeiMs(s.at) + NY_SHOW.ms - now;
+      if (left > 3000 && left <= NY_SHOW.ms) return { id: s.id, ms: left };
     }
   }
 
@@ -115,5 +124,5 @@ export function createNewYear(api) {
     api.bump('nyWish');
   }
 
-  return { tick, pick, claimHat, spark, onWish, on, day };
+  return { tick, pick, claimHat, spark, onWish, on, day, showing };
 }

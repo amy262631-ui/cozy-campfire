@@ -6517,7 +6517,7 @@ io.on('connection', (socket) => {
     const [me, to] = [meVid(), targetVid(data)];
     ack?.(me && to ? cnyRed.bai(me, to, socket.data.netKey) : { ok: false });
   });
-  socket.on('nyInfo', (data, ack) => ack?.({ ok: !!wal, on: ny.on(), day: ny.day(), hat: !!wal?.outfits?.includes('ny_2027'), wish: !!wal?.ny?.w }));
+  socket.on('nyInfo', (data, ack) => ack?.({ ok: !!wal, on: ny.on(), day: ny.day(), hat: !!wal?.outfits?.includes('ny_2027'), wish: !!wal?.ny?.w, show: ny.showing() }));
 
   // 石塔祈願：在第 i 座石塔疊一顆石頭（所有分流共用、永久保存）
   let lastStack = 0;

@@ -1315,7 +1315,7 @@ async function init() {
     getNy: () => newYear.ny, // 🎆 跨年：免費領 2027 髮箍
     onNyHat: async () => {
       const ok = await newYear.claimHat();
-      if (ok) treePanel.close();
+      if (ok) treePanel.close(), nyChip?.remove(), (nyChip = null); // 領到了：右邊發亮的按鈕馬上收起來
       return ok;
     },
     getEvent: () => currentEvent(),
@@ -1976,7 +1976,7 @@ async function init() {
             : why === 'staff'
             ? t('🎁 營地作者送你一款造型：{name}', { name: outfitName(id) })
             : t('👒 拿到今天的每日造型：{name}', { name: outfitName(id) });
-    hud.toast(why === 'week' || why === 'redpack' || why === 'stamp' ? msg : `${msg}${t('（到「🎒 背包 → 👒 造型」穿上）')}`, 6500); // 已經寫了在哪裡戴的就不要再加一次
+    hud.toast(why === 'week' || why === 'redpack' || why === 'stamp' || why === 'ny' ? msg : `${msg}${t('（到「🎒 背包 → 👒 造型」穿上）')}`, 6500); // 已經寫了在哪裡戴的就不要再加一次
     // 🎅 作者 11/30「掛機的人回來能知道收到禮物嗎」：記進聊天紀錄；人不在（別的分頁、超過 1 分鐘沒動）→ 回來第一次點畫面時跳一張卡
     if (why === 'sleigh' || why === 'xmas' || why === 'staff') {
       social.addLog('', msg, { system: true, big: true });
@@ -3768,7 +3768,7 @@ async function init() {
     b.addEventListener('click', () => (el.remove(), goNyTree()));
     el.append(b);
   }, 20000);
-  const newYear = initNewYear({ scene, camera, net, hud, forest, roomOf: () => roomMgr?.current?.id, player, remotes, actions, lowFx: lowPower, audio });
+  const newYear = initNewYear({ scene, camera, net, hud, forest, roomOf: () => roomMgr?.current?.id, player, remotes, actions, lowFx: lowPower, audio, wake: () => input.markActive() });
   // 🏮 12/23 元宵花燈（猜燈謎、放天燈）
   const lantern = initLantern({
     scene, camera, net, hud, audio, modal, needHtml, canMake,
