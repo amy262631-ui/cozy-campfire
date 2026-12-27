@@ -154,11 +154,14 @@ export function backPack(c1, c2, deco) {
 
 /** 背帶：從包包繞過肩膀到胸前（蝸牛殼、橡實用） */
 function straps(g, color) {
-  const m = M(color);
-  for (const q of [-1, 1]) {
+  const L = [-1, 1].map((q) => {
     const p = new THREE.CatmullRomCurve3([[0.1, 0.6, -0.3], [0.17, 0.66, -0.12], [0.2, 0.62, 0.12], [0.215, 0.48, 0.25], [0.2, 0.34, 0.2], [0.24, 0.3, 0], [0.13, 0.33, -0.28]].map(([x, y, z]) => new THREE.Vector3(q * x, y, z)));
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(p, 20, 0.017, 6), m));
-  }
+    return new THREE.TubeGeometry(p, 20, 0.017, 6);
+  });
+  const m = new THREE.Mesh(mergeGeometries(L), new THREE.MeshStandardMaterial({ color, roughness: 0.75 }));
+  m.userData.strap = true; // 拍小舖圖時藏起來（單獨看像一條怪怪的鉤子）
+  for (const x of L) x.dispose();
+  g.add(m);
 }
 /** 🐌 蝸牛殼（12/27 作者「方向照本來，要避開尾巴」）：螺旋在左右兩側、從後面看是一圈圓圓的殼；整顆往上移 */
 export function backShell(c1, c2) {

@@ -112,6 +112,8 @@ window.take = (path) => {
     }
     if (o.slot === 'head' ? HEAD_ON.includes(o.kind) : ON[o.slot]) return onFox(o, key);
     g.add(buildOutfit(key));
+    g.traverse((x) => x.userData.strap && (x.visible = false)); // 背帶單獨看很怪，不拍
+    if (o.kind === 'shell' || o.kind === 'pinepack') return (g.rotation.y = Math.PI), shoot(g, { yaw: o.kind === 'shell' ? 1.05 : 0.5, zoom: 1.12 }); // 轉過來對著光，顏色才亮
     return shoot(g, VIEW[o.slot] ?? {});
   }
   if (dir === 'f') return g.add(buildFurniture(key, key === 'bug_house' ? { bugs: [{ id: 'blue_morpho' }, { id: 'rhino' }, { id: 'ladybug' }, { id: 'snail' }] } : {})), g.children[0].userData.show?.(), g.children[0].userData.tick?.(0.05, 0.5), shoot(g, { yaw: 0.6, up: 0.4, zoom: 1.12 });
