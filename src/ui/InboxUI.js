@@ -13,6 +13,7 @@ import { translateChatEx } from '../network/chatTranslate.js';
 
 const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const EV_KEY = 'cc_ib_ev';
+const NEWS_N = 5; // 公告列最近幾則
 const TAB_OF = { reply: 'bottle', bottle: 'bottle', tent: 'tent', news: 'news', event: 'news' }; // 其他都是 msg
 
 /** 3 個以內列名字，多的寫「等 N 人」 */
@@ -37,6 +38,7 @@ export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSup
   const dot = btn.querySelector('i');
 
   let srvN = 0;
+  let told = 0; // 上線那句講過幾件：手機斷線重連不會一直講
   let rows = [];
   let tab = 'all';
   let isUp = false;
@@ -51,32 +53,36 @@ export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSup
     const s = evSeen();
     return bigEvents().filter((e) => !s.has(e.id));
   };
+  let ready = false; // 進營地、公告日期都拿到了才算（剛進來的新朋友不會先閃一堆紅點）
+  const total = () => !ready ? 0 : srvN + newEvents().length + updNews.list(NEWS_N).filter((x) => x.fresh).length; // 跟裡面「全部」的數字一樣
   const badge = () => {
-    const n = srvN + newEvents().length;
+    const n = total();
     dot.hidden = !n;
     dot.textContent = n > 99 ? '99+' : n;
   };
   net.on('inbox', ({ n = 0, hello } = {}) => {
     const more = n > srvN;
     srvN = n;
+    ready ||= !!hello;
     badge();
-    if (hello && n) {
+    if (hello && n > told) {
+      told = n;
       // 登入卡、更新公告先跳完，晚一點再說一句（不疊在一起）
       setTimeout(() => {
         if (!srvN) return; // 自己先打開看過了
         audio.sfx('bell');
-        hud.toast(t('📬 你不在的時候有 {n} 件新消息，點右上角的信箱看', { n: srvN }), 7000);
+        hud.toast(t('📬 你不在的時候有 {n} 件新消息，點右上角的信箱看', { n: total() }), 7000);
       }, 8000);
     } else if (more) btn.classList.remove('pop'), void btn.offsetWidth, btn.classList.add('pop');
   });
   badge();
-  setInterval(badge, 60000); // 過了半夜，新活動的紅點會自己亮
+  setInterval(badge, 10000); // 過了半夜，新活動的紅點會自己亮；看完公告自己消
 
   /** 公告＋大活動（前端自己有的） */
   function local() {
     const s = evSeen();
     const ev = bigEvents().map((e) => ({ k: 'event', id: e.id, at: e.at, icon: e.icon, b: t('{name}開始了！', { name: t(e.zh) }), s: t(e.sub), new: !s.has(e.id) }));
-    return [...ev, ...updNews.list(5).map((x) => ({ k: 'news', at: x.at, page: x.page, icon: '📢', b: x.title, s: t('更新公告'), new: x.fresh }))];
+    return [...ev, ...updNews.list(NEWS_N).map((x) => ({ k: 'news', at: x.at, page: x.page, icon: '📢', b: x.title, s: t('更新公告'), new: x.fresh }))];
   }
   /** 一列的 { icon, b 粗字, s 小字, act 按鈕 } */
   function look(r) {
@@ -120,7 +126,8 @@ export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSup
     rows = [...r.rows, ...local()].sort((a, b) => b.at - a.at);
     tab = 'all';
     // 打開就算看過
-    srvN = 0;
+    srvN = told = 0;
+    updNews.seenList(NEWS_N);
     try {
       localStorage.setItem(EV_KEY, JSON.stringify([...new Set([...evSeen(), ...bigEvents().map((e) => e.id)])].slice(-40)));
     } catch {

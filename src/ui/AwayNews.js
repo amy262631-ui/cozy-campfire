@@ -6,16 +6,14 @@ import { t } from '../i18n/i18n.js';
 
 const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 /**
- * 接上伺服器的 bottleReply（都不跳視窗：提示＋聊天紀錄）
- * @param {{ net: any, hud: any, audio: any, social: any }} o
+ * 接上伺服器的 bottleReply（不跳視窗，只提示一句）
+ * @param {{ net: any, hud: any, audio: any }} o
  */
-export function initAwayNews({ net, hud, audio, social }) {
-  // 自己的漂流瓶收到回信（在線上）→ 提示＋聊天紀錄
+export function initAwayNews({ net, hud, audio }) {
+  // 自己的漂流瓶收到回信（在線上）→ 提示
   net.on('bottleReply', ({ name, text, reply }) => {
     audio.sfx('bell');
-    const msg = t('✉️ {name} 回了你的漂流瓶「{text}⋯」：「{reply}」', { name, text, reply });
-    social.addLog('', msg, { system: true, big: true });
-    hud.toast(msg, 8000);
+    hud.toast(t('✉️ {name} 回了你的漂流瓶「{text}⋯」：「{reply}」', { name, text, reply }), 8000); // 📬 信箱裡也有，不再寫進聊天紀錄
   });
 }
 

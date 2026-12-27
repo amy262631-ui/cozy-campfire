@@ -514,6 +514,13 @@ export class UpdateNews {
     return this.pages.slice(0, n).map((x, page) => ({ page, title: x.title(), at: Date.parse(`${(this.days?.[x.id] ?? x.id).slice(0, 10)}T00:00:00+08:00`) || 0, fresh: !seen.has(x.id) }));
   }
 
+  /** 📬 信箱打開過：列出來的那幾則就算看過，紅點不會一直在 */
+  seenList(n) {
+    const s = this.#seen();
+    for (const x of this.pages.slice(0, n)) s.add(x.id);
+    this.#save(s);
+  }
+
   /** page：0＝最新；往前翻看以前的更新 */
   show(page = 0) {
     const list = this.pages;

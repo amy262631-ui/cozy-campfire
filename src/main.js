@@ -2122,7 +2122,7 @@ async function init() {
     setTimeout(() => hud.toast(text, 8000), 600);
   };
   // ✉️ 漂流瓶收到回信 → ui/AwayNews.js
-  initAwayNews({ net, hud, audio, social });
+  initAwayNews({ net, hud, audio });
   fishingUI.extraTabs.push(aquaDexTab({ found: (id) => found(id), basket: () => basket })); // 🦐 12/11 水中生物圖鑑（12/18 開）
   fishingUI.extraTabs.push({
     id: 'gather',

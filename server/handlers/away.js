@@ -57,6 +57,7 @@ export function createAway(api) {
   function log(owner, k, from, x, y, r) {
     if (!owner || !from || owner === from || !players[owner]) return;
     const w = players[owner];
+    if (w.blk?.includes(from)) return; // 🚫 封鎖的人：不進信箱、不亮紅點
     const ib = boxOf(w);
     const tent = TENT.includes(k);
     const d = api.dayKey();
@@ -111,7 +112,7 @@ export function createAway(api) {
       if (e.k === 'note' || e.k === 'noteRe') {
         const book = api.notesOf(e.k === 'note' ? vid : e.v);
         const note = e.r && book.find((q) => q.at === e.r);
-        if (e.r && !note && book.length < 30) continue; // 刪掉了（留言本滿 30 則被擠掉的照樣留著）
+        if (e.r && !note && (book.length < 30 || e.r > book[0].at)) continue; // 刪掉了（留言本滿 30 則、太舊被擠掉的照樣留著）
         if (e.k === 'noteRe') {
           if (note && !note.re) continue; // 主人拿掉回覆了
           if (note) o.x = note.re.t;
