@@ -508,6 +508,12 @@ export class UpdateNews {
     return [...(news0401On() ? [NEWS_0401] : []), ...(news0301On() ? [NEWS_0301] : []), ...(news0205On() ? [NEWS_0205] : []), ...(news0114On() ? [NEWS_0114] : []), ...(news0101On() ? [NEWS_0101] : []), ...(newsTideOn() ? [NEWS_TIDE] : []), ...(news1219On() ? [NEWS_1219] : []), ...(news1225On() ? [NEWS_1225] : []), ...(news1218On() ? [NEWS_1218] : []), NEWS_1212, ...(news1211On() ? [NEWS_1211] : []), ...(news1204On() ? [NEWS_1204] : []), ...(pressNewsOn() ? [NEWS_PRESS] : []), ...(xmasNewsOn() ? [NEWS_XMAS] : []), ...(news1122On() ? [NEWS_1122] : []), ...(news1120On() ? [NEWS_1120] : []), NEWS_TENTS, ...(this.payOn() ? [NEWS_PASS] : []), NEWS, ...NEWS_OLD];
   }
 
+  /** 📬 我的信箱用：最近 n 則 [{ page, title, at, fresh }] */
+  list(n) {
+    const seen = this.#seen();
+    return this.pages.slice(0, n).map((x, page) => ({ page, title: x.title(), at: Date.parse(`${(this.days?.[x.id] ?? x.id).slice(0, 10)}T00:00:00+08:00`) || 0, fresh: !seen.has(x.id) }));
+  }
+
   /** page：0＝最新；往前翻看以前的更新 */
   show(page = 0) {
     const list = this.pages;

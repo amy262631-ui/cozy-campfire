@@ -71,6 +71,7 @@ import { ALL_COLORS, CATALOG_BY_ID, gridOf, expandPrice, fishFits, stackAt, canA
 import { YARD_BY_ID, YARD_USES } from './game/yardCatalog.js';
 import { FUR_PALETTES } from './player/characters/furPalettes.js';
 import { BASE_FUR, PREMIUM_FUR, TAILS, EARS, TAIL_BY_ID, EAR_BY_ID, SPECIES_TAIL, SPECIES_EARS } from './game/looks.js';
+import { setupInbox } from './ui/InboxUI.js';
 import { createNoteReply } from './ui/NoteReply.js';
 import { GuestPanel } from './ui/GuestPanel.js';
 import { WeekPick } from './ui/WeekPick.js'; // 🎁 12/9 每週任務做完自己挑
@@ -2121,7 +2122,7 @@ async function init() {
     }
     setTimeout(() => hud.toast(text, 8000), 600);
   };
-  // 🏕️ 12/5「你不在的時候⋯」小卡＋✉️ 漂流瓶收到回信 → ui/AwayNews.js
+  // ✉️ 漂流瓶收到回信 → ui/AwayNews.js
   initAwayNews({ net, hud, audio, social });
   fishingUI.extraTabs.push(aquaDexTab({ found: (id) => found(id), basket: () => basket })); // 🦐 12/11 水中生物圖鑑（12/18 開）
   fishingUI.extraTabs.push({
@@ -3153,7 +3154,6 @@ async function init() {
   let bagFish = null; // 🐟 背包「魚」分頁：伺服器給的保冷箱 { fk, rel }
   let bottleNew = false; // 📜 12/15 有新的漂流瓶回信（背包分頁亮 🔴）
   net.on('bottleReply', () => (bottleNew = true));
-  net.on('awayNews', (v) => v?.reply?.length && (bottleNew = true));
   /** 🎒 背包（11/07 作者：吃料理不用再進圖鑑或造型）：🍱 料理、🧺 採集籃、👒 造型 */
   // 🎒 12/19 背包改版第 2 批（作者 13:38 確認示意圖）：衣櫃、稱號、漂流瓶也在同一個背包框裡打開，上面的分頁列一直都在
   // 12/22 外文分類名稱太長會被切掉 → 分頁列用短的（中文不變）
@@ -5449,9 +5449,7 @@ async function init() {
   }
   net.on('noteRe', ({ name, text } = {}) => {
     audio.sfx('bell');
-    const msg = t('📖 {name} 回覆了你的留言：「{text}」', { name, text });
-    social.addLog('', msg, { system: true, big: true });
-    hud.toast(msg, 7000);
+    hud.toast(t('📖 {name} 回覆了你的留言：「{text}」', { name, text }), 7000); // 📬 信箱裡也有
   });
   async function openMailbox() {
     const res = await net.request('mailbox');
@@ -5460,7 +5458,7 @@ async function init() {
     const visits = res.visits.length ? res.visits.map((v) => `<div class="craft-row"><div class="craft-info"><b>👣 ${escapeHtml(v.n)}</b><small>${when(v.at)}</small></div></div>`).join('') : `<div class="dex-note">${t('還沒有人來過，邀朋友來玩吧！')}</div>`;
     let reply;
     const notes = () => res.notes.length ? res.notes.map((n) => `<div class="craft-row"><div class="craft-info"><b>✉️ ${escapeHtml(n.n)}</b><div>${escapeHtml(n.t)}</div><small>${when(n.at)}</small>${reply.html(n, true)}</div></div>`).join('') : `<div class="dex-note">${t('還沒有留言')}</div>`;
-    modal.open(t('📮 我的信箱'), `<div class="dex-note">${t('👣 最近誰來過我家')}</div>${visits}<div class="dex-note">${t('✉️ 大家的留言')}</div><div id="mb-notes"></div>`, (body) => {
+    modal.open(t('📮 帳篷郵筒'), `<div class="dex-note">${t('👣 最近誰來過我家')}</div>${visits}<div class="dex-note">${t('✉️ 大家的留言')}</div><div id="mb-notes"></div>`, (body) => {
       const list = body.querySelector('#mb-notes');
       const render = () => reply.keep(() => (list.innerHTML = notes()));
       reply = createNoteReply({
@@ -9193,6 +9191,18 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     refreshOnline();
   };
   const updNews = new UpdateNews();
+  // 📬 12/27 我的信箱：留言、回覆、誰來過、漂流瓶、作者回信、公告、大活動
+  setupInbox({
+    net, hud, audio, modal, updNews, replyNote,
+    openSupport: (k) => openSupport(k),
+    openBottles: () => openBag('bottle'),
+    openQuest: () => openQuest(),
+    questLeft: async () => {
+      const v = await net.request('questInfo', {});
+      return v?.ok ? (qLeft('daily', v) ?? 0) + (qLeft('holiday', v) ?? 0) : 0;
+    },
+    onBottle: () => (bottleNew = true),
+  });
   updNews.payOn = () => payOn; // 💝 月票開通了才顯示月票的公告
   // 🎣 作者 11/29：12/4 凌晨 0 點新東西自動打開；那時候還在線上的人也直接跳公告（不用重新整理）
   if (!open1204()) {
@@ -10628,7 +10638,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   // ---------- 👫 好友、💌 密頻、✉️ 聯絡作者 ----------
   let friendView = null; // 'list' | { hid } | 'support'（收到新訊息時重畫用）
   const fmtTime = (at) => new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(at));
-  const setFriendBadge = (b) => social.setBadge((b?.dm ?? 0) + (b?.req ?? 0) + (b?.sup ?? 0));
+  const setFriendBadge = (b) => social.setBadge((b?.dm ?? 0) + (b?.req ?? 0)); // 作者回信 12/27 起亮在 📬 我的信箱
   net.on('socialBadge', setFriendBadge);
   // 👫 11/09 玩家建議：邀請、分享、營火之約成功後，問要不要加對方好友（兩邊都按就直接成為好友）
   // 👥 同一個人在別的視窗（或別的裝置）打開了營地：這個視窗先暫停，避免同一個人出現兩隻
@@ -10686,7 +10696,6 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       t('👫 好友'),
       `<div class="dex-note">${t('🆔 我的玩家編號：{id}', { id: `<b class="gift-id-inline">${r.code}</b>` })}</div>
       ${cnyRed.friendNote()}
-      ${r.badge?.sup ? `<div class="craft-row"><div class="craft-info"><b>${t('🛠️ 作者回覆你的來信了')}</b></div><button type="button" class="mini-btn" id="fr-sup-new">${t('看回覆')}</button></div>` : ''}
       ${reqs ? `<div class="dex-note">${t('📮 好友邀請')}</div>${reqs}` : ''}
       <div class="fr-head"><span class="dex-note">${t('💌 我的好友（互相加好友才能密頻，對方不在線上也會留著）')}</span>${fr ? `<span class="fr-view"><button type="button" data-frview="list" class="${grid ? '' : 'on'}" title="${t('☰ 清單')}">☰</button><button type="button" data-frview="grid" class="${grid ? 'on' : ''}" title="${t('▦ 方塊')}">▦</button></span>` : ''}</div>
       ${fr ? `<div class="${grid ? 'fr-chips' : 'fr-lines'}">${fr}</div>` : `<div class="dex-note">${t('還沒有好友，從下面加一位吧')}</div>`}
@@ -10713,7 +10722,6 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         for (const row of body.querySelectorAll('[data-chat]')) row.addEventListener('click', () => openDm(row.dataset.chat));
         for (const b of body.querySelectorAll('[data-frview]')) b.addEventListener('click', () => b.classList.contains('on') || (setFriendView(b.dataset.frview), openFriends()));
         body.querySelector('#fr-support').addEventListener('click', openSupport);
-        body.querySelector('#fr-sup-new')?.addEventListener('click', () => openSupport('reply'));
         body.querySelector('#fr-loc').addEventListener('click', async () => {
           const q = await net.request('locShare', { on: !r.locOn });
           if (!q?.ok) return;
@@ -10999,7 +11007,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   });
   net.on('supportReply', () => {
     audio.sfx('bell');
-    hud.toast(t('🛠️ 作者回覆你的來信了！按左下角「👫 好友」→「✉️ 聯絡作者」看看'), 7000);
+    hud.toast(t('🛠️ 作者回覆你的來信了！點右上角的 📬 看看'), 7000);
     if (modal.isOpen && friendView === 'support') openSupport();
   });
 

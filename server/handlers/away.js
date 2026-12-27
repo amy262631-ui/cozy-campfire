@@ -1,11 +1,12 @@
 /**
  * 🏕️ 12/5「你不在的時候⋯」＋ ✉️ 漂流瓶回信（規範第 14 條：新功能放獨立檔案，index.js 只留接線）
  *
- * 你不在的時候⋯
- *   主人不在線時，別人對他做的事先記下來（players[vid].aw），下次進來 5 秒後送 awayNews，送出去才清掉
+ * 📬 我的信箱（12/27 作者「有一個地方收納」；原本叫「你不在的時候⋯」，上線一條一條跳）
+ *   別人對他做的事記在 players[vid].ib（在不在線都記），上線、有新的就送 inbox { n 幾件沒看過 }；打開信箱 inboxInfo → 全部，ibs＝上次打開的時間
  *   k：visit 來過帳篷、like 按讚、note 留言本／郵筒、dine 吃了餐桌上的料理、water 幫菜園澆水、
  *      bottle 漂流瓶被按愛心、noteRe 主人回覆了我的留言（r＝哪一則）、reply 漂流瓶收到回信（y＝原本的信）
- *   只記人不在的時候（在線上本來就有即時提示）；最多 AWAY_MAX 筆、AWAY_DAYS 天前的不顯示；
+ *   留言類最多 IB_MSG 筆、帳篷類最多 IB_TENT 筆，留 IB_DAYS 天；帳篷類同一個人同一天只記一次、同一天合成一則
+ *   留言、回覆的字從留言本拿最新的（主人改了、刪了，信箱跟著變）；作者回信從 support 拿，不另外存
  *   名字顯示時才用 vid 查（改名也會是新名字）
  *
  * 漂流瓶回信（作者 12/5「漂流瓶可以回應比較好」）
@@ -13,8 +14,10 @@
  *   只有真的撈到這封信的人能回；同一封一人一次；每人每天最多 REPLY_DAY 封；禁言中不能回；同一個連線 10 秒一封
  *   寫信的人在線上 → 馬上跳；不在 → 進「你不在的時候⋯」。回信存在 b.rps（最近 20 則，/admin 看得到）
  */
-export const AWAY_MAX = 40;
-export const AWAY_DAYS = 30;
+export const IB_MSG = 30;
+export const IB_TENT = 40;
+export const IB_DAYS = 14;
+const TENT = ['visit', 'like', 'water', 'dine'];
 export const REPLY_LEN = 40;
 export const REPLY_DAY = 5;
 const REPLY_GAP = 10000;
@@ -30,72 +33,115 @@ const KEEP_MAX = 30;
  * @param {(file: string, data: any) => void} api.saveJson
  * @param {() => void} api.saveBottles
  * @param {(vid: string, kind: string) => any} api.banOf
- * @param {() => string} api.dayKey
+ * @param {(d?: Date) => string} api.dayKey
+ * @param {(vid: string) => any[]} api.notesOf 他的留言本
+ * @param {(vid: string) => any[]} api.supportOf 作者回過他的信
  */
 export function createAway(api) {
   const { players, bottles } = api;
 
-  /** 記一筆（主人在線上就不記） */
-  function log(owner, k, from, x, y) {
-    if (!owner || !from || owner === from || !players[owner] || api.socketsOf(owner).length) return;
+  /** 舊的「你不在的時候」（aw）搬進信箱 */
+  const boxOf = (w) => {
+    if (w.aw) {
+      w.ib = [...(w.ib ?? []), ...w.aw];
+      delete w.aw;
+    }
+    return (w.ib ??= []);
+  };
+  const push = (vid, more) => {
+    const n = rows(vid).filter((x) => x.new).length;
+    for (const s of api.socketsOf(vid)) s.emit('inbox', { n, ...more });
+  };
+
+  /** 記一筆；r＝哪一則留言（那則的時間） */
+  function log(owner, k, from, x, y, r) {
+    if (!owner || !from || owner === from || !players[owner]) return;
     const w = players[owner];
-    w.aw ??= [];
+    const ib = boxOf(w);
+    const tent = TENT.includes(k);
+    const d = api.dayKey();
+    if (tent && k !== 'dine' && ib.some((e) => e.k === k && e.v === from && api.dayKey(new Date(e.at)) === d)) return;
     const e = { k, v: from, at: Date.now() };
-    if (x != null) e.x = String(x).slice(0, 40);
+    if (x != null) e.x = String(x).slice(0, 60);
     if (y != null) e.y = String(y).slice(0, 20);
-    w.aw.push(e);
-    if (w.aw.length > AWAY_MAX) w.aw = w.aw.slice(-AWAY_MAX);
+    if (r) e.r = r;
+    ib.push(e);
+    const same = ib.filter((q) => TENT.includes(q.k) === tent);
+    if (same.length > (tent ? IB_TENT : IB_MSG)) ib.splice(ib.indexOf(same[0]), 1);
     api.saveJson('players.json', players);
+    push(owner);
   }
 
-  /**
-   * ↩️ 12/27 主人回覆留言：讓留言的人知道。r＝那則留言的時間
-   *   在線上 → 馬上跳（只有第一次回才跳，之後改字不再吵）；不在 → 寫進「你不在的時候⋯」，主人又改、拿掉就跟著改
-   */
+  /** ↩️ 12/27 主人回覆留言：讓留言的人知道（只有第一次回；之後改字、拿掉，信箱會自己跟著變） */
   function noteRe(owner, to, r, text, first) {
-    const w = to && to !== owner && players[to];
-    if (!w) return;
-    const old = w.aw?.find((e) => e.k === 'noteRe' && e.r === r && e.v === owner);
-    if (old) {
-      if (text) old.x = text;
-      else w.aw = w.aw.filter((e) => e !== old);
-      return api.saveJson('players.json', players);
-    }
-    if (!text || !first) return;
-    const on = api.socketsOf(to);
-    for (const s of on) s.emit('noteRe', { name: api.nameOfVid(owner), text });
-    if (on.length) return;
-    log(owner === to ? null : to, 'noteRe', owner, text);
-    const e = w.aw?.at(-1);
-    if (e?.k === 'noteRe') Object.assign(e, { r, x: text });
+    if (!to || to === owner || !players[to] || !text || !first) return;
+    for (const s of api.socketsOf(to)) s.emit('noteRe', { name: api.nameOfVid(owner), text });
+    log(to, 'noteRe', owner, text, null, r);
   }
 
-  /** 整理成小卡要的樣子：{ visit: [名字], like: [名字], note: [{n,x}], dine: [{n,x}], water: [名字], bottle: [{n,x}], reply: [{n,x,y}] } */
-  function view(w) {
-    const cut = Date.now() - AWAY_DAYS * 86400e3;
-    const list = (w?.aw ?? []).filter((e) => e.at > cut);
-    if (!list.length) return null;
-    const out = {};
-    for (const e of list) {
-      const n = api.nameOfVid(e.v);
-      const g = (out[e.k] ??= []);
-      if (e.k === 'reply') g.push({ n, x: e.x ?? '', y: e.y ?? '' });
-      else if (e.k === 'note' || e.k === 'noteRe' || e.k === 'bottle' || e.k === 'dine') g.push({ n, x: e.x ?? '' });
-      else if (!g.includes(n)) g.push(n);
+  /** 信箱裡的每一列（新的在前面）；new＝還沒看過 */
+  function rows(vid) {
+    const w = players[vid];
+    if (!w) return [];
+    const now = Date.now();
+    const seen = w.ibs ?? 0;
+    const ib = boxOf(w);
+    const keep = ib.filter((e) => now - e.at < (e.at > seen ? 2 : 1) * IB_DAYS * 86400e3); // 沒看過的多留一倍
+    if (keep.length !== ib.length) w.ib = keep;
+    const out = [];
+    const group = new Map();
+    for (const e of keep) {
+      const n = api.nameOfVid(e.v) || '?';
+      const fresh = e.at > seen;
+      if (TENT.includes(e.k) || e.k === 'bottle') {
+        const d = api.dayKey(new Date(e.at));
+        const id = e.k === 'bottle' ? `b${d}${e.x}` : d;
+        let g = group.get(id);
+        if (!g) group.set(id, (g = e.k === 'bottle' ? { k: 'bottle', x: e.x ?? '', names: [] } : { k: 'tent' })), out.push(g);
+        g.at = e.at;
+        g.new ||= fresh;
+        if (e.k === 'dine') (g.dine ??= []).push({ n, x: e.x ?? '' });
+        else {
+          const L = e.k === 'bottle' ? g.names : (g[e.k] ??= []);
+          if (!L.includes(n)) L.push(n);
+        }
+        continue;
+      }
+      const o = { k: e.k, n, at: e.at, x: e.x ?? '', new: fresh };
+      if (e.k === 'note' || e.k === 'noteRe') {
+        const book = api.notesOf(e.k === 'note' ? vid : e.v);
+        const note = e.r && book.find((q) => q.at === e.r);
+        if (e.r && !note && book.length < 30) continue; // 刪掉了（留言本滿 30 則被擠掉的照樣留著）
+        if (e.k === 'noteRe') {
+          if (note && !note.re) continue; // 主人拿掉回覆了
+          if (note) o.x = note.re.t;
+        } else Object.assign(o, { r: e.r, can: !!note, re: note?.re && { t: note.re.t } });
+      }
+      out.push(o);
     }
-    return out;
+    for (const q of api.supportOf(vid)) if (now - q.reAt < IB_DAYS * 86400e3 || !q.seen) out.push({ k: 'sup', at: q.reAt ?? q.at, x: q.re.slice(0, 80), new: !q.seen });
+    return out.sort((p, q) => q.at - p.at);
   }
 
-  /** 登入時叫：5 秒後送小卡（送出去才清掉；那時已經斷線就留到下次） */
-  function deliver(socket, wal) {
-    if (!wal?.aw?.length) return;
+  /** 登入時叫：5 秒後說有幾件新的 */
+  function deliver(socket, vid) {
     setTimeout(() => {
-      if (!socket.connected || !wal.aw?.length) return;
-      const v = view(wal);
-      delete wal.aw;
-      api.saveJson('players.json', players);
-      if (v) socket.emit('awayNews', v);
+      if (!socket.connected || !players[vid]) return;
+      const L = rows(vid).filter((x) => x.new);
+      socket.emit('inbox', { n: L.length, hello: 1, bottle: L.some((x) => x.k === 'reply') });
     }, 5000);
+  }
+  /** 打開信箱：全部看過了 */
+  function open(vid) {
+    const list = rows(vid);
+    if (!players[vid]) return { ok: false };
+    if (list.some((x) => x.new)) {
+      players[vid].ibs = Date.now();
+      api.seeSupport(vid);
+      api.saveJson('players.json', players);
+      push(vid);
+    }
+    return { ok: true, rows: list };
   }
 
   /** socket.on('bottleReply')：player、wal 是這個連線現在的玩家和錢包 */
@@ -161,5 +207,5 @@ export function createAway(api) {
     return { ok: true, kept: wal.bkp };
   }
 
-  return { log, noteRe, view, deliver, bottleReply, myBottles, keep };
+  return { log, noteRe, push, deliver, open, bottleReply, myBottles, keep };
 }

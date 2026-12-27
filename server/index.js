@@ -1511,7 +1511,17 @@ const FRIEND_MAX = 100;
 const pairKey = (a, b) => [a, b].sort().join('|');
 const socketsOf = (vid) => [...io.sockets.sockets.values()].filter((s) => s.data.vid === vid);
 // 🏕️ 12/5「你不在的時候⋯」＋✉️ 漂流瓶回信 → server/handlers/away.js
-const away = createAway({ players, bottles, socketsOf, nameOfVid, saveJson, saveBottles, banOf, dayKey: () => dayKey() });
+const away = createAway({
+  players, bottles, socketsOf, nameOfVid, saveJson, saveBottles, banOf,
+  dayKey: (d) => dayKey(d),
+  notesOf: (vid) => homes[vid]?.notes ?? [],
+  supportOf: (vid) => support.filter((x) => x.vid === vid && x.re).slice(-5),
+  seeSupport: (vid) => {
+    let ch = false;
+    for (const x of support) if (x.vid === vid && x.re && !x.seen) ch = x.seen = true;
+    if (ch) saveJson('support.json', support);
+  },
+});
 const awayLog = away.log;
 const friendsOf = (w) => (w.fr ??= []);
 const isFriend = (a, b) => !!players[a] && !!players[b] && friendsOf(players[a]).includes(b) && friendsOf(players[b]).includes(a);
@@ -4320,6 +4330,7 @@ app.post('/api/supportReply', express.json(), (req, res) => {
   saveJson('support.json', support);
   for (const so of socketsOf(x.vid)) so.emit('supportReply', { t: text });
   pushBadge(x.vid);
+  away.push(x.vid);
   res.json({ ok: true });
 });
 app.get('/admin', (req, res) => {
@@ -5918,7 +5929,7 @@ io.on('connection', (socket) => {
           setTimeout(() => socket.connected && socket.emit('nbBack', { got, lures: wal.lures ?? {} }), 4000);
         }
       }
-      away.deliver(socket, wal); // 🏕️ 12/5「你不在的時候⋯」
+      away.deliver(socket, myVid); // 📬 12/27 我的信箱（原本 12/5「你不在的時候⋯」）
       // 🔥 營火月票：每天第一次進來多領松果
       // 作者 11/29「不常上線，買月票其實也沒什麼松果」→ 月票期間沒來的那幾天也補給你（下次進來一次領；到期後第一次進來也會補）
       if (socket.data.netKey) [wal.nk, wal.nkAt] = [socket.data.netKey, Date.now()]; // 🔗 作者 11/29：/stats「同網路的帳篷」用（網路的雜湊，不是 IP）
@@ -9413,7 +9424,7 @@ io.on('connection', (socket) => {
     lastHomeNote = now;
     h.notes ??= [];
     h.notes.push({ n: player.name, v: player.vid ? homeId(player.vid) : '', t: text, at: now });
-    awayLog(homeOwner, 'note', player.vid, text); // 🏕️ 你不在的時候⋯
+    awayLog(homeOwner, 'note', player.vid, text, null, now); // 🏕️ 你不在的時候⋯
     socialNote(homeOwner); // 🐮 12/7 社牛稱號
     h.notes = h.notes.slice(-30);
     saveJson('homes.json', homes);
@@ -9432,6 +9443,8 @@ io.on('connection', (socket) => {
     ack?.({ ok: true });
   });
 
+  // 📬 我的信箱
+  socket.on('inboxInfo', (_d, ack) => ack?.(player?.vid ? away.open(player.vid) : { ok: false }));
   // ↩️ 12/27 主人回覆自己留言本的一則（玩家建議）：{ at, text }；空字＝拿掉。一則留言一個回覆，不送松果
   let lastNoteRe = 0;
   socket.on('homeNoteRe', (data = {}, ack) => {
@@ -9461,7 +9474,7 @@ io.on('connection', (socket) => {
     const gone = h.notes.find((x) => x.at === at);
     if (!gone) return ack?.({ ok: false });
     h.notes = h.notes.filter((x) => x !== gone);
-    if (gone.re) away.noteRe(player.vid, vidOfHidAny(gone.v), at, ''); // ↩️ 對方還沒看到的回覆也收回
+    away.push(player.vid);
     saveJson('homes.json', homes);
     io.to(`home:${player.vid}`).emit('homeUpdate', { owner: homeId(player.vid), home: publicHome(h) });
     ack?.({ ok: true });
@@ -9516,7 +9529,7 @@ io.on('connection', (socket) => {
     lastHomeNote = now;
     h.notes ??= [];
     h.notes.push({ n: player.name, v: player.vid ? homeId(player.vid) : '', t: text, at: now });
-    awayLog(owner, 'note', player.vid, text); // 🏕️ 你不在的時候⋯（門口郵筒）
+    awayLog(owner, 'note', player.vid, text, null, now); // 🏕️ 你不在的時候⋯（門口郵筒）
     socialNote(owner); // 🐮 12/7 社牛稱號
     h.notes = h.notes.slice(-30);
     saveJson('homes.json', homes);
@@ -11751,7 +11764,7 @@ io.on('connection', (socket) => {
     if (!me) return ack?.({ ok: false });
     const mine = support.filter((x) => x.vid === me);
     for (const x of mine) if (x.re) x.seen = true;
-    if (mine.some((x) => x.re)) saveJson('support.json', support);
+    if (mine.some((x) => x.re)) saveJson('support.json', support), away.push(me);
     ack?.({ ok: true, code: homeId(me), list: mine.slice(-10).reverse().map((x) => ({ t: x.t, at: x.at, re: x.re ?? '', reAt: x.reAt ?? 0 })), badge: socialBadge(me) });
   });
 
