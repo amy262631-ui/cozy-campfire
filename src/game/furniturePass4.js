@@ -473,14 +473,9 @@ const bounce = {
   },
 };
 const net = (k) => k.cyl(0.41, 0.41, 0.018, W, 0, 0, 0, { seg: 40 });
-const smile = (k) => {
-  // 網面中間畫一張笑臉、一圈白邊
+const rings = (k) => {
+  // 網面兩圈白邊（作者 12/27 16:52：不用有表情）
   for (const [r, w] of [[0.385, 0.007], [0.3, 0.004]]) k.add(new THREE.TorusGeometry(r, w, 4, 44), W, 0, 0.0095, 0, { r: [PI / 2, 0, 0], s: [1, 1, 0.4] });
-  for (const s of [-1, 1]) {
-    k.ball(0.028, 0x4a5a78, s * 0.095, 0.009, -0.03, { s: [0.85, 0.12, 1.25], ...seg(12, 5) });
-    k.ball(0.036, 0xffb3bf, s * 0.17, 0.009, 0.045, { s: [1.1, 0.1, 0.7], ...seg(12, 5) });
-  }
-  tube(k, [[-0.05, 0.01, 0.035], [-0.025, 0.01, 0.062], [0, 0.01, 0.07], [0.025, 0.01, 0.062], [0.05, 0.01, 0.035]], 0.007, 0x4a5a78, 12, 5);
 };
 
 // ---------- 組起來 ----------
@@ -687,7 +682,7 @@ export function buildPass4(id, g) {
     case 'pass_bouncebed': {
       const s = new THREE.Group();
       put(once('bb:net', net), MT.net, false, s);
-      put(once('bb:smile', smile), MT.plain, true, s);
+      put(once('bb:rings', rings), MT.plain, true, s);
       s.position.y = 0.275;
       g.add(s);
       g.userData.tick = (_dt, t) => {
