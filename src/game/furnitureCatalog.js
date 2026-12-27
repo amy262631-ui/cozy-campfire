@@ -382,7 +382,7 @@ export const FURNITURE_CATALOG = [
   { id: 'pass_speaker', icon: '🔊', zh: '木頭喇叭', price: 60, cat: 'deco', pass: 1, from: '2026-11-27' }, // 按 E 換歌
   { id: 'pass_starlamp', icon: '🪩', zh: '星空投影燈', price: 70, cat: 'light', pass: 1, from: '2026-11-27' }, // 按 E 開關星空
   { id: 'pass_coffee', icon: '☕', zh: '義式咖啡機', price: 50, cat: 'kitchen', kind: 'small', pass: 1, from: '2026-11-27' }, // 按 E 煮一杯
-  { id: 'pass_bathtub', icon: '🛁', zh: '泡泡浴缸', price: 90, cat: 'sit', cat2: 'bath', seat: -0.03, wide: 0.8, seatX: 0.12, seatRot: Math.PI / 2, seat2: false, bath: true, pass: 1, from: '2026-11-27' }, // 坐進去泡澡，只露出頭
+  { id: 'pass_bathtub', icon: '🛁', zh: '泡泡浴缸', price: 90, cat: 'sit', cat2: 'bath', seat: 0.06, wide: 0.8, seatX: 0.35, seatRot: Math.PI / 2, seat2: false, bath: true, pass: 1, from: '2026-11-27' }, // 坐進去泡澡，只露出頭
   { id: 'pass_vanity', icon: '🪞', zh: '化妝台', price: 60, cat: 'deco', seat: 0.3, seatZ: 0.38, seatRot: Math.PI, vanity: true, pass: 1, from: '2026-11-27' }, // 附小椅子，坐下就打開換造型
   { id: 'pass_bunny', icon: '🐰', zh: '巨大兔兔抱枕', price: 70, cat: 'sit', cat2: 'toy', seat: 0.3, seatZ: 0.12, pass: 1, from: '2026-11-27' }, // 坐在兔兔懷裡
   { id: 'pass_moonhammock', icon: '🌙', zh: '月亮吊床', price: 90, cat: 'sit', seat: 0.72, sleep: true, wide: 0.8, seatX: 0.4, seatRot: Math.PI / 2, seat2: false, pass: 1, from: '2026-11-27' }, // 躺上去會搖，大家都看得到

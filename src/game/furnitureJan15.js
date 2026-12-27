@@ -14,7 +14,7 @@ export const JAN15_IDS = ['jan_campchair', 'jan_cot', 'jan_lights', 'jan_wavymir
  *   金屬＋很光滑 → 鏡面會隨角度映出淡淡的房間；照不出角色（即時反射太吃手機效能）。整個遊戲共用一份。
  */
 let _mirror = null;
-function mirrorMat(shared) {
+export function mirrorMat(shared) {
   if (_mirror || typeof document === 'undefined') return _mirror;
   const c = document.createElement('canvas');
   c.width = 256;
@@ -179,32 +179,7 @@ export function buildJan15(id, g, { box, cyl, ball, add, mat, glow, shared }) {
       }
       return true;
     }
-    case 'pass_sink': {
-      // 🚰 洗手台（月票）：木頭檯面＋薄荷色櫃門、白色陶瓷圓盆、銀色水龍頭、後面一面小圓鏡、牙刷杯（配色換櫃門）
-      const wood = mat(0x7a5236);
-      const door = mat(0x9fd6c4);
-      const white = mat(0xf8f6f2);
-      const chrome = mat(0xd8dce2, { metalness: 0.8, roughness: 0.25 });
-      box(0.5, 0.5, 0.34, door, 0, 0.27, 0); // 櫃身
-      box(0.005, 0.4, 0.005, wood, 0, 0.27, 0.172); // 兩扇門中間的縫
-      for (const s of [-1, 1]) ball(0.015, chrome, s * 0.04, 0.38, 0.175); // 門把
-      box(0.56, 0.04, 0.38, wood, 0, 0.54, 0); // 檯面
-      box(0.5, 0.02, 0.32, wood, 0, 0.02, 0); // 底座
-      cyl(0.13, 0.09, 0.08, white, 0, 0.6, 0.02, 20); // 陶瓷盆
-      cyl(0.11, 0.11, 0.005, mat(0xc8dce8), 0, 0.638, 0.02, 20); // 盆裡一點點水
-      cyl(0.012, 0.012, 0.12, chrome, 0, 0.62, -0.13, 8); // 水龍頭
-      const spout = cyl(0.01, 0.01, 0.08, chrome, 0, 0.68, -0.1, 8);
-      spout.rotation.x = Math.PI / 2;
-      box(0.5, 0.36, 0.03, wood, 0, 0.74, -0.175); // 後面的木板
-      cyl(0.13, 0.13, 0.02, white, 0, 0.8, -0.155, 22).rotation.x = Math.PI / 2; // 鏡框
-      cyl(0.11, 0.11, 0.02, mirrorMat(shared) ?? mat(0xd6dde0), 0, 0.8, -0.148, 22).rotation.x = Math.PI / 2; // 鏡面（共用的房間反射）
-      cyl(0.03, 0.026, 0.07, white, 0.19, 0.595, 0.05, 10); // 牙刷杯
-      for (const [dx, c] of [[-0.008, 0xff8aa0], [0.01, 0x8ac8ff]]) {
-        const br = cyl(0.005, 0.005, 0.12, mat(c, { transparent: true, opacity: 1 }), 0.19 + dx, 0.66, 0.05, 6); // 牙刷（不換色）
-        br.rotation.z = dx * 12;
-      }
-      return true;
-    }
+    // 🚰 pass_sink 洗手台搬到 furniturePass4.js（12/27 重做）
     case 'pass_towel': {
       // 🦆 小黃鴨浴巾架（月票）：木頭梯子形的立架掛兩條條紋浴巾，頂端坐一隻小黃鴨（配色換浴巾）
       const wood = mat(0x8a5e38);
