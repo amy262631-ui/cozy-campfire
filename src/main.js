@@ -1410,7 +1410,7 @@ async function init() {
     fish: [t('🎣 釣客造型：到小舖「🎣 道具」用松果買'), t('小舖釣具用松果買')],
     sleigh: [t('🎅 聖誕期間整天都可能有聖誕老人雪橇飛過（每個地方大約每 5～6 小時一次，不定時）：第一次遇到送白鬍子、第二次送外套'), t('遇到聖誕老人雪橇')],
     newbie: [t('🌱 新手 7 天禮：剛來營地的新朋友，第 2 天、第 7 天送'), t('新手 7 天禮')],
-    ny: [t('🎆 2027 跨年活動（12/31～1/3）：到心願大樹下免費領'), t('跨年活動免費領')],
+    ny: [t('🎆 2027 跨年活動（12/30～1/3）：到心願大樹下免費領'), t('跨年活動免費領')],
     week: [t('🏆 每週最大魚排行第 1 名：「🏆 釣魚排行 → 📅 本週」，每週一換'), t('每週最大魚第 1 名')],
     redpack: [t('🧧 在心願大樹撒松果：累積撒滿 3,000 顆，永久拿到 👑 金冠（沒滿之前，每次撒完戴 1 小時）'), t('撒松果累積 3,000 顆')], // 12/2 修：少這行會讓圖鑑的造型頁打不開
     fishSoon: [t('🗓️ 12/4（五）凌晨開賣：到小舖「🎣 道具」用松果買'), t('🗓️ 12/4（五）開賣')], // 作者 11/30：還沒開賣先寫清楚，不然不知道為什麼買不到
@@ -3745,7 +3745,13 @@ async function init() {
   };
   setInterval(() => {
     const ny = newYear?.ny;
-    const on = !!ny?.on && !ny.hat && net.online;
+    const d = taipeiDay().key;
+    // 髮箍 12/30 就領好的人：12/31 當天說一次仙女棒和煙火時間
+    if (ny?.on && ny.hat && d === '2026-12-31' && nyToldDay !== d && net.online) {
+      nyToldDay = d;
+      hud.toast(t('🎆 今晚跨年！營火旁的木箱可以拿仙女棒，晚上 11 點和 12 點放煙火'), 8000)?.classList.add('wrap');
+    }
+    const on = !!ny?.hatOn && !ny.hat && net.online;
     if (!on) return nyChip && (nyChip.remove(), (nyChip = null));
     if (!nyChip) {
       nyChip = document.createElement('button');
@@ -3755,10 +3761,9 @@ async function init() {
       nyChip.addEventListener('click', goNyTree);
       document.getElementById('ui').append(nyChip);
     }
-    const d = taipeiDay().key;
     if (nyToldDay === d) return;
     nyToldDay = d;
-    const el = hud.toast(t('🎆 跨年活動開始了！心願大樹下可以免費領「2027 彈簧髮箍」，營火旁的木箱還能拿仙女棒'), 9000);
+    const el = hud.toast(!ny.on ? t('🎆 快跨年了！心願大樹下可以免費領「2027 彈簧髮箍」，先戴起來等倒數') : t('🎆 跨年活動開始了！心願大樹下可以免費領「2027 彈簧髮箍」，營火旁的木箱還能拿仙女棒'), 9000);
     if (!el) return;
     el.classList.add('wrap');
     const b = document.createElement('button');

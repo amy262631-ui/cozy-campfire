@@ -110,7 +110,7 @@ export class TreePanel {
       });
     const ny = this.getNy?.(); // 🎆 跨年活動：{ on, hat }
     const nb = this.el.querySelector('#tree-ny');
-    nb.hidden = !ny?.on;
+    nb.hidden = !ny?.hatOn;
     nb.disabled = !!ny?.hat;
     nb.firstChild.textContent = ny?.hat ? t('🎆 2027 髮箍已經領過了') : t('🎆 領 2027 立體彈簧髮箍');
     this.el.classList.add('show');

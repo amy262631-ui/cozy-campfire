@@ -10,7 +10,7 @@
  * 存檔：wal.ny = { s: { 場次 id: 撿了幾個 }, w: 1（第一張繪馬送過了） }；totals.ny = { warn: {}, count: {}, show: {} }（每場只做一次）
  */
 import { HB_SHOW } from '../../src/game/cnyRed.js'; // 🧧 除夕 0 點的新春煙火（同一套）
-import { NY_SHOWS, NY_SHOW, NY_HAT, NY_FURN, NY_SPARK_R, NY_BOX_XZ, taipeiMs, nyOn } from '../../src/game/newYear.js';
+import { NY_SHOWS, NY_SHOW, NY_HAT, NY_FURN, NY_SPARK_R, NY_BOX_XZ, taipeiMs, nyOn, nyHatOn } from '../../src/game/newYear.js';
 
 export function createNewYear(api) {
   // 本機測試：NY_TEST='2026-12-31T22:54' 假裝現在是那個時間（台北時間；Render 不要設）
@@ -18,6 +18,7 @@ export function createNewYear(api) {
   const clock = () => Date.now() + OFF;
   const day = () => api.dayKey(new Date(clock()));
   const on = () => nyOn(day());
+  const hatOn = () => nyHatOn(day()); // 髮箍 12/30 就可以領
 
   const roomsOf = (rooms) => [...api.channels.values()].flatMap((c) => rooms.map((r) => api.key(c.ch, r)));
 
@@ -91,7 +92,7 @@ export function createNewYear(api) {
 
   /** 心願大樹下領 2027 髮箍 */
   function claimHat(socket, player, wal, roomId) {
-    if (!on()) return { ok: false, reason: 'later' };
+    if (!hatOn()) return { ok: false, reason: 'later' };
     if (!player?.vid || !wal || roomId !== 'forest_main') return { ok: false };
     if ((wal.outfits ?? []).includes(NY_HAT)) return { ok: false, reason: 'have' };
     api.grantOutfit(player.vid, NY_HAT, 'ny');
@@ -124,5 +125,5 @@ export function createNewYear(api) {
     api.bump('nyWish');
   }
 
-  return { tick, pick, claimHat, spark, onWish, on, day, showing };
+  return { tick, pick, claimHat, spark, onWish, on, hatOn, day, showing };
 }

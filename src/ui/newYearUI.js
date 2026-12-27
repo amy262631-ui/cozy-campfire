@@ -33,7 +33,7 @@ export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, r
   document.head.appendChild(style);
   const fw = createFireworks(scene, { lowFx, camera });
   const sp = createSparklers(scene, { lowFx });
-  const state = { on: nyForce(), hat: false };
+  const state = { on: nyForce(), hatOn: nyForce(), hat: false };
   let mine = false;
   let countEnd = 0;
   let countId = '';
@@ -59,6 +59,7 @@ export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, r
     const r = net.online ? await net.request('nyInfo') : null;
     if (r?.ok) {
       state.on = !!r.on || nyForce();
+      state.hatOn = !!r.hatOn || state.on; // 髮箍早一天（12/30）就可以領
       state.hat = !!r.hat;
       if (r.show && !fw.on) play(r.show.ms); // 煙火放到一半才上線：補看剩下的
     }
@@ -67,7 +68,7 @@ export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, r
   setTimeout(refresh, 3000);
 
   net.on('nySoon', ({ id, min }) => {
-    if (id !== 'cny') state.on = true; // 🧧 新春煙火：不要打開跨年的髮箍、仙女棒
+    if (id !== 'cny') state.on = state.hatOn = true; // 🧧 新春煙火：不要打開跨年的髮箍、仙女棒
     hud.toast(t('🎆 {name}煙火 {min} 分鐘後開始！到營火廣場或湖畔碼頭一起看', { name: SHOW_NAME[id]?.() ?? '', min }), 7000);
   });
   const startCount = ({ id, ms }) => {
@@ -110,7 +111,7 @@ export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, r
     _sp: sp,
     _count: startCount,
     get ny() {
-      return { on: state.on, hat: state.hat };
+      return { on: state.on, hatOn: state.hatOn, hat: state.hat };
     },
     /** 心願大樹的按鈕 */
     async claimHat() {
@@ -120,7 +121,7 @@ export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, r
       }
       const r = await net.request('nyHat');
       if (r?.ok || r?.reason === 'have') state.hat = true;
-      if (!r?.ok) hud.toast(r?.reason === 'have' ? t('2027 髮箍已經領過了') : r?.reason === 'later' ? t('跨年活動 12/31 才開始喔') : t('沒領到，再試一次吧'));
+      if (!r?.ok) hud.toast(r?.reason === 'have' ? t('2027 髮箍已經領過了') : r?.reason === 'later' ? t('現在還不能領喔') : t('沒領到，再試一次吧'));
       return !!r?.ok || r?.reason === 'have';
     },
     update(dt) {
