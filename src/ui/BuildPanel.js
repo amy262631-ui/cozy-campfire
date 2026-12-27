@@ -12,7 +12,9 @@ import { decoPreviewCss } from './decoTiles.js';
 import { TENT_NAME_MAX, TENT_NAME_PRICE, tentNamePrice } from '../game/tentName.js'; // 🏷️ 12/18 布置模式裡也能改帳篷名字
 
 /**
- * 布置帳篷：畫面下方的一條面板。
+ * 布置帳篷（12/27 作者 16:53「更像時下遊戲設計」17:27「A 都可」重做；模擬圖 127～129）
+ *   上面只有 ↩️ 復原、現在在做什麼、✓ 完成；下面一條：分頁（家具／地板牆壁／帳篷／小工具／買家具），家具用實物圖、左右滑，把手往上拉看全部
+ *   📱 選到家具、拿著家具、拖家具的時候，下面自動縮小或收起來，看得到整個家（body.build-hold）
  *   點地板的格子 → 空格：選背包裡的家具放上去；有東西：每一層都能轉向或收起，上面還能再疊
  *   getHome()        { inv, items, grid }
  *   onEdit(op, data) → Promise<boolean>（op：place / rotate / remove / move；rotate、remove、move 帶 l＝第幾層，move 再帶 tx、tz）
@@ -23,6 +25,8 @@ import { TENT_NAME_MAX, TENT_NAME_PRICE, tentNamePrice } from '../game/tentName.
  *   onToggleOpen()   開放／關閉參觀
  *   🎨 12/5 施工區 18：「🎨 地板／牆壁」直接在布置模式裡換（homeEdit 的 fl／wl／flc／wlc），🔒 花色 onDecoShop(op) 帶去小舖買
  */
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
 export class BuildPanel {
   constructor({ getHome, onEdit, onExit, onToggleOpen, onExpand, onShop, onUndo, canUndo, onAuto, onDecoShop, onTentName, root = document.getElementById('ui') }) {
     Object.assign(this, { getHome, onEdit, onExit, onToggleOpen, onExpand, onShop, onUndo, canUndo, onAuto, onDecoShop, onTentName });
@@ -33,17 +37,24 @@ export class BuildPanel {
     root.insertAdjacentHTML(
       'beforeend',
       `
+      <div class="build-top" id="build-top" hidden>
+        <button type="button" class="bd-round" id="build-undo" disabled title="${t('↩️ 復原')}" aria-label="${t('↩️ 復原')}">↩️</button>
+        <span class="bd-title" id="build-title"></span>
+        <button type="button" class="build-done" id="build-done">${t('✓ 完成')}</button>
+      </div>
+      <div class="bd-floor" id="build-floor" hidden><button type="button" data-floor="1" class="on">${t('1 樓')}</button><button type="button" data-floor="2">${t('2 樓')}</button></div>
       <div class="build-bar" id="build-bar" hidden>
-        <div class="build-head">
-          <span id="build-title">${t('🛠️ 布置模式：點地板上的格子')}</span>
-          <span class="build-floor" id="build-floor" hidden><button type="button" data-floor="1" class="on">${t('1 樓')}</button><button type="button" data-floor="2">${t('2 樓')}</button></span>
-          <button type="button" class="build-undo" id="build-undo" disabled>${t('↩️ 復原')}</button>
-          <button type="button" class="build-deco" id="build-deco" hidden>${t('🎨 地板／牆壁')}</button>
-          <button type="button" class="build-deco" id="build-tname">${t('🏷️ 幫帳篷取名')}</button>
-          <button type="button" class="build-shop" id="build-shop">${t('🛒 買家具')}</button>
-          <button type="button" class="build-done" id="build-done">${t('完成')}</button>
-        </div>
+        <button type="button" class="bd-grab" id="build-grab" aria-label="${t('拉開看全部／收起')}"><i></i></button>
         <div class="build-body" id="build-body"></div>
+        <nav class="bd-modes" id="build-modes">${[
+          ['furn', '🪑', t('家具')],
+          ['deco', '🎨', t('地板牆壁')],
+          ['tent', '⛺', t('帳篷')],
+          ['tool', '🧰', t('小工具')],
+          ['shop', '🛒', t('買家具')],
+        ]
+          .map(([id, ic, l]) => `<button type="button" data-mode="${id}"><i>${ic}</i><small>${l}</small></button>`)
+          .join('')}</nav>
       </div>
       <div class="home-tools" id="home-tools" hidden>
         <button type="button" id="home-build">${t('🛠️ 布置')}</button>
@@ -56,24 +67,90 @@ export class BuildPanel {
     this.el = $('#build-bar');
     this.body = $('#build-body');
     this.title = $('#build-title');
+    this.top = $('#build-top');
+    this.modes = $('#build-modes');
+    this.mode = 'furn'; // 哪一個分頁
+    this.tall = false; // 把手拉開：看全部
+    this.find = ''; // 🔍 找家具
+    this._html = '';
     this.tools = $('#home-tools');
     this.openBtn = $('#home-open');
-    for (const el of [this.el, this.tools]) el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    for (const el of [this.el, this.tools, this.top, $('#build-floor')]) el.addEventListener('pointerdown', (e) => e.stopPropagation());
     watchLeftStack(() => [this.tools, document.getElementById('guest-tools')]);
     $('#build-done').addEventListener('click', () => this.onExit?.());
-    $('#build-shop').addEventListener('click', () => this.onShop?.()); // 🛒 在帳篷裡直接打開小舖的家具分頁
-    // 🏷️ 12/18 作者 12/17「佈置模式裡也能改房子名稱」：跟小舖「門口擺設」那格一樣（第一次免費、之後 30 松果；確認視窗、伺服器都共用 askTentName）
-    $('#build-tname').addEventListener('click', () => this.#tentNameForm());
-    // 🎨 地板／牆壁：切換到換色畫面（再按一次回到家具）
-    this.decoBtn = $('#build-deco');
-    this.decoBtn.addEventListener('click', () => {
-      this.deco = this.deco ? null : 'fl';
-      if (this.lays) this.lays.on = false;
-      this.cell = null;
-      this.moving = null;
-      this.pick = null;
+    // 分頁：換分頁就放開選到的家具；🛒 直接打開小舖的家具分頁
+    this.modes.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-mode]');
+      if (!b || this.busy) return;
+      if (b.dataset.mode === 'shop') return this.onShop?.();
+      this.setMode(b.dataset.mode);
+    });
+    // 把手：點一下拉開／收起；按住往上、往下滑也可以
+    const grab = $('#build-grab');
+    let gy = null;
+    grab.addEventListener('pointerdown', (e) => {
+      gy = e.clientY;
+      grab.setPointerCapture?.(e.pointerId);
+    });
+    grab.addEventListener('pointerup', (e) => {
+      if (gy == null) return;
+      const dy = e.clientY - gy;
+      gy = null;
+      this.tall = Math.abs(dy) < 8 ? !this.tall : dy < 0;
+      if (!this.tall) this.find = ''; // 收起來就不篩了，不然家具像不見了
       this.render();
     });
+    grab.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      e.stopPropagation(); // 不要打開聊天
+      this.tall = !this.tall;
+      this.render();
+    });
+    // 🔍 找家具：只換格子，輸入框不重畫（注音、拼音打到一半才不會斷掉）
+    this.body.addEventListener('input', (e) => {
+      if (!e.target.matches?.('.bd-find')) return;
+      this.find = e.target.value;
+      const g = this.body.querySelector('.bag-grid');
+      if (g) g.outerHTML = this._grid?.() ?? '';
+      this._html = null;
+    });
+    // 電腦：滑鼠滾輪左右捲那一排
+    this.body.addEventListener(
+      'wheel',
+      (e) => {
+        const row = e.target.closest('.bag-tabs, .bag-grid, .deco-grid');
+        if (!row || row.scrollWidth <= row.clientWidth + 2 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        e.preventDefault();
+        row.scrollLeft += e.deltaY;
+      },
+      { passive: false },
+    );
+    // 🖐️ 從下面那一排直接拖到地板上：手指往上拖、滑鼠隨便拖都可以（左右滑還是捲動）
+    this.body.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('[data-new]');
+      if (!b || !this.onDragOut || this.busy || (e.pointerType === 'mouse' ? e.button !== 0 : this.tall)) return;
+      const d = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      const off = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', off);
+        window.removeEventListener('pointercancel', off);
+      };
+      const move = (m) => {
+        if (m.pointerId !== d.id) return;
+        const dx = m.clientX - d.x;
+        const dy = m.clientY - d.y;
+        if (e.pointerType === 'mouse' ? Math.hypot(dx, dy) < 10 : dy > -14 || Math.abs(dx) > -dy) return;
+        off();
+        this.el.setPointerCapture?.(d.id); // 面板重畫、收起來之後，手指還是抓得到
+        this._dragAt = performance.now();
+        this.onDragOut(b.dataset.new, Number(b.dataset.c) || 0, m);
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', off);
+      window.addEventListener('pointercancel', off);
+    });
+    this.body.addEventListener('dragstart', (e) => e.preventDefault()); // 圖片不要被瀏覽器抓走
     // ↩️ 復原（作者 11/24）：回到上一步（最近 20 步，離開布置就清掉）
     this.undoBtn = $('#build-undo');
     this.undoBtn.addEventListener('click', async () => {
@@ -109,11 +186,21 @@ export class BuildPanel {
         this.render();
         return;
       }
-      if (e.target.closest('[data-decoback]')) {
-        this.deco = null;
+      // 🔍 手機：先拉開，再打字
+      if (e.target.closest('[data-findopen]')) {
+        this.tall = true;
         this.render();
+        this.body.querySelector('.bd-find')?.focus();
         return;
       }
+      if (e.target.closest('[data-goshop]')) return this.onShop?.();
+      // ← 不放這格了，回到全部
+      if (e.target.closest('[data-cellback]')) {
+        this.onUnselect?.();
+        return;
+      }
+      if (e.target.closest('[data-tname]')) return this.#tentNameForm(); // 🏷️ 12/18 布置模式裡也能改帳篷名字
+      if (e.target.closest('[data-bulk]')) return this.onBulk?.(); // 📋 複製一塊（BuildBulk.js）
       const dt = e.target.closest('[data-bdeco]');
       if (dt && !this.busy) {
         const [op, id, lock] = dt.dataset.bdeco.split(':');
@@ -205,7 +292,7 @@ export class BuildPanel {
         this.busy = true;
         const ok = await this.onAuto?.(picks, this.floor);
         this.busy = false;
-        if (ok) this.pick = null;
+        if (ok) this.setMode('furn');
         this.cell = null;
         this.render();
         return;
@@ -215,7 +302,8 @@ export class BuildPanel {
       if (ca && !this.busy) {
         if (!ca.classList.contains('sure')) {
           ca.classList.add('sure');
-          ca.textContent = t('再按一次，全部收回背包');
+          (ca.querySelector('b') ?? ca).textContent = t('再按一次，全部收回背包');
+          this._html = null;
           clearTimeout(this._caT);
           this._caT = setTimeout(() => this.render(), 3000);
           return;
@@ -230,6 +318,7 @@ export class BuildPanel {
         return;
       }
       const nb = e.target.closest('[data-new]');
+      if (nb && performance.now() - (this._dragAt ?? -1e9) < 600) return; // 剛剛是拖出去，不是點
       if (nb && !this.busy && this.onStamp) return this.onStamp(nb.dataset.new, Number(nb.dataset.c) || 0); // 🖐️ 12/11：拿起來，點地板放（BuildStamp.js）
       if (nb && !this.busy) {
         const cell = this.freeCell?.();
@@ -272,6 +361,32 @@ export class BuildPanel {
     });
   }
 
+  /** 換分頁：家具 furn、地板牆壁 deco、帳篷 tent、小工具 tool */
+  setMode(m) {
+    this.mode = m;
+    this.deco = m === 'deco' ? (this.deco ?? 'fl') : null;
+    if (this.lays) this.lays.on = false;
+    this.cell = null;
+    this.moving = null;
+    this.pick = null;
+    this.tall = false;
+    this.find = '';
+    if (this.getSel?.()) this.onUnselect?.();
+    this.render();
+  }
+
+  /** 🖐️ 手上拿著東西（放家具、複製一塊）：下面整條收起來，上面寫現在在做什麼；null＝放下了 */
+  setHold(text) {
+    if ((this.hold ?? null) === (text ?? null)) return;
+    this.hold = text ?? null;
+    document.body.classList.toggle('build-hold', !!text);
+    if (text) {
+      this.tall = false;
+      this.find = '';
+      this.title.textContent = text;
+    } else this.render();
+  }
+
   get active() {
     return !this.el.hidden;
   }
@@ -311,8 +426,13 @@ export class BuildPanel {
     if (!seen) this.#seenSave(inv);
     if (this.newIds.size) this.bagCat = 'all';
     this.el.hidden = false;
+    this.top.hidden = false;
     this.tools.hidden = true;
     this.cell = null;
+    this.mode = 'furn';
+    this.tall = false;
+    this.find = '';
+    this._html = null;
     this.deco = null;
     if (this.lays) this.lays.on = false;
     this.floor = 1;
@@ -323,7 +443,10 @@ export class BuildPanel {
   stop() {
     if (!this.el.hidden) this.#seenSave(this.getHome()?.inv ?? {}); // 🆕 看過了，下次不算新的
     this.newIds = null;
+    this.setHold(null);
     this.el.hidden = true;
+    this.top.hidden = true;
+    this.floorEl.hidden = true;
     this.cell = null;
     this.moving = null;
     this.pick = null;
@@ -331,7 +454,7 @@ export class BuildPanel {
 
   select(cell) {
     this.cell = cell;
-    if (cell) this.deco = null; // 點了地板的格子：回到家具
+    if (cell) (this.deco = null), (this.mode = 'furn'); // 點了地板的格子：回到家具
     if (cell && this.lays) this.lays.on = false;
     this.fishPick = null;
     this.render();
@@ -361,11 +484,12 @@ export class BuildPanel {
   #aquaPick() {
     const list = this.getAqua?.() ?? [];
     this.title.textContent = t('🦐 放哪一種進去？');
-    this.body.innerHTML =
+    this.#put(
       (list.length
         ? list.map((x) => `<button type="button" class="build-item" data-op="fish" data-l="${this.fishPick}" data-fish="${x.id}"><span>${smallIcon(x)}</span>${t(x.zh)}<small>${'★'.repeat(x.rarity)}</small></button>`).join('')
         : `<div class="build-tip">${t('還沒有抓過蝦、蜆。湖畔碼頭摸蜆仔、放水底籠子就抓得到')}</div>`) +
-      `<button type="button" class="build-act" data-op="fish" data-l="${this.fishPick}" data-fish="-1">${t('拿出來')}</button>`;
+      `<button type="button" class="build-act" data-op="fish" data-l="${this.fishPick}" data-fish="-1">${t('拿出來')}</button>`,
+    );
   }
 
   #avail(home) {
@@ -390,26 +514,50 @@ export class BuildPanel {
    * 🎒 背包格子（作者 11/14：像時下遊戲的背包，一格一件、上面分類）
    *   items：[{ f, n, c }]；attr(f, c)：按鈕上的 data-…（放新家具或放到這格）
    */
-  #bagGrid(items, attr, extra = null) {
+  #bagGrid(items, attr, extra = null, back = false) {
     if (!items.length) return '';
     const cats = CATS.filter((c) => items.some(({ f }) => (c.id === 'bath' ? CATALOG_BY_ID[f.id]?.cat === 'bath' : inCat(CATALOG_BY_ID[f.id], c.id)))); // 🛁 有浴室系列才多一格「浴室」
     if (this.bagCat !== 'all' && !cats.some((c) => c.id === this.bagCat)) this.bagCat = 'all';
     let shown = this.bagCat === 'all' ? items : items.filter(({ f }) => inCat(CATALOG_BY_ID[f.id], this.bagCat));
     const isNew = (f) => !!this.newIds?.has(f.id);
     if (this.newIds?.size) shown = [...shown.filter(({ f }) => isNew(f)), ...shown.filter(({ f }) => !isNew(f))]; // 🆕 新買的排前面
-    const tabs =
-      cats.length > 1
-        ? `<div class="bag-tabs"><button type="button" data-bagcat="all" class="${this.bagCat === 'all' ? 'on' : ''}">${t('全部')}</button>${cats
-            .map((c) => `<button type="button" data-bagcat="${c.id}" class="${this.bagCat === c.id ? 'on' : ''}">${c.icon} ${c.name}</button>`)
-            .join('')}</div>`
-        : '';
-    const slots = shown
-      .map(
-        ({ f, n, c }) =>
-          `<button type="button" class="bag-slot${extra?.(f, c, n)?.cls ?? ''}" ${attr(f, c, n)} title="${f.name}"><span class="bs-ic">${f.icon}</span><span class="bs-nm">${f.name}</span>${n > 1 ? `<b class="bs-n">${n}</b>` : ''}${c ? `<em class="bs-c">${ALL_COLORS[c]?.icon}</em>` : ''}${isNew(f) ? '<i class="bs-new">🆕</i>' : ''}${extra?.(f, c, n)?.badge ?? ''}</button>`,
-      )
-      .join('');
-    return `${tabs}<div class="bag-grid">${slots}</div>`;
+    const tab = (id, icon, name) => `<button type="button" data-bagcat="${id}" class="${this.bagCat === id ? 'on' : ''}" title="${name}" aria-label="${name}">${icon}${this.bagCat === id ? ` <b>${name}</b>` : ''}</button>`;
+    const tabs = `<div class="bag-tabs">${back ? `<button type="button" class="bd-back" data-cellback="1" aria-label="${t('← 回去')}">←</button>` : `<button type="button" class="bd-findbtn" data-findopen="1" aria-label="${t('找家具')}">🔍</button>`}${tab('all', '🧺', t('全部'))}${cats.map((c) => tab(c.id, c.icon, c.name)).join('')}</div>`;
+    this._grid = () => {
+      const q = back ? '' : this.find.trim().toLowerCase();
+      const list = q ? items.filter(({ f }) => `${f.name} ${CATALOG_BY_ID[f.id]?.zh ?? ''}`.toLowerCase().includes(q)) : shown; // 找的時候不分類
+      const slots = list
+        .map(
+          ({ f, n, c }) =>
+            `<button type="button" class="bag-slot${extra?.(f, c, n)?.cls ?? ''}" ${attr(f, c, n)} title="${f.name}"><span class="bs-pic"><img src="/pics/f/${f.id}.webp" alt="${f.icon}" loading="lazy" draggable="false" onerror="this.replaceWith(this.alt)"></span><span class="bs-nm">${f.name}</span>${n > 1 ? `<b class="bs-n">${n}</b>` : ''}${c ? `<em class="bs-c">${ALL_COLORS[c]?.icon}</em>` : ''}${isNew(f) ? `<i class="bs-new">${t('新')}</i>` : ''}${extra?.(f, c, n)?.badge ?? ''}</button>`,
+        )
+        .join('');
+      return `<div class="bag-grid">${slots || `<div class="build-tip">${t('找不到，換個字試試')}</div>`}</div>`;
+    };
+    return `${back ? '' : `<div class="bd-search"><input class="bd-find" type="search" enterkeyhint="search" maxlength="12" placeholder="${t('🔍 找家具')}"></div>`}${tabs}${this._grid()}`;
+  }
+
+  /** 換內容：一樣就不動（圖片不閃）；捲到哪裡、正在打的字都留著 */
+  #put(html) {
+    if (html === this._html) return;
+    const old = this.body.querySelector('.bd-find');
+    const typing = old && document.activeElement === old ? [old.selectionStart, old.selectionEnd] : null;
+    const key = `${this.mode}|${this.bagCat}|${this.tall}|${!!this.cell}|${!!this.pick}`;
+    const at = ['.bag-tabs', '.bag-grid', '.deco-grid'].map((q) => [q, this.body.querySelector(q)]).map(([q, e]) => [q, e?.scrollLeft ?? 0, e?.scrollTop ?? 0]);
+    const same = key === this._key;
+    const top = this.body.scrollTop;
+    this.body.innerHTML = this._html = html;
+    this._key = key;
+    for (const [q, l, tp] of at) {
+      const e = this.body.querySelector(q);
+      if (e && (same || q === '.bag-tabs')) (e.scrollLeft = l), (e.scrollTop = tp);
+    }
+    if (same) this.body.scrollTop = top;
+    const f = this.body.querySelector('.bd-find');
+    if (f) {
+      f.value = this.find;
+      if (typing) f.focus(), f.setSelectionRange?.(...typing);
+    }
   }
 
   /** ✋ 拖曳搬家（點住家具拖到別格放開）：成功就選到新的那格 */
@@ -427,9 +575,8 @@ export class BuildPanel {
   /** 拖曳中：標題換成提示 */
   dragHint(on) {
     if (on) {
-      this.title.textContent = t('✋ 拖到想放的地方，放開就好');
-      this.body.innerHTML = `<div class="build-tip">${t('綠色＝可以放，紅色＝放不下')}</div>`;
-    } else this.render();
+      this.setHold(t('綠色＝可以放，紅色＝放不下'));
+    } else this.setHold(null);
   }
 
   /** 🎨 布置模式裡的地板／牆壁：上面切換、中間樣本（免費的、買過的點了就換），下面 8 色免費調色 */
@@ -455,16 +602,47 @@ export class BuildPanel {
         ).join('')}</div>`
       : `<div class="build-tip build-sub">${t('選有 🎨 的花色（格子、磁磚、星空、條紋、小碎花）就能免費換 8 種顏色')}</div>`;
     return `${seg}<div class="deco-grid build-deco-grid">${tiles}</div>${colors}
-      <div class="build-tip build-sub">${t('🔒 花色點一下會帶你去小舖，用 🌰 或 🧺 換一次就永久是你的')}</div>
-      <button type="button" class="build-act" data-decoback="1">${t('← 回到家具')}</button>`;
+      <div class="build-tip build-sub">${t('🔒 花色點一下會帶你去小舖，用 🌰 或 🧺 換一次就永久是你的')}</div>`;
+  }
+
+  /** ⛺ 帳篷：名字、擴建、造型、風格 */
+  #tentView(home) {
+    const g = gridOf(home);
+    const price = expandPrice(home);
+    const cur = home.style ?? 'classic';
+    const shapes = TENT_SHAPES.filter((x) => (home.shapes ?? ['bell']).includes(x.id));
+    return `<div class="bd-tiles">
+        <button type="button" class="bd-tile" data-tname="1"><i>🏷️</i><b>${t('幫帳篷取名')}</b><small>${home.tn ? t('現在叫「{n}」', { n: esc(home.tn) }) : t('第一次免費')}</small></button>
+        ${
+          price
+            ? `<button type="button" class="bd-tile" data-expand="1"><i>📐</i><b>${t('擴建成 {n}×{n}', { n: g + 1 })} 🌰 ${price}</b><small>${hasLoft(home) ? t('一樓、二樓都會變大（不會多出 3F）') : t('只會變大，不會變成 2F')}</small></button>`
+            : `<div class="bd-tile off"><i>📐</i><b>${t('📐 地板 {n}×{n}', { n: g }).replace('📐 ', '')}</b><small>${t('已經是最大的帳篷了 🎉')}</small></div>`
+        }
+      </div>
+      ${shapes.length > 1 ? `<div class="build-styles"><span class="build-styles-label">${t('⛺ 造型')}</span>${shapes.map((x) => `<button type="button" class="build-style${x.id === (home.shape ?? 'bell') ? ' on' : ''}" data-shape="${x.id}"><span>${x.icon}</span>${x.name}${x.loft ? ' <small>2F</small>' : ''}</button>`).join('')}</div>` : ''}
+      <div class="build-styles"><span class="build-styles-label">${t('🎨 帳篷風格')}</span>${TENT_STYLES.filter((st) => !st.gift || (home.gifts ?? []).includes(st.id))
+        .map((st) => `<button type="button" class="build-style${st.id === cur ? ' on' : ''}" data-style="${st.id}" title="${st.name}"><span>${st.icon}</span>${st.name}</button>`)
+        .join('')}</div>`;
+  }
+
+  /** 🧰 小工具：一鍵布置、複製一塊、我的配置、全部收起 */
+  #toolView(home) {
+    const has = (home.items ?? []).length > 0;
+    const tile = (attr, ic, b, s, on = true) => `<button type="button" class="bd-tile" ${attr} ${on ? '' : 'disabled'}><i>${ic}</i><b>${b}</b><small>${s}</small></button>`;
+    return `<div class="bd-tiles">
+      ${tile('data-autopick="1"', '✨', t('一鍵布置'), t('勾好家具，自動擺好'))}
+      ${tile('data-bulk="1"', '📋', t('複製一塊'), t('框一塊，貼到別的地方'), has)}
+      ${open1211() && this.lays ? tile('data-layopen="1"', '💾', t('我的配置'), t('存起來，一鍵換回來')) : ''}
+      ${tile('data-clearall="1"', '📦', hasLoft(home) ? t('這一樓全部收起') : t('全部收起'), t('都收回背包'), has)}
+    </div>`;
   }
 
   /** 🏷️ 帳篷名字的輸入框（畫在布置面板下面；好了、取消都回到原本的畫面） */
   #tentNameForm() {
     const home = this.getHome?.();
     if (!home) return;
-    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const price = tentNamePrice(home);
+    this._html = null;
     this.body.innerHTML = `<div class="build-tip">${t('🏷️ 幫帳篷取名（名牌上看得到，下面一樣寫主人是你）')}</div>
       <div class="tname-row"><input id="build-tname-in" type="text" maxlength="${TENT_NAME_MAX}" placeholder="${t('例如：小熊的森林小屋')}" value="${esc(home.tn ?? '')}"><button type="button" data-btn="set">${price ? `${t('改名')} 🌰 ${price}` : t('取名（第一次免費）')}</button>${home.tn ? `<button type="button" class="ghost" data-btn="clear">${t('拿掉名字')}</button>` : ''}<button type="button" class="ghost" data-btn="back">${t('取消')}</button></div>
       <div class="shop-sub">${t('最多 {n} 個字；第一次免費，之後每次改名 {p} 顆松果', { n: TENT_NAME_MAX, p: TENT_NAME_PRICE })}</div>`;
@@ -489,19 +667,9 @@ export class BuildPanel {
     this.undoBtn.disabled = !this.canUndo?.();
     const home = this.getHome() ?? { inv: {}, items: [] };
     const decoOn = openNext() && !!home.tent;
-    this.decoBtn.hidden = !decoOn;
-    this.decoBtn.classList.toggle('on', !!this.deco);
-    if (!decoOn) this.deco = null;
-    if (this.deco && !this.moving && !this.cell) {
-      this.title.textContent = t('🎨 換屋裡的地板、牆壁');
-      this.body.innerHTML = this.#decoView(home, this.deco);
-      return;
-    }
-    if (this.lays?.on && !this.moving && !this.cell) {
-      this.title.textContent = t('💾 我的配置'); // 12/7 帳篷配置存檔（LayoutSlots.js）
-      this.body.innerHTML = this.lays.html(home);
-      return;
-    }
+    if (!decoOn && this.mode === 'deco') this.mode = 'furn';
+    if (this.mode !== 'deco') this.deco = null;
+    if (this.lays?.on) this.mode = 'tool';
     const loft = hasLoft(home);
     this.floorEl.hidden = !loft;
     if (!loft && this.floor !== 1) {
@@ -509,20 +677,41 @@ export class BuildPanel {
       for (const x of this.floorEl.children) x.classList.toggle('on', x.dataset.floor === '1');
       this.onFloor?.(1);
     }
+    for (const b of this.modes.children) {
+      b.classList.toggle('on', b.dataset.mode === this.mode);
+      if (b.dataset.mode === 'deco') b.hidden = !decoOn;
+    }
+    const sel = this.getSel?.();
+    const it = sel && stackAt(home.items, sel.x, sel.z)[sel.layer ?? 0];
+    const free = !this.cell && !this.moving && !this.pick;
+    this.el.dataset.m = this.pick ? 'pick' : this.lays?.on ? 'lays' : this.mode;
+    this.el.classList.toggle('tall', this.tall || !!this.pick || !!this.lays?.on);
+    this.el.classList.toggle('mini', !!it && free && this.mode === 'furn');
+    this.#view(home, loft, it && free ? FURNITURE_BY_ID[it.i] : null);
+    if (this.hold) this.title.textContent = this.hold;
+  }
+
+  #view(home, loft, selF) {
+    if (this.deco && !this.moving && !this.cell) {
+      this.title.textContent = t('🎨 換屋裡的地板、牆壁');
+      return this.#put(this.#decoView(home, this.deco));
+    }
+    if (this.lays?.on && !this.moving && !this.cell) {
+      this.title.textContent = t('💾 我的配置'); // 12/7 帳篷配置存檔（LayoutSlots.js）
+      this._html = null;
+      this.body.innerHTML = this.lays.html(home);
+      return;
+    }
     if (this.moving) {
       const f = FURNITURE_BY_ID[this.moving.i];
       const above = stackAt(home.items, this.moving.x, this.moving.z).length - 1 - this.moving.l;
       this.title.textContent = t('✋ 搬「{name}」：點要放的格子', { name: `${f?.icon ?? ''} ${f?.name ?? ''}` });
-      this.body.innerHTML = `<div class="build-tip">${above > 0 ? t('上面疊的東西會一起搬過去') : t('可以搬到空格，也可以疊到桌子、櫃子或地墊上')}</div>
-        <button type="button" class="build-act" data-cancel-move="1">${t('取消')}</button>`;
-      return;
+      return this.#put(`<div class="build-tip">${above > 0 ? t('上面疊的東西會一起搬過去') : t('可以搬到空格，也可以疊到桌子、櫃子或地墊上')}</div>
+        <button type="button" class="build-act" data-cancel-move="1">${t('取消')}</button>`);
     }
     if (!this.cell) {
       const total = Object.values(home.inv ?? {}).reduce((a, b) => a + b, 0);
-      this.title.textContent = t('🛠️ 布置：點住家具直接拖');
-      const cur = home.style ?? 'classic';
-      const g = gridOf(home);
-      const price = expandPrice(home);
+      this.title.textContent = selF ? selF.name : this.mode === 'tool' ? t('🧰 小工具') : home.tn ? `🏠 ${home.tn}` : t('🛠️ 布置我的家');
       // ✨ 一鍵布置：勾選模式（點背包裡的家具＝勾起來，不會馬上擺出來）
       if (this.pick) {
         const av = this.#avail(home);
@@ -538,45 +727,28 @@ export class BuildPanel {
             return k ? { cls: ' picked', badge: `<i class="bs-pick">✓${n > 1 ? ` ${k}/${n}` : ''}</i>${n > 1 ? `<span class="bs-minus" data-pickminus="${f.id}~${c}">－</span>` : ''}` } : null;
           },
         );
-        this.body.innerHTML = `<div class="build-tip">${loft ? t('只擺在現在這一樓（{f} 樓）；已經擺好的不會動', { f: this.floor }) : t('已經擺好的不會動，勾的家具會自動找位置擺好，再自己微調')}</div>
+        return this.#put(`<div class="build-tip">${loft ? t('只擺在現在這一樓（{f} 樓）；已經擺好的不會動', { f: this.floor }) : t('已經擺好的不會動，勾的家具會自動找位置擺好，再自己微調')}</div>
           <div class="pick-bar"><button type="button" class="build-act" data-pickall="1">${t('全選')}</button><button type="button" class="build-act" data-pickclear="1" ${n ? '' : 'disabled'}>${t('清除')}</button><button type="button" class="build-act" data-pickcancel="1">${t('取消')}</button></div>
-          <div class="build-tip build-sub">${t('同一種有好幾件的：點一下多勾一件，按「－」少勾一件')}</div>
           ${grid || `<div class="build-tip">${t('背包裡沒有可以擺的家具')}</div>`}
-          <button type="button" class="build-act build-auto" data-autogo="1" ${n ? '' : 'disabled'}>${n ? t('✨ 一鍵布置（擺 {n} 件）', { n }) : t('✨ 一鍵布置（先勾選家具）')}</button>`;
-        return;
+          <button type="button" class="build-act build-auto" data-autogo="1" ${n ? '' : 'disabled'}>${n ? t('✨ 一鍵布置（擺 {n} 件）', { n }) : t('✨ 一鍵布置（先勾選家具）')}</button>`);
       }
-      // 🆕 背包裡的家具：點一下就擺到中間的空格，再拖去想放的地方（作者 11/14）
+      if (this.mode === 'tent') return this.#put(this.#tentView(home));
+      if (this.mode === 'tool') return this.#put(this.#toolView(home));
+      // 🆕 背包裡的家具：點一下拿起來再點地板；或直接往上拖到地板（作者 11/14、12/11、12/27）
       const bag = this.#bagGrid(this.#avail(home), (f, c) => `data-new="${f.id}" ${c ? `data-c="${c}"` : ''}`);
-      this.body.innerHTML =
-        (total
-          ? `<div class="build-tip">${t('點住家具拖到別格；點一下家具可以轉向、收起；點遠處的格子，畫面會移過去')}</div>` +
-            (bag ? `<div class="build-tip build-sub bag-head"><span>${(this.onStamp ? t('🎒 背包（點一下拿起來，再點地板放下）') : t('🎒 背包（點一下就擺出來）'))}</span><button type="button" class="build-auto-mini" data-autopick="1">${t('✨ 一鍵布置')}</button></div>${bag}` : '') +
-            `<div class="lay-row">${open1211() ? this.lays?.entryHtml() ?? '' : ''}${(home.items ?? []).length ? `<button type="button" class="build-act build-clear" data-clearall="1">${hasLoft(home) ? t('📦 這一樓全部收起') : t('📦 全部收起')}</button>` : ''}</div>`
-          : `<div class="build-tip">${t('背包是空的，按上面的「🛒 買家具」挑幾件吧')}</div>`) +
-        `<div class="build-styles"><span class="build-styles-label">${t('📐 地板 {n}×{n}', { n: g })}</span>${
-          price
-            ? `<button type="button" class="build-style build-expand" data-expand="1">${t('擴建成 {n}×{n}', { n: g + 1 })} 🌰 ${price}</button><span class="build-styles-label build-expand-note">${hasLoft(home) ? t('一樓、二樓都會變大（不會多出 3F）') : t('只會變大，不會變成 2F')}</span>`
-            : `<span class="build-styles-label">${t('已經是最大的帳篷了 🎉')}</span>`
-        }</div>` +
-        ((home.shapes ?? ['bell']).length > 1
-          ? `<div class="build-styles"><span class="build-styles-label">${t('⛺ 造型')}</span>${TENT_SHAPES.filter((x) => (home.shapes ?? ['bell']).includes(x.id))
-              .map((x) => `<button type="button" class="build-style${x.id === (home.shape ?? 'bell') ? ' on' : ''}" data-shape="${x.id}"><span>${x.icon}</span>${x.name}${x.loft ? ' <small>2F</small>' : ''}</button>`)
-              .join('')}</div>`
-          : '') +
-        `<div class="build-styles"><span class="build-styles-label">${t('🎨 帳篷風格')}</span>${TENT_STYLES.filter((st) => !st.gift || (home.gifts ?? []).includes(st.id)).map(
-          (st) => `<button type="button" class="build-style${st.id === cur ? ' on' : ''}" data-style="${st.id}" title="${st.name}"><span>${st.icon}</span>${st.name}</button>`,
-        ).join('')}</div>`;
-      return;
+      return this.#put(
+        bag ||
+          `<button type="button" class="bd-empty" data-goshop="1">${total ? t('🎉 家具都擺出來了！想要更多，按這裡去小舖') : t('🛒 背包是空的，按這裡去小舖挑幾件')}</button>`,
+      );
     }
     const stack = stackAt(home.items, this.cell.x, this.cell.z).filter((it) => FURNITURE_BY_ID[it.i]);
     const top = stack.at(-1) ?? null;
     const avail = this.#avail(home);
     const fits = avail.filter(({ f }) => canAddTo(stack, f.id));
-    const list = this.#bagGrid(fits, (f, c) => `data-op="place" data-i="${f.id}" ${c ? `data-c="${c}"` : ''}`);
+    const list = this.#bagGrid(fits, (f, c) => `data-op="place" data-i="${f.id}" ${c ? `data-c="${c}"` : ''}`, null, true);
     if (!stack.length) {
       this.title.textContent = t('要在這格放什麼？');
-      this.body.innerHTML = list || `<div class="build-tip">${t('背包裡的家具都擺出來了，到「🏪 營地小舖」買更多吧')}</div>`;
-      return;
+      return this.#put(list || `<div class="build-tip">${t('背包裡的家具都擺出來了，到「🏪 營地小舖」買更多吧')}</div>`);
     }
     // 🐠 大魚缸：選一條自己釣過的魚放進去
     if (this.fishPick != null && stack[this.fishPick] && CATALOG_BY_ID[stack[this.fishPick].i]?.fish) {
@@ -584,15 +756,15 @@ export class BuildPanel {
       if (tank.aq) return this.#aquaPick();
       const caught = (this.getCaught?.() ?? []).filter((i) => fishFits(tank, FISH[i]));
       this.title.textContent = t('🐠 放哪一條魚進去？');
-      this.body.innerHTML =
+      return this.#put(
         (caught.length
           ? caught
               .map((i) => `<button type="button" class="build-item" data-op="fish" data-l="${this.fishPick}" data-fish="${i}"><span><img class="mini-pic" src="/pics/b/fish${i}.webp" alt="" loading="lazy"></span>${FISH[i].name}<small>${'★'.repeat(FISH[i].rarity)}</small></button>`)
               .join('')
           : `<div class="build-tip">${t('還沒有釣過放得進這個魚缸的魚，去湖邊釣一條吧')}</div>`) +
         `<div class="build-tip">${tank.fish >= 6 ? t('什麼魚都放得下，魚王也可以 🐉') : t('最多放 {n} 星的魚；大魚、魚王要用巨型水族箱', { n: tank.fish })}</div>` +
-        `<button type="button" class="build-act" data-op="fish" data-l="${this.fishPick}" data-fish="-1">${t('把魚拿出來')}</button>`;
-      return;
+        `<button type="button" class="build-act" data-op="fish" data-l="${this.fishPick}" data-fish="-1">${t('把魚拿出來')}</button>`,
+      );
     }
     this.fishPick = null;
     const f0 = FURNITURE_BY_ID[top.i];
@@ -619,6 +791,6 @@ export class BuildPanel {
     else if (c?.kind === 'mat') more = `<div class="build-tip build-sub">${t('地墊上可以放任何家具，背包裡沒有可以放的了')}</div>`;
     else if (c?.top) more = `<div class="build-tip build-sub">${t('上面可以放小東西（燈、盆栽、玩偶⋯），到小舖買一些吧')}</div>`;
     else more = `<div class="build-tip build-sub">${t('這件上面不能再疊東西了')}</div>`;
-    this.body.innerHTML = layers + more;
+    this.#put(`<button type="button" class="build-act" data-cellback="1">${t('← 回去')}</button>${layers}${more}`);
   }
 }

@@ -57,11 +57,6 @@ export class LayoutSlots {
     this.panel.render();
   }
 
-  /** 布置面板的入口（背包下面、「📦 全部收起」旁邊） */
-  entryHtml() {
-    return `<button type="button" class="build-act lay-entry" data-layopen="1">${t('💾 我的配置（{n} 格）', { n: LAYOUT_SLOTS })}</button>`;
-  }
-
   #name(s, k) {
     return s?.n ? esc(s.n) : t('配置 {n}', { n: k + 1 });
   }
@@ -103,7 +98,7 @@ export class LayoutSlots {
       ${!saved && (home.items ?? []).length ? `<div class="build-tip build-sub lay-unsaved">${t('⚠️ 現在的擺法還沒存')}</div>` : ''}
       <div class="lay-list">${Array.from({ length: LAYOUT_SLOTS }, (_, k) => this.#card(this.slots[k], k, home)).join('')}</div>
       <div class="build-tip build-sub">${t('家具是同一批：換配置時，現在擺的會先收回背包。換錯了可以按「↩️ 復原」（只回家具）')}</div>
-      <button type="button" class="build-act" data-layback="1">${t('← 回到家具')}</button>`;
+      <button type="button" class="build-act" data-layback="1">${t('← 回去')}</button>`;
   }
 
   /** 按兩次才算：第一次變成「再按一次」，3 秒後恢復 */

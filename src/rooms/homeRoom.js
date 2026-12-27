@@ -1973,7 +1973,7 @@ export function createHomeRoom({ lite = false } = {}) {
       for (const m of furnitureGroup.children) if (m.userData.cell?.x === cell.x && m.userData.cell?.z === cell.z && (m.userData.layer ?? 0) >= layer) box.expandByObject(m);
       if (box.isEmpty()) return;
       box.expandByScalar(0.04);
-      selBox = new THREE.Box3Helper(box, 0x7fe0ff);
+      selBox = new THREE.Box3Helper(box, 0xffe08a);
       selBox.material.depthTest = false;
       selBox.material.transparent = true;
       selBox.renderOrder = 10;

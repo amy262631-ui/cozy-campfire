@@ -5,7 +5,7 @@ import { simulate, leftOf } from './bulkPlace.js';
 
 /**
  * 📋 12/13 作者「擺放能夠複製性預覽」：布置時框一塊 → 整塊變成半透明影子 → 移到別的地方 → 貼上（用背包裡的）
- *   ① 布置模式下面多一顆「📋 複製一塊」→ 在地板上拖一個長方形（這時候不轉鏡頭）
+ *   ① 布置模式「🧰 小工具」按「📋 複製一塊」→ 在地板上拖一個長方形（這時候不轉鏡頭）
  *   ② 放開：那一塊裡所有家具（連疊在上面的）變成影子；電腦跟著滑鼠走、點一下貼上；手機點哪格就移到哪格，按「✓ 貼上」
  *   ③ 🔄 整塊轉向（R）；背包不夠的寫「還缺 ×N」，可以按「🛒 補買」一次買齊；✕ 好了（Esc）
  *   ④ 貼上用 homeEdit 'setFloor'（整間一次送，跟一鍵布置同一條路），所以可以按布置面板的「↩️ 復原」
@@ -36,29 +36,20 @@ export function createBuildBulk({ homeRoom, buildPanel, camera, dom, hud, inHome
     }).filter((x) => x.n > 0);
   };
 
-  const modalOpen = () => !!document.querySelector('.fish-modal.show');
   function draw() {
-    bar.classList.remove('idle');
-    const show = active() && !stampOn() && !(mode === '' && modalOpen()); // 沒在複製時，開了視窗（擺料理、背包⋯）就先收起來
+    const show = active() && !stampOn() && !!mode; // 12/27：入口搬到布置的「🧰 小工具」
     bar.hidden = !show;
+    if (!stampOn()) buildPanel.setHold(show ? `📋 ${t('複製一塊')}` : null);
     if (!show) return;
+    const btn = (id, ic, label, key, cls = '') => `<button type="button" data-bb="${id}" class="${cls}"><i>${ic}</i><span>${label}</span>${key ? `<kbd>${key}</kbd>` : ''}</button>`;
     if (mode === 'select') {
-      bar.innerHTML = `<span class="sb-tip">${t('📋 在地板上拖一個長方形，框住要複製的那一塊')}</span><button type="button" data-bb="end">✕ ${t('取消')}<kbd>Esc</kbd></button>`;
+      bar.innerHTML = `<span class="sb-tip">${t('📋 在地板上拖一個長方形，框住要複製的那一塊')}</span><div class="sb-row">${btn('end', '✕', t('取消'), 'Esc')}</div>`;
       return;
     }
-    if (mode === 'paste') {
-      const miss = missing();
-      const mn = miss.reduce((a, x) => a + x.n, 0);
-      bar.innerHTML = `<span class="sb-what">📋 ${t('{n} 件', { n: group.length })}${mn ? ` <b class="bb-miss">${t('還缺 ×{n}', { n: mn })}</b>` : ''}</span>
-        <span class="sb-tip">${touch() ? t('點地板移過去，按「✓ 貼上」') : t('移到要放的地方，點一下貼上（可以一直貼）')}</span>
-        ${mn ? `<button type="button" data-bb="buy">🛒 ${t('補買')}</button>` : ''}
-        <button type="button" data-bb="rot">🔄 ${t('轉向')}<kbd>R</kbd></button>
-        ${touch() ? `<button type="button" data-bb="paste" class="on">✓ ${t('貼上')}</button>` : ''}
-        <button type="button" data-bb="end">✕ ${t('好了')}<kbd>Esc</kbd></button>`;
-      return;
-    }
-    bar.innerHTML = `<button type="button" data-bb="copy">📋 ${t('複製一塊')}</button>`;
-    bar.classList.add('idle');
+    const miss = missing();
+    const mn = miss.reduce((a, x) => a + x.n, 0);
+    bar.innerHTML = `<span class="sb-tip">${t('{n} 件', { n: group.length })}${mn ? ` <b class="bb-miss">${t('還缺 ×{n}', { n: mn })}</b>` : ''}・${touch() ? t('點地板移過去，按「✓ 貼上」') : t('移到要放的地方，點一下貼上（可以一直貼）')}</span>
+      <div class="sb-row">${btn('end', '✕', t('好了'), 'Esc')}${btn('rot', '🔄', t('轉向'), 'R')}${mn ? btn('buy', '🛒', t('補買'), '') : ''}${touch() ? btn('paste', '✓', t('貼上'), '', 'go') : ''}</div>`;
   }
 
   function preview() {
@@ -114,8 +105,7 @@ export function createBuildBulk({ homeRoom, buildPanel, camera, dom, hud, inHome
     const b = e.target.closest('[data-bb]');
     if (!b) return;
     const k = b.dataset.bb;
-    if (k === 'copy') (mode = 'select'), unselect?.();
-    else if (k === 'rot') rotate();
+    if (k === 'rot') rotate();
     else if (k === 'paste') await paste();
     else if (k === 'buy') {
       const list = missing();
@@ -217,12 +207,16 @@ export function createBuildBulk({ homeRoom, buildPanel, camera, dom, hud, inHome
   }, true);
   // 布置模式開關、拿起家具：提示列跟著出現／收起（便宜的輪詢，不用到處接線）
   setInterval(() => {
-    const want = active() && !stampOn();
-    if (!want && mode) end();
-    if (bar.hidden === (want && !(mode === '' && modalOpen()))) draw();
+    if (mode && (!active() || stampOn())) end();
   }, 300);
 
   return {
+    /** 🧰 小工具按「📋 複製一塊」 */
+    start() {
+      mode = 'select';
+      unselect?.();
+      draw();
+    },
     end,
     get on() {
       return !!mode;

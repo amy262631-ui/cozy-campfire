@@ -9540,16 +9540,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   };
 
   // ---------- Resize ----------
-  /** 🛠️ 布置面板靠右邊（電腦、手機橫放）：畫面中心往左移半個面板，帳篷不會被擋（作者 11/14） */
-  const buildDocked = () => document.body.classList.contains('building') && innerWidth > innerHeight && innerWidth >= 700;
   function onResize() {
     const w = window.innerWidth;
     const h = window.innerHeight;
     camera.aspect = w / h;
-    if (buildDocked()) {
-      const panel = Math.min(360, Math.round(w * 0.36));
-      camera.setViewOffset(w, h, Math.round(panel / 2), 0, w, h);
-    } else if (document.body.classList.contains('building')) camera.setViewOffset(w, h, 0, Math.round(h * 0.13), w, h); // 手機直放：面板在下面 → 畫面往上挪
+    if (document.body.classList.contains('building')) camera.setViewOffset(w, h, w > h && h <= 500 ? -34 : 0, Math.round(h * (w <= h ? 0.1 : h <= 500 ? 0.17 : 0.12)), w, h); // 🛠️ 布置：面板在下面 → 畫面往上挪（手機橫放分頁在左邊，再往右一點）
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
@@ -11734,21 +11729,27 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   let buildCam = null;
   // 布置時的鏡頭距離：帳篷擴建得越大，拉得越遠
   // 手機直放畫面窄，左右會切到，再拉遠一點才看得到整個帳篷
-  const buildDistance = () => Math.min(13.5, 8.5 * homeRoom.scale ** 0.9 * (camera.aspect < 0.8 ? 1.35 : 1));
+  const buildDistance = () => Math.min(14, 8.5 * homeRoom.scale ** 0.9 * (camera.aspect < 0.8 ? 1.6 : innerHeight <= 500 ? 1.3 : 1.15));
   const startBuild = () => {
     if (!inHome() || !homeRoom.mine) return;
     homeRoom.setBuild(true);
     buildPanel.start();
     document.body.classList.add('building');
-    onResize(); // 面板靠右：畫面往左挪
+    onResize(); // 面板在下面：畫面往上挪
     // 布置時鏡頭拉高往下看，整個帳篷一目了然
     buildCam = { pitch: cameraRig.target.pitch, distance: cameraRig.target.distance };
     cameraRig.target.pitch = 1.05;
     cameraRig.target.distance = buildDistance();
+    // 🛠️ 12/27：一開始就看整個家（人站在角落時，家會被切掉一半）；人一走動，鏡頭就回來跟著人
+    const g = (gridOf(homeRoom.home) - 1) / 2;
+    const mid = homeRoom.cellWorld(g, g);
+    cameraRig.focusTarget = new THREE.Vector3(mid.x, mid.y, mid.z);
+    cameraRig.focusMix = 1;
   };
   const stopBuild = () => {
     undoStack = []; // ↩️ 離開布置就清掉
     buildStamp.end();
+    buildBulk.end();
     document.body.classList.remove('building');
     onResize();
     if (buildCam) {
@@ -11805,6 +11806,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     },
   });
   buildPanel.onStamp = (i, c) => (selectFurn(null), buildStamp.start(i, c));
+  // 🛠️ 12/27 布置介面重做：從下面直接拖出來、小工具的複製、放開選到的家具
+  buildPanel.onDragOut = (i, c, e) => (selectFurn(null), buildStamp.dragFrom(i, c, e));
+  buildPanel.onBulk = () => buildBulk.start();
+  buildPanel.onUnselect = () => selectFurn(null);
+  buildPanel.getSel = () => furnSel;
   /** 選到的格子、第幾層（畫面上的外框、小按鈕跟著它） */
   // 🎥 布置時鏡頭跟著點的那一格走（作者 11/15：大帳篷布置邊邊的房間，畫面不會移過去）
   function buildFocus(cell) {
@@ -11849,15 +11855,13 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   const furnPop = document.createElement('div');
   furnPop.className = 'furn-pop';
   furnPop.hidden = true;
-  furnPop.innerHTML = `<button type="button" data-fop="rotate">🔄<small>${t('轉向')}</small></button><button type="button" data-fop="move">✋<small>${t('移動')}</small></button><button type="button" data-fop="remove">📦<small>${t('收起')}</small></button><button type="button" data-fop="fish" hidden>🐠<small>${t('放魚')}</small></button><button type="button" data-fop="stack" hidden>⬆️<small>${t('放上去')}</small></button><button type="button" data-fop="dine" hidden>🍽️<small>${t('擺料理')}</small></button><button type="button" data-fop="buy" hidden>🛒<small>${t('再買')}</small></button><button type="button" data-fop="close" class="fp-x">✕</button>`;
+  furnPop.innerHTML = `<button type="button" data-fop="rotate">🔄<small>${t('轉向')}</small></button><button type="button" data-fop="remove">📦<small>${t('收起')}</small></button><button type="button" data-fop="fish" hidden>🐠<small>${t('放魚')}</small></button><button type="button" data-fop="stack" hidden>⬆️<small>${t('放上去')}</small></button><button type="button" data-fop="dine" hidden>🍽️<small>${t('擺料理')}</small></button><button type="button" data-fop="buy" hidden>🛒<small>${t('再買')}</small></button>`;
   document.getElementById('ui').appendChild(furnPop);
   furnPop.addEventListener('pointerdown', (e) => e.stopPropagation());
   furnPop.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-fop]');
     if (!b || !furnSel || buildPanel.busy) return;
     const op = b.dataset.fop;
-    if (op === 'close') return selectFurn(null);
-    if (op === 'move') return hud.toast(t('✋ 按住家具直接拖到想放的地方'), 2500);
     if (op === 'buy') return rebuyFurn(stackAt(homeRoom.home?.items, furnSel.x, furnSel.z)[furnSel.layer]);
     if (op === 'dine') {
       const c = { x: furnSel.x, z: furnSel.z };
@@ -11895,6 +11899,23 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     buildPanel.render();
     if (res) hud.toast(t('🛒 又買了一個 {icon} {name}，在背包裡（點一下就擺出來）', { icon: f.icon, name: t(f.zh) }), 3500);
   }
+  // 🛠️ 12/27：小按鈕在家具上面排成一圈（看得到幾顆就平均分）
+  const FAN = 88;
+  let fanKey = '';
+  let fanHalf = 0; // 這一圈左右各有多寬
+  function fanPop() {
+    const bs = [...furnPop.children].filter((b) => !b.hidden);
+    const key = bs.map((b) => b.dataset.fop).join();
+    if (key === fanKey) return;
+    fanKey = key;
+    const step = Math.min(0.68, 2.9 / Math.max(1, bs.length - 1));
+    bs.forEach((b, i) => {
+      const a = (i - (bs.length - 1) / 2) * step;
+      b.style.left = `${Math.round(Math.sin(a) * FAN)}px`;
+      b.style.top = `${Math.round(-Math.cos(a) * FAN)}px`;
+    });
+    fanHalf = Math.sin(Math.min(Math.PI / 2, ((bs.length - 1) / 2) * step)) * FAN + 32;
+  }
   const _popV = new THREE.Vector3();
   function placeFurnPop() {
     const top = buildPanel.active && inHome() && furnSel && !homeRoom.dragging ? homeRoom.selTop : null;
@@ -11907,8 +11928,9 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     const x = r.left + ((_popV.x + 1) / 2) * r.width;
     const y = r.top + ((1 - _popV.y) / 2) * r.height;
     furnPop.hidden = _popV.z > 1;
-    furnPop.style.left = `${Math.round(Math.min(r.right - 110, Math.max(r.left + 110, x)))}px`;
-    furnPop.style.top = `${Math.round(Math.max(70, y - 14))}px`;
+    fanPop();
+    furnPop.style.left = `${Math.round(Math.min(r.right - fanHalf, Math.max(r.left + fanHalf, x)))}px`;
+    furnPop.style.top = `${Math.round(Math.max(74 + FAN + 26, y + 22))}px`;
   }
   {
     const dom = renderer.domElement;
@@ -11952,10 +11974,12 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
           const to = { x: g.target.x, z: g.target.z };
           const ok = await buildPanel.dragMove(from, g.l, to);
           homeRoom.dragEnd();
+          buildPanel.setHold(null);
           selectFurn(ok ? to : from, 0);
         } else {
           if (g?.target && !g.ok) hud.toast(t('那一格放不下，換一格試試'));
           homeRoom.dragEnd();
+          buildPanel.setHold(null);
           selectFurn(from, d.cell.layer ?? 0);
         }
         return;
@@ -11966,6 +11990,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (buildPanel.moving) return void buildPanel.moveTo(cell);
       // 點同一件第二次＝取消選取
       if (furnSel && furnSel.x === cell.x && furnSel.z === cell.z && furnSel.layer === (d.cell.layer ?? 0) && d.cell.hit) return selectFurn(null);
+      if (furnSel && !d.cell.hit) return selectFurn(null); // 選到家具時點旁邊的空地＝放開（12/27）
       selectFurn(cell, d.cell.layer ?? 0);
     });
     dom.addEventListener('pointercancel', () => {
