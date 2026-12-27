@@ -14,11 +14,11 @@ const TAU = PI * 2;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const GOLD = 0xe0b45c;
 const CREAM = 0xfff5e6;
-const lathe = (k, p, c, x = 0, y = 0, z = 0, seg = 12, o = {}) => k.add(new THREE.LatheGeometry(p.map(([r, h]) => new THREE.Vector2(r, h)), seg), c, x, y, z, o);
-const rbox = (k, w, h, d, r, c, x, y, z, o = {}) => k.add(new RoundedBoxGeometry(w, h, d, o.q ?? 2, r), c, x, y, z, o);
-const tube = (k, pts, r, c, n = 16, m = 6, closed = false) => k.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => (p.isVector3 ? p : V(...p))), closed), n, r, m, closed), c);
+export const lathe = (k, p, c, x = 0, y = 0, z = 0, seg = 12, o = {}) => k.add(new THREE.LatheGeometry(p.map(([r, h]) => new THREE.Vector2(r, h)), seg), c, x, y, z, o);
+export const rbox = (k, w, h, d, r, c, x, y, z, o = {}) => k.add(new RoundedBoxGeometry(w, h, d, o.q ?? 2, r), c, x, y, z, o);
+export const tube = (k, pts, r, c, n = 16, m = 6, closed = false) => k.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => (p.isVector3 ? p : V(...p))), closed), n, r, m, closed), c);
 /** 用格子點做一片布：f(u 0～1, v 0～1) → [x, y, z] */
-function cloth(k, c, nu, nv, f) {
+export function cloth(k, c, nu, nv, f) {
   const P = [];
   const I = [];
   for (let j = 0; j <= nv; j++)
@@ -33,7 +33,7 @@ function cloth(k, c, nu, nv, f) {
   k.add(g, c);
 }
 /** 方方鼓鼓的枕頭 */
-function pillow(k, c, w, h, d, x, y, z, r = [0, 0, 0]) {
+export function pillow(k, c, w, h, d, x, y, z, r = [0, 0, 0]) {
   const e = new THREE.SphereGeometry(1, 14, 9);
   const p = e.attributes.position;
   const f = (v) => Math.sign(v) * abs(v) ** 0.6;
@@ -41,7 +41,7 @@ function pillow(k, c, w, h, d, x, y, z, r = [0, 0, 0]) {
   e.computeVertexNormals();
   k.add(e, c, x, y, z, { r });
 }
-const flower = (k, c, x, y, z, s, r = [0, 0, 0]) => {
+export const flower = (k, c, x, y, z, s, r = [0, 0, 0]) => {
   const at = { p: [x, y, z], r };
   for (let a = 0; a < 5; a++) {
     const w = a * 1.2566;
