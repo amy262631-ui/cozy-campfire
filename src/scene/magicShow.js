@@ -9,7 +9,8 @@ import { OUTFIT_BY_ID, colorOf, splitColor } from '../game/outfits.js';
  *     ③ 3 人魔法陣（伺服器送 magicCircle）→ 旁邊穿洋裝的人全部一起演
  *   每個人的手機看到「誰在拜拜」就自己播，不用多傳東西
  *   只穿洋裝＝舉手轉一圈、灑星星愛心；全套（洋裝＋髮夾＋魔杖）＝飄起來轉圈、魔杖射出一道光
- *   營火旁聯合（12/24 20:32 作者「模擬圖可以…四人」）：2 人＝光連到營火上面、升起一顆大愛心；3 人＝愛心變大＋小愛心繞圈；4 人以上＝最後整個廣場下愛心雨
+ *   營火旁聯合（12/24 20:32 作者「模擬圖可以…四人」）：2 人＝光連到營火上面、升起一顆大愛心；3 人＝愛心長出翅膀＋小愛心繞圈；4 人以上＝開成四葉愛心＋愛心雨
+ *   （12/27 作者「3 人 4 人看不太出差異」→ 翅膀、四葉；20 秒內在旁邊拜過的都算，慢一點加入當場從翅膀變四葉）
  *   約 5 秒，一走動就停；純好看，沒有松果
  *   ⚡ 平常什麼都沒有；播完馬上收掉；旁邊有人穿洋裝時先把材質準備好（warm），演的那一刻才不會頓
  */
@@ -17,8 +18,8 @@ const { PI } = Math;
 const DUR = 5.4;
 const NEAR = 9; // 離營火幾公尺內
 const PAIR = 20; // 幾秒內兩個人都拜拜就算一起
-const RING = 3; // 幾個人：愛心變大＋小愛心繞圈
-const RAIN = 4; // 幾個人：愛心雨
+const RING = 3; // 幾個人：翅膀＋小愛心繞圈
+const RAIN = 4; // 幾個人：四葉愛心＋愛心雨
 const RAIN_SEC = 5.2;
 const COLS = [0xff8fb8, 0xffd070, 0x8cc4ff, 0xc09cff].map((c) => new THREE.Color(c));
 const MAX = 8; // 最多幾個人一起演（太多人手機會卡）
@@ -53,7 +54,16 @@ function shared() {
   beam.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const link = new THREE.CylinderGeometry(0.014, 0.014, 1, 6, 1, true);
   link.translate(0, 0.5, 0);
-  S = { star: new THREE.ShapeGeometry(star), heart: new THREE.ShapeGeometry(heart, 8), big, beam, link };
+  // 右邊的翅膀（三層羽毛），左邊的翻過去用
+  const wing = new THREE.Shape();
+  wing.moveTo(0, -0.25);
+  wing.bezierCurveTo(0.5, -0.75, 1.1, -0.6, 1.25, -0.42);
+  wing.bezierCurveTo(1.15, -0.3, 1.1, -0.25, 1.1, -0.2);
+  wing.bezierCurveTo(1.55, -0.25, 1.75, 0, 1.8, 0.15);
+  wing.bezierCurveTo(1.65, 0.2, 1.55, 0.22, 1.5, 0.28);
+  wing.bezierCurveTo(1.95, 0.4, 2.15, 0.8, 2.15, 1.15);
+  wing.bezierCurveTo(1.5, 1.2, 0.5, 0.9, 0, 0.35);
+  S = { wing: new THREE.ShapeGeometry(wing, 6), star: new THREE.ShapeGeometry(star), heart: new THREE.ShapeGeometry(heart, 8), big, beam, link };
   return S;
 }
 const glow = (color, o = {}) => new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide, forceSinglePass: true, ...o }); // forceSinglePass：正反面一次畫完，不然每張畫面多畫一遍
@@ -112,6 +122,9 @@ function perform(fox, at, parent, lowFx, inside = false) {
     full,
     env: 0,
     again: false, // 演完接著再演一次
+    get gone() {
+      return !!cut; // 走掉了
+    },
     get left() {
       return DUR - t;
     },
@@ -203,6 +216,18 @@ function heartRain(parent, lowFx) {
   return me;
 }
 
+/**
+ * 🍀 翅膀、四葉愛心（12/27）：每一種一次畫完；材質跟小愛心、星星同一種，演的時候手機不用再準備新的，不會頓
+ */
+function inst(parent, geo, mat, n, cols) {
+  const m = new THREE.InstancedMesh(geo, mat, n);
+  if (cols) for (let i = 0; i < n; i++) m.setColorAt(i, cols[i]);
+  m.frustumCulled = false;
+  parent.add(m);
+  return m;
+}
+const LEAF = COLS.map((c, i) => (i ? c : c.clone().lerp(new THREE.Color(0xff5fa0), 0.35)));
+
 /** 兩個人以上：營火上面升起一顆大愛心，每個人的光連過去（人來人去都可以，少於 2 個人就慢慢收） */
 function together(parent) {
   const G = shared();
@@ -220,33 +245,85 @@ function together(parent) {
   const v = new THREE.Vector3();
   let t = 0;
   let k = 0;
-  let rk = 0; // 3 個人以上：小愛心繞圈＋愛心變大
+  let rk = 0; // 3 個人以上：翅膀＋小愛心繞圈＋愛心變大
   let ring = null;
+  let wings = null;
+  let ck = 0; // 4 個人以上：四葉愛心
+  let clover = null; // { g, leaf, halo, star }
+  const makeClover = () => {
+    const c = new THREE.Group();
+    const leaf = inst(c, G.big, flat(0xffffff), 4, LEAF);
+    const hl = inst(c, G.big, glow(0xffffff, { opacity: 0.2 }), 4, LEAF);
+    const star = inst(c, G.star, flat(0xfff0a0), 1);
+    for (let j = 0; j < 4; j++) {
+      const a = PI / 4 + (j * PI) / 2;
+      d.position.set(-Math.sin(a) * 1.12, Math.cos(a) * 1.12, 0); // 尖尖朝中間
+      d.rotation.set(0, 0, a);
+      d.scale.setScalar(1);
+      d.updateMatrix();
+      leaf.setMatrixAt(j, d.matrix);
+      d.scale.setScalar(1.2);
+      d.updateMatrix();
+      hl.setMatrixAt(j, d.matrix);
+    }
+    d.position.set(0, 0, 0.5);
+    d.rotation.set(0, 0, 0);
+    d.scale.setScalar(0.42);
+    d.updateMatrix();
+    star.setMatrixAt(0, d.matrix);
+    g.add(c);
+    return { g: c, parts: [leaf, hl, star] };
+  };
   return {
-    n: 0, // 現在幾個人一起演
-    update(dt, acts) {
+    get open() {
+      return ck > 0.5; // 四葉愛心打開了 → 下愛心雨
+    },
+    /** on＝現在算幾個人（initMagicShow 的 crowd） */
+    update(dt, acts, on) {
       t += dt;
-      let on = 0;
-      for (const x of acts.values()) if (x.fire && x.env > 0.3) on++;
-      this.n = on;
       rk = clamp(rk + (on >= RING ? dt / 0.9 : -dt / 0.6));
-      if (rk > 0 && !ring) g.add((ring = hearts(10)));
+      if (rk > 0 && !ring) {
+        g.add((ring = hearts(10)));
+        wings = inst(h, G.wing, flat(0xfff6fb), 2); // 跟著大愛心一起動
+      }
+      ck = clamp(ck + (on >= RAIN ? dt / 0.8 : -dt / 0.6));
+      if (ck > 0 && !clover) clover = makeClover();
       k = clamp(k + (on >= 2 ? dt / 1.1 : -dt / 0.6));
       const e = ease(k);
       const re = ease(rk) * e;
+      const ce = ease(ck) * e;
       h.position.set(0, 2.4 + e * 0.7 + re * 0.25 + Math.sin(t * 2) * 0.05, 0);
       h.rotation.y = Math.sin(t * 0.9) * 0.7; // 左右搖，不要轉到側面看不出是愛心
       const s = Math.max(0.0001, e * (0.42 + Math.max(0, Math.sin(t * 6)) * 0.05) * (1 + re * 0.45)); // 噗通噗通
-      h.scale.setScalar(s);
+      h.scale.setScalar(Math.max(0.0001, s * (1 - ce))); // 四葉打開時，大愛心縮進去
       halo.position.copy(h.position);
       halo.rotation.copy(h.rotation);
-      halo.scale.setScalar(s * 1.25);
+      halo.scale.setScalar(Math.max(0.0001, s * 1.25 * (1 - ce)));
       gm.opacity = 0.16 * e;
       lm.opacity = 0.5 * e;
+      if (clover) {
+        const c = clover.g;
+        c.visible = ce > 0.01;
+        c.position.set(0, h.position.y + 0.35 * ce, 0);
+        c.rotation.set(0, h.rotation.y * 0.6, (ce - 1) * 3 + Math.sin(t * 0.7) * 0.25); // 轉著打開，之後慢慢搖
+        c.scale.setScalar(Math.max(0.0001, ce * (0.46 + Math.max(0, Math.sin(t * 6)) * 0.04)));
+      }
       if (ring) {
+        wings.visible = re > 0.01 && ce < 0.99;
+        const w = Math.max(0.0001, re);
+        for (let j = 0; j < 2; j++) {
+          const q = j ? -1 : 1;
+          d.position.set(q * 0.7, 0.2, -0.1);
+          d.rotation.set(0, q * Math.sin(t * 5) * 0.35, 0); // 拍翅膀
+          d.scale.set(q * w, w, w);
+          d.updateMatrix();
+          wings.setMatrixAt(j, d.matrix);
+        }
+        wings.instanceMatrix.needsUpdate = true;
+        const far = (1.4 + ce * 0.75) * re;
         for (let j = 0; j < 10; j++) {
           const a = (j / 10) * PI * 2 + t * 0.9;
-          d.position.set(Math.cos(a) * 1.4 * re, h.position.y + Math.sin(a * 2 + t) * 0.16, Math.sin(a) * 1.4 * re);
+          d.position.set(Math.cos(a) * far, h.position.y + Math.sin(a * 2 + t) * 0.16, Math.sin(a) * far);
           d.rotation.set(0, PI / 2 - a, Math.sin(t * 2 + j) * 0.3);
           d.scale.setScalar(Math.max(0.0001, 0.13 * re));
           d.updateMatrix();
@@ -272,8 +349,10 @@ function together(parent) {
     drop() {
       g.removeFromParent();
       links.dispose();
-      ring?.dispose();
-      ring?.material.dispose();
+      for (const m of [ring, wings, ...(clover?.parts ?? [])]) {
+        m?.dispose();
+        m?.material.dispose();
+      }
       for (const m of [hm, gm, lm]) m.dispose();
     },
   };
@@ -307,6 +386,20 @@ export function initMagicShow({ net, parent, people, inForest, room, lowFx = fal
     if (a) {
       if (a.left < 3) a.again = true; // 快演完了才有新朋友加入 → 接著再演一次
     } else if (!wait.has(id)) wait.set(id, sec);
+  };
+  /** 現在算幾個人：在營火旁、正在演或 20 秒內拜過的（慢一點按也算）；大家都快演完就 0，讓愛心慢慢收 */
+  let crowdN = 0;
+  let crowdT = 0;
+  const crowd = (dt) => {
+    if ((crowdT -= dt) > 0) return crowdN; // 一秒看 6 次就好
+    crowdT = 0.16;
+    const L = ready();
+    const alive = L.some((p) => {
+      const x = acts.get(p.id);
+      return wait.has(p.id) || (x && !x.gone && (x.left > 0.75 || x.again || x.praying()));
+    });
+    crowdN = alive ? L.filter((p) => (acts.has(p.id) && !acts.get(p.id).gone) || wait.has(p.id) || now - (prayed.get(p.id) ?? -99) < PAIR).length : 0;
+    return crowdN;
   };
   const stop = () => {
     for (const x of acts.values()) x.drop();
@@ -380,13 +473,13 @@ export function initMagicShow({ net, parent, people, inForest, room, lowFx = fal
         if (x.update(dt)) continue;
         x.drop();
         acts.delete(id);
+        if (x.gone) prayed.delete(id); // 走掉的不算人數
         if (x.again || x.praying()) wait.set(id, 0.1); // 一直在拜就一直演
       }
       if (!heart && [...acts.values()].filter((x) => x.fire).length > 1) heart = together(parent);
-      heart?.update(dt, acts);
-      // 4 個人以上：演到最後 2 秒開始下
-      if (!rain && heart?.n >= RAIN && now - rained > 2 && [...acts.values()].some((x) => x.fire && x.env > 0.3 && x.left < 2.2)) rain = heartRain(parent, lowFx);
-      if (!acts.size) {
+      heart?.update(dt, acts, crowd(dt));
+      if (!rain && heart?.open && crowdN >= RAIN && now - rained > 2) rain = heartRain(parent, lowFx);
+      if (!acts.size && !wait.size) {
         heart?.drop();
         heart = null;
       }
