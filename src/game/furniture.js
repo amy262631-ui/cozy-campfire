@@ -23,6 +23,7 @@ import { FURNITURE_CATALOG, FURNITURE_CATS, FURNITURE_COLORS, PASS_COLORS } from
 import { FISH, isCrown } from '../fishing/fishData.js';
 import { createFishMesh } from '../fishing/fishModel.js';
 import { buildBugHouse } from './furnitureBugs.js';
+import { buildEgg } from './furnitureEgg.js'; // 🪺 吊籃椅
 import { buildCarousel } from './furnitureCarousel.js'; // 🎠 3/1
 import { buildParrotFurn } from '../player/parrotModels.js';
 import { buildMerchantCart } from '../rooms/merchantCart.js';
@@ -2000,40 +2001,6 @@ export function buildFurniture(id, opts = {}) {
       break;
     }
     // ---------- 🎫 月票家具（11/09 構圖，還沒上架） ----------
-    case 'pass_eggchair': {
-      // 🪺 吊籃椅：C 字形支架吊著一顆藤編蛋形籃（開口朝前），裡面一顆軟墊
-      const metal = mat(0x3a3430, { metalness: 0.4, roughness: 0.5 });
-      cyl(0.26, 0.3, 0.05, metal, 0.05, 0.025, -0.18, 16);
-      const arc = torus(0.75, 0.035, metal, -0.2, 0.77, -0.18, Math.PI * 0.95, 20);
-      arc.rotation.z = -Math.PI * 0.42;
-      cyl(0.012, 0.012, 0.3, metal, 0.12, 1.42, -0.18);
-      const n0 = g.children.length; // 從這裡開始是吊著的籃子（會輕輕晃）
-      const rattan = mat(0xc9a46a, { side: THREE.DoubleSide });
-      const egg = add(new THREE.SphereGeometry(0.4, 20, 14, Math.PI / 2 + 0.75, Math.PI * 2 - 1.5, 0.12, Math.PI * 0.84), rattan, 0.12, 0.85, -0.18);
-      egg.scale.set(1, 1.25, 1);
-      // 藤編的直條紋
-      for (let k = 0; k < 10; k++) {
-        const a = Math.PI / 2 + 0.85 + (k / 9) * (Math.PI * 2 - 1.7);
-        const rib = torus(0.405, 0.008, mat(0x9a7444), 0.12, 0.85, -0.18, Math.PI * 0.84, 14);
-        rib.scale.set(1, 1.25, 1);
-        rib.rotation.set(0, -a, Math.PI / 2 - Math.PI * 0.42);
-      }
-      // 開口的圓邊
-      const rim = torus(0.33, 0.025, mat(0x9a7444), 0.12, 0.83, 0.05, Math.PI * 2, 24);
-      rim.scale.set(0.95, 1.35, 1);
-      ball(0.3, mat(0xf3e2c8), 0.12, 0.6, -0.16, 1, 0.38, 1);
-      ball(0.13, mat(0xe8a0a8), 0.04, 0.88, -0.4, 1.4, 0.9, 0.6);
-      // 籃子掛在支架頂端的鉤子上：包成一組，homeRoom 讓它繞鉤子輕輕晃
-      const sw = new THREE.Group();
-      sw.position.set(0.12, 1.3, -0.18);
-      sw.userData.sway = true;
-      for (const o of g.children.slice(n0)) {
-        o.position.sub(sw.position);
-        sw.add(o);
-      }
-      g.add(sw);
-      break;
-    }
     case 'pass_cloudrug': {
       // ☁️ 雲朵地毯（作者 11/09：星空地毯換成這個）：奶油白、邊緣圓鼓鼓的雲朵形，軟軟的厚一點
       const cloudShape = (sx, sz) => {
@@ -3799,7 +3766,7 @@ export function buildFurniture(id, opts = {}) {
       // 🐻 12/11 招財熊老闆系列在 furnitureMerJan.js
       // 🧧 12/11 2027/1 新年家具在 furnitureNY27.js
       // 🦐 12/11 蝦蟹缸在 furnitureAqua.js
-      if (!buildCraft(id, g) && !buildSea(id, g) && !buildOnsenFurn(id, g) && !buildMerFeb(id, g) && !buildMerMar(id, g) && !buildCarousel(id, g) && !buildSakura(id, g) && !buildRain(id, g) && !buildGoal(id, g, { box, cyl, mat }) && !buildBath(id, g, { box, cyl, ball, add, mat, torus, merge: mergeByMat }) && !buildMerJan(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildAquaTank(id, g, { box, cyl, ball, cone, mat, glass }, opts) && !buildNY27(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildKotatsu(id, g, { box, cyl, ball, add, mat, torus, shared: markShared }) && !buildJan15(id, g, { box, cyl, ball, add, mat, glow, shared: markShared }) && !buildExtraFurniture(id, g, { box, cyl, ball, add, mat }) && !buildEnnichiFurniture(id, g, { box, cyl, ball, cone, mat, glass }, opts)) box(0.3, 0.3, 0.3, mat(0xffffff));
+      if (!buildCraft(id, g) && !buildEgg(id, g) && !buildSea(id, g) && !buildOnsenFurn(id, g) && !buildMerFeb(id, g) && !buildMerMar(id, g) && !buildCarousel(id, g) && !buildSakura(id, g) && !buildRain(id, g) && !buildGoal(id, g, { box, cyl, mat }) && !buildBath(id, g, { box, cyl, ball, add, mat, torus, merge: mergeByMat }) && !buildMerJan(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildAquaTank(id, g, { box, cyl, ball, cone, mat, glass }, opts) && !buildNY27(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildKotatsu(id, g, { box, cyl, ball, add, mat, torus, shared: markShared }) && !buildJan15(id, g, { box, cyl, ball, add, mat, glow, shared: markShared }) && !buildExtraFurniture(id, g, { box, cyl, ball, add, mat }) && !buildEnnichiFurniture(id, g, { box, cyl, ball, cone, mat, glass }, opts)) box(0.3, 0.3, 0.3, mat(0xffffff));
   }
   // 兩格寬的月票新家具：模型是以中心畫的，往右挪半格（跟雙人沙發一樣從第一格往右佔一格）
   if (['pass_tv', 'pass_bathtub', 'pass_moonhammock', 'pass_photowall'].includes(id)) for (const ch of g.children) ch.position.x += 0.4;
