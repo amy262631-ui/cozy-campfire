@@ -1,0 +1,23 @@
+from playwright.sync_api import sync_playwright
+import base64
+bg=base64.b64encode(open('/tmp/shot/sq0.png','rb').read()).decode()
+row=lambda ic,b,s,new=0,act='',re='':f'<div class="r{" n" if new else ""}"><i>{ic}</i><div><b>{b}</b><small>{s}</small>{re}</div>{f"<button>{act}</button>" if act else ""}</div>'
+tabs=lambda k:'<div class="tabs">'+''.join(f'<span class="{"on" if i==k else ""}">{x}{f"<em>{n}</em>" if n else ""}</span>' for i,(x,n) in enumerate([('全部',4),('💬 留言',2),('🏕️ 帳篷',1),('📢 公告',1)]))+'</div>'
+box=lambda k,rows:f'<div class="m"><h3>📬 我的信箱</h3><u>✕</u><div class="q">📒 今天的任務還剩 <b>2</b> 題　<span>去看 ›</span></div>{tabs(k)}<div class="l">{"".join(rows)}</div><p>看過的留 14 天，之後自動清掉</p></div>'
+R=[row('↩️','小鹿 回覆了你的留言','「謝謝你來玩，下次一起釣魚！」・剛剛',1),
+row('📖','小熊 在你的帳篷留言','「你家好可愛，沙發坐起來好舒服」・10 分鐘前',1,'回覆'),
+row('🏕️','3 個人來過你的帳篷','小熊、兔兔、柴柴・❤️ 2 個讚・💧 幫你澆菜・今天',1),
+row('📢','更新公告：🎄 聖誕節來了','新造型、聖誕樹下的禮物',1,'看'),
+row('🛠️','作者回覆你的來信了','「修好了，可以再去開一次」・昨天',0,'看'),
+row('💌','柴柴 回了你的漂流瓶','「我也喜歡下雨天」・12/25')]
+R2=[R[0],row('📖','小熊 在你的帳篷留言','「你家好可愛，沙發坐起來好舒服」',1,'','<div class="f"><input value="謝謝你，再來玩喔！"><button>送出</button></div>'),R[4],R[5]]
+css='''*{box-sizing:border-box}body{margin:0;background:#fbf3e4;font-family:"Noto Sans CJK TC";color:#fff3e0}#w{display:flex;gap:24px;padding:20px}h2{font-size:21px;color:#5a3c28;text-align:center;margin:4px 0 12px}.ph{width:390px}.sc{position:relative;height:640px;border-radius:26px;overflow:hidden;background:url(data:image/png;base64,%s) top/390px}
+.dim{position:absolute;inset:0;background:rgba(5,7,13,.6)}.m{position:absolute;left:12px;right:12px;top:52px;background:#2b1c18;border:1px solid rgba(255,190,150,.35);border-radius:20px;padding:16px 14px}.m h3{margin:0 0 10px;text-align:center;font-size:18px}.m u{position:absolute;right:16px;top:14px;text-decoration:none;font-size:17px}.m p{margin:9px 0 0;text-align:center;font-size:12px;opacity:.6}
+.q{background:rgba(255,200,97,.16);border-radius:12px;padding:9px 12px;font-size:14px;display:flex;justify-content:space-between}.q b{color:#ffc861;margin:0 3px}.q span{color:#ffd58a;margin-left:auto}
+.tabs{display:flex;gap:6px;margin:10px 0}.tabs span{flex:1;text-align:center;font-size:13px;padding:7px 2px;border-radius:12px;background:rgba(255,255,255,.07);position:relative;white-space:nowrap}.tabs .on{background:#6d4a2c;outline:1px solid #ffc861}.tabs em{position:absolute;right:-3px;top:-6px;background:#e5484d;border-radius:9px;font:700 11px/17px sans-serif;min-width:17px}
+.r{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;background:rgba(255,245,230,.05);margin-bottom:6px;position:relative;opacity:.72}.r.n{background:rgba(255,245,230,.12);opacity:1}.r.n:before{content:"";position:absolute;left:5px;top:6px;width:9px;height:9px;border-radius:9px;background:#e5484d}.r i{font-style:normal;font-size:23px}.r>div{flex:1;min-width:0}.r b{display:block;font-size:14px}.r small{font-size:12.5px;opacity:.85;line-height:1.4;display:block}.r button,.f button{align-self:center;border:0;border-radius:999px;background:#f0a04b;color:#3a2414;font-weight:700;padding:6px 12px;font-size:13px}.f{display:flex;gap:6px;margin-top:7px}.f input{flex:1;min-width:0;border-radius:10px;border:1px solid #ffc861;background:#3a2a22;color:#fff3e0;padding:7px 9px;font-size:14px}
+.b{position:absolute;width:36px;height:30px;border-radius:15px;background:rgba(24,20,30,.85);border:1px solid rgba(255,230,190,.35);text-align:center;font-size:16px;line-height:28px}.b em{position:absolute;right:-6px;top:-7px;background:#e5484d;border-radius:9px;font:700 11px/18px sans-serif;min-width:18px}.t{position:absolute;left:24px;right:24px;top:150px;background:rgba(24,20,30,.93);border-radius:14px;padding:12px 14px;font-size:14.5px;text-align:center}.hl{position:absolute;left:186px;top:2px;width:54px;height:46px;border:3px dashed #ffc861;border-radius:16px}'''%bg
+P=[('① 右上角多一顆 📬','<div class="b" style="left:195px;top:10px">📬<em>4</em></div><div class="hl"></div><div class="t">📬 你不在的時候有 4 件新消息</div>'),('② 打開：全部收在這裡','<div class="dim"></div>'+box(0,R)),('③ 留言可以直接在這裡回','<div class="dim"></div>'+box(1,R2))]
+open('/tmp/ib.html','w').write(f'<style>{css}</style><div id="w">'+''.join(f'<div class="ph"><h2>{a}</h2><div class="sc">{b}</div></div>' for a,b in P)+'</div>')
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);g=b.new_page(viewport={'width':1258,'height':730});g.goto('file:///tmp/ib.html');g.wait_for_timeout(500);g.screenshot(path='/tmp/out/109_我的信箱_模擬圖.png');b.close()
