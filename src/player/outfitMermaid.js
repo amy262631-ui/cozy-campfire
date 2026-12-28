@@ -222,7 +222,13 @@ export const FISH_TAIL = { mermaid: PAL3, seaPrince: PRI };
 const CACHE = {};
 const sway = (u) => (sh) => {
   Object.assign(sh.uniforms, u);
-  sh.vertexShader = `uniform float mmS; uniform float mmL;\n${sh.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
+  sh.vertexShader = `uniform float mmS; uniform float mmL; uniform vec2 mmT;\n${sh.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
+    // 甩尾（從背後看得到）：尾巴立起來的那段左右擺，尾鰭慢半拍跟上
+    float mmF = smoothstep(0.36, 0.46, length(position.xz));
+    float mmB = mmT.y * mmF * smoothstep(0.36, 0.62, position.y);
+    transformed.xy = vec2(0.595, 0.4) + mat2(cos(mmB), sin(mmB), -sin(mmB), cos(mmB)) * (transformed.xy - vec2(0.595, 0.4));
+    float mmC = mmT.x * mmF * smoothstep(0.1, 0.36, position.y);
+    transformed.xy = vec2(0.45, 0.13) + mat2(cos(mmC), sin(mmC), -sin(mmC), cos(mmC)) * (transformed.xy - vec2(0.45, 0.13));
     float mmW = smoothstep(0.33, 0.8, length(position.xz)); // 離身體越遠擺越多，接的地方不動
     float mmA = mmS * mmW;
     transformed.xz = mat2(cos(mmA), -sin(mmA), sin(mmA), cos(mmA)) * transformed.xz;
@@ -249,7 +255,7 @@ export function mermaidWear(fox, st, ci) {
   if (!FISH_TAIL[st]) return;
   const g = new THREE.Group();
   fox.torso.add(g);
-  fox.merm = { g, st, ci, v: -1, on: {}, s: 0, u: { mmS: { value: 0 }, mmL: { value: 0 } } };
+  fox.merm = { g, st, ci, v: -1, on: {}, s: 0, u: { mmS: { value: 0 }, mmL: { value: 0 }, mmT: { value: new THREE.Vector2() } } };
   for (const o of [fox.tail, ...fox.feet]) o.visible = false;
   mermaidTick(fox, 0, 0, false);
 }
@@ -265,5 +271,9 @@ export function mermaidTick(fox, dt, t, moving) {
   // 輕輕擺：走路時擺大一點、快一點，像在游泳
   m.s += dt * (moving ? 7 : 1.7);
   m.u.mmS.value = v === 2 ? 0 : sin(m.s) * (v === 1 ? 0.04 : moving ? 0.26 : 0.09);
+  const k = v ? 0 : moving ? 1 : 0.35; // 只有平常側身的尾巴會左右甩；往外甩多一點，不碰到身體
+  m.k = (m.k ?? k) + (k - (m.k ?? k)) * Math.min(1, dt * 6);
+  if (v) m.k = 0;
+  m.u.mmT.value.set((sin(m.s) * 0.26 - 0.07) * m.k, (sin(m.s - 1.1) * 0.34 - 0.06) * m.k);
   m.u.mmL.value = fox._sitNow && v < 2 ? 0.1 : 0; // 坐下時身體會低 0.1：尾巴還是貼著地
 }
