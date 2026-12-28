@@ -117,6 +117,7 @@ import { createFruitTrees } from './handlers/fruitTrees.js'; // 🌳 3/15 搖樹
 import { createNightWater } from './handlers/nightWater.js'; // 🔦 12/11 夜間照水（12/25 開）
 import { createOctopus } from './handlers/octopus.js'; // 🐙 12/12 湖中間的章魚壺（1/8 開）
 import { createShrimpPond } from './handlers/shrimpPond.js'; // 🎣 12/12 釣蝦場（1/15 開）
+import { createMailSheet } from './handlers/mailSheet.js'; // ✉️ 12/28 玩家來信抄到作者的試算表
 import { createStaffChat, STAFF_NAME } from './handlers/staffChat.js'; // 💬 12/9 後台跟線上玩家說話 // ✏️ 12/8 作者自己做稱號
 import { createRpThanks } from './handlers/rpThanks.js';
 import { createCampHome } from './handlers/campHome.js'; // 🏕️ 搬家價格、🏷️ 帳篷取名（12/8）
@@ -468,6 +469,8 @@ function logChat(entry) {
 }
 /** ✉️ 聯絡作者：[{ id, vid, hid, name, t, at, re, reAt, seen }]（最多 500 則） */
 const support = asArray(savedSupport);
+const mailSheet = createMailSheet({ list: () => support });
+setTimeout(() => mailSheet.start(), 30000).unref?.(); // 開機忙完再補還沒回的信
 /** 🎁 作者發的補償紀錄：[{ at, hid, name, what, note }] */
 const grants = asArray(savedGrants);
 /** 🔭 星空圓頂屋可以選的骨架顏色（跟 src/game/tentShapes.js 的 FRAME_COLORS 一致） */
@@ -4295,6 +4298,7 @@ app.post('/api/supportDel', express.json(), (req, res) => {
   if (i < 0) return res.json({ ok: false, reason: '找不到這則（可能已經刪掉了）' });
   const [x] = support.splice(i, 1);
   saveJson('support.json', support);
+  mailSheet.del(x);
   if (req.body?.ban && players[x.vid]) {
     players[x.vid].supBan = Date.now() + 7 * 86400000;
     saveJson('players.json', players);
@@ -4311,6 +4315,7 @@ app.post('/api/supportReply', express.json(), (req, res) => {
   x.reAt = Date.now();
   x.seen = false;
   saveJson('support.json', support);
+  mailSheet.push(x);
   for (const so of socketsOf(x.vid)) so.emit('supportReply', { t: text });
   pushBadge(x.vid);
   away.push(x.vid);
@@ -11756,6 +11761,7 @@ io.on('connection', (socket) => {
     support.push({ id: `${now.toString(36)}${Math.random().toString(36).slice(2, 5)}`, vid: me, hid: homeId(me), name: nameOfVid(me), t: text, at: now, c: cat });
     if (support.length > 500) support.splice(0, support.length - 500);
     saveJson('support.json', support);
+    mailSheet.push(support.at(-1));
     console.log(`[聯絡作者] ${nameOfVid(me)}（${homeId(me)}）：${text}`);
     ack?.({ ok: true });
   });
