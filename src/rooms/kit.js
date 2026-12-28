@@ -27,13 +27,15 @@ export class Kit {
     return this;
   }
   box(c, [w, h, d], p, r, bevel = 0.02) {
-    return this.add(new RoundedBoxGeometry(w, h, d, 2, Math.min(bevel, w / 2.1, h / 2.1, d / 2.1)), c, p, r);
+    const m = Math.max(w, h, d);
+    if (m < 0.05 || Math.min(w, h, d) < 0.008) return this.add(new THREE.BoxGeometry(w, h, d), c, p, r); // 很小、很薄的看不出圓角
+    return this.add(new RoundedBoxGeometry(w, h, d, m > 0.5 ? 2 : 1, Math.min(bevel, w / 2.1, h / 2.1, d / 2.1)), c, p, r);
   }
   cyl(c, [a, b, h, n = 14], p, r, lit = false) {
     return this.add(new THREE.CylinderGeometry(a, b, h, n), c, p, r, 1, lit);
   }
   ball(c, r0, p, s = 1, lit = false) {
-    return this.add(new THREE.SphereGeometry(r0, 16, 12), c, p, [0, 0, 0], s, lit);
+    return this.add(new THREE.SphereGeometry(r0, ...(r0 < 0.025 ? [6, 4] : r0 < 0.06 ? [9, 6] : r0 < 0.12 ? [12, 8] : [16, 12])), c, p, [0, 0, 0], s, lit);
   }
   lathe(c, pts, p, r, n = 18, s = 1) {
     return this.add(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n), c, p, r, s);

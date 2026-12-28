@@ -18,7 +18,7 @@ const glow = (color) => {
 };
 
 /** 牌面的字：第一行營位（大）、第二行主人名字（小） */
-function plateTexture(title, name, { bg, fg, sub, w = 256, h = 128, round = 18, border }) {
+export function plateTexture(title, name, { bg, fg, sub, w = 256, h = 128, round = 18, border }) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
