@@ -37,7 +37,7 @@ import { AudioEngine } from './audio/AudioEngine.js';
 import { SONGS } from './audio/music.js';
 import { CHALLENGE_BY_ID } from './game/dailyChallenge.js';
 import { HOLIDAYS, HOL_TASK_BY_ID, HOL_TASK_GAIN, HOL_STEP_GAIN, HOL_START, HOL_END, HOL_MAZE_TASK } from './game/holiday.js';
-import { DAILY_BY_ID, WEEKLY_BY_ID, CAT_TROPHY, CAT_NAME, WEEKLY_PLANT_AT, WEEKLY_BAIT_AT, DAILY_GAIN, STAMP_ALL_PC, DAILY_DUP_PC, WEEKLY_DUP_PC } from './game/quests.js';
+import { MAKEUP_ORDER, DAILY_BY_ID, WEEKLY_BY_ID, CAT_TROPHY, CAT_NAME, WEEKLY_PLANT_AT, WEEKLY_BAIT_AT, DAILY_GAIN, STAMP_ALL_PC, DAILY_DUP_PC, WEEKLY_DUP_PC } from './game/quests.js';
 import { RoomManager } from './rooms/RoomManager.js';
 import { createForestRoom } from './rooms/forestRoom.js';
 import { createTentRoom } from './rooms/tentRoom.js';
@@ -1408,7 +1408,7 @@ async function init() {
     pass: [t('🎫 月票限定：有月票的人在「🏪 小舖 → 🎫 月票」用松果買（只賣那個月，隔年同月再回來）'), t('月票用松果買')],
     xmas: [t('聖誕限定：11/27～1/6 連續上線每滿 3 天送一款'), t('聖誕期間連續上線 3 天')],
     cook: [t('自由料理鍋煮失敗（黑暗料理）10 次就拿到'), t('煮失敗 10 次')],
-    quest: [t('😊 每週任務做完，可以挑一款臉妝（照順序）'), t('每週任務挑')],
+    quest: [t('😊 每週任務做完，可以挑一款臉部造型（照順序）'), t('每週任務挑')],
     fish: [t('🎣 釣客造型：到小舖「🎣 道具」用松果買'), t('小舖釣具用松果買')],
     sleigh: [t('🎅 聖誕期間整天都可能有聖誕老人雪橇飛過（每個地方大約每 5～6 小時一次，不定時）：第一次遇到送白鬍子、第二次送外套'), t('遇到聖誕老人雪橇')],
     newbie: [t('🌱 新手 7 天禮：剛來營地的新朋友，第 2 天、第 7 天送'), t('新手 7 天禮')],
@@ -1975,7 +1975,7 @@ async function init() {
             : why === 'qweek'
             ? t('📒 這週的任務全部完成！拿到本週限定造型：{name}', { name: outfitName(id) })
             : why === 'stamp'
-            ? t('😊 拿到臉妝：{name}（「🎒 背包 → 👕 衣櫃 → 😊 臉部造型」戴上）', { name: outfitName(id) })
+            ? t('😊 拿到臉部造型：{name}（「🎒 背包 → 👕 衣櫃 → 😊 臉部造型」戴上）', { name: outfitName(id) })
             : why === 'staff'
             ? t('🎁 營地作者送你一款造型：{name}', { name: outfitName(id) })
             : t('👒 拿到今天的每日造型：{name}', { name: outfitName(id) });
@@ -4666,7 +4666,7 @@ async function init() {
       body = `<div class="dex-note">${t('這週的 5 題（星期一換新）・已完成 {n}／5', { n })}</div>${rows}
         <div class="qb-rew${v.weeklyGot.plant ? ' ok' : ''}">🎁 ${t('做完 {k} 題', { k: WEEKLY_PLANT_AT })}：<b>${furnName('q_plant')}</b>${v.weeklyGot.plant ? ' ✔' : ''}${qPics('q_plant')}</div>
         ${v.baitOn ? `<div class="qb-rew${v.weeklyGot.bait ? ' ok' : ''}">🎁 ${t('做完 {k} 題', { k: WEEKLY_BAIT_AT })}：<b>${t('🐟 魚飼料 1 包')}</b>${v.weeklyGot.bait ? ' ✔' : ''}</div>` : ''}
-        <div class="qb-rew${v.weeklyGot.all ? ' ok' : ''}">🎁 ${t('做完 5 題')}：<b>${t('三選一')}</b>（${outName(v.weeklyOutfit)}／😊 ${t('臉妝')}／🌰 ${WEEKLY_DUP_PC}）＋${v.wkTro?.give ? furnName(v.wkTro.give) : `🌰 ${v.wkTro?.pc ?? 10}`}＋${t('3 個章')}${v.weeklyGot.all ? ' ✔' : ''}${qPics(v.weeklyOutfit, v.wkTro?.give)}${v.wkPick ? `<button type="button" class="shop-buy-tent qb-pick nudge-dot" data-wkpick>${t('🎁 挑獎勵')}</button>` : ''}</div>
+        <div class="qb-rew${v.weeklyGot.all ? ' ok' : ''}">🎁 ${t('做完 5 題')}：<b>${t('三選一')}</b>（${outName(v.weeklyOutfit)}／${outName(MAKEUP_ORDER.find((id) => !look.outfits.includes(id))) || `😊 ${t('臉部造型')}`}／🌰 ${WEEKLY_DUP_PC}）＋${v.wkTro?.give ? furnName(v.wkTro.give) : `🌰 ${v.wkTro?.pc ?? 10}`}＋${t('3 個章')}${v.weeklyGot.all ? ' ✔' : ''}${qPics(v.weeklyOutfit, v.wkPick?.face ?? MAKEUP_ORDER.find((id) => !look.outfits.includes(id)), v.wkTro?.give)}${v.wkPick ? `<button type="button" class="shop-buy-tent qb-pick nudge-dot" data-wkpick>${t('🎁 挑獎勵')}</button>` : ''}</div>
         ${v.wkTro ? `<div class="dex-note qb-tro">${t('🏅 已經全勤 {n} 週', { n: v.wkTro.n })}${v.wkTro.next ? `・${t('累積 {at} 週升級：{name}', { at: v.wkTro.next.at, name: furnName(v.wkTro.next.id) })}` : ''}</div>` : ''}
         <div class="dex-note">${t('🏆 同一類任務做完 {n} 題，送那一類的達人獎盃（可以擺在「獎盃展示牆」）', { n: v.catAt })}</div>
         <div class="qb-cats">${Object.entries(CAT_TROPHY).map(([c, id]) => `<span class="qb-cat${(v.cats[c] ?? 0) >= v.catAt ? ' ok' : ''}">${CAT_ICON[c] ?? '🏆'} ${t(CAT_NAME[c])} ${Math.min(v.cats[c] ?? 0, v.catAt)}/${v.catAt}</span>`).join('')}</div>`;
@@ -5005,7 +5005,7 @@ async function init() {
   net.on('xevSleighSoon', ({ min }) => hud.toast(t('🛷 再 {n} 分鐘，聖誕老人的雪橇會飛過營火廣場，還會灑禮物下來！', { n: min }), 8000));
   net.on('xevSleigh', () => hud.toast(roomMgr?.current.id === 'forest_main' ? t('🛷 聖誕老人來了！等一下禮物會掉下來，快去撿（每人最多 3 個）') : t('🛷 聖誕老人的雪橇正在營火廣場灑禮物！用「🧭 去哪裡」快過去'), 8000));
   giftPanel.onQuest = () => openQuest('daily');
-  // 🎁 12/9 每週任務做完：三選一（本週造型／臉妝／🌰）
+  // 🎁 12/9 每週任務做完：三選一（本週造型／臉部造型／🌰）
   // 🪤 12/11 水底籠子（ui/CagePanel.js）
   const cagePanel = new CagePanel({ modal, net, hud, audio, layer: () => rooms.lake_dock.cages, found, setCoins, get: () => ({ basket, bagFish }), set: (o) => ({ basket = basket, bagFish = bagFish } = o, o.gdex && (gdex = new Set(o.gdex))) });
   actions.onCage = (s) => cagePanel.open(s);

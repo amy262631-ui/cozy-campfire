@@ -310,7 +310,7 @@ export class FittingRoom {
     } else this.trying[o.slot] = { id, c };
     this.#done();
   }
-  /** 換整套（作者 12/24「換整套應該把其他周邊移除」）：上一套的圍裙、手拿、鞋子⋯全部脫掉，只留頭髮和臉妝 */
+  /** 換整套（作者 12/24「換整套應該把其他周邊移除」）：上一套的圍裙、手拿、鞋子⋯全部脫掉，只留頭髮和臉部造型 */
   trySet(set) {
     this.#keep();
     const lk = this.d.look();

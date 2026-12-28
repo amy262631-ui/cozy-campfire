@@ -1,6 +1,6 @@
 /**
- * 🎁 每週任務做完：挑一個獎勵（作者 12/9：臉妝併進每週，「可以拿造型，不想也能換松果」）
- *   三張卡片：👒 本週造型／😊 下一款臉妝／🌰 松果；已經有的那張灰掉
+ * 🎁 每週任務做完：挑一個獎勵（作者 12/9：臉部造型併進每週，「可以拿造型，不想也能換松果」）
+ *   三張卡片：👒 本週造型／😊 下一款臉部造型／🌰 松果；已經有的那張灰掉
  *   伺服器：socket 'weekPick' { c: 'look' | 'face' | 'pc' }（server/handlers/weekPick.js）
  *   open(p)：p＝任務本給的 wkPick { look, lookOwned, face, pc }
  */
@@ -30,7 +30,7 @@ export class WeekPick {
       `<div class="dex-note">${t('三個挑一個。點圖片可以先看穿起來的樣子。')}</div>
       <div class="wkp-cards">
         ${card('look', o?.icon ?? '👒', o?.name ?? '', p.lookOwned ? t('已經有了') : t('本週造型'), p.lookOwned, o && p.look)}
-        ${card('face', f?.icon ?? '😊', f?.name ?? t('臉妝'), f ? t('下一款臉妝') : t('臉妝全部都有了'), !f, f && p.face)}
+        ${card('face', f?.icon ?? '😊', f?.name ?? t('臉部造型'), f ? t('下一款臉部造型') : t('臉部造型全部都有了'), !f, f && p.face)}
         ${card('pc', '🌰', t('{n} 顆松果', { n: p.pc }), t('不要造型，換松果'), false)}
       </div>
       <div class="dex-note">${t('現在不挑也可以，之後在「📒 任務 → 🗓️ 每週」再挑')}</div>`,
