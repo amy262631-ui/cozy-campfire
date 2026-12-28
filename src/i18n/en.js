@@ -7939,6 +7939,8 @@ export const EN = {
   "上車": "Get in",
   "叭叭": "Beep",
   "<kbd>E</kbd> 🚙 上車": "<kbd>E</kbd> 🚙 Get in",
+  "🪵 1F 地板": "🪵 1F floor",
+  "🪵 2F 地板": "🪵 2F floor",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",

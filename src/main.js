@@ -11686,7 +11686,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     onShop: () => shopPanel.open('furn'), // 🛒 布置時直接買家具，買完回背包就能擺
     // 🎨 12/5 施工區 18：布置模式裡點 🔒 花色 → 打開小舖「⛺ 帳篷外觀」的屋裡地板／牆壁頁
     onDecoShop: (op) => {
-      shopPanel._lookSub = op === 'wl' ? 'wall' : 'floor';
+      shopPanel._lookSub = { wl: 'wall', fl2: 'floor2' }[op] ?? 'floor';
       shopPanel.open('look');
     },
     onEdit: async (op, data, { noUndo = false } = {}) => {
@@ -11709,7 +11709,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         if (furnSel) homeRoom.select(furnSel, furnSel.layer);
         return true;
       }
-      if (op === 'fl' || op === 'wl' || op === 'flc' || op === 'wlc') {
+      if (/^(fl2?|wl)c?$/.test(op)) {
         hud.toast(res?.reason === 'later' ? t('還沒開放，再等等喔') : res?.reason === 'locked' ? t('這個花色要先到小舖買') : t('沒換成，再試一次吧'));
         return false;
       }

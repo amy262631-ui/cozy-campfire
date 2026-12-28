@@ -6,7 +6,7 @@ import { TENT_SHAPES } from '../game/tentShapes.js';
 import { CATALOG_BY_ID, canAddTo, fishFits, stackAt, gridOf, expandPrice, MAX_STACK, ALL_COLORS, hasLoft, inCat } from '../game/furnitureCatalog.js';
 import { FISH } from '../fishing/fishData.js';
 import { fitLeftStack, watchLeftStack } from './fitLeftStack.js';
-import { FLOOR_OPTS, WALL_OPTS, DECO_COLORS } from '../game/homeDeco.js';
+import { DECO_OPS, FLOOR_OPTS, WALL_OPTS, DECO_COLORS } from '../game/homeDeco.js';
 import { openNext, open1211 } from '../game/dailySpecial.js';
 import { decoPreviewCss } from './decoTiles.js';
 import { TENT_NAME_MAX, TENT_NAME_PRICE, tentNamePrice } from '../game/tentName.js'; // 🏷️ 12/18 布置模式裡也能改帳篷名字
@@ -183,6 +183,8 @@ export class BuildPanel {
       const dop = e.target.closest('[data-decoop]');
       if (dop) {
         this.deco = dop.dataset.decoop;
+        const want = { fl: 1, fl2: 2 }[this.deco]; // 🪵 選 1F／2F 地板：畫面跟著切到那一層
+        if (want && want !== this.floor && hasLoft(this.getHome() ?? {})) this.floorEl.querySelector(`[data-floor="${want}"]`)?.click();
         this.render();
         return;
       }
@@ -591,12 +593,14 @@ export class BuildPanel {
   }
 
   /** 🎨 布置模式裡的地板／牆壁：上面切換、中間樣本（免費的、買過的點了就換），下面 8 色免費調色 */
-  #decoView(home, op) {
+  #decoView(home, op0) {
+    const up = hasLoft(home); // 🏡 有二樓：1F、2F 地板分開選
+    const op = op0 === 'fl2' && !up ? 'fl' : op0;
     const own = home.decoOwn ?? [];
-    const opts = op === 'fl' ? FLOOR_OPTS : WALL_OPTS;
-    const cur = home.deco?.[op === 'fl' ? 'f' : 'w'] ?? '';
-    const curC = home.deco?.[op === 'fl' ? 'fc' : 'wc'] ?? '';
-    const seg = `<div class="build-deco-seg">${[['fl', t('🪵 地板')], ['wl', t('🧱 牆壁')]]
+    const opts = op === 'wl' ? WALL_OPTS : FLOOR_OPTS;
+    const cur = home.deco?.[DECO_OPS[op]] ?? '';
+    const curC = home.deco?.[`${DECO_OPS[op]}c`] ?? '';
+    const seg = `<div class="build-deco-seg">${[...(up ? [['fl', t('🪵 1F 地板')], ['fl2', t('🪵 2F 地板')]] : [['fl', t('🪵 地板')]]), ['wl', t('🧱 牆壁')]]
       .map(([id, l]) => `<button type="button" data-decoop="${id}" class="${op === id ? 'on' : ''}">${l}</button>`)
       .join('')}</div>`;
     const tiles = opts

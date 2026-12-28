@@ -89,7 +89,8 @@ export function createHomeLayouts(api) {
     const ok = (id, BY) => id in BY && (!BY[id].price || own.includes(id));
     const out = { ...(h.deco ?? {}) };
     let bad = 0;
-    for (const [k, BY] of [['f', FLOOR_BY_ID], ['w', WALL_BY_ID]]) {
+    for (const [k, BY] of [['f', FLOOR_BY_ID], ['f2', FLOOR_BY_ID], ['w', WALL_BY_ID]]) {
+      if (k === 'f2' && d.f2 == null) continue; // 🪵 以前存的沒有二樓地板：保持現在的
       const id = String(d[k] ?? '');
       if (!ok(id, BY)) {
         bad++;
@@ -124,7 +125,7 @@ export function createHomeLayouts(api) {
       const old = h.lays[k];
       const name = data.name != null ? cleanLayoutName(data.name) : old?.n ?? '';
       const d = h.deco ?? {};
-      h.lays[k] = { n: name, t: now, sh: h.shape ?? 'bell', g: gridOf(h), items: packItems(h.items ?? []), deco: { f: d.f ?? '', w: d.w ?? '', fc: d.fc ?? '', wc: d.wc ?? '' } };
+      h.lays[k] = { n: name, t: now, sh: h.shape ?? 'bell', g: gridOf(h), items: packItems(h.items ?? []), deco: { f: d.f ?? '', w: d.w ?? '', fc: d.fc ?? '', wc: d.wc ?? '', f2: d.f2 ?? '', f2c: d.f2c ?? '' } };
       api.saveJson('homes.json', api.homes);
       api.bump?.('laySave');
       return ack?.({ ok: true, slots: view(h) });
