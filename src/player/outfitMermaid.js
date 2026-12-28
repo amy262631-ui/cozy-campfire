@@ -59,51 +59,49 @@ function mermaid(g, o) {
     shell(g, x, y, z, 0.148, o.shell, o.edge, s * 0.375, s * -0.13, -0.16);
   }
   starfish(g, 0, 0.374, prof(0.374) / 1.02 + 0.014, 0.036, o.star, 0, 0);
+  skin(g, C(mix(o.c1, o.c2, 0.3)), 1.5, 2.75, 0, TAU, 0.003); // 魚尾裡面墊一層同色的底，不會透出毛色
   // ② 腰：一圈珍珠＋垂下來的珍珠鍊
   lat(g, [[prof(0.385) + 0.002, 0.392], [prof(0.375) + 0.013, 0.378], [prof(0.36) + 0.002, 0.362]], C(o.trim), 1 / 1.02);
   for (const [a0, a1, d] of [[-1.05, 0, 0.055], [0, 1.05, 0.055]]) for (let i = 0; i <= 8; i++) { const q = i / 8; if (abs(a0 + (a1 - a0) * q) < 0.05) continue; const a = a0 + (a1 - a0) * q, y = 0.372 - d * sin(q * PI); pearl(g, i % 8 ? 0.0115 : 0.017, pt(a, prof(y) + 0.026, y)); }
-  // ③ 魚鱗裙：四層大鱗片，上面深、下面淺
-  const rows = [[0.372, 0.3], [0.322, 0.242], [0.264, 0.184], [0.206, 0.128], [0.15, 0.078]];
-  const N = 15;
-  rows.forEach(([yt, yb], j) => {
-    const c = mix(o.c1, o.c2, j / 4.6);
-    for (const [k, col, v0, v1] of [[0, c, 0, 0.88], [0.0015, mix(c, 0xffffff, 0.42), 0.86, 1]]) surf(g, C(col), N * 6, k ? 1 : 2, (u, w) => {
-      const v = v0 + (v1 - v0) * w;
-      const a = u * TAU;
-      const drop = 0.034 * sqrt(abs(sin((a * N) / 2 + (j % 2) * F)));
-      const y = Math.max(0.045, yt + (yb - 0.004 - drop - yt) * v);
-      return pt(a, prof(y) + 0.004 + 0.013 * v + k, y);
-    });
-  });
-  // ④ 下緣收邊
-  lat(g, [[prof(0.06) + 0.004, 0.066], [prof(0.05) + 0.02, 0.05], [prof(0.04) + 0.004, 0.036]].map(([r, y]) => [r, y]), C(mix(o.c2, 0xffffff, 0.35)), 1);
 }
-/** 魚尾：形狀跟著一條曲線走；o.v＝哪一種方向 */
+/**
+ * 魚尾：從腰到尾巴尖是同一塊皮，沒有接縫（作者 12/28「魚尾的銜接要順」）
+ *   一圈一圈的橢圓：腰那圈是平的，往下慢慢轉成往後，接著收細、翹起來；每圈 [x, y, z, 仰角, 轉向, 半寬, 半高]
+ */
 function tailMake(g, o) {
   const V = TAILS[o.v];
   const K = V.k;
-  const cv = new THREE.CatmullRomCurve3(K.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
-  const rad = (t, k) => { const q = Math.min(0.9999, Math.max(0, t)) * (K.length - 1), n = Math.floor(q), f = q - n; return K[n][k] + (K[n + 1][k] - K[n][k]) * f; };
-  // 每一小段的方向（一路接著轉，不會扭到）
-  const FR = [];
-  let N0 = new THREE.Vector3(0, 1, 0);
-  for (let i = 0; i <= 480; i++) {
-    const T = cv.getTangent(i / 480);
-    N0 = N0.clone().addScaledVector(T, -N0.dot(T)).normalize();
-    FR.push({ c: cv.getPoint(i / 480), T, N: N0, B: new THREE.Vector3().crossVectors(T, N0) });
-  }
-  const at = (t, a, k = 0) => {
-    const f = FR[Math.round(Math.min(1, Math.max(0, t)) * 480)];
-    const [p, q] = [cos(a) * (rad(t, 3) + k), sin(a) * (rad(t, 4) + k)];
-    return [f.c.x + f.B.x * p + f.N.x * q, Math.max(V.low ?? 0.008, f.c.y + f.B.y * p + f.N.y * q), f.c.z + f.B.z * p + f.N.z * q];
+  const D = PI / 180;
+  const key = (t, k) => { // 平滑地經過每一圈
+    const q = Math.min(0.99999, Math.max(0, t)) * (K.length - 1), n = Math.floor(q), f = q - n;
+    const [a, b, c, d] = [K[Math.max(0, n - 1)][k], K[n][k], K[n + 1][k], K[Math.min(K.length - 1, n + 2)][k]];
+    return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
   };
-  const M = 9, n2 = 11;
+  const FR = Array.from({ length: 481 }, (_, i) => {
+    const t = i / 480, P = key(t, 3) * D, Y = key(t, 4) * D;
+    const T = new THREE.Vector3(sin(Y) * cos(P), sin(P), -cos(Y) * cos(P));
+    const B = new THREE.Vector3(cos(Y), 0, sin(Y));
+    return { c: new THREE.Vector3(key(t, 0), key(t, 1), key(t, 2)), T, B, N: new THREE.Vector3().crossVectors(B, T), rx: key(t, 5), ry: key(t, 6) };
+  });
+  // 照長度分鱗片（以外側那條線為主，正面的鱗片才不會太大片）
+  const LEN = [0];
+  for (let i = 1; i <= 480; i++) {
+    const [a, b] = [FR[i - 1], FR[i]];
+    const out = b.c.clone().addScaledVector(b.N, -b.ry).distanceTo(a.c.clone().addScaledVector(a.N, -a.ry));
+    LEN.push(LEN[i - 1] + a.c.distanceTo(b.c) * 0.15 + out * 0.85);
+  }
+  const find = (l) => { let i = LEN.findIndex((x) => x >= l * LEN[480]); return i < 0 ? 480 : i; };
+  const M = V.m, n2 = 15;
+  const st = (j) => j / M;
   for (let j = 0; j < M; j++) {
-    const t0 = 0.1 + (j * 0.9) / M, t1 = t0 + 0.9 / M;
-    const c = mix(o.c1, o.c2, 0.25 + (j / M) * 0.65);
-    for (const [k, col, v0, v1] of [[0, c, 0, 0.88], [0.0015, mix(c, 0xffffff, 0.42), 0.86, 1]]) surf(g, C(col), n2 * 6, k ? 1 : 3, (u, w) => {
+    const t0 = st(j), t1 = st(j + 1), h = t1 - t0;
+    const c = mix(o.c1, o.c2, (j / M) * 0.85);
+    for (const [k, col, v0, v1] of [[0, c, 0, 0.88], [0.0015, mix(c, 0xffffff, 0.42), 0.86, 1]]) surf(g, C(col), n2 * 6, k ? 1 : 2, (u, w) => {
       const v = v0 + (v1 - v0) * w, a = u * TAU;
-      return at(t0 - 0.015 + (t1 - t0 + 0.015 + (j < M - 1 ? 0.042 * sqrt(abs(sin((a * n2) / 2 + (j % 2) * F))) : 0)) * v, a, 0.002 + 0.011 * v + k);
+      const f = FR[find(Math.min(1, t0 - h * 0.15 + (h * 1.15 + (j < M - 1 ? h * 0.55 * sqrt(abs(sin((a * n2) / 2 + (j % 2) * F))) : 0)) * v))];
+      const s1 = Math.min(1, f.rx / 0.2), o1 = (0.003 + 0.013 * v) * (0.35 + 0.65 * s1) + k;
+      const [p, q] = [cos(a) * (f.rx + o1), sin(a) * (f.ry + o1)];
+      return [f.c.x + f.B.x * p + f.N.x * q, Math.max(V.low ?? 0.008, f.c.y + f.B.y * p + f.N.y * q), f.c.z + f.B.z * p + f.N.z * q];
     });
   }
   // 尾鰭：兩片光滑的葉形，尾端尖尖往外彎，像真的魚尾
@@ -137,11 +135,64 @@ function tailMake(g, o) {
   const put = (r, x, y, z, c) => { const p = e.c.clone().addScaledVector(S, x).addScaledVector(U, y).addScaledVector(Z, z); pearl(g, r, [p.x, p.y, p.z], c); };
   for (let i = 0; i < 10; i++) put(0.0125, cos((i / 10) * TAU) * 0.058, -0.004, sin((i / 10) * TAU) * 0.052); // 尾巴尖一圈珍珠
 }
-/** 尾巴的方向：k＝[x, y, z, 左右胖瘦, 上下胖瘦]、face＝尾鰭正面朝哪裡 */
+/** 尾巴的方向（每圈的位置，看 tailMake）；face＝尾鰭正面朝哪裡 */
 const TAILS = [
-  { k: [[0, 0.2, 0, 0.29, 0.21], [0.07, 0.175, -0.15, 0.25, 0.18], [0.22, 0.138, -0.28, 0.17, 0.132], [0.4, 0.122, -0.33, 0.112, 0.098], [0.555, 0.18, -0.29, 0.075, 0.069], [0.63, 0.31, -0.24, 0.055, 0.048], [0.64, 0.39, -0.23, 0.048, 0.04]], face: [0.15, 0, 1] },
-  { k: [[0, 0.2, 0, 0.29, 0.21], [0.13, 0.175, -0.11, 0.24, 0.18], [0.33, 0.138, -0.14, 0.165, 0.132], [0.5, 0.118, -0.01, 0.11, 0.098], [0.535, 0.112, 0.17, 0.075, 0.07], [0.47, 0.15, 0.32, 0.055, 0.048], [0.42, 0.2, 0.38, 0.048, 0.04]], face: [0.1, 0.75, 0.65] },
-  { low: -9, k: [[0, 0.24, 0, 0.29, 0.29], [0, 0.08, 0.01, 0.27, 0.25], [0, -0.1, 0.03, 0.19, 0.17], [0, -0.28, 0.05, 0.125, 0.112], [0, -0.45, 0.075, 0.082, 0.074], [0, -0.58, 0.09, 0.057, 0.05], [0, -0.65, 0.095, 0.049, 0.042]], face: [0, 0, 1] },
+  { m: 20, k: [[0, 0.372, 0.0, -90, 0, 0.349, 0.342], [0, 0.301, 0.0063, -83, 0, 0.356, 0.361], [0, 0.2357, -0.0097, -76, 1, 0.352, 0.361], [0, 0.1891, -0.0519, -69, 3, 0.338, 0.3375], [0.004, 0.162, -0.1422, -60, 4, 0.316, 0.27], [0.012, 0.1445, -0.2583, -44, 11, 0.285, 0.1925], [0.055, 0.1336, -0.3657, -22, 28, 0.24, 0.145], [0.15, 0.137, -0.43, -2, 62, 0.182, 0.124], [0.3, 0.118, -0.455, 6, 88, 0.143, 0.106], [0.455, 0.14, -0.415, 32, 106, 0.107, 0.088], [0.555, 0.235, -0.35, 62, 115, 0.075, 0.069], [0.59, 0.345, -0.315, 82, 118, 0.055, 0.05], [0.595, 0.42, -0.305, 88, 118, 0.048, 0.042]], face: [0.15, 0, 1] },
+  { m: 24, k: [[0, 0.372, 0.0, -90, 0, 0.349, 0.342], [0, 0.301, 0.0063, -83, 0, 0.356, 0.361], [0, 0.2357, -0.0097, -76, 1, 0.352, 0.361], [0, 0.1891, -0.0519, -69, 3, 0.338, 0.3375], [0.006, 0.162, -0.1402, -60, 9, 0.312, 0.27], [0.024, 0.1445, -0.2503, -44, 16, 0.288, 0.1925], [0.08, 0.1336, -0.3357, -22, 42, 0.245, 0.145], [0.225, 0.133, -0.365, -2, 82, 0.185, 0.123], [0.385, 0.118, -0.27, 0, 122, 0.15, 0.108], [0.48, 0.106, -0.1, 0, 160, 0.12, 0.096], [0.49, 0.1, 0.085, 4, 188, 0.09, 0.08], [0.45, 0.13, 0.245, 24, 206, 0.062, 0.056], [0.41, 0.175, 0.32, 38, 210, 0.05, 0.044]], face: [0.1, 0.75, 0.65] },
+  { m: 16, low: -9, k: [[0, 0.372, 0, -90, 0, 0.349, 0.343], [0, 0.26, 0.008, -90, 0, 0.36, 0.362], [0, 0.12, 0.012, -90, 0, 0.345, 0.345], [0, -0.03, 0.02, -90, 0, 0.285, 0.27], [0, -0.19, 0.035, -89, 0, 0.205, 0.185], [0, -0.34, 0.05, -87, 0, 0.135, 0.122], [0, -0.47, 0.065, -86, 0, 0.088, 0.08], [0, -0.58, 0.075, -86, 0, 0.06, 0.054], [0, -0.65, 0.08, -86, 0, 0.049, 0.042]], face: [0, 0, 1] },
+];
+/** 👑 小海王子：白襯衫領＋海軍背心、貝殼扣的短披風、鱗片腰帶；下半身跟人魚一樣是魚尾 */
+function prince(g, o) {
+  skin(g, C(o.shirt), 0.93, 1.5, 0, TAU, 0.006);
+  // 背心：左右兩片、胸口打開露出襯衫，金邊
+  for (const s of [-1, 1]) {
+    surf(g, C(o.vest), 26, 8, (u, v) => { const y = 0.553 - v * 0.185, a0 = 0.2 + 0.2 * (1 - v) ** 1.4; return on(s * (a0 + u * (PI - a0)), y, 0.017); });
+    surf(g, C(o.gold), 2, 10, (u, v) => { const y = 0.553 - v * 0.185, a0 = 0.2 + 0.2 * (1 - v) ** 1.4; return on(s * (a0 - 0.012 + u * 0.05), y, 0.021); });
+    for (let i = 0; i < 2; i++) pearl(g, 0.0135, on(s * 0.32, 0.445 - i * 0.045, 0.026), o.gold); // 金扣子
+  }
+  // 襯衫領子的荷葉邊（領巾）＋藍寶石
+  for (let i = 0; i < 3; i++) surf(g, C(i % 2 ? mix(o.shirt, 0x9ab8d0, 0.16) : o.shirt), 18, 3, (u, v) => {
+    const w = 0.062 - i * 0.008, p = on((u - 0.5) * w * 6.2, 0.545 - i * 0.036 - v * 0.05, 0.03 - i * 0.003);
+    return [p[0], p[1] - 0.012 * abs(sin(u * PI * 4)) * v, p[2] + 0.014 * v + 0.006 * sin(u * PI * 8) * v];
+  });
+  const [bx, by, bz] = on(0, 0.533, 0.056);
+  add(g, new THREE.SphereGeometry(0.027, 14, 10), C(o.gold), bx, by, bz, 1, 1, 0.45);
+  add(g, new THREE.SphereGeometry(0.0195, 14, 10), C(o.gem), bx, by, bz + 0.008, 1, 1, 0.55);
+  add(g, new THREE.SphereGeometry(0.0055, 6, 5), C(0xffffff), bx - 0.007, by + 0.008, bz + 0.018);
+  // 披風：背後到肩膀、下緣像海浪；兩邊用貝殼扣住
+  for (const [k, col] of [[0, o.cape], [-0.006, o.lining]]) surf(g, C(col), 48, 9, (u, v) => {
+    const a = PI + (u - 0.5) * 3.7;
+    const L = 0.2 + 0.07 * (1 - abs(u * 2 - 1) ** 2);
+    const y = 0.556 - v * L - 0.012 * abs(sin(u * PI * 8)) * v;
+    const rr = bodyR(Math.min(0.556, Math.max(0.36, y))) + 0.028 + k + 0.055 * v ** 1.4 + 0.013 * cos(u * PI * 16) * v;
+    return [sin(a) * rr, y, (cos(a) * rr) / 1.02];
+  });
+  for (const s of [-1, 1]) { const [x, y, z] = on(s * 1.2, 0.538, 0.03); shell(g, x, y, z, 0.066, o.shell, o.edge, s * 1.2, 0, -0.3); }
+  skin(g, C(mix(o.c1, o.c2, 0.3)), 1.5, 2.75, 0, TAU, 0.003);
+  // 金腰帶＋海星扣
+  lat(g, [[prof(0.392) + 0.002, 0.396], [prof(0.38) + 0.016, 0.386], [prof(0.366) + 0.016, 0.366], [prof(0.352) + 0.002, 0.354]], C(o.gold), 1 / 1.02);
+  starfish(g, 0, 0.374, prof(0.374) / 1.02 + 0.018, 0.04, o.star, 0, 0);
+}
+/** 👑 小珊瑚王冠：戴在頭頂中間（髮夾格，不擋帽子和頭髮） */
+function crown(h, o) {
+  const g = new THREE.Group();
+  h.add(g);
+  g.position.set(0.012, 0.36, 0.1);
+  g.rotation.set(0.2, 0, -0.08);
+  g.scale.setScalar(0.92);
+  surf(g, C(o.gold), 60, 5, (u, v) => {
+    const a = u * TAU, tip = abs(cos((a * 5) / 2)) ** 1.6;
+    const r = 0.1 + 0.018 * v;
+    return [sin(a) * r, v * (0.038 + 0.062 * tip), cos(a) * r];
+  });
+  for (const y of [0.004, 0.03]) add(g, new THREE.TorusGeometry(0.102 + y * 0.12, 0.0068, 6, 34), C(mix(o.gold, 0xffffff, 0.25)), 0, y, 0).rotation.x = F;
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; pearl(g, 0.0155, [sin(a) * 0.119, 0.106, cos(a) * 0.119]); add(g, new THREE.SphereGeometry(0.0125, 8, 6), C(i % 2 ? o.star : o.gem), sin(a + 0.63) * 0.105, 0.018, cos(a + 0.63) * 0.105, 1, 1, 1); }
+  shell(g, 0, 0.034, 0.108, 0.052, o.shell, o.edge, 0, 0, -0.05);
+}
+const PRI = [
+  { c1: 0x2f6fb4, c2: 0x9ad4ee, fin: 0xbfe6f6, shirt: 0xffffff, vest: 0x24427c, gold: 0xeec25a, cape: 0x3f8fd0, lining: 0xcfeaf8, shell: 0xfff0dc, edge: 0xffdca8, star: 0xffb65c, gem: 0x4fd0e0, trim: 0xfff3e2 },
+  { c1: 0x2f8a6e, c2: 0xa8e0bc, fin: 0xc8efd6, shirt: 0xffffff, vest: 0x1f5a4a, gold: 0xeec25a, cape: 0x49a888, lining: 0xd6f2e2, shell: 0xffe0d4, edge: 0xffc0ac, star: 0xffb65c, gem: 0xff8a7a, trim: 0xfff3e2 },
+  { c1: 0x4a4a78, c2: 0xb0b0dc, fin: 0xd2d2f2, shirt: 0xffffff, vest: 0x2c2c50, gold: 0xe6d8a0, cape: 0x6c68a8, lining: 0xe0def6, shell: 0xe6f0fa, edge: 0xc4d6ee, star: 0xffd27a, gem: 0xa48cf0, trim: 0xfff3e2 },
 ];
 /** 髮夾：大貝殼、珍珠、海星、兩片小魚鰭 */
 function clip(h, o) {
@@ -162,26 +213,43 @@ const PAL3 = [
 ];
 regWear('mermaid', mermaid, PAL3);
 regWear('mermaidClip', clip, PAL3);
+regWear('seaPrince', prince, PRI);
+regWear('seaCrown', crown, PRI);
+/** 有魚尾的衣服 → 顏色 */
+export const FISH_TAIL = { mermaid: PAL3, seaPrince: PRI };
 
 /** 魚尾做一次大家共用（顏色 × 方向） */
 const CACHE = {};
-const tailMeshes = (ci, v) => (CACHE[`${ci}|${v}`] ??= bake(tailMake, { ...(PAL3[ci] ?? PAL3[0]), v })).map(({ geo, mat }) => {
-  const m = new THREE.Mesh(geo, mat);
+const sway = (u) => (sh) => {
+  Object.assign(sh.uniforms, u);
+  sh.vertexShader = `uniform float mmS; uniform float mmL;\n${sh.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
+    float mmW = smoothstep(0.33, 0.8, length(position.xz)); // 離身體越遠擺越多，接的地方不動
+    float mmA = mmS * mmW;
+    transformed.xz = mat2(cos(mmA), -sin(mmA), sin(mmA), cos(mmA)) * transformed.xz;
+    transformed.y += mmL * smoothstep(0.28, 0.46, length(position.xz)) * (1.0 - 1.2 * position.z);`);
+};
+/** 每隻動物自己一份材質（擺的時間不一樣），形狀大家共用 */
+const tailMeshes = (st, ci, v, u) => (CACHE[`${st}|${ci}|${v}`] ??= bake(tailMake, { ...(FISH_TAIL[st][ci] ?? FISH_TAIL[st][0]), v })).map(({ geo, mat }) => {
+  const mt = mat.clone();
+  mt.onBeforeCompile = sway(u);
+  mt.customProgramCacheKey = () => 'mermaidTail';
+  const m = new THREE.Mesh(geo, mt);
   m.name = 'pass';
   m.castShadow = true;
   return m;
 });
-/** 穿上（ci＝第幾色）、脫掉（ci＝-1）：ProceduralFox.setOutfit 呼叫 */
-export function mermaidWear(fox, ci) {
+/** 穿上（st＝哪一件、ci＝第幾色）、脫掉（不是有魚尾的衣服）：ProceduralFox.setOutfit 呼叫 */
+export function mermaidWear(fox, st, ci) {
   if (fox.merm) {
     fox.merm.g.removeFromParent();
+    fox.merm.g.traverse((o) => o.isMesh && o.material.dispose());
     fox.merm = null;
     for (const o of [fox.tail, ...fox.feet]) o.visible = true;
   }
-  if (ci < 0) return;
+  if (!FISH_TAIL[st]) return;
   const g = new THREE.Group();
   fox.torso.add(g);
-  fox.merm = { g, ci, v: -1, on: {}, s: 0 };
+  fox.merm = { g, st, ci, v: -1, on: {}, s: 0, u: { mmS: { value: 0 }, mmL: { value: 0 } } };
   for (const o of [fox.tail, ...fox.feet]) o.visible = false;
   mermaidTick(fox, 0, 0, false);
 }
@@ -191,13 +259,11 @@ export function mermaidTick(fox, dt, t, moving) {
   const v = fox.pose === 'sleep' ? 2 : FRONT.has(fox.pose) ? 1 : 0;
   if (m.v !== v) {
     m.v = v;
-    if (!m.on[v]) m.g.add((m.on[v] = new THREE.Group().add(...tailMeshes(m.ci, v))));
+    if (!m.on[v]) m.g.add((m.on[v] = new THREE.Group().add(...tailMeshes(m.st, m.ci, v, m.u))));
     for (const [k, o] of Object.entries(m.on)) o.visible = Number(k) === v;
   }
   // 輕輕擺：走路時擺大一點、快一點，像在游泳
   m.s += dt * (moving ? 7 : 1.7);
-  const o = m.on[v];
-  o.rotation.y = sin(m.s) * (v === 1 ? 0.03 : moving ? 0.2 : 0.07);
-  o.position.y = fox._sitNow && v < 2 ? 0.1 : 0; // 坐下時身體會低 0.1：尾巴還是貼著地
-  o.rotation.x = fox._sitNow && v < 2 ? 0.12 : 0;
+  m.u.mmS.value = v === 2 ? 0 : sin(m.s) * (v === 1 ? 0.04 : moving ? 0.26 : 0.09);
+  m.u.mmL.value = fox._sitNow && v < 2 ? 0.1 : 0; // 坐下時身體會低 0.1：尾巴還是貼著地
 }

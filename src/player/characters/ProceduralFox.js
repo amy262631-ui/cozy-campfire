@@ -1151,7 +1151,7 @@ export class ProceduralFox {
     const low = ['wings', 'lanternpack', 'backpack', 'cape', 'shell', 'pinepack'].includes(OUTFIT_BY_ID[wear.back]?.kind); // 🎒 12/24：背這些時尾巴垂到最下面，不擋花紋
     this.tail.rotation.x = low ? -1.5 : backOn ? -0.75 : 0;
     this.tail.position.set(0, low ? 0.15 : backOn ? 0.2 : 0.28, backOn ? -0.34 : -0.3);
-    mermaidWear(this, OUTFIT_BY_ID[wear.coat]?.st === 'mermaid' ? splitColor(wearRaw.coat)[1] || 0 : -1); // 🧜‍♀️ 魚尾；自己的尾巴、腳藏起來
+    mermaidWear(this, OUTFIT_BY_ID[wear.coat]?.st, splitColor(wearRaw.coat ?? '')[1] || 0); // 🧜‍♀️ 魚尾；自己的尾巴、腳藏起來
     // 有頭髮的時候，帽子跟著頭髮的蓬度放大、往上一點，戴在頭髮上面（不會陷進頭髮裡）
     const vol = this.outfit.hair && !boxH ? (HAIR_VOLUME[OUTFIT_BY_ID[wear.hair]?.hair] ?? 0.04) : 0;
     if (this.outfit.head && vol) {
