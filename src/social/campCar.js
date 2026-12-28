@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildDriveCar } from '../rooms/yardBig.js';
+import { t } from '../i18n/i18n.js';
 import { YARD_USES } from '../game/yardCatalog.js';
 
 /**
@@ -13,7 +14,7 @@ const SEATS = YARD_USES.jeep.seats;
 const NEAR = 1.9;
 export const HORN_SEC = 3;
 
-export function createCampCar({ scene, net, actions, player, remotes, hud, audio, room, camp, t, tipOnce }) {
+export function createCampCar({ scene, net, actions, player, remotes, hud, audio, room, camp, tipOnce }) {
   const cars = new Map(); // 開車的人的 id → 車
   const me = { of: null, seat: 0, hid: null, name: '', lost: 0, carry: 0, said: 0 };
   const inCamp = () => room() === camp;
@@ -196,7 +197,7 @@ export function createCampCar({ scene, net, actions, player, remotes, hud, audio
         else if (sit) p.group.scale.setScalar(S);
         else if (p.inCar) p.group.scale.setScalar(1);
         p.inCar = !!c || sit;
-        p.tagUp = p.inCar ? 1.0 + (c ? i * 0.26 : 0) : 0; // 名字放到車頂上面，4 個人錯開
+        p.tagUp = p.inCar ? 0.8 + (c ? i * 0.17 : 0) : 0; // 名字放到車頂上面，4 個人錯開
       }
     },
     driving,

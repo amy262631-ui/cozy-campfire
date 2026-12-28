@@ -1112,7 +1112,7 @@ export function createCampgroundRoom() {
         const gl = new THREE.Sprite(tentGlow);
         const o = y.userData.glow;
         gl.position.set(o.x, o.y, o.z);
-        gl.scale.setScalar(2.2);
+        gl.scale.setScalar(o.s ?? 2.2);
         y.add(gl);
       }
       const f = frame(p.ry);

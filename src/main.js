@@ -6579,7 +6579,7 @@ async function init() {
     return best;
   };
   // 🚙 12/28 開自己的越野車在營區繞（最多 4 人；social/campCar.js）
-  const campCar = createCampCar({ scene, net, actions, player, remotes, hud, audio, room: () => roomMgr?.current, camp: rooms.campground, t, tipOnce });
+  const campCar = createCampCar({ scene, net, actions, player, remotes, hud, audio, room: () => roomMgr?.current, camp: rooms.campground, tipOnce });
   RemotePlayers.carOf = campCar.carOf;
   actions.onHorn = campCar.honk;
   let pillionCarryUntil = 0;

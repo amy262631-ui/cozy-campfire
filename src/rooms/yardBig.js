@@ -218,7 +218,7 @@ const B = {
     k.cyl(0xd9574a, [0.045, 0.05, 0.16, 16], [-0.08, 0.395, 0.52]).cyl(CREAM, [0.034, 0.042, 0.05, 14], [-0.08, 0.5, 0.52]);
     for (const [x, z] of [[0.03, 0.64], [-0.06, 0.65]]) k.cyl(CREAM, [0.026, 0.022, 0.045, 12], [x, 0.338, z]);
     k.cyl(0x3f6f62, [0.05, 0.055, 0.025, 14], [0.1, 0.328, 0.5]).cyl(0xffd98a, [0.036, 0.036, 0.075, 12], [0.1, 0.378, 0.5], undefined, true).cyl(0x3f6f62, [0.02, 0.05, 0.035, 14], [0.1, 0.432, 0.5]).add(new THREE.TorusGeometry(0.04, 0.004, 4, 14, PI), 0x3f6f62, [0.1, 0.44, 0.5]);
-    k.glow = { x: 0.1, y: 0.42, z: 0.52, color: 0xffd090 };
+    k.glow = { x: 0.1, y: 0.42, z: 0.52, s: 1.1 }; // 光小一點，才不會被地面切一刀
   },
   jeep(k, drive) {
     // 車頂封閉（作者 12/28 21:18）；車廂做高一點、窗戶透明，坐在裡面看得到人、頭也不會穿出車頂
@@ -492,6 +492,9 @@ export function buildYardBig(id, drive) {
   if (!B[id]) return null;
   const k = new Kit();
   B[id](k, drive);
+  // 🏯⛱️ 坐著的人頭、耳朵會碰到屋簷和布 → 上半部整個抬高（柱子跟著變長）
+  const up = { cn_pavilion: 0.36, tarp: 0.36 }[id];
+  if (up) for (const q of [...k.solid, ...k.lit]) for (let i = 0, y = q.attributes.position; i < y.count; i++) if (y.getY(i) > 1.2) y.setY(i, y.getY(i) + up);
   if (id === 'jeep') for (const q of [...k.solid, ...k.lit]) q.applyMatrix4(new THREE.Matrix4().makeScale(1, 1, CAR_W)); // 🚙 加寬，坐得下四個人
   const g = k.build();
   if (k.glow) g.userData.glow = k.glow;
