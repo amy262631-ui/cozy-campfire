@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { kit } from '../scene/bakeColors.js';
 import { markShared } from './furniture.js';
-import { lathe, rbox, tube, cloth } from './furniturePass2.js';
+import { lathe, rbox as rbox0, tube as tube0, cloth } from './furniturePass2.js';
 
 /**
  * 🛋️ 一般大件家具優化第 1 批「軟的」（作者 12/28 09:01「可」）
@@ -14,12 +14,15 @@ const W = 0xffffff;
 const SEAM = 0xd2d2d2; // 會換色的部分：縫線、釦子＝同色深一點
 const WOOD = 0x8a6a4a;
 const GOLD = 0xc8a050;
-const seg = (a, b) => ({ seg: a, seg2: b });
+// ⚡ 作者 12/28 09:12「都要不卡頓」：圓角、圓球、管子用看不出差別的最少面數
+const rbox = (k, w, h, d, r, c, x, y, z, o = {}) => rbox0(k, w, h, d, r, c, x, y, z, { ...o, q: r >= 0.045 ? 3 : r >= 0.018 ? 2 : 1 });
+const tube = (k, p, r, c, n = 16, m = 6, closed = false) => tube0(k, p, r, c, Math.max(p.length > 2 ? 5 : 1, Math.round(n * 0.65)), Math.min(m, r < 0.006 ? 3 : r < 0.012 ? 5 : 6), closed);
+const seg = (a, b) => ({ seg: Math.max(6, Math.round(a * 0.75)), seg2: Math.max(4, Math.round(b * 0.75)) });
 
 /** 鼓鼓的墊子：寬高深、e 越小越方 */
 export function puff(k, c, w, h, d, x, y, z, o = {}) {
   const e = o.e ?? 0.42;
-  let g = new THREE.SphereGeometry(1, o.a ?? 24, o.b ?? 12);
+  let g = new THREE.SphereGeometry(1, o.a ?? 20, o.b ?? 10);
   const p = g.attributes.position;
   const f = (v, q) => sign(v) * abs(v) ** q;
   for (let i = 0; i < p.count; i++) {
@@ -33,7 +36,7 @@ export function puff(k, c, w, h, d, x, y, z, o = {}) {
   k.add(g, c, x, y, z, o);
 }
 /** 蓋在床上的被子：左右和腳那頭垂下來；a～b 只畫其中一段（條紋、反摺） */
-function quilt(k, c, { hw, z0, z1, top, drop, r = 0.05, quilted = 0, wave = 0.008 }, { a = z0, b = 9, lift = 0, foot = true, nu = 44, nv = 26 } = {}) {
+function quilt(k, c, { hw, z0, z1, top, drop, r = 0.05, quilted = 0, wave = 0.008 }, { a = z0, b = 9, lift = 0, foot = true, nu = 36, nv = 20 } = {}) {
   const L = drop - r + (PI / 2) * r; // 轉彎＋垂下來的長度
   const path = (s, flat) => {
     if (s <= flat) return [s, 0];
@@ -62,12 +65,12 @@ export function board(k, c, x0, x1, y0, f, d, x, z, o = {}) {
   const b = o.b ?? 0.018;
   s.moveTo(x0 + b, y0 + b);
   s.lineTo(x1 - b, y0 + b);
-  const n = o.n ?? 28;
+  const n = o.n ?? 20;
   for (let i = 0; i <= n; i++) {
     const X = x1 - b + (x0 - x1 + 2 * b) * (i / n);
     s.lineTo(X, f(X) - b);
   }
-  let g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 4 });
+  let g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 3 });
   g.deleteAttribute('uv');
   k.add(g, c, x, 0, z - d / 2 + b, o);
 }
@@ -79,7 +82,7 @@ const bed = {
   base(k) {
     rbox(k, 0.78, 0.09, 1.4, 0.03, WOOD, 0, 0.085, -0.3);
     for (const x of [-0.33, 0.33]) for (const z of [-0.93, 0.33]) k.cyl(0.034, 0.026, 0.06, 0x6f4a30, x, 0.03, z, { seg: 12 });
-    puff(k, 0xf6efe0, 0.75, 0.13, 1.36, 0, 0.158, -0.3, { e: 0.2, ey: 0.45, a: 32 });
+    puff(k, 0xf6efe0, 0.75, 0.13, 1.36, 0, 0.158, -0.3, { e: 0.2, ey: 0.45, a: 24 });
     const arch = (x) => 0.43 + 0.075 * cos((x / 0.4) * (PI / 2));
     board(k, 0x7a5236, -0.4, 0.4, 0, arch, 0.08, 0, -1.0);
     board(k, 0x946a48, -0.31, 0.31, 0.2, (x) => arch(x) - 0.06, 0.03, 0, -0.963, { b: 0.01 }); // 床頭淺一點的木板
@@ -88,14 +91,14 @@ const bed = {
     quilt(k, 0xfffaf0, { ...BQ, quilted: 0 }, { a: -0.375, b: -0.24, lift: 0.021, nv: 4 }); // 反摺的一條
     tube(k, Array.from({ length: 15 }, (_, i) => [-0.35 + i * 0.05, 0.254, -0.243]), 0.0035, 0xe4d9c4, 20, 4);
   },
-  blue: (k) => quilt(k, W, BQ, { nu: 56, nv: 40 }),
+  blue: (k) => quilt(k, W, BQ, { nu: 40, nv: 26 }),
 };
 
 // ---------- 🛏️ 日式被褥 ----------
 const FQ = { hw: 0.384, z0: -0.4, z1: 0.425, top: 0.17, drop: 0.13, r: 0.06 };
 const futon = {
   base(k) {
-    puff(k, 0xf6f1e6, 0.73, 0.11, 1.36, 0, 0.055, -0.3, { e: 0.2, ey: 0.45, a: 32 });
+    puff(k, 0xf6f1e6, 0.73, 0.11, 1.36, 0, 0.055, -0.3, { e: 0.2, ey: 0.45, a: 24 });
     for (let i = 0; i < 4; i++) quilt(k, 0xf6f1e6, FQ, { a: -0.2 + i * 0.17, b: -0.165 + i * 0.17, lift: 0.004, nv: 3 }); // 白條紋
     quilt(k, 0xfffaf0, FQ, { a: -0.415, b: -0.29, lift: 0.014, nv: 4 }); // 反摺
     puff(k, 0xfffaf0, 0.44, 0.13, 0.26, 0, 0.165, -0.81, { e: 0.55, ey: 0.8 });
@@ -103,7 +106,7 @@ const futon = {
     tube(k, [[-0.13, 0.215, -0.77], [-0.07, 0.227, -0.775], [-0.01, 0.23, -0.76]], 0.003, 0x9a6a4a, 8, 4);
     for (const [x, z] of [[-0.12, -0.785], [-0.055, -0.755], [0.0, -0.765]]) for (let j = 0; j < 5; j++) k.ball(0.011, 0xf7b8c8, x + cos(j * 1.2566) * 0.012, 0.226, z + sin(j * 1.2566) * 0.012, { s: [1, 0.4, 1], ...seg(6, 4) });
   },
-  navy: (k) => quilt(k, W, FQ, { nu: 48, nv: 34 }),
+  navy: (k) => quilt(k, W, FQ, { nu: 36, nv: 20 }),
 };
 
 // ---------- 🛋️ 雙人小沙發（兩格寬，中間在 x 0.4） ----------
@@ -117,7 +120,7 @@ const sofa = {
   blush(k) {
     for (const x of [0, 0.8]) {
       const c = 0.4 + (x - 0.4) * 0.8;
-      puff(k, W, 0.63, 0.125, 0.38, c, 0.262, 0.035, { e: 0.28, ey: 0.6, a: 32 });
+      puff(k, W, 0.63, 0.125, 0.38, c, 0.262, 0.035, { e: 0.28, ey: 0.6, a: 24 });
       tube(k, Array.from({ length: 28 }, (_, i) => ((a) => [c + sign(cos(a)) * abs(cos(a)) ** 0.28 * 0.316, 0.262, 0.035 + sign(sin(a)) * abs(sin(a)) ** 0.28 * 0.191])((i / 28) * PI * 2)), 0.005, SEAM, 56, 4, true); // 滾邊
     }
   },
@@ -142,7 +145,7 @@ const velvet = (w, cx, n, back, cush) => ({
     const h = w / 2;
     rbox(k, w - 0.06, 0.15, 0.5, 0.045, W, cx, 0.3, 0.02, { q: 4 });
     const top = (x) => back - 0.075 + 0.075 * abs(sin(((x + h - 0.05) / (w - 0.1)) * PI * n)) ** 0.7;
-    board(k, W, -h + 0.05, h - 0.05, 0.27, top, 0.14, cx, -0.21, { b: 0.045, n: 20 * n });
+    board(k, W, -h + 0.05, h - 0.05, 0.27, top, 0.14, cx, -0.21, { b: 0.045, n: 14 * n });
     for (const s of [-1, 1]) {
       const x = cx + s * (h - 0.065);
       rbox(k, 0.09, 0.22, 0.46, 0.035, W, x, 0.38, 0.01, { q: 3 });
@@ -157,7 +160,7 @@ const velvet = (w, cx, n, back, cush) => ({
     }
   },
   cushion(k) {
-    for (const [x, cw] of cush) puff(k, W, cw, 0.09, 0.46, x, 0.375, 0.05, { e: 0.26, ey: 0.6, a: 32 });
+    for (const [x, cw] of cush) puff(k, W, cw, 0.09, 0.46, x, 0.375, 0.05, { e: 0.26, ey: 0.6, a: 24 });
   },
   base(k) {
     const h = w / 2;
@@ -223,7 +226,7 @@ const bagAt = (a, b, o = 0) => {
 };
 const bag = {
   mint(k) {
-    cloth(k, W, 48, 32, (u, v) => bagAt(-u * PI * 2, v));
+    cloth(k, W, 32, 20, (u, v) => bagAt(-u * PI * 2, v));
     const [x, y, z] = bagAt(0, 1);
     k.ball(0.022, SEAM, x, y, z, { s: [1, 0.5, 1], ...seg(10, 6) });
     tube(k, [[-0.03, y - 0.01, z - 0.03], [-0.035, y + 0.035, z - 0.05], [0.035, y + 0.035, z - 0.05], [0.03, y - 0.01, z - 0.03]], 0.008, SEAM, 14, 6); // 提把

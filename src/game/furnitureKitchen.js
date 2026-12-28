@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { kit } from '../scene/bakeColors.js';
 import { markShared } from './furniture.js';
-import { lathe, rbox, tube, cloth } from './furniturePass2.js';
+import { lathe, rbox as rbox0, tube as tube0, cloth } from './furniturePass2.js';
 import { puff } from './furnitureSoft.js';
 
 /**
@@ -16,7 +16,10 @@ const DIM = 0xd8d8d8; // 會換色的部分：凹線、把手＝同色深一點
 const GOLD = 0xe8b84a;
 const SILVER = 0xc8ced4;
 const IRON = 0x3a3a40;
-const seg = (a, b) => ({ seg: a, seg2: b });
+// ⚡ 作者 12/28 09:12「都要不卡頓」：圓角、圓球、管子用看不出差別的最少面數
+const rbox = (k, w, h, d, r, c, x, y, z, o = {}) => rbox0(k, w, h, d, r, c, x, y, z, { ...o, q: r >= 0.045 ? 3 : r >= 0.018 ? 2 : 1 });
+const tube = (k, p, r, c, n = 16, m = 6, closed = false) => tube0(k, p, r, c, Math.max(p.length > 2 ? 5 : 1, Math.round(n * 0.65)), Math.min(m, r < 0.006 ? 3 : r < 0.012 ? 5 : 6), closed);
+const seg = (a, b) => ({ seg: Math.max(6, Math.round(a * 0.75)), seg2: Math.max(4, Math.round(b * 0.75)) });
 /** 圓角方形（w×h）；hole＝當成洞 */
 const roundRect = (w, h, r, x = 0, y = 0, S = THREE.Shape) => {
   const s = new S();
@@ -28,7 +31,7 @@ const roundRect = (w, h, r, x = 0, y = 0, S = THREE.Shape) => {
   s.lineTo(x - a, y - b + r).quadraticCurveTo(x - a, y - b, x - a + r, y - b);
   return s;
 };
-const plate = (k, c, shape, depth, x, y, z, o = {}) => k.add(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2, curveSegments: 10, ...o.ex }), c, x, y, z, o);
+const plate = (k, c, shape, depth, x, y, z, o = {}) => k.add(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 1, curveSegments: 6, ...o.ex }), c, x, y, z, o);
 /** 有框的門板：外框凸、中間凹 */
 const door = (k, w, h, x, y, z, c = W, c2 = DIM) => {
   rbox(k, w - 0.03, h - 0.03, 0.008, 0.003, c2, x, y, z, { q: 1 });
@@ -43,19 +46,19 @@ const chairWood = (k, x, z, side) => {
   rbox(k, 0.31, 0.04, 0.52, 0.018, W, 0, 0.22, 0.09, { at, q: 3 });
   for (const [dx, dz] of [[-0.12, -0.13], [0.12, -0.13], [-0.12, 0.3], [0.12, 0.3]]) k.cyl(0.019, 0.013, 0.2, W, dx, 0.1, dz, { at, seg: 10 });
   for (const s of [-1, 1]) k.cyl(0.015, 0.017, 0.27, W, s * 0.125, 0.37, 0.335, { at, seg: 10 });
-  const rail = (y, h, r) => k.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-1, -0.5, 0, 0.5, 1].map((q) => new THREE.Vector3(q * 0.135, y + h * (1 - q * q), 0.335 + 0.012 * (1 - q * q)))), 14, r, 8), W, 0, 0, 0, { at });
+  const rail = (y, h, r) => k.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-1, -0.5, 0, 0.5, 1].map((q) => new THREE.Vector3(q * 0.135, y + h * (1 - q * q), 0.335 + 0.012 * (1 - q * q)))), 8, r, 6), W, 0, 0, 0, { at });
   rail(0.5, 0.022, 0.024);
   for (const q of [-1, 1]) k.ball(0.024, W, q * 0.135, 0.5, 0.335, { at, ...seg(10, 7) });
   for (const q of [-0.06, 0, 0.06]) k.cyl(0.009, 0.009, 0.28, DIM, q, 0.37, 0.34, { at, seg: 8 });
 };
-const chairPad = (k, x, z, side) => puff(k, W, 0.27, 0.042, 0.3, x, 0.247, z + side * 0.05, { e: 0.5, ey: 0.7, a: 20, b: 8 });
+const chairPad = (k, x, z, side) => puff(k, W, 0.27, 0.042, 0.3, x, 0.247, z + side * 0.05, { e: 0.5, ey: 0.7, a: 16, b: 6 });
 /** 橫過桌面、前後垂下來的桌巾 */
 const runner = (k, c, { x0, x1, hw, top, drop }, lift = 0, nu = 24) => {
   const r = 0.018;
   const flat = hw - r;
   const arc = (PI / 2) * r;
   const L = flat + arc + drop - r;
-  cloth(k, c, nu, 30, (u, v) => {
+  cloth(k, c, nu, 18, (u, v) => {
     const x = x0 + (x1 - x0) * u;
     const s = (1 - v * 2) * L;
     const q = abs(s) - flat;
@@ -88,7 +91,7 @@ const tableS = {
   cream(k) {
     // 圓桌巾：桌面平平的，邊邊一圈波浪垂下來
     const P = [[0, 0.422], [0.1, 0.422], [0.185, 0.422], [0.199, 0.418], [0.205, 0.405], [0.21, 0.375], [0.217, 0.34], [0.223, 0.315]];
-    cloth(k, W, 72, P.length - 1, (u, v) => {
+    cloth(k, W, 60, P.length - 1, (u, v) => {
       const [r, y] = P[Math.round(v * (P.length - 1))];
       const f = Math.max(0, (0.405 - y) / 0.09);
       const a = u * TAU;
@@ -113,6 +116,12 @@ const tableS = {
 const BR = [0xb5553f, 0xc0634a, 0xa94c38, 0xbb5b45];
 const MORTAR = 0xe8d6c0;
 const HX = -0.14;
+/** 一塊磚（只有前面有斜邊；面數是圓角方塊的四分之一） */
+const brickGeo = (w, h, d) => {
+  const e = 0.008;
+  const s = new THREE.Shape([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => new THREE.Vector2(a * (w / 2 - e), b * (h / 2 - e))));
+  return new THREE.ExtrudeGeometry(s, { depth: d - 2 * e, bevelEnabled: true, bevelSize: e, bevelThickness: e, bevelSegments: 1 }).translate(0, 0, e - d / 2);
+};
 const hearth = {
   base(k) {
     // 前面那片水泥挖一個拱門洞，裡面真的凹進去
@@ -134,9 +143,9 @@ const hearth = {
       if (x1 - x0 < 0.03) return;
       const g = 0.006;
       const [c, m] = [BR[(i * 7) % 4], (x0 + x1) / 2];
-      if (side) rbox(k, 0.03, RH - 2 * g, x1 - x0 - 2 * g, 0.01, c, side * 0.349, y, m, { q: 1 });
+      if (side) k.add(brickGeo(x1 - x0 - 2 * g, RH - 2 * g, 0.03), c, side * 0.349, y, m, { r: [0, PI / 2, 0] });
       else if (z < 0) k.box(x1 - x0 - 2 * g, RH - 2 * g, 0.03, c, m, y, z); // 背面看不太到：方塊就好
-      else rbox(k, x1 - x0 - 2 * g, RH - 2 * g, 0.03, 0.01, c, m, y, z, { q: 1 });
+      else k.add(brickGeo(x1 - x0 - 2 * g, RH - 2 * g, 0.03), c, m, y, z);
     };
     let n = 0;
     for (let r = 0; r < 4; r++) {
@@ -176,7 +185,7 @@ const hearth = {
     k.box(0.106, 0.48, 0.106, MORTAR, -0.26, 0.78, -0.18);
     for (let r = 0; r < 5; r++) for (const s1 of [-1, 1]) {
       const w = r % 2 ? [0.052, 0.12] : [0.12, 0.052];
-      rbox(k, w[0], 0.084, w[1], 0.01, BR[(r * 3 + (s1 > 0 ? 1 : 0)) % 4], -0.26 + (r % 2 ? s1 * 0.034 : 0), 0.598 + r * 0.094, -0.18 + (r % 2 ? 0 : s1 * 0.034), { q: 1 });
+      k.add(brickGeo(w[0], 0.084, w[1]), BR[(r * 3 + (s1 > 0 ? 1 : 0)) % 4], -0.26 + (r % 2 ? s1 * 0.034 : 0), 0.598 + r * 0.094, -0.18 + (r % 2 ? 0 : s1 * 0.034));
     }
     rbox(k, 0.155, 0.03, 0.155, 0.01, 0xf0e2cf, -0.26, 1.035, -0.18);
     k.cyl(0.036, 0.036, 0.004, 0x2a1a14, -0.26, 1.051, -0.18, { seg: 14 });
