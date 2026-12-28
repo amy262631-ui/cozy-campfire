@@ -4063,7 +4063,7 @@ async function init() {
       }
     }
     if (!selfTag) return;
-    selfTag.visible = !cameraRig.portrait && !document.body.classList.contains('wardrobe');
+    selfTag.visible = !cameraRig.portrait && !document.body.classList.contains('wardrobe') && !trophy && !['fish', 'reel', 'showFish'].includes(actions.state); // 🎣 12/28 玩家建議：釣魚、舉魚時自己的名字、稱號先藏
     selfTag.scale.set(selfTag.userData.sx ?? (selfTag.userData.sx = selfTag.scale.x), selfTag.userData.sy ?? (selfTag.userData.sy = selfTag.scale.y), 1);
     selfTag.scale.x = selfTag.userData.sx * (player.mesh.scale.y || 1);
     selfTag.scale.y = selfTag.userData.sy * (player.mesh.scale.y || 1);
@@ -4565,6 +4565,15 @@ async function init() {
   const qStamp = (ok, label) => `<span class="qb-st${ok ? ' ok' : ''}">${ok ? t('完成') : label}</span>`;
   const qRow = (q, x, extra = '') => `<div class="qb-q${x.have >= x.need ? ' done' : ''}"><span class="qb-ic">${q.icon}</span><div class="qb-t"><b>${t(q.zh)}</b><small>${x.have}／${x.need}</small>${qBar(x.have, x.need)}</div>${extra}</div>`;
   const outName = (id) => (OUTFIT_BY_ID[id] ? `${OUTFIT_BY_ID[id].icon} ${t(OUTFIT_BY_ID[id].zh)}` : '');
+  /** 🔍 12/28 玩家建議「周獎勵物品預覽」：任務獎勵的圖，點一下看大的（造型＝自己穿起來的樣子，可以轉） */
+  const qPic = (id) => (OUTFIT_BY_ID[id] || FURNITURE_BY_ID[id] ? `<button type="button" class="qb-pic" data-qpeek="${id}" aria-label="${t('看樣子')}"><img src="/pics/${OUTFIT_BY_ID[id] ? 'o' : 'f'}/${id}.webp" alt=""><i>🔍</i></button>` : '');
+  const qPics = (...ids) => `<div class="qb-pics">${ids.map(qPic).join('')}</div>`;
+  const peekReward = (id) => {
+    const o = OUTFIT_BY_ID[id];
+    if (!o) return confirmBuy.view({ icon: FURNITURE_BY_ID[id]?.icon, name: FURNITURE_BY_ID[id]?.name, img: `/pics/f/${id}.webp` });
+    const spin = (yaw) => wigPicture(id, yaw, o.slot, true);
+    confirmBuy.view({ icon: o.icon, name: t(o.zh), img: `/pics/o/${id}.webp`, spin, yaw: outfitYaw(o) });
+  };
   const furnName = (id) => (FURNITURE_BY_ID[id] ? `${FURNITURE_BY_ID[id].icon} ${FURNITURE_BY_ID[id].name}` : '');
   /**
    * 🕒 任務本「今天」分頁（作者 11/25，模擬圖 sched_mock.png）：今天的活動時間表
@@ -4650,15 +4659,15 @@ async function init() {
       const rows = v.daily.map((x) => qRow(DAILY_BY_ID[x.id], x, x.have >= x.need ? qStamp(true) : `${qStamp(false, `+${DAILY_GAIN}🌰`)}${v.swapped ? '' : `<button type="button" class="qb-swap" data-qswap="${x.id}" title="${t('換一題')}">🔄</button>`}`)).join('');
       const stamps = Array.from({ length: v.stampNeed }, (_, i) => `<span class="qb-mini${i < v.stamps ? ' ok' : ''}"></span>`).join('');
       body = `<div class="dex-note">${t('今天的 3 題・每題 +{n} 🌰；3 題都做完送今天的造型，再蓋 1 個章', { n: DAILY_GAIN })}${v.swapped ? '' : `・${t('🔄 每天可以換 1 題')}`}</div>${rows}
-        <div class="qb-rew${v.dailyDone ? ' ok' : ''}">🎁 ${t('做完 3 題')}：${look.outfits.includes(v.dailyOutfit) && !v.dailyDone ? `<b>🌰 ${DAILY_DUP_PC}</b><small class="qb-dup">${t('（今天的造型你已經有了）')}</small>` : `<b>${outName(v.dailyOutfit)}</b>`}${v.dailyDone ? ' ✔' : ''}</div>
+        <div class="qb-rew${v.dailyDone ? ' ok' : ''}">🎁 ${t('做完 3 題')}：${look.outfits.includes(v.dailyOutfit) && !v.dailyDone ? `<b>🌰 ${DAILY_DUP_PC}</b><small class="qb-dup">${t('（今天的造型你已經有了）')}</small>` : `<b>${outName(v.dailyOutfit)}</b>`}${v.dailyDone ? ' ✔' : ''}${qPics(v.dailyOutfit)}</div>
         <div class="dex-note">${t('📍 這個月集章 {n}／{need}', { n: Math.min(v.stamps, v.stampNeed), need: v.stampNeed })}・${v.stampGot ? t('這個月已經集滿了 🎉') : t('集滿送 🏆 金獎盃')}</div><div class="qb-stamps">${stamps}</div>`;
     } else if (tab === 'weekly') {
       const rows = v.weekly.map((x) => qRow(WEEKLY_BY_ID[x.id], x, qStamp(x.have >= x.need, t('章')))).join('');
       const n = v.weekly.filter((x) => x.have >= x.need).length;
       body = `<div class="dex-note">${t('這週的 5 題（星期一換新）・已完成 {n}／5', { n })}</div>${rows}
-        <div class="qb-rew${v.weeklyGot.plant ? ' ok' : ''}">🎁 ${t('做完 {k} 題', { k: WEEKLY_PLANT_AT })}：<b>${furnName('q_plant')}</b>${v.weeklyGot.plant ? ' ✔' : ''}</div>
+        <div class="qb-rew${v.weeklyGot.plant ? ' ok' : ''}">🎁 ${t('做完 {k} 題', { k: WEEKLY_PLANT_AT })}：<b>${furnName('q_plant')}</b>${v.weeklyGot.plant ? ' ✔' : ''}${qPics('q_plant')}</div>
         ${v.baitOn ? `<div class="qb-rew${v.weeklyGot.bait ? ' ok' : ''}">🎁 ${t('做完 {k} 題', { k: WEEKLY_BAIT_AT })}：<b>${t('🐟 魚飼料 1 包')}</b>${v.weeklyGot.bait ? ' ✔' : ''}</div>` : ''}
-        <div class="qb-rew${v.weeklyGot.all ? ' ok' : ''}">🎁 ${t('做完 5 題')}：<b>${t('三選一')}</b>（${outName(v.weeklyOutfit)}／😊 ${t('臉妝')}／🌰 ${WEEKLY_DUP_PC}）＋${v.wkTro?.give ? furnName(v.wkTro.give) : `🌰 ${v.wkTro?.pc ?? 10}`}＋${t('3 個章')}${v.weeklyGot.all ? ' ✔' : ''}${v.wkPick ? `<button type="button" class="shop-buy-tent qb-pick nudge-dot" data-wkpick>${t('🎁 挑獎勵')}</button>` : ''}</div>
+        <div class="qb-rew${v.weeklyGot.all ? ' ok' : ''}">🎁 ${t('做完 5 題')}：<b>${t('三選一')}</b>（${outName(v.weeklyOutfit)}／😊 ${t('臉妝')}／🌰 ${WEEKLY_DUP_PC}）＋${v.wkTro?.give ? furnName(v.wkTro.give) : `🌰 ${v.wkTro?.pc ?? 10}`}＋${t('3 個章')}${v.weeklyGot.all ? ' ✔' : ''}${qPics(v.weeklyOutfit, v.wkTro?.give)}${v.wkPick ? `<button type="button" class="shop-buy-tent qb-pick nudge-dot" data-wkpick>${t('🎁 挑獎勵')}</button>` : ''}</div>
         ${v.wkTro ? `<div class="dex-note qb-tro">${t('🏅 已經全勤 {n} 週', { n: v.wkTro.n })}${v.wkTro.next ? `・${t('累積 {at} 週升級：{name}', { at: v.wkTro.next.at, name: furnName(v.wkTro.next.id) })}` : ''}</div>` : ''}
         <div class="dex-note">${t('🏆 同一類任務做完 {n} 題，送那一類的達人獎盃（可以擺在「獎盃展示牆」）', { n: v.catAt })}</div>
         <div class="qb-cats">${Object.entries(CAT_TROPHY).map(([c, id]) => `<span class="qb-cat${(v.cats[c] ?? 0) >= v.catAt ? ' ok' : ''}">${CAT_ICON[c] ?? '🏆'} ${t(CAT_NAME[c])} ${Math.min(v.cats[c] ?? 0, v.catAt)}/${v.catAt}</span>`).join('')}</div>`;
@@ -4696,6 +4705,7 @@ async function init() {
       `<div class="shop-tabs qb-tabs">${tabs.map(([id, l]) => `<button type="button" class="${id === tab ? 'on' : ''}" data-qtab="${id}">${l}${qLeftTag(id, v)}</button>`).join('')}</div>${body}`,
       (b) => {
         for (const btn of b.querySelectorAll('[data-qtab]')) btn.addEventListener('click', () => openQuest(btn.dataset.qtab));
+        for (const p of b.querySelectorAll('[data-qpeek]')) p.addEventListener('click', () => peekReward(p.dataset.qpeek));
         b.querySelector('[data-qintro]')?.addEventListener('click', () => (modal.close(), ritual?.open()));
         // 🕒 今天：帶我去現在那場
         b.querySelector('[data-qgo]')?.addEventListener('click', () => {
@@ -5028,7 +5038,7 @@ async function init() {
   if (myPt) parrots.setMine(myPt);
   fruitUI = setupFruitTrees({ net, hud, audio, actions, player, room: rooms.mist_forest, camp: rooms.campground, modal, tipOnce, refreshCamp: () => refreshCamp(), inRoom: () => roomMgr?.current?.id === 'mist_forest', took: (r) => { for (const q of r.items) (basket[q.id] = q.count), gdex.add(q.id); if (r.bugs) bugBook = r.bugs; logToday({ gather: (todayLog.gather ?? 0) + 1 }); } });
   setupOctopus({ net, hud, audio, actions, player, lake: rooms.lake_dock, found, setCoins, get: () => ({ basket }), set: (o) => (({ basket = basket } = o), o.gdex && (gdex = new Set(o.gdex))) }); // 🐙🦑 12/12 章魚壺、夜釣（ui/OctopusGame.js）
-  const weekPick = new WeekPick({ modal, request: (ev, d) => net.request(ev, d), outfit: (id) => (OUTFIT_BY_ID[id] ? { icon: OUTFIT_BY_ID[id].icon, name: t(OUTFIT_BY_ID[id].zh) } : null), toast: (s) => hud.toast(s), onDone: (view) => (setPickDot(view?.wkPick), questOpen && openQuest('weekly')) });
+  const weekPick = new WeekPick({ modal, request: (ev, d) => net.request(ev, d), outfit: (id) => (OUTFIT_BY_ID[id] ? { icon: OUTFIT_BY_ID[id].icon, name: t(OUTFIT_BY_ID[id].zh) } : null), toast: (s) => hud.toast(s), onDone: (view) => (setPickDot(view?.wkPick), questOpen && openQuest('weekly')), peek: (id) => peekReward(id) });
   /** 🔴 12/9 每週獎勵還沒挑：「📒 任務」右上角小紅點（跟好友、其他提醒一樣），挑完就消失 */
   const setPickDot = (p) => document.getElementById('quest-chip')?.classList.toggle('nudge-dot', !!p);
   net.on('joined', () => setTimeout(() => net.request('questInfo', {}).then((v) => v?.ok && setPickDot(v.wkPick)), 3000));
@@ -7641,8 +7651,11 @@ async function init() {
   const wigPics = new Map();
   let wigR = null; // 🧹 同一個畫布重複用（每張開一個新的會把遊戲畫面擠掉，見 snapshot）
   /** 假髮的樣子：用一隻小貓戴著拍一張照（只畫一次，存成圖片） */
-  const wigPicture = (id, yaw = 0.45, slot = 'hair') => {
-    const pk = `${slot}|${typeof id === 'object' ? JSON.stringify(id) : id}|${yaw}`;
+  //   mine＝穿在自己的角色身上（任務獎勵的預覽，12/28）
+  const wigPicture = (id, yaw = 0.45, slot = 'hair', mine = false) => {
+    const pc0 = player.character;
+    const base = mine ? withColors(look.wear ?? {}, look.wearC) : null;
+    const pk = `${slot}|${typeof id === 'object' ? JSON.stringify(id) : id}|${yaw}${mine ? `|${pc0._furIndex},${pc0.speciesIndex},${pc0.tailId},${pc0.earId}|${JSON.stringify(base)}` : ''}`;
     if (wigPics.has(pk)) return wigPics.get(pk);
     let url = '';
     try {
@@ -7662,8 +7675,8 @@ async function init() {
       const rim = new THREE.DirectionalLight(0xffe0c0, 1.0);
       rim.position.set(-2, 2, -2);
       sc.add(rim);
-      const c = new ProceduralFox({ fur: 2, species: 1 });
-      c.setOutfit(slot === 'all' ? id : { [slot]: id }); // 🧪 'all'＝一次穿好幾件（?debug 預覽整套用）
+      const c = new ProceduralFox(mine ? { fur: pc0._furIndex, species: pc0.speciesIndex, tail: pc0.tailId, ears: pc0.earId } : { fur: 2, species: 1 });
+      c.setOutfit(slot === 'all' ? id : { ...base, [slot]: id }); // 🧪 'all'＝一次穿好幾件（?debug 預覽整套用）
       for (let i = 0; i < 20; i++) c.update(0.05, 0, 0); // 姿勢跑到定位（👗 大裙子拿包包，手會張開）
       sc.add(c.root);
       const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
@@ -12942,7 +12955,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       yardPic: (id) => snapshot(`yard_${id}`, () => buildYard(id)), // 🧪 門口擺設縮圖（?debug）
       wardrobeOpen: (slot, dex) => ((lookSlot = slot), dex ? fishingUI.openCreel('outfit') : openWardrobe()), // 🧪 衣櫃／造型圖鑑截圖（?debug）
       renderGarden: (r) => renderGarden(r, { tent: { mine: r.mine, hid: undefined, name: '' } }), // 🧪 renderGarden：?debug 截圖菜園用
-    startBuild: () => startBuild(), buildStamp, buildBulk, selectFurn: (c, l) => selectFurn(c, l), eggFx, eggFx2, newYear, owlFx, _setEgg: (v) => (myEgg = v), guestPanel, redpack, rpFx, teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
+    weekPick, startBuild: () => startBuild(), buildStamp, buildBulk, selectFurn: (c, l) => selectFurn(c, l), eggFx, eggFx2, newYear, owlFx, _setEgg: (v) => (myEgg = v), guestPanel, redpack, rpFx, teleportToPlot, legendShow, boardUI, renderer, forest, scene, camera, player, campfire, world, cameraRig, actions, input, hud, net, remotes, rooms, roomMgr, audio, pomodoro, fishing, fishingUI, social, bubbles, shrinePanel, noticePanel, channelPanel, cairnPanel, ritual, treePanel, shareCard, world, shopPanel, buildPanel, homeRoom: rooms.home, goHome, openBag, mySpirit, spiritGames, showDailyCard, sharePop, openMoveMap, openFriends, inviteUrl, _setBag: (d, bk) => ((dishes = d), (basket = bk)) };
   }
 }
 

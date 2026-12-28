@@ -60,7 +60,7 @@ export class HUD {
 
       <div class="prompt" id="prompt"></div>
 
-      <div class="online" id="online"><i></i><span id="online-text">${t('連線中⋯')}</span><button type="button" class="ch-chip" id="ch-chip" hidden></button><button type="button" class="me-chip" id="me-chip"></button><span class="pc-chip" id="pc-chip" hidden></span><button type="button" class="date-chip" id="date-chip" hidden>${t('🔥 約朋友')}<i class="date-gain">+10🌰</i></button><button type="button" class="invite-chip" id="invite-chip" hidden>${t('🎁 邀朋友送禮')}</button><button type="button" class="go-chip" id="go-chip">${t('🧭 去哪裡')} ▾</button><button type="button" class="help-chip" id="help-chip" title="${t('常見問題・營地手冊・更新公告')}">${t('❓ 問題')}</button><button type="button" class="quest-chip" id="quest-chip">${t('📒 任務')}</button><button type="button" class="home-chip fire-chip" id="fire-chip" hidden>${t('🔥 回營火')}</button><button type="button" class="home-chip" id="home-chip" hidden>${t('🏠 回家')}</button><button type="button" class="dex-chip" id="dex-chip">${t('📖 圖鑑')}</button><button type="button" class="dex-chip photo-chip" id="photo-chip">${t('📷 拍照')}</button><button type="button" class="news-chip" id="news-chip" hidden title="${t('更新紀錄')}">${t('📢 更新')}</button><button type="button" class="look-chip" id="look-chip" hidden>${t('👒 造型')}</button><button type="button" class="spirit-chip" id="spirit-chip">${t('✨ 小精靈')}</button><button type="button" class="acct-chip" id="acct-chip" hidden>${t('👤 存檔')}</button><a class="shopinfo-chip" href="/shop.html" target="_blank" rel="noopener">${t('ℹ️ 商店資訊・聯絡')}</a></div>
+      <div class="online" id="online"><i></i><span id="online-text">${t('連線中⋯')}</span><button type="button" class="ch-chip" id="ch-chip" hidden></button><button type="button" class="me-chip" id="me-chip"></button><span class="pc-chip" id="pc-chip" hidden></span><span class="ev-chip" id="ev-chip" hidden></span><button type="button" class="date-chip" id="date-chip" hidden>${t('🔥 約朋友')}<i class="date-gain">+10🌰</i></button><button type="button" class="invite-chip" id="invite-chip" hidden>${t('🎁 邀朋友送禮')}</button><button type="button" class="go-chip" id="go-chip">${t('🧭 去哪裡')} ▾</button><button type="button" class="help-chip" id="help-chip" title="${t('常見問題・營地手冊・更新公告')}">${t('❓ 問題')}</button><button type="button" class="quest-chip" id="quest-chip">${t('📒 任務')}</button><button type="button" class="home-chip fire-chip" id="fire-chip" hidden>${t('🔥 回營火')}</button><button type="button" class="home-chip" id="home-chip" hidden>${t('🏠 回家')}</button><button type="button" class="dex-chip" id="dex-chip">${t('📖 圖鑑')}</button><button type="button" class="dex-chip photo-chip" id="photo-chip">${t('📷 拍照')}</button><button type="button" class="news-chip" id="news-chip" hidden title="${t('更新紀錄')}">${t('📢 更新')}</button><button type="button" class="look-chip" id="look-chip" hidden>${t('👒 造型')}</button><button type="button" class="spirit-chip" id="spirit-chip">${t('✨ 小精靈')}</button><button type="button" class="acct-chip" id="acct-chip" hidden>${t('👤 存檔')}</button><a class="shopinfo-chip" href="/shop.html" target="_blank" rel="noopener">${t('ℹ️ 商店資訊・聯絡')}</a></div>
       <div class="go-menu" id="go-menu" hidden></div>
       <div class="today" id="today" hidden></div><button type="button" class="nb-line" id="nb-line" hidden></button>
       <div class="event-line" id="event-line" hidden></div>
@@ -85,6 +85,7 @@ export class HUD {
       meChip: root.querySelector('#me-chip'),
       today: root.querySelector('#today'),
       pcChip: root.querySelector('#pc-chip'),
+      evChip: root.querySelector('#ev-chip'), // 🌠 釣魚時的營火時間小倒數
       invite: root.querySelector('#invite-chip'),
       homeChip: root.querySelector('#home-chip'),
       fireChip: root.querySelector('#fire-chip'),
@@ -323,7 +324,24 @@ export class HUD {
     else mi.hidden = true;
   }
 
+  /** 🌠 12/28 玩家建議：釣魚時看得到營火時間還剩多久（只有釣魚中顯示，小小一顆；整行的說明照舊藏著） */
+  #fireChip(ev) {
+    clearInterval(this._evTick);
+    const el = this.el.evChip;
+    if (!ev?.active) return void (el.hidden = true);
+    const end = Date.now() + ev.endsIn * 1000;
+    const show = () => {
+      const s = Math.round((end - Date.now()) / 1000);
+      if (s <= 0) return clearInterval(this._evTick), void (el.hidden = true);
+      el.hidden = false;
+      el.textContent = `🌠 ${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    };
+    show();
+    this._evTick = setInterval(show, 1000);
+  }
+
   setEvent(ev) {
+    this.#fireChip(ev);
     this._evNext = ev && !ev.active ? { startsIn: ev.startsIn, at: Date.now() } : null; // 12/5 施工區 11：小活動那行要跟營火時間比誰先
     const el = this.el.eventLine;
     el.hidden = !ev;

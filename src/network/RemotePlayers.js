@@ -308,6 +308,7 @@ class RemotePlayer {
 
     // 裹毯時名牌稍微低一點
     const lift = (this.poopUntil > Date.now() ? 0.3 : 0) + (this.tagUp ?? 0); // 💩 頭上有便便：名牌往上讓開
+    this.tag.visible = t.a !== 'showFish'; // 🎣 12/28 玩家建議：舉魚的時候名字先藏，才看得到魚
     this.tag.position.y += ((t.a === 'blanket' ? this.tagBase - 0.1 : this.tagBase) + lift - this.tag.position.y) * k;
 
     this.group.position.copy(this.pos);
