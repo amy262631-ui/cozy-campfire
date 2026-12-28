@@ -1462,7 +1462,6 @@ const REF_TIERS = [
   [5, 'telescope'],
 ];
 const REF_GAIN = 10; // 每位朋友 +10 松果
-const REF_DAILY = 10; // 每個人每天最多算 10 位新朋友（作者 12/28：同網路解除後，防開無痕視窗一直刷）
 const REF_STAY_MS = (Number(process.env.REF_STAY_SEC) || 180) * 1000; // 朋友要待滿 3 分鐘才算
 const DATE_STAY_MS = (Number(process.env.DATE_STAY_SEC) || 60) * 1000; // 營火之約：待滿 1 分鐘
 const lastIp = new Map(); // vid → 最近一次連線的 IP（自己開無痕視窗刷不算）
@@ -1570,14 +1569,6 @@ function creditReferral(refVid, friendName, friendVid = null) {
     const refName = nameOfVid(refVid);
     for (const s of io.sockets.sockets.values()) if (s.data.vid === friendVid) s.emit('invitedGift', { name: refName, n: REF_GAIN });
   }
-  // 邀請人今天滿 10 位了：新朋友照樣拿見面禮，邀請人這位不算
-  const d = dayKey();
-  if (rw.refD?.d !== d) rw.refD = { d, n: 0 };
-  if (rw.refD.n >= REF_DAILY) {
-    saveJson('players.json', players);
-    return false;
-  }
-  rw.refD.n++;
   rw.refs = (rw.refs ?? 0) + 1;
   giveTo(refVid, REF_GAIN, 'friend');
   for (const [n, id] of REF_TIERS) if (rw.refs >= n) grantGift(refVid, id);
@@ -1586,7 +1577,6 @@ function creditReferral(refVid, friendName, friendVid = null) {
   saveJson('players.json', players);
   for (const s of io.sockets.sockets.values()) if (s.data.vid === refVid) s.emit('friendCredit', { name: friendName, refs: rw.refs });
   console.log(`[邀請] ${friendName} 待滿了，邀請人累積 ${rw.refs} 位`);
-  return true;
 }
 
 // ---------- ⏳ 朋友透過連結進來，待滿時間才算（斷線不取消） ----------
@@ -1628,9 +1618,8 @@ function finishStay(st) {
   const { kind, friend, ref, name } = st;
   if (!players[ref]) return;
   if (kind === 'invite') {
-    const ok = creditReferral(ref, name, friend);
+    creditReferral(ref, name, friend);
     suggestFriend(friend, ref);
-    if (!ok) return logInvite(kind, ref, friend, name, `❌ 邀請人今天已經算滿 ${REF_DAILY} 位（朋友照樣 +${REF_GAIN} 松果）`, !!st.net);
     return logInvite(kind, ref, friend, name, `✅ 成功：邀請人 +${REF_GAIN} 松果、每週造型；朋友也 +${REF_GAIN} 松果`, !!st.net);
   }
   if (kind === 'share') {
@@ -7974,7 +7963,7 @@ io.on('connection', (socket) => {
       refList.push({ hid: homeId(v), name: nameOfVid(v) || '旅人', fr: friendsOf(wal).includes(v) });
       if (refList.length >= 50) break;
     }
-    ack?.({ ok: true, refList, code: homeId(player.vid), shared: !!wal.shared, refs: wal.refs ?? 0, gifts: homes[player.vid]?.gifts ?? [], gain: REF_GAIN, stay: Math.round(REF_STAY_MS / 60000), chal: chalView(), rules: { share: Math.max(1, Math.round(SHARE_STAY_MS / 60000)), date: Math.max(1, Math.round(DATE_STAY_MS / 60000)), refDay: REF_DAILY }, ...outfitView(wal) });
+    ack?.({ ok: true, refList, code: homeId(player.vid), shared: !!wal.shared, refs: wal.refs ?? 0, gifts: homes[player.vid]?.gifts ?? [], gain: REF_GAIN, stay: Math.round(REF_STAY_MS / 60000), chal: chalView(), rules: { share: Math.max(1, Math.round(SHARE_STAY_MS / 60000)), date: Math.max(1, Math.round(DATE_STAY_MS / 60000)) }, ...outfitView(wal) });
   });
 
   // 帳篷營地：列出大家的帳篷
