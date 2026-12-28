@@ -11,6 +11,7 @@ import { TRASH } from '../../src/game/trash.js';
 import { ROD_SHOP } from '../../src/game/rods.js';
 import { CROPS } from '../../src/game/garden.js';
 import { EGGS, GARDEN_EXTRAS, FISH_FOODS, DRIED } from '../../src/game/materials.js';
+import { GIFT_TOOL_IDS } from '../../src/game/gifts.js';
 import { DISHES } from '../../src/game/cooking.js';
 import { DISH_PIC } from '../../src/ui/itemPic.js';
 import { PARROTS } from '../../src/game/parrots.js';
@@ -18,7 +19,7 @@ import { PARROTS } from '../../src/game/parrots.js';
 const month = new Set(Object.values(PASS_MONTH_FURN).flatMap((o) => Object.keys(o)));
 export const picKeys = () => [
   ...OUTFITS.filter((o) => !o.hold).flatMap((o) => [`o/${o.id}`, ...(o.colors ?? []).slice(1).map((_, i) => `o/${o.id}~${i + 1}`)]),
-  ...FURNITURE_CATALOG.filter((f) => f.id !== 'tent' && (f.price > 0 || f.craft || f.quest || month.has(f.id))).map((f) => `f/${f.id}`),
+  ...FURNITURE_CATALOG.filter((f) => f.id !== 'tent' && (f.price > 0 || f.id.startsWith('mer_') || f.craft || f.quest || month.has(f.id))).map((f) => `f/${f.id}`),
   ...YARD_ITEMS.map((y) => `y/${y.id}`),
   ...[...TENT_SHAPES, ...PASS_SHAPES].map((x) => `t/${x.id}`),
   ...Object.keys(BUG_SIZE).flatMap((id) => [`b/${id}`, `b/${id}~s`]), // 🦋 21 種蟲：圖鑑、標本櫃用
@@ -28,6 +29,7 @@ export const picKeys = () => [
   ...TRASH.map((x) => `b/tr_${x.id}`), // ♻️ 垃圾
   ...PARROTS.map((x) => `b/prt_${x.id}`), // 🦜 鸚鵡
   ...new Set([...DISHES.map((d) => `d/${d.id}`), ...[...DISH_PIC].map((id) => `d/${id}`)]), // 🍲 料理
+  ...GIFT_TOOL_IDS.map((id) => `d/gt_${id}`), // 🎁 送禮清單的釣具、調味料
   'r/wood', ...ROD_SHOP.map((r) => `r/${r.id}`),
 ];
 picKeys.shape = (id) => [...TENT_SHAPES, ...PASS_SHAPES].find((x) => x.id === id);

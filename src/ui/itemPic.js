@@ -4,7 +4,7 @@ import { TRASH_BY_ID } from '../game/trash.js';
 import { CROPS } from '../game/garden.js';
 import { DISHES } from '../game/cooking.js';
 import { DARK, POT_RECIPES } from '../game/potCooking.js';
-import { EGGS, GARDEN_EXTRAS, FISH_FOODS, DRIED } from '../game/materials.js';
+import { EGGS, GARDEN_EXTRAS, FISH_FOODS, DRIED, materialOf } from '../game/materials.js';
 
 /**
  * 🖼️ 採集、水中生物的實物圖（public/pics/b，scripts/pics/run.py 拍的；作者 12/24「圖鑑都很簡單」）
@@ -36,3 +36,10 @@ export const picUrl = (x, sh = false) => museumPic(x) || (x && FOOD.has(x.id) ? 
 export const dexIcon = (x) => (picUrl(x) ? `<img class="dex-pic" src="${picUrl(x)}" alt="" loading="lazy">` : `<i class="dex-emoji">${x.icon}</i>`);
 /** 背包、選單小格子用的圖 */
 export const smallIcon = (x) => (picUrl(x) ? `<img class="mini-pic" src="${picUrl(x)}" alt="" loading="lazy">` : x.icon);
+/** 🎁 送禮清單的圖（作者 12/29「送禮物給好友 圖示要變成模型」）：分類、id → 網址；沒有圖回傳 '' */
+export const giftPic = (cat, id) => (cat === 'dish' ? dishPicUrl(String(id)) : cat === 'furn' ? `/pics/f/${id}.webp` : cat === 'fish' ? `/pics/b/fish${id}.webp` : cat === 'tool' ? `/pics/d/gt_${id}.webp` : picUrl(materialOf(id)));
+/** 清單左邊的小格：圖載不到就換回小圖示 */
+export const giftIcon = (cat, id, icon) => {
+  const u = giftPic(cat, id);
+  return u ? `<img class="dish-pic" src="${u}" alt="" loading="lazy" data-ic="${icon}" onerror="this.replaceWith(this.dataset.ic)">` : icon;
+};

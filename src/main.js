@@ -82,7 +82,7 @@ import { setupPairEmotes } from './social/pairEmotes.js'; // 👯 12/12 雙人�
 import { setupSpiritMeet } from './social/spiritMeet.js'; // 🤝 12/18 兩個玩家靠近，小精靈互動
 import { CagePanel } from './ui/CagePanel.js'; // 🪤 12/11 水底籠子
 import { BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX, lampOpen } from './game/lampBugs.js';
-import { dishIcon, dishPicUrl, dexIcon, smallIcon, picUrl } from './ui/itemPic.js';
+import { giftIcon, giftPic, dishIcon, dishPicUrl, dexIcon, smallIcon, picUrl } from './ui/itemPic.js';
 import { setupLampBugs, bugSizeLine } from './ui/LampBugUI.js';
 import { setupCarousel } from './ui/carousel.js'; // 🎠 3/1 櫻花旋轉木馬
 import { setupTreasureMap } from './ui/TreasureMapUI.js'; // 🗺️ 1/25 每週藏寶圖
@@ -3626,7 +3626,7 @@ async function init() {
     const nearHtml = near.length ? `<div class="dex-note">${t('📍 在你附近的人（還不是好友也能送料理）')}</div><div class="fr-chips">${near.map((f) => `<button type="button" class="fr-chip" data-sid="${escapeHtml(f.sid)}" data-name="${escapeHtml(f.name)}"><b><i class="fr-dot on"></i>${escapeHtml(f.name)}</b></button>`).join('')}</div>` : '';
     modal.open(
       t('🎁 把 {icon} {item} 送給誰？', { icon: g.icon, item: t(g.zh) + colorTag(c) }),
-      `<div class="dm-top"><button type="button" class="mini-btn ghost" id="gfp-back">‹ ${t('回到背包')}</button></div>
+      `<div class="dm-top"><button type="button" class="mini-btn ghost" id="gfp-back">‹ ${t('回到背包')}</button></div>${giftPic(cat, id) ? `<div class="gf-big">${giftIcon(cat, id, g.icon)}</div>` : ''}
       ${mutual.length ? `<div class="dex-note">${t('選一位好友（1 個價值 {v} 🌰，下一步可以選數量）', { v: g.value })}</div><div class="fr-chips">${mutual.map((f) => `<button type="button" class="fr-chip" data-to="${f.hid}" data-name="${escapeHtml(f.name)}"><b><i class="fr-dot${f.online ? ' on' : ''}"></i>${escapeHtml(f.name)}</b>${f.plot ? `<small>🏕️ ${plotName(f.plot)}</small>` : ''}</button>`).join('')}</div>` : cat === 'dish' ? '' : `<div class="dex-note">${t('還沒有好友。點下面「👫 好友」加朋友，就能互相送禮了')}</div>`}${nearHtml || (cat === 'dish' ? `<div class="dex-note">${t('📍 旁邊現在沒有別人。料理可以送給同一個地方的人，不用是好友')}</div>` : '')}`,
       (body) => {
         body.querySelector('#gfp-back').addEventListener('click', () => openBag(backTab));
@@ -3634,7 +3634,7 @@ async function init() {
           b.addEventListener('click', async () => {
             const name = b.dataset.name;
             const gi = await net.request('friendGiftInfo', b.dataset.sid ? { sid: b.dataset.sid } : { hid: b.dataset.to });
-            if (!(await confirmBuy.ask({ icon: '🎁', name: t('送 {icon} {item} 給 {name}', { icon: g.icon, item: t(g.zh) + colorTag(c), name }), price: 0, desc: t('送出去就會從你的身上拿走喔'), title: t('🎁 要送這個嗎？'), yes: t('送出'), qty: giftQty(cat, g, giftHave(cat, id, c, gi), gi?.left) }))) return pickFriendToGift(cat, id, backTab, c);
+            if (!(await confirmBuy.ask({ icon: '🎁', img: giftPic(cat, id), name: t('送 {icon} {item} 給 {name}', { icon: g.icon, item: t(g.zh) + colorTag(c), name }), price: 0, desc: t('送出去就會從你的身上拿走喔'), title: t('🎁 要送這個嗎？'), yes: t('送出'), qty: giftQty(cat, g, giftHave(cat, id, c, gi), gi?.left) }))) return pickFriendToGift(cat, id, backTab, c);
             const sentN = confirmBuy.qty;
             const res = await net.request('giftSend', b.dataset.sid ? { sid: b.dataset.sid, cat, id, n: sentN, c } : { hid: b.dataset.to, cat, id, n: sentN, c });
             if (!res?.ok) {
@@ -10854,7 +10854,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         const passC = furn && !!ALL_COLORS[o.c]?.pass; // 🎫 月票限定配色：不能送
         const note = passC ? `<small class="gf-placed">${t('🎫 月票限定配色不能送')}</small>` : furn && o.placed ? `<small class="gf-placed">${t('🏠 家裡擺了 {n} 個', { n: o.placed })}・${t('可以送 {n} 個', { n: o.spare })}</small>` : '';
         const none = furn && o.spare <= 0;
-        return `<div class="craft-row"><i class="dex-emoji">${o.g.icon}</i><div class="craft-info"><b>${t(o.g.zh)}${colorTag(o.c)} ×${o.n}</b><small>${t('價值 {v} 🌰', { v: o.g.value })}</small>${cat === 'dish' ? fxTag(o.id) : ''}${note}</div><button type="button" class="mini-btn" data-give="${o.id}" data-c="${o.c ?? 0}" ${tooMuch || none || passC ? 'disabled' : ''}>${passC ? t('不能送') : none ? t('都擺在家裡了') : t('送出')}</button></div>`;
+        return `<div class="craft-row"><i class="dex-emoji">${giftIcon(cat, o.id, o.g.icon)}</i><div class="craft-info"><b>${t(o.g.zh)}${colorTag(o.c)} ×${o.n}</b><small>${t('價值 {v} 🌰', { v: o.g.value })}</small>${cat === 'dish' ? fxTag(o.id) : ''}${note}</div><button type="button" class="mini-btn" data-give="${o.id}" data-c="${o.c ?? 0}" ${tooMuch || none || passC ? 'disabled' : ''}>${passC ? t('不能送') : none ? t('都擺在家裡了') : t('送出')}</button></div>`;
       })
       .join('');
     const block = !info.account
@@ -10877,7 +10877,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
           b.addEventListener('click', async () => {
             const g = giftInfo(cat, b.dataset.give);
             const c = Number(b.dataset.c) || 0;
-            if (!(await confirmBuy.ask({ icon: '🎁', name: t('送 {icon} {item} 給 {name}', { icon: g.icon, item: t(g.zh) + colorTag(c), name }), price: 0, desc: t('送出去就會從你的身上拿走喔'), title: t('🎁 要送這個嗎？'), yes: t('送出'), qty: giftQty(cat, g, giftHave(cat, b.dataset.give, c, info), info.left) }))) return openGiftPick(hid, name, cat);
+            if (!(await confirmBuy.ask({ icon: '🎁', img: giftPic(cat, b.dataset.give), name: t('送 {icon} {item} 給 {name}', { icon: g.icon, item: t(g.zh) + colorTag(c), name }), price: 0, desc: t('送出去就會從你的身上拿走喔'), title: t('🎁 要送這個嗎？'), yes: t('送出'), qty: giftQty(cat, g, giftHave(cat, b.dataset.give, c, info), info.left) }))) return openGiftPick(hid, name, cat);
             const sentN = confirmBuy.qty;
             const res = await net.request('giftSend', { hid, cat, id: b.dataset.give, n: sentN, c });
             if (!res?.ok) {
