@@ -818,8 +818,8 @@ export class AudioEngine {
         tone(520, now, 0.16, { amp: 0.14, to: 160 });
         noise(now + 0.04, 0.25, 600, 0.22);
         break;
-      case 'horn': // 🚙 小小聲的叭叭
-        for (const d of [0, 0.19]) tone(392, now + d, 0.13, { type: 'triangle', amp: 0.09 }), tone(494, now + d, 0.13, { type: 'triangle', amp: 0.06 });
+      case 'horn': // 🚙 叭叭（12/29 作者：好像沒聽到 → 手機喇叭放不太出低音，音調拉高、加亮、大聲一點）
+        for (const [d, len] of [[0, 0.13], [0.2, 0.26]]) for (const [f, a] of [[587, 0.13], [740, 0.11], [1174, 0.06], [1480, 0.045]]) tone(f, now + d, len, { type: 'triangle', amp: a });
         break;
       case 'tap': // 捲線「喀」
         noise(now, 0.04, 2600, 0.18);
