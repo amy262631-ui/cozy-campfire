@@ -283,6 +283,9 @@ export const OUTFITS = [
   { id: 'bug_suit', slot: 'coat', kind: 'bugsuit', c1: 0x9ed25a, c2: 0x7a56d8, colors: [[0x9ed25a, 0x7a56d8], [0xffb04a, 0x3a2418], [0xf8b0cc, 0xa878e0]], czh: ['青綠', '橘子', '粉紅'], icon: '🐛', zh: '毛毛蟲變蝴蝶裝', src: 'fish', from: '2027-03-01', price: 350 },
   // 🪁 2027/3/1 我的魚風箏：放哪一條魚塞在「第幾色」裡（game/kite.js）；買一次，自己釣過的都能換
   { id: 'fish_kite', slot: 'hand', kind: 'kite', fishPick: 1, c1: 0xffa040, c2: 0xe8a050, icon: '🪁', zh: '我的魚風箏', src: 'fish', from: '2027-03-01', price: 275 },
+  // 👑 小海王子（作者 12/28；跟月票的珍珠人魚同一條魚尾，放一般小舖）
+  { id: 'mp_suit', slot: 'coat', kind: 'pdress', st: 'seaPrince', c1: 0x24427c, c2: 0x3f8fd0, colors: [[0x24427c, 0x3f8fd0], [0x1f5a4a, 0x49a888], [0x2c2c50, 0x6c68a8]], czh: ['海軍藍', '海草綠', '深海紫'], icon: '🔱', zh: '小海王子裝', src: 'fish', set: 'seaprince', from: '2027-03-01', price: 260 },
+  { id: 'mp_crown', slot: 'clip', kind: 'pclip', st: 'seaCrown', c1: 0x24427c, c2: 0x3f8fd0, colors: [[0x24427c, 0x3f8fd0], [0x1f5a4a, 0x49a888], [0x2c2c50, 0x6c68a8]], czh: ['海軍藍', '海草綠', '深海紫'], icon: '👑', zh: '珊瑚小王冠', src: 'fish', set: 'seaprince', from: '2027-03-01', price: 100 },
   // 📦 2027/4 紙箱機器人（作者 12/24 13:55 看模擬圖說可；模型在 player/outfitBox.js；跳舞、拜拜或兩台站一起燈會閃）
   { id: 'box_head', slot: 'head', kind: 'boxhead', c1: 0xcf9d63, c2: 0xe85a4a, icon: '🤖', zh: '紙箱機器人頭套', src: 'fish', set: 'robot', from: '2027-04-01', price: 150 },
   { id: 'box_body', slot: 'coat', kind: 'boxbody', c1: 0xcf9d63, c2: 0x4a90d8, icon: '📦', zh: '紙箱機器人身體', src: 'fish', set: 'robot', from: '2027-04-01', price: 240 },

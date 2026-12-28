@@ -99,7 +99,7 @@ window.take = (path) => {
   if (dir === 'o') {
     const o = OUTFITS.find((x) => x.id === key.split('~')[0]);
     if (o.kind === 'bugsuit') return onFox(o, key, 'suit'); // 🐛 整隻都是衣服
-    if (o.st === 'mermaid') return onFox(o, key, 'merm'); // 🧜‍♀️ 魚尾也要拍到
+    if (o.st === 'mermaid' || o.st === 'seaPrince') return onFox(o, key, 'merm'); // 🧜‍♀️ 魚尾也要拍到
     if (o.kind === 'pbag') return onFox(o, key, 'bag'); // 👜 側背包：背在身上、從包包那一側拍
     if (o.kind === 'pshoe') {
       // 👟 有靴筒的鞋子：單獨拍一雙（穿在身上會被肚子擋住）
