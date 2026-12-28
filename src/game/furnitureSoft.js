@@ -17,7 +17,7 @@ const GOLD = 0xc8a050;
 const seg = (a, b) => ({ seg: a, seg2: b });
 
 /** 鼓鼓的墊子：寬高深、e 越小越方 */
-function puff(k, c, w, h, d, x, y, z, o = {}) {
+export function puff(k, c, w, h, d, x, y, z, o = {}) {
   const e = o.e ?? 0.42;
   let g = new THREE.SphereGeometry(1, o.a ?? 24, o.b ?? 12);
   const p = g.attributes.position;
@@ -57,7 +57,7 @@ function quilt(k, c, { hw, z0, z1, top, drop, r = 0.05, quilted = 0, wave = 0.00
   });
 }
 /** 有弧度的板子（床頭、沙發背），上緣 f(x) */
-function board(k, c, x0, x1, y0, f, d, x, z, o = {}) {
+export function board(k, c, x0, x1, y0, f, d, x, z, o = {}) {
   const s = new THREE.Shape();
   const b = o.b ?? 0.018;
   s.moveTo(x0 + b, y0 + b);
