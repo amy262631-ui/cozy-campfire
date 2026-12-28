@@ -15,11 +15,11 @@ const W = 0xffffff;
 const INK = 0x2a1a14;
 const PINK = 0xffa3ad;
 /** 橢圓球表面上的點：中心 c、三個半徑 e，正面（+z）看 (x, y) 那裡的 z */
-const on = (e, x, y) => e[2] * sqrt(Math.max(0, 1 - (x / e[0]) ** 2 - (y / e[1]) ** 2));
+export const on = (e, x, y) => e[2] * sqrt(Math.max(0, 1 - (x / e[0]) ** 2 - (y / e[1]) ** 2));
 /** 橢圓球 */
-const egg = (k, c, x, y, z, e, o = {}, a = 20, b = 14) => k.ball(1, c, x, y, z, { ...o, s: e, ...seg(a, b) });
+export const egg = (k, c, x, y, z, e, o = {}, a = 20, b = 14) => k.ball(1, c, x, y, z, { ...o, s: e, ...seg(a, b) });
 /** 貼在橢圓球正面的一塊毛色（肚子、臉頰）：邊邊是平滑的橢圓，不會鋸齒 */
-function patch(k, c, [x, y, z], e, cx, cy, rx, ry, { lift = 0.004, tilt = 0, at, n = 30 } = {}) {
+export function patch(k, c, [x, y, z], e, cx, cy, rx, ry, { lift = 0.004, tilt = 0, at, n = 30 } = {}) {
   const P = [];
   const I = [];
   const R = 5;
@@ -37,7 +37,7 @@ function patch(k, c, [x, y, z], e, cx, cy, rx, ry, { lift = 0.004, tilt = 0, at,
   k.add(g, c, 0, 0, 0, { at });
 }
 /** 眼睛＋亮點＋腮紅＋小嘴巴，貼在頭上 */
-function face(k, x, y, z, e, { s = 1, ex = 0.36, ey = 0.1, smile = true, by = -0.18, bx = 0.62, my = -0.32, at } = {}) {
+export function face(k, x, y, z, e, { s = 1, ex = 0.36, ey = 0.1, smile = true, by = -0.18, bx = 0.62, my = -0.32, at } = {}) {
   for (const q of [-1, 1]) {
     const [X, Y] = [q * e[0] * ex, e[1] * ey];
     k.ball(0.0135 * s, INK, x + X, y + Y, z + on(e, X, Y), { s: [0.9, 1.15, 0.5], ...seg(12, 8), at });
@@ -54,9 +54,8 @@ function face(k, x, y, z, e, { s = 1, ex = 0.36, ey = 0.1, smile = true, by = -0
   }
 }
 /** 滑順的尾巴：沿著 pts，粗細照 rs */
-function tail(k, c, pts, rs) {
+export function tail(k, c, pts, rs, N = 14, M = 14) {
   const cv = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
-  const [N, M] = [14, 14];
   const f = cv.computeFrenetFrames(N, false);
   const P = [];
   const I = [];
@@ -80,7 +79,7 @@ function tail(k, c, pts, rs) {
   k.ball(rs[rs.length - 1], c, ...pts[pts.length - 1], seg(14, 10));
 }
 /** 圓圓的尖角（耳朵、頭毛） */
-const horn = (k, c, x, y, z, r, h, o = {}) => k.add(new THREE.LatheGeometry([[0, 0], [r, 0], [r * 0.92, h * 0.3], [r * 0.62, h * 0.66], [r * 0.28, h * 0.92], [0, h]].map(([a, b]) => new THREE.Vector2(a, b)), 14), c, x, y, z, o);
+export const horn = (k, c, x, y, z, r, h, o = {}) => k.add(new THREE.LatheGeometry([[0, 0], [r, 0], [r * 0.92, h * 0.3], [r * 0.62, h * 0.66], [r * 0.28, h * 0.92], [0, h]].map(([a, b]) => new THREE.Vector2(a, b)), 14), c, x, y, z, o);
 
 const foxP = { p: [0, 0.225, 0], r: [-0.12, 0, 0] };
 const FE = [0.25, 0.215, 0.14];
@@ -297,8 +296,8 @@ const D = {
 };
 
 // ---------- 🏆 獎盃 ----------
-const slab = (k, c, shape, d, x, y, z, b = 0.003, o = {}) => k.add(new THREE.ExtrudeGeometry(shape, { depth: d - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: 8 }), c, x, y, z - d / 2 + b, o);
-const star = (R) => {
+export const slab = (k, c, shape, d, x, y, z, b = 0.003, o = {}) => k.add(new THREE.ExtrudeGeometry(shape, { depth: d - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: b < 0.003 ? 1 : 2, curveSegments: b < 0.003 ? 2 : 5 }), c, x, y, z - d / 2 + b, o); // 小的用少一點面
+export const star = (R) => {
   const s = new THREE.Shape();
   const P = Array.from({ length: 10 }, (_, i) => ((r, a) => [sin(a) * r, cos(a) * r])(i % 2 ? R * 0.52 : R, (i * PI) / 5));
   // 尖角磨圓
@@ -311,7 +310,7 @@ const star = (R) => {
   });
   return s;
 };
-const heart = (r) => {
+export const heart = (r) => {
   const s = new THREE.Shape();
   s.moveTo(0, -r);
   s.bezierCurveTo(-r * 1.7, r * 0.1, -r * 0.75, r * 1.25, 0, r * 0.45);

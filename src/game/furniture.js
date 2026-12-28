@@ -29,6 +29,8 @@ import { buildKitchen } from './furnitureKitchen.js'; // 🍳 一般大件家具
 import { buildStudy } from './furnitureStudy.js'; // 📚 一般大件家具優化第 3 批（櫃子書房）
 import { buildTank } from './furnitureTanks.js'; // 🐟 一般大件家具優化第 4 批（魚缸）
 import { buildDoll } from './furnitureDolls.js'; // 🧸🏆 玩偶、獎盃
+import { buildTable } from './furnitureTables.js'; // 🪑 坐墊小桌小櫃、中式和風歐式
+import { buildTrinket } from './furnitureTrinkets.js'; // 💡 燈、植物、桌上小物
 import { buildPass4 } from './furniturePass4.js'; // 🚰📀📺🔊☕🛁🪞🪼🤸 月票家具重做第三批
 import { buildPass3 } from './furniturePass3.js'; // 🌳⛄🦌🌕🐰🌙 月票家具重做第二批
 import { buildEgg } from './furnitureEgg.js'; // 🪺 吊籃椅
@@ -515,23 +517,6 @@ export function buildFurniture(id, opts = {}) {
       box(0.6, 0.022, 0.6, mat(0xe8c48a), 0, 0.012);
       box(0.4, 0.024, 0.4, mat(0x7a9a6a), 0, 0.013);
       break;
-    case 'cushion':
-      cyl(0.27, 0.29, 0.12, mat(0xe39a4f), 0, 0.06, 0, 12);
-      ball(0.06, mat(0xc77a35), 0, 0.12, 0, 1, 0.4, 1);
-      break;
-    case 'table': {
-      const wood = mat(0x8a5a36);
-      box(0.6, 0.05, 0.46, wood, 0, 0.3);
-      for (const [x, z] of [[-0.25, -0.18], [0.25, -0.18], [-0.25, 0.18], [0.25, 0.18]]) box(0.05, 0.28, 0.05, wood, x, 0.14, z);
-      cyl(0.05, 0.04, 0.08, mat(0xf2e6cc), 0.21, 0.365, 0.14); // 馬克杯（放角落，中間留給檯燈、盆栽）
-      break;
-    }
-    case 'stove':
-      cyl(0.2, 0.22, 0.42, mat(0x3a3a40), 0, 0.25);
-      box(0.18, 0.14, 0.02, glow(0xff9a3c), 0, 0.26, 0.2);
-      cyl(0.05, 0.05, 0.4, mat(0x3a3a40), 0.08, 0.66, -0.06);
-      for (const [x, z] of [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]]) box(0.04, 0.06, 0.04, mat(0x2a2a30), x, 0.03, z);
-      break;
     case 'postcard': {
       // 木框軟木板，上面釘滿營火明信片
       const wood = mat(0x7a5236);
@@ -569,21 +554,6 @@ export function buildFurniture(id, opts = {}) {
       const l = new THREE.PointLight(0xffb45a, 1.4, 2.4, 1.6);
       l.position.set(0.15, 0.18, 0.1);
       g.add(l);
-      break;
-    }
-    case 'telescope': {
-      const brass = mat(0xd8a84a, { metalness: 0.4, roughness: 0.4 });
-      for (const a of [0, 2.1, 4.2]) {
-        const leg = cyl(0.015, 0.015, 0.62, mat(0x6a4a30), Math.sin(a) * 0.12, 0.29, Math.cos(a) * 0.12, 5);
-        leg.rotation.set(Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35);
-      }
-      const tube = cyl(0.045, 0.06, 0.55, mat(0x2c3a6b), 0, 0.68, 0, 12);
-      tube.rotation.x = -0.9;
-      const lens = cyl(0.065, 0.065, 0.05, brass, 0, 0.88, -0.2, 12);
-      lens.rotation.x = -0.9;
-      ball(0.03, brass, 0, 0.6, 0.0);
-      // 鏡頭前一小撮星光
-      for (let i = 0; i < 5; i++) ball(0.012, glow(0xfff2b0), Math.sin(i * 1.9) * 0.12, 1.02 + (i % 3) * 0.05, -0.32 - (i % 2) * 0.05);
       break;
     }
     // ======== 地墊 ========
@@ -627,107 +597,8 @@ export function buildFurniture(id, opts = {}) {
       break;
     }
     // ======== 坐臥 ========
-    case 'pouf': {
-      const d = torus(0.19, 0.1, mat(0xf2c48a), 0, 0.1, 0, Math.PI * 2, 18);
-      d.rotation.x = Math.PI / 2;
-      const ice = torus(0.19, 0.085, mat(0xf79ab8), 0, 0.135, 0, Math.PI * 2, 18);
-      ice.rotation.x = Math.PI / 2;
-      ice.scale.z = 0.7;
-      const cols = [0xffffff, 0x8ad0ff, 0xffe066, 0x9ae08a];
-      for (let k = 0; k < 12; k++) {
-        const a = (k / 12) * Math.PI * 2;
-        const s = box(0.04, 0.012, 0.012, mat(cols[k % 4]), Math.cos(a) * 0.19, 0.2, Math.sin(a) * 0.19);
-        s.rotation.y = a * 3;
-      }
-      break;
-    }
-    case 'stool': {
-      cyl(0.08, 0.1, 0.22, mat(0xfff0dc), 0, 0.11);
-      cyl(0.215, 0.215, 0.02, mat(0xffe6c8), 0, 0.21, 0, 14);
-      dome(0.22, mat(0xe0574a), 0, 0.2, 0, 0.55);
-      for (const [x, z] of [[0, 0], [0.12, 0.06], [-0.1, 0.09], [-0.04, -0.13], [0.1, -0.1]]) ball(0.03, mat(0xffffff), x, 0.3 - Math.hypot(x, z) * 0.35, z, 1, 0.4, 1);
-      break;
-    }
     // ======== 桌櫃 ========
-    case 'crate': {
-      const w = mat(0xc89668);
-      const d = mat(0x9a6a40);
-      box(0.5, 0.36, 0.5, w, 0, 0.18);
-      for (const y of [0.03, 0.33]) for (const [x, z, a, b] of [[0, 0.252, 0.5, 0.01], [0, -0.252, 0.5, 0.01], [0.252, 0, 0.01, 0.5], [-0.252, 0, 0.01, 0.5]]) box(a, 0.05, b, d, x, y, z);
-      box(0.36, 0.01, 0.01, d, 0, 0.18, 0.256).rotation.z = 0.7;
-      box(0.36, 0.01, 0.01, d, 0, 0.18, -0.256).rotation.z = -0.7;
-      break;
-    }
-    case 'stump': {
-      cyl(0.25, 0.29, 0.32, mat(0x8a5a36), 0, 0.16, 0, 12);
-      cyl(0.245, 0.245, 0.012, mat(0xf0d4a4), 0, 0.324, 0, 14);
-      torus(0.15, 0.006, mat(0xc89a6a), 0, 0.331, 0, Math.PI * 2, 18).rotation.x = Math.PI / 2;
-      torus(0.07, 0.006, mat(0xc89a6a), 0, 0.331, 0, Math.PI * 2, 14).rotation.x = Math.PI / 2;
-      cyl(0.015, 0.018, 0.06, mat(0xfff0dc), 0.25, 0.08, 0.12, 6);
-      dome(0.04, mat(0xe0574a), 0.25, 0.11, 0.12, 0.6);
-      ball(0.06, mat(0x6aa85a), -0.22, 0.03, 0.16, 1, 0.5, 1);
-      break;
-    }
-    case 'roundtable': {
-      cyl(0.3, 0.3, 0.04, mat(0x9fd6c4), 0, 0.38, 0, 20);
-      cyl(0.31, 0.31, 0.015, mat(0xffffff), 0, 0.36, 0, 20);
-      cyl(0.035, 0.035, 0.36, mat(0xfff6e8), 0, 0.18);
-      cyl(0.15, 0.17, 0.03, mat(0x9fd6c4), 0, 0.015, 0, 14);
-      break;
-    }
-    case 'drawer': {
-      const body = mat(0xf7c6d2);
-      box(0.56, 0.5, 0.38, body, 0, 0.29);
-      box(0.6, 0.03, 0.42, mat(0xffffff), 0, 0.525);
-      for (const y of [0.18, 0.38]) {
-        box(0.48, 0.16, 0.01, mat(0xfbe0e8), 0, y, 0.195);
-        ball(0.025, mat(0xf2c14e), 0, y, 0.21);
-      }
-      for (const [x, z] of [[-0.24, -0.15], [0.24, -0.15], [-0.24, 0.15], [0.24, 0.15]]) cyl(0.025, 0.02, 0.04, mat(0xffffff), x, 0.02, z);
-      break;
-    }
     // ======== 燈光 ========
-    case 'candles': {
-      cyl(0.16, 0.16, 0.015, mat(0xd8a84a, { metalness: 0.3, roughness: 0.5 }), 0, 0.0075, 0, 14);
-      for (const [x, z, h] of [[-0.07, 0.03, 0.16], [0.06, 0.05, 0.11], [0, -0.07, 0.2]]) {
-        cyl(0.035, 0.035, h, mat(0xfff0dc), x, 0.015 + h / 2, z);
-        ball(0.02, glow(0xffc86b), x, 0.03 + h, z, 1, 1.6, 1);
-      }
-      break;
-    }
-    case 'oillamp': {
-      const brass = mat(0xc89a4a, { metalness: 0.4, roughness: 0.45 });
-      cyl(0.09, 0.11, 0.08, brass, 0, 0.04);
-      ball(0.035, glow(0xffc46b), 0, 0.14, 0, 1, 1.5, 1);
-      cyl(0.065, 0.075, 0.16, glass(0xfff0c8, 0.3), 0, 0.16);
-      cyl(0.05, 0.065, 0.03, brass, 0, 0.255);
-      const h = torus(0.06, 0.008, brass, 0, 0.27, 0, Math.PI, 10);
-      h.rotation.z = 0;
-      break;
-    }
-    case 'lamp':
-      cyl(0.12, 0.14, 0.04, mat(0x5a4636));
-      cyl(0.015, 0.015, 0.5, mat(0x5a4636), 0, 0.27);
-      cyl(0.09, 0.17, 0.18, glow(0xffd28a), 0, 0.58);
-      break;
-    case 'starlamp': {
-      cyl(0.1, 0.12, 0.04, mat(0x8a5a36), 0, 0.02);
-      cyl(0.012, 0.012, 0.12, mat(0xd8a84a), 0, 0.1);
-      stand(star(0.15), 0.06, glow(0xffe070), 0, 0.3, 0);
-      face(0, 0.29, 0.03, 0.07, { flatFace: true });
-      break;
-    }
-    case 'moonlamp': {
-      cyl(0.1, 0.12, 0.04, mat(0xf0e6d6), 0, 0.02);
-      cyl(0.012, 0.012, 0.1, mat(0xd8a84a), 0, 0.09);
-      const moon = new THREE.Shape();
-      moon.absarc(0, 0, 0.15, Math.PI * 0.35, Math.PI * 1.65, false);
-      moon.absarc(0.07, 0, 0.11, Math.PI * 1.45, Math.PI * 0.55, true);
-      stand(moon, 0.06, glow(0xfff0a0), 0, 0.3, 0);
-      ball(0.02, glow(0xfff6c8), 0.12, 0.42, 0);
-      ball(0.014, glow(0xfff6c8), 0.16, 0.34, 0);
-      break;
-    }
     // ======== 植物 ========
     case 'succulent': {
       const top = pot(0.1, 0.1, 0xa8d0e8);
@@ -741,126 +612,8 @@ export function buildFurniture(id, opts = {}) {
       ball(0.015, mat(0xffa8c8), 0, top + 0.09);
       break;
     }
-    case 'cactus': {
-      const top = pot(0.12, 0.15);
-      const gr = mat(0x6ab06a);
-      cyl(0.08, 0.085, 0.24, gr, 0, top + 0.12);
-      ball(0.08, gr, 0, top + 0.24);
-      for (const s of [-1, 1]) {
-        cyl(0.03, 0.03, 0.08, gr, s * 0.1, top + 0.17 + (s > 0 ? 0.03 : 0), 0);
-        ball(0.03, gr, s * 0.1, top + 0.21 + (s > 0 ? 0.03 : 0), 0);
-        box(0.04, 0.025, 0.025, gr, s * 0.08, top + 0.13 + (s > 0 ? 0.03 : 0), 0);
-      }
-      face(0, top + 0.16, 0, 0.085);
-      ball(0.03, mat(0xff8ab0), 0, top + 0.33);
-      break;
-    }
-    case 'plant': {
-      cyl(0.16, 0.12, 0.26, mat(0xb8653f));
-      const leaf = mat(0x4f9a5a);
-      ball(0.2, leaf, 0, 0.42);
-      ball(0.13, leaf, 0.1, 0.55, 0.04);
-      ball(0.12, leaf, -0.09, 0.52, -0.05);
-      break;
-    }
-    case 'tulips': {
-      const top = pot(0.12, 0.14, 0xf4f0f8);
-      const cols = [0xf0506a, 0xffc040, 0xf8a0c8];
-      [[-0.05, 0.02, 0.26], [0.05, -0.02, 0.3], [0, 0.06, 0.22]].forEach(([x, z, h], k) => {
-        const st = cyl(0.008, 0.008, h, mat(0x5a9a4a), x, top + h / 2, z, 5);
-        st.rotation.z = x * 1.2;
-        const hx = x + x * 0.3;
-        cyl(0.045, 0.03, 0.08, mat(cols[k]), hx, top + h + 0.02, z, 6);
-        for (const a of [0, 2.1, 4.2]) cone(0.022, 0.05, mat(cols[k]), hx + Math.cos(a) * 0.022, top + h + 0.075, z + Math.sin(a) * 0.022, 4);
-      });
-      ball(0.05, mat(0x6ab06a), 0.07, top + 0.06, 0.03, 0.5, 1.6, 0.3).rotation.z = -0.4;
-      ball(0.05, mat(0x6ab06a), -0.07, top + 0.06, -0.02, 0.5, 1.6, 0.3).rotation.z = 0.4;
-      break;
-    }
-    case 'sunflower': {
-      const top = pot(0.11, 0.13);
-      cyl(0.012, 0.014, 0.4, mat(0x5a9a4a), 0, top + 0.2, 0, 6);
-      for (const s of [-1, 1]) ball(0.05, mat(0x6ab06a), s * 0.05, top + 0.16 + (s > 0 ? 0.06 : 0), 0, 1.4, 0.3, 0.8).rotation.z = -s * 0.5;
-      const head = new THREE.Group();
-      head.position.set(0, top + 0.43, 0.02);
-      head.rotation.x = -0.25;
-      g.add(head);
-      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 12), mat(0x7a4a26));
-      c.rotation.x = Math.PI / 2;
-      head.add(c);
-      for (let k = 0; k < 12; k++) {
-        const a = (k / 12) * Math.PI * 2;
-        const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.035, 1), mat(0xffd23a));
-        p.position.set(Math.cos(a) * 0.09, Math.sin(a) * 0.09, -0.005);
-        p.scale.set(1.5, 0.7, 0.4);
-        p.rotation.z = a;
-        head.add(p);
-      }
-      for (const s of [-1, 1]) {
-        const e = new THREE.Mesh(new THREE.IcosahedronGeometry(0.01, 1), mat(DARK));
-        e.position.set(s * 0.022, 0.01, 0.017);
-        head.add(e);
-      }
-      break;
-    }
-    case 'bonsai': {
-      box(0.36, 0.08, 0.24, mat(0x5a7a9a), 0, 0.04);
-      box(0.32, 0.01, 0.2, mat(0x5a3c26), 0, 0.082);
-      const bark = mat(0x7a5236);
-      cyl(0.025, 0.035, 0.18, bark, -0.02, 0.17, 0, 6).rotation.z = 0.35;
-      cyl(0.018, 0.025, 0.14, bark, -0.02, 0.3, 0, 6).rotation.z = -0.6;
-      const leaf = mat(0x3f7a4a);
-      ball(0.1, leaf, 0.06, 0.37, 0, 1.3, 0.55, 1);
-      ball(0.07, leaf, -0.1, 0.3, 0.02, 1.3, 0.55, 1);
-      ball(0.06, leaf, 0.0, 0.44, -0.02, 1.3, 0.6, 1);
-      ball(0.025, mat(0xa8a8a0), 0.1, 0.1, 0.04, 1, 0.6, 1);
-      break;
-    }
-    case 'monstera': {
-      const top = pot(0.2, 0.3, 0xece4d6);
-      const leaf = mat(0x3f9a5a);
-      const stem = mat(0x5a9a4a);
-      for (let k = 0; k < 7; k++) {
-        const a = k * 2.4;
-        const h = 0.25 + (k % 3) * 0.17;
-        const r = 0.12 + (k % 2) * 0.08;
-        const st = cyl(0.01, 0.012, h, stem, Math.cos(a) * r * 0.5, top + h / 2, Math.sin(a) * r * 0.5, 5);
-        st.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35);
-        const l = ball(0.13, leaf, Math.cos(a) * r, top + h + 0.02, Math.sin(a) * r, 1, 0.12, 0.7);
-        l.rotation.set(0, -a, 0.4);
-      }
-      break;
-    }
     // ======== 玩偶 ========
     // ======== 小物 ========
-    case 'mug': {
-      cyl(0.055, 0.05, 0.1, mat(0xffb8c8), 0, 0.05, 0, 12);
-      cyl(0.048, 0.048, 0.005, mat(0x7a4a2a), 0, 0.095, 0, 12);
-      torus(0.03, 0.01, mat(0xffb8c8), 0.065, 0.05, 0, Math.PI * 2, 10);
-      stand(heart(0.018), 0.004, mat(0xffffff), 0, 0.055, 0.054);
-      break;
-    }
-    case 'books': {
-      const cols = [0x5a8ad8, 0xe8c45a, 0xd85a5a, 0x6ab07a];
-      let y = 0;
-      [[0.26, 0.05, 0.18, 0.1], [0.22, 0.04, 0.16, -0.15], [0.24, 0.045, 0.17, 0.3], [0.18, 0.035, 0.13, -0.05]].forEach(([w, h, d, r], k) => {
-        box(w, h, d, mat(cols[k]), 0, y + h / 2, 0).rotation.y = r;
-        box(w - 0.02, h - 0.012, d + 0.004, mat(0xfff8e8), 0.01, y + h / 2, 0).rotation.y = r;
-        y += h;
-      });
-      ball(0.02, mat(0xffd23a), 0.03, y + 0.02, 0);
-      break;
-    }
-    case 'honey': {
-      cyl(0.075, 0.07, 0.12, mat(0xf0a830, { transparent: true, opacity: 0.85, roughness: 0.3 }), 0, 0.06, 0, 12);
-      cyl(0.085, 0.085, 0.025, mat(0xd8584a), 0, 0.13, 0, 12);
-      for (let k = 0; k < 4; k++) box(0.02, 0.02, 0.02, mat(0xffffff), Math.cos(k * 1.57) * 0.075, 0.131, Math.sin(k * 1.57) * 0.075);
-      ball(0.02, mat(0xf0a830), 0.07, 0.1, 0.03, 1, 1.6, 1);
-      ball(0.03, mat(0xffd23a), 0.06, 0.2, 0.04, 1.2, 1, 1);
-      box(0.012, 0.035, 0.035, mat(DARK), 0.06, 0.2, 0.04);
-      for (const s of [-1, 1]) ball(0.02, glass(0xffffff, 0.7), 0.06, 0.23, 0.04 + s * 0.025, 1, 0.5, 1);
-      break;
-    }
     case 'pumpkin': {
       const o = mat(0xf0903a);
       for (let k = 0; k < 6; k++) {
@@ -886,50 +639,6 @@ export function buildFurniture(id, opts = {}) {
       hd.rotation.y = Math.PI / 2;
       break;
     }
-    case 'clock': {
-      const red = mat(0xe8645a);
-      const body = cyl(0.11, 0.11, 0.07, red, 0, 0.14, 0, 16);
-      body.rotation.x = Math.PI / 2;
-      const f = cyl(0.09, 0.09, 0.01, mat(0xffffff), 0, 0.14, 0.036, 16);
-      f.rotation.x = Math.PI / 2;
-      box(0.008, 0.06, 0.005, mat(DARK), 0, 0.165, 0.043);
-      box(0.045, 0.008, 0.005, mat(DARK), 0.02, 0.14, 0.043);
-      for (const s of [-1, 1]) {
-        dome(0.045, mat(0xf2c14e), s * 0.07, 0.235, 0).rotation.z = -s * 0.5;
-        cyl(0.012, 0.008, 0.05, red, s * 0.07, 0.025, 0, 5).rotation.z = s * 0.4;
-      }
-      ball(0.012, mat(0xf2c14e), 0, 0.26, 0);
-      break;
-    }
-    case 'cake': {
-      cyl(0.16, 0.16, 0.015, mat(0xffffff), 0, 0.0075, 0, 16);
-      cyl(0.11, 0.11, 0.1, mat(0xfff0e0), 0, 0.065, 0, 16);
-      cyl(0.115, 0.115, 0.03, mat(0xffc0d0), 0, 0.125, 0, 16);
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2;
-        ball(0.02, mat(0xffffff), Math.cos(a) * 0.09, 0.145, Math.sin(a) * 0.09);
-      }
-      for (const [x, z] of [[0, 0], [0.05, 0.04], [-0.05, 0.03], [0.01, -0.06]]) {
-        cone(0.025, 0.045, mat(0xe8304a), x, 0.16, z, 6).rotation.x = Math.PI;
-        cone(0.014, 0.012, mat(0x5aa04a), x, 0.186, z, 5);
-      }
-      break;
-    }
-    case 'teapot': {
-      const m = mat(0xa8d8c8);
-      ball(0.1, m, 0, 0.09, 0, 1, 0.85, 1);
-      cyl(0.05, 0.06, 0.02, m, 0, 0.17);
-      ball(0.018, mat(0xffffff), 0, 0.19);
-      const sp = cyl(0.015, 0.025, 0.1, m, 0.11, 0.11, 0, 6);
-      sp.rotation.z = -0.9;
-      torus(0.045, 0.012, m, -0.1, 0.1, 0, Math.PI * 2, 10);
-      stand(heart(0.025), 0.004, mat(0xffffff), 0, 0.1, 0.1);
-      for (const [x, z] of [[0.05, 0.15], [-0.08, 0.14]]) {
-        cyl(0.035, 0.025, 0.05, mat(0xffffff), x, 0.025, z, 10);
-        cyl(0.03, 0.03, 0.004, mat(0xc8884a), x, 0.048, z, 10);
-      }
-      break;
-    }
     case 'globe': {
       cyl(0.08, 0.1, 0.03, mat(0x8a5a36), 0, 0.015);
       cyl(0.012, 0.012, 0.08, mat(0xd8a84a), 0, 0.06);
@@ -941,24 +650,6 @@ export function buildFurniture(id, opts = {}) {
         const p = ball(0.045 * s, land, Math.cos(a) * Math.cos(b) * 0.112, 0.23 + Math.sin(b) * 0.112, Math.sin(a) * Math.cos(b) * 0.112, 1.3, 1, 0.5);
         p.lookAt(0, 0.23, 0);
       }
-      break;
-    }
-    case 'radio': {
-      const y = mat(0xf2c870);
-      box(0.3, 0.19, 0.12, y, 0, 0.1);
-      const sp = cyl(0.06, 0.06, 0.01, mat(0x8a5a36), -0.06, 0.1, 0.062, 14);
-      sp.rotation.x = Math.PI / 2;
-      for (let k = 0; k < 3; k++) box(0.08, 0.008, 0.004, mat(0xd8a050), -0.06, 0.08 + k * 0.02, 0.068);
-      box(0.1, 0.04, 0.005, mat(0xfff6e0), 0.08, 0.14, 0.062);
-      for (const x of [0.05, 0.11]) {
-        const k = cyl(0.018, 0.018, 0.02, mat(0xe85a5a), x, 0.07, 0.065, 8);
-        k.rotation.x = Math.PI / 2;
-      }
-      const ant = cyl(0.005, 0.005, 0.22, mat(0xc8c8c8), 0.1, 0.28, -0.03, 4);
-      ant.rotation.z = -0.4;
-      ball(0.012, mat(0xe85a5a), 0.145, 0.38, -0.03);
-      const hd = torus(0.08, 0.012, mat(0x8a5a36), 0, 0.19, 0, Math.PI, 10);
-      hd.rotation.y = 0;
       break;
     }
     case 'frame': {
@@ -1024,57 +715,11 @@ export function buildFurniture(id, opts = {}) {
       box(0.1, 0.012, 0.06, mat(0xfff0d8), -0.1, 0.32, 0.08);
       break;
     }
-    case 'guitar': {
-      const wood = mat(0xe0954a);
-      const gt = new THREE.Group();
-      gt.position.set(0, 0.02, -0.04);
-      gt.rotation.x = -0.22;
-      g.add(gt);
-      const put = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1) => {
-        const mesh = new THREE.Mesh(geo, m);
-        mesh.position.set(x, y, z);
-        mesh.scale.set(sx, sy, sz);
-        gt.add(mesh);
-        return mesh;
-      };
-      put(new THREE.CylinderGeometry(0.17, 0.17, 0.08, 16), wood, 0, 0.2, 0).rotation.x = Math.PI / 2;
-      put(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 16), wood, 0, 0.4, 0).rotation.x = Math.PI / 2;
-      put(new THREE.CylinderGeometry(0.05, 0.05, 0.01, 12), mat(0x3a2414), 0, 0.33, 0.041).rotation.x = Math.PI / 2;
-      put(new THREE.BoxGeometry(0.05, 0.42, 0.03), mat(0x7a4a26), 0, 0.72, 0);
-      put(new THREE.BoxGeometry(0.08, 0.12, 0.035), mat(0x7a4a26), 0, 0.98, 0);
-      put(new THREE.BoxGeometry(0.1, 0.02, 0.02), mat(0x3a2414), 0, 0.15, 0.045);
-      for (let k = 0; k < 3; k++) put(new THREE.BoxGeometry(0.003, 0.82, 0.003), mat(0xf0f0f0), -0.012 + k * 0.012, 0.57, 0.045);
-      // 小小的架子
-      box(0.3, 0.03, 0.06, mat(0x5a3c26), 0, 0.015, 0.02);
-      box(0.03, 0.42, 0.03, mat(0x5a3c26), 0, 0.2, -0.16).rotation.x = -0.22;
-      break;
-    }
     // ---- 🏮 日系風（作者 11/19：風格系列第一彈） ----
     case 'jp_tatami': {
       box(0.78, 0.05, 0.78, mat(0xc9c27a), 0, 0.025, 0);
       for (const z of [-0.37, 0.37]) box(0.78, 0.052, 0.05, mat(0x3a5a4a), 0, 0.026, z);
       for (let k = -3; k <= 3; k++) box(0.004, 0.051, 0.7, mat(0xb4ad68), k * 0.1, 0.026, 0);
-      break;
-    }
-    case 'jp_zabuton': {
-      const c = box(0.5, 0.08, 0.5, mat(0x9a3a4a), 0, 0.04, 0);
-      c.scale.set(1, 1, 1);
-      box(0.46, 0.02, 0.46, mat(0xb04a5a), 0, 0.085, 0);
-      for (const [x, z] of [[-0.24, -0.24], [0.24, -0.24], [-0.24, 0.24], [0.24, 0.24]]) ball(0.025, mat(0xe8c25a), x, 0.06, z);
-      ball(0.025, mat(0xe8c25a), 0, 0.1, 0);
-      break;
-    }
-    case 'jp_chabudai': {
-      const wd = mat(0x7a4a2c);
-      cyl(0.36, 0.36, 0.04, wd, 0, 0.3, 0, 20);
-      cyl(0.355, 0.355, 0.01, mat(0x8e5a36), 0, 0.325, 0, 20);
-      for (let k = 0; k < 4; k++) {
-        const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
-        box(0.05, 0.28, 0.05, wd, Math.cos(a) * 0.24, 0.14, Math.sin(a) * 0.24);
-      }
-      cyl(0.05, 0.04, 0.07, mat(0x5a7a5a), 0.08, 0.36, 0.04, 10); // 茶杯
-      cyl(0.08, 0.07, 0.1, mat(0x3a3a3a), -0.1, 0.37, -0.06, 10); // 小茶壺
-      cyl(0.02, 0.02, 0.06, mat(0x3a3a3a), -0.01, 0.38, -0.06, 6).rotation.z = 1.2;
       break;
     }
     case 'jp_andon': {
@@ -1167,20 +812,6 @@ export function buildFurniture(id, opts = {}) {
       md.rotation.y = Math.PI / 4;
       break;
     }
-    case 'eu_teacart': {
-      const gold = mat(0xc8a050, { metalness: 0.5, roughness: 0.4 });
-      for (const y of [0.18, 0.55]) box(0.6, 0.03, 0.38, mat(0xf3eee2), 0, y, 0);
-      for (const [x, z] of [[-0.28, -0.17], [0.28, -0.17], [-0.28, 0.17], [0.28, 0.17]]) cyl(0.015, 0.015, 0.56, gold, x, 0.29, z, 6);
-      const h = torus(0.12, 0.012, gold, 0.33, 0.62, 0, Math.PI, 10);
-      h.rotation.set(0, Math.PI / 2, Math.PI / 2);
-      for (const x of [-0.28, 0.28]) for (const z of [-0.17, 0.17]) cyl(0.035, 0.035, 0.02, mat(0x3a3a3a), x, 0.02, z, 8).rotation.x = Math.PI / 2;
-      cyl(0.07, 0.06, 0.1, mat(0xffffff), -0.12, 0.62, 0, 10);
-      cyl(0.02, 0.02, 0.06, mat(0xffffff), -0.04, 0.63, 0, 5).rotation.z = 1.1;
-      for (const x of [0.06, 0.18]) cyl(0.04, 0.03, 0.05, mat(0xffffff), x, 0.595, 0.06, 10);
-      cyl(0.1, 0.02, 0.12, mat(0xf2c0d0), 0.12, 0.25, 0, 12);
-      ball(0.05, mat(0xd2453c), 0.12, 0.33, 0);
-      break;
-    }
     case 'eu_candle': {
       const gold = mat(0xc8a050, { metalness: 0.5, roughness: 0.4 });
       cyl(0.12, 0.14, 0.04, gold, 0, 0.02, 0, 12);
@@ -1204,17 +835,6 @@ export function buildFurniture(id, opts = {}) {
       box(0.52, 0.16, 0.022, mat(0x6a9a5a), 0, 0.88, -0.299);
       ball(0.05, mat(0xfff0b0), 0.15, 1.1, -0.29, 1, 1, 0.2);
       for (const [x, h] of [[-0.12, 0.2], [0.02, 0.14]]) cone(0.06, h, mat(0x3f6a3a), x, 0.96 + h / 2, -0.29, 5).scale.z = 0.2;
-      break;
-    }
-    case 'eu_roses': {
-      cyl(0.08, 0.06, 0.24, mat(0xf3eee2), 0, 0.12, 0, 12);
-      cyl(0.09, 0.08, 0.03, mat(0xc8a050), 0, 0.24, 0, 12);
-      for (let k = 0; k < 7; k++) {
-        const a = (k / 7) * Math.PI * 2;
-        const r = k ? 0.08 : 0;
-        ball(0.045, mat(k % 3 ? 0xd2453c : 0xf2a0b0), Math.cos(a) * r, 0.36 + (k ? 0 : 0.05), Math.sin(a) * r);
-      }
-      for (let k = 0; k < 4; k++) ball(0.03, mat(0x4a7a3a), Math.cos(k * 1.6) * 0.11, 0.3, Math.sin(k * 1.6) * 0.11, 1.3, 0.5, 1);
       break;
     }
     case 'eu_arch': {
@@ -1266,84 +886,6 @@ export function buildFurniture(id, opts = {}) {
       for (const z of [-0.37, 0.37]) box(0.78, 0.03, 0.04, mat(0x8a2a22), 0, 0.015, z);
       break;
     }
-    case 'cn_chair': {
-      // 太師椅：深紅木，圓弧椅背
-      const wd = mat(0x5a2418);
-      box(0.52, 0.06, 0.46, wd, 0, 0.42, 0);
-      for (const [x, z] of [[-0.23, -0.2], [0.23, -0.2], [-0.23, 0.2], [0.23, 0.2]]) box(0.05, 0.42, 0.05, wd, x, 0.21, z);
-      box(0.48, 0.03, 0.42, wd, 0, 0.08, 0);
-      box(0.46, 0.5, 0.05, wd, 0, 0.7, -0.21);
-      box(0.18, 0.38, 0.055, mat(0x8a3a28), 0, 0.68, -0.205);
-      ball(0.05, mat(0xc8a050), 0, 0.82, -0.18, 1, 1, 0.4);
-      const top = add(new THREE.TorusGeometry(0.26, 0.035, 6, 16, Math.PI), wd, 0, 0.95, -0.21);
-      top.scale.y = 0.3;
-      for (const x of [-0.25, 0.25]) {
-        box(0.05, 0.2, 0.44, wd, x, 0.55, 0);
-        box(0.06, 0.04, 0.46, wd, x, 0.66, 0);
-      }
-      box(0.42, 0.04, 0.38, mat(0xb83a2a), 0, 0.47, 0.02);
-      break;
-    }
-    case 'cn_teatable': {
-      const wd = mat(0x5a2418);
-      box(0.6, 0.05, 0.6, wd, 0, 0.4, 0);
-      for (const [x, z] of [[-0.26, -0.26], [0.26, -0.26], [-0.26, 0.26], [0.26, 0.26]]) box(0.05, 0.38, 0.05, wd, x, 0.19, z);
-      for (const z of [-0.26, 0.26]) box(0.52, 0.04, 0.03, wd, 0, 0.33, z);
-      ball(0.07, mat(0x5a8aa8), -0.08, 0.48, 0, 1, 0.8, 1);
-      cyl(0.03, 0.02, 0.04, mat(0x5a8aa8), -0.08, 0.55, 0, 6);
-      cyl(0.012, 0.012, 0.08, mat(0x5a8aa8), 0.0, 0.5, 0, 5).rotation.z = 1.0;
-      for (const [x, z] of [[0.12, 0.1], [0.16, -0.06], [0.0, 0.16]]) cyl(0.03, 0.022, 0.035, mat(0xf3eee2), x, 0.442, z, 8);
-      box(0.3, 0.012, 0.18, mat(0x3a2418), 0.05, 0.43, 0.02);
-      break;
-    }
-    case 'cn_desk': {
-      // 書案：毛筆、硯台、紙
-      const wd = mat(0x5a2418);
-      box(1.0, 0.05, 0.42, wd, 0.1, 0.62, 0);
-      for (const x of [-0.37, 0.57]) {
-        box(0.05, 0.6, 0.38, wd, x, 0.3, 0);
-        box(0.1, 0.04, 0.42, wd, x, 0.66, 0).rotation.x = 0;
-      }
-      for (const x of [-0.37, 0.57]) box(0.12, 0.05, 0.44, wd, x, 0.67, 0);
-      box(0.4, 0.008, 0.28, mat(0xf6f0e0), 0.05, 0.65, 0.02);
-      for (const [x, z, w] of [[-0.02, 0.0, 0.1], [0.12, 0.06, 0.08]]) box(w, 0.01, 0.015, mat(0x1e1a1a), x, 0.656, z);
-      box(0.16, 0.03, 0.1, mat(0x2a2a2a), 0.4, 0.66, -0.05);
-      box(0.12, 0.012, 0.06, mat(0x111111), 0.4, 0.676, -0.05);
-      cyl(0.04, 0.04, 0.12, mat(0x5a8aa8), 0.42, 0.7, 0.1, 10);
-      for (let k = 0; k < 3; k++) {
-        const b = cyl(0.008, 0.008, 0.22, mat(0xb08a4a), 0.4 + k * 0.02, 0.8, 0.1, 5);
-        b.rotation.z = (k - 1) * 0.15;
-      }
-      for (const c of g.children) c.position.x += 0.3; // 兩格寬（wide）：往右挪到兩格中間
-      break;
-    }
-    case 'cn_lantern': {
-      // 宮燈：六角木框、紅色燈身、下面紅穗子
-      const wd = mat(0x5a2418);
-      box(0.06, 1.2, 0.06, wd, 0.25, 0.6, 0);
-      box(0.3, 0.04, 0.04, wd, 0.12, 1.2, 0);
-      box(0.24, 0.06, 0.24, mat(0x3a2a1e), 0.25, 0.03, 0.0);
-      const lamp = new THREE.Group();
-      lamp.position.set(0, 0.8, 0);
-      g.add(lamp);
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.32, 6), glow(0xff9a6a));
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, 0.06, 6), wd);
-      top.position.y = 0.19;
-      const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.1, 0.06, 6), wd);
-      bot.position.y = -0.19;
-      const tas = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.2, 6), mat(0xd2453c));
-      tas.position.y = -0.33;
-      tas.rotation.x = Math.PI;
-      lamp.add(body, top, bot, tas);
-      for (let k = 0; k < 6; k++) {
-        const a = (k / 6) * Math.PI * 2;
-        const e = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.33, 0.02), wd);
-        e.position.set(Math.cos(a) * 0.155, 0, Math.sin(a) * 0.155);
-        lamp.add(e);
-      }
-      box(0.01, 0.2, 0.01, mat(0x2a2a2a), 0, 1.1, 0);
-      break;
-    }
     case 'cn_vase': {
       // 青花瓷瓶
       const pts = [[0.0, 0], [0.09, 0], [0.12, 0.08], [0.15, 0.22], [0.12, 0.34], [0.06, 0.4], [0.05, 0.48], [0.08, 0.52]].map(([x, y]) => new THREE.Vector2(x, y));
@@ -1360,52 +902,6 @@ export function buildFurniture(id, opts = {}) {
         const br = cyl(0.008, 0.008, 0.36, mat(0x5a3a2a), Math.sin(a) * 0.05, 0.68, 0, 4);
         br.rotation.z = a;
         for (let k = 0; k < 3; k++) ball(0.025, mat(0xf2b0c0), Math.sin(a) * (0.08 + k * 0.05), 0.6 + k * 0.08, 0.02);
-      }
-      break;
-    }
-    case 'cn_lotus': {
-      // 荷花缸
-      cyl(0.3, 0.22, 0.42, mat(0x8a5a3a), 0, 0.21, 0, 16);
-      torus(0.3, 0.03, mat(0x6a4028), 0, 0.42, 0, Math.PI * 2, 20).rotation.x = Math.PI / 2;
-      cyl(0.28, 0.28, 0.01, mat(0x4a7a8a), 0, 0.4, 0, 16);
-      for (const [x, z, r] of [[-0.1, 0.05, 0.1], [0.1, -0.08, 0.12], [0.06, 0.13, 0.08]]) cyl(r, r, 0.008, mat(0x4a8a4a), x, 0.41, z, 12);
-      const st = cyl(0.008, 0.008, 0.3, mat(0x4a7a3a), -0.05, 0.55, -0.05, 4);
-      st.rotation.z = 0.1;
-      for (let k = 0; k < 6; k++) {
-        const a = (k / 6) * Math.PI * 2;
-        const pt = ball(0.04, mat(k % 2 ? 0xf6b8c8 : 0xfad4de), -0.07 + Math.cos(a) * 0.04, 0.72, -0.05 + Math.sin(a) * 0.04, 0.7, 1.4, 0.7);
-        pt.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5);
-      }
-      ball(0.025, mat(0xf2d060), -0.07, 0.72, -0.05);
-      break;
-    }
-    case 'cn_screen': {
-      // 山水屏風：三片，畫著山和雲
-      const E = -0.37;
-      const wd = mat(0x5a2418);
-      for (const [x, ry] of [[-0.27, 0.12], [0, 0], [0.27, -0.12]]) {
-        const p = new THREE.Group();
-        p.position.set(x, 0, E);
-        p.rotation.y = ry;
-        g.add(p);
-        const fr = new THREE.Mesh(new THREE.BoxGeometry(0.27, 1.6, 0.04), wd);
-        fr.position.y = 0.85;
-        const pap = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.4, 0.045), mat(0xf3ead2));
-        pap.position.y = 0.88;
-        p.add(fr, pap);
-        for (const [mx, my, h] of [[-0.04, 0.55, 0.4], [0.05, 0.5, 0.3]]) {
-          const m = new THREE.Mesh(new THREE.ConeGeometry(0.1, h, 4), mat(0x6a7a8a));
-          m.position.set(mx, my + h / 2 + 0.2, 0.03);
-          m.scale.z = 0.1;
-          p.add(m);
-        }
-        const cl = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), mat(0xffffff));
-        cl.position.set(0.02, 1.2, 0.03);
-        cl.scale.set(1.6, 0.6, 0.2);
-        p.add(cl);
-        const ft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.18), wd);
-        ft.position.y = 0.03;
-        p.add(ft);
       }
       break;
     }
@@ -1470,11 +966,7 @@ export function buildFurniture(id, opts = {}) {
       break;
     }
     case 'tank_s': {
-      // 小魚缸（放桌上）：只放得下 1～2 星的小魚
-      box(0.34, 0.03, 0.22, mat(0x5a3c26), 0, 0.015, 0);
-      box(0.32, 0.03, 0.2, mat(0xe8d6a8), 0, 0.045, 0);
-      box(0.32, 0.24, 0.2, glass(0x8ac8f0, 0.3), 0, 0.15, 0);
-      cone(0.015, 0.1, mat(0x4f9a4a), -0.1, 0.1, -0.05, 4);
+      buildTank(id, g); // 缸子在 furnitureTanks.js
       const fish = tankFish(opts.fish, 0.15, 0.07, 0.55, 0.16, 0.17);
       if (fish) g.add(fish);
       break;
@@ -1493,23 +985,13 @@ export function buildFurniture(id, opts = {}) {
     }
     // ---- 🐟 11/07 新魚缸 ----
     case 'tank_jar': {
-      // 玻璃罐小魚缸（放桌上）：1 星小魚
-      cyl(0.11, 0.1, 0.02, mat(0x8a6a48), 0, 0.01, 0, 12);
-      cyl(0.1, 0.1, 0.02, mat(0xe8d6a8), 0, 0.03, 0, 12);
-      cyl(0.105, 0.1, 0.2, glass(0x9ad4f2, 0.3), 0, 0.12, 0, 14);
-      cyl(0.07, 0.08, 0.04, mat(0xc89a62), 0, 0.24, 0, 10); // 軟木塞
-      cone(0.012, 0.08, mat(0x4f9a4a), 0.05, 0.08, -0.03, 4);
+      buildTank(id, g); // 缸子在 furnitureTanks.js
       const fish = tankFish(opts.fish, 0.12, 0.03, 0.42, 0.09, 0.14);
       if (fish) g.add(fish);
       break;
     }
     case 'tank_cube': {
-      // 方形桌上缸：2 星
-      box(0.3, 0.03, 0.3, mat(0x3a2a1a), 0, 0.015, 0);
-      box(0.28, 0.03, 0.28, mat(0xe8d6a8), 0, 0.045, 0);
-      box(0.28, 0.26, 0.28, glass(0x7ec4ee, 0.28), 0, 0.17, 0);
-      for (const [x, z, c] of [[-0.08, 0.06, 0xb0a898], [0.07, -0.05, 0x8f8778]]) ball(0.03, mat(c), x, 0.07, z);
-      cone(0.015, 0.14, mat(0x4f9a4a), -0.09, 0.13, -0.08, 4);
+      buildTank(id, g); // 缸子在 furnitureTanks.js
       const fish = tankFish(opts.fish, 0.18, 0.06, 0.5, 0.135, 0.19);
       if (fish) g.add(fish);
       break;
@@ -2608,7 +2090,7 @@ export function buildFurniture(id, opts = {}) {
       // 🐻 12/11 招財熊老闆系列在 furnitureMerJan.js
       // 🧧 12/11 2027/1 新年家具在 furnitureNY27.js
       // 🦐 12/11 蝦蟹缸在 furnitureAqua.js
-      if (!buildSoft(id, g) && !buildDoll(id, g) && !buildStudy(id, g) && !buildKitchen(id, g) && !buildCraft(id, g) && !buildEgg(id, g) && !buildPass2(id, g) && !buildPass3(id, g) && !buildPass4(id, g) && !buildSea(id, g) && !buildOnsenFurn(id, g) && !buildMerFeb(id, g) && !buildMerMar(id, g) && !buildCarousel(id, g) && !buildSakura(id, g) && !buildRain(id, g) && !buildGoal(id, g, { box, cyl, mat }) && !buildBath(id, g, { box, cyl, ball, add, mat, torus, merge: mergeByMat }) && !buildMerJan(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildAquaTank(id, g, { box, cyl, ball, cone, mat, glass }, opts) && !buildNY27(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildKotatsu(id, g, { box, cyl, ball, add, mat, torus, shared: markShared }) && !buildJan15(id, g, { box, cyl, ball, add, mat, glow, shared: markShared }) && !buildExtraFurniture(id, g, { box, cyl, ball, add, mat }) && !buildEnnichiFurniture(id, g, { box, cyl, ball, cone, mat, glass }, opts)) box(0.3, 0.3, 0.3, mat(0xffffff));
+      if (!buildSoft(id, g) && !buildTable(id, g) && !buildTrinket(id, g) && !buildDoll(id, g) && !buildStudy(id, g) && !buildKitchen(id, g) && !buildCraft(id, g) && !buildEgg(id, g) && !buildPass2(id, g) && !buildPass3(id, g) && !buildPass4(id, g) && !buildSea(id, g) && !buildOnsenFurn(id, g) && !buildMerFeb(id, g) && !buildMerMar(id, g) && !buildCarousel(id, g) && !buildSakura(id, g) && !buildRain(id, g) && !buildGoal(id, g, { box, cyl, mat }) && !buildBath(id, g, { box, cyl, ball, add, mat, torus, merge: mergeByMat }) && !buildMerJan(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildAquaTank(id, g, { box, cyl, ball, cone, mat, glass }, opts) && !buildNY27(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildKotatsu(id, g, { box, cyl, ball, add, mat, torus, shared: markShared }) && !buildJan15(id, g, { box, cyl, ball, add, mat, glow, shared: markShared }) && !buildExtraFurniture(id, g, { box, cyl, ball, add, mat }) && !buildEnnichiFurniture(id, g, { box, cyl, ball, cone, mat, glass }, opts)) box(0.3, 0.3, 0.3, mat(0xffffff));
   }
   // 兩格寬的月票新家具：模型是以中心畫的，往右挪半格（跟雙人沙發一樣從第一格往右佔一格）
   if (['pass_tv', 'pass_bathtub', 'pass_moonhammock', 'pass_photowall'].includes(id)) for (const ch of g.children) ch.position.x += 0.4;
