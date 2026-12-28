@@ -6,7 +6,7 @@ import { KOTATSU_SEATS } from '../game/furnitureKotatsu.js';
 import { CATALOG_BY_ID, stackAt, stackY, stackOffset, gridOf, GRID_BASE, LOFT_Z, loftRows, isLoftCell, hasLoft, moveStack, DINE_SLOTS, canPutOnTop, canAddTo, roomFor } from '../game/furnitureCatalog.js';
 import { DISH_BY_ID } from '../game/cooking.js';
 import { styleOf, tentTexture } from '../game/tentStyles.js';
-import { FLOOR_BY_ID, WALL_BY_ID, floorTexture, tinted } from '../game/homeDeco.js';
+import { LOFT_COLOR, FLOOR_BY_ID, WALL_BY_ID, floorTexture, tinted } from '../game/homeDeco.js';
 import { mergeFurniture, compactItem, fuseStill, isStill, showParts, dropMerged } from './furnBatch.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { shapeOf, buildTentShell, buildTentFloor, tentBounds, tentDoorZ, CABIN } from '../game/tentShapes.js';
@@ -303,6 +303,14 @@ export function createHomeRoom({ lite = false } = {}) {
     });
     shell.add(body);
     floor = buildTentFloor(sh.id, floorMat);
+    // 🪵 二樓地板的花色跟一樓同樣大小：貼圖座標照整間的位置算
+    const slab = body.getObjectByName('loft');
+    if (slab) {
+      const p = slab.geometry.attributes.position;
+      const uv = new Float32Array(p.count * 2);
+      for (let i = 0; i < p.count; i++) (uv[i * 2] = (p.getX(i) + slab.position.x + sh.W) / (sh.W * 2)), (uv[i * 2 + 1] = (sh.D - p.getZ(i) - slab.position.z) / (sh.D * 2));
+      slab.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    }
     floor.scale.set(k, k, 1);
     floor.receiveShadow = true;
     shell.add(floor);
@@ -885,6 +893,7 @@ export function createHomeRoom({ lite = false } = {}) {
   }
   /** 🎨 地板：顏色或花色；有花色時木板縫線藏起來 */
   function applyFloor(st = styleOf(home?.style)) {
+    applyLoft();
     const fo = tinted(FLOOR_BY_ID[home?.deco?.f ?? ''], home?.deco?.fc);
     const tex = floorTexture(fo);
     if (tex) tex.repeat.set(grid / 2, grid / 2);
@@ -893,6 +902,15 @@ export function createHomeRoom({ lite = false } = {}) {
     floorMat.needsUpdate = true;
     const planks = !tex && (!fo?.color || fo.planks);
     shell.traverse((o) => o.userData.plank && (o.visible = planks));
+  }
+
+  /** 🪵 二樓地板：自己選的顏色、花色（跟一樓分開；沒選＝原本的木頭色） */
+  function applyLoft() {
+    const fo = tinted(FLOOR_BY_ID[home?.deco?.f2 ?? ''], home?.deco?.f2c);
+    const tex = floorTexture(fo);
+    if (tex) tex.repeat.set(grid / 2, grid / 2);
+    if (mats.loft.map !== tex) (mats.loft.map = tex), (mats.loft.needsUpdate = true);
+    mats.loft.color.setHex(tex ? 0xffffff : fo?.color ?? LOFT_COLOR);
   }
 
   /**

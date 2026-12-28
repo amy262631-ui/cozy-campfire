@@ -31,7 +31,7 @@ const keyOf = (items) =>
     .map((o) => `${o.i}|${o.x}|${o.z}|${o.r}|${o.c ?? 0}|${o.fish ?? -1}`)
     .sort()
     .join(';');
-const decoKey = (d) => [d?.f ?? '', d?.w ?? '', d?.fc ?? '', d?.wc ?? ''].join('|');
+const decoKey = (d, up) => [d?.f ?? '', d?.w ?? '', d?.fc ?? '', d?.wc ?? '', ...(up ? [d?.f2 ?? '', d?.f2c ?? ''] : [])].join('|'); // up：有存二樓地板的才比
 
 /** 現在帳篷的樣子跟這一格一不一樣（前端用來標「目前就是這一格」） */
-export const sameAsHome = (lay, home) => !!lay && keyOf(lay.items) === keyOf(home?.items ?? []) && decoKey(lay.deco) === decoKey(home?.deco);
+export const sameAsHome = (lay, home) => !!lay && keyOf(lay.items) === keyOf(home?.items ?? []) && decoKey(lay.deco, lay.deco?.f2 != null) === decoKey(home?.deco, lay.deco?.f2 != null);

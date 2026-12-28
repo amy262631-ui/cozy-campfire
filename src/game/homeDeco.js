@@ -52,6 +52,10 @@ export function tinted(opt, cid) {
   if (opt.style) return { ...opt, id: `${opt.id}~${cid}`, style: { ...opt.style, [opt.tint]: c } };
   return { ...opt, id: `${opt.id}~${cid}`, [opt.tint]: c };
 }
+/** 🪵 12/28 作者「2F 跟 1F 可以選，獨立分開」：每一種換法存在 home.deco 的哪一格（顏色＝後面加 c）；fl2＝二樓地板 */
+export const DECO_OPS = { fl: 'f', fl2: 'f2', wl: 'w' };
+/** 二樓地板「原本的」顏色 */
+export const LOFT_COLOR = 0x8a5e3a;
 export const FLOOR_BY_ID = Object.fromEntries(FLOOR_OPTS.map((x) => [x.id, x]));
 export const WALL_BY_ID = Object.fromEntries(WALL_OPTS.map((x) => [x.id, x]));
 

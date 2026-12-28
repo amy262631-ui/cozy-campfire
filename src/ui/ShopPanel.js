@@ -20,7 +20,7 @@ import { PASS_LOOK_PRICE, PASS_HAIR_OLD_PRICE } from '../game/pass.js';
 import { addCloseX } from './CloseX.js';
 import { isXmasShop as isXmas, seasonShop } from '../game/season.js'; // 🛒 聖誕商品 12/1～1/15
 import { isOpen, open1204, openNext, taipeiDay } from '../game/dailySpecial.js';
-import { FLOOR_OPTS, WALL_OPTS, DECO_COLORS, floorTexture, tinted } from '../game/homeDeco.js';
+import { DECO_OPS, FLOOR_OPTS, WALL_OPTS, DECO_COLORS, floorTexture, tinted } from '../game/homeDeco.js';
 import { haveOf, specLabel } from '../game/materials.js';
 import { decoPreviewCss } from './decoTiles.js';
 import { PASS_LOOK_EARLY } from '../game/pass.js';
@@ -177,7 +177,7 @@ export class ShopPanel {
       const dco = e.target.closest('[data-deco]');
       if (dco && !this.busy) {
         const [op, id] = dco.dataset.deco.split(':');
-        const o = (op === 'fl' ? FLOOR_OPTS : WALL_OPTS).find((x) => x.id === id);
+        const o = (op === 'wl' ? WALL_OPTS : FLOOR_OPTS).find((x) => x.id === id);
         if (o?.price && !(this.getHome()?.decoOwn ?? []).includes(id)) {
           this._decoPick = this._decoPick === dco.dataset.deco ? null : dco.dataset.deco; // 先選怎麼付
           return this.render();
@@ -309,7 +309,7 @@ export class ShopPanel {
   /** @param {string} [tab] 從哪裡打開就跳到相關分頁：帳篷布置→furn（家具）、營火區攤位→照舊 */
   open(tab) {
     if (tab === 'wear' && open1204() && this.onFitting) return this.onFitting();
-    if (tab === 'look' && ['floor', 'wall'].includes(this._lookSub)) tab = 'room';
+    if (tab === 'look' && ['floor', 'floor2', 'wall'].includes(this._lookSub)) tab = 'room';
     if (tab === 'fish') tab = 'rod';
     this.q = '';
     this.filter = 'all';
@@ -352,9 +352,9 @@ export class ShopPanel {
   #decoPage(home, coins, op) {
     const own = home.decoOwn ?? [];
     const bk = this.getBasket?.() ?? {};
-    const opts = op === 'fl' ? FLOOR_OPTS : WALL_OPTS;
-    const cur = home.deco?.[op === 'fl' ? 'f' : 'w'] ?? '';
-    const curC = home.deco?.[op === 'fl' ? 'fc' : 'wc'] ?? '';
+    const opts = op === 'wl' ? WALL_OPTS : FLOOR_OPTS;
+    const cur = home.deco?.[DECO_OPS[op]] ?? '';
+    const curC = home.deco?.[`${DECO_OPS[op]}c`] ?? '';
     this._pv ??= new Map();
     const pic = (o) => decoPreviewCss(this._pv, op, o, o.id === cur ? curC : '', home.style); // 跟布置模式共用（decoTiles.js）
     const tiles = opts
@@ -728,8 +728,9 @@ export class ShopPanel {
     }
     if (this.tab === 'room') {
       // 🪵 屋裡地板、🧱 牆壁（原本在「帳篷外觀」裡面，12/23 移到「布置」）
-      const sub = ['floor', 'wall'].includes(this._lookSub) ? this._lookSub : 'floor';
-      this.body.innerHTML = `${tabs}<div class="look-sub">${[['floor', t('🪵 屋裡地板')], ['wall', t('🧱 屋裡牆壁')]].map(([id, l]) => `<button type="button" data-lsub="${id}" class="${sub === id ? 'on' : ''}">${l}</button>`).join('')}</div>${this.#decoPage(home, coins, sub === 'floor' ? 'fl' : 'wl')}${goHome}`;
+      const up = hasLoft(home); // 🏡 有二樓：1F、2F 地板分開選
+      const sub = ['floor', 'wall', ...(up ? ['floor2'] : [])].includes(this._lookSub) ? this._lookSub : 'floor';
+      this.body.innerHTML = `${tabs}<div class="look-sub">${[...(up ? [['floor', t('🪵 1F 地板')], ['floor2', t('🪵 2F 地板')]] : [['floor', t('🪵 屋裡地板')]]), ['wall', t('🧱 屋裡牆壁')]].map(([id, l]) => `<button type="button" data-lsub="${id}" class="${sub === id ? 'on' : ''}">${l}</button>`).join('')}</div>${this.#decoPage(home, coins, { floor: 'fl', floor2: 'fl2', wall: 'wl' }[sub])}${goHome}`;
       return;
     }
     if (this.tab === 'look') {

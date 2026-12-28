@@ -54,7 +54,7 @@ import { BOAT_RACE, raceGrid, raceTouch, makeBoatRoute, raceCpsOf } from '../src
 import { RACE_LANTERNS, makeRaceRoute, HUNT_SPOTS, HUNT_COUNT, HUNT_GAIN, TOUCH_R, spotFree, HUNT_MIST, MIST_HUNT_SPOTS, huntShowTimes } from '../src/game/miniSpots.js';
 import { OUTFITS, OUTFIT_BY_ID, outfitCode, dailyOutfit, weeklyOutfit, nextDateOutfit, sponsorOutfits, XMAS_OUTFITS, XMAS_STREAK, CNY_OUTFITS, FISH_OUTFIT_OLD_PRICE, chefLook, mergedOf, okC } from '../src/game/outfits.js';
 import { todaySpecial, SHINY_DAY_MULT, isOpen, open1204, openNext, open1211 } from '../src/game/dailySpecial.js';
-import { FLOOR_BY_ID, WALL_BY_ID, DECO_COLOR_BY_ID } from '../src/game/homeDeco.js';
+import { DECO_OPS, FLOOR_BY_ID, WALL_BY_ID, DECO_COLOR_BY_ID } from '../src/game/homeDeco.js';
 import { NB_FD as NB_FD0, NB_DAYS, NB_GIFTS, nbNextDay } from '../src/game/newbie.js';
 const NB_FD = process.env.NB_FD_TEST || NB_FD0; // 本機測試可以改（Render 不要設）
 /** 🍀 稀有魚保底（作者 12/2）：連續這麼多條沒有 ★4 以上，下一條保證 ★4 以上（釣魚大賽中不保底） */
@@ -6734,22 +6734,24 @@ io.on('connection', (socket) => {
   // ---------- 布置自己的帳篷：放、轉、收起 ----------
   socket.on('homeEdit', (data = {}, ack) => {
     // 花色、造型在小舖也能換；擺家具要在自己的帳篷裡
-    if (data.op === 'style' || data.op === 'shape' || data.op === 'yard' || data.op === 'sign' || data.op === 'frame' || data.op === 'fl' || data.op === 'wl' || data.op === 'flc' || data.op === 'wlc') {
+    if (data.op === 'style' || data.op === 'shape' || data.op === 'yard' || data.op === 'sign' || data.op === 'frame' || data.op in DECO_OPS || String(data.op).slice(0, -1) in DECO_OPS) {
+      data.op = String(data.op);
       const h = homes[player?.vid];
       if (!h?.tent) return ack?.({ ok: false, reason: 'noTent' });
       const v = String(data.s ?? '');
-      if (data.op === 'flc' || data.op === 'wlc') {
+      if (data.op.startsWith('fl2') && !hasLoft(h)) return ack?.({ ok: false, reason: 'locked' }); // 🪵 沒有二樓
+      if (!(data.op in DECO_OPS) && data.op.slice(0, -1) in DECO_OPS) {
         // 🎨 花色換顏色（作者 12/2）：免費，現在用的花色要能調色
         if (!openNext()) return ack?.({ ok: false, reason: 'later' });
         if (!(v in DECO_COLOR_BY_ID)) return ack?.({ ok: false, reason: 'unknown' });
-        const fl = data.op === 'flc';
-        const o = (fl ? FLOOR_BY_ID : WALL_BY_ID)[h.deco?.[fl ? 'f' : 'w'] ?? ''];
+        const k = DECO_OPS[data.op.slice(0, -1)];
+        const o = (k === 'w' ? WALL_BY_ID : FLOOR_BY_ID)[h.deco?.[k] ?? ''];
         if (!o?.tint) return ack?.({ ok: false, reason: 'locked' });
-        h.deco = { ...(h.deco ?? {}), [fl ? 'fc' : 'wc']: v };
-      } else if (data.op === 'fl' || data.op === 'wl') {
+        h.deco = { ...(h.deco ?? {}), [`${k}c`]: v };
+      } else if (data.op in DECO_OPS) {
         // 🎨 屋裡的地板／牆壁（作者 12/2）：基本色免費；花色第一次用 🌰 松果或 🧺 採集的東西二選一，換了永久
         if (!openNext()) return ack?.({ ok: false, reason: 'later' });
-        const o = (data.op === 'fl' ? FLOOR_BY_ID : WALL_BY_ID)[v];
+        const o = (data.op === 'wl' ? WALL_BY_ID : FLOOR_BY_ID)[v];
         if (!o) return ack?.({ ok: false, reason: 'unknown' });
         h.decoOwn ??= [];
         if (o.price && !h.decoOwn.includes(v)) {
@@ -6766,7 +6768,7 @@ io.on('connection', (socket) => {
           bump(`deco_${v}_${data.pay === 'mat' ? 'mat' : 'pc'}`);
           saveJson('players.json', players);
         }
-        const k = data.op === 'fl' ? 'f' : 'w';
+        const k = DECO_OPS[data.op];
         h.deco = { ...(h.deco ?? {}), [k]: v, [`${k}c`]: '' }; // 換花色：顏色回到原本的
       } else if (data.op === 'frame') {
         // 🔭 換星空圓頂屋的骨架顏色（有圓頂屋才能換，免費）
@@ -6806,7 +6808,7 @@ io.on('connection', (socket) => {
       }
       saveJson('homes.json', homes);
       io.to(`home:${player.vid}`).emit('homeUpdate', { owner: homeId(player.vid), home: publicHome(h) });
-      return ack?.({ ok: true, home: publicHome(h), basket: data.op === 'fl' || data.op === 'wl' ? wal?.bk ?? {} : undefined });
+      return ack?.({ ok: true, home: publicHome(h), basket: data.op in DECO_OPS ? wal?.bk ?? {} : undefined });
     }
     if (!player || roomId !== 'home' || homeOwner !== player.vid) return ack?.({ ok: false, reason: 'notHome' });
     const h = homes[player.vid];

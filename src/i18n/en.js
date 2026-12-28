@@ -7930,6 +7930,8 @@ export const EN = {
   "蜜桃橘": "Peach",
   "繽紛": "Colorful",
   "蜜桃": "Peach",
+  "🪵 1F 地板": "🪵 1F floor",
+  "🪵 2F 地板": "🪵 2F floor",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",
