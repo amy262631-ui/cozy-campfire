@@ -15,9 +15,9 @@ const SEAM = 0xd2d2d2; // 會換色的部分：縫線、釦子＝同色深一點
 const WOOD = 0x8a6a4a;
 const GOLD = 0xc8a050;
 // ⚡ 作者 12/28 09:12「都要不卡頓」：圓角、圓球、管子用看不出差別的最少面數
-const rbox = (k, w, h, d, r, c, x, y, z, o = {}) => rbox0(k, w, h, d, r, c, x, y, z, { ...o, q: r >= 0.045 ? 3 : r >= 0.018 ? 2 : 1 });
-const tube = (k, p, r, c, n = 16, m = 6, closed = false) => tube0(k, p, r, c, Math.max(p.length > 2 ? 5 : 1, Math.round(n * 0.65)), Math.min(m, r < 0.006 ? 3 : r < 0.012 ? 5 : 6), closed);
-const seg = (a, b) => ({ seg: Math.max(6, Math.round(a * 0.75)), seg2: Math.max(4, Math.round(b * 0.75)) });
+export const rbox = (k, w, h, d, r, c, x, y, z, o = {}) => rbox0(k, w, h, d, r, c, x, y, z, { ...o, q: r >= 0.045 ? 3 : r >= 0.018 ? 2 : 1 });
+export const tube = (k, p, r, c, n = 16, m = 6, closed = false) => tube0(k, p, r, c, Math.max(p.length > 2 ? 5 : 1, Math.round(n * 0.65)), Math.min(m, r < 0.006 ? 3 : r < 0.012 ? 5 : 6), closed);
+export const seg = (a, b) => ({ seg: Math.max(6, Math.round(a * 0.75)), seg2: Math.max(4, Math.round(b * 0.75)) });
 
 /** 鼓鼓的墊子：寬高深、e 越小越方 */
 export function puff(k, c, w, h, d, x, y, z, o = {}) {
@@ -261,5 +261,6 @@ export function buildSoft(id, g) {
     if (n === 'base') o.userData.noTint = true;
     g.add(o);
   }
+  g.userData.still = true; // ⚡ 手機上每件合成一塊（furnBatch.js fuseStill）
   return true;
 }

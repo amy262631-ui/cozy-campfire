@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { kit } from '../scene/bakeColors.js';
 import { markShared } from './furniture.js';
-import { lathe, rbox as rbox0, tube as tube0, cloth } from './furniturePass2.js';
-import { puff } from './furnitureSoft.js';
+import { lathe, cloth } from './furniturePass2.js';
+import { puff, rbox, tube, seg } from './furnitureSoft.js';
 
 /**
  * 🍳 一般大件家具優化第 2 批「廚房」（作者 12/28 09:08「可」）
@@ -16,12 +16,8 @@ const DIM = 0xd8d8d8; // 會換色的部分：凹線、把手＝同色深一點
 const GOLD = 0xe8b84a;
 const SILVER = 0xc8ced4;
 const IRON = 0x3a3a40;
-// ⚡ 作者 12/28 09:12「都要不卡頓」：圓角、圓球、管子用看不出差別的最少面數
-const rbox = (k, w, h, d, r, c, x, y, z, o = {}) => rbox0(k, w, h, d, r, c, x, y, z, { ...o, q: r >= 0.045 ? 3 : r >= 0.018 ? 2 : 1 });
-const tube = (k, p, r, c, n = 16, m = 6, closed = false) => tube0(k, p, r, c, Math.max(p.length > 2 ? 5 : 1, Math.round(n * 0.65)), Math.min(m, r < 0.006 ? 3 : r < 0.012 ? 5 : 6), closed);
-const seg = (a, b) => ({ seg: Math.max(6, Math.round(a * 0.75)), seg2: Math.max(4, Math.round(b * 0.75)) });
 /** 圓角方形（w×h）；hole＝當成洞 */
-const roundRect = (w, h, r, x = 0, y = 0, S = THREE.Shape) => {
+export const roundRect = (w, h, r, x = 0, y = 0, S = THREE.Shape) => {
   const s = new S();
   const [a, b] = [w / 2, h / 2];
   s.moveTo(x - a + r, y - b);
@@ -31,7 +27,7 @@ const roundRect = (w, h, r, x = 0, y = 0, S = THREE.Shape) => {
   s.lineTo(x - a, y - b + r).quadraticCurveTo(x - a, y - b, x - a + r, y - b);
   return s;
 };
-const plate = (k, c, shape, depth, x, y, z, o = {}) => k.add(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 1, curveSegments: 6, ...o.ex }), c, x, y, z, o);
+export const plate = (k, c, shape, depth, x, y, z, o = {}) => k.add(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 1, curveSegments: 6, ...o.ex }), c, x, y, z, o);
 /** 有框的門板：外框凸、中間凹 */
 const door = (k, w, h, x, y, z, c = W, c2 = DIM) => {
   rbox(k, w - 0.03, h - 0.03, 0.008, 0.003, c2, x, y, z, { q: 1 });
@@ -117,7 +113,7 @@ const BR = [0xb5553f, 0xc0634a, 0xa94c38, 0xbb5b45];
 const MORTAR = 0xe8d6c0;
 const HX = -0.14;
 /** 一塊磚（只有前面有斜邊；面數是圓角方塊的四分之一） */
-const brickGeo = (w, h, d) => {
+export const brickGeo = (w, h, d) => {
   const e = 0.008;
   const s = new THREE.Shape([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => new THREE.Vector2(a * (w / 2 - e), b * (h / 2 - e))));
   return new THREE.ExtrudeGeometry(s, { depth: d - 2 * e, bevelEnabled: true, bevelSize: e, bevelThickness: e, bevelSegments: 1 }).translate(0, 0, e - d / 2);
@@ -370,5 +366,6 @@ export function buildKitchen(id, g) {
       g.userData.tick = (_dt, t) => o.scale.set(1 + sin(t * 7) * 0.05, 1 + sin(t * 9 + 1) * 0.1, 1);
     }
   }
+  g.userData.still = true; // ⚡ 手機上每件合成一塊（furnBatch.js fuseStill）
   return true;
 }

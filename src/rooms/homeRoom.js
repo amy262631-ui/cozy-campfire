@@ -7,7 +7,7 @@ import { CATALOG_BY_ID, stackAt, stackY, stackOffset, gridOf, GRID_BASE, LOFT_Z,
 import { DISH_BY_ID } from '../game/cooking.js';
 import { styleOf, tentTexture } from '../game/tentStyles.js';
 import { FLOOR_BY_ID, WALL_BY_ID, floorTexture, tinted } from '../game/homeDeco.js';
-import { mergeFurniture, compactItem, isStill, showParts, dropMerged } from './furnBatch.js';
+import { mergeFurniture, compactItem, fuseStill, isStill, showParts, dropMerged } from './furnBatch.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { shapeOf, buildTentShell, buildTentFloor, tentBounds, tentDoorZ, CABIN } from '../game/tentShapes.js';
 import { t } from '../i18n/i18n.js';
@@ -1002,6 +1002,7 @@ export function createHomeRoom({ lite = false } = {}) {
         const rk = `${it.i}|${it.c ?? 0}|${it.fish ?? ''}|${rackSig}${mts ? `|${JSON.stringify(mts)}` : ''}${pk ? '|pk' : ''}${gf ? `|${gf.join(',')}` : ''}${bh ? `|${JSON.stringify(bh)}` : ''}${roost.has(it) ? `|${roost.get(it).join(',')}` : ''}`;
         const m = reuse.get(rk)?.pop() ?? buildFurniture(it.i, { rack: home.rack, color: it.c, fish: it.fish, mounts: mts, ready: pk, gf, bugs: bh, birds: roost.get(it) });
         m.userData.reuseKey = rk;
+        if (lite) fuseStill(m, `${it.i}|${it.c ?? 0}`); // ⚡ 12/28 新的大件家具：每件合成一塊
         if (lite && !COMPACT_NO.has(gadgetKind(it.i)) && (it.i === 'rocking' || it.i === 'mer_rocker' || it.i === 'xm_reindeer' || m.userData.tick || gadgetKind(it.i) || !isStill(m))) compactItem(m, { lamp: gadgetKind(it.i) === 'lamp' }); // ⚡ 會動、可以互動的：自己裡面合
         m.visible = true;
         m.userData.upHidden = m.userData.underHidden = false;

@@ -193,3 +193,35 @@ export function compactItem(m, { lamp = false } = {}) {
     f.add(mesh);
   }
 }
+
+/**
+ * ⚡ 12/28 一般大件家具的新模型（userData.still）：顏色寫在每個點裡，上面的合併會跳過它們 → 每件自己合成一塊。
+ *   同一款同一色共用一份，擺很多個也不會多吃記憶體；會發亮的、透明的不動
+ */
+const fused = new Map();
+export function fuseStill(m, key) {
+  if (!m.userData.still || m.userData.fused) return;
+  m.userData.fused = true;
+  const list = m.children.filter((o) => o.isMesh && o.visible && o.material.type === 'MeshStandardMaterial' && o.material.vertexColors && !o.material.transparent && !o.children.length && o.position.lengthSq() === 0 && !o.userData.live);
+  if (list.length < 2) return;
+  if (!fused.has(key)) {
+    const gs = list.map((o) => {
+      const g = o.geometry.clone();
+      const c = g.attributes.color;
+      const t = o.material.color;
+      for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * t.r, c.getY(i) * t.g, c.getZ(i) * t.b);
+      return g;
+    });
+    const geo = mergeGeometries(gs, false);
+    for (const g of gs) g.dispose();
+    const mt = list[0].material.clone();
+    mt.color.set(0xffffff);
+    fused.set(key, geo && { geo: share(geo), mt: share(mt) });
+  }
+  const f = fused.get(key);
+  if (!f) return;
+  const mesh = new THREE.Mesh(f.geo, f.mt);
+  mesh.castShadow = mesh.receiveShadow = true;
+  for (const o of list) m.remove(o);
+  m.add(mesh);
+}
