@@ -21,11 +21,11 @@ export function isStill(m) {
 }
 const MAPS = ['map', 'alphaMap', 'normalMap', 'bumpMap', 'emissiveMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'lightMap', 'envMap', 'displacementMap'];
 /** 質感一樣的才合在一起（顏色可以不同）；不能合回傳 null */
-function lookKey(mt) {
+function lookKey(mt, vc = false) {
   if (!mt || Array.isArray(mt)) return null;
   const basic = mt.type === 'MeshBasicMaterial';
   if (!basic && mt.type !== 'MeshStandardMaterial') return null;
-  if (mt.transparent || mt.opacity < 1 || mt.alphaTest || mt.vertexColors || mt.wireframe || !mt.visible || !mt.depthWrite || !mt.depthTest || mt.polygonOffset) return null;
+  if (mt.transparent || mt.opacity < 1 || mt.alphaTest || (mt.vertexColors && !vc) || mt.wireframe || !mt.visible || !mt.depthWrite || !mt.depthTest || mt.polygonOffset) return null;
   if (MAPS.some((k) => mt[k])) return null;
   if (basic) return `B|${mt.side}|${mt.fog ? 1 : 0}|${mt.toneMapped ? 1 : 0}`;
   const em = mt.emissive.getHex() && mt.emissiveIntensity ? `${mt.emissive.getHex()}x${mt.emissiveIntensity}` : '';
@@ -50,7 +50,7 @@ function partsOf(list) {
     const walk = (o) => {
       if (!o.visible) return;
       if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.renderOrder && o.geometry.attributes.position && o.geometry.attributes.normal && !o.geometry.morphAttributes.position && o.geometry.drawRange.count === Infinity) {
-        const key = lookKey(o.material);
+        const key = lookKey(o.material, m.userData.flat); // 🧱 新的牆、地墊：顏色寫在點裡也可以合
         if (key) out.push({ o, m, key });
       }
       for (const c of o.children) walk(c);
@@ -66,6 +66,13 @@ function piece(o, inv) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', src.attributes.position.clone());
   g.setAttribute('normal', src.attributes.normal.clone());
+  // 新模型的方向是小格子（Int8 四個一組）→ 換成跟別人一樣的格式才合得起來
+  const nm = src.attributes.normal;
+  if (!(nm.array instanceof Float32Array) || nm.itemSize !== 3) {
+    const a = new Float32Array(nm.count * 3);
+    for (let i = 0; i < nm.count; i++) a.set([nm.getX(i), nm.getY(i), nm.getZ(i)], i * 3);
+    g.setAttribute('normal', new THREE.BufferAttribute(a, 3));
+  }
   const n = src.attributes.position.count;
   const idx = new Uint32Array(src.index ? src.index.count : n);
   for (let i = 0; i < idx.length; i++) idx[i] = src.index ? src.index.getX(i) : i;
@@ -74,7 +81,8 @@ function piece(o, inv) {
   g.applyMatrix4(mx);
   const c = o.material.color;
   const col = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
+  const vc = o.material.vertexColors ? src.attributes.color : null;
+  for (let i = 0; i < n; i++) col.set(vc ? [c.r * vc.getX(i), c.g * vc.getY(i), c.b * vc.getZ(i)] : [c.r, c.g, c.b], i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
 }

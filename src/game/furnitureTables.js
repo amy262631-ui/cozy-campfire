@@ -29,7 +29,7 @@ const once = (key, make) => {
 };
 /**
  * PARTS[id] = [{ 部分: (k) => … }, { 部分: 顏色 }, { live: 不合併 }]
- *   base 不換色；lit 會發亮（燈可以開關 → 每一盞自己一份材質，關一盞不會全部暗掉）；glass 透明
+ *   base 不換色；lit 會發亮（燈可以開關 → 每一盞自己一份材質，關一盞不會全部暗掉）；glass 透明（白）、gem 透明（可以有顏色，P[1].gem＝多濃）
  */
 export function buildParts(PARTS, id, g, { still = true } = {}) {
   const P = PARTS[id];
@@ -38,11 +38,12 @@ export function buildParts(PARTS, id, g, { still = true } = {}) {
     const c = P[1]?.[n] ?? W;
     let m;
     if (n === 'lit') m = new THREE.MeshBasicMaterial({ vertexColors: true });
+    else if (n === 'gem') m = MAT[`gem${P[1]?.gem ?? 0.35}`] ??= markShared(new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: P[1]?.gem ?? 0.35, roughness: 0.1, depthWrite: false }));
     else if (n === 'glass') m = MAT.glass ??= markShared(new THREE.MeshStandardMaterial({ color: 0xfff6dc, transparent: true, opacity: 0.26, roughness: 0.1, depthWrite: false }));
     else m = MAT[c] ??= markShared(new THREE.MeshStandardMaterial({ color: c, vertexColors: true, roughness: 0.8 }));
     const o = new THREE.Mesh(once(`${id}:${n}`, make), m);
-    if (n === 'base' || n === 'lit' || n === 'glass') o.userData.noTint = true;
-    if (n === 'glass') o.castShadow = false;
+    if (['base', 'lit', 'glass', 'gem'].includes(n)) o.userData.noTint = true;
+    if (n === 'glass' || n === 'gem') o.castShadow = false;
     g.add(o);
   }
   if (still) g.userData.still = true; // ⚡ 手機上每件合成一塊（furnBatch.js fuseStill）
