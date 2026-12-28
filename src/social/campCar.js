@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildDriveCar } from '../rooms/yardBig.js';
 import { t } from '../i18n/i18n.js';
 import { YARD_USES } from '../game/yardCatalog.js';
+import { createCarBump } from './carBump.js';
 
 /**
  * 🚙 開自己的越野車在營區繞（作者 12/28 21:21「可以開車在營區繞 跟腳踏車一樣」、21:23「無法四人嗎」；藍圖 21:26 同意）
@@ -49,6 +50,7 @@ export function createCampCar({ scene, net, actions, player, remotes, hud, audio
     if (Math.hypot(player.position.x - x, player.position.z - z) < 14) audio.sfx('horn');
   };
   let hornAt = 0;
+  const bump = createCarBump({ player, actions, remotes, net, at, jolt: (id) => { const c = cars.get(id); if (c && !c.hop) c.hop = 0.35; } }); // 💥 12/29 車子不會穿過人和別台車
 
   net.on('carOn', ({ id, of, seat, hid } = {}) => {
     const p = remotes.get(id);
@@ -150,6 +152,7 @@ export function createCampCar({ scene, net, actions, player, remotes, hud, audio
           }
         }
       }
+      if (st !== 'carpool') bump.tick(dt, inCamp() ? camp : null);
       // 車子：誰在開就畫誰的
       const out = new Set();
       const ids = inCamp() ? [...(st === 'drive' ? [net.id] : []), ...[...remotes.players.values()].filter((p) => p.state === 'drive').map((p) => p.id)] : [];
