@@ -399,7 +399,9 @@ export function createResidents(api) {
         const ux = dx / d;
         const uz = dz / d;
         let blocked = false;
-        for (const p of api.room(n.room).players.values()) {
+        // 🚶 12/28 作者「玩家掛機擋住他」：繞了 6 次還過不去 → 6 秒內直接從旁邊擠過去（不然人掛機多久他就卡多久）
+        if (n.pass > 0) n.pass -= dt;
+        else for (const p of api.room(n.room).players.values()) {
           const px = p.x - n.x;
           const pz = p.z - n.z;
           const ahead = px * ux + pz * uz;
@@ -422,9 +424,12 @@ export function createResidents(api) {
             const ok = cands.find((q) => (n.room === 'forest_main' ? pondQ(q.x, q.z, 0.5) >= 1 && Math.hypot(q.x, q.z) > 2.2 : n.room === 'lake_dock' ? n.z > DOCK_ROOT.z && q.z > DOCK_ROOT.z - 0.2 : true));
             n.sides = (n.sides ?? 0) + 1;
             if (n.sides % 3 === 0) npcLog(n, `被擋住、已經繞了 ${n.sides} 次`, s.to);
-            if (ok) {
-              n.plan.unshift(s); // 繞完再繼續原本的目標
-              n.step = { type: 'go', to: ok, direct: true };
+            if (n.sides >= 6) {
+              n.sides = 0;
+              n.pass = 6;
+            } else if (ok) {
+              if (!s.side) n.plan.unshift(s); // 繞完再繼續原本的目標（繞路的那一步又被擋：換一邊繞，不要再排進去，會越排越多）
+              n.step = { type: 'go', to: ok, direct: true, side: true };
             }
           }
           continue;
