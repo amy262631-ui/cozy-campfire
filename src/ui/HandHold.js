@@ -1,5 +1,5 @@
 /**
- * 🤝 牽手（作者 12/26：「能有人拉著走」「4 人、誰都可」；迷宮裡最好用，每張地圖都能牽）
+ * 🤝 牽手（作者 12/26：「能有人拉著走」「誰都可」，12/28「人數限制 10 位」；迷宮裡最好用，每張地圖都能牽）
  *   main.js 只呼叫一次 setupHandHold(...)，每幀 update(dt)；誰牽誰由伺服器說（server/handlers/handHold.js）
  *   被牽的人：照前面那個人「走過的路」跟（不會切牆角），自己推搖桿 0.4 秒就放手
  */
@@ -73,7 +73,7 @@ export function setupHandHold({ net, hud, audio, player, remotes, actions, input
       far: t('走近一點再牽手'),
       busy: t('他已經牽著別人的手了'),
       mine: t('你已經牽著別人的手了，先放開再牽'),
-      full: t('一串最多牽 4 個人'),
+      full: t('一串最多牽 10 個人'),
     })[k] ?? t('對方走開了，再試一次');
 
   /** 打開「要牽誰」：旁邊的人，選「我帶他走」或「請他帶我走」 */
@@ -82,7 +82,7 @@ export function setupHandHold({ net, hud, audio, player, remotes, actions, input
     if (!list.length) return hud.toast(t('🤝 旁邊沒有人，走到朋友旁邊再牽手'), 3000);
     modal.open(
       t('🤝 牽手'),
-      `<div class="dex-note">${t('對方按「好」就會牽起來。最多 4 個人牽成一串')}</div>${list
+      `<div class="dex-note">${t('對方按「好」就會牽起來。最多 10 個人牽成一串')}</div>${list
         .map(
           ({ r }) =>
             `<div class="hh-row"><b>${esc(r.name)}</b><button type="button" class="mini-btn" data-d="lead" data-id="${r.id}">${t('我帶他走')}</button><button type="button" class="mini-btn ghost" data-d="follow" data-id="${r.id}">${t('請他帶我走')}</button></div>`,
@@ -247,7 +247,10 @@ export function setupHandHold({ net, hud, audio, player, remotes, actions, input
       // 同一串的人不互推
       let id = prev;
       while (id && !tail.has(id)) tail.add(id), (id = remotes.get(id)?.hd);
-      for (let i = 0; i < 4; i++) for (const r of remotes.players.values()) if (r.hd && (r.hd === net.id || tail.has(r.hd))) tail.add(r.id);
+      for (let n = -1; mates && n !== tail.size; ) {
+        n = tail.size; // 找到沒有新的人為止（10 個人的順序不一定）
+        for (const r of remotes.players.values()) if (r.hd && (r.hd === net.id || tail.has(r.hd))) tail.add(r.id);
+      }
       for (const r of remotes.players.values()) r.noPush = tail.has(r.id);
       const inMaze = roomId() === 'maze';
       const can = inMaze && !mates && actions.state === 'free' && around().length > 0;

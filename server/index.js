@@ -4969,7 +4969,7 @@ const nightWater = createNightWater({ channels, io, key, players, saveJson, disc
 setInterval(nightWater.tick, 5000);
 const lampBugs = createLampBugs({ totals, saveJson, boost: (ty) => (ty === 'fruit' && sqOn() ? 'acorn' : todaySpecial().gather) }); // 🔦 2/22 迷霧森林照蟲（🐿️ 松鼠搗蛋那幾天橡實多一些）
 const treasureMap = createTreasureMap({ dayKey: () => dayKey() }); // 🗺️ 1/25
-const hands = createHandHold({ io, bump: (k) => bump(k) }); // 🤝 12/26 牽手（最多 4 個人一串）
+const hands = createHandHold({ io, bump: (k) => bump(k) }); // 🤝 12/26 牽手（最多 10 個人一串）
 const squirrels = createSquirrels({ io, players, totals, saveJson, dayKey: () => dayKey(), hands, bump: (k) => bump(k), onGot: (vid) => titleCheckVid(vid), isEmpty: (rk) => !io.sockets.adapter.rooms.get(rk)?.size }); // 🐿️ 4/2 松鼠搗蛋
 setInterval(squirrels.tick, 1000);
 const parrots = createParrots({ dayKey: () => dayKey() }); // 🦜 3/15
