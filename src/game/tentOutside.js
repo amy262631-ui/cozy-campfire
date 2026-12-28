@@ -411,7 +411,14 @@ const T = {
     const O = 0.55; const sl = Math.atan2(RH, W); const L = hypot(W + O, ((W + O) * RH) / W);
     for (const s of [-1, 1]) {
       o.geo(o.A, new THREE.BoxGeometry(L, 0.07, D * 2 + O * 2), [(s * (W + O)) / 2, WALL + RH - (((W + O) / 2) * RH) / W + 0.12, 0], [0, 0, -s * sl]);
-      for (let j = 0; j < 9; j++) { const n = 15; const w = (D * 2 + O * 2) / n; for (let i = 0; i < n + (j % 2); i++) { const z = -D - O + (i + (j % 2 ? 0 : 0.5)) * w; const zc = max(-D - O + w * 0.25, min(D + O - w * 0.25, z)); const wide = abs(zc - z) > 0.01 ? w * 0.5 : w - 0.03; const u = (j + 0.5) / 9; const x = (W + O) * (1 - u); const lift = 0.19 + ((i * 7 + j * 3) % 3) * 0.012; o.geo(o.A, new THREE.CylinderGeometry(wide / 2, wide / 2, 0.055, 6, 1, false, PI / 2, PI), [s * (x + 0.05), WALL + RH - (x * RH) / W + lift - 0.03, zc], [0, s > 0 ? 0 : PI, -sl - 0.06], [1.9, 1, 1]); } }
+      // 木瓦：一排蓋一排，每片下緣翹起一點、長短差一點點，邊邊才看得出一片一片的
+      const roofAt = (d, up) => [s * (d * cos(sl) - 0 + up * sin(sl)), WALL + RH + 0.12 - d * sin(sl) + up * cos(sl)];
+      const rows = 10; const full = L + 0.05; const h0 = full / rows; const n = 17; const w = (D * 2 + O * 2) / n;
+      for (let j = 0; j < rows; j++) for (let i = 0; i < n + (j % 2); i++) {
+        const half = j % 2 && (i === 0 || i === n); const z = -D - O + (j % 2 ? i * w + (i === 0 ? w / 4 : i === n ? -w / 4 : 0) : (i + 0.5) * w);
+        const ln = h0 + 0.1 + ((i * 5 + j * 3) % 4) * 0.022; const [x, y] = roofAt(j * h0 + ln / 2 - 0.02, 0.075);
+        o.geo(o.A, new THREE.BoxGeometry(ln, 0.05, (half ? w / 2 : w) - 0.035), [x, y, z], [0, 0, -s * (sl - 0.13)]);
+      }
       for (const z of [-D - O, D + O]) { o.k.box(WOOD2, [L + 0.05, 0.2, 0.09], [(s * (W + O)) / 2, WALL + RH - (((W + O) / 2) * RH) / W + 0.09, z], [0, 0, -s * sl], 0.02); }
     }
     o.rod(0, [0, WALL + RH + 0.24, -D - O], [0, WALL + RH + 0.24, D + O], 0.13, 10, o.A);
