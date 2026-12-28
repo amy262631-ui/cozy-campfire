@@ -215,14 +215,15 @@ const T = {
       for (let i = 0; i <= n; i++) { const z = -D - 0.11 + (i / n) * (D + 0.11) * 2; o.tube(0, [0, 0.33, 0.66, 1].map((v) => [s * ((W + 0.1) * (1 - v) + 0.008), K - 0.05 + (H + 0.12 - K) * v - 0.05 * sin(v * PI), z]), 0.02, 8, 4, o.A); }
     }
     o.surf(o.C, 28, 6, (u, v) => { const x = (u * 2 - 1) * W; return [x, v * y(x), -D]; }, (u, v) => [u * 0.28, v * 0.8]);
-    // 前面：中間是門（上面尖尖的）
-    const DW = 0.95; const top = (x) => 2.0 + 0.42 * (1 - abs(x) / DW);
-    for (const s of [-1, 1]) o.surf(o.C, 20, 6, (u, v) => { const x = W * (1 - u); const lo = x < DW ? top(x) : 0; return [s * x, lo + v * (y(x) - lo), D]; }, (u, v) => [u * 0.14, v * 0.8]);
-    o.k.add(new THREE.ShapeGeometry(new THREE.Shape([[-DW, 0.02], [DW, 0.02], [DW, 2.0], [0, 2.42], [-DW, 2.0]].map(([a, b]) => new THREE.Vector2(a, b)))), 0xe9bd84, [0, 0, D - 0.28], undefined, 1, true);
+    // 前面：中間是門（跟本來一樣是方的；作者 12/29 00:45「野營三角門口怪怪的」）
+    const DW = 0.95; const DH = 2.2;
+    for (const s of [-1, 1]) o.surf(o.C, 21, 6, (u, v) => { const i = Math.round(u * 21); const x = i <= 14 ? W - (W - DW) * (i / 14) : DW - 0.002 - (DW - 0.002) * ((i - 15) / 6); const lo = x < DW - 0.001 ? DH : 0; return [s * x, lo + v * (y(x) - lo), D]; }, (u, v) => [u * 0.14, v * 0.8]);
+    o.k.add(new THREE.ShapeGeometry(new THREE.Shape([[-DW, 0.02], [DW, 0.02], [DW, DH], [-DW, DH]].map(([a, b]) => new THREE.Vector2(a, b)))), 0xe9bd84, [0, 0, D - 0.28], undefined, 1, true);
     for (const s of [-1, 1]) {
-      o.rod(0, [s * DW, 0, D + 0.02], [s * DW, 2.0, D + 0.02], 0.035, 6, o.A); o.rod(0, [s * DW, 2.0, D + 0.02], [0, 2.42, D + 0.02], 0.035, 6, o.A);
+      o.rod(0, [s * DW, 0, D + 0.02], [s * DW, DH + 0.03, D + 0.02], 0.04, 6, o.A);
     }
-    o.drapes(DW, 1.98, D + 0.03);
+    o.rod(0, [-DW - 0.04, DH + 0.02, D + 0.03], [DW + 0.04, DH + 0.02, D + 0.03], 0.045, 6, o.A);
+    o.drapes(DW, DH, D + 0.03);
     const L = (z) => { o.rod(WOOD, [0, 0, z], [0, H + 0.12, z], 0.055, 10); };
     L(-D - 0.05);
     o.rod(WOOD, [0, H + 0.06, -D - 0.32], [0, H + 0.06, D + 0.32], 0.065, 10);
