@@ -4,6 +4,9 @@ import { createWorld } from '../scene/World.js';
 import { Campfire } from '../scene/Campfire.js';
 import { makeSign, lowpoly, shadowAll } from './shared.js';
 import { buildShrine } from './shrine.js';
+import { boardModel } from './campSacred.js';
+import { drawBoard } from './noticeDraw.js';
+import { OWL_PERCH } from '../game/owl.js';
 import { buildCairnGarden, CAIRN_GARDEN_CLEARING } from './cairns.js';
 import { buildMiniLayer } from './miniLayer.js';
 import { RACE_POOL } from '../game/miniSpots.js';
@@ -56,114 +59,25 @@ const SHRINE_R = 13.2;
 /** 營火告示牌：插在營火旁（兩張長椅之間），正面朝向營火 */
 const BOARD_ANGLE = 2.1;
 const BOARD_R = 4.4;
-/** 便條紙顏色（與 NoticePanel 一致） */
-const NOTE_COLORS = ['#fff3b0', '#ffd6dc', '#d4f0d0', '#d6e6ff'];
-
-/** 木頭告示牌：軟木板上釘著大家的便條紙（畫在畫布上） */
+/** 📌 告示牌（12/28 新外型：木架、紅瓦屋頂在 campSacred.js，便條紙怎麼畫在 noticeDraw.js） */
 function buildNoticeBoard() {
-  const g = new THREE.Group();
-  const wood = lowpoly(0x6d4a2e);
-  for (const x of [-0.66, 0.66]) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.65, 6), wood);
-    post.position.set(x, 0.82, 0);
-    g.add(post);
-  }
+  const g = boardModel(OWL_PERCH.side, OWL_PERCH.y);
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 340;
+  canvas.width = 560;
+  canvas.height = 370;
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  const board = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.94, 0.06), [
-    lowpoly(0x8a6240), lowpoly(0x8a6240), lowpoly(0x8a6240), lowpoly(0x8a6240),
-    new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }), // 正面
-    lowpoly(0x7a5638),
-  ]);
-  board.position.y = 1.1;
-  g.add(board);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.34), lowpoly(0x4f3524));
-  roof.position.set(0, 1.62, 0.02);
-  roof.rotation.x = 0.12;
-  g.add(roof);
-  // 底下的小花
-  for (const [x, c] of [[-0.45, 0xffd84a], [-0.3, 0xf7f2ea], [0.38, 0xffd84a], [0.52, 0xf2b8c6]]) {
-    const f = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshStandardMaterial({ color: c, roughness: 1 }));
-    f.position.set(x, 0.12, 0.12);
-    g.add(f);
-  }
+  const paper = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.89), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
+  paper.position.set(0, 1.1, 0.008);
+  g.add(paper);
   const lamp = new GlowLight(0xffc27a, 1.6, 3.5);
   lamp.position.set(0, 1.5, 0.45);
   g.add(lamp);
-  shadowAll(g);
-  lamp.castShadow = false;
-
-  const FONT = '"Noto Sans TC", "PingFang TC", "Hiragino Sans", "Malgun Gothic", sans-serif';
-  /** 文字太長就截斷，畫成最多兩行 */
-  function wrap(c, text, width) {
-    const lines = [''];
-    for (const ch of String(text)) {
-      const cur = lines[lines.length - 1];
-      if (c.measureText(cur + ch).width > width) {
-        if (lines.length === 2) {
-          lines[1] = lines[1].slice(0, -1) + '…';
-          break;
-        }
-        lines.push(ch);
-      } else lines[lines.length - 1] = cur + ch;
-    }
-    return lines;
-  }
-
-  /** 畫軟木板＋最新四張便條 */
-  function draw(notes = []) {
-    const c = canvas.getContext('2d');
-    // 軟木底
-    c.fillStyle = '#b98a58';
-    c.fillRect(0, 0, 512, 340);
-    for (let i = 0; i < 900; i++) {
-      c.fillStyle = `rgba(${90 + ((i * 53) % 60)}, ${55 + ((i * 31) % 40)}, 30, 0.25)`;
-      c.fillRect((i * 97) % 512, (i * 61) % 340, 3, 2);
-    }
-    c.strokeStyle = '#6d4a2e';
-    c.lineWidth = 14;
-    c.strokeRect(0, 0, 512, 340);
-    c.fillStyle = '#3a2214';
-    c.textAlign = 'center';
-    c.font = `bold 34px ${FONT}`;
-    c.fillText(t('📌 營火告示牌'), 256, 50);
-
-    const shown = notes.slice(-4).reverse();
-    if (!shown.length) {
-      c.font = `26px ${FONT}`;
-      c.fillText(t('按 E 留言'), 256, 190);
-    }
-    shown.forEach((n, i) => {
-      const x = 22 + (i % 2) * 240;
-      const y = 72 + Math.floor(i / 2) * 130;
-      c.save();
-      c.translate(x + 110, y + 58);
-      c.rotate((((i * 37) % 5) - 2) * 0.02);
-      c.fillStyle = 'rgba(0,0,0,0.18)';
-      c.fillRect(-104, -50, 216, 116);
-      c.fillStyle = NOTE_COLORS[n.color | 0] ?? NOTE_COLORS[0];
-      c.fillRect(-108, -56, 216, 116);
-      // 圖釘
-      c.fillStyle = '#e25b4f';
-      c.beginPath();
-      c.arc(0, -48, 7, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = '#3a2a20';
-      c.textAlign = 'left';
-      c.font = `24px ${FONT}`;
-      wrap(c, n.text, 192).forEach((line, li) => c.fillText(line, -96, -10 + li * 30));
-      c.font = `18px ${FONT}`;
-      c.fillStyle = '#7a6250';
-      c.textAlign = 'right';
-      c.fillText(`— ${String(n.name).slice(0, 8)}`, 98, 50);
-      c.restore();
-    });
+  const draw = (notes = []) => {
+    drawBoard(canvas, notes, t('按 E 留言'));
     tex.needsUpdate = true;
-  }
+  };
   draw([]);
   return { group: g, draw };
 }
@@ -580,7 +494,7 @@ export function createForestRoom() {
     const v = new THREE.Vector3(c.x, 0, c.z).applyMatrix4(shrine.group.matrixWorld);
     world.colliders.push({ x: v.x, z: v.z, r: c.r });
   }
-  shrine.group.traverse((o) => o.isMesh && o.geometry.type !== 'ExtrudeGeometry' && occluders.push(o));
+  occluders.push(...shrine.blocks); // 擋鏡頭用的簡單方塊（看不到）
   const shrineFront = shrine.front.clone().applyMatrix4(shrine.group.matrixWorld);
   const nearShrine = (actions) =>
     Math.hypot(actions.player.position.x - shrineFront.x, actions.player.position.z - shrineFront.z) < 2.2;

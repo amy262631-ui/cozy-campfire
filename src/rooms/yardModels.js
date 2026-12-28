@@ -8,7 +8,7 @@ import { buildSakuraTree } from './sakuraYard.js'; // 🌸 門口櫻花樹
 import { buildSurprise } from './surpriseYard.js'; // 🎁 愚人節驚喜箱
 import { buildLion } from './lionYard.js'; // 🦁 舞獅門口擺飾
 import { buildYardSmall } from './yardSmall.js';
-import { buildYardEnnichi } from './yardEnnichi.js'; // 🏮 緣日手作：屋台、小神轎
+import { buildYardBig } from './yardBig.js';
 
 /**
  * 🚙 門口擺設的 3D 模型（原尺寸；營地裡會跟帳篷一起縮小）。
@@ -27,7 +27,7 @@ const glowMat = (color) => {
 };
 
 export function buildYard(id) {
-  const nu = buildYardSmall(id); // 🎨 12/28 新外型（作者「門口擺飾優化」）
+  const nu = buildYardSmall(id) ?? buildYardBig(id); // 🎨 12/28 新外型（作者「門口擺飾優化」）
   if (nu) return nu;
   const g = new THREE.Group();
   const add = (geo, m, x = 0, y = 0, z = 0) => {
@@ -53,126 +53,6 @@ export function buildYard(id) {
   const dark = mat(0x5a3c26);
 
   switch (id) {
-    case 'picnic': {
-      // 作者 11/22：坐下身體會卡進桌子 → 桌面窄一點、長椅往外移（0.65 → 0.85），長椅下面補椅腳
-      box(1.8, 0.08, 0.6, wood, 0, 0.75);
-      box(1.82, 0.02, 0.62, mat(0xd2453c), 0, 0.8); // 格子布
-      for (let i = -3; i <= 3; i++) box(0.06, 0.021, 0.63, mat(0xfff3e2), i * 0.26, 0.805);
-      for (const z of [-0.8, 0.8]) {
-        box(1.8, 0.06, 0.3, wood, 0, 0.42, z);
-        for (const x of [-0.75, 0.75]) box(0.07, 0.39, 0.07, dark, x, 0.2, z);
-      }
-      for (const x of [-0.7, 0.7]) for (const s of [-1, 1]) {
-        const leg = box(0.08, 0.85, 0.08, dark, x, 0.42, s * 0.3);
-        leg.rotation.x = s * 0.45;
-      }
-      box(0.36, 0.22, 0.26, mat(0xc8a477), 0.3, 0.92); // 野餐籃
-      add(new THREE.TorusGeometry(0.14, 0.02, 6, 12, Math.PI), dark, 0.3, 1.03, 0);
-      break;
-    }
-    case 'bike': {
-      const frame = mat(0x9ed8c2);
-      for (const x of [-0.5, 0.5]) {
-        const tire = add(new THREE.TorusGeometry(0.33, 0.04, 6, 20), mat(0x2a2522), x, 0.37, 0);
-        tire.rotation.y = 0;
-        cyl(0.02, 0.06, mat(0xb0a898), x, 0.37, 0, 6).rotation.x = Math.PI / 2;
-      }
-      const bar = (x0, y0, x1, y1) => {
-        const len = Math.hypot(x1 - x0, y1 - y0);
-        const b = box(len, 0.05, 0.05, frame, (x0 + x1) / 2, (y0 + y1) / 2, 0);
-        b.rotation.z = Math.atan2(y1 - y0, x1 - x0);
-      };
-      bar(-0.5, 0.37, -0.05, 0.4);
-      bar(-0.05, 0.4, 0.38, 0.75);
-      bar(-0.5, 0.37, -0.12, 0.75);
-      bar(-0.12, 0.75, 0.38, 0.75);
-      bar(0.38, 0.75, 0.5, 0.37);
-      box(0.24, 0.06, 0.12, mat(0x5a3c26), -0.14, 0.82, 0); // 座椅
-      box(0.06, 0.06, 0.5, mat(0xb0a898), 0.4, 0.92, 0); // 把手
-      box(0.3, 0.2, 0.32, mat(0xc8a477), 0.62, 0.86, 0); // 菜籃
-      for (const [c, z] of [[0xffb46b, -0.05], [0xf3a6c0, 0.07]]) add(new THREE.IcosahedronGeometry(0.06, 0), mat(c), 0.62, 1.0, z);
-      break;
-    }
-    case 'hammock': {
-      for (const x of [-1.3, 1.3]) {
-        cyl(0.1, 1.6, wood, x, 0.8, 0, 8);
-        cyl(0.13, 0.1, dark, x, 1.62, 0, 8);
-      }
-      const bed = add(new THREE.CylinderGeometry(0.45, 0.45, 2.2, 14, 1, true, Math.PI * 1.1, Math.PI * 0.8), mat(0xf4ead8, { side: THREE.DoubleSide }), 0, 1.15, 0);
-      bed.rotation.z = Math.PI / 2;
-      for (let i = 0; i < 4; i++) {
-        for (const r of [0.44, 0.46]) { // 裡面、外面都看得到條紋
-          const s = add(new THREE.CylinderGeometry(r, r, 0.14, 14, 1, true, Math.PI * 1.1, Math.PI * 0.8), mat(0xc9483c, { side: THREE.DoubleSide }), -0.75 + i * 0.5, 1.15, 0);
-          s.rotation.z = Math.PI / 2;
-        }
-      }
-      for (const s of [-1, 1]) {
-        const rope = box(0.3, 0.02, 0.02, dark, s * 1.15, 1.35, 0);
-        rope.rotation.z = s * -0.6;
-      }
-      add(new THREE.IcosahedronGeometry(0.16, 1), mat(0xffe08a), -0.6, 0.84, 0).scale.set(1.4, 0.6, 1); // 小枕頭
-      break;
-    }
-    case 'canoe': {
-      for (const x of [-0.9, 0.9]) {
-        for (const s of [-1, 1]) {
-          const leg = box(0.07, 1.0, 0.07, dark, x, 0.48, s * 0.25);
-          leg.rotation.x = s * 0.3;
-        }
-        box(0.1, 0.07, 0.7, wood, x, 0.9, 0);
-      }
-      const hull = add(new THREE.SphereGeometry(0.4, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat(0xc8763a), 0, 1.25, 0);
-      hull.scale.set(4.2, 0.9, 1);
-      // 作者 11/22：從上面看船是空的（只畫外面）→ 補船裡面（深一點的木頭色）、兩片坐板、一條條船肋
-      const inner = add(new THREE.SphereGeometry(0.385, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat(0xa8622e, { side: THREE.BackSide }), 0, 1.25, 0);
-      inner.scale.set(4.2, 0.88, 1);
-      for (const x of [-0.55, 0.55]) box(0.16, 0.035, 0.66, mat(0xe0b070), x, 1.19, 0);
-      for (const x of [-1.2, -0.9, -0.3, 0, 0.3, 0.9, 1.2]) {
-        const rib = add(new THREE.TorusGeometry(0.37, 0.012, 4, 12, Math.PI), mat(0x8a4a22), x, 1.25, 0);
-        rib.rotation.y = Math.PI / 2;
-        rib.rotation.z = Math.PI;
-        rib.scale.set(1, 0.85 * Math.sqrt(Math.max(0.15, 1 - (x / 1.68) ** 2)), Math.sqrt(Math.max(0.15, 1 - (x / 1.68) ** 2)));
-      }
-      const rim = add(new THREE.TorusGeometry(0.4, 0.035, 6, 24), mat(0x8a4a22), 0, 1.25, 0);
-      rim.rotation.x = Math.PI / 2;
-      rim.scale.set(4.2, 1, 1);
-      const pad = box(1.6, 0.04, 0.06, mat(0xe8c77e), 0.5, 0.25, 0.45);
-      pad.rotation.z = 0.35;
-      box(0.12, 0.04, 0.3, mat(0xe8c77e), 1.25, 0.52, 0.45).rotation.z = 0.35;
-      break;
-    }
-    case 'tarp': {
-      for (const [x, z] of [[-1.3, -1], [1.3, -1], [-1.3, 1], [1.3, 1]]) cyl(0.04, 1.9, dark, x, 0.95, z, 6);
-      const top = add(new THREE.PlaneGeometry(2.9, 2.4), mat(0xe0a83a, { side: THREE.DoubleSide }), 0, 1.95, 0);
-      top.rotation.x = -Math.PI / 2 + 0.12;
-      const chair = (x) => {
-        box(0.5, 0.05, 0.45, mat(0x5f8a5a), x, 0.42, 0.2);
-        const back = box(0.5, 0.5, 0.05, mat(0x5f8a5a), x, 0.68, -0.02);
-        back.rotation.x = -0.2;
-        for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(0.02, 0.42, mat(0x2a2522), x + sx * 0.22, 0.21, 0.2 + sz * 0.2, 5);
-      };
-      chair(-0.62); // 11/07：兩張椅子拉開一點，兩個人坐才不會撞在一起
-      chair(0.62);
-      cyl(0.08, 0.22, mat(0xc9483c), 0, 0.11, 0.6, 8); // 小保溫壺
-      break;
-    }
-    case 'jeep': {
-      const body = mat(0x4e6b40);
-      box(3.0, 0.7, 1.5, body, 0, 0.75);
-      box(1.7, 0.65, 1.4, body, -0.35, 1.42);
-      win(1.4, 0.45, -0.35, 1.45, 0.705);
-      win(1.4, 0.45, -0.35, 1.45, -0.705, Math.PI);
-      win(1.2, 0.45, 0.51, 1.45, 0, Math.PI / 2).material = glowMat(0xbfe0ff);
-      box(0.06, 0.25, 1.3, mat(0x2a2522), 1.53, 0.75); // 水箱罩
-      for (const z of [-0.45, 0.45]) add(new THREE.CircleGeometry(0.11, 10), glowMat(0xfff3c8), 1.535, 0.88, z).rotation.y = Math.PI / 2;
-      for (const [x, z] of [[-1.0, 0.72], [1.0, 0.72], [-1.0, -0.72], [1.0, -0.72]]) wheel(x, z, 0.38);
-      // 車頂行李
-      box(1.5, 0.05, 1.3, dark, -0.35, 1.78);
-      box(0.6, 0.3, 0.5, mat(0xc9483c), -0.65, 1.95, 0.2);
-      box(0.5, 0.25, 0.45, mat(0xe0a83a), -0.05, 1.93, -0.25);
-      cyl(0.32, 0.18, mat(0x2a2522), -1.62, 1.0, 0, 14).rotation.z = Math.PI / 2; // 備胎
-      break;
-    }
     case 'camper': {
       // 11/07 重新設計：圓角的復古小巴（紅色下半身＋奶油色上半身＋可愛的圓燈），原本是方盒子加半圓柱，作者覺得醜
       const cream = mat(0xf6ecd8);
@@ -283,76 +163,7 @@ export function buildYard(id) {
     }
     // ---- 🪑 門口桌椅 ----
     // ---- 🏮 日系風門口（作者 11/19） ----
-    case 'jp_garden': {
-      // 枯山水小庭園：白砂耙出波紋、三塊石頭、一點青苔、小松樹
-      const fr = mat(0x7a5a3a);
-      box(2.2, 0.06, 1.5, mat(0xeae6da), 0, 0.03);
-      for (const [w, d, x, z] of [[2.3, 0.1, 0, 0.8], [2.3, 0.1, 0, -0.8], [0.1, 1.6, 1.15, 0], [0.1, 1.6, -1.15, 0]]) box(w, 0.12, d, fr, x, 0.06, z);
-      const ripple = mat(0xd4cfbf);
-      for (let k = -5; k <= 5; k++) box(2.1, 0.012, 0.025, ripple, 0, 0.066, k * 0.13);
-      for (const [x, z, r] of [[-0.55, -0.2, 0.32], [0.45, 0.15, 0.36]]) {
-        for (let k = 1; k <= 3; k++) {
-          const ring = add(new THREE.TorusGeometry(r + k * 0.1, 0.012, 4, 24), mat(0xd4cfbf), x, 0.07, z);
-          ring.rotation.x = Math.PI / 2;
-        }
-        add(new THREE.CircleGeometry(r + 0.32, 20), mat(0xeae6da), x, 0.064, z).rotation.x = -Math.PI / 2;
-      }
-      const rock = mat(0x6a6660);
-      add(new THREE.DodecahedronGeometry(0.28, 0), rock, -0.55, 0.18, -0.2).scale.set(1.2, 0.9, 1);
-      add(new THREE.DodecahedronGeometry(0.2, 0), rock, -0.3, 0.12, -0.05);
-      add(new THREE.DodecahedronGeometry(0.32, 0), mat(0x5a5650), 0.45, 0.2, 0.15).scale.set(1, 1.2, 0.9);
-      add(new THREE.SphereGeometry(0.18, 8, 5), mat(0x5a8a4a), -0.55, 0.1, 0.05).scale.set(1.4, 0.35, 1);
-      add(new THREE.SphereGeometry(0.16, 8, 5), mat(0x5a8a4a), 0.62, 0.08, 0.35).scale.set(1.3, 0.35, 1.1);
-      // 角落小松樹
-      const pt = cyl(0.05, 0.6, mat(0x6a4a30), 0.85, 0.36, -0.5, 6);
-      pt.rotation.z = -0.25;
-      for (const [x, y, r] of [[0.95, 0.72, 0.2], [0.75, 0.62, 0.16], [1.0, 0.55, 0.14]]) add(new THREE.SphereGeometry(r, 8, 5), mat(0x3f6a3a), x, y, -0.5).scale.set(1.5, 0.5, 1.1);
-      break;
-    }
-    case 'jp_torii': {
-      // ⛩️ 小鳥居（月票）：朱紅色，可以從中間走過去
-      const red = mat(0xd2452c);
-      const blk = mat(0x2a2522);
-      for (const x of [-0.8, 0.8]) {
-        cyl(0.09, 2.1, red, x, 1.05, 0, 12);
-        cyl(0.12, 0.2, blk, x, 0.1, 0, 12);
-      }
-      box(2.0, 0.14, 0.18, red, 0, 1.75);
-      const top = box(2.5, 0.12, 0.26, blk, 0, 2.18);
-      top.scale.set(1, 1, 1);
-      box(2.3, 0.14, 0.24, red, 0, 2.06);
-      for (const s of [-1, 1]) box(0.24, 0.1, 0.26, blk, s * 1.25, 2.24).rotation.z = s * 0.25;
-      box(0.12, 0.32, 0.14, red, 0, 1.9);
-      box(0.3, 0.2, 0.04, mat(0x2a2522), 0, 1.92, 0.08);
-      box(0.24, 0.14, 0.01, mat(0xe8c25a), 0, 1.92, 0.105);
-      break;
-    }
     // ---- 🏰 歐風門口（作者 11/19） ----
-    case 'eu_rosearch': {
-      // 玫瑰花拱門：白色拱門爬滿玫瑰，中間可以走過去
-      const w = mat(0xf6f2ea);
-      for (const x of [-0.8, 0.8]) for (const z of [-0.2, 0.2]) cyl(0.04, 1.6, w, x, 0.8, z, 6);
-      for (const z of [-0.2, 0.2]) {
-        const arc = add(new THREE.TorusGeometry(0.8, 0.04, 6, 20, Math.PI), w, 0, 1.6, z);
-        arc.scale.y = 0.55;
-      }
-      for (let k = 0; k <= 8; k++) {
-        const a = (k / 8) * Math.PI;
-        box(0.03, 0.03, 0.44, w, Math.cos(a) * 0.8, 1.6 + Math.sin(a) * 0.44, 0);
-      }
-      const leaf = mat(0x4a7a3a);
-      const rose = [mat(0xd2453c), mat(0xf2a0b0), mat(0xffffff)];
-      for (let k = 0; k < 34; k++) {
-        const t = k / 33;
-        const a = t * Math.PI;
-        const onArc = k % 3 !== 0;
-        const x = onArc ? Math.cos(a) * 0.8 : (k % 2 ? -0.8 : 0.8);
-        const y = onArc ? 1.6 + Math.sin(a) * 0.44 : 0.3 + (k % 11) * 0.12;
-        add(new THREE.SphereGeometry(0.09, 6, 4), leaf, x, y, (k % 2 ? 0.22 : -0.22)).scale.set(1.3, 0.8, 1);
-        add(new THREE.SphereGeometry(0.055, 6, 4), rose[k % 3], x + 0.04, y + 0.03, (k % 2 ? 0.27 : -0.27));
-      }
-      break;
-    }
     case 'sakura_tree':
       buildSakuraTree(g);
       break;
@@ -368,33 +179,6 @@ export function buildYard(id) {
     case 'cny_lion':
       buildLion(g);
       break;
-    case 'eu_fountain': {
-      // ⛲ 小噴水池（月票）：水會一直往上噴、落下來
-      const st = mat(0xd8d2c4);
-      add(new THREE.CylinderGeometry(1.0, 1.05, 0.4, 20), st, 0, 0.2, 0);
-      add(new THREE.CylinderGeometry(0.9, 0.9, 0.02, 20), mat(0x6ab0d8, { transparent: true, opacity: 0.8 }), 0, 0.38, 0);
-      cyl(0.12, 0.7, st, 0, 0.6, 0, 10);
-      add(new THREE.CylinderGeometry(0.42, 0.2, 0.14, 16), st, 0, 0.98, 0);
-      add(new THREE.CylinderGeometry(0.36, 0.36, 0.02, 16), mat(0x6ab0d8, { transparent: true, opacity: 0.8 }), 0, 1.04, 0);
-      cyl(0.06, 0.3, st, 0, 1.18, 0, 8);
-      add(new THREE.SphereGeometry(0.1, 8, 6), st, 0, 1.36, 0);
-      const drops = [];
-      const dm = mat(0xbfe6ff, { transparent: true, opacity: 0.85 });
-      for (let k = 0; k < 24; k++) {
-        const d = add(new THREE.SphereGeometry(0.025, 5, 4), dm, 0, 1.4, 0);
-        d.userData.a = (k / 24) * Math.PI * 2;
-        d.userData.ph = (k * 0.37) % 1;
-        drops.push(d);
-      }
-      g.userData.tick = (_dt, t) => {
-        for (const d of drops) {
-          const f = (t * 0.7 + d.userData.ph) % 1;
-          const r = 0.1 + f * 0.32;
-          d.position.set(Math.cos(d.userData.a) * r, 1.42 + Math.sin(f * Math.PI) * 0.35 - f * 0.4, Math.sin(d.userData.a) * r);
-        }
-      };
-      break;
-    }
     // ---- 🐉 古風門口（作者 11/19） ----
     case 'ny_couplet': {
       // 🧨 喜氣門框春聯組（2027/1 新年，作者規劃）：紅木小門框，兩邊直的春聯「福星高照」「萬事如意」、上面橫批「新年快樂」，
@@ -433,66 +217,8 @@ export function buildYard(id) {
       g.userData.glow = { x: 0, y: 1.8, z: 0.2, color: 0xff7050 };
       break;
     }
-    case 'cn_bamboo': {
-      // 竹林小景：一叢竹子＋石頭
-      const bam = mat(0x6a9a4a);
-      const bam2 = mat(0x5a8a3a);
-      for (let k = 0; k < 9; k++) {
-        const x = Math.sin(k * 2.3) * 0.45;
-        const z = Math.cos(k * 1.7) * 0.3;
-        const h = 1.6 + (k % 3) * 0.35;
-        const c = cyl(0.04, h, k % 2 ? bam : bam2, x, h / 2, z, 6);
-        c.rotation.z = Math.sin(k) * 0.06;
-        for (let j = 1; j < 4; j++) box(0.09, 0.02, 0.09, mat(0x4a7a2a), x, (h / 4) * j, z);
-        for (let j = 0; j < 3; j++) {
-          const lf = add(new THREE.ConeGeometry(0.05, 0.32, 3), mat(0x4a8a3a), x + (j - 1) * 0.12, h - 0.1 - j * 0.15, z);
-          lf.rotation.z = (j - 1) * 1.2;
-          lf.scale.z = 0.3;
-        }
-      }
-      add(new THREE.DodecahedronGeometry(0.26, 0), mat(0x7a766c), 0.6, 0.16, 0.3).scale.set(1.3, 0.7, 1);
-      add(new THREE.DodecahedronGeometry(0.16, 0), mat(0x8a867c), 0.85, 0.1, 0.05);
-      break;
-    }
-    case 'cn_pavilion': {
-      // 🏯 小涼亭（月票）：紅柱、黑瓦屋頂（四個角翹起來），裡面石桌、兩張石凳可以坐
-      const red = mat(0xb8382a);
-      const tile = mat(0x2e2a28);
-      const st = mat(0xa8a49a);
-      box(2.2, 0.12, 2.2, mat(0x8a867c), 0, 0.06);
-      for (const x of [-0.85, 0.85]) for (const z of [-0.85, 0.85]) cyl(0.07, 1.9, red, x, 1.07, z, 10);
-      for (const z of [-0.85, 0.85]) box(1.84, 0.1, 0.1, red, 0, 1.95, z);
-      for (const x of [-0.85, 0.85]) box(0.1, 0.1, 1.84, red, x, 1.95, 0);
-      for (const z of [-0.85, 0.85]) box(1.6, 0.16, 0.04, mat(0x2a6a5a), 0, 1.82, z);
-      const roof = add(new THREE.ConeGeometry(1.75, 0.8, 4), tile, 0, 2.38, 0);
-      roof.rotation.y = Math.PI / 4;
-      box(2.3, 0.08, 2.3, tile, 0, 2.02);
-      for (const x of [-1, 1]) for (const z of [-1, 1]) {
-        const tip = box(0.08, 0.08, 0.45, tile, x * 1.18, 2.12, z * 1.18);
-        tip.rotation.y = Math.atan2(x, z);
-        tip.rotation.x = -0.6;
-      }
-      add(new THREE.SphereGeometry(0.1, 8, 6), mat(0xc8a050), 0, 2.84, 0);
-      // 石桌、石凳
-      cyl(0.12, 0.6, st, 0, 0.42, 0, 10);
-      cyl(0.34, 0.07, st, 0, 0.74, 0, 14);
-      for (const x of [-0.6, 0.6]) {
-        cyl(0.16, 0.34, st, x, 0.29, 0, 10);
-        cyl(0.18, 0.04, mat(0xb8b4aa), x, 0.47, 0, 10);
-      }
-      cyl(0.05, 0.06, mat(0x5a8aa8), 0.08, 0.8, 0.04, 8); // 茶壺
-      for (const [x, z] of [[-0.1, 0.1], [-0.05, -0.12]]) cyl(0.025, 0.035, mat(0xf3eee2), x, 0.795, z, 8);
-      break;
-    }
-    case 'xm_doorarch': {
-      // 💡 門口燈串拱門：跟屋內的燈串拱門同一個樣子（營地裡放大，立在進家門的小路上）
-      const a = buildFurniture('xm_arch');
-      g.add(a);
-      g.userData.tick = a.userData.tick;
-      break;
-    }
     default:
-      if (!buildYardEnnichi(id, { g, add, box, cyl, mat, glowMat })) box(0.5, 0.5, 0.5, mat(0xffffff), 0, 0.25);
+      box(0.5, 0.5, 0.5, mat(0xffffff), 0, 0.25);
   }
   g.traverse((o) => o.isMesh && (o.castShadow = true));
   return g;

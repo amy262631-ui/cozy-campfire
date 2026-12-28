@@ -460,6 +460,7 @@ const B = {
     k.shine = 1;
   },
 };
+const CAR_W = 1.2;
 export const BIG_NEW = Object.keys(B);
 
 let signTex = null;
@@ -486,6 +487,7 @@ export function buildYardBig(id) {
   if (!B[id]) return null;
   const k = new Kit();
   B[id](k);
+  if (id === 'jeep') for (const q of [...k.solid, ...k.lit]) q.applyMatrix4(new THREE.Matrix4().makeScale(1, 1, CAR_W)); // 🚙 加寬，坐得下四個人
   const g = k.build();
   if (k.glow) g.userData.glow = k.glow;
   if (k.panes) {
@@ -495,6 +497,7 @@ export function buildYardBig(id) {
     for (const s of [-1, 1]) for (const [[x, y], [w, h]] of k.panes) pane(w, h, x, y, s * 0.73, s > 0 ? 0 : PI);
     pane(1.4, 0.88, 0.75, 1.54, 0, PI / 2, 0.13);
     pane(1.4, 0.84, -1.47, 1.545, 0, -PI / 2);
+    for (const q of list) q.applyMatrix4(new THREE.Matrix4().makeScale(1, 1, CAR_W));
     const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshStandardMaterial({ color: 0xe6f4f2, emissive: 0xffd890, emissiveIntensity: 0.16, transparent: true, opacity: 0.24, roughness: 0.1, depthWrite: false, side: THREE.DoubleSide }));
     m.userData.ownMat = true;
     g.add(m);
