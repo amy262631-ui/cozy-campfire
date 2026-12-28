@@ -280,7 +280,7 @@ export const OUTFITS = [
   { id: 'mk_sweat', slot: 'clip', kind: 'manga', st: 'sweat', c1: 0x72c4f6, icon: '💦', zh: '冷汗髮夾', src: 'fish', from: '2027-01-01', price: 50 },
   { id: 'mk_zzz', slot: 'clip', kind: 'manga', st: 'zzz', c1: 0x8f86d8, icon: '💤', zh: '打瞌睡髮夾', src: 'fish', from: '2027-01-01', price: 50 },
   // 🐛🦋 2027/3 毛毛蟲變蝴蝶裝（作者 12/24 18:40；一整套占外套一格；模型和變身在 player/outfitBug.js）
-  { id: 'bug_suit', slot: 'coat', kind: 'bugsuit', c1: 0x9ed25a, c2: 0x7a56d8, colors: [[0x9ed25a, 0x7a56d8], [0xffb04a, 0x3a2418], [0xf8b0cc, 0xa878e0]], czh: ['青綠', '橘子', '粉紅'], icon: '🐛', zh: '毛毛蟲變蝴蝶裝', src: 'fish', from: '2027-03-01', price: 350 },
+  { id: 'bug_suit', slot: 'coat', kind: 'bugsuit', c1: 0x9ed25a, c2: 0x4fbf5c, colors: [[0x9ed25a, 0x4fbf5c], [0xffb04a, 0x3a2418], [0xf8b0cc, 0xa878e0], [0x62b0f0, 0x1c5cf0]], czh: ['青綠', '橘子', '粉紅', '藍閃蝶'], icon: '🐛', zh: '毛毛蟲變蝴蝶裝', src: 'fish', from: '2027-03-01', price: 350 },
   // 🪁 2027/3/1 我的魚風箏：放哪一條魚塞在「第幾色」裡（game/kite.js）；買一次，自己釣過的都能換
   { id: 'fish_kite', slot: 'hand', kind: 'kite', fishPick: 1, c1: 0xffa040, c2: 0xe8a050, icon: '🪁', zh: '我的魚風箏', src: 'fish', from: '2027-03-01', price: 275 },
   // 👑 小海王子（作者 12/28；跟月票的珍珠人魚同一條魚尾，放一般小舖）

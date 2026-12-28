@@ -11,17 +11,19 @@ import { slimGeo } from '../scene/slimGeo.js';
 export const PUPA_AFTER = 10; // 坐幾秒結蛹
 export const FLY_SECS = 60;
 const REST = new Set(['sit', 'lookUp', 'sleep']); // 這些姿勢才會結蛹（釣魚、烤棉花糖、騎車不會）
-// [身體, 肚子, 斑點, 觸角和腳, 翅膀, 翅膀邊, 翅膀點, 蝴蝶身體]
+// [身體, 肚子, 斑點, 觸角和腳, 翅膀, 翅膀邊, 翅膀點, 蝴蝶身體, 翅膀靠身體那邊（有的話就漸層）, 會閃嗎]
 const LOW = new THREE.SphereGeometry(1, 7, 5);
 const COLS = [
-  [0x9ed25a, 0xd2f09a, 0xffe27a, 0xff9a5a, 0x7a56d8, 0x2f6ad8, 0xd8c8ff, 0x6a4ac8],
+  [0x9ed25a, 0xd2f09a, 0xffe27a, 0xff9a5a, 0x4fbf5c, 0x1f6a40, 0xfff2a0, 0x6cc258, 0xc4f088], // 綠 → 綠蝴蝶（作者 12/28 19:09：綠毛毛蟲要變綠蝴蝶，原本是紫的）
   [0xffb04a, 0xffe0a0, 0x5a4030, 0xff6a5a, 0xff9632, 0x3a2418, 0xffe8b0, 0x4a3024],
   [0xf8b0cc, 0xffe2ee, 0xfff4b0, 0xb890e8, 0xffa6d0, 0xa878e0, 0xfffafc, 0xc890e0],
+  [0x62b0f0, 0xd0ecff, 0xfff0a0, 0x3f62d0, 0x2470ff, 0x101430, 0xf4fbff, 0x34448e, 0x7cecff, 1], // 🦋 藍閃蝶（作者 12/28 19:09）：翅膀亮亮的，會閃
 ];
 const HEAD = [0, 0.82, 0.02]; // 頭的中心（跟 ProceduralFox 一樣）
 const V = (a) => new THREE.Vector3(...a);
 const C = (h) => new THREE.Color(h);
 let MAT = null;
+let SHINE = null;
 const made = new Map();
 
 /** 每個點自己算顏色 */
@@ -38,15 +40,29 @@ function paint(p, geo, fn, m) {
 /** 一節一節的身體：蓋住本來的肚子（最寬 0.35、前面到 0.335） */
 function ribs(p, main, belly, n = 3) {
   const pts = [];
-  const N = 27;
+  const N = 36;
   for (let i = 0; i <= N; i++) {
     const u = i / N;
     const y = 0.05 + u * 0.55;
     const env = 0.375 * Math.sin(Math.min(1, u * 0.62 + 0.3) * Math.PI) ** 0.45;
     pts.push(new THREE.Vector2(i ? env + 0.035 * Math.abs(Math.sin(u * Math.PI * n)) ** 0.6 : 0.24, y));
   }
-  const g = new THREE.LatheGeometry(pts, 26);
+  const g = new THREE.LatheGeometry(pts, 52);
   g.scale(1, 1, 0.97);
+  // 肚子的邊：每一圈最靠近邊線的那一點，拉到剛好在線上，邊邊才不會鋸齒
+  const q = g.attributes.position;
+  const W = N + 1;
+  for (let j = 0; j < W; j++) {
+    const y = pts[j].y;
+    const xb = 0.24 * Math.sqrt(Math.max(0, 1 - ((y - 0.31) / 0.25) ** 2));
+    if (!xb) continue;
+    for (const s of [-1, 1]) {
+      let best = -1;
+      for (let i = 0; i <= 52; i++) if (q.getZ(i * W + j) > 0.1 && (best < 0 || Math.abs(q.getX(i * W + j) - s * xb) < Math.abs(q.getX(best * W + j) - s * xb))) best = i;
+      const X = s * xb * 0.998;
+      if (best >= 0) q.setXYZ(best * W + j, X, y, Math.sqrt(Math.max(0, pts[j].x ** 2 - X * X)) * 0.97);
+    }
+  }
   paint(p, g, (x, y, z) => (z > 0.2 && (x / 0.24) ** 2 + ((y - 0.31) / 0.25) ** 2 < 1 ? belly : main));
 }
 /** 帽子：包住頭，前面開一個橢圓露出臉（在頭的座標裡） */
@@ -90,14 +106,14 @@ const feelers = (p, stalk, tip, r = 0.013, R = 0.043) => {
   }
 };
 /** 一邊的翅膀（往 +x 張開；根部在原點） */
-function wing(p, [main, edge, dot]) {
+function wing(p, [main, edge, dot, inner]) {
   const up = [[0.1, 0.35, 0.45, 0.72, 0.78, 0.66], [0.98, 0.6, 0.86, 0.3, 0.68, 0.12], [0.5, -0.04, 0.2, -0.06, 0, 0]];
   const low = [[0.2, 0, 0.5, -0.02, 0.6, -0.2], [0.68, -0.42, 0.48, -0.62, 0.32, -0.56], [0.14, -0.48, 0.04, -0.2, 0, 0]];
   const flat = (L, k, dx, dy, z, c, seg) => {
     const s = new THREE.Shape();
     s.moveTo(0, 0);
     for (const b of L) s.bezierCurveTo(...b);
-    paint(p, new THREE.ShapeGeometry(s, seg).toNonIndexed(), () => c, new THREE.Matrix4().makeScale(k, k, 1).setPosition(dx, dy, z));
+    paint(p, new THREE.ShapeGeometry(s, seg).toNonIndexed(), c === main && inner ? (x, y) => C(inner).lerp(C(main), Math.min(1, Math.hypot(x, y) / 0.72) ** 1.3) : () => c, new THREE.Matrix4().makeScale(k, k, 1).setPosition(dx, dy, z));
   };
   for (const [L, dy, n] of [[up, 0.035, 14], [low, -0.03, 12]]) {
     flat(L, 1, 0, 0, 0, edge, n);
@@ -128,9 +144,9 @@ const MAKE = {
     p.ball(1, b, 0, 0, 0);
     p.tube([[0, 0.7, -0.4], [0, 1.5, -1.1], [0, 1.7, -1.9]], 0.17, a, 8);
   },
-  fly: (p, k) => ribs(p, k[4] === 0xff9632 ? k[7] : k[4], 0xfff6e4),
+  fly: (p, k) => ribs(p, k[4] === 0xff9632 || k[8] ? k[7] : k[4], 0xfff6e4),
   feel: (p, k) => (feelers(p, 0x3a2e40, k[6], 0.011, 0.034), fluff(p)),
-  wingL: (p, k) => wing(p, [k[4], k[5], k[6]]),
+  wingL: (p, k) => wing(p, [k[4], k[5], k[6], k[8]]),
   /** 蛹：包住整個人，臉那邊開一個小窗（在身體的座標裡；坐下時地面大約 y 0.1） */
   pupa(p, [c, b]) {
     const pts = [[0.02, 0.03], [0.26, 0.05], [0.4, 0.2], [0.47, 0.42], [0.495, 0.66], [0.485, 0.88], [0.42, 1.08], [0.29, 1.24], [0.12, 1.36], [0.001, 1.4]].map(([r, y]) => new THREE.Vector2(r, y));
@@ -195,7 +211,14 @@ function mesh(kind, ci) {
     made.set(key, slimGeo(p.done()));
   }
   MAT ??= Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }), { userData: { shared: true } });
-  const m = new THREE.Mesh(made.get(key), MAT);
+  // 🦋 藍閃蝶的翅膀：像緞面一樣，搧動時會一閃一閃
+  const shiny = kind === 'wingL' && COLS[ci]?.[9];
+  if (shiny) SHINE ??= Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.1, side: THREE.DoubleSide }), {
+    userData: { shared: true },
+    // 照翅膀自己的顏色透一點光：晚上也亮亮的，深色的邊不會跟著變亮
+    onBeforeCompile: (sh) => (sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor.rgb * 0.5;')),
+  });
+  const m = new THREE.Mesh(made.get(key), shiny ? SHINE : MAT);
   m.name = 'pass';
   m.castShadow = kind !== 'bit';
   return m;
