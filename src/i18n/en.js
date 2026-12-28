@@ -7898,6 +7898,7 @@ export const EN = {
   "去": "Go",
   "📌 小細節（中途離開、不算的情況）": "📌 Details (leaving early, what doesn't count)",
   "🏢 家人、同事用同一個 Wi‑Fi 也算，規則都一樣": "🏢 Family or coworkers on the same Wi‑Fi count too, same rules",
+  "🌟 邀請新朋友每天最多算 {n} 位": "🌟 Up to {n} new friends count per day",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",
