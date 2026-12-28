@@ -11,6 +11,7 @@
  *   'carrot'   指定材料      '@veg'  某一類（veg／mush／fruit／flower／bug／stone／shell／treasure）
  *   'f5'       指定魚種      'f*'    任意一條魚    'F'  任意一條魚，而且菜名會帶魚的名字（例如 紅燒{魚}）
  *   't:old_boot' 指定垃圾
+ *   '#green'   幾種裡面挑一種（POT_GROUPS；給「提示寫得比較寬」的隱藏料理）；食譜加 distinct＝每格要放不一樣的
  * 種類 kind：''（一般）、'hidden'（隱藏：顯示 ??? 和提示）、'unlock'（要先達成條件才煮得出來）、'survival'（🥾 求生料理）
  * ⚠️ id 存檔用，不能改。
  */
@@ -89,6 +90,14 @@ export const unlockLabel = (u, tr = (s) => s) =>
         ? tr('把棉花糖烤成黑炭 {n} 次（烤到全黑才算）', { n: u.n }) // 作者 11/27：「有點焦」不算，寫清楚
         : tr('烤棉花糖 {n} 次', { n: u.n });
 
+/** 🐼 12/29 作者：提示寫「白色的菜」，白玉苦瓜也是 → 符合提示的都算（出新的菜、菇、堅果時記得看要不要加進來） */
+export const POT_GROUPS = {
+  green: { icon: '🥬', zh: '綠色的菜', ids: ['cabbage', 'cucumber', 'pepper', 'edamame', 'scallion', 'bitter_green', 'bitter_wild', 'loofah'] },
+  white: { icon: '🤍', zh: '白色的菜', ids: ['moon_radish', 'bitter_white', 'garlic'] },
+  nut: { icon: '🌰', zh: '堅果（不同種）', ids: ['acorn', 'hazelnut', 'chestnut'] },
+  raremush: { icon: '🍄', zh: '難找的菇（不同種）', ids: ['morel', 'glow_mush', 'lions_mane', 'earthstar', 'rainbow_mush'] },
+};
+
 export const POT_RECIPES = [
   // ---- 🐟 魚料理（菜名帶魚的名字，每種魚都算一道）----
   { id: 'grill', icon: '🔥', zh: '炭烤{fish}', need: ['F'], fx: ['fish', 1] },
@@ -152,10 +161,10 @@ export const POT_RECIPES = [
   { id: 'sakura_chazuke', icon: '🍵', zh: '櫻花鮭魚茶泡飯', need: ['f5', '@flower'], kind: 'hidden', hint: '台灣的國寶魚＋一朵花', fx: ['gather', 2] },
   { id: 'galaxy_jelly', icon: '🌌', zh: '銀河星砂凍', need: ['f14', 'star_sand'], kind: 'hidden', hint: '星空的魚＋星砂', fx: ['idle', 2] },
   { id: 'unicorn_parfait', icon: '🦄', zh: '彩虹獨角魚聖代', need: ['f44', 'gold_berry'], kind: 'hidden', hint: '帶來好運的魚＋金色的果實', fx: ['speed', 2] },
-  { id: 'pinecone_bake', icon: '🌰', zh: '焗烤松果魚', need: ['f41', 'acorn', 'hazelnut'], kind: 'hidden', hint: '營地吉祥物魚＋兩種堅果', fx: ['idle', 2] },
-  { id: 'panda_bento', icon: '🐼', zh: '熊貓便當', need: ['f40', 'cabbage', 'moon_radish'], kind: 'hidden', hint: '黑白配色的魚＋綠色的菜＋白色的菜', fx: ['gather', 2] },
+  { id: 'pinecone_bake', icon: '🌰', zh: '焗烤松果魚', need: ['f41', '#nut', '#nut'], distinct: true, kind: 'hidden', hint: '營地吉祥物魚＋兩種堅果', fx: ['idle', 2] },
+  { id: 'panda_bento', icon: '🐼', zh: '熊貓便當', need: ['f40', '#green', '#white'], kind: 'hidden', hint: '黑白配色的魚＋綠色的菜＋白色的菜', fx: ['gather', 2] },
   { id: 'gold_pudding', icon: '🌟', zh: '黃金布丁', need: ['gold_egg', 'gold_berry'], kind: 'hidden', hint: '很稀有的蛋＋金色的果實', fx: ['speed', 2], from: '2026-11-22' },
-  { id: 'shroom_king', icon: '🍄', zh: '菇菇之王鍋', need: ['morel', 'glow_mush', 'lions_mane', 'earthstar'], kind: 'hidden', hint: '四種很難找到的菇', fx: ['gather', 2] },
+  { id: 'shroom_king', icon: '🍄', zh: '菇菇之王鍋', need: ['#raremush', '#raremush', '#raremush', '#raremush'], distinct: true, kind: 'hidden', hint: '四種很難找到的菇', fx: ['gather', 2] },
   // ---- 🔒 解鎖型隱藏食譜（達成條件才煮得出來）----
   { id: 'salmon_set', icon: '🍱', zh: '國寶鮭魚定食', need: ['f5', 'cabbage', 'carrot'], kind: 'unlock', unlock: { fish: 5, n: 5 }, fx: ['fish', 2] },
   { id: 'creek_bites', icon: '🐟', zh: '酥炸小溪哥一口吃', need: ['f0', 'f0', 'f0'], kind: 'unlock', unlock: { fish: 0, n: 30 }, fx: ['speed', 2] },
@@ -269,6 +278,7 @@ function slotScore(spec, it, strict) {
   if (spec === 'F' || spec === 'f*') return it.k === 'f' ? 1 : 0;
   if (spec[0] === 'f' && /^f\d+$/.test(spec)) return it.k === 'f' && it.id === Number(spec.slice(1)) ? 3 : 0;
   if (spec.startsWith('t:')) return it.type === 'trash' && it.id === spec.slice(2) ? 3 : 0; // 🐛 12/22 「留著做手作」搬到採集籃的垃圾（m:）也算，不只垃圾袋（t:）
+  if (spec[0] === '#') return it.k === 'm' && POT_GROUPS[spec.slice(1)].ids.includes(it.id) ? 2 : 0;
   if (spec[0] === '@') return it.k === 'm' && it.type === spec.slice(1) ? 1 : 0;
   if (spec === 'egg' && !strict && it.k === 'm' && (it.id === 'duck_egg' || it.id === 'gold_egg')) return 2; // 🌟 12/23 玩家回報：金蛋也算蛋（原本金蛋配什麼都變成家常炒時蔬）  // 🪺 12/15 作者：鴨蛋也算蛋（鹹鴨蛋不算）
   return it.k === 'm' && it.id === spec ? 3 : 0;
@@ -277,6 +287,7 @@ function slotScore(spec, it, strict) {
 function fit(recipe, items) {
   const need = recipe.need;
   if (need.length !== items.length) return null;
+  if (recipe.distinct && new Set(items.map((x) => `${x.k}${x.id}`)).size !== items.length) return null;
   let best = null;
   const used = new Array(items.length).fill(false);
   const go = (si, score, fish) => {

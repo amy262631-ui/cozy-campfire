@@ -60,7 +60,9 @@ for (const file of ['src/game/furniture.js', 'src/rooms/yardModels.js']) {
 }
 {
   // 自由料理和食譜的菜名不能一樣（圖鑑會看起來像重複）
-  const { POT_RECIPES } = await import(new URL('src/game/potCooking.js', root));
+  const { POT_RECIPES, POT_GROUPS } = await import(new URL('src/game/potCooking.js', root));
+  const { materialOf } = await import(new URL('src/game/materials.js', root));
+  for (const g of Object.values(POT_GROUPS)) for (const id of g.ids) if (!materialOf(id)) bad.push(`料理「${g.zh}」裡沒有這樣材料：${id}`);
   const { DISHES } = await import(new URL('src/game/cooking.js', root));
   const names = new Set(DISHES.map((d) => d.zh));
   for (const r of POT_RECIPES) if (r.basic && names.has(r.zh)) bad.push(`家常菜「${r.zh}」跟食譜重名`);

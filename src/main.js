@@ -191,7 +191,7 @@ const wdHex = (c) => `#${(c ?? 0).toString(16).padStart(6, '0')}`;
 /** 🎨 12/18 一色一買：這件買了哪幾色（舊資料沒有記錄＝只有現在穿的那色）；月票造型不用一色一買 */
 const ownColsOf = (lk, o) => (o.src !== 'fish' ? o.colors.map((_, i) => i) : lk.oc?.[o.id] ?? (lk.outfits?.includes(o.id) ? [lk.wearC?.[o.id] | 0] : []));
 const wdSw = (o, cc) => (cc[1] != null && o.colors.every((x) => x[0] === cc[0]) ? `linear-gradient(135deg, ${wdHex(cc[0])} 45%, ${wdHex(cc[1])} 45%)` : wdHex(cc[0]));
-import { SOOTY_AT, SEASONINGS, SEASON_BY_ID, SEASON_PRICE, SEASON_USES, SEASON_MAX, POT_MAX, POT_RECIPES, DARK, FLAVORS, FLAVOR_TOTAL, unlockHave, unlockLabel, potResult, POT_AQ_TYPES, POT_AQ_NO } from './game/potCooking.js';
+import { SOOTY_AT, SEASONINGS, SEASON_BY_ID, SEASON_PRICE, SEASON_USES, SEASON_MAX, POT_MAX, POT_RECIPES, POT_GROUPS, DARK, FLAVORS, FLAVOR_TOTAL, unlockHave, unlockLabel, potResult, POT_AQ_TYPES, POT_AQ_NO } from './game/potCooking.js';
 import { initAwayNews, replyBoxHtml, bindReplyBox } from './ui/AwayNews.js';
 import { DISHES, DISH_BY_ID, dishName, myDishes as ownedDishes, activeBuff, DISH_FX, BUFFS, BUFF_MS, homeCanCook, dishOn, dishLimited, seaOk, spaEggN, spaEggOk, OVEN_GAME, bookOver } from './game/cooking.js';
 import { museumItems, museumCats, MUSEUM_BY_ID, dishFits } from './game/museum.js';
@@ -2466,6 +2466,8 @@ async function init() {
         ? `🐟 ${FISH[Number(sp.slice(1))]?.name ?? ''}`
         : sp.startsWith('t:')
           ? `${TRASH_BY_ID[sp.slice(2)]?.icon ?? ''} ${t(TRASH_BY_ID[sp.slice(2)]?.zh ?? '')}`
+          : sp[0] === '#'
+            ? `${POT_GROUPS[sp.slice(1)].icon} ${t(POT_GROUPS[sp.slice(1)].zh)}`
           : sp[0] === '@'
             ? specLabel({ type: sp.slice(1) }, t)
             : specLabel({ id: sp }, t);
@@ -2602,6 +2604,7 @@ async function init() {
     if (sp === 'F' || sp === 'f*') toks = Object.keys(pot?.fk ?? {}).map((i) => `f:${i}`);
     else if (/^f\d+$/.test(sp)) toks = [`f:${sp.slice(1)}`];
     else if (sp.startsWith('t:')) toks = [sp, `m:${sp.slice(2)}`]; // 🐛 12/22 垃圾袋、採集籃（留著做手作）都算
+    else if (sp[0] === '#') toks = POT_GROUPS[sp.slice(1)].ids.map((id) => `m:${id}`); // 🐼 12/29
     else if (sp[0] === '@') toks = Object.keys(pot?.basket ?? {}).filter((id) => materialOf(id)?.type === sp.slice(1)).map((id) => `m:${id}`);
     else if (sp === '*') toks = Object.keys(pot?.basket ?? {}).filter((id) => FOOD_TYPES.includes(materialOf(id)?.type)).map((id) => `m:${id}`);
     else toks = [`m:${sp}`];
@@ -2609,7 +2612,7 @@ async function init() {
   };
   /** 自動挑材料：指定的先挑，再挑「任意一類」，最後「任意魚／任意一樣」挑數量最多的；挑完確認真的會煮出這道（不會變成別的隱藏料理） */
   const againPick = (r) => {
-    const rank = (sp) => (sp === '*' ? 3 : sp === 'F' || sp === 'f*' ? 2 : sp[0] === '@' ? 1 : 0);
+    const rank = (sp) => (sp === '*' ? 3 : sp === 'F' || sp === 'f*' ? 2 : sp[0] === '@' || sp[0] === '#' ? 1 : 0);
     const order = r.need.map((sp, i) => [sp, i]).sort((a, b) => rank(a[0]) - rank(b[0]));
     const used = {};
     const out = new Array(r.need.length);
@@ -2639,7 +2642,7 @@ async function init() {
     const left = {};
     const lack = [];
     for (const [sp] of order) {
-      const tk = againCands(sp).find((x) => (left[x] ?? 0) < potCount(x));
+      const tk = againCands(sp).find((x) => (left[x] ?? 0) < (r.distinct ? 1 : potCount(x)));
       if (tk) left[tk] = (left[tk] ?? 0) + 1;
       else lack.push(sp);
     }
