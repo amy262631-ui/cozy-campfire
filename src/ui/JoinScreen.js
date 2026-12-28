@@ -149,6 +149,7 @@ export class JoinScreen {
         </div>
 
         ${this.edit ? this.#accountHtml() : ''}
+        ${this.edit && this.account?.alt ? `<button type="button" class="acct-btn ghost" data-alt>${this.account.alt}</button>` : ''}
 
         <button type="submit" class="join-go">${this.edit ? t('好了') : t('進入營地')}</button>
         ${this.edit ? `<button type="button" class="join-cancel" id="join-cancel">${t('取消')}</button>` : ''}
@@ -236,6 +237,12 @@ export class JoinScreen {
       }, 120);
     }
 
+    el.querySelector('[data-alt]')?.addEventListener('click', async (e) => {
+      const b = e.currentTarget;
+      b.disabled = true;
+      await this.account.onAlt();
+      b.disabled = false;
+    });
     // 帳號：建立、登入、登出
     el.querySelectorAll('[data-acct]').forEach((btn) =>
       btn.addEventListener('click', async () => {

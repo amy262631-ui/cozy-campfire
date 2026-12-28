@@ -613,7 +613,9 @@ const STATS_SKIP_VIDS = new Set(['ItHBnIf-LbSO']);
 /** /stats 松果存量、固定玩家、小精靈表要不要跳過這個人：作者帳號＋自己人 */
 /** 🙈 12/18 作者「親友團不要算進松果統計」：後台玩家卡片按「🙈 不算進統計」加進來（存在 camp.json 的 statSkip，再按一次取消） */
 const statSkipSet = new Set(Array.isArray(campMeta.statSkip) ? campMeta.statSkip : []);
-const statsSkip = (vid) => isAuthorVid(vid) || !!players[vid]?.author || STATS_SKIP_VIDS.has(vid) || STATS_SKIP_VIDS.has(homeId(vid)) || statSkipSet.has(vid);
+/** 🎭 作者分身（12/28）：campMeta.alts = { 作者 vid: 分身 vid }；分身就是普通玩家，只是不算進統計、後台標出來 */
+const altSet = new Set(Object.values(campMeta.alts ?? {}));
+const statsSkip = (vid) => isAuthorVid(vid) || altSet.has(vid) || !!players[vid]?.author || STATS_SKIP_VIDS.has(vid) || STATS_SKIP_VIDS.has(homeId(vid)) || statSkipSet.has(vid);
 /** 最近一次上線（每天第一次進來記的 wal.last，和帳篷最近有動靜的時間，取比較晚的） */
 function lastSeen(vid) {
   const d = players[vid]?.last ? Date.parse(`${players[vid].last}T23:59:00+08:00`) : 0;
@@ -3792,6 +3794,7 @@ const playerCard = (vid) => {
     hid,
     name: nameOfVid(vid),
     account: acctOfVid(vid),
+    alt: altSet.has(vid),
     first: w.fd ?? '',
     pc: w.pc ?? 0,
     outfits: (w.outfits ?? []).length,
@@ -4476,7 +4479,7 @@ app.get('/admin', (req, res) => {
         '<p class="hint">✅ 已經有的：' + (ok.map(function (x) { return x.ic + esc(x.zh); }).join('、') || '還沒有') + '</p></details>';
     };
     var log = r.log.map(function (x) { return '<tr><td>' + new Date(x.at).toLocaleString('zh-TW', { hour12: false }) + '</td><td>' + esc(x.rn) + ' → ' + esc(x.fn) + '</td><td>' + (x.net ? '🏢' : '') + '</td><td>' + esc(x.r) + '</td></tr>'; }).join('');
-    $('card').innerHTML = '<p>👤 <b>' + esc(r.name) + '</b>　玩家編號 <b>' + esc(r.hid) + '</b>　帳號 <b>' + (esc(r.account) || '（沒綁）') + '</b></p>' +
+    $('card').innerHTML = '<p>👤 <b>' + esc(r.name) + '</b>' + (r.alt ? '　🎭 作者分身' : '') + '　玩家編號 <b>' + esc(r.hid) + '</b>　帳號 <b>' + (esc(r.account) || '（沒綁）') + '</b></p>' +
       (r.names && r.names.length ? '<p class="hint">📝 改名紀錄：' + r.names.map(function (x) { return new Date(x.at).toLocaleString('zh-TW', { hour12: false }) + ' ' + esc(x.from) + ' → ' + esc(x.to); }).join('<br>') + '</p>' : '<p class="hint">📝 改名紀錄：沒有（11/18 起才開始記）</p>') +
       '<p>第一次來 ' + esc(r.first || '?') + '　🌰 ' + r.pc + '　👒 ' + r.outfits + ' 款　' + (r.tent ? '⛺ 有帳篷' : '還沒帳篷') + '　邀請成功 ' + r.refs + ' 位' + (r.by ? '　被 ' + esc(r.by) + ' 邀請來的' : '') + '</p>' +
       (r.emo ? '<p class="hint">🥚 表情彩蛋（做幾次／' + ${EGG_N} + '）：' + Object.keys(r.emo).map(function (k) { var e = r.emo[k]; return ({ dance: '💃跳舞', bow: '🙇鞠躬', jump: '🦘開心跳', cry: '😭哭哭', pray: '🙏拜拜', wave: '👋打招呼', salute: '🫡敬禮', bye: '🙋掰掰', clap: '👏拍手', heart: '💕比愛心', think: '🤔想一想' })[k] + ' ' + (e[1] ? '✅ ' + e[0] : e[0]); }).join('　') + '</p>' : '') +
@@ -5655,6 +5658,7 @@ io.on('connection', (socket) => {
     const src = cleanSource(data.src);
     // 統計：第一次進來才算一次來訪（斷線重連、改名字不重複算）
     // 🙈 作者自己的裝置（在 /stats 按過「這台裝置不算進統計」）：來訪、停留、新旅人都不算
+    if (altSet.has(player.vid)) data.staff = true; // 🎭 作者分身：來訪、新旅人都不算
     socket.data.staff = !!data.staff; // 📊 作者自己的裝置：新手小任務統計也不算
     if (!data.rejoin && !data.staff) {
       session = { at: Date.now() };
@@ -9607,6 +9611,17 @@ io.on('connection', (socket) => {
     saveJson('accounts.json', accounts);
     console.log(`[帳號] 新帳號：${user}`);
     ack?.({ ok: true, user });
+  });
+  // 🎭 作者換成分身：只有作者問得到；第一次問就幫他準備一個（人還沒來過，進去跟新玩家一樣）
+  socket.on('altGo', (_, ack) => {
+    if (!wal || !isAuthorW(wal, player?.vid)) return ack?.({ ok: false });
+    const alts = (campMeta.alts ??= {});
+    if (!alts[player.vid]) {
+      alts[player.vid] = `alt${crypto.randomBytes(9).toString('hex')}`;
+      altSet.add(alts[player.vid]);
+      saveCamp();
+    }
+    ack?.({ ok: true, vid: alts[player.vid] });
   });
   socket.on('login', (data = {}, ack) => {
     if (authLimited()) return ack?.({ ok: false, reason: 'tooFast' });

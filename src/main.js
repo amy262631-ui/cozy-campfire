@@ -1,3 +1,4 @@
+import { isAlt, switchTo, swapped } from './game/altSwap.js'; // 🎭 作者分身：一定要放第一個
 import { STORY_LINES } from './game/storyLines.js'; // 📖 書本屋
 import { randomName, isAutoName } from './social/names.js';
 import * as THREE from 'three';
@@ -4022,6 +4023,7 @@ async function init() {
   let myTitle = ''; // 🏅 12/7 自己戴的稱號（titleCode；頭上名牌多一條緞帶）
   let myWkRank = 0;
   let myAuthor = false;
+  let altSaid = false; // 🎭 換人說過了
   const selfTagTick = (dt) => {
     selfTagT -= dt;
     if (selfTagT <= 0) {
@@ -8593,6 +8595,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       }
       // 🌱 來了幾天：第二天開「今日小靈感」，第三天全部打開（老玩家直接全開，不跳提示）
       myAuthor = !!w.author;
+      if (swapped && !altSaid) (altSaid = true), hud.toast(isAlt() ? t('🎭 現在是分身') : t('🎭 換回本尊了'), 4000);
       setModOn(!!w.mod); // 🛡️ 12/20 營地管理員
       myEgg = w.eg ?? 0;
       setTimeout(() => tmap?.load(), 1500); // 🗺️
@@ -12193,6 +12196,13 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   };
   const account = () => ({
     user: accountName(),
+    // 🎭 作者分身：作者看得到「換成分身」、分身看得到「換回本尊」，別人都沒有
+    alt: isAlt() ? t('🎭 換回本尊') : myAuthor ? t('🎭 換成分身') : '',
+    onAlt: async () => {
+      if (isAlt()) return void switchTo();
+      const r = await net.request('altGo', {});
+      if (!r?.ok || !switchTo(r.vid)) hud.toast(t('沒換成，再試一次'), 3000);
+    },
     onRegister: async (user, pass) => {
       const res = await net.request('register', { user, pass });
       if (!res) return t('還沒連上伺服器，等一下再試');
