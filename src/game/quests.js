@@ -6,7 +6,7 @@
  *   ev   伺服器發生什麼事時算一次（同一個 ev 可以同時算每日、每週）
  *   n    要幾次
  *   cat  分類：social 互動、fish 釣魚、garden 種菜、hen 養雞、river 河畔、forest 森林、cook 料理、camp 營地
- *   who  true＝要不同的人（幫不同朋友澆水⋯，自己、同一個網路的不算）
+ *   who  true＝要不同的人（幫不同朋友澆水⋯，自己不算）
  *   need 有這個才會抽到：hens 有小肥雞、home 有帳篷、spirit 有小精靈
  *   from 那天才開（例：船 11/27）
  *

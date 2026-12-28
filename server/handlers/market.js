@@ -146,7 +146,7 @@ export function createMarket(api) {
     if (!h || !now.open || h.mk?.k !== now.key) return { ok: true, name: h?.name ?? '', it: [] };
     return { ok: true, name: h.name ?? '', it: h.mk.it.map((x) => ({ id: x.id, i: x.i, c: x.c, p: x.p, by: isHandmade(x.i) ? x.by || h.name || '' : '' })) };
   }
-  function buy(vid, acc, net, d = {}) {
+  function buy(vid, acc, d = {}) {
     const now = marketAt();
     if (!now.open) return { ok: false, reason: 'closed' };
     const v = api.vidOf(String(d.hid ?? ''));
@@ -155,7 +155,6 @@ export function createMarket(api) {
     if (v === vid) return { ok: false, reason: 'self' };
     const bad = okPlayer(vid, acc);
     if (bad) return { ok: false, reason: bad };
-    if (net && (api.players[v]?.nk === net || api.liveNets(v).includes(net))) return { ok: false, reason: 'net' };
     const k = h.mk.it.findIndex((x) => x.id === Number(d.id));
     const x = h.mk.it[k];
     if (!x) return { ok: false, reason: 'gone' };

@@ -1465,9 +1465,6 @@ const REF_GAIN = 10; // 每位朋友 +10 松果
 const REF_STAY_MS = (Number(process.env.REF_STAY_SEC) || 180) * 1000; // 朋友要待滿 3 分鐘才算
 const DATE_STAY_MS = (Number(process.env.DATE_STAY_SEC) || 60) * 1000; // 營火之約：待滿 1 分鐘
 const lastIp = new Map(); // vid → 最近一次連線的 IP（自己開無痕視窗刷不算）
-// 🏢 同一個網路（同事、家人共用 Wi‑Fi）也算，但要多待一點、真的玩一下，而且同一個網路每天最多算 3 位（防開小帳號）
-const SAMENET_STAY_MS = (Number(process.env.SAMENET_STAY_SEC) || 300) * 1000;
-const SAMENET_DAILY = Number(process.env.SAMENET_DAILY) || 3;
 /** 玩家看得到的名字（暱稱會改，查核要看玩家編號） */
 const nameOfVid = (vid) => players[vid]?.nm || players[vid]?.look?.name || homes[vid]?.name || '（沒有名字）';
 /** 📝 作者 11/18：改名紀錄（後台查玩家看得到，也能用舊名字查人）。wal.nh = [{ at, from, to }]，最多 30 筆 */
@@ -1593,17 +1590,11 @@ const isOnline = (vid) => {
   for (const s of io.sockets.sockets.values()) if (s.data.vid === vid) return true;
   return false;
 };
+/** net：只給後台標「同網路」用，規則跟一般一樣（12/28 作者：同網路的限制全部解除） */
 function addStay(kind, friend, ref, name, need, net = null) {
   const key = `${kind}:${friend}:${ref}`;
-  if (!stays.has(key)) stays.set(key, { kind, friend, ref, name, at: Date.now(), need: net ? Math.max(need, SAMENET_STAY_MS) : need, net });
+  if (!stays.has(key)) stays.set(key, { kind, friend, ref, name, at: Date.now(), need, net });
 }
-/** 同一個網路今天已經算過哪些朋友（每個網路每天最多 SAMENET_DAILY 位） */
-const sameNetList = (ip) => {
-  const d = dayKey();
-  shared.netCredits ??= {};
-  if (shared.netCredits.d !== d) shared.netCredits = { d, n: {} };
-  return (shared.netCredits.n[ip] ??= []);
-};
 suggestFriend.done = new Set();
 /** 👫 邀請／分享／營火之約成功後，問兩邊要不要加好友（11/09 玩家建議）；已經互為好友、被封鎖就不問 */
 function suggestFriend(a, b) {
@@ -1626,14 +1617,6 @@ function suggestFriend(a, b) {
 function finishStay(st) {
   const { kind, friend, ref, name } = st;
   if (!players[ref]) return;
-  if (st.net) {
-    // 同一個網路：每天最多算 SAMENET_DAILY 位朋友（同一位朋友的邀請、分享、營火之約只佔一位）
-    const list = sameNetList(st.net);
-    if (!list.includes(friend)) {
-      if (list.length >= SAMENET_DAILY) return logInvite(kind, ref, friend, name, `❌ 同一個網路今天已經算滿 ${SAMENET_DAILY} 位`, true);
-      list.push(friend);
-    }
-  }
   if (kind === 'invite') {
     creditReferral(ref, name, friend);
     suggestFriend(friend, ref);
@@ -1681,14 +1664,12 @@ function checkStays(onlyFriend = null) {
   for (const [key, st] of stays) {
     if (onlyFriend && st.friend !== onlyFriend) continue;
     if (now - st.at < st.need) continue;
-    // 同一個網路：朋友還要真的玩一下（釣魚、採集、撿垃圾、做任務⋯）
-    const acted = !st.net || (players[st.friend]?.act ?? 0) > st.at;
-    if (isOnline(st.friend) && acted) {
+    if (isOnline(st.friend)) {
       stays.delete(key);
       finishStay(st);
     } else if (now - st.at > st.need + STAY_GRACE_MS) {
       stays.delete(key);
-      const why = !acted ? '同一個網路，朋友 30 分鐘內沒有做任何事（釣魚、採集、撿垃圾、做任務）' : '時間到時已經離開，30 分鐘內也沒回來';
+      const why = '時間到時已經離開，30 分鐘內也沒回來';
       console.log(`[${st.kind === 'invite' ? '邀請' : st.kind === 'share' ? '分享' : '營火之約'}] 沒算到：${st.name} ${why}`);
       logInvite(st.kind, st.ref, st.friend, st.name, `❌ ${why}`, !!st.net);
     }
@@ -2171,7 +2152,6 @@ const market = createMarket({
   publicHome: (h) => publicHome(h),
   nameOf: (v) => nameOfVid(v),
   socketsOf: (v) => socketsOf(v),
-  liveNets: (v) => socketsOf(v).map((s) => s.data.netKey).filter(Boolean),
   titles: (v) => socketsOf(v)[0] && titles.check(socketsOf(v)[0], players[v]),
   giveTo: (v, n, why) => giveTo(v, n, why),
   wallet: (v, delta) => socketsOf(v).forEach((s) => s.emit('wallet', { pc: players[v].pc, delta, reason: 'market' })),
@@ -2296,7 +2276,7 @@ function questCat(vid, cat) {
 }
 /**
  * 📒 發生一件事（ev）：算進今天的每日、這週的每週任務。
- * opt.who：對象（要「不同的人」的題目用）；opt.net：做的人的網路（同一個網路的對象不算）
+ * opt.who：對象（要「不同的人」的題目用）（12/28 作者：同一個網路的也算）
  */
 function questEv(vid, ev, k = 1, opt = {}) {
   const w = players[vid];
@@ -2328,7 +2308,6 @@ function questEv(vid, ev, k = 1, opt = {}) {
     if (!q || q.ev !== ev || (wq.n[id] ?? 0) >= q.n) continue;
     if (q.who) {
       if (!opt.who || opt.who === vid) continue;
-      if (opt.net && socketsOf(opt.who).some((s) => s.data.netKey === opt.net)) continue; // 同一個網路的不算
       wq.p ??= {};
       wq.p[id] ??= [];
       if (wq.p[id].includes(opt.who)) continue;
@@ -4383,7 +4362,7 @@ app.get('/admin', (req, res) => {
 <div class="wrap"><table><tr><th>名字／玩家編號</th><th>在哪裡</th><th>分流</th><th>第一次來</th><th>營位</th><th>月票</th><th>🌰 松果</th></tr>${onRows.map((r) => r.row).join('') || '<tr><td colspan="6">現在沒有人在線上</td></tr>'}</table></div>
 </section><section class="tab" data-tab="mail"><h3>✉️ 玩家來信（${support.filter((x) => !x.re).length} 則還沒回）</h3><p class="hint">玩家在遊戲裡按「✉️ 聯絡作者」寄來的，會自動附上玩家編號。點名字可以查他、發補償；回覆後玩家在線上會馬上收到，不在線上下次進來會看到。</p>
 <div class="wrap"><table><tr><th>時間</th><th>玩家</th><th>內容</th><th>回覆</th></tr>${supRows || '<tr><td colspan="4">還沒有來信</td></tr>'}</table></div>
-</section><section class="tab" data-tab="inv"><h3>👫 邀請紀錄（最近 200 筆）</h3><p class="hint">點名字可以直接查那位玩家。「同網路」＝邀請人和朋友用同一個網路（同事、家人），要待 ${Math.round(SAMENET_STAY_MS / 60000)} 分鐘、朋友要玩一下（釣魚、採集、撿垃圾、做任務），同一個網路每天最多算 ${SAMENET_DAILY} 位。</p>
+</section><section class="tab" data-tab="inv"><h3>👫 邀請紀錄（最近 200 筆）</h3><p class="hint">點名字可以直接查那位玩家。「同網路」＝邀請人和朋友用同一個網路（同事、家人），規則跟一般一樣，只是標出來給你看。</p>
 <div class="wrap"><table><tr><th>時間</th><th>種類</th><th>邀請人</th><th>朋友</th><th></th><th>結果</th></tr>${invRows || '<tr><td colspan="6">還沒有紀錄（這版上線後才開始記）</td></tr>'}</table></div>
 </section><section class="tab" data-tab="shout"><h3>📣 大聲公紀錄（最近 ${shouts.length} 則，伺服器重開會清空）</h3><div class="wrap"><table><tr><th>時間</th><th>玩家</th><th>內容</th></tr>${shouts.slice().reverse().map((x) => `<tr><td>${new Date(x.at).toLocaleString('zh-TW', { timeZone: STATS_TZ, hour12: false })}</td><td><a href="#" data-q="${escH(x.hid)}">${escH(x.name)}</a></td><td>${escH(x.text)}</td></tr>`).join('') || '<tr><td colspan="3">還沒有</td></tr>'}</table></div>
 </section><section class="tab" data-tab="chat"><h3 id="chat">💬 大家的聊天（最近 ${Math.min(chatLog.length, 600)} 則，新的在上面）</h3><p class="hint">營火、湖邊、營地、帳篷裡的公開聊天和大聲公（好友密頻不在這裡）。保留 7 天（更新、重開也不會不見）；這裡只列最近 600 則，更早的用「查玩家」看他說過的話（最近 60 則）。點名字可以查他、禁言、停權。</p>
@@ -5334,8 +5313,7 @@ io.on('connection', (socket) => {
   const chalView = () => questView(player?.vid)?.daily ?? [];
   const chal = (ev, k = 1, opt = {}) => {
     if (!wal || !player?.vid) return;
-    wal.act = Date.now(); // 有在玩（同一個網路的邀請要看這個）
-    questEv(player.vid, ev, k, { net: socket.data.netKey, ...opt });
+    questEv(player.vid, ev, k, opt);
     titleSoon();
   };
   /** 🏅 12/23 煮菜、收成、採集做滿門檻：1.5 秒後檢查一次就好（連煮 10 份只查一次），不用等到整點才跳通知 */
@@ -5784,7 +5762,7 @@ io.on('connection', (socket) => {
         console.log(`[邀請] 沒算到：${name}（${why}）`);
         logInvite('join', refVid, myVid, name, `❌ ${why}`);
       } else {
-        const net = lastIp.get(refVid) === ip ? ip || 'same' : null; // 🏢 同一個網路：多待一點、要玩一下、每天最多 3 位
+        const net = lastIp.get(refVid) === ip ? ip || 'same' : null; // 🏢 同一個網路：只在後台標出來
         if (firstVisit) {
           wal.by = homeId(refVid);
           addStay('invite', myVid, refVid, name, REF_STAY_MS, net);
@@ -5792,7 +5770,7 @@ io.on('connection', (socket) => {
         }
         addStay('share', myVid, refVid, name, SHARE_STAY_MS, net);
         if (eventInfo().active && players[refVid]) addStay('date', myVid, refVid, name, DATE_STAY_MS, net);
-        logInvite('join', refVid, myVid, name, `⏳ 開始計時（${firstVisit ? '新朋友' : '老朋友'}${net ? `・同一個網路：要待 ${Math.round(SAMENET_STAY_MS / 60000)} 分鐘並玩一下` : ''}）`, !!net);
+        logInvite('join', refVid, myVid, name, `⏳ 開始計時（${firstVisit ? '新朋友' : '老朋友'}${net ? '・同一個網路' : ''}）`, !!net);
       }
     }
     if (wal) lastIp.set(myVid, ip);
@@ -6507,7 +6485,7 @@ io.on('connection', (socket) => {
   socket.on('mkLook', (d = {}, ack) => ack?.(player?.vid ? market.look(String(d.hid ?? '')) : { ok: false }));
   socket.on('mkPut', (d = {}, ack) => ack?.(!player?.vid || mkSlow() ? { ok: false, reason: 'tooFast' } : market.put(player.vid, hasAccount(), d)));
   socket.on('mkTake', (d = {}, ack) => ack?.(player?.vid ? market.take(player.vid, d.id) : { ok: false }));
-  socket.on('mkBuy', (d = {}, ack) => ack?.(!player?.vid || mkSlow() ? { ok: false, reason: 'tooFast' } : market.buy(player.vid, hasAccount(), socket.data.netKey, d)));
+  socket.on('mkBuy', (d = {}, ack) => ack?.(!player?.vid || mkSlow() ? { ok: false, reason: 'tooFast' } : market.buy(player.vid, hasAccount(), d)));
   socket.on('mkClaim', (_d, ack) => ack?.(player?.vid ? market.claim(player.vid) : { ok: false }));
   // 🧧 新春紅包（handlers/cnyRed.js）
   socket.on('cnyInfo', (_d, ack) => ack?.(cnyRed.info(wal)));
@@ -6515,7 +6493,7 @@ io.on('connection', (socket) => {
   socket.on('cnyLot', (_d, ack) => ack?.(cnyRed.lot(wal, merNear())));
   socket.on('cnyBai', (data = {}, ack) => {
     const [me, to] = [meVid(), targetVid(data)];
-    ack?.(me && to ? cnyRed.bai(me, to, socket.data.netKey) : { ok: false });
+    ack?.(me && to ? cnyRed.bai(me, to) : { ok: false });
   });
   socket.on('nyInfo', (data, ack) => ack?.({ ok: !!wal, on: ny.on(), hatOn: ny.hatOn(), day: ny.day(), hat: !!wal?.outfits?.includes('ny_2027'), wish: !!wal?.ny?.w, show: ny.showing() }));
 
@@ -6575,7 +6553,6 @@ io.on('connection', (socket) => {
     const d = today();
     d.quests ??= {};
     if (session) session.did = true;
-    if (wal) wal.act = Date.now();
     if (['kuji', 'ema', 'meteor'].includes(id) && Date.now() - lastSpiritQuest > 30000) (lastSpiritQuest = Date.now()), spiritGain('wish'); // ⭐ 抽籤、繪馬、流星
     if (!questsDone.has(id) && questFirst(id)) {
       questsDone.add(id);
@@ -7031,16 +7008,10 @@ io.on('connection', (socket) => {
       if (dark) ow.cnt.darkHost = (ow.cnt.darkHost ?? 0) + 1;
       titleCheckVid(homeOwner);
     }
-    let noQuest = false;
     if (homeOwner !== player.vid) {
-      const ownNet = socketsOf(homeOwner)[0]?.data.netKey;
-      questEv(homeOwner, 'guest', 1, { who: player.vid, net: ownNet }); // 📒 主人：有人來吃（作者 11/22：原本拿吃的人自己的網路比對，永遠算「同網路」→ 一直不會加）
-      // 🍽️ 12/15 作者：同網路照樣不算（防分身），但吃完要跳提醒 → 主人這週有「來吃料理」的任務、而且跟吃的人同網路
-      const wq = weekState(homeOwner);
-      const hasGuestQ = wq.ids.some((id) => WEEKLY_BY_ID[id]?.ev === 'guest' && (wq.n[id] ?? 0) < WEEKLY_BY_ID[id].n);
-      noQuest = !!(hasGuestQ && ownNet && socketsOf(player.vid).some((s) => s.data.netKey === ownNet));
+      questEv(homeOwner, 'guest', 1, { who: player.vid }); // 📒 主人：有人來吃（12/28 作者：同網路也算）
     }
-    ack?.({ ok: true, dish, buff: wal.buff ?? null, noQuest });
+    ack?.({ ok: true, dish, buff: wal.buff ?? null });
   });
   // 🐾 買動物外型：kind＝fur（特殊毛色索引）／tail／ear
   socket.on('lookInfo', (data, ack) => ack?.(wal ? { ok: true, looks: wal.looks ?? {} } : { ok: false }));
@@ -7992,7 +7963,7 @@ io.on('connection', (socket) => {
       refList.push({ hid: homeId(v), name: nameOfVid(v) || '旅人', fr: friendsOf(wal).includes(v) });
       if (refList.length >= 50) break;
     }
-    ack?.({ ok: true, refList, code: homeId(player.vid), shared: !!wal.shared, refs: wal.refs ?? 0, gifts: homes[player.vid]?.gifts ?? [], gain: REF_GAIN, stay: Math.round(REF_STAY_MS / 60000), chal: chalView(), rules: { share: Math.max(1, Math.round(SHARE_STAY_MS / 60000)), date: Math.max(1, Math.round(DATE_STAY_MS / 60000)), net: Math.max(1, Math.round(SAMENET_STAY_MS / 60000)), netDaily: SAMENET_DAILY }, ...outfitView(wal) });
+    ack?.({ ok: true, refList, code: homeId(player.vid), shared: !!wal.shared, refs: wal.refs ?? 0, gifts: homes[player.vid]?.gifts ?? [], gain: REF_GAIN, stay: Math.round(REF_STAY_MS / 60000), chal: chalView(), rules: { share: Math.max(1, Math.round(SHARE_STAY_MS / 60000)), date: Math.max(1, Math.round(DATE_STAY_MS / 60000)) }, ...outfitView(wal) });
   });
 
   // 帳篷營地：列出大家的帳篷

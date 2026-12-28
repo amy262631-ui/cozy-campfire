@@ -53,7 +53,6 @@ export function initMarket({ net, hud, audio, modal, esc, pic, home, setHome, co
       none: t('這件擺在家裡，先收進背包才能賣'),
       gone: t('晚了一步，被別人買走了'),
       changed: t('價錢剛剛改了，再看一次'),
-      net: t('同一個網路的不能互相買'),
       max: t('這個你已經有太多了'),
       tooFast: t('慢一點，再按一次'),
     })[r] ?? t('沒有成功，再試一次');
@@ -244,7 +243,7 @@ export function initMarket({ net, hud, audio, modal, esc, pic, home, setHome, co
           const r = await net.request('mkBuy', { hid: tent.hid, id: x.id, p: x.p });
           if (!r?.ok) {
             body.querySelector('.mk-err').textContent = why(r?.reason);
-            btn.disabled = ['gone', 'net', 'max', 'account', 'young', 'noTent', 'closed'].includes(r?.reason);
+            btn.disabled = ['gone', 'max', 'account', 'young', 'noTent', 'closed'].includes(r?.reason);
             return;
           }
           got(r);

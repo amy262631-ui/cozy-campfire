@@ -38,13 +38,12 @@ export function createCnyRed(api) {
   }
 
   /** ③ 跟好友拜年 */
-  function bai(me, to, net) {
+  function bai(me, to) {
     const day = api.dayKey();
     const [a, b] = [api.players[me], api.players[to]];
     if (!HB_DAYS.includes(day)) return { ok: false, reason: 'later' };
     if (!a || !b || me === to || !api.isFriend(me, to)) return { ok: false, reason: 'notFriend' };
     if (a.hb?.w?.includes(to) || b.hb?.w?.includes(me)) return { ok: false, reason: 'again' };
-    if (net && b.nk === net) return { ok: false, reason: 'net' };
     if (baiToday(a) >= BAI.day) return { ok: false, reason: 'full' };
     if (baiToday(b) >= BAI.day) return { ok: false, reason: 'full2' };
     for (const [w, other] of [[a, to], [b, me]]) {

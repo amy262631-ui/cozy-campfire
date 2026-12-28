@@ -115,7 +115,7 @@ export function initCnyRed({ scene, camera, net, hud, audio, modal, afterKid, ro
         e.currentTarget.disabled = true;
         const r = await net.request('cnyBai', { hid });
         if (!r?.ok) {
-          const why = { again: t('你們今年已經拜過年了'), full: t('今天跟 {n} 位好友拜過年了，明天再來', { n: BAI.day }), full2: t('{name} 今天拜年拜滿了，明天再找他', { name }), net: t('你們在同一個網路，不能互相拜年領松果') };
+          const why = { again: t('你們今年已經拜過年了'), full: t('今天跟 {n} 位好友拜過年了，明天再來', { n: BAI.day }), full2: t('{name} 今天拜年拜滿了，明天再找他', { name }) };
           return say(why[r?.reason] ?? t('沒有成功，再試一次'), 4000);
         }
         v = { ...v, ...r };

@@ -11131,8 +11131,6 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       audio.sfx('bell');
       if (r.buff) setBuff(r.buff);
       hud.toast(t('😋 吃了一份{icon} {name}，好好吃！', { icon: d?.icon ?? '', name: dishName(d, t) }), 4000);
-      // 🍽️ 12/15 作者：同一個網路吃，不算主人的每週任務（防分身）→ 跳提醒
-      if (r.noQuest) setTimeout(() => hud.toast(t('🍽️ 你和主人在同一個網路，這次不算主人的每週任務「來吃料理」（防止分身刷任務）'), 6000), 2500);
       return;
     }
     hud.toast(r?.reason === 'took' ? t('今天已經在這裡吃過一份了，明天再來 😊') : t('餐桌上沒有料理了'));
