@@ -97,8 +97,9 @@ export function addDownTrim(add, mat, o, cz) {
   const col = add(new THREE.CylinderGeometry(0.19, 0.22, 0.09, 28, 1, true), new THREE.MeshStandardMaterial({ color: o.c1, roughness: 0.85, side: THREE.DoubleSide }), 0, 0.6, 0.01);
   col.scale.set(1.05, 1, 1.05);
   const zip = mat(0xb8bcc4);
-  for (let yy = 0.56; yy >= 0.14; yy -= 0.03) add(new THREE.BoxGeometry(0.012, 0.022, 0.01), zip, 0, yy, cz(yy) + 0.004);
-  add(new THREE.BoxGeometry(0.03, 0.05, 0.014), zip, 0, 0.52, cz(0.52) + 0.012);
+  // 🐛 12/28 作者「拉鍊是否太高 那邊是v領」：從 V 領最下面（y 0.367）開始，到下擺小缺口上面
+  for (let yy = 0.35; yy >= 0.195; yy -= 0.027) add(new THREE.BoxGeometry(0.012, 0.022, 0.01), zip, 0, yy, cz(yy) + 0.004);
+  add(new THREE.BoxGeometry(0.03, 0.05, 0.014), zip, 0, 0.335, cz(0.335) + 0.012);
 }
 
 /** 👨‍🍳 廚師帽：一圈帽帶＋上面蓬蓬的帽冠（幾顆圓球擠在一起） */

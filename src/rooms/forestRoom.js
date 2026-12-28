@@ -580,7 +580,7 @@ export function createForestRoom() {
     const v = new THREE.Vector3(c.x, 0, c.z).applyMatrix4(shrine.group.matrixWorld);
     world.colliders.push({ x: v.x, z: v.z, r: c.r });
   }
-  shrine.group.traverse((o) => o.isMesh && o.geometry.type !== 'ExtrudeGeometry' && occluders.push(o));
+  occluders.push(...shrine.blocks); // 擋鏡頭用的簡單方塊（看不到）
   const shrineFront = shrine.front.clone().applyMatrix4(shrine.group.matrixWorld);
   const nearShrine = (actions) =>
     Math.hypot(actions.player.position.x - shrineFront.x, actions.player.position.z - shrineFront.z) < 2.2;

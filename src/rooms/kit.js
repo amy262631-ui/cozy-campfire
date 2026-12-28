@@ -44,6 +44,13 @@ export class Kit {
     const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
     return this.add(new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false }), c, p, r);
   }
+  /** 把另一個 Kit 整組放進來（位置、轉向、縮放） */
+  place(other, [x, y, z], ry = 0, sc = 1) {
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(sc, sc, sc));
+    for (const g of other.solid) this.solid.push(g.applyMatrix4(m));
+    for (const g of other.lit) this.lit.push(g.applyMatrix4(m));
+    return this;
+  }
   build() {
     const g = new THREE.Group();
     const m = new THREE.Mesh(mergeGeometries(this.solid), (solidMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide })));

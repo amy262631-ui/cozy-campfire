@@ -146,7 +146,13 @@ export function buildSignModel(style) {
   }
   const g = k.build();
   if (glow) g.userData.glow = glow;
-  g.userData.twinkle = twinkle;
+  if (twinkle.length) {
+    // ✨ 會亮的部分輕輕閃（自己一份材質，拆掉時一起丟）
+    const m = g.children[1];
+    m.material = m.material.clone();
+    m.userData.ownMat = true;
+    g.userData.tick = (_dt, t) => m.material.color.setScalar(0.86 + 0.2 * sin(t * 2.4) * sin(t * 1.1 + 1));
+  }
   return g;
 }
 
@@ -404,6 +410,12 @@ const B = {
     }
   },
 };
+/** 🏮 石燈籠的零件（祈福處也用同一款） */
+export const stoneLantern = () => {
+  const k = new Kit();
+  B.jp_lantern(k);
+  return k;
+};
 export function buildYardSmall(id) {
   if (!B[id]) return null;
   const k = new Kit();
@@ -411,12 +423,21 @@ export function buildYardSmall(id) {
   const g = k.build();
   if (k.glow) g.userData.glow = k.glow;
   if (k.smoke) {
+    const puffs = [];
     for (let i = 0; i < 3; i++) {
       const m = new THREE.Mesh(new THREE.SphereGeometry(0.07 + i * 0.025, 12, 9), new THREE.MeshStandardMaterial({ color: 0xf2efe8, transparent: true, opacity: 0.45, depthWrite: false }));
       m.position.set(0.05 * i, 1.34 + i * 0.17, 0);
-      m.userData.smoke = i;
+      m.userData.ownMat = true;
       g.add(m);
+      puffs.push(m);
     }
+    // 煙慢慢往上飄
+    g.userData.tick = (_dt, t) => puffs.forEach((m, i) => {
+      const f = (t * 0.22 + i / 3) % 1;
+      m.position.set(sin(f * 5 + i) * 0.05, 1.24 + f * 0.62, 0);
+      m.scale.setScalar(0.5 + f * 0.9);
+      m.material.opacity = 0.5 * Math.min(1, f * 6) * (1 - f);
+    });
   }
   if (k.rocker) {
     const r = k.rocker[0].build();
