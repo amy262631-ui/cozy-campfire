@@ -112,22 +112,22 @@ const futon = {
 // ---------- 🛋️ 雙人小沙發（兩格寬，中間在 x 0.4） ----------
 const sofa = {
   rose(k) {
-    rbox(k, 1.44, 0.2, 0.4, 0.05, W, 0.4, 0.15, 0, { q: 4 });
-    for (const s of [-1, 1]) puff(k, W, 0.145, 0.36, 0.45, 0.4 + s * 0.706, 0.245, 0, { e: 0.4, ey: 0.5 }); // 圓圓的扶手
-    for (const s of [-1, 1]) puff(k, W, 0.7, 0.42, 0.17, 0.4 + s * 0.345, 0.39, -0.145, { e: 0.36, ey: 0.45, r: [-0.08, 0, 0] });
-    for (const s of [-1, 1]) for (const q of [-0.16, 0.16]) k.ball(0.013, SEAM, 0.4 + s * 0.345 + q, 0.47, -0.066, { s: [1, 1, 0.5], ...seg(8, 5) }); // 釦子
+    rbox(k, 1.44, 0.2, 0.48, 0.05, W, 0.4, 0.15, -0.04, { q: 4 });
+    for (const s of [-1, 1]) puff(k, W, 0.14, 0.36, 0.5, 0.4 + s * 0.725, 0.245, -0.03, { e: 0.4, ey: 0.5 }); // 圓圓的扶手
+    for (const s of [-1, 1]) puff(k, W, 0.7, 0.42, 0.17, 0.4 + s * 0.345, 0.39, -0.235, { e: 0.36, ey: 0.45, r: [-0.08, 0, 0] });
+    for (const s of [-1, 1]) for (const q of [-0.16, 0.16]) k.ball(0.013, SEAM, 0.4 + s * 0.345 + q, 0.47, -0.156, { s: [1, 1, 0.5], ...seg(8, 5) }); // 釦子
   },
   blush(k) {
     for (const x of [0, 0.8]) {
-      const c = 0.4 + (x - 0.4) * 0.8;
-      puff(k, W, 0.63, 0.125, 0.38, c, 0.262, 0.035, { e: 0.28, ey: 0.6, a: 24 });
-      tube(k, Array.from({ length: 28 }, (_, i) => ((a) => [c + sign(cos(a)) * abs(cos(a)) ** 0.28 * 0.316, 0.262, 0.035 + sign(sin(a)) * abs(sin(a)) ** 0.28 * 0.191])((i / 28) * PI * 2)), 0.005, SEAM, 56, 4, true); // 滾邊
+      const c = 0.4 + (x - 0.4) * 0.825;
+      puff(k, W, 0.65, 0.125, 0.42, c, 0.262, 0.01, { e: 0.28, ey: 0.6, a: 24 });
+      tube(k, Array.from({ length: 28 }, (_, i) => ((a) => [c + sign(cos(a)) * abs(cos(a)) ** 0.28 * 0.326, 0.262, 0.01 + sign(sin(a)) * abs(sin(a)) ** 0.28 * 0.211])((i / 28) * PI * 2)), 0.005, SEAM, 56, 4, true); // 滾邊
     }
   },
   base(k) {
-    for (const s of [-1, 1]) for (const z of [-0.15, 0.15]) k.cyl(0.03, 0.02, 0.06, 0x8a5a36, 0.4 + s * 0.64, 0.03, z, { seg: 12 });
-    for (const [x, r] of [[0.0, 0.3], [0.8, -0.3]]) {
-      const at = { p: [x, 0.405, -0.02], r: [-0.12, 0, r] };
+    for (const s of [-1, 1]) for (const z of [-0.22, 0.14]) k.cyl(0.03, 0.02, 0.06, 0x8a5a36, 0.4 + s * 0.64, 0.03, z, { seg: 12 });
+    for (const [x, r] of [[0.02, 0.3], [0.78, -0.3]]) {
+      const at = { p: [x, 0.415, -0.105], r: [-0.12, 0, r] };
       k.ball(0.092, 0xfff3c8, 0, 0, 0, { s: [1, 1, 0.45], at, ...seg(20, 12) });
       k.add(new THREE.TorusGeometry(0.091, 0.005, 5, 28), 0xf2dc9c, 0, 0, 0, { at });
       const h = new THREE.Shape();
@@ -143,34 +143,34 @@ const sofa = {
 const velvet = (w, cx, n, back, cush) => ({
   vel(k) {
     const h = w / 2;
-    rbox(k, w - 0.06, 0.15, 0.5, 0.045, W, cx, 0.3, 0.02, { q: 4 });
+    rbox(k, w - 0.06, 0.15, 0.58, 0.045, W, cx, 0.3, -0.02, { q: 4 });
     const top = (x) => back - 0.075 + 0.075 * abs(sin(((x + h - 0.05) / (w - 0.1)) * PI * n)) ** 0.7;
-    board(k, W, -h + 0.05, h - 0.05, 0.27, top, 0.14, cx, -0.21, { b: 0.045, n: 14 * n });
+    board(k, W, -h + 0.05, h - 0.05, 0.25, top, 0.14, cx, -0.285, { b: 0.045, n: 14 * n });
     for (const s of [-1, 1]) {
       const x = cx + s * (h - 0.065);
-      rbox(k, 0.09, 0.22, 0.46, 0.035, W, x, 0.38, 0.01, { q: 3 });
-      k.cyl(0.062, 0.062, 0.43, W, x, 0.505, 0.02, { r: [PI / 2, 0, 0], seg: 22 }); // 捲捲的扶手
-      for (const z of [-0.195, 0.235]) k.ball(0.062, W, x, 0.505, z, { s: [1, 1, 0.32], ...seg(20, 10) });
+      rbox(k, 0.09, 0.22, 0.52, 0.035, W, x, 0.38, -0.02, { q: 3 });
+      k.cyl(0.062, 0.062, 0.48, W, x, 0.505, -0.005, { r: [PI / 2, 0, 0], seg: 22 }); // 捲捲的扶手
+      for (const z of [-0.245, 0.235]) k.ball(0.062, W, x, 0.505, z, { s: [1, 1, 0.32], ...seg(20, 10) });
       tube(k, Array.from({ length: 22 }, (_, i) => ((a, r) => [x + cos(a) * r * s, 0.505 + sin(a) * r, 0.257])(i * 0.5, 0.046 - i * 0.0019)), 0.0035, SEAM, 40, 4);
     }
     // 背上一顆一顆的釦子
     for (let i = 0; i < n; i++) {
       const c = cx - h + 0.05 + ((w - 0.1) / n) * (i + 0.5);
-      for (const [a, b] of [[-0.1, back - 0.17], [0.1, back - 0.17], [0, back - 0.1], [0, back - 0.24]]) k.ball(0.012, SEAM, c + a, b, -0.139, { s: [1, 1, 0.5], ...seg(8, 5) });
+      for (const [a, b] of [[-0.1, back - 0.17], [0.1, back - 0.17], [0, back - 0.1], [0, back - 0.24]]) k.ball(0.012, SEAM, c + a, b, -0.214, { s: [1, 1, 0.5], ...seg(8, 5) });
     }
   },
   cushion(k) {
-    for (const [x, cw] of cush) puff(k, W, cw, 0.09, 0.46, x, 0.375, 0.05, { e: 0.26, ey: 0.6, a: 24 });
+    for (const [x, cw] of cush) puff(k, W, cw, 0.09, 0.5, x, 0.375, 0.03, { e: 0.26, ey: 0.6, a: 24 });
   },
   base(k) {
     const h = w / 2;
-    for (const s of [-1, 1]) for (const z of [-0.18, 0.21]) leg(k, cx + s * (h - 0.09), z, 0.235, GOLD, 1.15);
+    for (const s of [-1, 1]) for (const z of [-0.24, 0.21]) leg(k, cx + s * (h - 0.09), z, 0.235, GOLD, 1.15);
     tube(k, [[cx - h + 0.07, 0.245, 0.27], [cx, 0.245, 0.272], [cx + h - 0.07, 0.245, 0.27]], 0.008, GOLD, 8, 6);
     for (const s of [-1, 1]) k.ball(0.013, 0xe0bc6c, cx + s * (h - 0.065), 0.505, 0.257, seg(10, 6));
   },
 });
-const euSofa = velvet(1.5, 0.4, 3, 0.77, [[0.085, 0.62], [0.715, 0.62]]);
-const euChair = velvet(0.64, 0, 1, 0.87, [[0, 0.41]]);
+const euSofa = velvet(1.56, 0.4, 3, 0.77, [[0.07, 0.65], [0.73, 0.65]]);
+const euChair = velvet(0.72, 0, 1, 0.87, [[0, 0.48]]);
 
 // ---------- 🧸 大熊抱枕 ----------
 const bear = {

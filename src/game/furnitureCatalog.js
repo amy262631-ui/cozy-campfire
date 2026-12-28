@@ -88,7 +88,7 @@ export const FURNITURE_CATALOG = [
   { id: 'stool', icon: '🍄', zh: '蘑菇凳', price: 9, cat: 'sit', top: 0.32, seat: 0.3 },
   { id: 'beanbag', icon: '🫘', zh: '懶骨頭', price: 14, cat: 'sit', seat: 0.18 },
   { id: 'catbed', icon: '🐈', zh: '貓咪窩', price: 16, cat: 'sit', seat: 0.1, sleep: true },
-  { id: 'rocking', icon: '🪑', zh: '小搖椅', price: 20, cat: 'sit', seat: 0.24 },
+  { id: 'rocking', icon: '🪑', zh: '小搖椅', price: 20, cat: 'sit', seat: 0.3 },
   { id: 'sofa', icon: '🛋️', zh: '雙人小沙發', price: 28, cat: 'sit', seat: 0.24, wide: 0.8 }, // wide：往右多佔一格（11/07：兩個人才坐得下，兩個座位）
   { id: 'bed', icon: '🛏️', zh: '睡鋪', price: 30, cat: 'sit', top: 0.235, seat: 0.24, sleep: true, long: 0.6 }, // long：往後多佔半格（床比較長）
   // ---- 桌櫃 ----
