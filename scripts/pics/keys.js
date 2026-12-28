@@ -9,6 +9,8 @@ import { BUG_SIZE } from '../../src/game/lampBugs.js';
 import { FISH } from '../../src/fishing/fishData.js';
 import { TRASH } from '../../src/game/trash.js';
 import { ROD_SHOP } from '../../src/game/rods.js';
+import { CROPS } from '../../src/game/garden.js';
+import { EGGS, GARDEN_EXTRAS, FISH_FOODS, DRIED } from '../../src/game/materials.js';
 import { PARROTS } from '../../src/game/parrots.js';
 
 const month = new Set(Object.values(PASS_MONTH_FURN).flatMap((o) => Object.keys(o)));
@@ -20,6 +22,7 @@ export const picKeys = () => [
   ...Object.keys(BUG_SIZE).flatMap((id) => [`b/${id}`, `b/${id}~s`]), // 🦋 21 種蟲：圖鑑、標本櫃用
   ...GATHER_ITEMS.filter((x) => ['mush', 'flower', 'fruit', 'stone', 'shell', 'treasure'].includes(x.type) || x.aq).map((x) => `b/${x.id}`), // 🍄🌼🍓 蘑菇、野花、果實
   ...FISH.flatMap((f, i) => [`b/fish${i}`, ...(f.junk ? [] : [`b/fish${i}~s`])]), // 🐟 魚圖鑑（第幾種＝fishData.js 的順序）
+  ...[...CROPS, ...EGGS, ...GARDEN_EXTRAS, ...FISH_FOODS, ...DRIED].map((x) => `b/${x.id}`), // 🥕🥚🎋🍢 蔬菜、蛋、瓜棚、加工食材
   ...TRASH.map((x) => `b/tr_${x.id}`), // ♻️ 垃圾
   ...PARROTS.map((x) => `b/prt_${x.id}`), // 🦜 鸚鵡
   'r/wood', ...ROD_SHOP.map((r) => `r/${r.id}`),

@@ -21,6 +21,7 @@ import { buildPlant, PLANT_IDS } from '../../src/rooms/plantModels.js';
 import { buildTrinket, TRINKET_IDS } from '../../src/rooms/trinketModels.js';
 import { buildTrashModel } from '../../src/rooms/trashLayer.js';
 import { buildParrot } from '../../src/player/parrotModels.js';
+import { PRODUCE_IDS, buildProduce, produceView } from './produce.js';
 import { picKeys } from './keys.js';
 
 const S = 176;
@@ -119,6 +120,7 @@ window.take = (path) => {
   }
   if (dir === 'f') return g.add(buildFurniture(key, key === 'bug_house' ? { bugs: [{ id: 'blue_morpho' }, { id: 'rhino' }, { id: 'ladybug' }, { id: 'snail' }] } : {})), g.children[0].userData.show?.(), g.children[0].userData.tick?.(0.05, 0.5), shoot(g, { yaw: 0.6, up: 0.4, zoom: 1.12 });
   if (dir === 'y') return g.add(key.startsWith('lan_') ? buildLantern(key) : buildYard(key)), shoot(g, { yaw: 0.55, up: 0.3, zoom: 1.12 });
+  if (dir === 'b' && PRODUCE_IDS.includes(key)) return g.add(buildProduce(key)), shoot(g, produceView(key)); // 🥕🥚 蔬菜、蛋、加工食材
   if (dir === 'b' && MUSH_MODELS.includes(key)) return g.add(buildMush(key).obj), shoot(g, { yaw: 0.12, up: key === 'earthstar' ? 0.62 : 0.3, zoom: 1.15 });
   if (dir === 'b' && key.startsWith('prt_')) {
     const b = buildParrot(key.slice(4));

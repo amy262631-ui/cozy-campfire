@@ -3298,7 +3298,7 @@ async function init() {
     //   rar＝稀有度：2 格子底下一條綠色、3 以上紫色（一眼看得出哪些比較珍貴；採集★★★、魚★4／★5、大份料理）
     const cell = (icon, name, n, key, rar = 0) => `<button type="button" class="inv-cell${rar >= 3 ? ' r3' : rar >= 2 ? ' r2' : ''}" data-inv="${key}" title="${name}" aria-label="${name} ×${n}"><i>${icon}</i><em>${n}</em><small>${name}</small></button>`;
     // 🖼️ 12/24 22:12 作者「點東西，右邊不能有實體可以看嗎」：格子和說明都放實物圖（拍好的商品圖，不用另外算 3D）；沒有圖的照舊用小圖示
-    const bagPic = (key) => (tab === 'furn' ? `/pics/f/${key}.webp` : tab === 'fish' && /^f\d+$/.test(key) ? `/pics/b/fish${key.slice(1)}.webp` : tab === 'basket' ? picUrl(GATHER_BY_ID[key] ?? TRASH_BY_ID[key]) : '');
+    const bagPic = (key) => (tab === 'furn' ? `/pics/f/${key}.webp` : tab === 'fish' && /^f\d+$/.test(key) ? `/pics/b/fish${key.slice(1)}.webp` : tab === 'basket' ? picUrl(materialOf(key)) : '');
     const picCell = (key, icon) => `<img class="inv-pic-s" src="${bagPic(key)}" alt="" loading="lazy" data-ic="${icon}">`;
     let html = '';
     const info = {}; // 點格子後下面顯示的說明
@@ -5212,7 +5212,7 @@ async function init() {
           .map((c) => {
             const free = c.vine === 'bitter' ? Math.min(n, basket.bitter_seed ?? 0) : 0; // 🔴 紅色苦瓜籽抵種子
             const cost = c.seed * Math.max(0, n - free);
-            return `<button type="button" class="g-crop" data-c="${c.id}" ${(pinecones ?? 0) < cost || !n ? 'disabled' : ''}><i>${c.icon}</i><b>${t(c.zh)}</b><small>🌰${cost}・${t('{h} 小時', { h: c.hours })}</small><em>${basket[c.id] ?? 0}</em></button>`;
+            return `<button type="button" class="g-crop" data-c="${c.id}" ${(pinecones ?? 0) < cost || !n ? 'disabled' : ''}><i>${smallIcon(c)}</i><b>${t(c.zh)}</b><small>🌰${cost}・${t('{h} 小時', { h: c.hours })}</small><em>${basket[c.id] ?? 0}</em></button>`;
           })
           .join('');
       };
@@ -5690,7 +5690,7 @@ async function init() {
     const sel = res.hens[coopSel];
     const pick =
       mine && sel && coopMode === 'feed' && sel.fn < FEED_PER_DAY && !(sel.wait > 0)
-        ? `<div class="garden-pick"><b>${t('🍞 餵「{name}」吃什麼？', { name: escapeHtml(sel.nm || t('還沒取名')) })}</b>${feedable.length ? `<div class="crop-pick">${feedable.map((id) => `<button type="button" class="mini-btn" data-feed="${coopSel}" data-id="${id}">${materialOf(id).icon} ${t(materialOf(id).zh)} ×${basket[id]}</button>`).join('')}</div>` : `<small>${t('採集籃裡沒有蔬菜或果實可以餵')}</small>`}</div>`
+        ? `<div class="garden-pick"><b>${t('🍞 餵「{name}」吃什麼？', { name: escapeHtml(sel.nm || t('還沒取名')) })}</b>${feedable.length ? `<div class="crop-pick">${feedable.map((id) => `<button type="button" class="mini-btn" data-feed="${coopSel}" data-id="${id}">${smallIcon(materialOf(id))} ${t(materialOf(id).zh)} ×${basket[id]}</button>`).join('')}</div>` : `<small>${t('採集籃裡沒有蔬菜或果實可以餵')}</small>`}</div>`
         : mine && sel && coopMode === 'name'
           ? `<div class="garden-pick"><b>${t('✏️ 幫牠取名字')}</b><div class="hen-name"><input type="text" maxlength="8" data-hnm="${coopSel}" value="${escapeHtml(sel.nm)}" placeholder="${t('幫牠取名字')}"><button type="button" class="mini-btn" data-hname="${coopSel}">${t('✏️ 取名')}</button></div></div>`
           : '';

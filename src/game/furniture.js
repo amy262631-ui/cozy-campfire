@@ -8,7 +8,8 @@ import { buildMerMar } from './furnitureMerMar.js'; // 🐻 12/25 熊老闆 3 �
 import { buildMerFeb } from './furnitureMerFeb.js'; // 🐻 12/23 熊老闆 1/29～2/26 新貨
 import { buildNY27 } from './furnitureNY27.js';
 import { buildKotatsu } from './furnitureKotatsu.js';
-import { buildJan15 } from './furnitureJan15.js';
+import { buildJan15, mirrorMat } from './furnitureJan15.js';
+import { buildSoon } from './furnitureSoon.js'; // 🏕️ 12/28 還沒上架的 9 件＋醃缸、曬盤
 import { buildAquaTank } from './furnitureAqua.js';
 import { buildCraft } from './furnitureCraft.js'; // 🔨 12/24 手作家具新樣子（花、貝殼、蘑菇、蟲跟圖鑑同一種畫法）
 import { buildSea } from './furnitureSea.js'; // 🐚🧽 2/3 貝殼、菜瓜布手作
@@ -1005,21 +1006,7 @@ export function buildFurniture(id, opts = {}) {
       break;
     }
     case 'dry_tray': {
-      // 🧺 12/19 竹篩曬盤：矮矮的木頭小架子上放一張圓竹篩（編織紋），上面攤著幾隻橘色小蝦和幾顆貝；曬好了冒 ✨
-      const wood = mat(0x9a6a40);
-      for (const [x, z] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) cyl(0.018, 0.02, 0.16, wood, x, 0.08, z, 6);
-      box(0.5, 0.02, 0.04, wood, 0, 0.15, -0.2);
-      box(0.5, 0.02, 0.04, wood, 0, 0.15, 0.2);
-      cyl(0.3, 0.29, 0.03, mat(0xd8b878), 0, 0.18, 0, 24); // 竹篩
-      torus(0.3, 0.016, mat(0xb89058), 0, 0.2, 0, Math.PI * 2, 24).rotation.x = Math.PI / 2; // 竹篩邊
-      for (const r of [0.1, 0.18, 0.25]) torus(r, 0.004, mat(0xc4a064), 0, 0.197, 0, Math.PI * 2, 20).rotation.x = Math.PI / 2; // 編織圈
-      const shrimpM = mat(0xf08a5a);
-      for (const [x, z, a] of [[-0.12, 0.05, 0.4], [0.06, -0.1, 2], [0.14, 0.1, 4.2]]) {
-        const sh = torus(0.03, 0.012, shrimpM, x, 0.21, z, Math.PI * 1.2, 8);
-        sh.rotation.set(Math.PI / 2, 0, a);
-      }
-      for (const [x, z] of [[-0.05, -0.15], [0.02, 0.14]]) ball(0.026, mat(0xd8c8a8), x, 0.205, z, 1, 0.45, 1);
-      if (opts.ready) ball(0.035, mat(0xffe27a, { emissive: 0xffc83a, emissiveIntensity: 0.9 }), 0, 0.36, 0);
+      buildSoon(id, g, opts); // 🧺 12/28 換新模型
       break;
     }
     case 'jelly_glow': {
@@ -1069,28 +1056,7 @@ export function buildFurniture(id, opts = {}) {
       break;
     }
     case 'pickle_jar': {
-      // 🏺 醃鹹蛋陶缸（作者 12/15 藍圖）：圓胖深咖啡陶甕、上半一圈米白釉（往下流的釉痕）、圓木蓋壓鵝卵石、甕口麻繩＋紅紙「鹹蛋」
-      const clay = mat(0x6a3e24);
-      const glaze = mat(0xefe4cc);
-      ball(0.2, clay, 0, 0.2, 0, 1.1, 1.05, 1.1); // 胖甕身
-      cyl(0.13, 0.15, 0.05, clay, 0, 0.02, 0, 16); // 甕底
-      const sh = ball(0.2, glaze, 0, 0.215, 0, 1.115, 1.0, 1.115); // 上半一圈白釉（只露出上半）
-      sh.scale.y = 0.6;
-      sh.position.y = 0.3;
-      for (const a of [0.3, 1.5, 2.6, 3.7, 4.9, 5.8]) {
-        const drip = ball(0.03, glaze, Math.cos(a) * 0.205, 0.27, Math.sin(a) * 0.205, 1, 2.2, 0.7); // 流下來的釉痕
-        drip.rotation.y = -a;
-      }
-      cyl(0.14, 0.16, 0.04, clay, 0, 0.42, 0, 16); // 甕口
-      cyl(0.17, 0.17, 0.035, mat(0x9a6a3c), 0, 0.455, 0, 16); // 圓木蓋
-      ball(0.055, mat(0x8a8a86), 0.02, 0.49, 0.01, 1.2, 0.7, 1); // 壓蓋的鵝卵石
-      torus(0.15, 0.012, mat(0xc8a86a), 0, 0.41, 0).rotation.x = Math.PI / 2; // 麻繩
-      const tag = box(0.09, 0.12, 0.006, mat(0xd83a2a), 0.06, 0.33, 0.215); // 垂下來的紅紙
-      tag.rotation.z = -0.08;
-      if (opts.ready) {
-        // ✨ 醃好了：蓋子上一顆小黃星（會跟著 homeRoom 的 ready 重建）
-        const star = ball(0.035, mat(0xffe27a, { emissive: 0xffc83a, emissiveIntensity: 0.9 }), 0, 0.62, 0);
-      }
+      buildSoon(id, g, opts); // 🏺 12/28 換新模型
       break;
     }
     case 'prt_perch': // 🦜 3/15 棲木、鳥籠（player/parrotModels.js）；沒給 birds＝商品預覽，放兩隻示意
@@ -1265,7 +1231,7 @@ export function buildFurniture(id, opts = {}) {
       // 🧧 12/11 2027/1 新年家具在 furnitureNY27.js
       // 🦐 12/11 蝦蟹缸在 furnitureAqua.js
       if (FEST.has(id)) buildFest(id, g);
-      else if (!buildSoft(id, g) && !buildTable(id, g) && !buildTrinket(id, g) && !buildDecor(id, g) && !buildWall(id, g) && !buildGift(id, g) && !buildDoll(id, g) && !buildStudy(id, g) && !buildKitchen(id, g) && !buildCraft(id, g) && !buildEgg(id, g) && !buildPass2(id, g) && !buildPass3(id, g) && !buildPass4(id, g) && !buildSea(id, g) && !buildOnsenFurn(id, g) && !buildMerFeb(id, g) && !buildMerMar(id, g) && !buildCarousel(id, g) && !buildSakura(id, g) && !buildRain(id, g) && !buildGoal(id, g, { box, cyl, mat }) && !buildBath(id, g, { box, cyl, ball, add, mat, torus, merge: mergeByMat }) && !buildMerJan(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildAquaTank(id, g, { box, cyl, ball, cone, mat, glass }, opts) && !buildNY27(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildKotatsu(id, g, { box, cyl, ball, add, mat, torus, shared: markShared }) && !buildJan15(id, g, { box, cyl, ball, add, mat, glow, shared: markShared }) && !buildExtraFurniture(id, g, { box, cyl, ball, add, mat }) && !buildEnnichiFurniture(id, g, { box, cyl, ball, cone, mat, glass }, opts)) box(0.3, 0.3, 0.3, mat(0xffffff));
+      else if (!(id !== 'pass_kotatsu' && buildSoon(id, g, { mirror: id === 'jan_wavymirror' ? mirrorMat(share) : null })) && !buildSoft(id, g) && !buildTable(id, g) && !buildTrinket(id, g) && !buildDecor(id, g) && !buildWall(id, g) && !buildGift(id, g) && !buildDoll(id, g) && !buildStudy(id, g) && !buildKitchen(id, g) && !buildCraft(id, g) && !buildEgg(id, g) && !buildPass2(id, g) && !buildPass3(id, g) && !buildPass4(id, g) && !buildSea(id, g) && !buildOnsenFurn(id, g) && !buildMerFeb(id, g) && !buildMerMar(id, g) && !buildCarousel(id, g) && !buildSakura(id, g) && !buildRain(id, g) && !buildGoal(id, g, { box, cyl, mat }) && !buildBath(id, g, { box, cyl, ball, add, mat, torus, merge: mergeByMat }) && !buildMerJan(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildAquaTank(id, g, { box, cyl, ball, cone, mat, glass }, opts) && !buildNY27(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildKotatsu(id, g, { box, cyl, ball, add, mat, torus, shared: markShared }) && !buildJan15(id, g, { box, cyl, ball, add, mat, glow, shared: markShared }) && !buildExtraFurniture(id, g, { box, cyl, ball, add, mat }) && !buildEnnichiFurniture(id, g, { box, cyl, ball, cone, mat, glass }, opts)) box(0.3, 0.3, 0.3, mat(0xffffff));
   }
   // 兩格寬的月票新家具：模型是以中心畫的，往右挪半格（跟雙人沙發一樣從第一格往右佔一格）
   if (['pass_tv', 'pass_bathtub', 'pass_moonhammock', 'pass_photowall'].includes(id)) for (const ch of g.children) ch.position.x += 0.4;

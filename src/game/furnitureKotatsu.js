@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildSoon, quiltPattern } from './furnitureSoon.js';
 
 /**
  * ♨️ 暖桌（被爐）：2027/1/15（五）月票家具（作者 12/12 15:13～15:19 定案）
@@ -92,55 +93,13 @@ const WARM_GEO = (shared) => {
   return _warmGeo;
 };
 
-/** 四邊形的「上窄下寬」筒子（棉被垂下來的樣子）：half＝半邊長 */
-const squareFrustum = (halfTop, halfBot, hgt) => {
-  const geo = new THREE.CylinderGeometry(halfTop * Math.SQRT2, halfBot * Math.SQRT2, hgt, 4, 1, true);
-  geo.rotateY(Math.PI / 4);
-  return geo;
-};
-
 /** 做模型；不是暖桌就回 false（furniture.js 照順序問下去） */
-export function buildKotatsu(id, g, { box, cyl, ball, add, mat, torus, shared }) {
+export function buildKotatsu(id, g, { ball, add, shared }) {
   if (id !== 'pass_kotatsu') return false;
-  // 🍊 顏色：棉被、座墊有顏色（會照玩家選的配色換）；木頭、火鍋、湯、料都不會被換色（深木色、低彩度或透明）
-  const QUILT = 0xc23a30;
-  const quilt = mat(QUILT, { side: THREE.DoubleSide });
-  const wood = mat(0x8a5e38);
-  const woodDk = mat(0x5e3e24);
-  const cushion = mat(0x2f4a7a);
-
-  // ---- 棉被：桌面底下往四邊垂到地上，四個角鼓鼓的 ----
-  const QH = 0.33; // 棉被高（地面 0.02 到 0.35）
-  add(squareFrustum(0.37, 0.43, QH), quilt, 0, 0.02 + QH / 2, 0);
-  box(0.74, 0.012, 0.74, quilt, 0, 0.346, 0); // 被面（桌面沒蓋到的那一圈）
+  buildSoon(id, g); // 桌子、棉被、座墊、小火鍋（12/28 換新模型；棉被、座墊會照配色換）
   const pat = asanohaMat(shared);
-  if (pat) add(squareFrustum(0.3715, 0.4315, QH), pat, 0, 0.02 + QH / 2, 0); // 白色麻葉紋（貼在棉被外面）
-
-  // ---- 桌面 ----
-  box(0.72, 0.04, 0.72, wood, 0, 0.36, 0).userData.tableTop = true; // 桌面上緣 0.38（catalog dineY 0.385）
-  box(0.68, 0.025, 0.68, woodDk, 0, 0.33, 0); // 桌框（夾著棉被）
-
-  // ---- 四邊的和室座墊（座位在 ±0.54：人坐下去腳伸進棉被；再近四個人的頭會碰在一起） ----
-  for (const [x, z] of [[0, 0.56], [0, -0.56], [0.56, 0], [-0.56, 0]]) {
-    box(0.3, 0.06, 0.3, cushion, x, 0.03, z);
-    box(0.26, 0.012, 0.26, cushion, x, 0.066, z); // 中間微微鼓起
-  }
-
-  // ---- 🍲 小火鍋：卡式爐＋陶鍋＋紅湯、丸子、豆腐、青菜、香菇 ----
-  const T = 0.38;
-  box(0.18, 0.045, 0.16, mat(0x3a3a40), 0, T + 0.0225, 0); // 卡式爐
-  box(0.05, 0.02, 0.01, mat(0xd8d8d0), 0.05, T + 0.025, 0.081); // 旋鈕
-  const POT_Y = T + 0.045;
-  cyl(0.1, 0.08, 0.07, mat(0x5a3a26), 0, POT_Y + 0.035, 0, 16); // 陶鍋
-  const rim = torus(0.1, 0.012, mat(0x4a2e1e), 0, POT_Y + 0.07, 0, Math.PI * 2, 20);
-  rim.rotation.x = Math.PI / 2;
-  for (const s of [-1, 1]) box(0.03, 0.02, 0.04, mat(0x4a2e1e), s * 0.115, POT_Y + 0.06, 0); // 鍋耳
-  cyl(0.088, 0.088, 0.006, mat(0xd2502e, { transparent: true, opacity: 0.97 }), 0, POT_Y + 0.074, 0, 16); // 紅湯（透明＝不被換色；要高過陶鍋的頂面）
-  const SOUP = POT_Y + 0.078;
-  for (const [x, z] of [[0.04, 0.02], [-0.03, 0.045], [0.0, -0.05]]) ball(0.018, mat(0xf2eadc), x, SOUP, z); // 丸子
-  box(0.035, 0.02, 0.035, mat(0xf6f1e4), -0.045, SOUP, -0.02); // 豆腐
-  for (const [x, z, r] of [[0.05, -0.035, 0.4], [-0.01, 0.0, -0.6]]) box(0.05, 0.006, 0.022, mat(0x5aa04a, { transparent: true, opacity: 1 }), x, SOUP + 0.004, z).rotation.y = r; // 青菜
-  cyl(0.016, 0.012, 0.01, mat(0x6a4a30), 0.02, SOUP + 0.006, 0.05, 8); // 香菇
+  if (pat) add(quiltPattern(shared), pat); // 白色麻葉紋（貼在棉被外面）
+  const SOUP = 0.503;
 
   // ---- 冒煙（每件自己的材質：要各自改透明度；收起來時 disposeFurniture 會清掉） ----
   const puffs = [0, 1, 2, 3].map(() => ball(0.022, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }), 0, SOUP, 0));

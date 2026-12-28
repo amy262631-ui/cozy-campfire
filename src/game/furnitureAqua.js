@@ -1,7 +1,5 @@
 import * as THREE from 'three';
 import { buildAquaCreature } from '../rooms/aquaModels.js';
-import { buildOcto, buildSquid, buildOctoPot } from '../rooms/octoModels.js';
-import { OCTO_BY_ID, SQUID_BY_ID } from './octopus.js';
 import { AQUA_BY_ID } from './aquatic.js';
 
 /**
@@ -130,54 +128,7 @@ const AQUA_FURN = {
     handle.position.y = 0.2;
     g.add(handle);
   },
-  // 🐙 1/8 章魚燈：圓圓的章魚抱著一顆暖黃燈泡，觸手慢慢擺
-  aq_octolamp(g, { cyl, ball, mat }) {
-    cyl(0.16, 0.19, 0.06, mat(0x6a4a32), 0, 0.03);
-    const o = buildOcto(OCTO_BY_ID.oc_common, 0.42);
-    o.position.y = 0.06;
-    g.add(o);
-    const bulb = ball(0.08, mat(0xfff0c0), 0, 0.5, 0.2);
-    bulb.material = bulb.material.clone(); // 共用材質不能改：自己一份
-    bulb.material.emissive?.setHex(0xffc870);
-    if (bulb.material.emissive) bulb.material.emissiveIntensity = 1;
-    g.userData.tick = (_dt, time) => o.userData.wiggle(time, 0.15);
-  },
-  // 🏺 1/8 章魚壺擺飾：陶土壺躺著，一隻小章魚從壺口探出頭、揮觸手
-  aq_octopot(g) {
-    const pot = buildOctoPot();
-    pot.rotation.z = Math.PI / 2 - 0.15;
-    g.add(pot);
-    pot.scale.setScalar(0.8);
-    pot.position.set(0.2, 0.16, 0);
-    const o = buildOcto(OCTO_BY_ID.oc_baby, 0.36); // 從壺口爬出來，坐在壺前面
-    o.rotation.y = -0.6;
-    o.position.set(-0.22, 0.02, 0.06);
-    g.add(o);
-    g.userData.tick = (_dt, time) => o.userData.wiggle(time, 0.5);
-  },
-  // 🦑 1/8 集魚燈：木桿上掛一排亮白的燈泡（夜釣小管船上的那種），旁邊吊一隻小管
-  aq_squidlamp(g, { box, cyl, ball, mat }) {
-    const wood = mat(0x6a4a32);
-    cyl(0.14, 0.16, 0.05, wood, 0, 0.025);
-    cyl(0.025, 0.025, 1.1, wood, 0, 0.57, 0, 6);
-    box(0.62, 0.035, 0.035, wood, 0, 1.1, 0);
-    const lamp = mat(0xf4fbff);
-    for (const x of [-0.26, -0.09, 0.09, 0.26]) {
-      cyl(0.006, 0.006, 0.08, mat(0x3a3a3a), x, 1.05, 0, 4);
-      const b = ball(0.05, lamp, x, 0.98, 0);
-      b.scale.y = 1.25;
-    }
-    lamp.emissive?.setHex(0xcfeeff);
-    if (lamp.emissive) lamp.emissiveIntensity = 1.1;
-    const sq = buildSquid(SQUID_BY_ID.sq_small, 0.32);
-    sq.rotation.x = Math.PI; // 頭朝下吊著
-    sq.position.set(0.18, 0.72, 0.05);
-    g.add(sq);
-    g.userData.tick = (_dt, time) => {
-      sq.userData.wiggle(time, 0.2);
-      sq.rotation.z = Math.sin(time * 0.9) * 0.12;
-    };
-  },
+  // 🐙🏺🦑 章魚燈、章魚壺、集魚燈：12/28 換新模型，在 furnitureSoon.js
   // 🪤 舊籠子擺飾：木框網籠＋紅白浮標＋一捆繩子
   aq_trapdeco(g, { box, cyl, ball, mat }) {
     const wood = mat(0x8a6a48);
