@@ -16,6 +16,7 @@ import { stickOut } from '../outfitManga.js';
 import { boxTick, BODY_BOX } from '../outfitBox.js'; // 📦 紙箱機器人
 import { kiteOn, kiteOff, kiteTick, kiteHand } from '../kite.js'; // 🪁 我的魚風箏
 import { bugSuitOn, bugSuitOff, bugSuitTick } from '../outfitBug.js'; // 🐛🦋 毛毛蟲變蝴蝶裝
+import { mermaidWear, mermaidTick } from '../outfitMermaid.js'; // 🧜‍♀️ 珍珠人魚的魚尾
 import { setBugOn, placeBugOn, bugOnTick } from '../bugOn.js';
 import { setParrot, placeParrot, parrotTick } from '../parrotOn.js'; // 🦜 3/15
 import { buildClip, clipFit, clipOut } from '../clip3d.js';
@@ -1150,6 +1151,7 @@ export class ProceduralFox {
     const low = ['wings', 'lanternpack', 'backpack', 'cape', 'shell', 'pinepack'].includes(OUTFIT_BY_ID[wear.back]?.kind); // 🎒 12/24：背這些時尾巴垂到最下面，不擋花紋
     this.tail.rotation.x = low ? -1.5 : backOn ? -0.75 : 0;
     this.tail.position.set(0, low ? 0.15 : backOn ? 0.2 : 0.28, backOn ? -0.34 : -0.3);
+    mermaidWear(this, OUTFIT_BY_ID[wear.coat]?.st === 'mermaid' ? splitColor(wearRaw.coat)[1] || 0 : -1); // 🧜‍♀️ 魚尾；自己的尾巴、腳藏起來
     // 有頭髮的時候，帽子跟著頭髮的蓬度放大、往上一點，戴在頭髮上面（不會陷進頭髮裡）
     const vol = this.outfit.hair && !boxH ? (HAIR_VOLUME[OUTFIT_BY_ID[wear.hair]?.hair] ?? 0.04) : 0;
     if (this.outfit.head && vol) {
@@ -1401,6 +1403,7 @@ export class ProceduralFox {
     this._sitNow = SIT_POSES.has(this.pose);
     bugSuitTick(this, dt, t, (this.pose === 'walk' || this.pose === 'run') && speed > 0.3); // 🐛🦋
     if (this.kite) kiteTick(this, dt, t); // 🪁
+    if (this.merm) mermaidTick(this, dt, t, (this.pose === 'walk' || this.pose === 'run') && speed > 0.3); // 🧜‍♀️ 魚尾擺動
     if (this.cream && (this.cream.left -= dt) <= 0) this.setCream(0);
     this.outfit?.clip?.userData.manga?.(t); // 💢 漫畫符號輕輕動
     if (this.outfit?.clip?.userData.swing) animateClip(this.outfit.clip, dt); // 🎀 髮夾的緞帶、流蘇跟著甩
@@ -1956,6 +1959,11 @@ export class ProceduralFox {
       if (this._boxB && tg.y < BODY_BOX.y + 0.28 && Math.abs(tg.x) < 0.45 && tg.z < 0.43) {
         const front = tg.z > 0.2;
         tg = (this._mgTg ??= new THREE.Vector3()).set(front ? tg.x : i ? 0.45 : -0.45, tg.y, front ? 0.44 : tg.z);
+      }
+      // 🧜‍♀️ 魚鱗裙比較蓬：手放在裙子外面
+      if (this.merm && tg.y < 0.64 && Math.abs(tg.x) < 0.37) {
+        const front = Math.abs(tg.x) < 0.24 || tg.z >= 0.22; // 拿東西時手在貝殼前面，不然在裙子兩邊
+        tg = (this._mgTg ??= new THREE.Vector3()).set(front ? tg.x : i ? 0.37 : -0.37, front ? tg.y : tg.y + 0.03, front ? Math.max(tg.z, 0.4) : tg.z);
       }
       // 📦 頭套：跳舞、舉高時手在頭箱外面（比在臉前面的不用動，從電視窗看得到）
       if (this._boxH && tg.y >= 0.55 && tg.y < 1.3 && tg.z < 0.22 && Math.abs(tg.x) < 0.54) tg = (this._mgTg ??= new THREE.Vector3()).set(i ? 0.54 : -0.54, tg.y, tg.z);

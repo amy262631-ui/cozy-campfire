@@ -800,4 +800,4 @@ export function regWear(st, make, pal, arm) {
   PAL[st] = pal;
   if (arm) ARM[st] = arm;
 }
-export { C, F, R, TAU, add, bodyR, bow, grp, lat, line, mix, on, skin, sleeve, sp };
+export { C, F, R, TAU, add, bake, bodyR, bow, grp, lat, line, mix, on, skin, sleeve, sp };
