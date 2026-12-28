@@ -1,3 +1,4 @@
+import { rainStep } from '../../scene/rainDance.js'; // 🌧️ 雨中跳舞
 import * as THREE from 'three';
 import { createCarriedStone } from '../../rooms/cairns.js';
 import { octoFxUpdate, inkFace, buildHeldAqua } from './octoFx.js';
@@ -1618,16 +1619,28 @@ export class ProceduralFox {
       eyesOpen = 0.12;
       tailWag = Math.sin(t * 3) * 0.3;
     } else if (P === 'dance') {
-      // 💃 跳舞（作者 11/30 多一些動作）：左右扭、兩手一上一下輪流、腳一抬一抬
-      const k = Math.sin(t * 6);
-      torsoRZ = k * 0.16;
-      torsoY = Math.abs(k) * 0.05;
-      headRZ = -k * 0.12;
-      armsT[0].set(-0.36, 0.52 + k * 0.18, 0.14);
-      armsT[1].set(0.36, 0.52 - k * 0.18, 0.14);
-      feetT.forEach((f, i) => (f.y += Math.max(0, Math.sin(t * 6 + i * Math.PI)) * 0.07));
-      eyesOpen = 0.12;
-      tailWag = Math.sin(t * 12) * 0.7;
+      if (this.rainT != null) {
+        // 🌧️ 雨中跳舞（scene/rainDance.js；穿青蛙雨衣）
+        const r = rainStep(this.rainT);
+        torsoY = r.up;
+        torsoRZ = r.lean;
+        headRZ = r.head;
+        headRX = r.look ?? 0;
+        r.arms.forEach((p, i) => armsT[i].set(...p));
+        feetT.forEach((f, i) => (f.y += r.feet[i]));
+        eyesOpen = r.look ? 1 : 0.12;
+      } else {
+        // 💃 跳舞（作者 11/30 多一些動作）：左右扭、兩手一上一下輪流、腳一抬一抬
+        const k = Math.sin(t * 6);
+        torsoRZ = k * 0.16;
+        torsoY = Math.abs(k) * 0.05;
+        headRZ = -k * 0.12;
+        armsT[0].set(-0.36, 0.52 + k * 0.18, 0.14);
+        armsT[1].set(0.36, 0.52 - k * 0.18, 0.14);
+        feetT.forEach((f, i) => (f.y += Math.max(0, Math.sin(t * 6 + i * Math.PI)) * 0.07));
+        eyesOpen = 0.12;
+        tailWag = Math.sin(t * 12) * 0.7;
+      }
     } else if (P === 'clap') {
       // 👏 拍手：兩手在胸前一開一合、輕輕跳
       const c = Math.abs(Math.sin(t * 11));

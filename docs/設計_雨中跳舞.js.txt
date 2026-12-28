@@ -1,0 +1,15 @@
+import {createRain,LOOP} from '../src/scene/rainDance.js';
+import * as THREE from 'three';
+import { ProceduralFox } from '../src/player/characters/ProceduralFox.js';
+import { buildFurniture } from '../src/game/furniture.js';
+import { OUTFITS, OUTFIT_BY_ID } from '../src/game/outfits.js';
+for (const o of [{ id: 'sp_suit', slot: 'coat', kind: 'pdress', st: 'seaPrince', c1: 1, c2: 1, colors: Array(3).fill([1,1]) }, { id: 'sp_crown', slot: 'clip', kind: 'pclip', st: 'seaCrown', c1: 1, c2: 1, colors: Array(3).fill([1,1]) }]) if(!OUTFIT_BY_ID[o.id])OUTFIT_BY_ID[o.id]=o,OUTFITS.push(o);
+const S=560,R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(S,S,false);
+
+const W=1280,H=720;R.setSize(W,H,false);const s=new THREE.Scene();s.background=new THREE.Color(0x3b4a66);s.fog=null;
+s.add(new THREE.HemisphereLight(0xdfe8ff,0x6a7a78,1.55));for(const [x,y,z,i,c] of [[2,4,4,1.5,0xfff0dc],[-1,2,-4,.8,0xbcd0ff]]){const L=new THREE.DirectionalLight(c,i);L.position.set(x,y,z);s.add(L)}
+const fl=new THREE.Mesh(new THREE.CircleGeometry(14,48),new THREE.MeshStandardMaterial({color:0x6f8f62}));fl.rotation.x=-Math.PI/2;s.add(fl);
+const F=[[1,2,{coat:'rn_coat',feet:'shoe_frog'},-1.05],[3,4,{coat:'rn_coat~1',head:'rn_hat~1',hand:'rn_brolly~1',feet:'rain_boots'},1.05]].map(([sp,fur,w,x])=>{const f=new ProceduralFox({fur,species:sp});f.setOutfit(w);const g=new THREE.Group();g.position.x=x;g.add(f.root);const r=createRain();g.add(r.group);s.add(g);f.setPose('dance');const b=!!w.hand;return {f,r,b}});
+const c=new THREE.PerspectiveCamera(30,W/H,.01,60);let t=0;for(const q of F)for(let i=0;i<30;i++)q.f.update(.03,0,i*.03);
+window.fr=()=>{t+=1/30;const w=t%LOOP;for(const {f,r,b} of F){f.rainT=w;f.update(1/30,0,t);f.root.rotation.y=(w>3&&w<5)?((x)=>x*x*(3-2*x)*Math.PI*2)((w-3)/2):0;r.update(w,1/30,{top:b?1.74:1.4,brolly:b})}c.position.set(.35,1.55,6.1);c.lookAt(0,.98,0);R.render(s,c);return R.domElement.toDataURL('image/jpeg',.93)};
+document.title='ok';
