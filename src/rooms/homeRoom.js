@@ -2050,7 +2050,7 @@ export function createHomeRoom({ lite = false } = {}) {
           o.userData.emi ??= mt.emissiveIntensity;
           mt.emissiveIntensity = on ? o.userData.emi : 0;
         }
-        if (mt?.isMeshBasicMaterial && mt.color && (mt.color.r + mt.color.g > 1.4)) {
+        if (mt?.isMeshBasicMaterial && mt.color && (o.userData.baseCol || mt.color.r + mt.color.g > 1.4)) {
           o.userData.baseCol ??= mt.color.clone();
           mt.color.copy(on ? o.userData.baseCol : o.userData.baseCol.clone().multiplyScalar(0.35));
         }

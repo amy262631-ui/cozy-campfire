@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildFest } from './furnitureFest.js'; // 🧴 12/28 入浴劑的外觀
 
 /**
  * 🛁 2027/2/1 浴室系列（作者 12/23 外型定案：「超可愛」「做」）
@@ -23,6 +24,7 @@ const SMOOTH = { flatShading: false };
 
 export function buildBath(id, g, { box, cyl, ball, add, mat, torus, merge }) {
   if (!BATH_IDS.includes(id)) return false;
+  if (SALTS[id]) return buildFest(id, g);
   const wood = mat(WOOD);
   const wood2 = mat(WOOD2);
   const keep = (...list) => list.forEach((o) => (o.userData.noTint = true)); // 🎨 換色只換毛巾、布簾、腳踏墊，木頭不換
@@ -275,16 +277,6 @@ export function buildBath(id, g, { box, cyl, ball, add, mat, torus, merge }) {
         });
       };
       break;
-    }
-    default: {
-      // 🧴 入浴劑：小玻璃罐＋軟木塞＋一條緞帶，裡面看得到顏色（也可以擺出來當裝飾）
-      const c = SALTS[id].water;
-      cyl(0.075, 0.075, 0.13, mat(c, SMOOTH), 0, 0.072, 0, 18);
-      for (let i = 0; i < 7; i++) ball(id === 'salt_fruit' ? 0.024 : 0.017, mat(id === 'salt_flower' ? (i % 2 ? 0xf28fb1 : 0xfff4f4) : id === 'salt_fruit' ? (i % 2 ? 0xf4943a : 0xf6c445) : i % 2 ? 0xffffff : 0xf3dcc0, SMOOTH), Math.cos(i * 0.9) * 0.066, 0.04 + (i % 3) * 0.035, Math.sin(i * 0.9) * 0.066, 1, id === 'salt_flower' ? 0.6 : 1, 1);
-      cyl(0.055, 0.075, 0.03, mat(c, SMOOTH), 0, 0.152, 0, 18);
-      cyl(0.05, 0.045, 0.045, wood2, 0, 0.188, 0, 14);
-      ring(0.06, 0.009, mat(0xfff4e0, SMOOTH), 0.166, 18);
-      ball(0.018, mat(0xfff4e0, SMOOTH), 0, 0.166, 0.066);
     }
   }
   // 不會動的合成幾塊（換色的零件、不換色的零件分開合）

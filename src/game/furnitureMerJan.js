@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildFest, festPart } from './furnitureFest.js'; // 🐻 12/28 福袋小攤、蒸籠、籤筒、金燈籠的外觀
 
 /**
  * 🐻 招財熊老闆系列（作者 12/11 定案：1 月熊老闆「本週新貨」，1/1、1/8、1/15、1/22 各上 1 件；收齊 4 件送金燈籠）
@@ -138,38 +139,17 @@ export function buildMerJan(id, g, h) {
     }
     case 'mer_fuku': {
       // 🧧 熊老闆的福袋小攤：小木攤桌＋後面兩根柱子撐的小屋簷，桌上一堆紅、金色福袋，前面掛「福」布旗
-      const wood = mat(0x8a5a36);
-      const dark = mat(0x5e3a22);
-      box(0.66, 0.05, 0.42, wood, 0, 0.32); // 桌面
-      for (const [x, z] of [[-0.29, -0.17], [0.29, -0.17], [-0.29, 0.17], [0.29, 0.17]]) box(0.04, 0.3, 0.04, dark, x, 0.15, z);
-      box(0.62, 0.16, 0.02, mat(0xc8463c), 0, 0.22, 0.2); // 前面的紅布
-      for (const sx of [-0.3, 0.3]) box(0.035, 0.55, 0.035, dark, sx, 0.62, -0.18);
-      const roof = box(0.76, 0.03, 0.3, mat(RED), 0, 0.92, -0.08);
-      roof.rotation.x = 0.25;
-      for (let k = 0; k < 6; k++) box(0.1, 0.04, 0.02, mat(k % 2 ? 0xfff3e0 : RED), -0.32 + k * 0.128, 0.88, 0.07); // 屋簷下的紅白波浪
+      buildFest(id, g);
       const flag = textPlane('福', { w: 0.18, h: 0.18, bg: '#d2392f', fg: '#ffd84a', font: 'bold 92px serif', round: 6 });
-      flag.position.set(0.18, 0.21, 0.212);
+      flag.position.set(0.18, 0.205, 0.217);
       flag.rotation.z = Math.PI / 4;
       g.add(flag);
       // 福袋：圓圓的袋子＋綁起來的袋口＋金色繩子
       const bags = [];
       const spots = [[-0.18, -0.05, 0], [0.02, -0.08, 1], [0.2, -0.03, 2], [-0.1, 0.1, 1], [0.12, 0.1, 0], [-0.04, 0.02, 2]];
       for (const [x, z, k] of spots) {
-        const b = new THREE.Group();
-        const col = [RED, GOLD, 0xe8584a][k];
-        const bag = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), mat(col, k === 1 ? { metalness: 0.3, roughness: 0.4 } : undefined));
-        bag.scale.set(1, 0.9, 1);
-        bag.position.y = 0.06;
-        b.add(bag);
-        const neck = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.06, 10), mat(col));
-        neck.position.y = 0.14;
-        neck.rotation.x = Math.PI;
-        b.add(neck);
-        const tie = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.008, 6, 14), mat(k === 1 ? RED : GOLD));
-        tie.position.y = 0.12;
-        tie.rotation.x = Math.PI / 2;
-        b.add(tie);
-        b.position.set(x, 0.345 + (z > 0.05 ? 0 : 0.0), z);
+        const b = festPart(`mer_fuku_bag${k}`);
+        b.position.set(x, 0.345, z);
         if (z < 0) b.position.y += 0.02;
         g.add(b);
         bags.push(b);
@@ -211,46 +191,15 @@ export function buildMerJan(id, g, h) {
     }
     case 'mer_mochi': {
       // 🍡 熊掌年糕蒸籠：兩層竹蒸籠（上層蓋子斜斜打開），裡面 3 塊熊掌形年糕（粉白＋紅豆肉球），一直冒蒸氣
-      const bamboo = mat(0xd8b070);
-      const band = mat(0xb08848);
-      cyl(0.25, 0.25, 0.12, bamboo, 0, 0.06, 0, 24);
-      cyl(0.252, 0.252, 0.02, band, 0, 0.02, 0, 24);
-      cyl(0.252, 0.252, 0.02, band, 0, 0.11, 0, 24);
-      cyl(0.245, 0.245, 0.11, bamboo, 0, 0.175, 0, 24);
-      cyl(0.247, 0.247, 0.02, band, 0, 0.225, 0, 24);
-      cyl(0.23, 0.23, 0.008, mat(0xf0e6c8), 0, 0.234, 0, 24); // 墊布（上層蒸籠的頂面）
-      // 熊掌年糕
-      for (const [x, z, a] of [[-0.1, -0.05, 0.3], [0.1, -0.06, -0.4], [0, 0.1, 0.1]]) {
-        const p = new THREE.Group();
-        p.position.set(x, 0.236, z);
-        p.rotation.y = a;
-        g.add(p);
-        const m = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 10), mat(0xfaf0ea));
-        m.scale.set(1, 0.45, 1.05);
-        m.position.y = 0.025;
-        p.add(m);
-        const big = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), mat(0x8a3a3a));
-        big.scale.set(1.2, 0.4, 1);
-        big.position.set(0, 0.055, 0.015);
-        p.add(big);
-        for (const k of [-1, 0, 1]) {
-          const toe = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 6), mat(0x8a3a3a));
-          toe.scale.y = 0.5;
-          toe.position.set(k * 0.03, 0.05, -0.035 + Math.abs(k) * 0.008);
-          p.add(toe);
-        }
-      }
+      buildFest(id, g);
       // 蓋子斜斜打開（靠在後面）
       const lid = new THREE.Group();
       lid.position.set(0, 0.23, -0.24);
       lid.rotation.x = -1.95; // 往後掀開靠著，從前面看得到年糕
       g.add(lid);
-      const lt = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.25, 0.06, 24), bamboo);
-      lt.position.set(0, 0.03, 0.24);
+      const lt = festPart('mer_mochi_lid');
+      lt.position.set(0, 0, 0.24);
       lid.add(lt);
-      const lk = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 16, Math.PI), band);
-      lk.position.set(0, 0.06, 0.24);
-      lid.add(lk);
       // 蒸氣：幾顆半透明白球一直往上飄、變大、變淡（每顆自己的材質才能各自變淡；一共 6 顆）
       const puffs = [];
       for (let k = 0; k < 6; k++) {
@@ -273,41 +222,20 @@ export function buildMerJan(id, g, h) {
     }
     case 'mer_kuji': {
       // 🎋 熊老闆的開運籤筒：小木台上一個竹籤筒（插著籤），旁邊立一塊「開運」木牌，牌子上一顆小熊臉
-      const wood = mat(0x8a5a36);
-      box(0.42, 0.04, 0.3, wood, 0, 0.02);
-      const tube = new THREE.Group();
+      buildFest(id, g);
+      const tube = festPart('mer_kuji_tube');
       tube.position.set(-0.07, 0.04, 0.02);
       g.add(tube);
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.08, 0.3, 18), mat(0xc9a25a));
-      body.position.y = 0.15;
-      tube.add(body);
-      for (const y of [0.05, 0.25]) {
-        const r = new THREE.Mesh(new THREE.CylinderGeometry(0.083, 0.083, 0.025, 18), mat(RED));
-        r.position.y = y;
-        tube.add(r);
-      }
       const lbl = textPlane('籤', { w: 0.08, h: 0.1, bg: '#fff3e0', fg: '#c8302a', font: 'bold 80px serif', round: 4 });
-      lbl.position.set(0, 0.15, 0.081);
+      lbl.position.set(0, 0.14, 0.0815);
       tube.add(lbl);
-      const stickM = mat(0xe8d0a0);
-      for (let k = 0; k < 7; k++) {
-        const a = (k / 7) * Math.PI * 2;
-        const s = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.16, 0.004), stickM);
-        s.position.set(Math.cos(a) * 0.035, 0.33 + (k % 3) * 0.015, Math.sin(a) * 0.035);
-        s.rotation.set(Math.sin(a) * 0.15, 0, -Math.cos(a) * 0.15);
-        tube.add(s);
-      }
       const tip = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.03, 0.006), mat(RED));
       tip.position.set(0.035, 0.43, 0);
       tube.add(tip);
       // 「開運」木牌
-      for (const x of [0.07, 0.19]) box(0.02, 0.36, 0.02, mat(0x5e3a22), x, 0.22, -0.04);
       const sign = textPlane('開運', { w: 0.2, h: 0.12, bg: '#7a4a28', fg: '#ffd84a', font: 'bold 52px serif', round: 8 });
-      sign.position.set(0.13, 0.3, -0.025);
+      sign.position.set(0.13, 0.3, -0.0262);
       g.add(sign);
-      const head = bearHead(h, 0.035);
-      head.position.set(0.13, 0.4, -0.02);
-      g.add(head);
       // 按 E：籤筒搖一搖（0.8 秒），最後一支紅頭籤跳出來一點
       let t = 9;
       g.userData.shake = () => (t = 0);
@@ -325,50 +253,10 @@ export function buildMerJan(id, g, h) {
     }
     case 'mer_lantern': {
       // 🏮 招財熊老闆金燈籠（收齊 4 件的獎勵）：木架上吊一顆熊臉形狀的金燈籠，裡面亮亮的，下面紅流蘇
-      const wood = mat(0x5e3a22);
-      box(0.3, 0.03, 0.24, wood, 0, 0.015);
-      box(0.03, 0.78, 0.03, wood, -0.12, 0.4);
-      box(0.24, 0.03, 0.03, wood, 0, 0.78);
-      cyl(0.004, 0.004, 0.08, mat(DARK), 0.04, 0.74, 0, 4);
-      const glow = { emissive: 0xffb83a, emissiveIntensity: 0.9, roughness: 0.35, metalness: 0.2 };
-      const lan = new THREE.Group();
+      buildFest(id, g);
+      const lan = festPart('mer_lantern_lan');
       lan.position.set(0.04, 0.52, 0);
       g.add(lan);
-      const body = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14), mat(0xf2b63a, glow));
-      body.scale.set(1.12, 0.95, 1);
-      lan.add(body);
-      for (const y of [-0.12, 0.12]) {
-        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.03, 14), mat(RED));
-        cap.position.y = y;
-        lan.add(cap);
-      }
-      for (const sx of [-1, 1]) {
-        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), mat(0xf2b63a, glow));
-        ear.position.set(sx * 0.11, 0.1, 0);
-        lan.add(ear);
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), mat(DARK));
-        eye.position.set(sx * 0.045, 0.02, 0.122);
-        lan.add(eye);
-        const blush = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), mat(0xff8a7a, { emissive: 0xff6a5a, emissiveIntensity: 0.4 }));
-        blush.position.set(sx * 0.075, -0.02, 0.108);
-        blush.scale.z = 0.4;
-        lan.add(blush);
-      }
-      const snout = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), mat(0xfff0c8, { emissive: 0xffd88a, emissiveIntensity: 0.6 }));
-      snout.position.set(0, -0.025, 0.12);
-      snout.scale.set(1.2, 0.85, 0.6);
-      lan.add(snout);
-      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.01, 8, 6), mat(DARK));
-      nose.position.set(0, -0.015, 0.142);
-      lan.add(nose);
-      for (let k = 0; k < 5; k++) {
-        const tz = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.003, 0.1, 4), mat(RED));
-        tz.position.set((k - 2) * 0.008, -0.19, 0);
-        lan.add(tz);
-      }
-      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), mat(GOLD, { metalness: 0.5 }));
-      knot.position.y = -0.14;
-      lan.add(knot);
       // 輕輕晃
       g.userData.tick = (dt, time) => {
         lan.rotation.z = Math.sin(time * 1.3) * 0.05;

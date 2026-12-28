@@ -81,26 +81,29 @@ function pot(g) {
   k.add(new THREE.LatheGeometry([[0, 0], [0.2, 0], [0.25, 0.15], [0.29, 0.36], [0.27, 0.37], [0.24, 0.33]].map((p) => new THREE.Vector2(...p)), 24), 0xd9c6ab);
   k.cyl(0.25, 0.25, 0.02, 0x5a4030, 0, 0.33, 0, { seg: 22 });
   const OY = [0xb9b5ab, 0xd6d1c6, 0x98948d];
-  for (let r = 0; r < 3; r++)
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * TAU + r * 0.32;
-      const R = 0.225 + r * 0.03;
-      const at = { p: [Math.cos(a) * R, 0.09 + r * 0.115, Math.sin(a) * R], r: [0, -a + Math.PI / 2, 0] };
-      const tilt = [0, 0, (((i * 7) % 5) - 2) * 0.14];
-      k.ball(0.085, OY[(i + r) % 3], 0, 0, 0, { s: [0.78, 1.05, 0.3], r: tilt, seg: 7, seg2: 5, at });
-      k.ball(0.06, 0xf8f3f0, 0, 0, 0.016, { s: [0.72, 1, 0.27], r: tilt, seg: 7, seg2: 5, at });
+  // 12/28 作者：太密 → 30 片改 14 片大一點的，中間看得到盆子
+  k.add(new THREE.TorusGeometry(0.272, 0.013, 6, 36), 0xc6ae8c, 0, 0.2, 0, { r: [Math.PI / 2, 0, 0], s: [0.97, 0.97, 1] });
+  for (let r = 0; r < 2; r++)
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * TAU + r * 0.449;
+      const R = 0.232 + r * 0.038;
+      const at = { p: [Math.cos(a) * R, 0.105 + r * 0.175, Math.sin(a) * R], r: [0, -a + Math.PI / 2, 0] };
+      const tilt = [0, 0, (((i * 7) % 5) - 2) * 0.24];
+      k.ball(0.085, OY[(i + r) % 3], 0, 0, 0, { s: [0.72, 1.06, 0.28], r: tilt, seg: 14, seg2: 9, at });
+      k.ball(0.062, 0xf8f3f0, 0, 0, 0.014, { s: [0.66, 1.04, 0.24], r: tilt, seg: 14, seg2: 8, at });
+      k.ball(0.014, i % 3 ? 0xf6e4ea : 0xffffff, 0.012, -0.012, 0.028, { seg: 9, seg2: 7, at }); // 小珍珠
     }
   const FL = [0xf7a8b8, 0xfff3f0, 0xf6c667];
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 11; i++) {
     const a = i * 2.4;
-    const r = 0.05 + 0.0144 * i;
+    const r = 0.05 + 0.017 * i;
     k.ball(0.075, 0x79a86a, Math.cos(a) * r * 1.1, 0.42 + 0.05 * (i % 3), Math.sin(a) * r * 1.1, { s: [0.5, 1.4, 0.28], r: [Math.sin(a) * 0.6, a, -Math.cos(a) * 0.6], seg: 8, seg2: 6 });
-    if (i >= 8) continue;
-    const top = 0.5 + 0.16 * Math.sin(i * 1.7) + (0.2 - r * 0.5);
+    if (i >= 5) continue;
+    const top = 0.52 + 0.14 * Math.sin(i * 1.7) + (0.2 - r * 0.5);
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
     k.cyl(0.008, 0.008, top - 0.33, 0x79a86a, x, (top + 0.33) / 2, z, { seg: 5 });
-    flower(k, x, top, z, FL[i % 3]);
+    flower(k, x, top, z, FL[i % 3], 0.04);
   }
   });
   g.add(new THREE.Mesh(shape, vmat(0.6)));
@@ -134,15 +137,15 @@ function sheep(g) {
   const WOOL = [0xfaeac6, 0xf5dfb0, 0xfff3da];
   const shape = once('sheep', kit(), (k) => {
   // 圓滾滾的身體，外面一撮一撮捲毛（菜瓜布的米黃色）
-  k.ball(0.215, 0xf0d9a8, 0, 0.34, -0.05, { s: [1, 0.95, 1.25], seg: 18, seg2: 13 });
-  const N = 38;
+  k.ball(0.238, 0xf7e4ba, 0, 0.34, -0.05, { s: [1, 0.95, 1.22], seg: 26, seg2: 18 });
+  const N = 21; // 12/28 作者：太密 → 38 撮改大撮一點、少一半
   for (let i = 0; i < N; i++) {
     const y = 1 - ((i + 0.5) / N) * 1.6; // 肚子下面看不到，不做
     const a = i * 2.39996;
     const q = Math.sqrt(Math.max(0, 1 - y * y));
     const n = [Math.cos(a) * q, y, Math.sin(a) * q];
     if (n[2] > 0.72 || (n[2] > 0.4 && n[1] < -0.25)) continue; // 前面是臉和胸口
-    curl(k, 0.086, WOOL[i % 3], n[0] * 0.205, 0.34 + n[1] * 0.195, -0.05 + n[2] * 0.255, n[0], n[1], n[2] * 0.8, i % 2 ? 1 : -1);
+    curl(k, 0.098, WOOL[i % 3], n[0] * 0.228, 0.34 + n[1] * 0.216, -0.05 + n[2] * 0.28, n[0], n[1], n[2] * 0.8, i % 2 ? 1 : -1);
   }
   for (const [x, z] of [[-0.1, 0.08], [0.1, 0.08], [-0.1, -0.17], [0.1, -0.17]]) k.cyl(0.036, 0.042, 0.18, 0x8a6242, x, 0.09, z, { seg: 10 });
   // 臉

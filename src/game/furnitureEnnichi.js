@@ -3,6 +3,7 @@ import { CATALOG_BY_ID } from './furnitureCatalog.js';
 import { GOLDFISH_BY_ID, GF_IN_TANK } from './ennichi.js';
 import { isNight } from './gathering.js';
 import { buildFish } from '../fishing/fishShapes.js';
+import { buildFest, festPart } from './furnitureFest.js'; // 🏮 12/28 外觀（這個檔案只管會動的）
 
 /**
  * 🏮 營地緣日的家具（作者 12/19 10:10 確認示意圖；furniture.js 已經很大，規範 14 另開新檔）
@@ -17,13 +18,25 @@ function lampMap() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const g = c.getContext('2d');
-  g.fillStyle = '#e8342c';
+  g.fillStyle = '#e2352b';
   g.fillRect(0, 0, 128, 128);
-  g.fillStyle = '#2a0a08';
-  g.font = 'bold 74px serif';
+  // 上下深一點，中間一塊米白紙，字才看得清楚（12/28）
+  const sh = g.createLinearGradient(0, 0, 0, 128);
+  sh.addColorStop(0, 'rgba(110,10,10,0.55)');
+  sh.addColorStop(0.28, 'rgba(110,10,10,0)');
+  sh.addColorStop(0.72, 'rgba(110,10,10,0)');
+  sh.addColorStop(1, 'rgba(110,10,10,0.55)');
+  g.fillStyle = sh;
+  g.fillRect(0, 0, 128, 128);
+  g.fillStyle = '#ffe9c4';
+  g.beginPath();
+  g.ellipse(64, 64, 33, 40, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#7a1410';
+  g.font = 'bold 52px serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText('緣', 64, 68);
+  g.fillText('緣', 64, 67);
   lampTex = new THREE.CanvasTexture(c);
   lampTex.colorSpace = THREE.SRGBColorSpace;
   lampTex.wrapS = THREE.RepeatWrapping;
@@ -150,36 +163,10 @@ function goldfish(def) {
 }
 
 export function buildEnnichiFurniture(id, g, h, opts = {}) {
-  const { box, cyl, ball, cone, mat, glass } = h;
+  const { cyl, mat } = h;
   if (id === 'enn_tank') {
-    const wood = mat(0x8a5a36);
-    // 木頭小腳架
-    box(0.5, 0.04, 0.5, wood, 0, 0.42, 0);
-    for (const [x, z] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) cyl(0.022, 0.026, 0.42, wood, x, 0.21, z, 6);
-    box(0.44, 0.025, 0.025, wood, 0, 0.14, 0.2);
-    box(0.44, 0.025, 0.025, wood, 0, 0.14, -0.2);
-    // 圓玻璃缸（外層玻璃、裡面的水、白沙、水草）
-    const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.27, 20, 14, 0, Math.PI * 2, 0.32, Math.PI - 0.32), glass(0xdff2fc, 0.12));
-    bowl.position.y = 0.7;
-    g.add(bowl);
-    const water = new THREE.Mesh(new THREE.SphereGeometry(0.255, 18, 12, 0, Math.PI * 2, 0.55, Math.PI - 0.85), glass(0x2f86d8, 0.3));
-    water.position.y = 0.7;
-    g.add(water);
-    cyl(0.17, 0.17, 0.03, mat(0xf3efe6), 0, 0.49, 0, 16); // 白沙
-    for (const [x, hh] of [[-0.08, 0.16], [-0.04, 0.12], [0.1, 0.1]]) cone(0.018, hh, mat(0x3b8a4a), x, 0.5 + hh / 2, -0.06, 5);
-    ball(0.025, mat(0x9a948a), 0.06, 0.505, 0.07).scale.y = 0.6;
-    // 缸口波浪邊
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.012, 6, 28), glass(0xe4f4fc, 0.5));
-    rim.rotation.x = Math.PI / 2;
-    rim.position.y = 0.95;
-    g.add(rim);
-    for (let k = 0; k < 10; k++) {
-      const a = (k / 10) * Math.PI * 2;
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 4), glass(0xe4f4fc, 0.45));
-      b.position.set(Math.cos(a) * 0.235, 0.96, Math.sin(a) * 0.235);
-      b.scale.set(1, 0.6, 1);
-      g.add(b);
-    }
+    buildFest(id, g);
+    g.add(festPart('enn_tank_rim')); // 缸口的藍邊（不透明，另外一塊）
     // 金魚（最新 5 條）
     const list = (Array.isArray(opts.gf) ? opts.gf : []).slice(-GF_IN_TANK).map((x) => GOLDFISH_BY_ID[x]).filter(Boolean);
     const fish = list.map((d, i) => {
@@ -225,18 +212,8 @@ export function buildEnnichiFurniture(id, g, h, opts = {}) {
   // ---- 🎁 緣日限定小物（作者 12/19 10:39 確認示意圖） ----
   if (id === 'enn_yoyo') {
     // 🎈 水風船溜溜球：淺藍水球＋粉紅條紋，掛在小木架上；按 E 上下彈（userData.bounce）
-    const wood = mat(0x8a6a48);
-    box(0.22, 0.02, 0.1, wood, 0, 0.01, 0);
-    cyl(0.01, 0.01, 0.4, wood, -0.08, 0.2, 0, 6);
-    box(0.14, 0.015, 0.015, wood, -0.02, 0.4, 0);
-    const ball = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 12), new THREE.MeshStandardMaterial({ color: 0x7fd0ff, roughness: 0.15, transparent: true, opacity: 0.92 }));
-    ball.add(body);
-    for (const r of [0.0, 0.6]) {
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.006, 6, 20), new THREE.MeshStandardMaterial({ color: 0xff8ab0 }));
-      band.rotation.set(Math.PI / 2 + r, r, 0);
-      ball.add(band);
-    }
+    buildFest(id, g);
+    const ball = festPart('enn_yoyo_ball');
     g.add(ball);
     const band = cyl(0.002, 0.002, 1, mat(0xf6f3ec), 0.04, 0, 0, 4);
     let bt = 9;
@@ -256,13 +233,7 @@ export function buildEnnichiFurniture(id, g, h, opts = {}) {
   }
   if (id === 'enn_ramune') {
     // 🫧 彈珠汽水擺飾：淺藍玻璃瓶、瓶口一顆彈珠、粉紅標籤
-    const glassM = glass(0x9fd8f0, 0.55);
-    cyl(0.05, 0.05, 0.16, glassM, 0, 0.08, 0, 14);
-    cyl(0.028, 0.05, 0.06, glassM, 0, 0.19, 0, 14);
-    cyl(0.026, 0.026, 0.05, glassM, 0, 0.245, 0, 12);
-    ball(0.02, mat(0xd8f4ff, { roughness: 0.05 }), 0, 0.205, 0);
-    cyl(0.03, 0.03, 0.015, mat(0x3a8ad0), 0, 0.275, 0, 12);
-    cyl(0.051, 0.051, 0.05, mat(0xff6a8a), 0, 0.07, 0, 14);
+    buildFest(id, g);
     return true;
   }
   if (id === 'enn_daruma') {
@@ -288,27 +259,9 @@ export function buildEnnichiFurniture(id, g, h, opts = {}) {
   }
   if (id === 'enn_gflamp') {
     // 🐠 金魚提燈：竹棒上掛一個橘紅色金魚形狀的燈籠（晚上會亮）
-    const bamboo = mat(0x9aa85a);
-    cyl(0.04, 0.05, 0.02, mat(0x6a4a32), 0, 0.01, 0, 10);
-    cyl(0.009, 0.009, 0.5, bamboo, 0, 0.25, 0, 6);
-    const arm = cyl(0.007, 0.007, 0.2, bamboo, 0.08, 0.5, 0, 6);
-    arm.rotation.z = Math.PI / 2 - 0.2;
-    cyl(0.002, 0.002, 0.06, mat(0x2a1a10), 0.17, 0.48, 0, 4);
-    const lampM = new THREE.MeshBasicMaterial({ color: 0xc8502a });
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), lampM);
-    body.scale.set(1.5, 1, 0.9);
-    body.position.set(0.17, 0.4, 0);
-    g.add(body);
-    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.07, 4), lampM);
-    tail.rotation.z = Math.PI / 2;
-    tail.scale.z = 0.3;
-    tail.position.set(0.07, 0.4, 0);
-    g.add(tail);
-    for (const z of [-0.05, 0.05]) {
-      const e = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 5), mat(0x2a2222));
-      e.position.set(0.24, 0.415, z);
-      g.add(e);
-    }
+    buildFest(id, g);
+    const lampM = g.children.find((o) => o.material.isMeshBasicMaterial).material;
+    lampM.color.setHex(0xb8b0a8);
     let last = null;
     let check = 0;
     g.userData.tick = (dt) => {
@@ -318,52 +271,24 @@ export function buildEnnichiFurniture(id, g, h, opts = {}) {
       const on = isNight();
       if (on === last) return;
       last = on;
-      lampM.color.setHex(on ? 0xffa060 : 0xc8502a);
+      lampM.color.setHex(on ? 0xffe2c8 : 0xb8b0a8); // 顏色畫在模型上，這裡只調亮度
     };
     return true;
   }
   if (id === 'enn_pinwheel') {
     // 🎐 寶特瓶風車：木棒上一個 4 片彩色葉片的風車（寶特瓶剪的，半透明），一直慢慢轉
-    cyl(0.07, 0.08, 0.04, mat(0x6a4a32), 0, 0.02, 0, 10);
-    cyl(0.012, 0.012, 0.62, mat(0x8a6a48), 0, 0.33, 0, 6);
-    const wheel = new THREE.Group();
+    buildFest(id, g);
+    const wheel = festPart('enn_pinwheel_wheel');
     wheel.position.set(0, 0.62, 0.03);
-    const cols = [0xff6a8a, 0x7fd0ff, 0xffd34a, 0xa0e070];
-    for (let k = 0; k < 4; k++) {
-      const blade = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 3), new THREE.MeshStandardMaterial({ color: cols[k], transparent: true, opacity: 0.85, roughness: 0.2, side: THREE.DoubleSide }));
-      blade.scale.z = 0.15;
-      blade.position.set(Math.cos((k * Math.PI) / 2) * 0.08, Math.sin((k * Math.PI) / 2) * 0.08, 0);
-      blade.rotation.z = (k * Math.PI) / 2 - Math.PI / 2 + 0.5;
-      wheel.add(blade);
-    }
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), mat(0xf6f3ec));
-    wheel.add(cap);
     g.add(wheel);
     g.userData.tick = (dt) => (wheel.rotation.z -= dt * 1.6);
     return true;
   }
   if (id === 'enn_canlamps') {
     // 🥫 鋁罐燈籠串：兩根小木柱中間拉一條線，掛 4 個鋁罐做的小燈籠（晚上會亮）
-    const wood = mat(0x6d4a2e);
-    for (const x of [-0.42, 0.42]) {
-      cyl(0.05, 0.06, 0.03, wood, x, 0.015, 0, 8);
-      cyl(0.015, 0.015, 0.9, wood, x, 0.45, 0, 6);
-    }
-    const lit = new THREE.MeshBasicMaterial({ color: 0x8a7a5a });
-    const cans = [];
-    for (let k = 0; k < 4; k++) {
-      const x = -0.3 + k * 0.2;
-      const sag = Math.sin(((k + 0.5) / 4) * Math.PI) * 0.06;
-      cyl(0.003, 0.003, 0.08, mat(0xd8f0ff), x, 0.86 - sag, 0, 4);
-      cyl(0.045, 0.045, 0.1, mat(0xc8c8d0, { metalness: 0.6, roughness: 0.3 }), x, 0.77 - sag, 0, 12);
-      const glowBand = cyl(0.047, 0.047, 0.04, lit, x, 0.77 - sag, 0, 12); // 罐子上挖的洞透出來的光
-      cans.push(glowBand);
-    }
-    for (let k = 0; k < 4; k++) {
-      const x0 = -0.42 + k * 0.21;
-      const seg = cyl(0.003, 0.003, 0.21, mat(0xd8f0ff), x0 + 0.105, 0.88 - Math.sin(((k + 0.5) / 4) * Math.PI) * 0.06, 0, 4);
-      seg.rotation.z = Math.PI / 2;
-    }
+    buildFest(id, g);
+    const lit = g.children.find((o) => o.material.isMeshBasicMaterial).material;
+    lit.color.setHex(0x9a9080);
     let last = null;
     let check = 0;
     g.userData.tick = (dt) => {
@@ -373,20 +298,13 @@ export function buildEnnichiFurniture(id, g, h, opts = {}) {
       const on = isNight();
       if (on === last) return;
       last = on;
-      lit.color.setHex(on ? 0xffd27a : 0x8a7a5a);
+      lit.color.setHex(on ? 0xffffff : 0x9a9080);
     };
     return true;
   }
   if (id === 'enn_tirepond') {
     // 🛞 輪胎金魚盆：舊輪胎圍一圈、裡面裝水，兩條小金魚在游
-    const tire = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.1, 10, 24), mat(0x2a2a2a));
-    tire.rotation.x = Math.PI / 2;
-    tire.position.y = 0.1;
-    g.add(tire);
-    cyl(0.3, 0.3, 0.03, mat(0x5a4a3a), 0, 0.02, 0, 20);
-    const water = cyl(0.29, 0.29, 0.02, glass(0x3a90d0, 0.55), 0, 0.15, 0, 20);
-    water.renderOrder = 3;
-    for (const [x, z, hh] of [[-0.16, -0.1, 0.12], [0.14, 0.12, 0.09]]) cone(0.016, hh, mat(0x3b8a4a), x, 0.1 + hh / 2, z, 5);
+    buildFest(id, g);
     const fish = [GOLDFISH_BY_ID.gf_red, GOLDFISH_BY_ID.gf_kohaku].map((d, i) => {
       const f = goldfish(d);
       f.scale.setScalar(1.3);
@@ -406,20 +324,19 @@ export function buildEnnichiFurniture(id, g, h, opts = {}) {
     return true;
   }
   if (id.startsWith('enn_lamp_')) {
-    const wood = mat(0x6d4a2e);
-    cyl(0.1, 0.12, 0.03, wood, 0, 0.015, 0, 10); // 底座
-    cyl(0.018, 0.022, 0.92, wood, 0, 0.46, 0, 6); // 細木柱
-    box(0.18, 0.02, 0.02, wood, 0.08, 0.91, 0); // 小橫桿
-    const lampMat = new THREE.MeshBasicMaterial({ map: lampMap(), color: 0x8a3a30 });
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), lampMat);
+    buildFest('enn_lamp', g);
+    const lampMat = new THREE.MeshBasicMaterial({ map: lampMap(), color: 0xa89c94 });
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.075, 28, 18), lampMat);
     lamp.scale.y = 1.3;
-    lamp.position.set(0.15, 0.78, 0);
+    lamp.position.set(0.15, 0.776, 0);
     g.add(lamp);
-    for (const y of [0.88, 0.68]) cyl(0.048, 0.048, 0.018, mat(0x1e1e1e), 0.15, y, 0, 10);
-    cyl(0.003, 0.003, 0.06, mat(0x2a1a10), 0.15, 0.62, 0, 4);
-    const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.05), new THREE.MeshBasicMaterial({ map: tagMap(CATALOG_BY_ID[id]?.ennTag ?? ''), side: THREE.DoubleSide }));
-    tag.position.set(0.15, 0.565, 0);
+    const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.054), new THREE.MeshBasicMaterial({ map: tagMap(CATALOG_BY_ID[id]?.ennTag ?? '') }));
+    tag.position.set(0.15, 0.565, 0.0042);
     g.add(tag);
+    const back = tag.clone(); // 背面也看得到日期
+    back.position.z = -0.0042;
+    back.rotation.y = Math.PI;
+    g.add(back);
     // 光暈（晚上才亮）
     const glowTex = (() => {
       const c = document.createElement('canvas');
@@ -445,7 +362,7 @@ export function buildEnnichiFurniture(id, g, h, opts = {}) {
         const on = isNight();
         if (on !== last) {
           last = on;
-          lampMat.color.setHex(on ? 0xffb0a0 : 0x8a3a30);
+          lampMat.color.setHex(on ? 0xffe4d4 : 0xa89c94); // 白天不染紅，「緣」字才看得清楚
           glow.visible = on;
         }
       }
