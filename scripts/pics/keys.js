@@ -11,6 +11,8 @@ import { TRASH } from '../../src/game/trash.js';
 import { ROD_SHOP } from '../../src/game/rods.js';
 import { CROPS } from '../../src/game/garden.js';
 import { EGGS, GARDEN_EXTRAS, FISH_FOODS, DRIED } from '../../src/game/materials.js';
+import { DISHES } from '../../src/game/cooking.js';
+import { DISH_PIC } from '../../src/ui/itemPic.js';
 import { PARROTS } from '../../src/game/parrots.js';
 
 const month = new Set(Object.values(PASS_MONTH_FURN).flatMap((o) => Object.keys(o)));
@@ -25,6 +27,7 @@ export const picKeys = () => [
   ...[...CROPS, ...EGGS, ...GARDEN_EXTRAS, ...FISH_FOODS, ...DRIED].map((x) => `b/${x.id}`), // 🥕🥚🎋🍢 蔬菜、蛋、瓜棚、加工食材
   ...TRASH.map((x) => `b/tr_${x.id}`), // ♻️ 垃圾
   ...PARROTS.map((x) => `b/prt_${x.id}`), // 🦜 鸚鵡
+  ...new Set([...DISHES.map((d) => `d/${d.id}`), ...[...DISH_PIC].map((id) => `d/${id}`)]), // 🍲 料理
   'r/wood', ...ROD_SHOP.map((r) => `r/${r.id}`),
 ];
 picKeys.shape = (id) => [...TENT_SHAPES, ...PASS_SHAPES].find((x) => x.id === id);

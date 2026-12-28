@@ -5301,6 +5301,16 @@ body.touch .m-stack .fire-meter {
 }
 
 .dex-card .bug-cm { display: block; font-size: 11px; margin-top: 2px; opacity: 0.9; }
+/* 🍲 12/29 料理的實物圖（透明底，這裡給米色底；食譜卡放在盤子的位置，不要底色） */
+.dish-pic { display: inline-block; width: 1.6em; height: 1.6em; border-radius: 0.32em; background: #f3e6d2; vertical-align: middle; object-fit: contain; }
+img.dex-pic[src*='/pics/d/'], .inv-pic img[src*='/pics/d/'] { background: #f3e6d2; }
+.ck-plate .dish-pic { position: absolute; left: 50%; top: 50%; width: 66px; height: 66px; transform: translate(-50%, -52%); background: none; }
+.ck-plate:has(.dish-pic)::before, .ck-menu .cs-big:has(.dish-pic)::before { display: none !important; }
+.dish-card .dc-nm, .dish-card .dc-badge, .dish-card .dc-have { z-index: 1; }
+.dish-card .dc-nm { position: relative; }
+.cs-big .dish-pic { background: none; }
+.pot-result .big .dish-pic { width: 2.6em; height: 2.6em; }
+.dine-plate .dish-pic { background: none; width: 46px; height: 46px; margin-top: -4px; }
 .mini-pic { display: inline-block; width: 1.5em; height: 1.5em; border-radius: 0.35em; vertical-align: middle; object-fit: cover; }
 .dex-pic { display: block; width: 64px; height: 64px; margin: 0 auto 4px; border-radius: 12px; }
 

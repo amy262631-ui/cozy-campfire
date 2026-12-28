@@ -22,10 +22,11 @@ import { buildTrinket, TRINKET_IDS } from '../../src/rooms/trinketModels.js';
 import { buildTrashModel } from '../../src/rooms/trashLayer.js';
 import { buildParrot } from '../../src/player/parrotModels.js';
 import { PRODUCE_IDS, buildProduce, produceView } from './produce.js';
+import { DISH_VIEW, buildDish } from './dishes.js';
 import { picKeys } from './keys.js';
 
 const S = 176;
-const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
 R.setSize(S * 2, S * 2, false);
 R.outputColorSpace = THREE.SRGBColorSpace;
 const out = document.createElement('canvas');
@@ -50,8 +51,36 @@ function shoot(obj, { yaw = 0.45, up = 0.22, zoom = 1, focus = null }) {
   cam.position.set(c.x + Math.sin(yaw) * d, c.y + d * up, c.z + Math.cos(yaw) * d);
   cam.lookAt(c);
   R.render(sc, cam);
+  cx.clearRect(0, 0, S, S);
   cx.drawImage(R.domElement, 0, 0, S, S);
   return out.toDataURL('image/webp', 0.82);
+}
+/** 🍲 料理：透明底（底色在 style.css 的 .dish-pic），剛好放滿、置中 */
+function shootDish(id) {
+  const m = buildDish(id);
+  const [yaw, up] = DISH_VIEW[id] ?? [0.3, 0.62];
+  const sc = new THREE.Scene();
+  const L = new THREE.DirectionalLight(0xffffff, 1.9);
+  L.position.set(2, 4, 4);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0xd8c0a0, 1.7), L, m);
+  const b = new THREE.Box3().setFromObject(m);
+  const c = b.getCenter(new THREE.Vector3());
+  const d = b.getBoundingSphere(new THREE.Sphere()).radius / Math.sin((12 * Math.PI) / 180);
+  const cam = new THREE.PerspectiveCamera(24, 1, 0.01, 60);
+  cam.position.set(c.x + Math.sin(yaw) * d, c.y + d * up, c.z + Math.cos(yaw) * d);
+  cam.lookAt(c);
+  cam.updateMatrixWorld();
+  const p = m.geometry.attributes.position;
+  const v = new THREE.Vector3();
+  const q = new THREE.Box2();
+  for (let i = 0; i < p.count; i++) q.expandByPoint(v.fromBufferAttribute(p, i).project(cam));
+  const f = 1.86 / Math.max(q.max.x - q.min.x, q.max.y - q.min.y);
+  cam.projectionMatrix.premultiply(new THREE.Matrix4().set(f, 0, 0, (-f * (q.min.x + q.max.x)) / 2, 0, f, 0, (-f * (q.min.y + q.max.y)) / 2, 0, 0, 1, 0, 0, 0, 0, 1));
+  R.setClearColor(0, 0);
+  R.render(sc, cam);
+  cx.clearRect(0, 0, S, S);
+  cx.drawImage(R.domElement, 0, 0, S, S);
+  return out.toDataURL('image/webp', 0.85);
 }
 const FOIL = { yaw: 0.2, up: 0.04, zoom: 1.1 }; // 🎈
 const VIEW = {
@@ -119,6 +148,7 @@ window.take = (path) => {
     if (o.kind === 'shell' || o.kind === 'pinepack') return (g.rotation.y = Math.PI), shoot(g, { yaw: o.kind === 'shell' ? 1.05 : 0.5, zoom: 1.12 }); // 轉過來對著光，顏色才亮
     return shoot(g, (o.kind === 'foil' ? FOIL : VIEW[o.slot]) ?? {});
   }
+  if (dir === 'd') return shootDish(key);
   if (dir === 'f') return g.add(buildFurniture(key, key === 'bug_house' ? { bugs: [{ id: 'blue_morpho' }, { id: 'rhino' }, { id: 'ladybug' }, { id: 'snail' }] } : {})), g.children[0].userData.show?.(), g.children[0].userData.tick?.(0.05, 0.5), shoot(g, { yaw: 0.6, up: 0.4, zoom: 1.12 });
   if (dir === 'y') return g.add(key.startsWith('lan_') ? buildLantern(key) : buildYard(key)), shoot(g, { yaw: 0.55, up: 0.3, zoom: 1.12 });
   if (dir === 'b' && PRODUCE_IDS.includes(key)) return g.add(buildProduce(key)), shoot(g, produceView(key)); // 🥕🥚 蔬菜、蛋、加工食材

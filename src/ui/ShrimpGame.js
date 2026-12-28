@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { POND, POND_SHRIMP, POND_BY_ID, POND_BAITS, POND_BAIT_BY_ID, BAIT_PRICE, BAIT_USES, baitFresh, POND_SEATS, seatLane } from '../game/shrimpPond.js';
 import { GATHER_ITEMS } from '../game/gathering.js';
 import { DISH_BY_ID, dishName } from '../game/cooking.js';
+import { dishIcon } from './itemPic.js';
 import { canMake } from '../game/materials.js';
 import { aquaToast } from './AquaDex.js';
 
@@ -569,7 +570,7 @@ export function setupShrimpGame(ctx) {
     const row = (d) => {
       const ok = canMake(get().basket ?? {}, d.need);
       const need = d.need.map((n) => (n.type === 'pondshrimp' ? t('釣蝦場的蝦 ×{n}', { n: n.n }) : `${t(GATHER_ITEMS.find((x) => x.id === n.id)?.zh ?? (n.id === 'garlic' ? '大蒜' : n.id))} ×${n.n}`)).join('、');
-      return `<div class="craft-row"><i class="dex-emoji">${d.icon}</i><div class="craft-info"><b>${dishName(d, t)}</b><div class="needs">${need}</div></div><button type="button" class="mini-btn" data-grill="${d.id}" ${ok ? '' : 'disabled'}>${t('烤')}</button></div>`;
+      return `<div class="craft-row"><i class="dex-emoji">${dishIcon(d)}</i><div class="craft-info"><b>${dishName(d, t)}</b><div class="needs">${need}</div></div><button type="button" class="mini-btn" data-grill="${d.id}" ${ok ? '' : 'disabled'}>${t('烤')}</button></div>`;
     };
     modal.open(t('🔥 烤蝦爐'), `<div class="dex-note">${t('釣到的蝦直接在這裡烤！鹽烤泰國蝦只有這裡烤得出來；胡椒蝦在營火也能煮。')}</div>${dishes.map(row).join('')}`, (body) =>
       body.addEventListener('click', async (e) => {

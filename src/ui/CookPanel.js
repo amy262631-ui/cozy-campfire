@@ -119,6 +119,7 @@ const CSS = `
   .ck .dish-grid { grid-template-columns: repeat(4, 1fr); gap: 11px 7px; }
   .ck .dish-card { min-height: 88px; padding: 7px 2px 5px; border-radius: 14px; }
   .ck-plate { width: 54px; height: 39px; }
+  .ck .ck-plate .dish-pic { width: 58px; height: 58px; }
   .ck-plate::before { height: 20px; }
   .ck .dish-card .dc-ic { top: -4px; font-size: 28px; line-height: 33px; }
   .ck .dish-card .dc-nm { font-size: 11.5px; line-height: 1.15; }

@@ -82,7 +82,7 @@ import { setupPairEmotes } from './social/pairEmotes.js'; // 👯 12/12 雙人�
 import { setupSpiritMeet } from './social/spiritMeet.js'; // 🤝 12/18 兩個玩家靠近，小精靈互動
 import { CagePanel } from './ui/CagePanel.js'; // 🪤 12/11 水底籠子
 import { BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX, lampOpen } from './game/lampBugs.js';
-import { dexIcon, smallIcon, picUrl } from './ui/itemPic.js';
+import { dishIcon, dishPicUrl, dexIcon, smallIcon, picUrl } from './ui/itemPic.js';
 import { setupLampBugs, bugSizeLine } from './ui/LampBugUI.js';
 import { setupCarousel } from './ui/carousel.js'; // 🎠 3/1 櫻花旋轉木馬
 import { setupTreasureMap } from './ui/TreasureMapUI.js'; // 🗺️ 1/25 每週藏寶圖
@@ -2525,7 +2525,7 @@ async function init() {
         potDone.gain ? `+${potDone.gain} 🌰` : '',
         d?.dark ? t('💀 黑暗料理') : d?.kind === 'survival' ? t('🥾 求生料理') : d?.kind === 'hidden' || d?.kind === 'unlock' ? t('✨ 隱藏食譜') : '',
       ].filter(Boolean);
-      return `<div class="pot-result ${d?.dark ? 'dark' : ''}"><div class="big">${d?.icon ?? '🍲'}</div><b>${dishName(d, t)}</b>
+      return `<div class="pot-result ${d?.dark ? 'dark' : ''}"><div class="big">${dishIcon(d)}</div><b>${dishName(d, t)}</b>
         <div>${tags.map((x) => `<span class="tag">${x}</span>`).join('')}</div>
         ${b ? `<small>${t('吃了：')}${b.icon} ${t(b.zh)}・${t(b.desc)}・${buffMin(d)}</small>` : ''}
         ${potDone.locked ? `<small class="pot-lock">${t('🤔 好像差一點點⋯⋯這個組合要先解鎖，去料理圖鑑看看條件吧')}</small>` : ''}
@@ -2726,12 +2726,12 @@ async function init() {
               const fls = [...new Set(m.map((k) => k.split('~')[1]).filter((f) => FLAVORS[f]))];
               again = `<div class="again-row">${pk.items ? qtySel(`data-againn="${r.id}"`, potTimes(pk.items)) : ''}${fls.length ? `<select class="mini-sel" data-againfl="${r.id}"><option value="">${t('原味')}</option>${fls.map((f) => `<option value="${f}">${t(FLAVORS[f])}</option>`).join('')}</select>` : ''}<button type="button" class="mini-btn" data-again="${r.id}" ${pk.items && here && net.online ? '' : 'disabled'}>${t('🍳 再煮一次')}</button></div>${pk.items ? '' : `<small class="again-miss">${t('還缺：')}${pk.miss.map(specText).join('、') || t('材料')}</small>`}`;
             }
-            return `<div class="craft-row"><i class="dex-emoji">${r.icon}</i><div class="craft-info"><b>${name}</b><small>${[fishN ? t('做過 {n} 種魚', { n: fishN }) : '', t('口味 {n}／{all}', { n: flN, all: FLAVOR_TOTAL })].filter(Boolean).join('・')}</small>${bookFx(r)}${r.basic ? '' : `<div class="needs">${r.need.map((sp) => `<span class="need ok">${specText(sp)}</span>`).join('')}</div>`}${again}</div></div>`;
+            return `<div class="craft-row"><i class="dex-emoji">${dishIcon(r)}</i><div class="craft-info"><b>${name}</b><small>${[fishN ? t('做過 {n} 種魚', { n: fishN }) : '', t('口味 {n}／{all}', { n: flN, all: FLAVOR_TOTAL })].filter(Boolean).join('・')}</small>${bookFx(r)}${r.basic ? '' : `<div class="needs">${r.need.map((sp) => `<span class="need ok">${specText(sp)}</span>`).join('')}</div>`}${again}</div></div>`;
           }
           if (r.kind === 'unlock') {
             const have = unlockHave(pot, r.unlock);
             const open = have >= r.unlock.n;
-            return `<div class="craft-row lock"><i class="dex-emoji">${open ? r.icon : '🔒'}</i><div class="craft-info"><b>${open ? `${name} ${t('（已解鎖！）')}` : t('？？？（解鎖型隱藏食譜）')}</b><small>${unlockLabel(r.unlock, t)}（${Math.min(have, r.unlock.n)}/${r.unlock.n}）</small>${open ? `<div class="needs">${r.need.map((sp) => `<span class="need">${specText(sp)}</span>`).join('')}</div>` : ''}</div></div>`;
+            return `<div class="craft-row lock"><i class="dex-emoji">${open ? dishIcon(r) : '🔒'}</i><div class="craft-info"><b>${open ? `${name} ${t('（已解鎖！）')}` : t('？？？（解鎖型隱藏食譜）')}</b><small>${unlockLabel(r.unlock, t)}（${Math.min(have, r.unlock.n)}/${r.unlock.n}）</small>${open ? `<div class="needs">${r.need.map((sp) => `<span class="need">${specText(sp)}</span>`).join('')}</div>` : ''}</div></div>`;
           }
           if (r.kind === 'hidden') return `<div class="craft-row lock"><i class="dex-emoji">❓</i><div class="craft-info"><b>${t('？？？（隱藏食譜）')}</b><small>${t('提示：')}${t(r.hint)}</small></div></div>`;
           if (r.kind === 'survival') return `<div class="craft-row lock"><i class="dex-emoji">❓</i><div class="craft-info"><b>？？？</b><small>${t('用怪東西煮煮看⋯⋯')}</small></div></div>`;
@@ -2751,7 +2751,7 @@ async function init() {
     const doneBar = potDone?.inBook
       ? (() => {
           const d = DISH_BY_ID[potDone.dish];
-          return `<div class="pot-donebar"><span class="big">${d?.icon ?? '🍲'}</span><div><b>${t('煮好了：{name}', { name: dishName(d, t) })}${potDone.made > 1 ? ` ×${potDone.made}` : ''}</b>${potDone.gain ? `<small>+${potDone.gain} 🌰</small>` : ''}</div><button type="button" class="mini-btn" data-eat="${potDone.dish}">${t('😋 現在吃')}</button>${giftSelHtml(potDone.dish)}</div>`;
+          return `<div class="pot-donebar"><span class="big">${dishIcon(d)}</span><div><b>${t('煮好了：{name}', { name: dishName(d, t) })}${potDone.made > 1 ? ` ×${potDone.made}` : ''}</b>${potDone.gain ? `<small>+${potDone.gain} 🌰</small>` : ''}</div><button type="button" class="mini-btn" data-eat="${potDone.dish}">${t('😋 現在吃')}</button>${giftSelHtml(potDone.dish)}</div>`;
         })()
       : '';
     return `${doneBar}<div class="dex-note pot-progress">${t('收集進度：一般 {a}/{A}・隱藏 {b}/{B}・口味 {c}/{C}・黑暗 {d}/{D}・求生 {e}/{E}', { a: doneOf(normal), A: normal.length, b: doneOf(secret), B: secret.length, c: flavorsMade.size, C: FLAVOR_TOTAL, d: darkDone, D: DARK.length, e: doneOf(surv), E: surv.length })}</div>
@@ -2760,7 +2760,7 @@ async function init() {
       <div class="dex-note">${t('✨ 隱藏食譜（第一次做出來 +10 🌰）')}</div>${rows(secret.filter(fxPass)) || noFx}
       ${dishFx === 'all' ? `<div class="dex-note">${t('🥾 求生料理')}</div>${rows(surv)}` : ''}
       <div class="dex-note">${t('🧂 做過的口味')}</div><div class="needs">${Object.entries(FLAVORS).map(([k, v]) => `<span class="need ${flavorsMade.has(k) ? 'ok' : ''}">${flavorsMade.has(k) ? t(v) : '？？？'}</span>`).join('')}</div>
-      <div class="dex-note">${t('💀 黑暗料理（吃了臉會焦黑 😵）')}・${t('煮失敗 {n}/{m} 次 → 😵 灰頭土臉造型', { n: Math.min(pot.cnt?.dark ?? 0, SOOTY_AT), m: SOOTY_AT })}</div><div class="inv-grid">${DARK.map((d) => `<div class="inv-cell ${ck.has(`p.d_${d.id}`) ? '' : 'off'}"><i>${ck.has(`p.d_${d.id}`) ? d.icon : '❔'}</i><small>${ck.has(`p.d_${d.id}`) ? t(d.zh) : '？？？'}</small></div>`).join('')}</div>`;
+      <div class="dex-note">${t('💀 黑暗料理（吃了臉會焦黑 😵）')}・${t('煮失敗 {n}/{m} 次 → 😵 灰頭土臉造型', { n: Math.min(pot.cnt?.dark ?? 0, SOOTY_AT), m: SOOTY_AT })}</div><div class="inv-grid">${DARK.map((d) => `<div class="inv-cell ${ck.has(`p.d_${d.id}`) ? '' : 'off'}"><i>${ck.has(`p.d_${d.id}`) ? dishIcon({ id: `p.d_${d.id}`, icon: d.icon }) : '❔'}</i><small>${ck.has(`p.d_${d.id}`) ? t(d.zh) : '？？？'}</small></div>`).join('')}</div>`;
   }
   let potAt = 0; // 上次跟伺服器拿料理鍋資料的時間
   async function loadPot() {
@@ -2837,7 +2837,7 @@ async function init() {
       if (cookView === 'book') return cookPage(bookHtml());
       if (cookView === 'mine') {
         const own = ownedDishes(dishes);
-        const rows = own.map((d) => `<div class="craft-row"><i class="dex-emoji">${d.icon}</i><div class="craft-info"><b>${dishName(d, t)} ×${dishes[d.id]}</b>${fxTag(d.id)}</div>
+        const rows = own.map((d) => `<div class="craft-row"><i class="dex-emoji">${dishIcon(d)}</i><div class="craft-info"><b>${dishName(d, t)} ×${dishes[d.id]}</b>${fxTag(d.id)}</div>
             <button type="button" class="mini-btn" data-eat="${d.id}">${t('😋 吃')}</button>${giftSelHtml(d.id)}</div>`);
         return cookWrap(`<div class="ck-body"><div class="ck-scroll">${rows.length ? `<div class="ck-mine">${rows.join('')}</div>` : `<div class="ck-empty"><i>🍽️</i>${t('身上還沒有料理，去煮一道吧')}</div>`}</div></div>`);
       }
@@ -2856,7 +2856,7 @@ async function init() {
         .map((d) => {
           const known = cooked.has(d.id);
           const fx = DISH_FX[d.id];
-          return `<button type="button" class="dish-card${can(d) ? ' ok' : ''}${known ? '' : ' lock'}${d.id === cookSel ? ' sel' : ''}" data-pick="${d.id}">${can(d) ? `<span class="dc-badge">${t('可煮')}</span>` : ''}${dishes[d.id] ? `<span class="dc-have">×${dishes[d.id]}</span>` : ''}<span class="ck-plate"><i class="dc-ic">${d.icon}</i></span><b class="dc-nm">${known ? dishName(d, t) : '？？？'}</b><span class="dc-fx">${fx ? `${BUFFS[fx[0]]?.icon ?? ''}${fx[1] > 1 ? '★★' : '★'}` : ''}</span></button>`;
+          return `<button type="button" class="dish-card${can(d) ? ' ok' : ''}${known ? '' : ' lock'}${d.id === cookSel ? ' sel' : ''}" data-pick="${d.id}">${can(d) ? `<span class="dc-badge">${t('可煮')}</span>` : ''}${dishes[d.id] ? `<span class="dc-have">×${dishes[d.id]}</span>` : ''}<span class="ck-plate"><i class="dc-ic">${known ? dishIcon(d) : d.icon}</i></span><b class="dc-nm">${known ? dishName(d, t) : '？？？'}</b><span class="dc-fx">${fx ? `${BUFFS[fx[0]]?.icon ?? ''}${fx[1] > 1 ? '★★' : '★'}` : ''}</span></button>`;
         })
         .join('');
       // 🙅 12/20 作者：不能只寫「材料還不夠」，要寫清楚真正的原因（月份限定、要烤肉爐、缺哪樣、缺調味料⋯）
@@ -2907,7 +2907,7 @@ async function init() {
         });
         const done = cookDone?.from === d.id ? cookDone : null;
         const out = done ? DISH_BY_ID[done.id] ?? d : d;
-        const row = `<div class="cs-row"><i class="cs-big"><span>${done || known ? out.icon : '❔'}</span></i><div><b class="cs-nm">${done ? t('煮好了：{name}', { name: dishName(out, t) }) + (done.made > 1 ? ` ×${done.made}` : '') : known ? dishName(d, t) : t('？？？（還沒煮過）')}</b>${done ? '' : tag + ovenTip}${done || known ? fxTag(out.id) : `<small class="fx-tag">${t('第一次煮出來送松果')}</small>`}${dishes[out.id] ? `<small class="cs-sub">${t('背包裡 {n} 份', { n: dishes[out.id] })}</small>` : ''}</div></div>`;
+        const row = `<div class="cs-row"><i class="cs-big"><span>${done || known ? dishIcon(out) : '❔'}</span></i><div><b class="cs-nm">${done ? t('煮好了：{name}', { name: dishName(out, t) }) + (done.made > 1 ? ` ×${done.made}` : '') : known ? dishName(d, t) : t('？？？（還沒煮過）')}</b>${done ? '' : tag + ovenTip}${done || known ? fxTag(out.id) : `<small class="fx-tag">${t('第一次煮出來送松果')}</small>`}${dishes[out.id] ? `<small class="cs-sub">${t('背包裡 {n} 份', { n: dishes[out.id] })}</small>` : ''}</div></div>`;
         if (done && dishes[out.id] > 0) return `${row}<div class="cs-end" style="margin-top:12px"><div class="ck-done"${giftSelHtml(out.id) ? '' : ' style="grid-template-columns:1fr 1fr"'}><button type="button" class="cs-go" data-eat="${out.id}">${t('😋 吃')}</button>${giftSelHtml(out.id)}<button type="button" class="cs-go again" data-ckagain>${t('🔁 再煮')}</button></div></div>`;
         return `${row}
           <div class="cs-needs">${needs}</div>
@@ -3304,7 +3304,7 @@ async function init() {
     //   rar＝稀有度：2 格子底下一條綠色、3 以上紫色（一眼看得出哪些比較珍貴；採集★★★、魚★4／★5、大份料理）
     const cell = (icon, name, n, key, rar = 0) => `<button type="button" class="inv-cell${rar >= 3 ? ' r3' : rar >= 2 ? ' r2' : ''}" data-inv="${key}" title="${name}" aria-label="${name} ×${n}"><i>${icon}</i><em>${n}</em><small>${name}</small></button>`;
     // 🖼️ 12/24 22:12 作者「點東西，右邊不能有實體可以看嗎」：格子和說明都放實物圖（拍好的商品圖，不用另外算 3D）；沒有圖的照舊用小圖示
-    const bagPic = (key) => (tab === 'furn' ? `/pics/f/${key}.webp` : tab === 'fish' && /^f\d+$/.test(key) ? `/pics/b/fish${key.slice(1)}.webp` : tab === 'basket' ? picUrl(materialOf(key)) : '');
+    const bagPic = (key) => (tab === 'furn' ? `/pics/f/${key}.webp` : tab === 'fish' && /^f\d+$/.test(key) ? `/pics/b/fish${key.slice(1)}.webp` : tab === 'basket' ? picUrl(materialOf(key)) : tab === 'dish' ? dishPicUrl(key) : '');
     const picCell = (key, icon) => `<img class="inv-pic-s" src="${bagPic(key)}" alt="" loading="lazy" data-ic="${icon}">`;
     let html = '';
     const info = {}; // 點格子後下面顯示的說明
@@ -3316,7 +3316,7 @@ async function init() {
       const shown = mine.filter((d) => fxOk(d.id)); // 🏷️ 作者 11/30：依效果分類
       if (mine.length) html += fxChips();
       html += shown.length
-        ? `<div class="inv-grid">${shown.map((d) => cell(d.icon, dishName(d, t), dishes[d.id], d.id, d.big ? 3 : 0)).join('')}</div>`
+        ? `<div class="inv-grid">${shown.map((d) => cell(dishIcon(d), dishName(d, t), dishes[d.id], d.id, d.big ? 3 : 0)).join('')}</div>`
         : mine.length
           ? `<div class="dex-note">${t('沒有這種效果的料理')}</div>`
           : `<div class="dex-note">${t('還沒有料理。到營火旁的「🍲 營火料理」鍋子煮一道吧！')}</div>`;
@@ -4459,7 +4459,7 @@ async function init() {
     const mine = ownedDishes(dishes).sort((a, b) => favs.has(b.id) - favs.has(a.id));
     const feedLeft = sp.feedMax - sp.feed;
     const feed = mine.length
-      ? `<div class="inv-grid sp-feed">${mine.map((d) => `<button type="button" class="inv-cell${favs.has(d.id) ? ' fav' : ''}" data-feed="${d.id}" ${feedLeft > 0 ? '' : 'disabled'}><i>${d.icon}</i><em>${dishes[d.id]}</em><small>${favs.has(d.id) ? '💗 ' : ''}${dishName(d, t)}</small></button>`).join('')}</div>`
+      ? `<div class="inv-grid sp-feed">${mine.map((d) => `<button type="button" class="inv-cell${favs.has(d.id) ? ' fav' : ''}" data-feed="${d.id}" ${feedLeft > 0 ? '' : 'disabled'}><i>${dishIcon(d)}</i><em>${dishes[d.id]}</em><small>${favs.has(d.id) ? '💗 ' : ''}${dishName(d, t)}</small></button>`).join('')}</div>`
       : `<div class="dex-note">${t('還沒有料理。到營火旁的「🍲 營火料理」鍋子煮一道吧！')}</div>`;
     const favLine = sp.fav ? `<div class="dex-note">${t('💗 最喜歡：')}${sp.fav.map((id) => DISH_BY_ID[id]).filter(Boolean).map((d) => `${d.icon} ${dishName(d, t)}`).join('、')}${t('（長得比較快）')}</div>` : '';
     const forms = sp.stage === 2
@@ -5519,7 +5519,7 @@ async function init() {
   function putPicnic() {
     const mine = ownedDishes(dishes);
     if (!mine.length) return hud.toast(t('還沒有料理，先去煮一道吧'));
-    modal.open(t('🧺 把料理放上野餐桌'), `<div class="dex-note">${t('放上桌的料理，路過的人每天可以拿一份（同一種最多 5 份）')}</div>${mine.map((d) => `<div class="craft-row"><i class="dex-emoji">${d.icon}</i><div class="craft-info"><b>${dishName(d, t)} ×${dishes[d.id]}</b></div><button type="button" class="mini-btn" data-put="${d.id}">${t('放一份')}</button></div>`).join('')}`, (body) => {
+    modal.open(t('🧺 把料理放上野餐桌'), `<div class="dex-note">${t('放上桌的料理，路過的人每天可以拿一份（同一種最多 5 份）')}</div>${mine.map((d) => `<div class="craft-row"><i class="dex-emoji">${dishIcon(d)}</i><div class="craft-info"><b>${dishName(d, t)} ×${dishes[d.id]}</b></div><button type="button" class="mini-btn" data-put="${d.id}">${t('放一份')}</button></div>`).join('')}`, (body) => {
       for (const b of body.querySelectorAll('[data-put]')) {
         b.addEventListener('click', async () => {
           const r = await net.request('picnicPut', { id: b.dataset.put });
@@ -11080,7 +11080,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       `<div class="dex-note">${t('放進冰箱的料理，來玩的客人每天可以拿一份（同一種最多 5 份）')}</div>
       <div class="dex-note">${box ? t('冰箱裡有 {n} 份{name}', { n: box.n, name: boxName }) : t('冰箱裡空空的')}</div>
       <div class="yard-opts"><button type="button" class="mini-btn" id="fr-cook">${t('🍲 看我的料理（可以吃）')}</button>${box ? `<button type="button" class="mini-btn" id="fr-back">${t('↩️ 把冰箱裡的拿回來')}</button>` : ''}</div>
-      ${mineDishes.map((d) => `<div class="craft-row"><i class="dex-emoji">${d.icon}</i><div class="craft-info"><b>${dishName(d, t)} ×${dishes[d.id]}</b></div><button type="button" class="mini-btn" data-put="${d.id}">${t('放一份')}</button></div>`).join('')}`,
+      ${mineDishes.map((d) => `<div class="craft-row"><i class="dex-emoji">${dishIcon(d)}</i><div class="craft-info"><b>${dishName(d, t)} ×${dishes[d.id]}</b></div><button type="button" class="mini-btn" data-put="${d.id}">${t('放一份')}</button></div>`).join('')}`,
       (body) => {
         body.querySelector('#fr-cook').addEventListener('click', () => {
           modal.close();
@@ -11122,7 +11122,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     const list = h?.dine?.[`${cell.x},${cell.z}`] ?? [];
     const tb = stackAt(h?.items, cell.x, cell.z).map((it) => CATALOG_BY_ID[it.i]).find((f) => f?.dine);
     if (!tb) return;
-    const plates = list.map((d) => `<span class="dine-plate">${DISH_BY_ID[d]?.icon ?? '🍲'}<small>${dishName(DISH_BY_ID[d], t)}</small></span>`).join('') + '<span class="dine-plate empty">🍽️</span>'.repeat(Math.max(0, tb.dine - list.length));
+    const plates = list.map((d) => `<span class="dine-plate">${dishIcon(DISH_BY_ID[d])}<small>${dishName(DISH_BY_ID[d], t)}</small></span>`).join('') + '<span class="dine-plate empty">🍽️</span>'.repeat(Math.max(0, tb.dine - list.length));
     if (!mine) {
       if (!list.length) return hud.toast(t('餐桌上還沒有料理，下次再來看看 🍽️'));
       if (!seated) return hud.toast(t('🪑 坐到椅子上，按 E 就能吃'));
@@ -11135,7 +11135,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       `<div class="dine-row">${plates}</div>
       <div class="dex-note">${t('擺上去的料理，來玩的朋友坐下就能吃一份（每人每天一份）；朋友吃了你會拿到 1 顆松果')}</div>
       ${list.length ? `<div class="yard-opts"><button type="button" class="mini-btn ghost" id="dine-back">${t('↩️ 全部拿回來')}</button></div>` : ''}
-      ${full ? `<div class="dex-note">${t('桌上擺滿了')}</div>` : mineDishes.length ? mineDishes.map((d) => `<div class="craft-row"><i class="dex-emoji">${d.icon}</i><div class="craft-info"><b>${dishName(d, t)} ×${dishes[d.id]}</b></div><button type="button" class="mini-btn" data-dput="${d.id}">${t('擺上桌')}</button></div>`).join('') : `<div class="dex-note">${t('還沒有料理：在家裡的瓦斯爐、灶台或營火旁的料理鍋煮一道吧')}</div>`}`,
+      ${full ? `<div class="dex-note">${t('桌上擺滿了')}</div>` : mineDishes.length ? mineDishes.map((d) => `<div class="craft-row"><i class="dex-emoji">${dishIcon(d)}</i><div class="craft-info"><b>${dishName(d, t)} ×${dishes[d.id]}</b></div><button type="button" class="mini-btn" data-dput="${d.id}">${t('擺上桌')}</button></div>`).join('') : `<div class="dex-note">${t('還沒有料理：在家裡的瓦斯爐、灶台或營火旁的料理鍋煮一道吧')}</div>`}`,
       (body) => {
         body.querySelector('#dine-back')?.addEventListener('click', async () => {
           const r = await net.request('dineBack', cell);
