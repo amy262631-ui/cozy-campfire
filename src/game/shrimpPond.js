@@ -90,7 +90,8 @@ export function baitFresh(bait, sec) {
   const [keep, gone] = bait === 'bug' ? [8, 80] : [20, 170];
   return Math.max(0, Math.min(1, 1 - (sec - keep) / (gone - keep)));
 }
-export const HOOK_MIN_SEC = 2.5; // 掛上去最少幾秒才可能釣到（擋太快的請求）
+export const HOOK_MIN_SEC = 1.6; // 12/28：2.5 → 1.6（抖兩下逗蝦最快 2 秒就沉下去，原本會被當成太快、白白跑掉）
+// // 掛上去最少幾秒才可能釣到（擋太快的請求）
 
 /** 池邊一起釣的人數 → 稀有的、大隻的 × 幾 */
 export const pondTogether = (n) => Math.min(1 + 0.4 * Math.max(0, n - 1), 2.2);

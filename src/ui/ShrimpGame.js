@@ -135,6 +135,7 @@ export function setupShrimpGame(ctx) {
     focus.set((seat.x + POND.x) / 2 + (seat.x - POND.x) * 0.15, -0.65, (seat.z + POND.z) / 2);
     cameraRig.focusTarget = focus;
     cameraRig.focusMix = 0.9;
+    cameraRig.holdIdle = true; // 🎥 12/28 等蝦的時候 1 分鐘沒動，不要切成掛機巡航（鏡頭會跑到棚子外的暗處，畫面全黑）
     // 棚子變淡、也不算擋住鏡頭（不然鏡頭會被拉到角色後腦勺）
     pond.fadeRoof(true);
     camOcc = cameraRig.occluders;
@@ -167,6 +168,7 @@ export function setupShrimpGame(ctx) {
     request('shrimpFloat', { h: 0 });
     request('shrimpStand');
     rig.clearCatch();
+    cameraRig.holdIdle = false;
     if (cameraRig.focusTarget === focus) cameraRig.focusTarget = null;
     if (camSaved) Object.assign(cameraRig.target, camSaved, { yaw: cameraRig.target.yaw });
     camSaved = null;
@@ -307,8 +309,8 @@ export function setupShrimpGame(ctx) {
       s.life -= dt;
       s.bub -= dt;
       if (s.bub <= 0) {
-        s.bub = rnd(2.5, 5);
-        rig.bubble(wx(s.x + rnd(-0.03, 0.03)), wz(s.y + rnd(-0.03, 0.03))); // 偶爾冒一顆小泡泡（提示）
+        s.bub = rnd(1.8, 3.2);
+        rig.bubble(wx(s.x + rnd(-0.03, 0.03)), wz(s.y + rnd(-0.03, 0.03))); // 冒一小串泡泡（提示）
       }
       if (s.life <= 0 && S.phase !== 'nibble' && S.phase !== 'tug' && S.phase !== 'sink') S.spots[i] = newSpot();
     }
@@ -538,9 +540,9 @@ export function setupShrimpGame(ctx) {
     const tips = [
       ['🪱', t('旁邊的餌料攤買餌（一包 {p} 🌰 用 {n} 次），也可以用採集籃裡的蟲', { p: BAIT_PRICE, n: BAIT_USES })],
       ['🪑', t('走到池邊按 E 坐下來，選餌、按「掛餌下去」')],
-      ['🫧', t('在池底慢慢拖著餌（方向鍵／WASD，手機在池子上拖），偶爾冒泡泡的地方附近就是蝦窩')],
+      ['🫧', t('在池底慢慢拖著餌（方向鍵／WASD，手機用搖桿），冒泡泡的地方就是蝦窩')],
       ['🔴', t('浮標輕點一下＝在試探，連點＝在吃，這時候千萬不要動餌')],
-      ['❗', t('浮標整個沉下去才拉（空白鍵／E／「拉！」）。太早拉蝦跑掉，太慢拉餌被吃光')],
+      ['❗', t('浮標整個沉下去才拉（空白鍵／E／「揚竿！」）。太早拉蝦跑掉，太慢拉餌被吃光')],
       ['⏳', t('餌放久不新鮮（上面那條變短），蝦子就不理了，換一個新的')],
       ['👥', t('池邊一起釣的人越多，越容易釣到大隻、稀有的蝦')],
       ['🏁', t('池邊按「開一場」：旁邊的人可以加入，5 分鐘比誰釣得重')],

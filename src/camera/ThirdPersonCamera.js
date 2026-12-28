@@ -124,7 +124,7 @@ export class ThirdPersonCamera {
   }
 
   update(dt) {
-    this.#setIdle(!this.lookUp && !this.portrait && !this.noIdle && this.input.idleSeconds > this.idleAfter);
+    this.#setIdle(!this.lookUp && !this.portrait && !this.noIdle && !this.holdIdle && this.input.idleSeconds > this.idleAfter);
     this._lookAmt += ((this.lookUp ? 1 : 0) - this._lookAmt) * (1 - Math.exp(-1.8 * dt));
     const L = this._lookAmt;
 

@@ -83,6 +83,7 @@ export const ENNICHI_LANTERNS = [16.0, 21.8]
   .flatMap((r, row) => Array.from({ length: 8 }, (_, i) => ({ row, i, ...polar(-1.25 + (-1.92 + 1.25) * (i / 7), r) })))
   .filter((p) => !RACE_POOL.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 2.4))
   .filter((p) => !ENNICHI_STALLS.some((s) => Math.hypot(s.x - p.x, s.z - p.z) < 2.2))
+  .filter((p) => !(p.row === 0 && ENNICHI_STALLS.some((s) => Math.abs(angOf(p.x, p.z) - s.a) * 16 < 0.6))) // 12/28 攤位正前方不插燈籠（柱子剛好擋在畫面中間）
   .filter((p) => Math.hypot(ENNICHI_PHOTO.x - p.x, ENNICHI_PHOTO.z - p.z) > 1.8);
 
 // ---------- 🐠 撈金魚（第 2 批：作者 12/19 09:53「繼續」） ----------

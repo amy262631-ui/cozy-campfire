@@ -35,7 +35,7 @@ export function setupEnnichi({ net, hud, audio, actions, modal, confirmBuy, coin
       t('🐠 撈到 {n} 條金魚！', { n }),
       `<div class="enn-bag">${fishList(bag)}</div>
        <div class="dex-note">${t('要帶回家養，還是換成祭典券？')}</div>
-       <div class="enn-two"><button type="button" class="mini-btn" data-k="keep">${t('🏠 帶回家')}<small>${t('金魚缸做好就會游在裡面')}</small></button>
+       <div class="enn-two"><button type="button" class="mini-btn" data-k="keep">${t('🏠 帶回家')}<small>${t('第一次帶回家送你一個金魚缸')}</small></button>
        <button type="button" class="mini-btn" data-k="tk">${t('🎫 換 {n} 張祭典券', { n: tk })}<small>${t('紅 1・紅白 2・黑 3・金 10')}</small></button></div>`,
       (box) => {
         for (const b of box.querySelectorAll('[data-k]'))
@@ -218,7 +218,7 @@ export function setupEnnichi({ net, hud, audio, actions, modal, confirmBuy, coin
   });
   net.on('ennGoalDone', ({ gain }) => {
     audio?.sfx('bell');
-    hud.toast(t('🎉 全營地撈金魚目標達成！你也有撈，🎫 +{n}，紀念燈籠先幫你記著', { n: gain }));
+    hud.toast(t('🎉 全營地撈金魚目標達成！你也有撈，🎫 +{n}，這一場的紀念燈籠也放進背包了 🏮', { n: gain }));
   });
   net.on('ennGoal', () => {}); // 全營地進度（看板打開時再拿最新的）
   return { goldfish, board };

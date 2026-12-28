@@ -134,7 +134,7 @@ const hide = (m, i) => (X.scale.setScalar(0), X.updateMatrix(), m.setMatrixAt(i,
 const CA = new THREE.Color(0x7f8ba6);
 const CB = new THREE.Color(0xffffff);
 
-/** 一個人的雨：big＝幾個人一起跳（1 個人 1，越多雲越大，最多 2） */
+/** 一個人的雨。update 的選項：big 雲多大（一起跳的人越多越大）、cloud 雲是不是由我畫、cx cz 雲在大家中間、fade 提早不跳了就淡掉 */
 export function createRain() {
   const S = gear();
   const g = new THREE.Group();
@@ -165,12 +165,12 @@ export function createRain() {
     }
   };
   /** @returns 這一刻踩到水了嗎（播聲音用）：0 沒有、1 踩水、2 大跳落地 */
-  const update = (t, dt, { top = 1.5, brolly = null, big = 1 } = {}) => {
+  const update = (t, dt, { top = 1.5, brolly = null, big = 1, cloud: mine = true, cx = 0, cz = 0, fade = 1 } = {}) => {
     if (t < last) last = -1;
     const w = t % LOOP;
     const wet = ease(w / 0.6) * (1 - ease((w - RAIN_END + 0.4) / 0.8)); // 雨下多大
     const dry = ease((w - RAIN_END) / 1.1); // 放晴
-    const out = ease((LOOP - w) / 0.7);
+    const out = ease((LOOP - w) / 0.7) * fade;
     let hit = 0;
     // 踩水：每一拍落地的那一下
     const land = (x) => last >= 0 && last < x && w >= x;
@@ -178,15 +178,18 @@ export function createRain() {
     if (land(JUMP[1])) splash(0, 0.05, 20, 1.45), splash(0.3, 0.1, 0, 1), (hit = 2);
     last = w;
     cloud.position.set(sin(w * 0.9) * 0.05, top + 0.42 + sin(w * 1.7) * 0.03 + dry * 0.22, -0.02);
-    cloud.scale.setScalar(max(0.001, ease(w / 0.45) * big * (1 + dry * 0.08)));
+    cloud.visible = mine; // 站在一起的人共用一朵
+    cloud.position.x += cx;
+    cloud.position.z += cz;
+    cloud.scale.setScalar(max(0.001, ease(w / 0.45) * big * (1 + dry * 0.08) * fade));
     cloud.material.color.copy(CA).lerp(CB, dry);
     cloud.material.opacity = 0.97 * out;
-    bow.visible = dry > 0.02;
-    bow.position.set(0, top - 0.32, -0.42);
+    bow.visible = mine && dry > 0.02;
+    bow.position.set(cx, top - 0.32, cz - 0.42);
     bow.scale.setScalar((0.75 + 0.55 * dry) * big);
     bow.material.opacity = 0.8 * dry * out;
     pud.material.opacity = 0.62 * ease(w / 1.4) * out;
-    pud.scale.setScalar((0.55 + 0.45 * ease(w / 2)) * big);
+    pud.scale.setScalar(0.55 + 0.45 * ease(w / 2));
     // 雨滴：從雲底下掉到地上；撐傘的人，中間的沿著傘邊滑下去
     const base = top + 0.28;
     const sx = brolly ? 0.22 : 0; // 撐傘的人：雲往傘那邊一點
@@ -201,7 +204,7 @@ export function createRain() {
     const sp = w > 3 && w < 5 ? sin(((w - 3) / 2) * PI) : 0; // 轉圈：甩出去
     for (let i = 0; i < NR; i++) {
       const d = D[i];
-      if (i / NR > wet) { hide(rain, i); continue; }
+      if (i / NR > wet * fade) { hide(rain, i); continue; }
       let [x, y, z, z0] = [0, 0, 0, 0.024 + (i % 4) * 0.0035];
       if (brolly && i % 2) { // 傘骨尖端：水珠慢慢長大 → 直直滴下來
         const k = i >> 1;
@@ -214,7 +217,7 @@ export function createRain() {
         if (hypot(x, z) < 0.5 && y < top) { hide(rain, i); continue; } // 不滴在自己臉上
       } else {
         const u = (d.o + w * 1.5) % 1;
-        const q = 0.5 * d.q * big;
+        const q = 0.5 * d.q;
         (x = sx + cos(d.a) * q), (z = sin(d.a) * q * 0.85);
         const c = brolly ? hypot(x - BC.x, z - BC.z) / RIM : 9;
         const roof = c < 1 ? BC.y + 0.24 * (1 - c * c) + 0.02 : hypot(x, z) < 0.42 ? top - 0.12 : 0; // 掉在傘上、頭上就停住

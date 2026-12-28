@@ -94,6 +94,7 @@ function buildMuseum() {
       ctx.lineWidth = 3;
       ctx.strokeRect(x + 5, y + 5, cw - 10, ch - 10);
       ctx.font = `${Math.floor(ch * 0.55)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+      ctx.fillStyle = '#fff'; // 🐛 12/28：上一筆是半透明色，表情圖跟著變淡，格子裡的標本一直看不清楚
       ctx.globalAlpha = has ? 1 : 0.13;
       ctx.fillText(it.icon, x + cw / 2, y + ch / 2 + 4);
       ctx.globalAlpha = 1;

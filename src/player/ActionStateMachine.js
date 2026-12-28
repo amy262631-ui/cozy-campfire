@@ -115,6 +115,7 @@ export class ActionStateMachine {
     this.state = id;
     this.t = 0;
     this.emoteDuration = EMOTES.find((e) => e.id === id).duration;
+    if (id === 'dance' && this.rainy?.()) this.emoteDuration = 11; // 🌧️ 穿青蛙雨衣：雨中跳舞跳完整一輪（scene/rainDance.js 的 LOOP）
   }
 
   /**

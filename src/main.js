@@ -126,6 +126,7 @@ import { createRedPackFx } from './scene/redpackFx.js';
 import { createEggFx } from './scene/eggFx.js';
 import { initMagicCircle } from './scene/magicCircle.js';
 import { initKitePals } from './scene/kitePals.js'; // 🪁 兩隻魚風箏互相追
+import { initRainParty, isRainy } from './scene/rainParty.js'; // 🌧️ 穿青蛙雨衣跳舞＝雨中跳舞
 import { kiteSky } from './player/kite.js';
 import { kiteC } from './game/kite.js';
 import { initRobotPals } from './scene/robotPals.js'; // 🤖 紙箱機器人站一起燈會閃
@@ -4002,6 +4003,11 @@ async function init() {
     me: () => ({ fox: player.character, at: player.position }),
     others: () => [...remotes.players.values()].map((r) => ({ fox: r.character, at: r.pos })),
   });
+  const rainWho = (key, fox, at) => ({ key, fox, at, box: fox.root.parent, wear: fox._wear });
+  const rainParty = initRainParty({
+    people: () => [rainWho('me', player.character, player.position), ...[...remotes.players.values()].filter((r) => r.character?.root?.parent).map((r) => rainWho(r.id, r.character, r.pos))],
+  });
+  actions.rainy = () => isRainy(player.character._wear);
   const bugSfx = (ph) => audio.sfx(ph === 2 ? 'magic' : 'tap'); // 🐛 結蛹、變蝴蝶
   const onPairState = RemotePlayers.onState;
   RemotePlayers.onState = (r, a) => {
@@ -12685,6 +12691,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     robotPals(dt); // 🤖 紙箱機器人
     (player.character.inWorld = !wardrobe), (player.character.onBugSuit = bugSfx); // 🪁 試衣間裡先拿在手上看
     kitePals(dt); // 🪁
+    rainParty(dt); // 🌧️
     magicCircle.update(dt); // ✨ 魔法陣（播完自己丟掉）
     if (roomMgr.current?.id === 'forest_main') owlFx.update(dt, elapsed, camera.position);
     if (actions.state !== lastMyState) {

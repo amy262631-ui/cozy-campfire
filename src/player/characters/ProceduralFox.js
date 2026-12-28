@@ -1629,6 +1629,8 @@ export class ProceduralFox {
         r.arms.forEach((p, i) => armsT[i].set(...p));
         feetT.forEach((f, i) => (f.y += r.feet[i]));
         eyesOpen = r.look ? 1 : 0.12;
+        this.root.rotation.y = r.spin;
+        this._rainOn = true;
       } else {
         // 💃 跳舞（作者 11/30 多一些動作）：左右扭、兩手一上一下輪流、腳一抬一抬
         const k = Math.sin(t * 6);
@@ -2025,6 +2027,7 @@ export class ProceduralFox {
       this.root.rotation.y = sitting ? 0 : this.magic.spin;
       this._mgOn = true;
     } else if (this._mgOn) (this.root.rotation.y = 0), (this._mgOn = false);
+    if (this._rainOn && this.rainT == null) (this.root.rotation.y = 0), (this._rainOn = false); // 🌧️ 雨中跳舞轉到一半停下來
     if (P === 'ride') {
       // 踩腳踏車：腳一上一下（手握把手在上面的姿勢裡）；🐛 12/22 後座不踩（別人畫面裡後座的人在移動，腳會跟著踩）
       const ph = t * 9 * Math.min(1, speed / 2);

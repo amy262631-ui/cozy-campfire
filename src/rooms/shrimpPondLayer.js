@@ -224,18 +224,20 @@ function createBaitRig(group, waterY) {
     return o;
   });
   // 水波紋、泡泡
-  const rings = Array.from({ length: 5 }, () => {
+  const rings = Array.from({ length: 10 }, () => {
     const m = new THREE.Mesh(new THREE.RingGeometry(0.06, 0.085, 24), new THREE.MeshBasicMaterial({ color: 0xe8f4ff, transparent: true, opacity: 0, depthWrite: false }));
     m.rotation.x = -Math.PI / 2;
     m.visible = false;
     group.add(m);
     return { m, t: 1, big: false };
   });
-  const bubs = Array.from({ length: 10 }, () => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), new THREE.MeshBasicMaterial({ color: 0xe8f8ff, transparent: true, opacity: 0.8 }));
+  // 🫧 12/28 作者「不要像挖牡蠣沒泡泡」：原本 1.8 公分一顆、又大半在水裡，手機上根本看不到 → 一次一小串、大一點、浮出水面破掉帶一圈水紋
+  const bubGeo = new THREE.SphereGeometry(1, 10, 8);
+  const bubs = Array.from({ length: 18 }, () => {
+    const m = new THREE.Mesh(bubGeo, new THREE.MeshBasicMaterial({ color: 0xf2fcff, transparent: true, opacity: 0, depthWrite: false }));
     m.visible = false;
     group.add(m);
-    return { m, t: 1 };
+    return { m, t: 1, wait: 0, r: 0.03 };
   });
   let caught = null; // { obj, t, from, to }
   const tip = new THREE.Vector3();
@@ -276,10 +278,15 @@ function createBaitRig(group, waterY) {
       r.m.position.set(x, waterY + 0.012, z);
     },
     bubble(x, z) {
-      const b = bubs.find((q) => q.t >= 1) ?? bubs[0];
-      b.t = 0;
-      b.m.visible = true;
-      b.m.position.set(x, waterY - 0.05, z);
+      for (let i = 0; i < 4; i++) {
+        const b = bubs.find((q) => q.t >= 1);
+        if (!b) return;
+        b.t = 0;
+        b.wait = i * 0.2;
+        b.ring = i === 0; // 一串只帶一圈水紋（跟蝦子咬餌的水紋才分得出來）
+        b.r = 0.024 + Math.random() * 0.02;
+        b.m.position.set(x + (Math.random() - 0.5) * 0.14, waterY, z + (Math.random() - 0.5) * 0.14);
+      }
     },
     /** 拉起來：那隻蝦（3D）從浮標的地方被拉到竿子尖端 */
     catchShow(item, cm, rodTip) {
@@ -318,10 +325,13 @@ function createBaitRig(group, waterY) {
       }
       for (const b of bubs) {
         if (b.t >= 1) continue;
-        b.t = Math.min(1, b.t + dt / 1.4);
-        b.m.position.y += dt * 0.06;
-        b.m.material.opacity = 0.8 * (1 - b.t);
-        if (b.t >= 1) b.m.visible = false;
+        if ((b.wait -= dt) > 0) continue;
+        if (b.t === 0 && b.ring) this.ripple(b.m.position.x, b.m.position.z);
+        b.t = Math.min(1, b.t + dt / 1.1);
+        b.m.visible = b.t < 1;
+        b.m.position.y = waterY + b.r * 0.5 + b.t * 0.09;
+        b.m.scale.setScalar(b.r * Math.min(1, 0.35 + b.t * 2.2));
+        b.m.material.opacity = 0.9 * Math.min(1, (1 - b.t) * 3);
       }
       if (caught) {
         caught.t += dt;

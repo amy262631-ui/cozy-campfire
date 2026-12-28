@@ -470,8 +470,9 @@ export function createEnnichi(parent, colliders) {
     update(dt, tm) {
       checkIn -= dt;
       if (checkIn <= 0) {
-        checkIn = 20;
-        apply();
+        checkIn = 2; // 12/28：20 → 2 秒看一次，6 點一到攤位馬上擺出來（沒變就不重畫看板）
+        const n = ennichiNow();
+        if (n.on !== state.on || n.day !== state.day) apply();
       }
       if (!fest.visible) return;
       for (const s of stalls) {
