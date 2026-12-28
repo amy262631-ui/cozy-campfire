@@ -322,24 +322,6 @@ export function buildEnnichiFurniture(id, g, h, opts = {}) {
     };
     return true;
   }
-  if (id === 'enn_foxdoll') {
-    // 🦊 小狐狸公仔：橘色、白嘴邊、坐著、尾巴捲到旁邊（原創）
-    const or = mat(0xf2a24a, { roughness: 0.6 });
-    const wh = mat(0xf6f3ec);
-    ball(0.075, or, 0, 0.075, 0, 1, 0.9, 0.95);
-    ball(0.06, or, 0, 0.18, 0.01);
-    ball(0.028, wh, 0, 0.165, 0.055, 1.2, 0.8, 1);
-    ball(0.008, mat(0x2a2222), 0, 0.172, 0.08);
-    for (const s2 of [-1, 1]) {
-      cone(0.022, 0.05, or, s2 * 0.035, 0.24, 0.0, 4).rotation.z = -s2 * 0.3;
-      ball(0.007, mat(0x2a2222), s2 * 0.022, 0.19, 0.055);
-      ball(0.022, wh, s2 * 0.035, 0.02, 0.06, 1, 0.7, 1.2);
-    }
-    const tail = ball(0.04, or, 0.08, 0.06, -0.04, 1.6, 0.8, 0.8);
-    tail.rotation.y = 0.8;
-    ball(0.02, wh, 0.13, 0.07, -0.08);
-    return true;
-  }
   if (id === 'enn_pinwheel') {
     // 🎐 寶特瓶風車：木棒上一個 4 片彩色葉片的風車（寶特瓶剪的，半透明），一直慢慢轉
     cyl(0.07, 0.08, 0.04, mat(0x6a4a32), 0, 0.02, 0, 10);

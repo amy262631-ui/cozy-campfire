@@ -28,6 +28,7 @@ import { buildSoft } from './furnitureSoft.js'; // 🛋️ 一般大件家具優
 import { buildKitchen } from './furnitureKitchen.js'; // 🍳 一般大件家具優化第 2 批（廚房）
 import { buildStudy } from './furnitureStudy.js'; // 📚 一般大件家具優化第 3 批（櫃子書房）
 import { buildTank } from './furnitureTanks.js'; // 🐟 一般大件家具優化第 4 批（魚缸）
+import { buildDoll } from './furnitureDolls.js'; // 🧸🏆 玩偶、獎盃
 import { buildPass4 } from './furniturePass4.js'; // 🚰📀📺🔊☕🛁🪞🪼🤸 月票家具重做第三批
 import { buildPass3 } from './furniturePass3.js'; // 🌳⛄🦌🌕🐰🌙 月票家具重做第二批
 import { buildEgg } from './furnitureEgg.js'; // 🪺 吊籃椅
@@ -647,21 +648,6 @@ export function buildFurniture(id, opts = {}) {
       for (const [x, z] of [[0, 0], [0.12, 0.06], [-0.1, 0.09], [-0.04, -0.13], [0.1, -0.1]]) ball(0.03, mat(0xffffff), x, 0.3 - Math.hypot(x, z) * 0.35, z, 1, 0.4, 1);
       break;
     }
-    case 'catbed': {
-      cyl(0.3, 0.27, 0.15, mat(0xc89a5a), 0, 0.075, 0, 14);
-      torus(0.29, 0.04, mat(0xb08048), 0, 0.15, 0, Math.PI * 2, 18).rotation.x = Math.PI / 2;
-      cyl(0.25, 0.25, 0.04, mat(0xf8d6e2), 0, 0.15, 0, 14);
-      const fur = mat(0xf2a860);
-      ball(0.15, fur, -0.03, 0.22, -0.02, 1.3, 0.6, 1);
-      ball(0.1, fur, 0.13, 0.24, 0.07);
-      for (const s of [-1, 1]) cone(0.035, 0.07, fur, 0.13 + s * 0.055, 0.34, 0.06, 4);
-      for (const s of [-1, 1]) box(0.03, 0.008, 0.01, mat(DARK), 0.13 + s * 0.035, 0.25, 0.166);
-      ball(0.012, mat(0xff8a9a), 0.13, 0.225, 0.17);
-      const tail = torus(0.11, 0.03, fur, -0.06, 0.2, 0.08, Math.PI * 1.2, 10);
-      tail.rotation.x = Math.PI / 2;
-      for (const k of [0, 1, 2]) box(0.05, 0.012, 0.02, mat(0xd8884a), -0.1 + k * 0.06, 0.31, -0.02);
-      break;
-    }
     // ======== 桌櫃 ========
     case 'crate': {
       const w = mat(0xc89668);
@@ -846,97 +832,6 @@ export function buildFurniture(id, opts = {}) {
       break;
     }
     // ======== 玩偶 ========
-    case 'chick': {
-      const y = mat(0xffd84a);
-      ball(0.15, y, 0, 0.14, 0, 1, 0.95, 1);
-      face(0, 0.17, 0, 0.14);
-      cone(0.03, 0.05, mat(0xf08a3a), 0, 0.15, 0.155, 4).rotation.x = Math.PI / 2;
-      for (const s of [-1, 1]) ball(0.05, y, s * 0.14, 0.13, -0.01, 0.5, 0.8, 1).rotation.z = s * 0.4;
-      cone(0.02, 0.06, y, 0, 0.31, 0, 4);
-      cone(0.02, 0.05, y, 0.025, 0.3, 0, 4).rotation.z = -0.5;
-      for (const s of [-1, 1]) ball(0.035, mat(0xf08a3a), s * 0.06, 0.01, 0.07, 1, 0.3, 1.4);
-      break;
-    }
-    case 'frog': {
-      const gr = mat(0x7cc46a);
-      ball(0.16, gr, 0, 0.13, 0, 1.15, 0.8, 1);
-      ball(0.1, mat(0xd8f0b0), 0, 0.1, 0.07, 1.1, 0.9, 0.8);
-      for (const s of [-1, 1]) {
-        ball(0.055, gr, s * 0.08, 0.24, 0.04);
-        ball(0.035, mat(0xffffff), s * 0.08, 0.255, 0.075);
-        ball(0.018, mat(DARK), s * 0.08, 0.26, 0.105);
-        ball(0.025, mat(0xffa3ad), s * 0.13, 0.15, 0.115, 1, 0.6, 0.5);
-        ball(0.04, gr, s * 0.15, 0.03, 0.08, 1.2, 0.5, 1.4);
-      }
-      const m = torus(0.035, 0.006, mat(0xd8505a), 0, 0.17, 0.142, Math.PI, 8);
-      m.rotation.z = Math.PI;
-      break;
-    }
-    case 'whale': {
-      const bl = mat(0x7ab0e0);
-      ball(0.18, bl, 0, 0.15, 0, 1.4, 0.8, 1);
-      ball(0.14, mat(0xe8f4ff), 0.03, 0.1, 0.04, 1.3, 0.5, 0.9);
-      for (const s of [-1, 1]) ball(0.06, bl, -0.3, 0.2, s * 0.06, 0.6, 0.25, 1.3).rotation.x = s * 0.5;
-      for (const s of [-1, 1]) {
-        ball(0.016, mat(DARK), 0.16, 0.19, s * 0.15);
-        ball(0.022, mat(0xffa3ad), 0.18, 0.15, s * 0.15, 1, 0.6, 0.5);
-      }
-      for (const [x, y] of [[0.05, 0.32], [0.02, 0.37], [0.08, 0.38]]) ball(0.02, glow(0xbfe6ff), x, y, 0);
-      break;
-    }
-    case 'teddy': {
-      const fur = mat(0xc08a5a);
-      ball(0.17, fur, 0, 0.17, 0, 1, 0.95, 0.9);
-      ball(0.13, fur, 0, 0.42);
-      ball(0.05, fur, -0.1, 0.53);
-      ball(0.05, fur, 0.1, 0.53);
-      ball(0.04, mat(0xf2d6b8), 0, 0.4, 0.11);
-      break;
-    }
-    case 'bunny': {
-      const w = mat(0xfff4f4);
-      ball(0.15, w, 0, 0.14, 0, 1, 0.95, 0.95);
-      ball(0.12, w, 0, 0.34, 0.01);
-      face(0, 0.34, 0.01, 0.12);
-      ball(0.012, mat(0xff8a9a), 0, 0.33, 0.13);
-      for (const s of [-1, 1]) {
-        const e = ball(0.04, w, s * 0.05, 0.53, -0.01, 1, 2.6, 0.6);
-        e.rotation.z = -s * 0.15;
-        const inner = ball(0.022, mat(0xffc0cc), s * 0.05, 0.53, 0.01, 1, 2.6, 0.4);
-        inner.rotation.z = -s * 0.15;
-        ball(0.04, w, s * 0.08, 0.03, 0.09, 1, 0.6, 1.3);
-      }
-      ball(0.04, w, 0, 0.12, -0.15);
-      break;
-    }
-    case 'penguin': {
-      const nv = mat(0x2c3a5a);
-      ball(0.15, nv, 0, 0.17, 0, 1, 1.15, 0.95);
-      ball(0.11, mat(0xffffff), 0, 0.15, 0.06, 1, 1.15, 0.8);
-      face(0, 0.285, 0.0, 0.115, { eye: 0x10141f });
-      cone(0.025, 0.05, mat(0xf0a03a), 0, 0.27, 0.125, 4).rotation.x = Math.PI / 2;
-      for (const s of [-1, 1]) {
-        ball(0.05, nv, s * 0.15, 0.15, 0, 0.35, 1, 0.8).rotation.z = s * 0.3;
-        ball(0.035, mat(0xf0a03a), s * 0.06, 0.01, 0.08, 1, 0.3, 1.4);
-      }
-      // 圍巾：圍在脖子（身體上半段）
-      const sc = torus(0.148, 0.022, mat(0xe85a5a), 0, 0.2, 0, Math.PI * 2, 16);
-      sc.rotation.x = Math.PI / 2;
-      box(0.04, 0.09, 0.02, mat(0xe85a5a), 0.07, 0.15, 0.14).rotation.z = 0.2;
-      break;
-    }
-    case 'dino': {
-      const gr = mat(0x9ad08a);
-      ball(0.14, gr, 0, 0.15, -0.02, 1, 1, 1.2);
-      ball(0.1, mat(0xe8f6c8), 0, 0.13, 0.08, 0.9, 1, 0.6);
-      ball(0.1, gr, 0, 0.33, 0.08);
-      face(0, 0.33, 0.08, 0.1);
-      const tail = cone(0.07, 0.24, gr, 0, 0.1, -0.22, 8);
-      tail.rotation.x = -Math.PI / 2 - 0.3;
-      for (let k = 0; k < 4; k++) cone(0.025, 0.05, mat(0xffa860), 0, 0.42 - k * 0.09, 0.04 - k * 0.09, 4).rotation.x = -0.6 - k * 0.3;
-      for (const s of [-1, 1]) ball(0.045, gr, s * 0.08, 0.04, 0.05, 1, 0.8, 1.2);
-      break;
-    }
     // ======== 小物 ========
     case 'mug': {
       cyl(0.055, 0.05, 0.1, mat(0xffb8c8), 0, 0.05, 0, 12);
@@ -1896,26 +1791,6 @@ export function buildFurniture(id, opts = {}) {
       }
       break;
     }
-    case 'login_foxpillow': {
-      // 🦊 狐狸抱枕：橘色圓圓的狐狸臉抱枕，白色臉頰、三角耳朵
-      const orange = mat(0xf08a3c);
-      const white = mat(0xfaf3e6);
-      const head = ball(0.24, orange, 0, 0.22, 0, 1, 0.9, 0.55);
-      head.rotation.x = -0.15;
-      for (const sx of [-1, 1]) {
-        const ear = cone(0.08, 0.16, orange, sx * 0.15, 0.43, -0.01, 4);
-        ear.rotation.z = -sx * 0.35;
-        const ein = cone(0.045, 0.09, mat(0x2a1a14), sx * 0.15, 0.42, 0.03, 4);
-        ein.rotation.z = -sx * 0.35;
-        ball(0.1, white, sx * 0.1, 0.15, 0.08, 1.2, 0.8, 0.5);
-      }
-      for (const sx of [-1, 1]) {
-        ball(0.022, mat(0x2a1a14), sx * 0.08, 0.25, 0.125);
-        ball(0.025, mat(0xffa3ad), sx * 0.13, 0.19, 0.115, 1, 0.6, 0.4);
-      }
-      ball(0.022, mat(0x2a1a14), 0, 0.19, 0.135);
-      break;
-    }
     // ======== 🍳 11/14 廚房 ========
     case 'k_dishrack': {
       // 小木架上直立一排小盤子＋兩個碗
@@ -2628,121 +2503,6 @@ export function buildFurniture(id, opts = {}) {
       }
       break;
     }
-    case 'q_tro_silver':
-    case 'q_tro_wk4':
-    case 'q_tro_museum':
-    case 'q_tro_wk12':
-    case 'q_tro_heart':
-    case 'q_tro_fish':
-    case 'q_tro_garden':
-    case 'q_tro_hen':
-    case 'q_tro_leaf':
-    case 'q_tro_duck':
-    case 'q_tro_cook':
-    case 'q_tro_camp':
-    case 'q_tro_clean':
-    case 'q_tro_eggfest':
-    case 'q_tro_fishfest':
-    case 'q_tro_cookday':
-    case 'q_tro_forest':
-    case 'q_tro_river':
-    case 'q_tro_game':
-    case 'q_tro_friend':
-    case 'q_tro_xmas':
-    case 'q_trophy': {
-      // 🏆 任務獎盃（作者 11/22：要多幾種）：同一個杯子，顏色和杯子上面的小圖案不一樣
-      const TRO = {
-        q_trophy: [0xf2c14a, 'seal'], q_tro_silver: [0xd4d8de, 'star'], q_tro_wk4: [0xf5c040, 'star'], q_tro_wk12: [0xc8b4ff, 'star'], q_tro_museum: [0x8fc8e8, 'stone'], q_tro_heart: [0xf2a8b4, 'heart'], q_tro_fish: [0x7cc8de, 'fish'],
-        q_tro_garden: [0x9ccf72, 'carrot'], q_tro_hen: [0xf6ead2, 'egg'], q_tro_leaf: [0x7fbf6a, 'leaf'], q_tro_duck: [0xf6d84a, 'duck'],
-        q_tro_cook: [0xd8935a, 'pan'], q_tro_camp: [0xf2a050, 'flame'], q_tro_clean: [0x8fd0c0, 'broom'], q_tro_eggfest: [0xf3b6d0, 'pegg'], q_tro_fishfest: [0x5a9ad8, 'rod'], q_tro_cookday: [0xf0c070, 'pot'],
-        q_tro_forest: [0xa8d088, 'mush'], q_tro_river: [0x9ab8c8, 'stone'], q_tro_game: [0xc8a0e0, 'dice'], q_tro_friend: [0xf8b8a8, 'letter'], q_tro_xmas: [0xe05a4a, 'xtree'],
-      };
-      const [cc, top] = TRO[id] ?? TRO.q_trophy;
-      const cup = mat(cc, id === 'q_tro_wk12' ? { metalness: 0.25, roughness: 0.35, emissive: 0x6a50c0, emissiveIntensity: 0.35 } : { metalness: 0.25, roughness: 0.35 });
-      box(0.24, 0.06, 0.18, mat(0x7a5236), 0, 0.03);
-      box(0.18, 0.06, 0.13, mat(0x8f6440), 0, 0.09);
-      cyl(0.025, 0.04, 0.08, cup, 0, 0.16);
-      add(new THREE.LatheGeometry([[0.0, 0], [0.05, 0.0], [0.09, 0.05], [0.1, 0.12], [0.095, 0.14], [0.0, 0.14]].map(([x, y]) => new THREE.Vector2(x, y)), 18), cup, 0, 0.2, 0);
-      for (const sx of [-1, 1]) {
-        const ear = add(new THREE.TorusGeometry(0.035, 0.01, 6, 12, Math.PI), cup, sx * 0.1, 0.29, 0);
-        ear.rotation.z = sx > 0 ? -Math.PI / 2 : Math.PI / 2;
-      }
-      box(0.1, 0.02, 0.005, mat(0xf2e6c8), 0, 0.09, 0.068); // 名牌
-      // 🥇🌈 12/9 全勤升級獎盃：金的星星是金色；彩虹的杯口一圈彩虹小珠子＋會發光
-      if (id === 'q_tro_wk12') {
-        const RB = [0xff5a5a, 0xffa040, 0xffe050, 0x6ad86a, 0x50a8ff, 0xa070ff];
-        for (let k = 0; k < 12; k++) {
-          const a = (k / 12) * Math.PI * 2;
-          const bm = mat(RB[k % 6], { emissive: RB[k % 6], emissiveIntensity: 0.5 });
-          ball(0.016, bm, Math.cos(a) * 0.1, 0.335, Math.sin(a) * 0.1);
-        }
-      }
-      // 杯子上面的小圖案（看得出是哪一種獎盃）
-      const y = 0.38;
-      if (top === 'seal') ball(0.04, mat(0xd8443a), 0, y, 0, 1, 1, 0.35);
-      else if (top === 'star') stand(star(0.05), 0.02, mat(id === 'q_tro_wk4' ? 0xffd24a : id === 'q_tro_wk12' ? 0xfff0a0 : 0x6a9ad8), 0, y, 0);
-      else if (top === 'heart') stand(heart(0.04), 0.02, mat(0xe8506a), 0, y, 0);
-      else if (top === 'fish') {
-        ball(0.045, mat(0x4a8ad0), 0, y, 0, 1.4, 0.8, 0.5);
-        const tail = add(new THREE.ConeGeometry(0.03, 0.05, 4), mat(0x4a8ad0), -0.075, y, 0);
-        tail.rotation.z = Math.PI / 2;
-      } else if (top === 'carrot') {
-        const c = add(new THREE.ConeGeometry(0.03, 0.1, 8), mat(0xf08a3c), 0, y - 0.01, 0);
-        c.rotation.z = Math.PI;
-        for (const a of [-0.4, 0, 0.4]) ball(0.015, mat(0x5aa84a), Math.sin(a) * 0.02, y + 0.05, 0, 0.6, 1.6, 0.6).rotation.z = a;
-      } else if (top === 'egg') ball(0.04, mat(0xfff8ea), 0, y, 0, 0.85, 1.1, 0.85);
-      else if (top === 'leaf') ball(0.05, mat(0x4f9a44), 0, y, 0, 0.6, 1.1, 0.25).rotation.z = 0.5;
-      else if (top === 'duck') {
-        ball(0.035, mat(0xffd23f), 0, y - 0.01, 0, 1.2, 0.9, 1);
-        ball(0.025, mat(0xffd23f), 0.03, y + 0.03, 0);
-        ball(0.012, mat(0xf08a3c), 0.058, y + 0.028, 0, 1.4, 0.6, 0.8);
-      } else if (top === 'pan') {
-        cyl(0.045, 0.045, 0.012, mat(0x3a3a3a), 0, y - 0.03, 0, 14);
-        ball(0.02, mat(0xffd23f), 0, y - 0.02, 0, 1, 0.5, 1);
-      } else if (top === 'broom') {
-        // 🧹 大掃除：小掃把斜斜插著
-        const st = cyl(0.007, 0.007, 0.13, mat(0x9a6a3a), 0, y + 0.02, 0, 6);
-        st.rotation.z = 0.35;
-        const br = add(new THREE.ConeGeometry(0.035, 0.06, 8), mat(0xe8c86a), 0.03, y - 0.04, 0);
-        br.rotation.z = 0.35;
-      } else if (top === 'rod') {
-        // 🎣 釣魚大會：小釣竿＋掛一條金魚
-        const rod = cyl(0.005, 0.007, 0.16, mat(0x9a6a3a), -0.02, y + 0.03, 0, 6);
-        rod.rotation.z = -0.5;
-        ball(0.022, mat(0xf2c14a, { metalness: 0.3 }), 0.05, y - 0.02, 0, 1.4, 0.8, 0.5);
-      } else if (top === 'pot') {
-        // 🍳 料理日：小湯鍋冒一點蒸氣
-        cyl(0.04, 0.035, 0.04, mat(0x8a8f96, { metalness: 0.4 }), 0, y - 0.02, 0, 12);
-        ball(0.015, mat(0xffffff, { transparent: true, opacity: 0.7 }), 0.01, y + 0.03, 0);
-        ball(0.012, mat(0xffffff, { transparent: true, opacity: 0.6 }), -0.012, y + 0.055, 0);
-      } else if (top === 'mush') {
-        cyl(0.012, 0.016, 0.04, mat(0xf6ead2), 0, y - 0.03, 0, 8);
-        ball(0.04, mat(0xe8504a), 0, y + 0.0, 0, 1, 0.6, 1);
-        for (const [dx, dz] of [[0.015, 0.02], [-0.02, 0.012], [0.0, -0.022]]) ball(0.008, mat(0xffffff), dx, y + 0.018, dz);
-      } else if (top === 'stone') {
-        ball(0.045, mat(0x8a9aa4), 0, y - 0.015, 0, 1.3, 0.45, 1);
-        ball(0.03, mat(0xb8c4cc), 0.01, y + 0.012, 0, 1.2, 0.45, 1);
-      } else if (top === 'dice') {
-        const dc = box(0.06, 0.06, 0.06, mat(0xffffff), 0, y, 0);
-        dc.rotation.set(0.4, 0.6, 0.2);
-        for (const [dx, dy] of [[0, 0]]) ball(0.009, mat(0xd8443a), dx, y + 0.035, dy);
-      } else if (top === 'xtree') {
-        // 🎄 聖誕交換禮物：小聖誕樹＋金星
-        add(new THREE.ConeGeometry(0.045, 0.09, 8), mat(0x2f8a4a), 0, y, 0);
-        stand(star(0.022), 0.01, mat(0xf2c14a), 0, y + 0.06, 0);
-      } else if (top === 'letter') {
-        box(0.08, 0.055, 0.008, mat(0xfff4e0), 0, y, 0);
-        stand(heart(0.016), 0.006, mat(0xe8506a), 0, y - 0.005, 0.006);
-      } else if (top === 'pegg') {
-        // 🥚 雞蛋節：粉紅彩蛋＋兩條花紋
-        ball(0.042, mat(0xffc8dc), 0, y, 0, 0.85, 1.1, 0.85);
-        for (const dy of [-0.012, 0.016]) cyl(0.037, 0.037, 0.008, mat(dy < 0 ? 0x8fd0f0 : 0xffe07a), 0, y + dy, 0, 14);
-      } else if (top === 'flame') {
-        add(new THREE.ConeGeometry(0.035, 0.09, 7), mat(0xff8a3a, { emissive: 0xff6a1a, emissiveIntensity: 0.5 }), 0, y, 0);
-        add(new THREE.ConeGeometry(0.018, 0.05, 6), mat(0xffe08a, { emissive: 0xffd060, emissiveIntensity: 0.6 }), 0, y - 0.01, 0.012);
-      }
-      break;
-    }
     case 'q_broom': {
       // 🧹 小掃帚組（假日大掃除）：靠在小水桶旁的掃把＋畚箕
       cyl(0.07, 0.06, 0.12, mat(0x7cb8d8), -0.06, 0.06, 0, 12);
@@ -2848,7 +2608,7 @@ export function buildFurniture(id, opts = {}) {
       // 🐻 12/11 招財熊老闆系列在 furnitureMerJan.js
       // 🧧 12/11 2027/1 新年家具在 furnitureNY27.js
       // 🦐 12/11 蝦蟹缸在 furnitureAqua.js
-      if (!buildSoft(id, g) && !buildStudy(id, g) && !buildKitchen(id, g) && !buildCraft(id, g) && !buildEgg(id, g) && !buildPass2(id, g) && !buildPass3(id, g) && !buildPass4(id, g) && !buildSea(id, g) && !buildOnsenFurn(id, g) && !buildMerFeb(id, g) && !buildMerMar(id, g) && !buildCarousel(id, g) && !buildSakura(id, g) && !buildRain(id, g) && !buildGoal(id, g, { box, cyl, mat }) && !buildBath(id, g, { box, cyl, ball, add, mat, torus, merge: mergeByMat }) && !buildMerJan(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildAquaTank(id, g, { box, cyl, ball, cone, mat, glass }, opts) && !buildNY27(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildKotatsu(id, g, { box, cyl, ball, add, mat, torus, shared: markShared }) && !buildJan15(id, g, { box, cyl, ball, add, mat, glow, shared: markShared }) && !buildExtraFurniture(id, g, { box, cyl, ball, add, mat }) && !buildEnnichiFurniture(id, g, { box, cyl, ball, cone, mat, glass }, opts)) box(0.3, 0.3, 0.3, mat(0xffffff));
+      if (!buildSoft(id, g) && !buildDoll(id, g) && !buildStudy(id, g) && !buildKitchen(id, g) && !buildCraft(id, g) && !buildEgg(id, g) && !buildPass2(id, g) && !buildPass3(id, g) && !buildPass4(id, g) && !buildSea(id, g) && !buildOnsenFurn(id, g) && !buildMerFeb(id, g) && !buildMerMar(id, g) && !buildCarousel(id, g) && !buildSakura(id, g) && !buildRain(id, g) && !buildGoal(id, g, { box, cyl, mat }) && !buildBath(id, g, { box, cyl, ball, add, mat, torus, merge: mergeByMat }) && !buildMerJan(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildAquaTank(id, g, { box, cyl, ball, cone, mat, glass }, opts) && !buildNY27(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildKotatsu(id, g, { box, cyl, ball, add, mat, torus, shared: markShared }) && !buildJan15(id, g, { box, cyl, ball, add, mat, glow, shared: markShared }) && !buildExtraFurniture(id, g, { box, cyl, ball, add, mat }) && !buildEnnichiFurniture(id, g, { box, cyl, ball, cone, mat, glass }, opts)) box(0.3, 0.3, 0.3, mat(0xffffff));
   }
   // 兩格寬的月票新家具：模型是以中心畫的，往右挪半格（跟雙人沙發一樣從第一格往右佔一格）
   if (['pass_tv', 'pass_bathtub', 'pass_moonhammock', 'pass_photowall'].includes(id)) for (const ch of g.children) ch.position.x += 0.4;

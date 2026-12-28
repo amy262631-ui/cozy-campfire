@@ -202,8 +202,16 @@ const fused = new Map();
 export function fuseStill(m, key) {
   if (!m.userData.still || m.userData.fused) return;
   m.userData.fused = true;
-  const list = m.children.filter((o) => o.isMesh && o.visible && o.material.type === 'MeshStandardMaterial' && o.material.vertexColors && !o.material.transparent && !o.children.length && o.position.lengthSq() === 0 && !o.userData.live);
-  if (list.length < 2) return;
+  const looks = new Map();
+  for (const o of m.children) {
+    const t = o.material;
+    if (!o.isMesh || !o.visible || t.type !== 'MeshStandardMaterial' || !t.vertexColors || t.transparent || o.children.length || o.position.lengthSq() || o.userData.live) continue;
+    const k = `${t.roughness}|${t.metalness}|${t.emissive.getHex()}|${t.side}`; // 質感一樣的才合（獎盃是金屬、底座是木頭）
+    (looks.get(k) ?? looks.set(k, []).get(k)).push(o);
+  }
+  for (const [k, list] of looks) if (list.length > 1) fuseList(m, list, `${key}|${k}`);
+}
+function fuseList(m, list, key) {
   if (!fused.has(key)) {
     const gs = list.map((o) => {
       const g = o.geometry.clone();
