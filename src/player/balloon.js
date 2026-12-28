@@ -6,7 +6,7 @@ import { foilMesh } from './balloonModels.js';
  *   氣球在身體右邊的上方：走路、跑步往後拖，跳一下會往上彈，跳舞跟著左右搖；屋裡屋外都一樣
  *   線從右手往身體外面走再往上，不會穿過頭（跟風箏一樣的作法）
  */
-const NO = new Set(['sleep', 'ride', 'pillion', 'hug', 'carry']);
+const NO = new Set(['sleep', 'ride', 'pillion', 'drive', 'carpool', 'hug', 'carry']);
 const HAND = new THREE.Vector3(0.46, 0.5, 0.16);
 const N = 10;
 /** 一束 3 顆：每一色的組合 [形狀, 色號] */

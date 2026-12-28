@@ -173,6 +173,7 @@ const ACTION_STATES = new Set([
   'shrimp', // 🎣 1/15 坐在釣蝦池邊
   'tug', 'tugPull', 'tugDrag', 'squid', 'squidReel', 'squidLunge', 'octoShow', // 🐙🦑 12/21 船上拔河、夜釣、舉起來
   'pillion', // 🚲 12/21 坐腳踏車後座
+  'drive', 'carpool', // 🚙 12/28 開越野車、坐別人的車
 ]);
 const EMOJIS = new Set(['😊', '😂', '🥰', '👍', '❤️', '🎉', '😴', '🥺', '😮', '🔥', '✨', '🍡', '🎵', '🌠', '🍵', '☕', '🍢']); // 🍢 12/19 打魚漿（旁邊的人看得到） // 🎵 彈吉他／鋼琴、🌠 看到流星、🍵☕ 喝茶（家具小功能用，表情面板不顯示）
 const MAX_WISHES = 40;
@@ -8266,6 +8267,22 @@ io.on('connection', (socket) => {
     const of = String(d.of ?? '').slice(0, 40);
     if (!of) return;
     socket.to(rkey).emit('pillionOn', { id: socket.id, of });
+  });
+  // 🚙 12/28 開越野車：誰坐哪台車、第幾個位子（of＝自己＝我在開；車子是哪一戶的由伺服器填，沒有越野車就不能開）
+  let lastHorn = 0;
+  socket.on('carOn', (d = {}) => {
+    if (!player || roomId !== 'campground' || !rkey) return;
+    const of = String(d.of ?? '').slice(0, 40);
+    const seat = Number(d.seat);
+    if (!of || !Number.isInteger(seat) || seat < 0 || seat > 3) return;
+    const mine = of === socket.id;
+    if (mine && !hasYard(homes[player.vid], 'jeep')) return;
+    socket.to(rkey).emit('carOn', { id: socket.id, of, seat, hid: mine ? homeId(player.vid) : null });
+  });
+  socket.on('carHorn', () => {
+    if (!player || roomId !== 'campground' || !rkey || player.a !== 'drive' || Date.now() - lastHorn < 2800) return;
+    lastHorn = Date.now();
+    socket.to(rkey).emit('carHorn', { id: socket.id });
   });
   // 🚲 12/22 雙載跨區（日本玩家：「後ろの人はワープできません」）：騎車的人換區時，叫後座的人一起換到同一區
   socket.on('pillionCarry', (d = {}) => {

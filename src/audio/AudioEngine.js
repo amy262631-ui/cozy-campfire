@@ -818,6 +818,9 @@ export class AudioEngine {
         tone(520, now, 0.16, { amp: 0.14, to: 160 });
         noise(now + 0.04, 0.25, 600, 0.22);
         break;
+      case 'horn': // 🚙 小小聲的叭叭
+        for (const d of [0, 0.19]) tone(392, now + d, 0.13, { type: 'triangle', amp: 0.09 }), tone(494, now + d, 0.13, { type: 'triangle', amp: 0.06 });
+        break;
       case 'tap': // 捲線「喀」
         noise(now, 0.04, 2600, 0.18);
         break;

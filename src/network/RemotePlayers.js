@@ -37,6 +37,7 @@ const SNAP_DIST = 4; // 一次跳太遠（例如重連）就直接瞬移
 /** 遠端玩家的動作狀態 → 角色姿勢 */
 const POSE_OF = {
   addWood: 'throw', roast: 'roast', eat: 'eat', ride: 'ride', blanket: 'blanket', stargaze: 'lookUp', fish: 'roast', reel: 'reel', showFish: 'showOff', shrimp: 'roast', octo: 'reel', // 🎣 1/15 釣蝦、🐙 1/8 拉章魚壺
+  drive: 'drive', carpool: 'sit', // 🚙 12/28 開車、坐車
   pillion: 'pillion', // 🚲 12/21 坐後座
   tug: 'tug', tugPull: 'tugPull', tugDrag: 'tugDrag', squid: 'squid', squidReel: 'squidReel', squidLunge: 'squidLunge', octoShow: 'showOff', // 🐙🦑 12/21 拔河、夜釣、舉起來
   wave: 'wave', salute: 'salute', bye: 'bye', pray: 'pray', wish: 'pray', dance: 'dance', clap: 'clap', jump: 'jump', heart: 'heart', bow: 'bow', think: 'think', cry: 'cry', // 表情動作
@@ -239,6 +240,10 @@ class RemotePlayer {
         this.ry = r.ry + Math.PI / 2;
       }
     }
+    if (t.a === 'carpool') {
+      const c = RemotePlayers.carOf?.(this); // 🚙 坐在誰的車上
+      if (c) (this.pos.x = c.x), (this.pos.z = c.z), (this.ry = c.ry);
+    }
     this.#rope(dt, prevX, prevZ);
 
     // 用實際位移估算速度，讓走路動畫的快慢自然
@@ -302,7 +307,7 @@ class RemotePlayer {
     }
 
     // 裹毯時名牌稍微低一點
-    const lift = this.poopUntil > Date.now() ? 0.3 : 0; // 💩 頭上有便便：名牌往上讓開
+    const lift = (this.poopUntil > Date.now() ? 0.3 : 0) + (this.tagUp ?? 0); // 💩 頭上有便便：名牌往上讓開
     this.tag.position.y += ((t.a === 'blanket' ? this.tagBase - 0.1 : this.tagBase) + lift - this.tag.position.y) * k;
 
     this.group.position.copy(this.pos);
@@ -344,7 +349,7 @@ class RemotePlayer {
   }
 }
 
-const SIT_STATES = new Set(['sofa', 'eat', 'sit', 'fish', 'reel', 'roast', 'showFish', 'swing']);
+const SIT_STATES = new Set(['sofa', 'eat', 'sit', 'fish', 'reel', 'roast', 'showFish', 'swing', 'drive', 'carpool']);
 /** 管理所有遠端玩家：加入、離開、狀態更新、碰撞資料 */
 /** 目前房間的地面高度（小木屋才有）；null＝平地 */
 let heightFn = null;
@@ -536,7 +541,7 @@ export class RemotePlayers {
   pushOut(pos, radius) {
     for (const p of this.players.values()) {
       if (p.npc || p.noPush) continue; // 營地居民會自己讓路，不推人；🤝 牽著手的人不互推
-      if (p.state === 'pillion' || p.state === 'ride') continue; // 🚲 12/22 雙載：後座跟騎車的人貼在一起，不要互相推（會一直閃、撞來撞去）
+      if (p.state === 'pillion' || p.state === 'ride' || p.state === 'drive' || p.state === 'carpool') continue; // 🚲 12/22 雙載：後座跟騎車的人貼在一起，不要互相推（會一直閃、撞來撞去）
       const dx = pos.x - p.pos.x;
       const dz = pos.z - p.pos.z;
       const min = radius + 0.3;

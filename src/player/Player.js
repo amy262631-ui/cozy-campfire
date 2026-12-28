@@ -17,7 +17,7 @@ export function lerpAngle(a, b, t) {
  */
 export class Player {
   constructor(character) {
-    this.radius = 0.35; // 碰撞半徑
+    this.radius = 0.35; // 碰撞半徑（🚙 開車時 0.75，update 裡換）
     this.position = new THREE.Vector3();
     this.velocity = new THREE.Vector3();
     this.rotationY = Math.PI; // 面向 -Z（營火方向）
@@ -44,6 +44,7 @@ export class Player {
     const dirZ = pull ? pull.z : -move.x * sin - move.y * cos;
 
     const running = pull ? pull.speed > 3.7 : input.isRunning;
+    this.radius = action.state === 'drive' ? 0.75 : 0.35;
     const speed = pull?.speed ?? action.fixedSpeed ?? WALK_SPEED * (running ? RUN_MULTIPLIER : 1) * (action.speedMul ?? 1); // 🚲 騎腳踏車比較快；🚣 划船競速大家一樣快
     const k = 1 - Math.exp(-ACCEL * dt);
     this.velocity.x += (dirX * speed - this.velocity.x) * k;
@@ -55,7 +56,7 @@ export class Player {
     else this.moveBy(this.velocity.x * dt, this.velocity.z * dt, world);
 
     const planarSpeed = Math.hypot(this.velocity.x, this.velocity.z);
-    const turnK = 1 - Math.exp(-TURN_SPEED * dt);
+    const turnK = 1 - Math.exp(-TURN_SPEED * (action.turn ?? 1) * dt);
     if (action.faceAngle != null) {
       this.rotationY = lerpAngle(this.rotationY, action.faceAngle, turnK);
     } else if (climb) {

@@ -1731,6 +1731,23 @@ export function createCampgroundRoom() {
       y.obj.userData.prank?.(k);
       return Math.hypot(pos.x - y.col.x, pos.z - y.col.z);
     },
+    /** 🚙 哪幾戶的越野車開出去了：門口那台先藏起來、不擋路（每一幀呼叫；重排帳篷也會跟上） */
+    carsOut(hids) {
+      for (const p of plots)
+        for (const y of p.yards ?? []) {
+          if (y.id !== 'jeep') continue;
+          const out = hids.has(p.tent?.hid);
+          if (y.obj.visible === !out) continue;
+          y.obj.visible = !out;
+          y.x0 ??= y.col.x;
+          y.col.x = out ? 9999 : y.x0; // 擋人的圈搬到很遠（不能用負的半徑，會把人彈飛）
+        }
+    },
+    /** 🚙 這個位置是不是坐在停著的越野車裡 */
+    inJeep(x, z) {
+      for (const p of plots) for (const y of p.yards ?? []) if (y.id === 'jeep' && y.obj.visible && Math.hypot(x - y.col.x, z - y.col.z) < 0.8) return true;
+      return false;
+    },
     /** 🌳 這戶的木桶果樹晃一晃 */
     tubShake(hid) {
       plots.find((q) => q.tent?.hid === hid)?.yards?.find((q) => q.id === 'fruit_tub')?.obj.userData.shake?.();
@@ -1843,7 +1860,7 @@ export function createCampgroundRoom() {
       }
       // 🚲 騎車經過垃圾：自動撿起來，不用停下來（同一件只送一次，等伺服器回覆）
       const ra = lastActions;
-      if (ra?.state === 'ride') {
+      if (ra?.state === 'ride' || ra?.state === 'drive') {
         const tb = trash.near(ra.player.position);
         if (tb && !ridePicked.has(tb.k)) {
           ridePicked.add(tb.k);
@@ -1916,7 +1933,7 @@ export function createCampgroundRoom() {
         return true;
       }
       // 🚲 騎腳踏車中：旁邊有垃圾就直接撿（不用下車），不然 E＝下車
-      if (name === 'interact' && actions.state === 'ride') {
+      if (name === 'interact' && (actions.state === 'ride' || actions.state === 'drive')) {
         const tb = trash.near(actions.player.position);
         if (tb) actions.onTrash?.(tb);
         else actions.stop();
@@ -1976,7 +1993,7 @@ export function createCampgroundRoom() {
     },
     interactHint(actions) {
       lastActions = actions;
-      if (actions.state === 'ride' && trash.near(actions.player.position)) return pickHint(trash.near(actions.player.position).item);
+      if ((actions.state === 'ride' || actions.state === 'drive') && trash.near(actions.player.position)) return pickHint(trash.near(actions.player.position).item);
       if (seatedOn() || actions.state === 'ride') return ['🧍', t('起身')];
       if (trash.near(actions.player.position)) return pickHint(trash.near(actions.player.position).item);
       if (nearPubBike(actions.player.position)) return ['🚲', t('騎車')];

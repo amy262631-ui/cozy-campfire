@@ -44,7 +44,7 @@ import { buildRideBike, rideFoot } from '../../rooms/yardBig.js'; // 🚲
  */
 
 const UP_Y = new THREE.Vector3(0, 1, 0);
-const SIT_POSES = new Set(['sit', 'roast', 'blanket', 'lookUp', 'reel', 'sleep', 'eat', 'ride', 'piano', 'kotatsu', 'tug', 'tugPull', 'tugDrag', 'squid', 'squidReel', 'squidLunge', 'pillion']); // 🚲 12/21 坐後座 // ♨️ 1/15 暖桌、🐙 12/21 船上拔河／夜釣
+const SIT_POSES = new Set(['sit', 'roast', 'blanket', 'lookUp', 'reel', 'sleep', 'eat', 'ride', 'piano', 'kotatsu', 'tug', 'tugPull', 'tugDrag', 'squid', 'squidReel', 'squidLunge', 'pillion', 'drive']); // 🚲 12/21 坐後座 // ♨️ 1/15 暖桌、🐙 12/21 船上拔河／夜釣
 
 // 兩隻腳（像小人一樣站著，手是另外兩顆小丸子）
 const FEET_STAND = [[-0.13, 0.07, 0.04], [0.13, 0.07, 0.04]];
@@ -57,7 +57,7 @@ const WIDE_COAT = ['maiddress', 'hdress', 'mgdress', 'pdress', 'pcoat']; // 👗
 const BAG_OUT = 0.06; // 👗 穿大裙子時，手提包再往外一點（手本身也張開 ARM_OUT）
 const ARM_OUT = 0.08; // 👗 12/19 作者「包包外移但手跟它分開」→ 拿包包那隻手一起往外張開，包包還是掛在手上
 const ARMS_ROAST = [[-0.1, 0.42, 0.3], [0.17, 0.44, 0.3]];
-const BOW_ASIDE = new Set(['roast', 'reel', 'squid', 'squidReel', 'squidLunge', 'ride', 'blanket', 'kotatsu']); // 💖 這些動作的手會碰到胸前大蝴蝶結
+const BOW_ASIDE = new Set(['roast', 'reel', 'squid', 'squidReel', 'squidLunge', 'ride', 'drive', 'blanket', 'kotatsu']); // 💖 這些動作的手會碰到胸前大蝴蝶結
 const MAGIC_L = new THREE.Vector3(-0.4, 0.5, 0.08); // 🪄 魔法陣旁邊的動作
 const MAGIC_R = new THREE.Vector3(0.4, 0.84, 0.1);
 const ARMS_HOLD = [[-0.2, 0.5, 0.28], [0.2, 0.5, 0.28]];
@@ -1539,6 +1539,11 @@ export class ProceduralFox {
         feetT[1].z -= Math.sin(t * 3) * 0.04;
         headRX = -0.04;
         tailWag = Math.sin(t * 4) * 0.4;
+      } else if (P === 'drive') {
+        // 🚙 兩手握方向盤
+        armsT[0].set(-0.13, 0.47, 0.33);
+        armsT[1].set(0.13, 0.47, 0.33);
+        headRX = -0.03;
       } else if (P === 'ride') {
         armsT[0].set(-0.16, 0.5, 0.32);
         armsT[1].set(0.16, 0.5, 0.32);

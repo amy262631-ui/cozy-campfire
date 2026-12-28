@@ -220,7 +220,7 @@ const B = {
     k.cyl(0x3f6f62, [0.05, 0.055, 0.025, 14], [0.1, 0.328, 0.5]).cyl(0xffd98a, [0.036, 0.036, 0.075, 12], [0.1, 0.378, 0.5], undefined, true).cyl(0x3f6f62, [0.02, 0.05, 0.035, 14], [0.1, 0.432, 0.5]).add(new THREE.TorusGeometry(0.04, 0.004, 4, 14, PI), 0x3f6f62, [0.1, 0.44, 0.5]);
     k.glow = { x: 0.1, y: 0.42, z: 0.52, color: 0xffd090 };
   },
-  jeep(k) {
+  jeep(k, drive) {
     // 車頂封閉（作者 12/28 21:18）；車廂做高一點、窗戶透明，坐在裡面看得到人、頭也不會穿出車頂
     const [g1, g2, m] = [0x6f9468, 0x5b7d55, 0xd9d4cc];
     const Z = 0.76;
@@ -251,15 +251,12 @@ const B = {
     // 輪胎（有胎紋）＋輪眉
     for (const x of [-0.98, 1.02]) for (const s of [-1, 1]) {
       const z = s * 0.74;
-      k.cyl(TYRE, [0.36, 0.36, 0.24, 24], [x, 0.38, z], [PI / 2, 0, 0]).add(new THREE.TorusGeometry(0.335, 0.045, 6, 24), TYRE, [x, 0.38, z + s * 0.1]);
-      for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; k.add(new THREE.BoxGeometry(0.05, 0.03, 0.25), 0x45414b, [x + cos(a) * 0.365, 0.38 + sin(a) * 0.365, z], [0, 0, a + PI / 2]); }
-      k.cyl(CREAM, [0.2, 0.2, 0.27, 20], [x, 0.38, z], [PI / 2, 0, 0]).cyl(m, [0.075, 0.075, 0.3, 14], [x, 0.38, z], [PI / 2, 0, 0]);
-      for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; k.ball(TYRE, 0.02, [x + cos(a) * 0.13, 0.38 + sin(a) * 0.13, z + s * 0.135]); }
+      if (!drive) jeepWheel(k, x, 0.38, z, s); // 開著走的那台輪子另外做，才會轉
       k.add(new THREE.TorusGeometry(0.46, 0.055, 6, 18, PI * 0.92), g2, [x, 0.38, z * 0.97], [0, 0, PI * 0.04], [1, 1, 2.1]);
     }
     // 裡面：方向盤、座椅
-    rod(k, TYRE, 0.02, [0.76, 1.0, 0.14], [0.66, 1.06, 0.14], 6); k.add(new THREE.TorusGeometry(0.15, 0.018, 6, 20), 0x7a4d30, [0.64, 1.08, 0.14], [0, PI / 2, -0.6]);
-    for (const [x, z] of [[0.17, 0.12], [-0.9, -0.12]]) k.box(0xc98a5c, [0.5, 0.12, 0.8], [x, 0.61, z], undefined, 0.05).box(0xc98a5c, [0.1, 0.5, 0.8], [x - 0.42, 0.88, z], [0, 0, 0.1], 0.045);
+    rod(k, TYRE, 0.02, [0.76, 1.0, -0.35], [0.66, 1.06, -0.35], 6); k.add(new THREE.TorusGeometry(0.15, 0.018, 6, 20), 0x7a4d30, [0.64, 1.08, -0.35], [0, PI / 2, -0.6]);
+    for (const x of [0.2, -0.83]) for (const z of [-0.35, 0.35]) k.box(0xc98a5c, [0.5, 0.12, 0.54], [x, 0.58, z], undefined, 0.05).box(0xc98a5c, [0.1, 0.5, 0.52], [x - 0.36, 0.86, z], [0, 0, 0.1], 0.045);
     // 車頂架＋行李：紅皮箱、黃袋子、睡袋、營燈
     for (const z of [-0.6, 0.6]) { rod(k, DARK, 0.022, [-1.4, 2.2, z], [0.5, 2.2, z], 8); for (const x of [-1.3, -0.45, 0.4]) rod(k, DARK, 0.018, [x, 2.08, z], [x, 2.2, z], 6); }
     for (const x of [-1.4, -1.0, -0.6, -0.2, 0.2, 0.5]) rod(k, DARK, 0.018, [x, 2.2, -0.6], [x, 2.2, 0.6], 6);
@@ -460,6 +457,14 @@ const B = {
     k.shine = 1;
   },
 };
+/** 🚙 一個輪胎（中心在 x, y, z；s＝哪一側朝外） */
+function jeepWheel(k, x, y, z, s) {
+  const m = 0xd9d4cc;
+  k.cyl(TYRE, [0.36, 0.36, 0.24, 24], [x, y, z], [PI / 2, 0, 0]).add(new THREE.TorusGeometry(0.335, 0.045, 6, 24), TYRE, [x, y, z + s * 0.1]);
+  for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; k.add(new THREE.BoxGeometry(0.05, 0.03, 0.25), 0x45414b, [x + cos(a) * 0.365, y + sin(a) * 0.365, z], [0, 0, a + PI / 2]); }
+  k.cyl(CREAM, [0.2, 0.2, 0.27, 20], [x, y, z], [PI / 2, 0, 0]).cyl(m, [0.075, 0.075, 0.3, 14], [x, y, z], [PI / 2, 0, 0]);
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; k.ball(TYRE, 0.02, [x + cos(a) * 0.13, y + sin(a) * 0.13, z + s * 0.135]); }
+}
 const CAR_W = 1.2;
 export const BIG_NEW = Object.keys(B);
 
@@ -483,10 +488,10 @@ function yataiSign() {
   signTex.colorSpace = THREE.SRGBColorSpace;
   return signTex;
 }
-export function buildYardBig(id) {
+export function buildYardBig(id, drive) {
   if (!B[id]) return null;
   const k = new Kit();
-  B[id](k);
+  B[id](k, drive);
   if (id === 'jeep') for (const q of [...k.solid, ...k.lit]) q.applyMatrix4(new THREE.Matrix4().makeScale(1, 1, CAR_W)); // 🚙 加寬，坐得下四個人
   const g = k.build();
   if (k.glow) g.userData.glow = k.glow;
@@ -562,4 +567,46 @@ export function buildYardBig(id) {
     g.userData.tick = (_dt, t) => (m.material.emissiveIntensity = 0.5 + sin(t * 1.6) * 0.25);
   }
   return g;
+}
+
+/** 🚙 開著走的越野車：車身、4 個會轉的輪子、照在地上的車燈（形狀只做一次，每台車共用）→ { group, wheels } */
+let carKit = null;
+export function buildDriveCar() {
+  if (!carKit) {
+    const w = [-1, 1].map((s) => {
+      const k = new Kit();
+      jeepWheel(k, 0, 0, 0, s);
+      const m = k.build().children[0];
+      m.geometry.scale(1, 1, CAR_W);
+      return m;
+    });
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 64;
+    // 兩道暖暖的光：越遠越寬越淡，邊邊柔柔的
+    const g = c.getContext('2d');
+    const im = g.createImageData(128, 64);
+    for (let y = 0; y < 64; y++)
+      for (let x = 0; x < 128; x++) {
+        const u = x / 127;
+        const w = 0.06 + u * 0.2;
+        const q = [-0.2, 0.2].reduce((n, o) => n + Math.exp(-(((y / 63 - 0.5 - o * (1 + u * 0.3)) / w) ** 2)), 0);
+        im.data.set([255, 206, 128, 255 * Math.min(1, q) * 0.42 * (1 - u) ** 1.3 * Math.min(1, u * 9) * Math.min(1, Math.min(y, 63 - y) / 9)], (y * 128 + x) * 4);
+      }
+    g.putImageData(im, 0, 0);
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.6).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    beam.position.set(3.7, 0.07, 0);
+    beam.renderOrder = 2;
+    carKit = { body: buildYardBig('jeep', true), w, beam };
+  }
+  const group = new THREE.Group();
+  group.add(carKit.body.clone(), carKit.beam.clone());
+  const wheels = [];
+  for (const x of [-0.98, 1.02]) for (const i of [0, 1]) {
+    const m = carKit.w[i].clone();
+    m.position.set(x, 0.38, (i ? 1 : -1) * 0.74 * CAR_W);
+    group.add(m);
+    wheels.push(m);
+  }
+  return { group, wheels };
 }

@@ -10,7 +10,7 @@ import { kiteFish } from '../game/kite.js';
  *   跑步＝飛高、跳一下＝翻圈、旁邊有人也在放（fox.kitePal，scene/kitePals.js）＝兩隻一起繞圈追
  */
 export const kiteSky = { on: false }; // 這裡是不是放得了風箏（換房間時 main.js 設）
-const NO = new Set(['sleep', 'ride', 'pillion', 'hug', 'carry']); // 躺平、騎車⋯：先拿在手上
+const NO = new Set(['sleep', 'ride', 'pillion', 'drive', 'carpool', 'hug', 'carry']); // 躺平、騎車⋯：先拿在手上
 const HAND = new THREE.Vector3(0.5, 0.56, 0.16); // 放風箏時右手的位置（比頭、比身體都外面）
 const OUT = [0.13, 0.62, 0.02]; // 線離開手之後先經過這裡（頭最寬 0.41、大帽子 0.6 也碰不到）
 const N = 14;

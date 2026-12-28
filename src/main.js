@@ -54,6 +54,7 @@ import { setupGoalMat } from './ui/goalMat.js';
 import { merJanGadget } from './ui/merJanGadget.js';
 import { merWeekHtml } from './ui/merWeekView.js';
 import { aquaDexTab, aquaToast } from './ui/AquaDex.js';
+import { createCampCar } from './social/campCar.js'; // 🚙 開車在營區繞
 import { AQUA_ITEMS, nightWaterOn } from './game/aquatic.js';
 import { LayoutSlots } from './ui/LayoutSlots.js';
 import { createEggHints } from './ui/eggHints.js';
@@ -4066,7 +4067,7 @@ async function init() {
     selfTag.scale.set(selfTag.userData.sx ?? (selfTag.userData.sx = selfTag.scale.x), selfTag.userData.sy ?? (selfTag.userData.sy = selfTag.scale.y), 1);
     selfTag.scale.x = selfTag.userData.sx * (player.mesh.scale.y || 1);
     selfTag.scale.y = selfTag.userData.sy * (player.mesh.scale.y || 1);
-    selfTag.position.set(player.mesh.position.x, player.mesh.position.y + selfTagY + (myPoopUntil > Date.now() ? 0.3 : 0), player.mesh.position.z); // 💩 頭上有便便：名牌往上讓開
+    selfTag.position.set(player.mesh.position.x, player.mesh.position.y + selfTagY + campCar.selfTagUp + (myPoopUntil > Date.now() ? 0.3 : 0), player.mesh.position.z); // 💩 頭上有便便：名牌往上讓開
   };
   const redpack = new RedPackUI({
     modal,
@@ -5582,6 +5583,7 @@ async function init() {
       else if (use === 'bike') opts.push({ label: t('🚲 騎上去（營地裡跑比較快）'), fn: () => actions.ride() });
       else if (use === 'canoe') opts.push({ label: t('🛶 划到湖畔碼頭'), fn: () => hud.onGo('lake_dock') });
       else if (use === 'drive') {
+        if (mine) opts.unshift({ label: t('🚙 開車在營區繞'), fn: () => campCar.start(yard, hid) });
         const drv = seats.find((x) => x.driver);
         opts.push({
           label: t('🧭 開車去別的地方'),
@@ -6576,15 +6578,21 @@ async function init() {
       }
     return best;
   };
+  // 🚙 12/28 開自己的越野車在營區繞（最多 4 人；social/campCar.js）
+  const campCar = createCampCar({ scene, net, actions, player, remotes, hud, audio, room: () => roomMgr?.current, camp: rooms.campground, t, tipOnce });
+  RemotePlayers.carOf = campCar.carOf;
+  actions.onHorn = campCar.honk;
   let pillionCarryUntil = 0;
   let pillionSaid = 0;
   let pillionLostAt = 0; // 從什麼時候開始看不到騎車的人
   let pillionName = '';
   const pillionFollow = (from, zone, how) => {
-    if (actions.state !== 'pillion' || actions.pillionOf !== from || roomMgr.current !== rooms.campground) return;
+    const inCar = campCar.rides(from);
+    if ((!inCar && (actions.state !== 'pillion' || actions.pillionOf !== from)) || roomMgr.current !== rooms.campground) return;
     pillionCarryUntil = performance.now() + 6000;
+    if (inCar) campCar.carrying();
     if (zoneBusy) return void setTimeout(() => pillionFollow(from, zone, how), 300); // 剛換過區還在忙：等一下再跟
-    switchZone(zone, how).then(() => net.socket?.emit('pillionOn', { of: from })); // 到新的區再跟大家說一次
+    switchZone(zone, how).then(() => (inCar ? campCar.say() : net.socket?.emit('pillionOn', { of: from }))); // 到新的區再跟大家說一次
   };
   net.on('pillionCarry', ({ from, zone, how } = {}) => pillionFollow(from, zone, how));
   // 騎車的人回營火、去別的地方（不是換區）：後座馬上下車
@@ -6643,7 +6651,7 @@ async function init() {
     openMerchant();
     return true;
   };
-  actions.beforeInteract = () => tryPillion() || tmap?.interact() || squirrels?.interact() || merBefore(); // 🚲 先看旁邊有沒有朋友在騎腳踏車
+  actions.beforeInteract = () => tryPillion() || campCar.tryOn() || tmap?.interact() || squirrels?.interact() || merBefore(); // 🚲 先看旁邊有沒有朋友在騎腳踏車
   const merNearMe = () => {
     for (const r of remotes.players.values()) if (r.mc && Math.hypot(r.pos.x - player.position.x, r.pos.z - player.position.z) < MER_NEAR) return true;
     return false;
@@ -7496,7 +7504,7 @@ async function init() {
   actions.onTrash = async (tb) => {
     const face = Math.atan2(tb.x - player.position.x, tb.z - player.position.z);
     // 🚲 騎車中：不用停下來彎腰，直接撿進垃圾袋
-    if (actions.state !== 'ride' && !actions.perform('pick', 1.25, face)) return;
+    if (actions.state !== 'ride' && actions.state !== 'drive' && !actions.perform('pick', 1.25, face)) return;
     const res = await net.request('pickTrash', { k: tb.k });
     if (!res?.ok) return hud.toast(res?.reason === 'xcap' ? t('🎁 你已經撿了 {n} 個，剩下的留給大家吧', { n: res.cap }) : res?.reason === 'gone' ? t('哎呀，被別人先撿走了') : t('再靠近一點'));
     if (res.xgift) {
@@ -9291,6 +9299,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   async function switchZone(z, how) {
     if (z === campZone || z < 0 || zoneBusy) return;
     if (!net.online) return hud.toast(t('連上伺服器才能換區'));
+    campCar.carry(z, how); // 🚙 車上的朋友一起過去
     // 🚲 12/22 騎車載人換區：後座的人一起過去
     if (actions.state === 'ride')
       for (const o of remotes.players.values())
@@ -12671,7 +12680,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     }
     spiritGames.update(dt);
     boardUI.update(dt, elapsed);
-    if (!actions.seat && !actions.boat && actions.state !== 'pillion') {
+    if (!actions.seat && !actions.boat && !['pillion', 'drive', 'carpool'].includes(actions.state)) {
       const { x, z } = player.position;
       if (roomMgr.current.id !== 'maze') remotes.pushOut(player.position, player.radius); // 🧭 12/26 迷宮路窄：兩個人並排停著就整條堵住 → 迷宮裡不互推
       const px = player.position.x - x;
@@ -12680,6 +12689,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     } // 🚲 12/22 坐後座不被推 // 坐在圓木上不要被旁邊的人推走
     spiritMeet.update(dt); // 🤝 12/18 先決定誰跟誰玩，下面小精靈更新時才會飛過去
     remotes.update(dt, elapsed, updateSpirits(dt));
+    campCar.tick(dt);
     rpFx.update(dt);
     onsen.update(dt, elapsed); // ♨️ 泡湯的毛巾、熱氣
     eggFx.update(dt, elapsed);
@@ -12750,12 +12760,13 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (mobile) {
       // 手機：互動按鈕跟著位置換（祈福處、告示牌），提示裡的按鍵換成按鈕圖示
       // 🛑 12/22 作者：「騎車中是否有個下車鈕」→ 騎車、坐後座時互動鈕變「下車」（原本還寫著「添柴」）
-      if (actions.state === 'ride' || actions.state === 'pillion') mobile.setInteract(['🛑', t('下車')]);
-      else if (actions.state === 'free' && riderNear()) mobile.setInteract(['🚲', t('坐後座')]); // 12/22 作者：平板沒有上車按鈕，要按「拜訪」才能上
+      if (['ride', 'pillion', 'drive', 'carpool'].includes(actions.state)) mobile.setInteract(['🛑', t('下車')]);
+      else if (actions.state === 'free' && riderNear()) mobile.setInteract(['🚲', t('坐後座')]);
+      else if (campCar.near()) mobile.setInteract(['🚙', t('上車')]); // 12/22 作者：平板沒有上車按鈕，要按「拜訪」才能上
       else mobile.setInteract(actions.state === 'free' || actions.seat || (actions.state === 'sofa' && actions.dineSeat) || (roomMgr.current === rooms.home && (actions.state === 'sofa' || actions.state === 'piano')) ? // 🍵🎹 作者 11/30：手機坐著也要有「喝茶」「再彈一段」按鈕
          (tmap?.hint() ?? squirrels?.hint() ?? roomMgr.current.interactHint?.(actions) ?? null) : null); // 坐在圓木上：互動按鈕變成「起身」
       // 🌱 12/17 作者：新手做到「烤一個棉花糖」時，手機一直亮的是「添柴」（E）→ 這一步改亮「🍡 烤」（F）
-      const rh = roomMgr.current.roastHint?.(actions) ?? null;
+      const rh = actions.state === 'drive' ? ['📯', t('叭叭')] : (roomMgr.current.roastHint?.(actions) ?? null);
       const kidRoast = ritual?.active && ritual.task?.on === 'roast' && rh !== false;
       mobile.setRoast(kidRoast ? [rh?.[0] ?? '🍡', rh?.[1] ?? t('烤'), 'glow'] : rh);
       const p = actions.prompt;
@@ -12763,7 +12774,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         const icon = mobile.keyIcon(k);
         return icon ? `<kbd class="key-icon">${icon}</kbd>` : '';
       }).replace(/(<kbd class="key-icon">([^<]+)<\/kbd>\s*)\2\s*/gu, '$1')); // 12/22 按鈕圖示跟文字開頭的圖示一樣 → 只留一個（原本「⛄ ⛄ 摸摸大雪人」）
-    } else hud.setPrompt(actions.state === 'free' && riderNear() ? t('<kbd>E</kbd> 🚲 坐後座') : actions.prompt);
+    } else hud.setPrompt(actions.state === 'free' && riderNear() ? t('<kbd>E</kbd> 🚲 坐後座') : campCar.near() ? t('<kbd>E</kbd> 🚙 上車') : actions.prompt);
     rideAgain.show(roomMgr.current === rooms.campground && rooms.campground.canRemount(actions, !!mobile)); // 🚲 12/9
     ritual?.update(dt, elapsed, ritualState);
     // 🪨 累計旅人・石頭那一行：只在石塔、石頭堆附近顯示

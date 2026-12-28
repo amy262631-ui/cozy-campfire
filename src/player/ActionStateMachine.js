@@ -172,6 +172,20 @@ export class ActionStateMachine {
     this.t = 0;
   }
 
+  /** 🚙 12/28 開自己的越野車（位置、車子怎麼畫在 social/campCar.js） */
+  drive() {
+    if (this.state !== 'free') this.#exit(true);
+    this.state = 'drive';
+    this.t = 0;
+  }
+
+  /** 🚙 坐在別人開的車上：位置每一幀跟著車 */
+  carpool() {
+    if (this.state !== 'free') this.#exit(true);
+    this.state = 'carpool';
+    this.t = 0;
+  }
+
   /** 給房間用：結束目前動作 */
   stop() {
     if (this.state !== 'free') this.#exit(true);
@@ -187,7 +201,11 @@ export class ActionStateMachine {
   handleAction(name) {
     const s = this.state;
     if (s === 'addWood') return; // 丟木柴中不接受其他指令
-    if (s === 'pillion') {
+    if (s === 'drive' && name !== 'interact') {
+      if (name === 'roast') this.onHorn?.(); // 📯 叭叭
+      return;
+    }
+    if (s === 'pillion' || s === 'carpool') {
       if (name === 'interact') this.#exit(true); // 🚲 後座：E 自己先下車（其他按鍵不理）
       return;
     }
@@ -335,6 +353,7 @@ export class ActionStateMachine {
     r.pose = null;
     r.faceAngle = null;
     r.speedMul = 1;
+    r.turn = 1;
     r.fixedSpeed = undefined;
 
     // 坐著時一移動就起身
@@ -400,6 +419,17 @@ export class ActionStateMachine {
       case 'ride':
         r.pose = 'ride';
         r.speedMul = 1.35;
+        break;
+
+      case 'drive':
+        r.pose = 'drive';
+        r.speedMul = 1.5;
+        r.turn = 0.45; // 車子轉彎慢一點，看起來比較像車
+        break;
+
+      case 'carpool':
+        r.locked = true;
+        r.pose = 'sit';
         break;
 
       case 'pillion': // 🚲 12/21 坐後座：不能自己走，位置跟著騎車的人
