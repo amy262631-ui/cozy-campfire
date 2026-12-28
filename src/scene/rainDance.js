@@ -10,7 +10,13 @@ import { kit } from './bakeColors.js';
 export const LOOP = 11;
 export const RAIN_END = 8;
 const { PI, sin, cos, abs, max, min, floor, hypot } = Math;
-const BR = [0.46, 1.32, 0.1]; // 雨傘的中心（拿在右手，站著的時候）
+// ☂️ 雨傘（outfitRain.js 的 brolly）：傘頂在手的座標裡哪裡、8 根傘骨的尖端
+const TOP = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.06, 0, -0.17)).setPosition(0, 0, 0.03).multiply(new THREE.Matrix4().makeTranslation(0, 1, 0));
+const RIM = 0.56;
+const MI = new THREE.Matrix4();
+const MB = new THREE.Matrix4();
+const BC = new THREE.Vector3();
+const TIP = Array.from({ length: 8 }, () => new THREE.Vector3());
 const TAU = PI * 2;
 const BEAT = 0.5; // 踩一下幾秒
 const JUMP = [7.0, 7.75]; // 最後大跳
@@ -83,12 +89,31 @@ function gear() {
   const M = (o) => shared(new THREE.MeshStandardMaterial({ roughness: 0.8, ...o }));
   G = {
     cloud: shared(c.geo()), frog: shared(f.geo()), bow: shared(r.geo()),
-    drop: shared(new THREE.SphereGeometry(1, 6, 5)), ring: shared(new THREE.TorusGeometry(1, 0.045, 5, 34).rotateX(PI / 2)), pud: shared(puddle()),
+    drop: shared(drop()), ring: shared(new THREE.TorusGeometry(1, 0.045, 5, 34).rotateX(PI / 2)), pud: shared(puddle()),
     frogM: M({ vertexColors: true }),
-    dropM: shared(new THREE.MeshBasicMaterial({ color: 0xa8d8ff, transparent: true, opacity: 0.85 })),
+    dropM: shared(new THREE.MeshBasicMaterial({ vertexColors: true })),
     ringM: shared(new THREE.MeshBasicMaterial({ color: 0xd8f0ff, transparent: true, opacity: 0.6, depthWrite: false })),
   };
   return G;
+}
+/** 💧 胖胖的水滴（作者 12/28 19:38「雨滴形狀可以可愛點嗎」）：上面尖尖、下面圓圓，淺到深的粉藍＋白色反光；半徑約 1、高約 3 */
+function drop() {
+  const k = kit();
+  const P = [[0, -1], [0.55, -0.84], [0.93, -0.38], [1, 0], [0.86, 0.5], [0.52, 1.05], [0.2, 1.6], [0, 1.95]].map(([a, b]) => new THREE.Vector2(a, b));
+  k.add(new THREE.LatheGeometry(new THREE.SplineCurve(P).getPoints(11).map((v) => new THREE.Vector2(max(0, v.x), v.y)), 14), 0xffffff);
+  for (const a of [0.5, 2.6, 4.7]) k.ball(0.27, 0xffffff, sin(a) * 0.76, 0.32, cos(a) * 0.76, { s: [0.75, 1.35, 0.75], r: [0, a, 0.25], seg: 8, seg2: 6 });
+  const g = k.geo();
+  const [p, c] = [g.attributes.position, g.attributes.color];
+  const A = new THREE.Color(0xc8ecff);
+  const B = new THREE.Color(0x6cb8f6);
+  const C = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+    if (hypot(x, z) > 0.985 && y > 0.02 && y < 0.72 && hypot(x, y, z) > 1.02) continue; // 反光留白
+    C.copy(B).lerp(A, max(0, min(1, (y + 1) / 2.6)));
+    c.setXYZ(i, C.r, C.g, C.b);
+  }
+  return g;
 }
 /** 水窪：邊邊彎彎的一片 */
 function puddle() {
@@ -101,7 +126,7 @@ function puddle() {
   }
   return new THREE.ShapeGeometry(s, 1).rotateX(-PI / 2);
 }
-const NR = 60;
+const NR = 34;
 const NS = 26;
 const NC = 6;
 const X = new THREE.Object3D();
@@ -140,7 +165,7 @@ export function createRain() {
     }
   };
   /** @returns 這一刻踩到水了嗎（播聲音用）：0 沒有、1 踩水、2 大跳落地 */
-  const update = (t, dt, { top = 1.5, brolly = false, big = 1 } = {}) => {
+  const update = (t, dt, { top = 1.5, brolly = null, big = 1 } = {}) => {
     if (t < last) last = -1;
     const w = t % LOOP;
     const wet = ease(w / 0.6) * (1 - ease((w - RAIN_END + 0.4) / 0.8)); // 雨下多大
@@ -164,27 +189,39 @@ export function createRain() {
     pud.scale.setScalar((0.55 + 0.45 * ease(w / 2)) * big);
     // 雨滴：從雲底下掉到地上；撐傘的人，中間的沿著傘邊滑下去
     const base = top + 0.28;
-    const sx = brolly ? 0.2 : 0; // 撐傘的人：雲往傘那邊一點
+    const sx = brolly ? 0.22 : 0; // 撐傘的人：雲往傘那邊一點
     cloud.position.x += sx;
+    if (w >= JUMP[0] && w < JUMP[1] + 0.2) cloud.position.y += sin(min(1, (w - JUMP[0]) / (JUMP[1] - JUMP[0] + 0.2)) * PI) * (brolly ? 0.48 : 0.2); // 大跳：雲被頂得往上彈一下，不會撞到傘
+    if (brolly) { // 真正的傘現在在哪裡（brolly＝手上那把傘）
+      brolly.updateWorldMatrix(true, false);
+      MB.copy(MI.copy(g.matrixWorld).invert()).multiply(brolly.matrixWorld).multiply(TOP);
+      BC.set(0, 0, 0).applyMatrix4(MB);
+      TIP.forEach((v, k) => v.set(cos((k / 8) * TAU) * RIM, -0.03, sin((k / 8) * TAU) * RIM).applyMatrix4(MB));
+    }
+    const sp = w > 3 && w < 5 ? sin(((w - 3) / 2) * PI) : 0; // 轉圈：甩出去
     for (let i = 0; i < NR; i++) {
       const d = D[i];
       if (i / NR > wet) { hide(rain, i); continue; }
-      const u = (d.o + w * 1.5) % 1;
-      let [x, z, y, tilt] = [0, 0, 0, 0];
-      if (brolly && i % 3) { // 打在傘上，從傘邊甩出去
-        const a = d.a + w * 2.2;
-        const e = 0.57 + u * 0.3;
-        (x = BR[0] + cos(a) * e), (z = BR[2] + sin(a) * e), (y = BR[1] * (1 - u ** 1.7)), (tilt = -0.5 * (1 - u));
-        if (hypot(x, z) < 0.52 && y < top) { hide(rain, i); continue; } // 不打在自己臉上
+      let [x, y, z, z0] = [0, 0, 0, 0.024 + (i % 4) * 0.0035];
+      if (brolly && i % 2) { // 傘骨尖端：水珠慢慢長大 → 直直滴下來
+        const k = i >> 1;
+        const u = (d.o + w * 0.72) % 1;
+        const v = max(0, (u - 0.42) / 0.58);
+        const T = TIP[k % 8];
+        const q = 1 + sp * v * 0.7;
+        (x = BC.x + (T.x - BC.x) * q), (z = BC.z + (T.z - BC.z) * q), (y = (T.y - 0.03) * (1 - v * v));
+        z0 *= min(1, u / 0.36);
+        if (hypot(x, z) < 0.5 && y < top) { hide(rain, i); continue; } // 不滴在自己臉上
       } else {
-        const q = 0.5 * d.q * big + (brolly ? 0.05 : 0);
+        const u = (d.o + w * 1.5) % 1;
+        const q = 0.5 * d.q * big;
         (x = sx + cos(d.a) * q), (z = sin(d.a) * q * 0.85);
-        const roof = brolly && hypot(x - BR[0], z - BR[2]) < 0.55 ? BR[1] + 0.12 : hypot(x, z) < 0.4 ? top - 0.12 : 0; // 掉在傘上、頭上就不再往下
+        const c = brolly ? hypot(x - BC.x, z - BC.z) / RIM : 9;
+        const roof = c < 1 ? BC.y + 0.24 * (1 - c * c) + 0.02 : hypot(x, z) < 0.42 ? top - 0.12 : 0; // 掉在傘上、頭上就停住
         y = base - u * (base - roof);
       }
       X.position.set(x, y, z);
-      X.rotation.set(0, 0, tilt * (x > BR[0] ? 1 : -1));
-      X.scale.set(0.0105, 0.05, 0.0105);
+      X.scale.set(z0, z0 * 1.05, z0);
       X.updateMatrix();
       rain.setMatrixAt(i, X.matrix);
     }
@@ -193,7 +230,7 @@ export function createRain() {
       const q = P[i];
       if ((q.t += dt) > 0.62) { hide(spl, i); continue; }
       X.position.set(q.x + q.vx * q.t, max(0.02, 0.03 + q.vy * q.t - 3.6 * q.t * q.t), q.z + q.vz * q.t);
-      X.scale.setScalar(0.032 * q.s * (1 - q.t / 0.8));
+      X.scale.setScalar(0.03 * q.s * (1 - q.t / 0.8));
       X.updateMatrix();
       spl.setMatrixAt(i, X.matrix);
     }
