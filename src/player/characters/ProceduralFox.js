@@ -77,7 +77,7 @@ const v3 = (a) => new THREE.Vector3(...a);
  * 回傳睜眼與閉眼兩張貼圖，眨眼／打瞌睡時直接換圖。
  */
 const faceCache = new Map();
-/** 💄 臉妝（任務獎勵，作者 11/22）：畫在臉的貼圖上，不另外加模型 */
+/** 💄 臉部造型（任務獎勵，作者 11/22）：畫在臉的貼圖上，不另外加模型 */
 function drawMakeup(g, mk, eyesClosed) {
   const blob = (x, y, r, inner, outer) => {
     const b = g.createRadialGradient(x, y, 0, x, y, r);
@@ -230,7 +230,7 @@ function drawMakeup(g, mk, eyesClosed) {
     }
   }
 }
-/** 👓 眼鏡（作者 12/2：臉妝穿插中性一點的造型）：畫在眼睛上面，所以在眼睛之後才畫 */
+/** 👓 眼鏡（作者 12/2：臉部造型穿插中性一點的造型）：畫在眼睛上面，所以在眼睛之後才畫 */
 function drawGlasses(g, mk) {
   const L = [158, 232];
   const R = [354, 232];
@@ -1032,7 +1032,7 @@ export class ProceduralFox {
   }
 
   /** 造型：{ head, back, neck }（造型代號，沒穿是 null） */
-  /** 💄 換臉妝（'' ＝ 沒有） */
+  /** 💄 換臉部造型（'' ＝ 沒有） */
   setMakeup(mk = '') {
     if ((this.makeup ?? '') === mk) return;
     this.makeup = mk;
@@ -1062,8 +1062,8 @@ export class ProceduralFox {
     this.wearNow = wear; // 🪄 現在穿什麼（魔法裝在魔法陣旁邊會演，scene/magicShow.js）
     wear = Object.fromEntries(Object.entries(wear).map(([k, v]) => [k, typeof v === 'string' ? splitColor(v)[0] : v]));
     const faceO = OUTFIT_BY_ID[wear.face];
-    this.setMakeup(faceO?.kind === 'beard' ? '' : wear.face ?? ''); // 💄 臉妝（任務本集章送的；id 就是臉妝的樣子）
-    // 🧔 臉妝格的鬍子（作者 11/30 聖誕老人）：是立體的，掛在頭上
+    this.setMakeup(faceO?.kind === 'beard' ? '' : wear.face ?? ''); // 💄 臉部造型（任務本集章送的；id 就是臉部造型的樣子）
+    // 🧔 臉部造型格的鬍子（作者 11/30 聖誕老人）：是立體的，掛在頭上
     offWear(this.outfit?.beard);
     const beard = faceO?.kind === 'beard' ? buildOutfit(wear.face) : null;
     if (beard) this.head.add(beard);

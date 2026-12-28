@@ -17,7 +17,7 @@ export const OUTFIT_SLOTS = [
   { id: 'neck', icon: '🧣', zh: '脖子' },
   { id: 'hair', icon: '💇', zh: '頭髮' }, // 💇 贊助限定假髮（可以跟帽子一起戴）
   { id: 'clip', icon: '📎', zh: '髮夾' }, // 📎 月票本月髮夾（12 月起；每種頭髮、帽子都能一起戴）
-  { id: 'face', icon: '😊', zh: '臉部造型' }, // 💄 任務本集章送的臉妝（作者 11/22；畫在臉上，什麼都能一起戴）
+  { id: 'face', icon: '😊', zh: '臉部造型' }, // 💄 任務本集章送的臉部造型（作者 11/22；畫在臉上，什麼都能一起戴）
   { id: 'coat', icon: '🦺', zh: '衣服' }, // 🦺 釣客造型（作者 11/29）：背心、救生衣，穿在身上
   { id: 'feet', icon: '🥾', zh: '鞋子' }, // 🥾 釣客造型（作者 11/29）：膠鞋
   { id: 'apron', icon: '🍳', zh: '圍裙' }, // 🍳 2027/1 廚師套裝（作者 12/15）：穿在衣服外面
@@ -155,12 +155,12 @@ export const OUTFITS = [
   { id: 'shoe_snow', slot: 'feet', kind: 'boots', st: 'snow', c1: 0xd9c2a0, c2: 0xfaf6ee, icon: '❄️', zh: '毛毛雪靴', src: 'fish', price: 250 },
   { id: 'shoe_loafer', slot: 'feet', kind: 'boots', st: 'loafer', c1: 0x2a2224, c2: 0x15110f, btn: 0xe8c25a, icon: '👞', zh: '紳士小皮鞋', src: 'fish', price: 300 },
   { id: 'shoe_frog', slot: 'feet', kind: 'boots', st: 'frog', c1: 0x7ccf5a, c2: 0x3f7a2e, icon: '🐸', zh: '青蛙雨鞋', src: 'fish', price: 250 },
-  // 🎅 作者 11/30：聖誕期間遇到聖誕老人雪橇——第一次送鬍子（臉妝格）、第二次送聖誕老人外套（衣服格）
+  // 🎅 作者 11/30：聖誕期間遇到聖誕老人雪橇——第一次送鬍子（臉部造型格）、第二次送聖誕老人外套（衣服格）
   { id: 'santa_beard', slot: 'face', kind: 'beard', c1: 0xfaf7f0, icon: '🧔', zh: '聖誕老人白鬍子', src: 'sleigh' },
   { id: 'santa_coat', slot: 'coat', kind: 'vest', gent: true, deco: 'santa', c1: 0xc8302a, c2: 0xfaf7f0, icon: '🧥', zh: '聖誕老人外套', src: 'sleigh' },
   // 🧧 作者 12/1：撒松果累積滿 1000 顆送永久（撒完 1 小時也會暫時戴著）；作者給參考圖改成一般的卡通金皇冠（id 不改）
   { id: 'gold_pine_crown', slot: 'head', kind: 'pinecrown', c1: 0xffc83a, c2: 0xc08a24, glow: true, icon: '👑', zh: '金冠', src: 'redpack' },
-  // 👓 作者 12/2「臉妝都是女孩的」：任務本集章穿插眼鏡、中性一點的（畫在臉上，跟臉妝同一格）
+  // 👓 作者 12/2「臉部造型都是女孩的」：任務本集章穿插眼鏡、中性一點的（畫在臉上，跟臉部造型同一格）
   { id: 'gl_round', slot: 'face', kind: 'makeup', icon: '🤓', zh: '圓框眼鏡', src: 'quest' },
   { id: 'mk_bandaid', slot: 'face', kind: 'makeup', icon: '🩹', zh: 'OK 繃', src: 'quest' },
   { id: 'gl_sun', slot: 'face', kind: 'makeup', icon: '🕶️', zh: '酷酷墨鏡', src: 'quest' },
