@@ -3572,7 +3572,6 @@ export const EN = {
   "🛒 買家具": "🛒 Buy furniture",
   "{name} 的{item}": "{name}'s {item}",
   "🧊 料理保冷箱（看我的料理）": "🧊 Cooler (my dishes)",
-  "🧭 開車去別的地方": "🧭 Drive somewhere",
   "🛶 划到湖畔碼頭": "🛶 Paddle to the lakeside dock",
   "🚲 騎上去（營地裡跑比較快）": "🚲 Ride it (faster around the campground)",
   "這是 {name} 的烤肉爐": "This is {name}'s grill",

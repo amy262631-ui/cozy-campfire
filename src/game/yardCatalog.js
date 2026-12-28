@@ -101,7 +101,7 @@ export const hasYard = (h, id) => {
 /**
  * 門口擺設的功能（按 E 跳出選單；只有一種功能的就直接做）
  *   seats：可以坐／躺的位置（擺設模型自己的座標，原尺寸；營地裡會跟著縮小），face＝坐下時面向哪邊，sleep＝躺
- *   use：特別的功能（mail 郵筒、picnic 野餐桌放／拿料理、grill 烤肉爐煮料理、bike 騎車、canoe 划到湖邊、drive 開車去別的地方、cooler 料理保冷箱）
+ *   use：特別的功能（mail 郵筒、picnic 野餐桌放／拿料理、grill 烤肉爐煮料理、bike 騎車、canoe 划到湖邊、drive 開車在營區繞、cooler 料理保冷箱）
  *   路過的朋友也能坐、能躺；郵筒（看信）、烤肉爐、放料理、保冷箱只有主人能用
  */
 export const YARD_USES = {

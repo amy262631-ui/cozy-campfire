@@ -5599,15 +5599,8 @@ async function init() {
       else if (use === 'bike') opts.push({ label: t('🚲 騎上去（營地裡跑比較快）'), fn: () => actions.ride() });
       else if (use === 'canoe') opts.push({ label: t('🛶 划到湖畔碼頭'), fn: () => hud.onGo('lake_dock') });
       else if (use === 'drive') {
+        // 12/29 作者：「開車去別的地方」拿掉，要去哪裡自己按「去哪裡」就好
         if (mine) opts.unshift({ label: t('🚙 開車在營區繞'), fn: () => campCar.start(yard, hid) });
-        const drv = seats.find((x) => x.driver);
-        opts.push({
-          label: t('🧭 開車去別的地方'),
-          fn: () => {
-            if (drv && !sitYard(drv)) return;
-            setTimeout(() => hud.el.goChip.click(), 150);
-          },
-        });
       } else if (use === 'cooler' && mine) opts.push({ label: t('🧊 料理保冷箱（看我的料理）'), fn: () => fishingUI.openCreel('cook') });
     }
     const live = opts.filter((o) => !o.off);

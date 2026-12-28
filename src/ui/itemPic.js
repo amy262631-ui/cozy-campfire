@@ -3,7 +3,7 @@ import { GATHER_BY_ID } from '../game/gathering.js';
 import { TRASH_BY_ID } from '../game/trash.js';
 import { CROPS } from '../game/garden.js';
 import { DISHES } from '../game/cooking.js';
-import { POT_RECIPES } from '../game/potCooking.js';
+import { DARK, POT_RECIPES } from '../game/potCooking.js';
 import { EGGS, GARDEN_EXTRAS, FISH_FOODS, DRIED } from '../game/materials.js';
 
 /**
@@ -13,10 +13,10 @@ import { EGGS, GARDEN_EXTRAS, FISH_FOODS, DRIED } from '../game/materials.js';
  *   sh：✨ 異色蟲
  */
 /**
- * 🍲 料理的實物圖（public/pics/d；作者 12/29「料理圖鑑模型設計」）：食譜 80 道＋自由料理一般 72 道；自由料理一道一張，不分魚種、口味（p.steam.40~s_soy → steam）
- *   還沒有圖的照舊用小圖示；圖是透明底，底色在 style.css 的 .dish-pic
+ * 🍲 料理的實物圖（public/pics/d；作者 12/29「料理圖鑑模型設計」）：食譜 80、自由料理 112、黑暗料理 13，共 205 道；自由料理一道一張，不分魚種、口味（p.steam.40~s_soy → steam）
+ *   圖是透明底，底色在 style.css 的 .dish-pic
  */
-export const DISH_PIC = new Set([...DISHES.map((d) => d.id), ...POT_RECIPES.filter((r) => !r.alias && !r.kind).map((r) => r.id)]); // 隱藏、解鎖、求生、黑暗料理還沒拍
+export const DISH_PIC = new Set([...DISHES.map((d) => d.id), ...POT_RECIPES.filter((r) => !r.alias).map((r) => r.id), ...DARK.map((d) => `d_${d.id}`)]);
 export const dishPicUrl = (id) => {
   const k = id?.startsWith('p.') ? id.slice(2).split('~')[0].split('.')[0] : id;
   return DISH_PIC.has(k) ? `/pics/d/${k}.webp` : '';
