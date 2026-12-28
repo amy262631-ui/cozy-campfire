@@ -11,6 +11,7 @@
  */
 import { t, lang } from '../i18n/i18n.js';
 import { HB_DM } from '../game/cnyRed.js';
+import { giftPicByName } from './itemPic.js';
 
 /** 🧧 按鈕自動留的拜年：換成自己的語言 */
 const say = (s) => (s === HB_DM ? t(HB_DM) : s);
@@ -36,8 +37,9 @@ function dayLabel(at) {
 function giftCardHtml(m, name) {
   const x = /^🎁 (\S+) (.+?)(?:（(\S+) (.+?)）)? ×(\d+)$/u.exec(m.t);
   const [, icon, zh, ci, cz, n] = x ?? [null, '🎁', m.t.replace(/^🎁 /u, '')];
+  const pic = giftPicByName(zh); // 🖼️ 12/29 換成實物圖
   const who = m.me ? t('🎀 你送給 {name}', { name }) : t('🎀 {name} 送你', { name });
-  return `<div class="dm-gcard${m.me ? ' me' : ''}"><small class="gc-who">${esc(who)}</small><i class="gc-icon">${esc(icon)}</i><b class="gc-name">${esc(t(zh))}${cz ? `<em>${esc(ci)} ${esc(t(cz))}</em>` : ''}${n ? `<span class="gc-n">×${n}</span>` : ''}</b><small class="gc-ok">${m.me ? t('✅ 已送到對方背包') : t('✅ 已放進你的背包')}・${hhmm(m.at)}</small></div>`;
+  return `<div class="dm-gcard${m.me ? ' me' : ''}"><small class="gc-who">${esc(who)}</small><i class="gc-icon">${pic ? `<img class="dish-pic" src="${pic}" alt="" data-ic="${esc(icon)}" onerror="this.replaceWith(this.dataset.ic)">` : esc(icon)}</i><b class="gc-name">${esc(t(zh))}${cz ? `<em>${esc(ci)} ${esc(t(cz))}</em>` : ''}${n ? `<span class="gc-n">×${n}</span>` : ''}</b><small class="gc-ok">${m.me ? t('✅ 已送到對方背包') : t('✅ 已放進你的背包')}・${hhmm(m.at)}</small></div>`;
 }
 
 function msgHtml(m, prev, name) {

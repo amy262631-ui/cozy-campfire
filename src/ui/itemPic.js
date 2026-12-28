@@ -4,7 +4,10 @@ import { TRASH_BY_ID } from '../game/trash.js';
 import { CROPS } from '../game/garden.js';
 import { DISHES } from '../game/cooking.js';
 import { DARK, POT_RECIPES } from '../game/potCooking.js';
-import { EGGS, GARDEN_EXTRAS, FISH_FOODS, DRIED, materialOf } from '../game/materials.js';
+import { EGGS, GARDEN_EXTRAS, FISH_FOODS, DRIED, materialOf, ALL_MATERIAL_IDS } from '../game/materials.js';
+import { basketCat, giftInfo, GIFT_TOOL_IDS } from '../game/gifts.js';
+import { FURNITURE_CATALOG } from '../game/furnitureCatalog.js';
+import { FISH } from '../fishing/fishData.js';
 
 /**
  * 🖼️ 採集、水中生物的實物圖（public/pics/b，scripts/pics/run.py 拍的；作者 12/24「圖鑑都很簡單」）
@@ -43,3 +46,29 @@ export const giftIcon = (cat, id, icon) => {
   const u = giftPic(cat, id);
   return u ? `<img class="dish-pic" src="${u}" alt="" loading="lazy" data-ic="${icon}" onerror="this.replaceWith(this.dataset.ic)">` : icon;
 };
+
+/**
+ * 💌 密頻的送禮卡（作者 12/29 07:44 貼圖）：卡片只存了中文名字 → 用名字找回是哪一樣東西的圖（以前送的也看得到）
+ *   自由料理的名字帶魚名、口味（吳郭魚飯糰（韓式甜辣口味）），用食譜的寫法去對
+ */
+let byName = null;
+export function giftPicByName(zh) {
+  if (!byName) {
+    byName = new Map();
+    const put = (n, u) => n && u && !byName.has(n) && byName.set(n, u);
+    for (const c of ['gather', 'veg', 'food', 'trash']) for (const id of ALL_MATERIAL_IDS) if (basketCat(id) === c) put(materialOf(id)?.zh, giftPic(c, id));
+    for (const id of GIFT_TOOL_IDS) put(giftInfo('tool', id)?.zh, giftPic('tool', id));
+    FISH.forEach((f, i) => !f.junk && put(f.zh ?? f.name, giftPic('fish', i)));
+    for (const d of DISHES) put(d.zh, dishPicUrl(d.id));
+    for (const r of [...POT_RECIPES, ...DARK.map((d) => ({ ...d, id: `d_${d.id}` }))]) if (r.zh && !r.zh.includes('{')) put(r.zh, dishPicUrl(`p.${r.id}`));
+    for (const f of FURNITURE_CATALOG) put(f.zh, giftPic('furn', f.id));
+  }
+  const nm = zh.replace(/（[^（）]*）$/u, '');
+  const hit = byName.get(zh) ?? byName.get(nm);
+  if (hit) return hit;
+  for (const r of POT_RECIPES) {
+    const [a, b] = (r.zh ?? '').split('{fish}');
+    if (b != null && nm.length > a.length + b.length && nm.startsWith(a) && nm.endsWith(b) && FISH.some((f) => f.name === nm.slice(a.length, nm.length - b.length))) return dishPicUrl(`p.${r.id}`);
+  }
+  return '';
+}

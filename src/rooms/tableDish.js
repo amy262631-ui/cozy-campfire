@@ -1,16 +1,21 @@
 import * as THREE from 'three';
 import { dishPicUrl } from '../ui/itemPic.js';
+import { markShared } from '../game/furniture.js';
+import { DINE_SLOTS } from '../game/furnitureCatalog.js';
 
 /**
  * 🍽️ 餐桌上的立體料理（作者 12/29「餐桌上的擺盤也是模型吧」）
  *   簡化過的小檔 public/models/dish/<id>.bin（scripts/pics/dishlow.mjs 做的）：桌上有哪道才載哪道，同一道共用一份形狀
  */
 const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide });
+markShared(mat); // 清家具時留著（很多道共用）
+// 晚上、暗的帳篷裡也看得清楚
+mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor.rgb * 0.16;'); };
 const cache = new Map();
 /** 桌上一道菜最寬一半、最高（公尺）；大桌子的盤子放大一點（furnitureCatalog 的 DINE_SLOTS 隔得比較開） */
 const HALF_W = 0.08;
 const MAX_H = 0.13;
-export const DISH_SCALE = { k_dtable_s: 1, k_dtable_l: 1.06, ny_roundtable: 1.4, pass_kotatsu: 1.3 };
+const DISH_SCALE = { k_dtable_s: 1, k_dtable_l: 1.06, ny_roundtable: 1.4, pass_kotatsu: 1.3 };
 
 /** 檔案 → 形狀（格式寫在 dishlow.mjs）；縮到桌上的大小、底部貼桌面、中心在原點 */
 export function readDish(buf) {
@@ -49,7 +54,7 @@ export async function tableDish(id) {
       key,
       fetch(`/models/dish/${key}.bin`)
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
-        .then(readDish),
+        .then((b) => markShared(readDish(b))),
     );
   }
   try {
@@ -58,4 +63,12 @@ export async function tableDish(id) {
     cache.delete(key);
     return null;
   }
+}
+
+/** 第 i 個位置的菜：放大幾倍、轉向坐在那邊的人 */
+export function dishPose(table, i) {
+  const S = DINE_SLOTS[table];
+  const [x, z] = S[i];
+  const mid = table === 'k_dtable_l' || table === 'k_dtable_s' ? [x, 0] : [0, 1].map((k) => S.reduce((a, b) => a + b[k], 0) / S.length);
+  return { s: DISH_SCALE[table] ?? 1, ry: table === 'k_dtable_s' ? (i % 2 ? Math.PI : 0) : Math.atan2(x - mid[0], z - mid[1]) };
 }

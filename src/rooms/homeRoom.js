@@ -5,6 +5,7 @@ import { disposeFurniture, buildFurniture, FURNITURE_BY_ID, markShared } from '.
 import { KOTATSU_SEATS } from '../game/furnitureKotatsu.js';
 import { CATALOG_BY_ID, stackAt, stackY, stackOffset, gridOf, GRID_BASE, LOFT_Z, loftRows, isLoftCell, hasLoft, moveStack, DINE_SLOTS, canPutOnTop, canAddTo, roomFor } from '../game/furnitureCatalog.js';
 import { DISH_BY_ID } from '../game/cooking.js';
+import { dishPose, tableDish } from './tableDish.js';
 import { styleOf, tentTexture } from '../game/tentStyles.js';
 import { LOFT_COLOR, FLOOR_BY_ID, WALL_BY_ID, floorTexture, tinted } from '../game/homeDeco.js';
 import { mergeFurniture, compactItem, fuseStill, isStill, showParts, dropMerged } from './furnBatch.js';
@@ -1152,7 +1153,7 @@ export function createHomeRoom({ lite = false } = {}) {
       }
     }
     for (const arr of reuse.values()) for (const m of arr) disposeFurniture(m); // 🧹 這次沒用到的舊家具清掉
-    // 🍽️ 餐桌上擺的料理：白盤子＋料理的小圖示（跟著餐桌那一格，拖曳時一起搬）
+    // 🍽️ 餐桌上擺的料理（跟著餐桌那一格，拖曳時一起搬）
     for (const [k, list] of Object.entries(home.dine ?? {})) {
       if (!list?.length) continue;
       const [x, z] = k.split(',').map(Number);
@@ -1168,11 +1169,20 @@ export function createHomeRoom({ lite = false } = {}) {
         const sl = slots[i];
         if (!sl) return;
         const g = new THREE.Group();
-        g.add(new THREE.Mesh(PLATE_GEO, PLATE_MAT));
-        const sp = new THREE.Sprite(dishSpriteMat(DISH_BY_ID[dishId]?.icon ?? '🍲'));
-        sp.scale.setScalar(0.17);
-        sp.position.y = 0.08;
-        g.add(sp);
+        // 🍽️ 12/29 作者：擺的就是那道菜的立體模型（連自己的盤子、碗）；載不到才用以前的白盤子＋小圖示
+        tableDish(dishId).then((m) => {
+          if (!g.parent) return; // 載好之前桌子又重蓋了、或已經離開
+          if (m) {
+            const q = dishPose(it.i, i);
+            m.scale.setScalar(q.s);
+            m.rotation.y = a + q.ry;
+            return void g.add(m);
+          }
+          const sp = new THREE.Sprite(dishSpriteMat(DISH_BY_ID[dishId]?.icon ?? '🍲'));
+          sp.scale.setScalar(0.17);
+          sp.position.y = 0.08;
+          g.add(new THREE.Mesh(PLATE_GEO, PLATE_MAT), sp);
+        });
         g.position.set(c.x + sl[0] * Math.cos(a) + sl[1] * Math.sin(a), y, c.z - sl[0] * Math.sin(a) + sl[1] * Math.cos(a));
         g.userData.cell = { x, z };
         g.userData.item = 'plate';
