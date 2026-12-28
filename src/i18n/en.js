@@ -7943,6 +7943,7 @@ export const EN = {
   "看樣子": "Preview",
   "選這個": "Pick this",
   "三個挑一個。點圖片可以先看穿起來的樣子。": "Pick one of three. Tap a picture to see how it looks on you.",
+  "✔ 已收齊": "✔ All collected",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",

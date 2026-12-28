@@ -4568,6 +4568,9 @@ async function init() {
   /** 🔍 12/28 玩家建議「周獎勵物品預覽」：任務獎勵的圖，點一下看大的（造型＝自己穿起來的樣子，可以轉） */
   const qPic = (id) => (OUTFIT_BY_ID[id] || FURNITURE_BY_ID[id] ? `<button type="button" class="qb-pic" data-qpeek="${id}" aria-label="${t('看樣子')}"><img src="/pics/${OUTFIT_BY_ID[id] ? 'o' : 'f'}/${id}.webp" alt=""><i>🔍</i></button>` : '');
   const qPics = (...ids) => `<div class="qb-pics">${ids.map(qPic).join('')}</div>`;
+  /** 😊 12/29 臉部造型 12 款都收齊了：還是放一張圖，下面寫「已收齊」（作者「要有圖示 但要顯示我已經收齊」） */
+  const nextFace = () => MAKEUP_ORDER.find((id) => !look.outfits.includes(id));
+  const faceAllPic = () => qPic('gl_star').replace('<i>🔍</i>', `<em>${t('✔ 已收齊')}</em>`);
   const peekReward = (id) => {
     const o = OUTFIT_BY_ID[id];
     if (!o) return confirmBuy.view({ icon: FURNITURE_BY_ID[id]?.icon, name: FURNITURE_BY_ID[id]?.name, img: `/pics/f/${id}.webp` });
@@ -4667,7 +4670,7 @@ async function init() {
       body = `<div class="dex-note">${t('這週的 5 題（星期一換新）・已完成 {n}／5', { n })}</div>${rows}
         <div class="qb-rew${v.weeklyGot.plant ? ' ok' : ''}">🎁 ${t('做完 {k} 題', { k: WEEKLY_PLANT_AT })}：<b>${furnName('q_plant')}</b>${v.weeklyGot.plant ? ' ✔' : ''}${qPics('q_plant')}</div>
         ${v.baitOn ? `<div class="qb-rew${v.weeklyGot.bait ? ' ok' : ''}">🎁 ${t('做完 {k} 題', { k: WEEKLY_BAIT_AT })}：<b>${t('🐟 魚飼料 1 包')}</b>${v.weeklyGot.bait ? ' ✔' : ''}</div>` : ''}
-        <div class="qb-rew${v.weeklyGot.all ? ' ok' : ''}">🎁 ${t('做完 5 題')}：<b>${t('三選一')}</b>（${outName(v.weeklyOutfit)}／${outName(MAKEUP_ORDER.find((id) => !look.outfits.includes(id))) || `😊 ${t('臉部造型')}`}／🌰 ${WEEKLY_DUP_PC}）＋${v.wkTro?.give ? furnName(v.wkTro.give) : `🌰 ${v.wkTro?.pc ?? 10}`}＋${t('3 個章')}${v.weeklyGot.all ? ' ✔' : ''}${qPics(v.weeklyOutfit, v.wkPick?.face ?? MAKEUP_ORDER.find((id) => !look.outfits.includes(id)), v.wkTro?.give)}${v.wkPick ? `<button type="button" class="shop-buy-tent qb-pick nudge-dot" data-wkpick>${t('🎁 挑獎勵')}</button>` : ''}</div>
+        <div class="qb-rew${v.weeklyGot.all ? ' ok' : ''}">🎁 ${t('做完 5 題')}：<b>${t('三選一')}</b>（${outName(v.weeklyOutfit)}／${outName(nextFace()) || `😊 ${t('臉部造型')} ${t('✔ 已收齊')}`}／🌰 ${WEEKLY_DUP_PC}）＋${v.wkTro?.give ? furnName(v.wkTro.give) : `🌰 ${v.wkTro?.pc ?? 10}`}＋${t('3 個章')}${v.weeklyGot.all ? ' ✔' : ''}<div class="qb-pics">${qPic(v.weeklyOutfit)}${nextFace() ? qPic(nextFace()) : faceAllPic()}${qPic(v.wkTro?.give)}</div>${v.wkPick ? `<button type="button" class="shop-buy-tent qb-pick nudge-dot" data-wkpick>${t('🎁 挑獎勵')}</button>` : ''}</div>
         ${v.wkTro ? `<div class="dex-note qb-tro">${t('🏅 已經全勤 {n} 週', { n: v.wkTro.n })}${v.wkTro.next ? `・${t('累積 {at} 週升級：{name}', { at: v.wkTro.next.at, name: furnName(v.wkTro.next.id) })}` : ''}</div>` : ''}
         <div class="dex-note">${t('🏆 同一類任務做完 {n} 題，送那一類的達人獎盃（可以擺在「獎盃展示牆」）', { n: v.catAt })}</div>
         <div class="qb-cats">${Object.entries(CAT_TROPHY).map(([c, id]) => `<span class="qb-cat${(v.cats[c] ?? 0) >= v.catAt ? ' ok' : ''}">${CAT_ICON[c] ?? '🏆'} ${t(CAT_NAME[c])} ${Math.min(v.cats[c] ?? 0, v.catAt)}/${v.catAt}</span>`).join('')}</div>`;
