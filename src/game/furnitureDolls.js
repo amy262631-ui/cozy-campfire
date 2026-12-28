@@ -296,7 +296,7 @@ const D = {
 };
 
 // ---------- 🏆 獎盃 ----------
-export const slab = (k, c, shape, d, x, y, z, b = 0.003, o = {}) => k.add(new THREE.ExtrudeGeometry(shape, { depth: d - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: b < 0.003 ? 1 : 2, curveSegments: b < 0.003 ? 2 : 5 }), c, x, y, z - d / 2 + b, o); // 小的用少一點面
+export const slab = (k, c, shape, d, x, y, z, b = 0.003, o = {}) => k.add(new THREE.ExtrudeGeometry(shape, { depth: d - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: b < 0.003 ? 1 : 2, curveSegments: shape.curves.length < 6 ? 8 : b < 0.003 ? 2 : 5 }), c, x, y, z - d / 2 + b, o); // 小星星用少一點面（愛心曲線少，不能減，會變三角形）
 export const star = (R) => {
   const s = new THREE.Shape();
   const P = Array.from({ length: 10 }, (_, i) => ((r, a) => [sin(a) * r, cos(a) * r])(i % 2 ? R * 0.52 : R, (i * PI) / 5));
