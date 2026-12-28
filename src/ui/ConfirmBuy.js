@@ -160,14 +160,17 @@ export class ConfirmBuy {
   }
 
   /** 🖼️ 只看預覽（不是買東西）：圖＋名字＋怎麼拿，一個「知道了」 */
-  view({ icon = '', name = '', img = '', desc = '' }) {
+  view({ icon = '', name = '', img = '', desc = '', spin = null, yaw = 0.45 }) {
     this.#done(false);
+    this.color = 0;
     this.card.innerHTML = `
       ${img ? `<img class="cbuy-img" src="${img}" alt="">` : `<div class="cbuy-icon">${icon}</div>`}
       <div class="cbuy-name">${icon && img ? `${icon} ` : ''}${name}</div>
       ${desc ? `<div class="cbuy-desc">${desc}</div>` : ''}
       <div class="cbuy-btns"><button type="button" data-cb="yes" class="cbuy-yes">${t('知道了')}</button></div>`;
     this.el.hidden = false;
+    this.#spinShow = null;
+    if (spin) this.#bindSpin(spin, yaw);
     return new Promise((resolve) => (this.resolve = resolve));
   }
 

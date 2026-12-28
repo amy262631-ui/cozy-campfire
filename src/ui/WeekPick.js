@@ -7,8 +7,8 @@
 import { t } from '../i18n/i18n.js';
 
 export class WeekPick {
-  constructor({ modal, request, outfit, toast, onDone }) {
-    Object.assign(this, { modal, request, outfit, toast, onDone });
+  constructor({ modal, request, outfit, toast, onDone, peek }) {
+    Object.assign(this, { modal, request, outfit, toast, onDone, peek }); // peek(id)＝看穿起來的樣子（12/28 玩家建議）
     this.asked = new Set(); // 這次上線已經自動跳過的週（不一直跳）
   }
 
@@ -23,18 +23,19 @@ export class WeekPick {
     if (!p) return;
     const o = this.outfit(p.look);
     const f = p.face ? this.outfit(p.face) : null;
-    const card = (c, icon, name, sub, off) =>
-      `<button type="button" class="wkp-card${off ? ' off' : ''}" data-wkp="${c}" ${off ? 'disabled' : ''}><i>${icon}</i><b>${name}</b><small>${sub}</small></button>`;
+    const card = (c, icon, name, sub, off, id) =>
+      `<div class="wkp-card${off ? ' off' : ''}">${id ? `<button type="button" class="qb-pic" data-wkpeek="${id}" aria-label="${t('看樣子')}"><img src="/pics/o/${id}.webp" alt=""><i>🔍</i></button>` : `<i>${icon}</i>`}<b>${name}</b><small>${sub}</small><button type="button" class="wkp-go" data-wkp="${c}" ${off ? 'disabled' : ''}>${t('選這個')}</button></div>`;
     this.modal.open(
       t('🎁 這週任務完成！挑一個獎勵'),
-      `<div class="dex-note">${t('三個挑一個。喜歡造型就拿造型，不想要就換松果。')}</div>
+      `<div class="dex-note">${t('三個挑一個。點圖片可以先看穿起來的樣子。')}</div>
       <div class="wkp-cards">
-        ${card('look', o?.icon ?? '👒', o?.name ?? '', p.lookOwned ? t('已經有了') : t('本週造型'), p.lookOwned)}
-        ${card('face', f?.icon ?? '😊', f?.name ?? t('臉妝'), f ? t('下一款臉妝') : t('臉妝全部都有了'), !f)}
+        ${card('look', o?.icon ?? '👒', o?.name ?? '', p.lookOwned ? t('已經有了') : t('本週造型'), p.lookOwned, o && p.look)}
+        ${card('face', f?.icon ?? '😊', f?.name ?? t('臉妝'), f ? t('下一款臉妝') : t('臉妝全部都有了'), !f, f && p.face)}
         ${card('pc', '🌰', t('{n} 顆松果', { n: p.pc }), t('不要造型，換松果'), false)}
       </div>
       <div class="dex-note">${t('現在不挑也可以，之後在「📒 任務 → 🗓️ 每週」再挑')}</div>`,
       (body) => {
+        for (const b of body.querySelectorAll('[data-wkpeek]')) b.addEventListener('click', () => this.peek?.(b.dataset.wkpeek));
         for (const b of body.querySelectorAll('[data-wkp]'))
           b.addEventListener('click', async () => {
             if (b.disabled) return;
@@ -42,7 +43,7 @@ export class WeekPick {
             const r = await this.request('weekPick', { c: b.dataset.wkp });
             if (!r?.ok) {
               this.toast(t('沒有成功，再試一次'));
-              for (const x of body.querySelectorAll('[data-wkp]:not(.off)')) x.disabled = false;
+              for (const x of body.querySelectorAll('.wkp-card:not(.off) [data-wkp]')) x.disabled = false;
               return;
             }
             this.modal.close();
