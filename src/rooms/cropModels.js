@@ -1,6 +1,9 @@
-/** 🥕 菜園新樣子的模擬圖模型（作者 12/29 要優化；確認後搬到 src/rooms） */
 import * as THREE from 'three';
-import { kit } from '../../src/scene/bakeColors.js';
+/**
+ * 🥕 菜園的菜（作者 12/29「優化」；模擬圖 190）：每種菜合成一整塊、同一種同一階段共用一份形狀，24 頂帳篷的菜園都種滿也不卡
+ *   gardenModels.js 的 buildCrop 呼叫 cropModel(id, 階段, 顏色)；大小、高度跟以前一樣
+ */
+import { kit } from '../scene/bakeColors.js';
 const { PI, sin, cos, abs, max, min, sqrt } = Math, TAU = PI * 2;
 const G = 0x5fae4a, G2 = 0x4a9440, G3 = 0x7cc25e, STEM = 0x4f8f3c, WOOD = 0x9a7446;
 const surf = (nu, nv, f) => { const P = [], I = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { P.push(...f(i / nu, j / nv)); if (i < nu && j < nv) { const q = j * (nu + 1) + i; I.push(q, q + 1, q + nu + 1, q + 1, q + nu + 2, q + nu + 1); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
@@ -40,19 +43,53 @@ export const C = {
   edamame(k, c, R) { tube(k, STEM, [[0, 0.07, 0], [0.006, 0.15, 0], [0, 0.21, 0]], [0.01, 0.006], 5, 6); for (let i = 0; i < 7; i++) tri(k, [G, G2, G3][i % 3], R ? 0.066 : 0.05, [0, 0.1 + i * 0.016, 0], i * 2.4 + 0.6, 0.6); if (R) for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.2, x = sin(a) * 0.075, z = cos(a) * 0.075, y = 0.152 + (i % 2) * 0.02; tube(k, 0x8fd46a, [[sin(a) * 0.02, y + 0.018, cos(a) * 0.02], [x, y, z], [x * 1.22, y - 0.035, z * 1.22], [x * 1.25, y - 0.075, z * 1.25]], [0.004, 0.0135, 0.0125, 0.0145, 0.0125, 0.0135, 0.003], 14, 7); for (const [u, w] of [[1.08, 0.012], [1.235, 0.035], [1.255, 0.058]]) ball(k, 0.0155, 0x9adb74, x * u, y - w, z * u, { seg: 9, seg2: 7 }); } },
   onion(k, c, R) { bulbLeaves(k, 6, R ? 0.21 : 0.13, [G, 0x6fb85a]); if (R) { spin(k, 0xe0a95c, [[0.045, 0.055], [0.0615, 0.085], [0.05, 0.116], [0.02, 0.137], [0.01, 0.155], [0, 0.156]], { p: [0, 0, 0] }, 20); for (let i = 0; i < 9; i++) { const a = (i * TAU) / 9; tube(k, 0xc98a42, [[sin(a) * 0.0595, 0.074, cos(a) * 0.0595], [sin(a) * 0.0612, 0.09, cos(a) * 0.0612], [sin(a) * 0.05, 0.1165, cos(a) * 0.05], [sin(a) * 0.02, 0.1375, cos(a) * 0.02]], [0.0018, 0.0012], 6, 4); } } },
   garlic(k, c, R) { bulbLeaves(k, 5, R ? 0.2 : 0.13, [G, 0x6fb85a]); if (R) { for (let i = 0; i < 6; i++) { const a = (i * TAU) / 6; ball(k, 0.034, i % 2 ? 0xfbf4ee : 0xf3e8ec, sin(a) * 0.026, 0.093, cos(a) * 0.026, { s: [0.95, 1.15, 0.95], r: [cos(a) * -0.2, 0, sin(a) * 0.2] }); } spin(k, 0xf6eee6, [[0.03, 0.115], [0.018, 0.135], [0.011, 0.16], [0, 0.163]], { p: [0, 0, 0] }); } },
-  moon_radish(k, c, R) { for (let i = 0; i < 7; i++) leaf(k, [0x7cc896, 0x5fb27c, 0x95d8a8][i % 3], R ? 0.19 : 0.13, R ? 0.036 : 0.028, [0, R ? 0.128 : 0.09, 0], i * 2.4, 1.25 - (i % 3) * 0.2, 0.42, { wavy: 0.13, n: 9 }); if (R) k.radish = 1; },
+  moon_radish(k, c, R) { for (let i = 0; i < 7; i++) leaf(k, [0x7cc896, 0x5fb27c, 0x95d8a8][i % 3], R ? 0.19 : 0.13, R ? 0.036 : 0.028, [0, R ? 0.128 : 0.09, 0], i * 2.4, 1.25 - (i % 3) * 0.2, 0.42, { wavy: 0.13, n: 9 }); },
   rice(k, c, R) { for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 0.012 + (i % 4) * 0.012, o = 0.045 + (i % 3) * 0.02, h = (R ? 0.31 : 0.25) + (i % 3) * 0.022, st = R ? 0xc2b050 : 0x74b54e, P = [[sin(a) * r, 0.07, cos(a) * r], [sin(a) * (r + o * 0.35), 0.07 + h * 0.6, cos(a) * (r + o * 0.35)], [sin(a) * (r + o), 0.07 + h, cos(a) * (r + o)]]; tube(k, st, P, [0.005, 0.0035], 5, 4); if (i % 2) leaf(k, R ? 0xa8b850 : G3, 0.15, 0.0085, [sin(a) * r, 0.14, cos(a) * r], a + 1.4, 1.15, 0.9, { n: 6 }); if (R && i < 9) { const E = new THREE.CatmullRomCurve3([[0, 0], [0.022, 0.012], [0.048, -0.01], [0.06, -0.05]].map(([q, y]) => new THREE.Vector3(P[2][0] + sin(a) * q, P[2][1] + y, P[2][2] + cos(a) * q))); for (let j = 0; j < 9; j++) { const p = E.getPoint(j / 8), s = j % 2 ? 1 : -1; k.ball(0.0088, j % 3 ? 0xf0cf62 : 0xe4bb48, p.x + cos(a) * 0.0065 * s, p.y, p.z - sin(a) * 0.0065 * s, { s: [0.85, 1.35, 0.85], seg: 6, seg2: 5 }); } } } },
   scallion(k, c, R) { for (let i = 0; i < 7; i++) { const a = i * 1.05, r = i ? 0.034 : 0, h = (R ? 0.33 : 0.21) - (i % 3) * 0.028, b = i ? 0.028 + (i % 2) * 0.022 : 0.004, x = sin(a) * r, z = cos(a) * r; tube(k, 0xfaf6ea, [[x, 0.06, z], [x * 1.02, 0.115, z * 1.02]], [0.0145, 0.0125], 3, 7); tube(k, 0xbfe0a0, [[x * 1.02, 0.113, z * 1.02], [x * 1.04, 0.135, z * 1.04]], [0.0126, 0.012], 2, 7); tube(k, [0x58a848, 0x4a9a3e, 0x6ab855][i % 3], [[x * 1.04, 0.133, z * 1.04], [x + sin(a) * b * 0.4, 0.08 + h * 0.65, z + cos(a) * b * 0.4], [x + sin(a) * b * 1.3, 0.08 + h, z + cos(a) * b * 1.3]], [0.012, 0.0125, 0.011, 0.002], 8, 7); } },
   vine(k, c, st, id) { const ripe = st === 4, v = ripe ? 0x8a8f42 : 0x4a9238, L = ripe ? [0x9a9c4c, 0x8a8a3c] : [G2, G, 0x57a045], h = 0.44, loof = id === 'loofah'; for (const s of [-1, 1]) { tube(k, v, Array.from({ length: 9 }, (_, i) => [s * (0.125 - i * 0.0125) + sin(i * 1.8) * 0.013, 0.07 + i * 0.054, cos(i * 1.8) * 0.017 + s * 0.02]), [0.0085, 0.0055], 18, 5); for (let i = 0; i < 4; i++) leaf(k, L[i % L.length], 0.088, 0.044, [s * (0.105 - i * 0.02), 0.15 + i * 0.085, 0.01 * s], s * (0.7 + i * 1.1), 0.35, 0.7, { e: 0.5, wavy: 0.12 }); tube(k, v, Array.from({ length: 9 }, (_, i) => [s * (0.1 - i * 0.002) + sin(i * 1.6) * 0.011, 0.33 - i * 0.008, 0.05 + i * 0.006 + cos(i * 1.6) * 0.011]), [0.003, 0.0018], 16, 4); } for (let i = 0; i < 9; i++) leaf(k, L[i % L.length], 0.1, 0.052, [-0.12 + (i % 5) * 0.06, h + 0.045 + (i % 2) * 0.015, i < 5 ? 0.02 : -0.03], i * 2.1, 0.15, 0.55, { e: 0.5, wavy: 0.13 }); if (st < 4) for (let i = 0; i < 3; i++) flower(k, 0xf8d648, 0.022, -0.09 + i * 0.09, h + 0.075 + (i % 2) * 0.01, i % 2 ? -0.085 : 0.085, 0xe8a82a); if (st >= 3) { const wild = id === 'bitter_wild', n = wild ? 4 : 3; for (let i = 0; i < n; i++) { const x = -0.105 + i * (0.21 / (n - 1)), z = i % 2 ? 0.062 : -0.05, len = loof ? 0.21 : wild ? 0.115 : 0.165, R = loof ? 0.0265 : wild ? 0.0295 : 0.0325, col = ripe ? (loof ? 0xb8925a : 0xf08a2a) : loof ? 0x7dbb58 : c, y = h - 0.005 - (i % 2) * 0.02; tube(k, v, [[x, h + 0.03, z * 0.7], [x, y - 0.004, z]], [0.0045, 0.0045], 3, 5); gourdBody(k, col, [x, y, z], len, R, loof ? 0.05 : 0.15, (i - (n - 1) / 2) * 0.1); if (loof && !ripe) ball(k, 0.012, 0xf2cf4a, x + (i - 1) * 0.02, y - len, z, { seg: 7, seg2: 5 }); if (ripe && !loof) for (let j = 0; j < 3; j++) ball(k, 0.013, 0xd8282a, x + sin(j * 2.1) * 0.012, y - len + 0.004, z + cos(j * 2.1) * 0.012, { seg: 8, seg2: 6 }); } } },
 };
+/** 剛發芽：兩片圓圓的小葉子 */
+const sprout = (k) => { tube(k, 0x8fce6c, [[0, 0.07, 0], [0.004, 0.12, 0], [0, 0.155, 0]], [0.0085, 0.0065], 4, 6); for (const a of [0.4, 0.4 + PI]) leaf(k, a > 1 ? G3 : G, 0.078, 0.031, [0, 0.15, 0], a, 0.55, 0.5, { e: 0.6 }); };
 const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide });
-export function crop(id, st, color) {
-  const k = kit(), g = new THREE.Group(), R = st >= 3;
-  if (/bitter|loofah/.test(id)) C.vine(k, color, st, id);
-  else if (fruits[id]) { staked(k, R); if (R) for (const p of hang(id === 'eggplant' || id === 'pepper' ? 3 : 4, id === 'cucumber' ? 0.07 : 0.078)) fruits[id](k, id === 'tomato' || id === 'chili' ? p : [p[0], p[1] + 0.02, p[2], p[3]], color); else flower(k, id === 'eggplant' ? 0xc9a6ea : 0xfff6d8, 0.017, 0.05, 0.27, 0.05); }
-  else C[id](k, color, R);
-  g.add(k.done(mat));
-  if (k.radish) { const q = kit(); spin(q, 0xf4faff, [[0.046, 0.05], [0.058, 0.085], [0.054, 0.12], [0.03, 0.143], [0, 0.146]], { p: [0, 0, 0] }, 20); g.add(q.done(new THREE.MeshStandardMaterial({ color: 0xeaf5ff, emissive: 0x9fd8ff, emissiveIntensity: 0.42, roughness: 0.4 }))); }
-  if (R) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.035, 0), new THREE.MeshBasicMaterial({ color: 0xfff0a0 })); s.position.y = id === 'corn' ? 0.8 : 0.62; g.add(s); }
+// 晚上也看得到顏色（以前可以收的菜就會微微亮，照樣保留）
+mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor.rgb * 0.13;'); };
+const glow = new THREE.MeshStandardMaterial({ color: 0xeaf5ff, emissive: 0x9fd8ff, emissiveIntensity: 0.42, roughness: 0.4 });
+const starM = new THREE.MeshBasicMaterial({ color: 0xfff0a0 });
+let starG = null;
+const cache = new Map(); // 同一種菜同一階段只做一次
+
+function shapes(id, st, color) {
+  const key = `${id}|${st}`;
+  if (cache.has(key)) return cache.get(key);
+  const k = kit();
+  const R = st >= 3;
+  if (st === 1) sprout(k);
+  else if (/^(bitter|loofah)/.test(id)) C.vine(k, color, st, id);
+  else if (fruits[id]) {
+    staked(k, R);
+    if (R) for (const p of hang(id === 'eggplant' || id === 'pepper' ? 3 : 4, id === 'cucumber' ? 0.07 : 0.078)) fruits[id](k, id === 'tomato' || id === 'chili' ? p : [p[0], p[1] + 0.02, p[2], p[3]], color);
+    else flower(k, id === 'eggplant' ? 0xc9a6ea : 0xfff6d8, 0.017, 0.05, 0.27, 0.05);
+  } else (C[id] ?? C.potato)(k, color, R);
+  const out = [[k.geo(), mat]];
+  if (id === 'moon_radish' && R) {
+    // 🌙 月光白蘿蔔：露出來的頭會微微發光
+    const q = kit();
+    spin(q, 0xf4faff, [[0.046, 0.05], [0.058, 0.085], [0.054, 0.12], [0.03, 0.143], [0, 0.146]], { p: [0, 0, 0] }, 20);
+    out.push([q.geo(), glow]);
+  }
+  cache.set(key, out);
+  return out;
+}
+
+export function cropModel(id, st, color) {
+  const g = new THREE.Group();
+  for (const [geo, m] of shapes(id, Math.min(4, st), color)) g.add(new THREE.Mesh(geo, m));
+  if (st >= 3) {
+    // 可以收成：上面一顆小星星閃閃
+    const s = new THREE.Mesh((starG ??= new THREE.OctahedronGeometry(0.035, 0)), starM);
+    s.position.y = id === 'corn' ? 0.79 : 0.62;
+    s.userData.spin = true;
+    g.add(s);
+  }
   return g;
 }
