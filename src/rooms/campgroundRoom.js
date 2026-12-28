@@ -1085,6 +1085,7 @@ export function createCampgroundRoom() {
       g.add(gl);
       yards.push({ id: 'lantern', lan: id, icon: '🏮', name: tent.mine ? t('我的花燈') : t('猜燈謎（{name} 的花燈）', { name: tent.name || t('旅人') }), obj: o, seats: [], col: { ...toW(lx, lz), r: 0.2 } });
     });
+    if (sgn.userData.tick) ticks.push(sgn); // ✨ 星星門牌會閃
     g.userData.ticks = ticks;
     // 小型擺設：郵筒的門要朝小路（11/08 作者），模型的門在 +x，所以多轉 -90 度
     //   🛍️ 週末擺攤時，前面兩個小擺設先收起來（攤位放那裡），收攤自動擺回去
