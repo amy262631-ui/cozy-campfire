@@ -410,6 +410,12 @@ const B = {
     }
   },
 };
+/** 🏮 石燈籠的零件（祈福處也用同一款） */
+export const stoneLantern = () => {
+  const k = new Kit();
+  B.jp_lantern(k);
+  return k;
+};
 export function buildYardSmall(id) {
   if (!B[id]) return null;
   const k = new Kit();

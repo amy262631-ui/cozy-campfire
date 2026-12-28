@@ -27,7 +27,7 @@ import { mergeStatic } from '../../scene/mergeStatic.js';
 import { createCatchMesh, fishScale, applyHoldOffset, disposeFishMesh } from '../../fishing/fishModel.js';
 import { buildSleeve, buildPuff, makeStir, tuckUnderChefHat } from '../outfitChef.js'; // 👨‍🍳 2027/1 廚師服袖子
 import { makeTray } from '../ovenTray.js'; // 🥧 12/24 廚師裝用小烤箱：端出烤盤
-import { buildYard } from '../../rooms/yardModels.js';
+import { buildRideBike, rideFoot } from '../../rooms/yardBig.js'; // 🚲
 
 /**
  * 內建角色：用平滑球體拼成的圓滾滾 Q 版小狐狸（大頭、短身、短腳），五官是平面畫上去的。
@@ -968,7 +968,7 @@ export class ProceduralFox {
     if (name === 'bike') {
       // 🚲 騎門口的腳踏車：腳踏車放在腳下（角色整個抬高坐在座墊上）
       if (visible && !this.bike) {
-        this.bike = buildYard('bike');
+        this.bike = buildRideBike();
         this.bike.scale.setScalar(0.8);
         this.bike.rotation.y = -Math.PI / 2;
         this.bike.position.set(0, -0.4, 0.06);
@@ -2035,11 +2035,17 @@ export class ProceduralFox {
     if (this._rainOn && this.rainT == null) (this.root.rotation.y = 0), (this._rainOn = false); // 🌧️ 雨中跳舞轉到一半停下來
     if (P === 'ride') {
       // 踩腳踏車：腳一上一下（手握把手在上面的姿勢裡）；🐛 12/22 後座不踩（別人畫面裡後座的人在移動，腳會跟著踩）
-      const ph = t * 9 * Math.min(1, speed / 2);
-      // 👗 12/24 作者回報「裙子與腳會干涉」：腳原本縮在肚子前面（0.12），會從裙子、長外套、圍裙裡穿出來 → 放低到踏板的位置
-      this.feet[0].position.y = -0.13 + Math.max(0, Math.sin(ph)) * 0.05;
-      this.feet[1].position.y = -0.13 + Math.max(0, Math.sin(ph + Math.PI)) * 0.05;
-      this.feet[0].position.z = this.feet[1].position.z = 0.24;
+      // 👗 12/24 作者回報「裙子與腳會干涉」：腳放低到踏板的位置，不要縮在肚子前面
+      // 🚲 12/28 新腳踏車：腳踩在踏板上跟著轉，輪子照實際速度轉（用累加的，忽快忽慢也不會跳）
+      const v = Math.min(speed, 8);
+      this._pedal = (this._pedal ?? 0) + dt * Math.min(9, v * 3);
+      this._wheel = (this._wheel ?? 0) + (dt * v) / 0.232;
+      this.bike?.userData.ride(this._wheel, this._pedal);
+      this.feet.forEach((f, i) => {
+        const [fy, fz] = rideFoot(i, this._pedal);
+        f.position.y = fy - 0.4;
+        f.position.z = fz;
+      });
     }
 
     // 眨眼（裹毯時閉眼）：直接換成閉眼貼圖

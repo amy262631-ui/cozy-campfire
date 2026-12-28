@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Kit } from './kit.js';
 
 /**
@@ -56,6 +57,77 @@ function rock(k, c, r, p, s, seed = 1) {
   k.add(g, c, p, [0, seed, 0], s);
 }
 
+// ---------- 🚲 腳踏車：停著和騎的時候同一台（作者 12/28 21:18「騎的時候也要好看」） ----------
+const METAL = 0xd9d4cc;
+const MINT = 0x9bd6c3;
+const MINT2 = 0x7fc0ac;
+const BIKE_R = 0.29; // 小輪子，圓滾滾的角色騎起來才不會把車整個蓋住
+const WHEEL = [-0.54, 0.56];
+const PEDAL = [0.16, 0.3]; // 大齒盤的位置
+/** 車架、座墊、把手、菜籃；seat＝座墊高度（騎的時候低一點，剛好在屁股下面） */
+function bikeFrame(k, seat) {
+  const T = (a, b, r = 0.022, c = MINT) => rod(k, c, r, a, b, 9);
+  const [R, F] = WHEEL;
+  const y = BIKE_R;
+  // 低低彎彎的車架
+  tube(k, MINT, [[0.42, 0.62, 0], [0.34, 0.42, 0], [0.24, 0.31, 0], [PEDAL[0], PEDAL[1], 0], [0, 0.29, 0], [-0.12, 0.3, 0]], 0.027, 22, 9);
+  tube(k, MINT, [[0.41, 0.69, 0], [0.31, 0.46, 0], [0.18, 0.38, 0], [0, 0.36, 0], [-0.13, 0.38, 0]], 0.018, 18, 8);
+  T([-0.12, 0.29, 0], [-0.17, seat - 0.05, 0], 0.024);
+  for (const z of [-0.055, 0.055]) { T([R, y, z], [-0.1, 0.3, z * 0.4], 0.014); T([R, y, z], [-0.155, Math.min(seat - 0.08, 0.5), z * 0.4], 0.012); T([F, y, z], [0.47, 0.6, z * 0.7], 0.016); }
+  T([0.475, 0.57, 0], [0.4, 0.84, 0], 0.028); T([0.4, 0.83, 0], [0.375, 0.925, 0], 0.015, METAL);
+  // 擋泥板、鏈蓋
+  k.add(new THREE.TorusGeometry(BIKE_R + 0.045, 0.02, 5, 16, PI * 0.72), MINT2, [R, y, 0], [0, 0, PI * 0.36], [1, 1, 1.9]).add(new THREE.TorusGeometry(BIKE_R + 0.045, 0.02, 5, 16, PI * 0.62), MINT2, [F, y, 0], [0, 0, PI * 0.2], [1, 1, 1.9]);
+  k.cyl(MINT2, [0.075, 0.075, 0.016, 20], [PEDAL[0], PEDAL[1], 0.045], [PI / 2, 0, 0]).box(MINT2, [0.62, 0.075, 0.014], [-0.17, 0.295, 0.05], undefined, 0.007);
+  // 座墊（心形的感覺：後面寬、前面窄）、後座軟墊
+  k.ball(0xa9683f, 0.1, [-0.2, seat, 0], [1.05, 0.34, 1.05]).ball(0xa9683f, 0.055, [-0.085, seat - 0.002, 0], [1.6, 0.45, 0.65]);
+  k.box(METAL, [0.34, 0.014, 0.15], [-0.56, 0.66, 0], undefined, 0.005).box(0xe39a7c, [0.27, 0.05, 0.17], [-0.56, 0.69, 0], undefined, 0.022);
+  for (const z of [-0.065, 0.065]) rod(k, METAL, 0.007, [-0.6, 0.655, z], [R, y, z], 5);
+  k.ball(0xe0503f, 0.026, [-0.75, 0.65, 0], [0.6, 1, 1]);
+  // 把手（手握的地方剛好在這裡）、鈴鐺、車燈
+  tube(k, METAL, [[0.32, 0.905, -0.27], [0.4, 0.935, -0.2], [0.415, 0.93, -0.09], [0.38, 0.92, 0], [0.415, 0.93, 0.09], [0.4, 0.935, 0.2], [0.32, 0.905, 0.27]], 0.0115, 26, 7);
+  for (const s of [-1, 1]) rod(k, 0xa9683f, 0.019, [0.375, 0.928, s * 0.225], [0.295, 0.895, s * 0.285], 8);
+  k.add(new THREE.SphereGeometry(0.028, 10, 6, 0, TAU, 0, PI / 2), 0xe8c060, [0.41, 0.94, 0.12]);
+  k.cyl(METAL, [0.04, 0.03, 0.05, 14], [0.575, 0.61, 0], [0, 0, -PI / 2]).cyl(0xfff0c0, [0.034, 0.034, 0.012, 14], [0.603, 0.61, 0], [0, 0, PI / 2], true);
+  // 藤編菜籃＋小花＋麵包
+  const [cx, cy] = [0.63, 0.785];
+  k.add(new THREE.CylinderGeometry(0.165, 0.125, 0.19, 18, 1, true), 0xcfa06a, [cx, cy, 0], [0, 0, 0], [0.92, 1, 1.15]).cyl(0xb98a52, [0.125, 0.125, 0.012, 18], [cx, cy - 0.09, 0]);
+  for (const q of [-0.055, 0, 0.055]) k.add(new THREE.TorusGeometry(0.146 + q * 0.2, 0.009, 4, 20), 0xb98a52, [cx, cy + q, 0], [PI / 2, 0, 0], [0.92, 1.15, 1]);
+  k.add(new THREE.TorusGeometry(0.167, 0.014, 5, 22), 0xa87a45, [cx, cy + 0.095, 0], [PI / 2, 0, 0], [0.92, 1.15, 1]);
+  k.add(new THREE.CapsuleGeometry(0.03, 0.22, 4, 10), 0xe0a458, [cx + 0.02, cy + 0.1, -0.08], [-0.35, 0, -0.35]);
+  for (let i = 0; i < 9; i++) k.ball(LEAF[i % 3], 0.045, [cx + cos(i * 0.7) * 0.075, cy + 0.085 + (i % 2) * 0.02, 0.03 + sin(i * 0.7) * 0.085], [1, 0.8, 1]);
+  for (const [x, z, c] of [[0.02, 0.1, 0xf6b3c4], [-0.06, 0.04, 0xffe08a], [0.08, 0.03, 0xfff6e8], [0.0, -0.01, 0xf3a07a]]) { for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; k.add(new THREE.SphereGeometry(0.022, 6, 4), c, [cx + x + cos(a) * 0.026, cy + 0.145, z + sin(a) * 0.026], [0, 0, 0], [1, 0.5, 1]); } k.ball(0xf0b040, 0.014, [cx + x, cy + 0.153, z]); }
+}
+function bikeWheel(k, x, y) {
+  k.add(new THREE.TorusGeometry(BIKE_R - 0.03, 0.032, 7, 26), TYRE, [x, y, 0]).add(new THREE.TorusGeometry(BIKE_R - 0.066, 0.012, 5, 24), CREAM, [x, y, 0]);
+  for (let i = 0; i < 6; i++) k.cyl(METAL, [0.004, 0.004, (BIKE_R - 0.066) * 2, 4], [x, y, 0], [0, 0, (i / 6) * PI]);
+  k.cyl(METAL, [0.024, 0.024, 0.13, 10], [x, y, 0], [PI / 2, 0, 0]);
+  k.ball(0xf0a07c, 0.018, [x + 0.12, y, 0.012]); // 輪子上一顆小珠子，轉的時候看得出來
+}
+const CRANK = 0.056;
+function bikeCrank(k, x, y, a) {
+  k.cyl(METAL, [0.016, 0.016, 0.2, 8], [x, y, 0], [PI / 2, 0, 0]);
+  for (const s of [-1, 1]) { const [dx, dy] = [cos(a) * CRANK * s, sin(a) * CRANK * s]; rod(k, METAL, 0.009, [x, y, s * 0.095], [x + dx, y + dy, s * 0.105], 6); k.box(TYRE, [0.1, 0.022, 0.09], [x + dx, y + dy, s * 0.165], undefined, 0.007); }
+}
+/** 🚲 騎的時候用的：輪子、踏板另外做，會轉；回傳 Group，userData.ride(輪子角度, 踏板角度) */
+export function buildRideBike() {
+  const f = new Kit();
+  bikeFrame(f, 0.43);
+  const g = f.build();
+  const wk = new Kit();
+  bikeWheel(wk, 0, 0);
+  const w0 = wk.build();
+  const wheels = WHEEL.map((x, i) => { const w = i ? w0.clone() : w0; w.position.set(x, BIKE_R, 0); g.add(w); return w; });
+  const ck = new Kit();
+  bikeCrank(ck, 0, 0, 0);
+  const crank = ck.build();
+  crank.position.set(PEDAL[0], PEDAL[1], 0);
+  g.add(crank);
+  g.userData.ride = (w, p) => { for (const q of wheels) q.rotation.z = -w; crank.rotation.z = -p; };
+  return g;
+}
+/** 騎的時候兩隻腳踩在踏板上的位置（腳踏車縮 0.8、往前 0.06）：i 0 左腳、1 右腳 → [高, 前後] */
+export const rideFoot = (i, p) => { const s = i ? -1 : 1; return [(PEDAL[1] + sin(-p) * CRANK * s) * 0.8 + 0.052, (PEDAL[0] + cos(-p) * CRANK * s) * 0.8 + 0.06 + 0.015]; };
+
 const B = {
   picnic(k) {
     for (let i = 0; i < 5; i++) k.box(i % 2 ? WOOD2 : WOOD, [1.82, 0.05, 0.116], [0, 0.762, -0.24 + i * 0.12], undefined, 0.014);
@@ -82,39 +154,10 @@ const B = {
     leaf(k, -0.015, 0.875, -0.12, 0.04, 0.5, LEAF[1]);
   },
   bike(k) {
-    const [f, f2, m] = [0x9bd6c3, 0x7fc0ac, 0xd9d4cc];
-    for (const x of [-0.5, 0.5]) {
-      k.add(new THREE.TorusGeometry(0.33, 0.032, 8, 28), TYRE, [x, 0.37, 0]).add(new THREE.TorusGeometry(0.296, 0.011, 5, 26), CREAM, [x, 0.37, 0]);
-      for (let i = 0; i < 6; i++) k.cyl(m, [0.0035, 0.0035, 0.59, 4], [x, 0.37, 0], [0, 0, (i / 6) * PI]);
-      k.cyl(m, [0.024, 0.024, 0.09, 10], [x, 0.37, 0], [PI / 2, 0, 0]);
-      // 擋泥板
-      k.add(new THREE.TorusGeometry(0.378, 0.02, 5, 16, PI * 0.72), f2, [x, 0.37, 0], [0, 0, x < 0 ? PI * 0.42 : PI * 0.1], [1, 1, 1.8]);
-    }
-    const T = (a, b, r = 0.022, c = f) => rod(k, c, r, a, b, 10);
-    T([-0.12, 0.76, 0], [-0.04, 0.38, 0], 0.024); T([0.36, 0.86, 0], [0.4, 0.68, 0], 0.028);
-    tube(k, f, [[0.38, 0.75, 0], [0.24, 0.5, 0], [0.06, 0.39, 0], [-0.04, 0.38, 0]], 0.024, 14, 9);
-    tube(k, f, [[0.37, 0.81, 0], [0.18, 0.6, 0], [-0.02, 0.52, 0], [-0.08, 0.55, 0]], 0.018, 14, 8);
-    for (const z of [-0.045, 0.045]) { T([-0.5, 0.37, z], [-0.04, 0.38, z * 0.7], 0.012); T([-0.5, 0.37, z], [-0.11, 0.7, z * 0.5], 0.011); T([0.5, 0.37, z], [0.4, 0.7, z * 0.8], 0.014); }
-    // 座墊、後架、踏板、鏈蓋
-    k.cyl(m, [0.014, 0.014, 0.12, 8], [-0.135, 0.79, 0]).ball(0xa9683f, 0.09, [-0.17, 0.852, 0], [1.1, 0.36, 0.9]).ball(0xa9683f, 0.05, [-0.07, 0.85, 0], [1.5, 0.5, 0.65]);
-    k.box(m, [0.3, 0.014, 0.13], [-0.52, 0.76, 0], undefined, 0.005);
-    for (const z of [-0.055, 0.055]) rod(k, m, 0.007, [-0.6, 0.755, z], [-0.5, 0.4, z], 5);
-    k.cyl(f2, [0.085, 0.085, 0.018, 20], [-0.04, 0.38, 0.045], [PI / 2, 0, 0]).box(f2, [0.36, 0.085, 0.016], [-0.24, 0.385, 0.05], undefined, 0.008);
-    for (const s of [-1, 1]) { rod(k, m, 0.01, [-0.04, 0.38, s * 0.07], [-0.04 + s * 0.09, 0.38 - s * 0.09, s * 0.08], 6); k.box(TYRE, [0.09, 0.02, 0.05], [-0.04 + s * 0.09, 0.38 - s * 0.09, s * 0.115], undefined, 0.006); }
-    rod(k, m, 0.009, [-0.16, 0.36, 0.05], [-0.24, 0.02, 0.15], 6);
-    // 把手（彎彎的）、鈴鐺、車燈
-    T([0.36, 0.84, 0], [0.33, 0.97, 0], 0.014, m);
-    tube(k, m, [[0.24, 0.97, -0.26], [0.33, 1.0, -0.2], [0.37, 0.98, -0.07], [0.35, 0.97, 0], [0.37, 0.98, 0.07], [0.33, 1.0, 0.2], [0.24, 0.97, 0.26]], 0.011, 26, 7);
-    for (const s of [-1, 1]) rod(k, 0xa9683f, 0.018, [0.3, 0.988, s * 0.225], [0.2, 0.952, s * 0.275], 8);
-    k.add(new THREE.SphereGeometry(0.026, 10, 6, 0, TAU, 0, PI / 2), 0xe8c060, [0.36, 0.995, 0.11]);
-    // 藤編菜籃＋小花＋麵包
-    const [cx, cy] = [0.61, 0.86];
-    k.add(new THREE.CylinderGeometry(0.16, 0.125, 0.2, 18, 1, true), 0xcfa06a, [cx, cy, 0], [0, 0, 0], [0.92, 1, 1.12]).cyl(0xb98a52, [0.125, 0.125, 0.012, 18], [cx, cy - 0.095, 0]);
-    for (const y of [-0.06, 0, 0.06]) k.add(new THREE.TorusGeometry(0.143 + y * 0.18, 0.009, 5, 22), 0xb98a52, [cx, cy + y, 0], [PI / 2, 0, 0], [0.92, 1.12, 1]);
-    k.add(new THREE.TorusGeometry(0.163, 0.014, 6, 24), 0xa87a45, [cx, cy + 0.1, 0], [PI / 2, 0, 0], [0.92, 1.12, 1]);
-    k.cyl(0xe0a458, [0.028, 0.03, 0.3, 10], [cx + 0.02, cy + 0.11, -0.07], [0.35, 0, -0.35]).ball(0xe0a458, 0.029, [cx + 0.07, cy + 0.245, -0.12]);
-    for (let i = 0; i < 9; i++) k.ball(LEAF[i % 3], 0.045, [cx + cos(i * 0.7) * 0.075, cy + 0.09 + (i % 2) * 0.02, 0.03 + sin(i * 0.7) * 0.085], [1, 0.8, 1]);
-    for (const [x, z, c] of [[0.02, 0.1, 0xf6b3c4], [-0.06, 0.04, 0xffe08a], [0.08, 0.03, 0xfff6e8], [0.0, 0.0, 0xf3a07a]]) { for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; k.add(new THREE.SphereGeometry(0.022, 6, 4), c, [cx + x + cos(a) * 0.026, cy + 0.15, z + sin(a) * 0.026], [0, 0, 0], [1, 0.5, 1]); } k.ball(0xf0b040, 0.014, [cx + x, cy + 0.158, z]); }
+    bikeFrame(k, 0.74);
+    for (const x of WHEEL) bikeWheel(k, x, BIKE_R);
+    bikeCrank(k, PEDAL[0], PEDAL[1], 0.6);
+    rod(k, METAL, 0.009, [-0.02, 0.27, 0.05], [-0.1, 0.01, 0.17], 6); // 停車架
   },
   hammock(k) {
     for (const s of [-1, 1]) {
@@ -178,44 +221,56 @@ const B = {
     k.glow = { x: 0.1, y: 0.42, z: 0.52, color: 0xffd090 };
   },
   jeep(k) {
-    const [g1, g2, m] = [0x6f9468, 0x5f8259, 0xd9d4cc];
-    const side = (pts, c, w, z) => k.shape(c, pts, w, [0, 0, z]);
-    // 車身：引擎蓋、車斗、擋泥板；上面打開，坐著看得到人
-    k.box(TYRE, [2.9, 0.14, 1.1], [0, 0.42, 0], undefined, 0.03).box(g1, [1.06, 0.42, 1.24], [0.96, 0.84, 0], undefined, 0.07).box(g2, [0.98, 0.05, 1.04], [0.95, 1.06, 0], undefined, 0.024);
-    k.box(g2, [1.98, 0.1, 1.42], [-0.5, 0.53, 0], undefined, 0.02);
-    const bodySide = [[-1.5, 0.5], [0.46, 0.5], [0.46, 1.08], [0.22, 1.08], [0.12, 0.82], [-0.32, 0.82], [-0.46, 1.08], [-1.5, 1.08]];
-    for (const z of [-0.75, 0.7]) side(bodySide, g1, 0.05, z);
-    k.box(g1, [0.06, 0.56, 1.44], [-1.48, 0.8, 0], undefined, 0.02).box(g1, [0.08, 0.6, 1.44], [0.46, 0.78, 0], undefined, 0.02);
-    for (const z of [-0.735, 0.735]) k.box(CREAM, [1.02, 0.05, 0.02], [-0.98, 0.98, z], undefined, 0.006).box(CREAM, [0.86, 0.05, 0.016], [1.0, 0.94, z * 0.845], undefined, 0.006);
-    // 水箱罩、圓車燈、保險桿、絞盤繩
-    for (let i = 0; i < 7; i++) k.box(TYRE, [0.02, 0.24, 0.045], [1.495, 0.86, -0.21 + i * 0.07], undefined, 0.006);
-    for (const z of [-0.45, 0.45]) k.cyl(m, [0.12, 0.12, 0.04, 20], [1.49, 0.9, z], [0, 0, PI / 2]).cyl(0xfff0c0, [0.095, 0.095, 0.03, 20], [1.51, 0.9, z], [0, 0, PI / 2], true).cyl(0xf6a04a, [0.035, 0.035, 0.03, 12], [1.49, 0.72, z], [0, 0, PI / 2], true);
-    k.box(m, [0.1, 0.12, 1.5], [1.56, 0.5, 0], undefined, 0.04).box(m, [0.1, 0.12, 1.5], [-1.58, 0.5, 0], undefined, 0.04);
-    for (const z of [-0.55, 0.55]) k.box(0xe0503f, [0.03, 0.1, 0.12], [-1.515, 0.92, z], undefined, 0.01);
-    // 輪胎（有胎紋）＋拱形輪眉
-    for (const x of [-1.0, 1.0]) for (const s of [-1, 1]) {
-      const z = s * 0.74;
-      k.cyl(TYRE, [0.36, 0.36, 0.24, 26], [x, 0.38, z], [PI / 2, 0, 0]).add(new THREE.TorusGeometry(0.335, 0.045, 7, 26), TYRE, [x, 0.38, z + s * 0.1]);
-      for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; k.add(new THREE.BoxGeometry(0.05, 0.03, 0.25), 0x45414b, [x + cos(a) * 0.365, 0.38 + sin(a) * 0.365, z], [0, 0, a + PI / 2]); }
-      k.cyl(CREAM, [0.2, 0.2, 0.26, 20], [x, 0.38, z], [PI / 2, 0, 0]).cyl(m, [0.075, 0.075, 0.29, 14], [x, 0.38, z], [PI / 2, 0, 0]);
-      for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; k.ball(TYRE, 0.02, [x + cos(a) * 0.13, 0.38 + sin(a) * 0.13, z + s * 0.13]); }
-      k.add(new THREE.TorusGeometry(0.46, 0.055, 6, 18, PI * 0.9), g2, [x, 0.38, z * 0.96], [0, 0, PI * 0.05], [1, 1, 2.1]);
+    // 車頂封閉（作者 12/28 21:18）；車廂做高一點、窗戶透明，坐在裡面看得到人、頭也不會穿出車頂
+    const [g1, g2, m] = [0x6f9468, 0x5b7d55, 0xd9d4cc];
+    const Z = 0.76;
+    k.box(TYRE, [2.9, 0.14, 1.1], [0, 0.42, 0], undefined, 0.03).box(g2, [2.86, 0.1, 1.4], [0, 0.53, 0], undefined, 0.02);
+    // 下半身、引擎蓋
+    for (const s of [-1, 1]) k.box(g1, [2.32, 0.56, 0.07], [-0.36, 0.83, s * (Z - 0.02)], undefined, 0.028);
+    k.box(g1, [0.07, 0.56, 1.5], [-1.49, 0.83, 0], undefined, 0.028).box(g1, [0.78, 0.5, 1.3], [1.12, 0.8, 0], undefined, 0.09).box(g2, [0.66, 0.05, 1.06], [1.12, 1.055, 0], undefined, 0.024).box(g1, [0.08, 0.58, 1.46], [0.8, 0.83, 0], undefined, 0.02);
+    for (const s of [-1, 1]) k.box(CREAM, [2.3, 0.055, 0.02], [-0.36, 1.03, s * (Z + 0.018)], undefined, 0.006).box(CREAM, [0.68, 0.055, 0.02], [1.14, 0.92, s * 0.655], undefined, 0.006);
+    // 車廂：柱子、上緣、車頂（奶油色圓角）
+    for (const s of [-1, 1]) {
+      const z = s * (Z - 0.03);
+      for (const x of [-1.47, -0.72, 0.02]) k.box(g1, [0.075, 0.94, 0.06], [x, 1.54, z], undefined, 0.018);
+      rod(k, g1, 0.038, [0.8, 1.08, z], [0.68, 1.98, z], 8);
+      k.box(g1, [2.18, 0.07, 0.06], [-0.4, 1.975, z], undefined, 0.02).box(g1, [2.26, 0.05, 0.065], [-0.36, 1.115, z], undefined, 0.018);
+      // 門縫、門把、後照鏡
+      for (const x of [-0.7, 0.04, 0.72]) k.box(g2, [0.014, 0.5, 0.012], [x, 0.85, s * (Z + 0.013)], undefined, 0.002);
+      for (const x of [-0.56, 0.18]) k.box(m, [0.13, 0.032, 0.03], [x, 0.94, s * (Z + 0.03)], undefined, 0.012);
+      rod(k, m, 0.012, [0.76, 1.2, s * Z], [0.8, 1.25, s * (Z + 0.14)], 5); k.box(g2, [0.04, 0.17, 0.12], [0.8, 1.29, s * (Z + 0.19)], undefined, 0.018);
     }
-    // 擋風玻璃（往後斜）、防滾架、方向盤、座椅
-    for (const z of [-0.62, 0.62]) rod(k, g2, 0.03, [0.5, 1.06, z], [0.36, 1.58, z], 8);
-    rod(k, g2, 0.03, [0.36, 1.58, -0.64], [0.36, 1.58, 0.64], 8); rod(k, g2, 0.03, [0.5, 1.09, -0.64], [0.5, 1.09, 0.64], 8);
-    k.glass = [[0.43, 1.335, 0], [0, 0, 0.26], [0.012, 0.46, 1.2]];
-    for (const z of [-0.6, 0.6]) tube(k, m, [[-1.4, 1.05, z], [-1.36, 1.6, z], [-1.3, 1.72, z * 0.86]], 0.03, 12, 8);
-    rod(k, m, 0.03, [-1.3, 1.72, -0.52], [-1.3, 1.72, 0.52], 8);
-    rod(k, TYRE, 0.02, [0.42, 0.95, 0.32], [0.24, 1.1, 0.32], 6); k.add(new THREE.TorusGeometry(0.15, 0.018, 7, 22), 0x7a4d30, [0.24, 1.11, 0.32], [0, PI / 2, -0.7]);
-    for (const [x, z, w] of [[-0.02, 0.33, 0.5], [-0.02, -0.33, 0.5], [-1.0, -0.3, 0.56]]) k.box(0xc98a5c, [0.46, 0.13, w], [x, 0.66, z], undefined, 0.05).box(0xc98a5c, [0.12, 0.42, w], [x - 0.24, 0.9, z], [0, 0, 0.14], 0.05).box(0xb5774a, [0.1, 0.1, w * 0.7], [x - 0.27, 1.13, z], [0, 0, 0.14], 0.04);
-    // 後面的行李：皮箱、睡袋、木箱、營燈；車尾備胎
-    k.box(0xd9574a, [0.42, 0.3, 0.34], [-1.12, 0.73, 0.42], undefined, 0.05).box(CREAM, [0.05, 0.305, 0.346], [-1.2, 0.73, 0.42], undefined, 0.01).box(CREAM, [0.05, 0.305, 0.346], [-1.02, 0.73, 0.42], undefined, 0.01);
-    k.box(0xe8b45a, [0.36, 0.22, 0.3], [-1.12, 0.99, 0.42], [0, 0.12, 0], 0.045);
-    k.cyl(0x8fc1b4, [0.1, 0.1, 0.34, 18], [-1.12, 1.2, 0.42], [PI / 2, 0, 0.1]).add(new THREE.TorusGeometry(0.102, 0.012, 5, 18), CREAM, [-1.12, 1.2, 0.33]).add(new THREE.TorusGeometry(0.102, 0.012, 5, 18), CREAM, [-1.12, 1.2, 0.5]);
-    k.cyl(TYRE, [0.33, 0.33, 0.17, 24], [-1.6, 1.0, 0], [0, 0, PI / 2]).cyl(CREAM, [0.23, 0.23, 0.185, 22], [-1.6, 1.0, 0], [0, 0, PI / 2]);
-    const s5 = Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * TAU + PI / 2; const r = i % 2 ? 0.07 : 0.15; return [cos(a) * r, sin(a) * r]; });
-    k.shape(0xe8b45a, s5, 0.012, [-1.705, 1.0, 0], [0, -PI / 2, 0]);
+    k.box(g1, [0.06, 0.07, 1.42], [-1.47, 1.975, 0], undefined, 0.02).box(g1, [0.06, 0.07, 1.42], [0.68, 1.975, 0], undefined, 0.02).box(g1, [0.06, 0.05, 1.42], [-1.47, 1.115, 0], undefined, 0.018);
+    k.box(CREAM, [2.36, 0.11, 1.62], [-0.4, 2.045, 0], undefined, 0.05);
+    k.panes = [[[-1.095, 1.545], [0.68, 0.82]], [[-0.35, 1.545], [0.68, 0.82]], [[0.385, 1.545], [0.66, 0.82]]];
+    // 水箱罩、圓車燈、方向燈、保險桿
+    for (let i = 0; i < 7; i++) k.box(TYRE, [0.02, 0.24, 0.045], [1.515, 0.84, -0.21 + i * 0.07], undefined, 0.006);
+    for (const z of [-0.45, 0.45]) k.cyl(m, [0.13, 0.13, 0.04, 20], [1.505, 0.88, z], [0, 0, PI / 2]).cyl(0xfff0c0, [0.102, 0.102, 0.03, 20], [1.525, 0.88, z], [0, 0, PI / 2], true).cyl(0xf6a04a, [0.036, 0.036, 0.03, 12], [1.505, 0.69, z], [0, 0, PI / 2], true);
+    for (const x of [-1.59, 1.59]) k.box(m, [0.1, 0.12, 1.5], [x, 0.5, 0], undefined, 0.04);
+    for (const z of [-0.58, 0.58]) k.box(0xe0503f, [0.03, 0.12, 0.1], [-1.535, 0.92, z], undefined, 0.01);
+    // 輪胎（有胎紋）＋輪眉
+    for (const x of [-0.98, 1.02]) for (const s of [-1, 1]) {
+      const z = s * 0.74;
+      k.cyl(TYRE, [0.36, 0.36, 0.24, 24], [x, 0.38, z], [PI / 2, 0, 0]).add(new THREE.TorusGeometry(0.335, 0.045, 6, 24), TYRE, [x, 0.38, z + s * 0.1]);
+      for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; k.add(new THREE.BoxGeometry(0.05, 0.03, 0.25), 0x45414b, [x + cos(a) * 0.365, 0.38 + sin(a) * 0.365, z], [0, 0, a + PI / 2]); }
+      k.cyl(CREAM, [0.2, 0.2, 0.27, 20], [x, 0.38, z], [PI / 2, 0, 0]).cyl(m, [0.075, 0.075, 0.3, 14], [x, 0.38, z], [PI / 2, 0, 0]);
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; k.ball(TYRE, 0.02, [x + cos(a) * 0.13, 0.38 + sin(a) * 0.13, z + s * 0.135]); }
+      k.add(new THREE.TorusGeometry(0.46, 0.055, 6, 18, PI * 0.92), g2, [x, 0.38, z * 0.97], [0, 0, PI * 0.04], [1, 1, 2.1]);
+    }
+    // 裡面：方向盤、座椅
+    rod(k, TYRE, 0.02, [0.76, 1.0, 0.14], [0.66, 1.06, 0.14], 6); k.add(new THREE.TorusGeometry(0.15, 0.018, 6, 20), 0x7a4d30, [0.64, 1.08, 0.14], [0, PI / 2, -0.6]);
+    for (const [x, z] of [[0.17, 0.12], [-0.9, -0.12]]) k.box(0xc98a5c, [0.5, 0.12, 0.8], [x, 0.61, z], undefined, 0.05).box(0xc98a5c, [0.1, 0.5, 0.8], [x - 0.42, 0.88, z], [0, 0, 0.1], 0.045);
+    // 車頂架＋行李：紅皮箱、黃袋子、睡袋、營燈
+    for (const z of [-0.6, 0.6]) { rod(k, DARK, 0.022, [-1.4, 2.2, z], [0.5, 2.2, z], 8); for (const x of [-1.3, -0.45, 0.4]) rod(k, DARK, 0.018, [x, 2.08, z], [x, 2.2, z], 6); }
+    for (const x of [-1.4, -1.0, -0.6, -0.2, 0.2, 0.5]) rod(k, DARK, 0.018, [x, 2.2, -0.6], [x, 2.2, 0.6], 6);
+    k.box(0xd9574a, [0.62, 0.27, 0.46], [-0.95, 2.35, 0.25], undefined, 0.05); for (const x of [-1.1, -0.8]) k.box(CREAM, [0.06, 0.276, 0.466], [x, 2.35, 0.25], undefined, 0.012);
+    k.add(new THREE.TorusGeometry(0.06, 0.012, 5, 12, PI), DARK, [-0.95, 2.48, 0.25]);
+    k.box(0xe8b45a, [0.5, 0.24, 0.42], [-0.3, 2.33, -0.22], [0, 0.12, 0], 0.07).cyl(0x8fc1b4, [0.12, 0.12, 0.5, 18], [-0.95, 2.33, -0.3], [PI / 2, 0, 0]);
+    for (const z of [-0.44, -0.16]) k.add(new THREE.TorusGeometry(0.122, 0.012, 5, 18), CREAM, [-0.95, 2.33, z]);
+    k.cyl(0x3f6f62, [0.06, 0.066, 0.03, 14], [0.22, 2.235, 0.24]).cyl(0xffd98a, [0.045, 0.045, 0.09, 12], [0.22, 2.295, 0.24], undefined, true).cyl(0x3f6f62, [0.025, 0.06, 0.045, 14], [0.22, 2.36, 0.24]);
+    // 車尾備胎（中間一顆星星）
+    k.cyl(TYRE, [0.34, 0.34, 0.17, 24], [-1.61, 1.02, 0], [0, 0, PI / 2]).cyl(CREAM, [0.24, 0.24, 0.185, 22], [-1.61, 1.02, 0], [0, 0, PI / 2]);
+    k.shape(0xe8b45a, Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * TAU + PI / 2; const r = i % 2 ? 0.075 : 0.16; return [cos(a) * r, sin(a) * r]; }), 0.012, [-1.716, 1.02, 0], [0, -PI / 2, 0]);
   },
   xm_doorarch(k) {
     for (const s of [-1, 1]) k.cyl(WOOD, [0.02, 0.026, 0.92, 9], [s * 0.36, 0.46, 0]).cyl(DARK, [0.05, 0.058, 0.03, 12], [s * 0.36, 0.015, 0]);
@@ -433,11 +488,14 @@ export function buildYardBig(id) {
   B[id](k);
   const g = k.build();
   if (k.glow) g.userData.glow = k.glow;
-  if (k.glass) {
-    const [p, r, [w, h, d]] = k.glass;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: 0xd8f0f6, transparent: true, opacity: 0.28, roughness: 0.1, depthWrite: false }));
-    m.position.set(...p);
-    m.rotation.set(...r);
+  if (k.panes) {
+    // 🚙 透明窗戶（合成一塊）：旁邊各 3 片、前後各 1 片
+    const list = [];
+    const pane = (w, h, x, y, z, ry, rz = 0) => list.push(new THREE.PlaneGeometry(w, h).applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, rz, 'ZYX')), new THREE.Vector3(1, 1, 1))));
+    for (const s of [-1, 1]) for (const [[x, y], [w, h]] of k.panes) pane(w, h, x, y, s * 0.73, s > 0 ? 0 : PI);
+    pane(1.4, 0.88, 0.75, 1.54, 0, PI / 2, 0.13);
+    pane(1.4, 0.84, -1.47, 1.545, 0, -PI / 2);
+    const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshStandardMaterial({ color: 0xe6f4f2, emissive: 0xffd890, emissiveIntensity: 0.16, transparent: true, opacity: 0.24, roughness: 0.1, depthWrite: false, side: THREE.DoubleSide }));
     m.userData.ownMat = true;
     g.add(m);
   }
