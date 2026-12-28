@@ -112,14 +112,22 @@ export function buildSignModel(style) {
     S(-0.34, 0.79, 0.05, 0.026, 0xfff0b0);
     glow = { x: 0.1, y: 1.47, z: 0, color: 0xffe08a };
   } else if (style === 'galaxy') {
-    for (const x of [-0.29, 0.29]) k.cyl(0x8f9cc8, [0.03, 0.036, 0.56, 12], [x, 0.28, 0]).ball(0xe8cf8a, 0.042, [x, 0.03, 0], [1.2, 0.6, 1.2]);
+    for (const x of [-0.29, 0.29]) k.cyl(0x8f9cc8, [0.03, 0.036, 0.56, 12], [x, 0.28, -0.012]).ball(0xe8cf8a, 0.042, [x, 0.03, 0], [1.2, 0.6, 1.2]);
     const half = (r, dy = 0) => { const p = [[-r, 0.0 - dy], [r, 0.0 - dy]]; for (let i = 0; i <= 28; i++) { const a = (i / 28) * PI; p.push([cos(a) * r, 0.2 + sin(a) * r * 0.86]); } return p; };
     k.shape(0xe8cf8a, half(0.465, 0.022), 0.045, [0, 0.475, -0.025]);
     k.shape(0x222c5e, half(0.435), 0.056, [0, 0.48, -0.025]);
     k.shape(0x2f3d7c, half(0.33).map(([x, y]) => [x, y * 0.94 + 0.02]), 0.06, [0, 0.49, -0.025]);
     // 小月亮＋土星＋一圈會亮的星星
-    k.add(new THREE.TorusGeometry(0.045, 0.017, 8, 18, PI * 1.25), 0xfff0b8, [-0.2, 0.93, 0.04], [0, 0, 0.9], 1, true);
-    k.add(new THREE.SphereGeometry(0.034, 12, 10), 0xf6b8d0, [0.21, 0.93, 0.04], [0, 0, 0], 1, true).add(new THREE.TorusGeometry(0.056, 0.006, 6, 22), 0xffe6a8, [0.21, 0.93, 0.045], [1.2, 0.3, 0], 1, true);
+    // 🌙 標準彎月：大圓挖掉一個小圓，兩端尖尖的（作者 12/28 21:04）
+    const [R, r, d] = [0.064, 0.053, 0.029];
+    const mx = (R * R - r * r + d * d) / (2 * d);
+    const my = Math.sqrt(R * R - mx * mx);
+    const [p, q] = [Math.atan2(my, mx), Math.atan2(my, mx - d)];
+    const moon = new THREE.Shape();
+    for (let i = 0; i <= 28; i++) { const a = p + (i / 28) * (TAU - p * 2); moon[i ? 'lineTo' : 'moveTo'](cos(a) * R, sin(a) * R); }
+    for (let i = 1; i < 24; i++) { const a = TAU - q - (i / 24) * (TAU - q * 2); moon.lineTo(d + cos(a) * r, sin(a) * r); }
+    k.add(new THREE.ExtrudeGeometry(moon, { depth: 0.012, bevelEnabled: false }), 0xfff0b8, [-0.205, 0.925, 0.034], [0, 0, 0.45], 1, true);
+    k.add(new THREE.SphereGeometry(0.034, 12, 10), 0xf6b8d0, [0.21, 0.93, 0.088], [0, 0, 0], 1, true).add(new THREE.TorusGeometry(0.056, 0.006, 6, 28), 0xffe6a8, [0.21, 0.93, 0.088], [1.2, 0.3, 0], 1, true);
     for (let i = 0; i < 11; i++) { const a = PI * (0.03 + (i / 10) * 0.94); const [x, y] = [cos(a) * 0.45, 0.68 + sin(a) * 0.39]; k.add(new THREE.OctahedronGeometry(0.018 + (i % 3) * 0.008, 0), i % 2 ? 0xcfe6ff : 0xfff2b0, [x, y, 0.045], [0, 0, 0], [1, 1.35, 0.6], true); twinkle.push([x, y, 0.045]); }
     glow = { x: 0, y: 0.9, z: 0.05, color: 0x9ab8ff };
   } else if (style === 'empty') {
