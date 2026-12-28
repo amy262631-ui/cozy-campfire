@@ -53,6 +53,7 @@ function shoot(obj, { yaw = 0.45, up = 0.22, zoom = 1, focus = null }) {
   cx.drawImage(R.domElement, 0, 0, S, S);
   return out.toDataURL('image/webp', 0.82);
 }
+const FOIL = { yaw: 0.2, up: 0.04, zoom: 1.1 }; // 🎈
 const VIEW = {
   head: { up: 0.24, zoom: 1.12, yaw: 0.4 }, back: { yaw: Math.PI + 0.5, zoom: 1.12 }, hand: { yaw: 0.6, zoom: 1.12 },
 };
@@ -116,7 +117,7 @@ window.take = (path) => {
     g.add(buildOutfit(key));
     g.traverse((x) => x.userData.strap && (x.visible = false)); // 背帶單獨看很怪，不拍
     if (o.kind === 'shell' || o.kind === 'pinepack') return (g.rotation.y = Math.PI), shoot(g, { yaw: o.kind === 'shell' ? 1.05 : 0.5, zoom: 1.12 }); // 轉過來對著光，顏色才亮
-    return shoot(g, VIEW[o.slot] ?? {});
+    return shoot(g, (o.kind === 'foil' ? FOIL : VIEW[o.slot]) ?? {});
   }
   if (dir === 'f') return g.add(buildFurniture(key, key === 'bug_house' ? { bugs: [{ id: 'blue_morpho' }, { id: 'rhino' }, { id: 'ladybug' }, { id: 'snail' }] } : {})), g.children[0].userData.show?.(), g.children[0].userData.tick?.(0.05, 0.5), shoot(g, { yaw: 0.6, up: 0.4, zoom: 1.12 });
   if (dir === 'y') return g.add(key.startsWith('lan_') ? buildLantern(key) : buildYard(key)), shoot(g, { yaw: 0.55, up: 0.3, zoom: 1.12 });

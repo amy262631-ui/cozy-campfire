@@ -289,6 +289,13 @@ export const OUTFITS = [
   // 📦 2027/4 紙箱機器人（作者 12/24 13:55 看模擬圖說可；模型在 player/outfitBox.js；跳舞、拜拜或兩台站一起燈會閃）
   { id: 'box_head', slot: 'head', kind: 'boxhead', c1: 0xcf9d63, c2: 0xe85a4a, icon: '🤖', zh: '紙箱機器人頭套', src: 'fish', set: 'robot', from: '2027-04-01', price: 150 },
   { id: 'box_body', slot: 'coat', kind: 'boxbody', c1: 0xcf9d63, c2: 0x4a90d8, icon: '📦', zh: '紙箱機器人身體', src: 'fish', set: 'robot', from: '2027-04-01', price: 240 },
+  // 🎈 2027/5/1 造型氣球（作者 12/28 20:51「3 可以」；模型 player/balloonModels.js、怎麼飄 player/balloon.js）
+  { id: 'foil_bear', slot: 'hand', kind: 'foil', st: 'bear', c1: 0xe2b184, c2: 0xe2b184, colors: [[0xe2b184, 0xe2b184], [0xf4b6c4, 0xf4b6c4], [0xbfa8e0, 0xbfa8e0]], czh: ['奶茶', '粉紅', '薰衣草'], icon: '🐻', zh: '小熊氣球', src: 'fish', from: '2027-05-01', price: 150 },
+  { id: 'foil_bunny', slot: 'hand', kind: 'foil', st: 'bunny', c1: 0xfaf0e6, c2: 0xfaf0e6, colors: [[0xfaf0e6, 0xfaf0e6], [0xf7bccb, 0xf7bccb], [0xa9d3ea, 0xa9d3ea]], czh: ['牛奶白', '粉紅', '天空藍'], icon: '🐰', zh: '小兔氣球', src: 'fish', from: '2027-05-01', price: 150 },
+  { id: 'foil_star', slot: 'hand', kind: 'foil', st: 'star', c1: 0xffd76a, c2: 0xffd76a, colors: [[0xffd76a, 0xffd76a], [0xf6a9bd, 0xf6a9bd], [0x9cc4f2, 0x9cc4f2]], czh: ['鵝黃', '粉紅', '天空藍'], icon: '⭐', zh: '星星氣球', src: 'fish', from: '2027-05-01', price: 150 },
+  { id: 'foil_heart', slot: 'hand', kind: 'foil', st: 'heart', c1: 0xf28a9c, c2: 0xf28a9c, colors: [[0xf28a9c, 0xf28a9c], [0xf9c4a4, 0xf9c4a4], [0xc3a5e6, 0xc3a5e6]], czh: ['莓果紅', '蜜桃橘', '薰衣草'], icon: '❤️', zh: '愛心氣球', src: 'fish', from: '2027-05-01', price: 150 },
+  { id: 'foil_whale', slot: 'hand', kind: 'foil', st: 'whale', c1: 0x8fc3ea, c2: 0x8fc3ea, colors: [[0x8fc3ea, 0x8fc3ea], [0xf5b5c6, 0xf5b5c6], [0x9adcc8, 0x9adcc8]], czh: ['天空藍', '粉紅', '薄荷綠'], icon: '🐳', zh: '鯨魚氣球', src: 'fish', from: '2027-05-01', price: 150 },
+  { id: 'foil_trio', slot: 'hand', kind: 'foil', st: 'trio', c1: 0xf28a9c, c2: 0xffd76a, colors: [[0xf28a9c, 0xffd76a], [0xf9c4a4, 0xf6a9bd], [0xc3a5e6, 0x9cc4f2]], czh: ['繽紛', '蜜桃', '星空'], icon: '🎈', zh: '一束造型氣球', src: 'pass', month: '2027-05', price: 200 },
 ];
 // 🪄 hold：12/18 作者「魔法少女三套明年推，先隱藏銷售，後面要改設計」→ 小舖、衣櫃、月票每月造型都先不出現（有的人照樣看得到自己的）
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish' && !o.gone); // gone：不賣了（12/18 女僕圍裙併進洋裝）

@@ -10,6 +10,7 @@ import { lerpAngle } from '../player/Player.js';
 import { unpackFish } from '../fishing/fishData.js';
 import { outfitOfCode, okC } from '../game/outfits.js';
 import { kiteOff } from '../player/kite.js';
+import { balloonOff } from '../player/balloon.js';
 import { RP_OUTFIT } from '../game/redpack.js';
 import { SpiritFollower } from '../player/spiritFollower.js';
 import { buildMerchantCart } from '../rooms/merchantCart.js';
@@ -334,6 +335,7 @@ class RemotePlayer {
 
   dispose() {
     kiteOff(this.character); // 🪁
+    balloonOff(this.character); // 🎈
     this.tag.material.map.dispose();
     this.tag.material.dispose();
     this.group.traverse((o) => {

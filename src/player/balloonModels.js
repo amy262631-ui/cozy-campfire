@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /**
- * 🎈 造型氣球（作者 12/28 19:33「風箏之外也能有造型氣球」；5 月一般商品，模擬圖確認後才接進造型）
- *   鋁箔氣球：鼓鼓的、有一圈壓邊、會反光；buildFoil(形狀, 色號) → Group（下面的小尾巴在原點，線從這裡接）
+ * 🎈 造型氣球（作者 12/28 19:33「風箏之外也能有造型氣球」；5 月一般商品 5 款各 150、一束 3 顆 5 月月票 200）
+ *   鋁箔氣球：鼓鼓的、有一圈壓邊、會反光；foilMesh(形狀, 色號) → Mesh（下面的小尾巴在原點，線從這裡接）
+ *   ⚡ 一顆合成一塊、同款同色大家共用；拿在手上怎麼飄在 balloon.js
  */
 export const FOILS = {
   bear: [0xe2b184, 0xf4b6c4, 0xbfa8e0],
@@ -11,7 +13,7 @@ export const FOILS = {
   heart: [0xf28a9c, 0xf9c4a4, 0xc3a5e6],
   whale: [0x8fc3ea, 0xf5b5c6, 0x9adcc8],
 };
-const foil = (c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.3, metalness: 0.08, clearcoat: 1, clearcoatRoughness: 0.12 });
+const foil = (c) => new THREE.MeshBasicMaterial({ color: c }); // 只用來記顏色，最後合成一塊
 const flat = (c) => new THREE.MeshBasicMaterial({ color: c });
 
 /** 把平面外框吹鼓：中間厚、邊緣薄（像真的鋁箔氣球），外圍留一圈壓邊 */
@@ -56,7 +58,7 @@ const oval = (w, h, x = 0, y = 0, tilt = 0) => curve((a) => { const [p, q] = [co
 const HEART = curve((a) => [0.0142 * 16 * sin(a) ** 3, 0.0142 * (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a))]).reverse();
 const STAR = curve((a) => { const r = 0.205 + 0.062 * cos(5 * (a - PI / 2)) + 0.012 * cos(10 * (a - PI / 2)); return [cos(a) * r * 1.08, sin(a) * r * 1.08]; });
 
-export function buildFoil(kind, colorI = 0) {
+function buildFoil(kind, colorI = 0) {
   const g = new THREE.Group();
   const c = new THREE.Color(FOILS[kind][colorI]);
   const main = foil(c);
@@ -64,7 +66,7 @@ export function buildFoil(kind, colorI = 0) {
   const deep = foil(c.clone().lerp(new THREE.Color(0xf08aa0), 0.45));
   const body = new THREE.Group();
   g.add(body);
-  const rim = (o, k, m) => { const e = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(o.map(([x, y]) => new THREE.Vector2(x, y)))), new THREE.MeshStandardMaterial({ color: c.clone().multiplyScalar(0.9), roughness: 0.5, side: THREE.DoubleSide })); const cx = o.reduce((a, p) => a + p[0], 0) / o.length; const cy = o.reduce((a, p) => a + p[1], 0) / o.length; e.scale.setScalar(k); e.position.set(cx * (1 - k), cy * (1 - k), m); body.add(e); };
+  const rim = (o, k, m) => { const e = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(o.map(([x, y]) => new THREE.Vector2(x, y)))), foil(c.clone().multiplyScalar(0.9))); const cx = o.reduce((a, p) => a + p[0], 0) / o.length; const cy = o.reduce((a, p) => a + p[1], 0) / o.length; e.scale.setScalar(k); e.position.set(cx * (1 - k), cy * (1 - k), m); body.add(e); };
   const add = (o, d, m, z = 0, edge = true) => { const q = new THREE.Mesh(puff(o, d), m); q.position.z = z; body.add(q); if (edge) rim(o, 1.055, z); return q; };
   const dot = (x, y, z, r, col, sx = 1, sy = 1) => { const q = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), flat(col)); q.position.set(x, y, z); q.scale.set(sx, sy, 0.35); body.add(q); };
   const face = (o, d, y, w = 0.075, s = 1) => {
@@ -95,7 +97,7 @@ export function buildFoil(kind, colorI = 0) {
     for (const k of [-1, 0, 1]) dot(0.05 + k * 0.045, 0.415 + (k ? 0 : 0.035), 0, 0.017, 0xd8f0ff, 0.8, 1.4);
   }
   // 反光：左上一道白白的亮
-  const gl = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false }));
+  const gl = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), foil(c.clone().lerp(new THREE.Color(0xffffff), 0.82)));
   const G = { bear: [-0.13, 0.305, 0.083], bunny: [-0.12, 0.29, 0.082], star: [-0.075, 0.325, 0.058], heart: [-0.11, 0.335, 0.083], whale: [-0.06, 0.29, 0.098] }[kind];
   gl.position.set(...G);
   gl.rotation.z = 0.7;
@@ -106,4 +108,35 @@ export function buildFoil(kind, colorI = 0) {
   g.add(knot);
   body.position.y = kind === 'heart' ? -0.02 : kind === 'star' ? -0.05 : 0;
   return g;
+}
+
+const cache = new Map();
+let mat = null;
+/** 一顆氣球（共用形狀和材質，不用丟） */
+export function foilMesh(kind, colorI = 0) {
+  const key = `${kind}~${colorI}`;
+  if (!cache.has(key)) {
+    const g = buildFoil(kind, colorI);
+    g.updateMatrixWorld(true);
+    const list = [];
+    g.traverse((o) => {
+      if (!o.isMesh) return;
+      const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      for (const k of Object.keys(q.attributes)) if (!['position', 'normal'].includes(k)) q.deleteAttribute(k);
+      q.applyMatrix4(o.matrixWorld);
+      const a = new Float32Array(q.attributes.position.count * 3);
+      for (let i = 0; i < a.length; i += 3) o.material.color.toArray(a, i);
+      q.setAttribute('color', new THREE.BufferAttribute(a, 3));
+      list.push(q);
+      o.geometry.dispose();
+    });
+    cache.set(key, mergeGeometries(list));
+  }
+  mat ??= Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.26, metalness: 0.05, side: THREE.DoubleSide }), { userData: { shared: true } });
+  mat.onBeforeCompile = (sh) => (sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * 0.22;')); // 晚上也看得到顏色
+  const m = new THREE.Mesh(cache.get(key), mat);
+  m.castShadow = true;
+  m.name = 'pass';
+  m.userData.shared = true;
+  return m;
 }

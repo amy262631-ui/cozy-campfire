@@ -1447,6 +1447,7 @@ async function init() {
     ['👜', '包包', ['docbag', 'bagpicnic', 'baground', 'bagbear', 'bagtote', 'bagtackle', 'bagmess']],
     ['☂️', '雨傘', ['pbrolly']],
     ['🪁', '風箏', ['kite']],
+    ['🎈', '氣球', ['foil']],
     ['🪄', '魔杖', ['mgwand', 'hwand']],
     // 💇 12/24 作者「可」：頭髮分三類（馬尾、丸子頭、辮子都算綁髮）
     ['🌊', '長髮', ['h_long']],

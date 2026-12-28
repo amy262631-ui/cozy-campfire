@@ -1,55 +1,10 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Kit } from './kit.js';
 
 /**
  * 🏪🏛️ 12/28 作者「商店小舖模型優化、標本櫃外型優化」：營火廣場兩個大家每天看的東西換新外型
  *   位置、大小、正面方向、互動都不變；全部零件合成一塊（顏色寫在頂點上），比舊的一塊一塊拼還省
  */
-class Kit {
-  constructor() {
-    this.solid = [];
-    this.lit = [];
-  }
-  add(geo, color, [x = 0, y = 0, z = 0] = [], [rx = 0, ry = 0, rz = 0] = [], s = 1, lit = false) {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal'].includes(k)) g.deleteAttribute(k);
-    const v = Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(s, s, s);
-    g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), v));
-    const c = new THREE.Color(color);
-    const n = g.attributes.position.count;
-    const a = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) c.toArray(a, i * 3);
-    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-    (lit ? this.lit : this.solid).push(g);
-    return this;
-  }
-  box(c, [w, h, d], p, r, bevel = 0.02) {
-    return this.add(new RoundedBoxGeometry(w, h, d, 2, Math.min(bevel, w / 2.1, h / 2.1, d / 2.1)), c, p, r);
-  }
-  cyl(c, [a, b, h, n = 14], p, r, lit = false) {
-    return this.add(new THREE.CylinderGeometry(a, b, h, n), c, p, r, 1, lit);
-  }
-  ball(c, r0, p, s = 1, lit = false) {
-    return this.add(new THREE.SphereGeometry(r0, 16, 12), c, p, [0, 0, 0], s, lit);
-  }
-  lathe(c, pts, p, r, n = 18, s = 1) {
-    return this.add(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n), c, p, r, s);
-  }
-  shape(c, pts, depth, p, r) {
-    const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
-    return this.add(new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false }), c, p, r);
-  }
-  build() {
-    const g = new THREE.Group();
-    const m = new THREE.Mesh(mergeGeometries(this.solid), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide }));
-    m.castShadow = m.receiveShadow = true;
-    g.add(m);
-    if (this.lit.length) g.add(new THREE.Mesh(mergeGeometries(this.lit), new THREE.MeshBasicMaterial({ vertexColors: true })));
-    for (const q of [...this.solid, ...this.lit]) q.dispose();
-    return g;
-  }
-}
 const { PI, sin, cos } = Math;
 
 /** 🏮 吊著的小油燈（燈罩、玻璃會亮） */

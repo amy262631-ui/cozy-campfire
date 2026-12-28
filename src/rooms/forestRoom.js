@@ -1024,7 +1024,7 @@ export function createForestRoom() {
 
     update(dt, t, camera, actions) {
       if (actions) lastActions = actions;
-      extras.update(dt, t);
+      extras.update(dt, t, actions?.player?.position);
       treasures.update(dt, t, actions?.player?.position);
       xevBox.update(dt, t);
       nyBox.update(dt, t);

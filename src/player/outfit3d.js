@@ -12,6 +12,7 @@ import { downPattern, chefPattern, addChefTrim, addDownTrim, buildChefHat, build
 import { buildHair } from './hair3d.js';
 import { buildBox } from './outfitBox.js'; // 📦 2027/4 紙箱機器人
 import { buildKite } from './kite.js'; // 🪁 2027/3 我的魚風箏
+import { buildFoilShow } from './balloon.js'; // 🎈 2027/5 造型氣球
 import { buildBugSuit } from './outfitBug.js'; // 🐛🦋 2027/3 毛毛蟲變蝴蝶裝
 import { buildManga } from './outfitManga.js'; // 💢 2027/1 漫畫符號髮夾
 import { happiPattern, buildFoxMask } from './outfitEnnichi.js'; // 🏮 12/19 緣日：法被、狐狸面具
@@ -362,6 +363,9 @@ export function buildOutfit(id, opts = {}) {
       break;
     case 'kite': // 🪁 衣帽架、拍圖用（角色手上的是 player/kite.js 自己畫）
       if (!opts.held) g.add(buildKite(cIdx || 0));
+      break;
+    case 'foil': // 🎈 角色手上的是 player/balloon.js 自己畫
+      if (!opts.held) g.add(buildFoilShow(o.st, cIdx || 0));
       break;
     case 'bugsuit':
       buildBugSuit(g, cIdx || 0); // 🐛🦋

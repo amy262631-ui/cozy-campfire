@@ -3,6 +3,8 @@ import { lowpoly, makeSign } from './shared.js';
 import { museumItems } from '../game/museum.js';
 import { t } from '../i18n/i18n.js';
 import { buildTrinket } from './trinketModels.js';
+import { museumModel, CASE_LIFT } from './campStalls.js';
+import { picUrl } from '../ui/itemPic.js';
 
 const polar = (a, r) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r });
 
@@ -38,72 +40,100 @@ function buildBin() {
 }
 
 /**
- * 標本櫃的正面：一張畫布畫出所有格子，捐了的格子畫上圖示（每次有人捐就重畫）
+ * 🏛️ 標本櫃（作者 12/28 選 B）：一次展示 48 格大格子、放實物圖，走近時每 15 秒換一批；全部的清單照舊按 E 看
+ *   ⚡ 只有人在附近才換、才下載那一批的圖；一張畫布重複用
  */
+const COLS = 8;
+const ROWS = 6;
+const CELL = 128;
+const SWAP = 15;
 function buildMuseum() {
-  const g = new THREE.Group();
-  const wood = lowpoly(0x6a4a30);
-  const dark = lowpoly(0x3e2a1c);
   const W = 2.6;
   const H = 2.2;
   const D = 0.5;
-  // 櫃子本體＋屋頂
-  const body = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), wood);
-  body.position.y = H / 2;
-  g.add(body);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(W + 0.3, 0.14, D + 0.3), dark);
-  roof.position.y = H + 0.07;
-  g.add(roof);
-  for (const s of [-1, 1]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.2, D), dark);
-    leg.position.set(s * (W / 2 - 0.1), 0.1, 0);
-    g.add(leg);
-  }
-  // 正面玻璃格子（畫布貼圖）
-  const ITEMS = museumItems(); // 11/22 擴充後格子變多：一排放 16 格
-  const COLS = ITEMS.length > 300 ? 20 : ITEMS.length > 160 ? 16 : 12; // 11/28 加料理展示、傳說目擊牆：一排 20 格
-  const ROWS = Math.ceil(ITEMS.length / COLS);
+  const g = museumModel(W, H, D);
   const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = Math.round((1024 * (H - 0.3)) / (W - 0.2));
+  c.width = COLS * CELL;
+  c.height = ROWS * CELL;
   const ctx = c.getContext('2d');
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const front = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.2, H - 0.3), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-  front.position.set(0, H / 2 + 0.03, D / 2 + 0.005);
+  front.position.set(0, H / 2 + 0.03 + CASE_LIFT, D / 2 + 0.005);
   g.add(front);
-  // 暖暖的櫃內燈（光暈，不用真的燈）
-  const halo = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.6, H + 0.4), new THREE.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0.08, depthWrite: false }));
-  halo.position.set(0, H / 2, D / 2 + 0.02);
-  g.add(halo);
+  // 擋鏡頭用的簡單方塊（看不到；用整個櫃子去算太花效能）
+  const block = new THREE.Mesh(new THREE.BoxGeometry(W, H + CASE_LIFT, D));
+  block.position.y = (H + CASE_LIFT) / 2;
+  block.visible = false;
+  g.add(block);
 
-  function draw(museum = {}) {
-    const cw = c.width / COLS;
-    const ch = c.height / ROWS;
-    ctx.fillStyle = '#2a1c12';
-    ctx.fillRect(0, 0, c.width, c.height);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ITEMS.forEach((it, i) => {
-      const x = (i % COLS) * cw;
-      const y = Math.floor(i / COLS) * ch;
-      const has = !!museum[it.id];
-      ctx.fillStyle = has ? 'rgba(255, 214, 150, 0.22)' : 'rgba(255, 255, 255, 0.04)';
-      ctx.fillRect(x + 5, y + 5, cw - 10, ch - 10);
-      ctx.strokeStyle = 'rgba(255, 210, 150, 0.25)';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(x + 5, y + 5, cw - 10, ch - 10);
-      ctx.font = `${Math.floor(ch * 0.55)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-      ctx.fillStyle = '#fff'; // 🐛 12/28：上一筆是半透明色，表情圖跟著變淡，格子裡的標本一直看不清楚
-      ctx.globalAlpha = has ? 1 : 0.13;
-      ctx.fillText(it.icon, x + cw / 2, y + ch / 2 + 4);
+  let list = []; // 要輪流展示的：捐過的（新的在前面），不夠 48 格用還沒捐的補（淡淡的）
+  let has = 0;
+  let page = 0;
+  let turn = 0;
+  let left = 0;
+  const cell = (i, x, img) => {
+    const [X, Y] = [(i % COLS) * CELL, Math.floor(i / COLS) * CELL];
+    ctx.fillStyle = '#4a3020';
+    ctx.fillRect(X, Y, CELL, CELL);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(X + 6, Y + 6, CELL - 12, CELL - 16, 9);
+    ctx.clip();
+    ctx.fillStyle = '#f3e3c4';
+    ctx.fillRect(X, Y, CELL, CELL);
+    if (x) {
+      ctx.globalAlpha = x.on ? 1 : 0.14;
+      if (img) ctx.drawImage(img, X + 3, Y - 2, CELL - 6, CELL - 6);
+      else {
+        ctx.fillStyle = '#fff';
+        ctx.font = '66px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(x.it.icon, X + CELL / 2, Y + CELL / 2 - 1);
+      }
       ctx.globalAlpha = 1;
-    });
+    }
+    ctx.restore();
+    if (x?.on) (ctx.fillStyle = '#d8a552'), ctx.fillRect(X + CELL / 2 - 15, Y + CELL - 17, 30, 6); // 小銅牌
+  };
+  const show = async (pics) => {
+    const me = ++turn;
+    const now = Array.from({ length: COLS * ROWS }, (_, i) => (list.length ? list[(page * COLS * ROWS + i) % list.length] : null));
+    // 圖都載好才一起換（不會先閃一下小圖示）
+    const imgs = await Promise.all(now.map((x) => {
+      const url = pics && x?.on ? picUrl(x.it) : '';
+      return url ? new Promise((ok) => {
+        const img = new Image();
+        img.onload = () => ok(img);
+        img.onerror = () => ok(null);
+        img.src = url;
+      }) : null;
+    }));
+    if (me !== turn) return;
+    now.forEach((x, i) => cell(i, x, imgs[i]));
     tex.needsUpdate = true;
+  };
+  let shown = false; // 有沒有換上實物圖了
+  function draw(museum = {}) {
+    const all = museumItems();
+    const got = all.filter((it) => museum[it.id]).sort((a, b) => (museum[b.id].at ?? 0) - (museum[a.id].at ?? 0)).map((it) => ({ it, on: true }));
+    has = got.length;
+    list = got.length >= COLS * ROWS ? got : [...got, ...all.filter((it) => !museum[it.id]).slice(0, COLS * ROWS - got.length).map((it) => ({ it, on: false }))];
+    page = 0;
+    left = SWAP;
+    show(shown);
   }
   draw();
-  g.traverse((o) => o.isMesh && o !== front && o !== halo && (o.castShadow = true));
-  return { group: g, draw, colliderR: 1.35 };
+  function update(dt, near) {
+    if (!near) return;
+    if (!shown) (shown = true), (left = SWAP), show(true);
+    else if ((left -= dt) <= 0) {
+      left = SWAP;
+      if (has > COLS * ROWS) (page = (page + 1) % Math.ceil(list.length / (COLS * ROWS))), show(true);
+    }
+  }
+  return { group: g, block, draw, update, colliderR: 1.35 };
 }
 
 /** 營火料理鍋：三腳架吊著一口小鐵鍋，鍋裡冒熱氣 */
@@ -158,7 +188,7 @@ export function buildCampExtras(group, world) {
   group.add(museum.group);
   world.colliders.push({ x: MUSEUM_POS.x, z: MUSEUM_POS.z, r: museum.colliderR });
   const sign = makeSign(t('🏛️ 營地標本櫃'), { height: 0.26 });
-  sign.position.set(MUSEUM_POS.x, 2.85, MUSEUM_POS.z);
+  sign.position.set(MUSEUM_POS.x, 3.12, MUSEUM_POS.z);
   group.add(sign);
   const museumFront = polar(2.3, MUSEUM_R - 1.25);
 
@@ -179,8 +209,11 @@ export function buildCampExtras(group, world) {
     nearMuseum: (pos) => near(pos, museumFront, 1.8),
     nearPot: (pos) => near(pos, POT_POS, 1.25),
     nearBin: (pos) => near(pos, BIN_POS, 1.3),
-    update: pot.update,
-    occluders: [museum.group],
+    update(dt, time, pos) {
+      pot.update(dt, time);
+      museum.update(dt, !!pos && near(pos, MUSEUM_POS, 7));
+    },
+    occluders: [museum.block],
   };
 }
 
