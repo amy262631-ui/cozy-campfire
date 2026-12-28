@@ -1,3 +1,4 @@
+import { buildOutside } from './tentOutside.js';
 import * as THREE from 'three';
 import { buildMidShape } from './midShapes.js';
 import { buildMachiya } from './machiya.js'; // 🏯 緣日二層町屋
@@ -107,6 +108,8 @@ export function buildTentShell(shapeId, mats, { outside = false, noPole = false,
     g.add(m);
     return m;
   };
+  // 🎨 12/29 這 10 款「從外面看」換精緻版（tentOutside.js）；屋裡照舊用下面的
+  if (outside && buildOutside(sh.id, mats, add, { brass: brassMat(), glass: glassMat(), frost: frostMat() })) return g;
   const openCyl = (r, h, y, mat, segs = 32) =>
     add(new THREE.CylinderGeometry(r, r, h, segs, 1, true, GAP, Math.PI * 2 - GAP * 2), mat, 0, y + h / 2, 0);
   const flaps = (x, h, z, mat = mats.accent) => {

@@ -164,7 +164,7 @@ class Out {
   /** 圓帳篷的布門：兩邊滾邊、綁起來的門簾、裡面暖暖的光 */
   clothDoor(R, h, list = this.C) {
     const z = R * cos(0.3);
-    this.warm(1.1, h, z - 0.28, 0xe9bd84, true);
+    this.warm(1.1, h, z - 0.28, 0xb98553, true);
     this.drapes(1.1, h, z + 0.02, list);
     for (const s of [-1, 1]) this.rod(0, [s * 1.12, 0, z], [s * 1.12, h + 0.08, z], 0.055, 8, this.A);
     this.mat(1.5, z + 0.2);
@@ -218,7 +218,7 @@ const T = {
     // 前面：中間是門（跟本來一樣是方的；作者 12/29 00:45「野營三角門口怪怪的」）
     const DW = 0.95; const DH = 2.2;
     for (const s of [-1, 1]) o.surf(o.C, 21, 6, (u, v) => { const i = Math.round(u * 21); const x = i <= 14 ? W - (W - DW) * (i / 14) : DW - 0.002 - (DW - 0.002) * ((i - 15) / 6); const lo = x < DW - 0.001 ? DH : 0; return [s * x, lo + v * (y(x) - lo), D]; }, (u, v) => [u * 0.14, v * 0.8]);
-    o.k.add(new THREE.ShapeGeometry(new THREE.Shape([[-DW, 0.02], [DW, 0.02], [DW, DH], [-DW, DH]].map(([a, b]) => new THREE.Vector2(a, b)))), 0xe9bd84, [0, 0, D - 0.28], undefined, 1, true);
+    o.k.add(new THREE.ShapeGeometry(new THREE.Shape([[-DW, 0.02], [DW, 0.02], [DW, DH], [-DW, DH]].map(([a, b]) => new THREE.Vector2(a, b)))), 0xb98553, [0, 0, D - 0.28], undefined, 1, true);
     for (const s of [-1, 1]) {
       o.rod(0, [s * DW, 0, D + 0.02], [s * DW, DH + 0.03, D + 0.02], 0.04, 6, o.A);
     }
@@ -283,7 +283,7 @@ const T = {
     const z = R * cos(0.3);
     for (const s of [-1, 1]) o.k.box(WOOD, [0.17, 1.56, 0.24], [s * 1.12, 0.78, z + 0.06], undefined, 0.04).box(PALE, [0.05, 1.42, 0.02], [s * 1.12, 0.76, z + 0.185]);
     o.k.box(WOOD, [2.5, 0.19, 0.28], [0, 1.52, z + 0.08], undefined, 0.04); for (let i = 0; i < 7; i++) o.k.box(PALE, [0.09, 0.09, 0.02], [-0.84 + i * 0.28, 1.52, z + 0.225], [0, 0, PI / 4]);
-    o.warm(1.04, 1.42, z - 0.3, 0xe9bd84, true); o.drapes(1.03, 1.42, z + 0.02);
+    o.warm(1.04, 1.42, z - 0.3, 0xb98553, true); o.drapes(1.03, 1.42, z + 0.02);
     o.mat(1.4, z + 0.3);
   },
 
