@@ -1659,15 +1659,16 @@ export function createCampgroundRoom() {
   const GATE_PREV = { x: cx - 3.9, z: cz + 0.6 };
   const gatesGroup = new THREE.Group();
   group.add(gatesGroup);
+  // 🚙 12/29 作者：「拱門加寬」→ 越野車開過去不會擦到柱子（1.5 → 2.1 公尺）
   function buildZoneGate(text) {
     const g = new THREE.Group();
-    for (const sx of [-0.75, 0.75]) {
+    for (const sx of [-1.05, 1.05]) {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.2, 0.14), poleMat);
       post.position.set(sx, 1.1, 0);
       post.userData.ownGeo = true;
       g.add(post);
     }
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.16, 0.18), poleMat);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 0.18), poleMat);
     bar.position.y = 2.2;
     bar.userData.ownGeo = true;
     g.add(bar);
@@ -1694,7 +1695,7 @@ export function createCampgroundRoom() {
       g.position.set(pos.x, 0, pos.z);
       g.rotation.y = Math.PI / 2; // 拱門面向左右，從草原中間走進去
       gatesGroup.add(g);
-      entrances.push({ to, x: pos.x, z: pos.z, r: 0.75, label: text });
+      entrances.push({ to, x: pos.x, z: pos.z, r: 0.95, label: text }); // 拱門加寬，靠邊走也算有走進去
     };
     add(GATE_NEXT, `zone:${z + 1}`, t('往 {z} 區 →', { z: L(z + 1) }));
     if (z > 0) add(GATE_PREV, `zone:${z - 1}`, t('← 往 {z} 區', { z: L(z - 1) }));
