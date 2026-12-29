@@ -10,7 +10,10 @@ import { createCarBump } from './carBump.js';
  *   誰坐哪台車、第幾個位子：伺服器轉一則 carOn 給同一區的人（不存檔）；每 5 秒再說一次，後來才進來的人也知道
  *   開走時門口那台先藏起來（不擋路）；下車、換地方＝自動出現在家門口
  */
-const S = 0.7; // 車和坐在車裡的人都縮成 0.7
+const S = 0.8; // 開出來的車和車裡的人（作者 12/29 08:23「可」選 8 成，圖 203）
+const PARK = 0.7; // 停在門口的車
+const GROW = 0.5; // 上下車大小慢慢變，全程半秒
+const ease = (from, to, dt) => (Math.abs(to - from) <= (0.3 / GROW) * dt ? to : from + Math.sign(to - from) * (0.3 / GROW) * dt);
 const SEATS = YARD_USES.jeep.seats;
 const NEAR = 1.9;
 export const HORN_SEC = 3;
@@ -73,12 +76,13 @@ export function createCampCar({ scene, net, actions, player, remotes, hud, audio
   /** 把人放到車裡第 i 個位子（只改畫面上的位置） */
   const seatIn = (obj, c, i) => {
     const s = SEATS[i];
-    const [f, side] = [s.x * S, s.z * S];
-    obj.position.set(c.x + Math.sin(c.ry) * f - Math.cos(c.ry) * side, s.y * S + (cars.get(c.id)?.bob ?? 0), c.z + Math.cos(c.ry) * f + Math.sin(c.ry) * side);
+    const k = cars.get(c.id)?.s ?? S;
+    const [f, side] = [s.x * k, s.z * k];
+    obj.position.set(c.x + Math.sin(c.ry) * f - Math.cos(c.ry) * side, s.y * k + (cars.get(c.id)?.bob ?? 0), c.z + Math.cos(c.ry) * f + Math.sin(c.ry) * side);
     obj.rotation.y = c.ry;
-    obj.scale.setScalar(S);
   };
   let small = false;
+  let size = 1; // 自己現在的大小
 
   return {
     near: () => (actions.state === 'free' ? carNear() : null),
@@ -160,15 +164,15 @@ export function createCampCar({ scene, net, actions, player, remotes, hud, audio
         const c = at(id);
         let car = cars.get(id);
         if (!car) {
-          car = { ...buildDriveCar(), x: c.x, z: c.z, roll: 0, hop: 0, bob: 0, v: 0 };
-          car.group.scale.setScalar(S);
+          car = { ...buildDriveCar(), x: c.x, z: c.z, roll: 0, hop: 0, bob: 0, v: 0, s: PARK };
           cars.set(id, car);
           scene.add(car.group);
         }
         const d = Math.min(1, Math.hypot(c.x - car.x, c.z - car.z));
         car.x = c.x;
         car.z = c.z;
-        car.roll += d / (0.36 * S);
+        if (car.s !== S || !car.set) car.group.scale.setScalar((car.s = car.set ? ease(car.s, S, dt * 0.35) : car.s)), (car.set = true);
+        car.roll += d / (0.36 * car.s);
         car.v += ((dt > 0 ? d / dt : 0) - car.v) * Math.min(1, dt * 8);
         car.hop = Math.max(0, car.hop - dt);
         car.bob = Math.sin(now / 55) * 0.006 * Math.min(1, car.v / 3) + Math.sin((car.hop / 0.35) * Math.PI) * 0.05;
@@ -188,8 +192,7 @@ export function createCampCar({ scene, net, actions, player, remotes, hud, audio
       const parked = st === 'sofa' && actions.seat?.item === 'jeep';
       const mine = st === 'drive' ? { ...at(net.id), id: net.id } : st === 'carpool' && at(me.of) ? { ...at(me.of), id: me.of } : null;
       if (mine) seatIn(player.mesh, mine, me.seat);
-      else if (parked) player.mesh.scale.setScalar(S);
-      else if (small) player.mesh.scale.setScalar(1);
+      if (mine || parked || small || size !== 1) player.mesh.scale.setScalar((size = ease(size, mine ? S : parked ? PARK : 1, dt)));
       small = !!mine || parked;
       for (const p of remotes.players.values()) {
         const of = p.state === 'drive' ? p.id : p.state === 'carpool' ? p.carOf : null;
@@ -197,15 +200,14 @@ export function createCampCar({ scene, net, actions, player, remotes, hud, audio
         const sit = !c && inCamp() && p.state === 'sofa' && camp.inJeep(p.pos.x, p.pos.z);
         const i = p.state === 'drive' ? 0 : p.carSeat || 1;
         if (c) seatIn(p.group, { ...c, id: of }, i);
-        else if (sit) p.group.scale.setScalar(S);
-        else if (p.inCar) p.group.scale.setScalar(1);
+        if (c || sit || p.inCar || (p.carSize ?? 1) !== 1) p.group.scale.setScalar((p.carSize = ease(p.carSize ?? 1, c ? S : sit ? PARK : 1, dt)));
         p.inCar = !!c || sit;
-        p.tagUp = p.inCar ? 0.8 + (c ? i * 0.17 : 0) : 0; // 名字放到車頂上面，4 個人錯開
+        p.tagUp = p.inCar ? (c ? 0.92 + i * 0.17 : 0.8) : 0; // 名字放到車頂上面，4 個人錯開
       }
     },
     driving,
     get selfTagUp() {
-      return small ? 0.75 : 0;
+      return small ? 0.87 : 0;
     },
   };
 }
