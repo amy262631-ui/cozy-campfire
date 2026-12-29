@@ -1,3 +1,4 @@
+import { skyCount } from './constellations.js';
 import { FISH, isDexFish, DEX_TOTAL } from '../fishing/fishData.js';
 import { gatherDexItems } from './gathering.js';
 import { AQUA_ITEMS, aquaItemOpen } from './aquatic.js';
@@ -160,6 +161,7 @@ export const TITLES = [
   { id: 'tideCrack', from: '2026-12-25', hint: "喀啦一聲，牡蠣跟殼一起碎了。", icon: '💥', zh: '力氣太大', cat: 'aqua', how: "撬牡蠣太大力、殼碎掉 {n} 次", howN: 10, prog: (f) => [f.tdC, 10] },
   // ---- 🛍️🦁🏮 12/23 二月新玩法對應的稱號（開了才出現） ----
   { id: 'lion1', from: '2027-02-01', hint: '咚咚鏘！整條小路都知道你來過。', icon: '🥁', zh: '舞獅鼓手', cat: 'fun', how: '敲舞獅的鼓 {n} 次（一天最多算 10 次）', howN: 30, prog: (f) => [f.lion, 30] },
+  { id: 'sky6', from: '2027-02-03', hint: '抬頭看一眼，就叫得出每一顆星星的名字。', icon: '🔭', zh: '營地觀星人', cat: 'fun', how: '用燈塔小屋塔頂的望遠鏡，找到 {n} 個營地星座（去朋友的燈塔也算）', howN: 6, prog: (f) => [f.sky, 6] },
   { id: 'mk1', from: '2027-02-05', hint: '你不在的時候，小攤也沒閒著。', icon: '🛍️', zh: '小攤老闆', cat: 'social', how: '在週末市集賣出 {n} 件', howN: 10, prog: (f) => [f.mkS, 10] },
   { id: 'mk2', from: '2027-02-05', hint: '好多人家裡，都有一件寫著你名字的東西。', icon: '✋', zh: '手作名家', cat: 'social', how: '在週末市集賣出手作 {n} 件', howN: 20, prog: (f) => [f.mkH, 20] },
   { id: 'lan1', from: '2027-02-12', hint: '燈籠還沒看清楚，你已經說出答案了。', icon: '🏮', zh: '燈謎高手', cat: 'play', how: '元宵猜對燈謎 {n} 題', howN: 15, prog: (f) => [f.lanR, 15] },
@@ -271,6 +273,7 @@ export function factsOf(w) {
     roast: w?.cnt?.roast ?? 0,
     burnt: w?.cnt?.burnt ?? 0,
     dance: w?.emo?.dance ?? 0,
+    sky: skyCount(w?.sky), // 🔭 找到幾個營地星座
     gN: gItems.filter((x) => gd[x.id]).length,
     gAll: gItems.length,
     eggs: w?.cnt?.eggs ?? 0,

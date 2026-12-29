@@ -66,6 +66,26 @@ const beamMat = new THREE.ShaderMaterial({
   side: THREE.DoubleSide,
 });
 const V4 = new THREE.Vector4();
+const sized = (p) => {
+  p.onBeforeRender = (r) => {
+    mat.uniforms.px.value = r.getCurrentViewport(V4).w * 0.5; // 手機、電腦、小圖都一樣大
+    mat.uniformsNeedUpdate = true;
+  };
+  return p;
+};
+/** 🔭 望遠鏡看星星用同一種光點：[x, y, z, 大小, 顏色, 種類（0 小鑽石 1 星塵 2 星雲）]；收的時候只丟形狀 */
+export function glints(list) {
+  const c = new THREE.Color();
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(list.flatMap((q) => q.slice(0, 3)), 3));
+  g.setAttribute('size', new THREE.Float32BufferAttribute(list.map((q) => q[3]), 1));
+  g.setAttribute('tone', new THREE.Float32BufferAttribute(list.flatMap((q) => (c.setHex(q[4]), [c.r, c.g, c.b])), 3));
+  g.setAttribute('k', new THREE.Float32BufferAttribute(list.flatMap((q, i) => [(i * 0.618) % 1, q[5]]), 2));
+  const p = sized(new THREE.Points(g, mat));
+  p.frustumCulled = false;
+  return p;
+}
+export const glintTick = (t) => (mat.uniforms.t.value = t);
 /** 星空一片；userData.tick(時間) 會慢慢轉、一閃一閃 */
 export function buildStarSky() {
   const g = new THREE.Group();
@@ -78,10 +98,7 @@ export function buildStarSky() {
   g.add(p, beam);
   p.position.y = 1.6;
   p.raycast = () => {}; // 點家具時不要點到光點
-  p.onBeforeRender = (r) => {
-    mat.uniforms.px.value = r.getCurrentViewport(V4).w * 0.5; // 手機、電腦、小圖都一樣大
-    mat.uniformsNeedUpdate = true;
-  };
+  sized(p);
   g.userData.tick = (t) => {
     mat.uniforms.t.value = t;
     p.rotation.y = t * 0.12;

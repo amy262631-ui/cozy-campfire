@@ -122,6 +122,7 @@ import { createStaffChat, STAFF_NAME } from './handlers/staffChat.js'; // 💬 1
 import { createRpThanks } from './handlers/rpThanks.js';
 import { createCampHome } from './handlers/campHome.js'; // 🏕️ 搬家價格、🏷️ 帳篷取名（12/8）
 import { createTitles } from './handlers/titles.js';
+import { SKY_N } from '../src/game/constellations.js'; // 🔭 12/29 燈塔望遠鏡找星座
 import { createFitting } from './handlers/fitting.js'; // 👒 12/23 試衣間
 import { XEV_BOX_GAIN, XEV_GIFTS, XEV_ROD, XEV_STREAK, boxDays, SLEIGH_DROP, SNOWMAN, SNOWMAN_POS, xevIndex, boxOn, boxStreak, boxDaysLeft, snowmanOn, snowStage, snowBuildOn } from '../src/game/xmasEvent.js';
 import { DAILY_BY_ID, WEEKLY_BY_ID, CAT_TROPHY, MAKEUP_ORDER, STAMP_ALL_PC, DAILY_DUP_PC, WEEKLY_DUP_PC, TROPHY_DUP_PC, WEEK_TROPHY_TIERS, DAILY_GAIN, STAMP_MONTH, STAMP_DAILY, STAMP_WEEKLY, WEEKLY_PLANT_AT, WEEKLY_BAIT_AT, CAT_TROPHY_AT, dailyOf, dailySwapTo, weeklyOf, weekKey } from '../src/game/quests.js';
@@ -9616,6 +9617,15 @@ io.on('connection', (socket) => {
     saveJson('homes.json', homes);
     saveJson('players.json', players);
     ack?.({ ok: true, dish, ...dishView() });
+  });
+  // 🔭 12/29 燈塔望遠鏡找星座：找到哪幾個（只記在帳號上，不送松果）
+  socket.on('starInfo', (data, ack) => ack?.({ ok: !!wal, mask: wal?.sky ?? 0 }));
+  socket.on('starFind', (data = {}) => {
+    const i = Number(data?.i);
+    if (!wal || !player || roomId !== 'home' || homes[homeOwner]?.shape !== 'lighthouse' || !Number.isInteger(i) || i < 0 || i >= SKY_N || (wal.sky ?? 0) & (1 << i)) return;
+    wal.sky = (wal.sky ?? 0) | (1 << i);
+    saveJson('players.json', players);
+    titleCheckVid(player.vid);
   });
   // 🔭 星空望遠鏡：晚上可以看星星；營火時間（流星雨）看到流星，每場送一次松果
   socket.on('telescope', (data, ack) => {

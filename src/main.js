@@ -55,6 +55,7 @@ import { merJanGadget } from './ui/merJanGadget.js';
 import { merWeekHtml } from './ui/merWeekView.js';
 import { aquaDexTab, aquaToast } from './ui/AquaDex.js';
 import { createVans } from './ui/vans.js'; // 🚐🚃 露營車、拖車屋的互動
+import { createStarGaze } from './ui/StarGaze.js'; // 🔭 12/29 望遠鏡看星星、找星座
 import { createHotpot } from './ui/hotpot.js'; // 🍲 大圓桌火鍋
 import { createCampCar } from './social/campCar.js'; // 🚙 開車在營區繞
 import { AQUA_ITEMS, nightWaterOn } from './game/aquatic.js';
@@ -2069,6 +2070,7 @@ async function init() {
   let lampRefresh = null;
   const carousel = setupCarousel({ net, hud, audio, popEmoji: (e) => popEmoji(e), inHome: () => roomMgr?.current === rooms.home }); // 🎠
   let squirrels = null; // 🐿️ 4/2 松鼠搗蛋（ui/SquirrelUI.js）
+  let starGaze = null; // 🔭 12/29 望遠鏡看星星（ui/StarGaze.js）
   let tmap = null; // 🗺️ 1/25 每週藏寶圖（ui/TreasureMapUI.js）
   let hand = null; // 🤝 12/26 牽手（ui/HandHold.js）
   let parrots = null; // 🦜 3/15 鸚鵡（ui/ParrotUI.js）
@@ -11123,6 +11125,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     bubbles.show('self', e, { emoji: true });
     net.emoji(e);
   };
+  starGaze = createStarGaze({ renderer, world: forest.world, input, audio, net, room: () => roomMgr?.current?.id }); // 🔭 12/29 燈塔望遠鏡看星星
   const hotpot = createHotpot({ actions, bubbles, audio, net, remotes, player, home: rooms.home, tipOnce }); // 🍲 12/29 大圓桌火鍋：坐著按 F 涮一口
   // ---------- 🍽️ 餐桌請客（11/14）：主人擺料理、客人坐下吃一份（每人每天一份） ----------
   function openDine(cell, mine, seated) {
@@ -11356,14 +11359,18 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       setTimeout(() => audio.sfx('ding'), 900);
       return hud.toast(pick([t('💡 燈塔亮了！營地的人都看得到'), t('💡 幫晚回家的人照一下路'), t('💡 轉啊轉～光掃過整片營地')]), 3500);
     }
+    // 🔭 12/29 塔頂望遠鏡：先看星星（ui/StarGaze.js），「改看海」才是原本的小船、鯨魚、流星
     if (id === 'towerscope') {
-      const see = g?.mesh?.userData.pop?.();
-      if (!see) return;
-      net.socket?.emit('homeFx', { g: id });
-      audio.sfx('tap');
-      const [icon, text] = { boat: ['⛵', t('⛵ 看到一艘小船，正要回家')], whale: ['🐋', t('🐋 是鯨魚！牠噴水跟你打招呼')], meteor: ['🌠', t('🌠 流星！快許願')] }[see];
-      setTimeout(() => (popEmoji(icon), hud.toast(text, 4000)), 700);
-      return;
+      return starGaze.open({
+        onSea: () => {
+          const see = g?.mesh?.userData.pop?.();
+          if (!see) return;
+          net.socket?.emit('homeFx', { g: id });
+          audio.sfx('tap');
+          const [icon, text] = { boat: ['⛵', t('⛵ 看到一艘小船，正要回家')], whale: ['🐋', t('🐋 是鯨魚！牠噴水跟你打招呼')], meteor: ['🌠', t('🌠 流星！快許願')] }[see];
+          setTimeout(() => (popEmoji(icon), hud.toast(text, 4000)), 700);
+        },
+      });
     }
     // 🎈 12/23 熱氣球小屋：拉繩起飛（營地裡的氣球也會飛高）；只好看，沒有加成
     if (id === 'balloonrope') {
@@ -12818,7 +12825,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = (frameNo & 1) === 0;
     frameNo++;
     if (roomMgr.current?.id === 'tent_focus') focusPortal.render(dt, elapsed); // 🪟 紗網門外的營火廣場
-    renderer.render(scene, camera);
+    if (!starGaze?.render(dt, elapsed)) renderer.render(scene, camera); // 🔭 望遠鏡看星星：這時只畫天空
     if (fpsEl) {
       fpsN++;
       const now = performance.now();
