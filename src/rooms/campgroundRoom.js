@@ -1057,16 +1057,21 @@ export function createCampgroundRoom() {
     if ((tent.dc ?? []).includes('xm_doorwreath')) {
       g.updateMatrixWorld(true);
       const rc = new THREE.Raycaster();
-      const y = sh.id === 'treehouse' ? 2.35 : 0.82;
-      const o = g.localToWorld(new THREE.Vector3(0, y, front + 4));
-      const dir = g.localToWorld(new THREE.Vector3(0, y, 0)).sub(o).normalize();
-      rc.set(o, dir);
-      const hit = rc.intersectObject(shell, true)[0];
+      const y = { treehouse: 1.74, greenhouse: 1.36, cloud: 1.0 }[sh.id] ?? 0.82; // 樹屋：平台上的門；溫室：門是打開的，掛在門上面的橫樑
+      const wx = sh.id === 'moonhouse' ? 0.22 : 0; // 月亮屋的門偏右
+      const down = g.localToWorld(new THREE.Vector3(0, y, 0)).sub(g.localToWorld(new THREE.Vector3(0, y, 1))).normalize();
+      // 12/29 修：兩扇門中間有縫，只從正中間打一條會穿過去、花圈掛到門後面只剩一半 → 花圈寬度內多找幾點，掛在最前面那層
+      let lz = -Infinity;
+      for (const x of [0, -0.1, 0.1, -0.2, 0.2]) {
+        rc.set(g.localToWorld(new THREE.Vector3(wx + x, y, front + 4)), down);
+        const hit = rc.intersectObject(shell, true)[0];
+        if (hit) lz = Math.max(lz, g.worldToLocal(hit.point.clone()).z + 0.04);
+      }
+      if (lz < 0) lz = front + 0.04; // 沒打到門（門開著、玻璃）→ 不要掛到後面的牆上
       const w = buildYard('xm_doorwreath');
       w.traverse((m) => m.isMesh && (m.userData.ownGeo = true));
       w.scale.setScalar(0.95);
-      const lz = hit ? g.worldToLocal(hit.point.clone()).z + 0.04 : front;
-      w.position.set(0, y, lz);
+      w.position.set(wx, y, lz);
       g.add(w);
     }
     // 🏮 元宵花燈：門前小路的兩邊各一盞（不佔擺設的格子）
