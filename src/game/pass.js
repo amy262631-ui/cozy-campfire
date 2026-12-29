@@ -78,6 +78,14 @@ export const PASS_MONTH_FURN = {
   '2026-12': { box12_lux: 120, box12_globe: 50, box12_train: 50, box12_fire: 50 }, // 作者 11/20：豪華聖誕樹 120（兩種月票都能買）、其他 50
   '2027-01': { ny_kadomatsu: 120, ny_kagami: 150, ny_rack: 180, ny_roundtable: 320 }, // 🧧 新年：門松、鏡餅小燈、春聯燈籠架、團圓大圓桌（作者規劃）
 };
+/** ⏳ 過了那個月還繼續賣的（作者 12/29 08:50「要」：大圓桌賣到元宵節，過年圍爐買得到） */
+export const PASS_FURN_UNTIL = { ny_roundtable: { ym: '2027-01', until: '2027-02-20' } };
+/** 這個月（lookYm）、今天（day）買得到的月票限定家具：[{ id, price, until? }] */
+export function passMonthFurn(lookYm, day) {
+  const out = Object.entries(PASS_MONTH_FURN[lookYm] ?? {}).map(([id, price]) => ({ id, price, ...(PASS_FURN_UNTIL[id]?.ym === lookYm ? { until: PASS_FURN_UNTIL[id].until } : {}) }));
+  for (const [id, m] of Object.entries(PASS_FURN_UNTIL)) if (m.ym < lookYm && day <= m.until) out.push({ id, price: PASS_MONTH_FURN[m.ym][id], until: m.until });
+  return out;
+}
 /** 💇 作者 11/20：12 月的髮型（假髮、髮夾）、限定家具都跟 11/27 聖誕更新一起提早開賣（11 月贊助的假髮該有的都有了） */
 export const PASS_LOOK_EARLY = { '2026-12': '2026-11-27' };
 /** 今天（'YYYY-MM-DD'）月票造型賣哪個月的 */

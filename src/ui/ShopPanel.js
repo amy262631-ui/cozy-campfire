@@ -845,6 +845,8 @@ export class ShopPanel {
     const wigs = inShop.filter((x) => lookOf(x)?.slot === 'hair' && thisM(x));
     const limited = inShop.filter((x) => lookOf(x)?.slot !== 'hair' && !lookOf(x)?.stay && thisM(x));
     const oldWigs = inShop.filter((x) => lookOf(x)?.slot === 'hair' && !thisM(x)).map((x) => ({ ...x, mTag: true }));
+    const furnX = (pmi?.furn ?? []).filter((x) => x.until); // ⏳ 過了這個月還繼續賣的，自己一區
+    const furnM = (pmi?.furn ?? []).filter((x) => !x.until);
     const lastDay = lookYm ? `${mNow}/${new Date(Number(lookYm.slice(0, 4)), mNow, 0).getDate()}` : '';
     const lookSec = (title, hint, list) => (list.length ? `<div class="pm-h"><b>${title}</b><small>${hint}</small></div><div class="fit-grid">${list.map((x) => pmCard('look', x)).join('')}</div>` : '');
     const monthly = pmOn
@@ -854,7 +856,9 @@ export class ShopPanel {
         ${lookSec(t('💖 愛心魔法少女'), t('一直都有賣'), stays)}
         ${lookSec(t('💇 之前月份的假髮'), t('每款 {b} 🌰・一直都買得到', { b: PASS_HAIR_OLD_PRICE }), oldWigs)}` : ''}
         ${pmi.looks.some((x) => this.outfitOf?.(x.id)?.slot === 'clip') ? `<div class="shop-hint">${t('📎 髮夾每種頭髮都能戴，也能跟帽子、假髮一起戴（造型 → 📎 髮夾）')}</div>` : ''}
-        ${pmi.furn.length ? `<div class="pm-h"><b>${t('🎄 {m} 月限定家具', { m: mNow })}</b><small>${t('只賣到 {d}，明年 {m} 月再回來', { d: lastDay, m: mNow })}</small></div><div class="fit-grid">${pmi.furn.map((x) => pmCard('furn', x)).join('')}</div>${pmi.tent ? '' : `<div class="shop-hint">${t('⛺ 先有帳篷，才能買家具')}</div>`}` : ''}`
+        ${furnM.length ? `<div class="pm-h"><b>${t('🎄 {m} 月限定家具', { m: mNow })}</b><small>${t('只賣到 {d}，明年 {m} 月再回來', { d: lastDay, m: mNow })}</small></div><div class="fit-grid">${furnM.map((x) => pmCard('furn', x)).join('')}</div>` : ''}
+        ${furnX.length ? `<div class="pm-h"><b>${t('🧧 過年圍爐')}</b><small>${t('只賣到 {d}，明年 {m} 月再回來', { d: furnX[0].until.slice(5).split('-').map(Number).join('/'), m: 1 })}</small></div><div class="fit-grid">${furnX.map((x) => pmCard('furn', x)).join('')}</div>` : ''}
+        ${pmi.furn.length ? `${pmi.tent ? '' : `<div class="shop-hint">${t('⛺ 先有帳篷，才能買家具')}</div>`}` : ''}`
       : '';
     // 🎫 作者 11/28：月票分頁最上面放「購買月票」（原本畫面上找不到買月票的地方）；有月票就顯示剩幾天＋續買／升級
     const pinfo = isPass ? this.passInfo?.() : null;

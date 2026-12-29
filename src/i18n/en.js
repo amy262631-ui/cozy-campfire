@@ -7949,6 +7949,7 @@ export const EN = {
   "難找的菇（不同種）": "Rare mushrooms (different kinds)",
   "🚙 開車中　·　<kbd>E</kbd> 下車　·　<kbd>F</kbd> 叭叭": "🚙 Driving　·　<kbd>E</kbd> Get out　·　<kbd>F</kbd> Honk",
   "🚙 坐車兜風中　·　<kbd>E</kbd> 下車": "🚙 Along for the ride　·　<kbd>E</kbd> Get out",
+  "🧧 過年圍爐": "🧧 New Year’s feast",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",

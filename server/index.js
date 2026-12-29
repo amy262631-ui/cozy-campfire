@@ -91,7 +91,7 @@ import { ROD_SHOP_BY_ID, rodPerk, rodTier, paintSkin, okColor, PAINT_DEFAULT, is
 import { LURES, LURE_IDS, LURE_MS, LURE_BAG_MAX, BUG_BAIT, glowMul, DEEP_SIZE_POW, RELEASE_PER, RELEASE_DAY_MAX } from '../src/game/lures.js';
 import { TRASH, TRASH_BY_ID, TRASH_MAX, TRASH_ROOM, RECYCLE_GAIN, RECYCLE_DAILY_CAP, TRASH_FIRST_GAIN, TRASH_DEX_OUTFIT, pickTrash } from '../src/game/trash.js';
 import { LAYOUT as CAMP_LAYOUT } from '../src/rooms/campLayout.js';
-import { PASS, PASS_TIERS, PASS_PLANS, FREE, SPONSOR, SPONSOR_BOX, sponsorAmounts, sponsorMin, sponsorTier, SPONSOR_END, SPONSOR_END_DAY, PASS_MONTH_FURN, passMonthLooks, passLookMonth } from '../src/game/pass.js';
+import { PASS, PASS_TIERS, PASS_PLANS, FREE, SPONSOR, SPONSOR_BOX, sponsorAmounts, sponsorMin, sponsorTier, SPONSOR_END, SPONSOR_END_DAY, passMonthFurn, passMonthLooks, passLookMonth } from '../src/game/pass.js';
 import { BOARD_ON, BOARD_GAMES, BOARD_MIN, BOARD_MAX as BG_MAX, BOARD_WIN, BOARD_DAY_CAP, FROG_HOLES } from '../src/game/boardGames.js';
 import crypto from 'node:crypto';
 import { SHOP, hashPassword, checkPassword, validateCredentials, newHome, available, validCell, TENT_STYLES, TENT_SHAPES, homeId, GIFTS, GIFT_FURNITURE, CATALOG_BY_ID, gridOf, expandPrice, expandHome, maxItems, ownMax, stackAt, stackCheck, moveStack, hasLoft } from './homes.js';
@@ -7769,7 +7769,7 @@ io.on('connection', (socket) => {
     const h = homes[player?.vid];
     const lookYm = preview || process.env.PASS_MONTH_TEST ? ym : passLookMonth(isOpen({ from: '2026-11-27' }) && dayKey() < '2026-11-27' ? '2026-11-27' : dayKey()); // 💇 12 月髮型 11/27 就開賣
     const looks = passMonthLooks(OUTFITS, lookYm, preview ? null : isOpen).map((o) => ({ id: o.id, price: o.price, m: o.month, own: !!wal.outfits?.includes(o.id) }));
-    const furn = Object.entries(PASS_MONTH_FURN[lookYm] ?? {}).map(([id, price]) => ({ id, price, have: h?.inv?.[id] ?? 0 }));
+    const furn = passMonthFurn(lookYm, preview ? `${lookYm}-01` : dayKey()).map((f) => ({ ...f, have: h?.inv?.[f.id] ?? 0 }));
     ack?.({ ok: true, ym, lookYm, preview, on: PASS_ON, rank: buyRank(wal, player?.vid), author: isAuthorW(wal, player?.vid) || undefined, looks, furn, tent: !!h?.tent });
   });
   let lastPm = 0;
@@ -7781,7 +7781,7 @@ io.on('connection', (socket) => {
     const id = String(data.id ?? '');
     const lookYm = process.env.PASS_MONTH_TEST ? ym : passLookMonth(isOpen({ from: '2026-11-27' }) && dayKey() < '2026-11-27' ? '2026-11-27' : dayKey());
     const look = passMonthLooks(OUTFITS, lookYm, isOpen).find((o) => o.id === id);
-    const fprice = PASS_MONTH_FURN[lookYm]?.[id];
+    const fprice = passMonthFurn(lookYm, dayKey()).find((f) => f.id === id)?.price;
     if (!look && !fprice) return ack?.({ ok: false, reason: 'notNow' });
     const price = look ? look.price : fprice;
     const h = homes[player.vid];
