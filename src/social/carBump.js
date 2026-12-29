@@ -2,16 +2,17 @@
  * 🚙💥 車子碰到人、碰到別台車（作者 12/29 07:51「車子撞人物會穿過」「物理特性準確點」）
  *   車＝照車身的長方形（圓角），人＝圓形。車重人輕：人被推著走，離開車子後靠地面摩擦慢慢停；兩台車一樣重，各退一點
  *   每個人只搬「自己」：走路的人自己讓開，開車的人自己停下；別人的位置在開車的人畫面上先推，等對方的位置傳來再接上（不會看到穿過去）
- *   坐著、釣魚、睡覺的人和營地居民：推不動，車子慢下來、自己往旁邊滑開繞過去
+ *   坐著、躺著休息的人：只擠開一點點，車子慢下來、自己往旁邊滑開繞過去
  */
 export const CAR_L = 0.97; // 車身半長（已經乘 0.7）
 export const CAR_W = 0.7; // 半寬
 const ROUND = 0.2; // 車角的圓角
 const BODY = 0.28; // 人的半徑
 const FRICTION = 9; // 滑行每秒慢多少（公尺／秒）
-const MAX_SLIDE = 4.5;
+const MAX_SLIDE = 2.6; // 12/29 08:03 作者：「人物能夠些微被推走」
 const LAG = 1.6; // 開車的人畫面上最多先把別人推多遠；對方一直沒動（網路斷了、手機關螢幕）就當成推不動
 const LIGHT = new Set(['idle', 'walk', 'run', 'free', 'ride']); // 站著、走路、騎車＝推得動
+const REST = new Set(['blanket', 'stargaze']); // 坐在、躺在地上休息：只會被擠開一點點，車子自己繞過去（坐在椅子上的不動）
 
 const clamp = (v, m) => Math.max(-m, Math.min(m, v));
 
@@ -80,14 +81,15 @@ export function createCarBump({ player, actions, remotes, net, at, jolt }) {
   };
 
   /** 我在走路：被車推開 */
-  const walk = (dt, room) => {
+  const walk = (dt, room, rest) => {
     for (const c of seen.values()) {
       const h = hitCircle(c, player.position.x, player.position.z, BODY + 0.05);
       if (!h) continue;
       const vn = c.vx * h.nx + c.vz * h.nz;
       const gap = vn - (slide.x * h.nx + slide.z * h.nz);
-      if (vn > 0.3 && gap > 0) kick(h.nx * gap + h.sx * gap * 0.4, h.nz * gap + h.sz * gap * 0.4); // 車頭撞到：往偏的那一邊滑出去，不會一直被頂著
-      const m = Math.min(h.pen, (Math.hypot(c.vx, c.vz) + 2.5) * dt);
+      const g = gap * (rest ? 0.3 : 0.8);
+      if (vn > 0.3 && gap > 0) kick(h.nx * g + h.sx * g * 1.3, h.nz * g + h.sz * g * 1.3); // 車頭撞到：往偏的那一邊滑出去，不會一直被頂著
+      const m = Math.min(h.pen, (rest ? 0.8 : Math.hypot(c.vx, c.vz) + 2.5) * dt);
       player.moveBy(h.nx * m, h.nz * m, room);
     }
   };
@@ -111,7 +113,7 @@ export function createCarBump({ player, actions, remotes, net, at, jolt }) {
       const now = performance.now();
       if (!p.npc && LIGHT.has(p.state) && !(p.bumpStuck > now)) {
         const go = h.pen + 0.002;
-        const s = Math.min(speed, 4) * 0.4 * dt;
+        const s = Math.min(speed, 4) * 1.1 * dt;
         tmp.set(p.pos.x + h.nx * go + h.sx * s, 0, p.pos.z + h.nz * go + h.sz * s);
         room.resolveCollision(tmp, BODY); // 後面是牆就推不動
         if (Math.hypot(tmp.x - p.target.x, tmp.z - p.target.z) < LAG) {
@@ -153,7 +155,7 @@ export function createCarBump({ player, actions, remotes, net, at, jolt }) {
       track(dt);
       const st = actions.state;
       if (st === 'drive') drive(dt, room);
-      else if (LIGHT.has(player.actionState) && !actions.seat && !actions.boat) walk(dt, room);
+      else if (!actions.seat && !actions.boat && (LIGHT.has(player.actionState) || REST.has(player.actionState))) walk(dt, room, REST.has(player.actionState));
       else slide.x = slide.z = 0;
       const s = Math.hypot(slide.x, slide.z);
       if (s > 0.01) {
