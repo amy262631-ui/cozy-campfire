@@ -239,6 +239,17 @@ export class FittingRoom {
     if (os.some((o) => o.st === 'raincoat')) return `<p class="fit-tip">${t('🌧️ 穿雨衣按「💃 跳舞」：頭上會下雨、小青蛙陪你踩水，雨停了有彩虹；拿雨傘、跟朋友一起跳更好玩')}</p>`;
     if (os.some((o) => o.kind === 'kite')) return `<p class="fit-tip">${t('🪁 在戶外會飛起來：跑步飛更高、跳一下會翻圈，朋友也在旁邊放會互相追。買一次，釣過的魚都能換')}</p>`;
     if (os.some((o) => o.kind === 'foil')) return `<p class="fit-tip">${t('🎈 走路會往後飄、跳一下往上彈、跳舞會跟著搖')}</p>`; // 12/29 作者「可」
+    // 👘🍓🎓 12/29 月票造型的小特效（scene/wafuShow、sweetShow、schoolShow）
+    const ids = new Set(os.map((o) => o.id));
+    const fx = [
+      ids.has('kimono_red') && t('👘 小外套：站著不動會飄下花瓣，按「🙇 鞠躬」飛起一圈；朋友也穿和風，一起鞠躬花瓣更多'),
+      ids.has('haori_navy') && t('🍃 羽織：跑步停下來，腳邊會掃過一陣風和竹葉'),
+      (ids.has('zori_red') || ids.has('geta_navy')) && t('🩴 草履走路會掉花瓣；木屐會掉竹葉，還有喀喀聲'),
+      ids.has('st_dress') && t('🍰 洋裝：按「💕 比愛心」會轉圈飛出草莓；朋友也穿草莓，一起比愛心會冒出小蛋糕'),
+      ids.has('st_over') && t('🍓 吊帶褲：採集的時候，口袋會蹦出草莓'),
+      ids.has('sc_blazer') && t('📖 西裝外套：按「🤔 想一想」會浮出一本書和羽毛筆；朋友也穿，一起想會多一圈蠟燭'),
+    ].filter(Boolean);
+    if (fx.length) return fx.map((x) => `<p class="fit-tip">${x}</p>`).join('');
     if (os.some((o) => o.set === 'heart')) return line(t('🪄 穿洋裝：拜拜會變魔法；3 件一起穿：會飄起來射出光'), [id('coat') === 'hm_dress', id('clip') === 'hm_clip', id('hand') === 'hm_wand']);
     if (os.some((o) => o.set === 'robot')) return `<p class="fit-tip">${t('🤖 跳舞、拜拜時燈會亮；朋友也穿，站在一起會一起嗶嗶閃。穿身體時背包、圍巾會先收起來')}</p>`;
     return '';

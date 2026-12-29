@@ -824,6 +824,10 @@ export class AudioEngine {
       case 'tap': // 捲線「喀」
         noise(now, 0.04, 2600, 0.18);
         break;
+      case 'geta': // 🩴 木屐很輕的「喀」
+        tone(760, now, 0.05, { type: 'triangle', to: 420, amp: 0.045 });
+        noise(now, 0.025, 1500, 0.05);
+        break;
       case 'flush': // 🚽 嘩啦啦～咕嚕咕嚕
         noise(now, 1.1, 900, 0.22);
         noise(now + 0.7, 0.8, 380, 0.2);

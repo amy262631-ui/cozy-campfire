@@ -137,7 +137,7 @@ export function buildExtraOutfit(o, g, { m1 }) {
     digits.push({ pivot, num, ph: i * 1.3, q0: pivot.quaternion.clone() });
   });
   g.userData.ny = { digits, sparkles };
-  g.userData.hatTop = 0.82; // 名牌、頂石頭放在數字上面
+  g.userData.hatTop = 0.55; // 頂石頭、舉的魚剛好在數字上面（12/29 作者 20:36：原本 0.82 魚飄太高）
   return true;
 }
 

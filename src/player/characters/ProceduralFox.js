@@ -1287,7 +1287,7 @@ export class ProceduralFox {
       m.material.opacity = Math.max(0, 1 - r / 1.1);
     }
     const spin = on && kind === 1 && r > 0.05 && r < 0.75 ? ((r - 0.05) / 0.7) * Math.PI * 2 : 0;
-    this.root.rotation.y = spin;
+    if (!this._rainOn) this.root.rotation.y = spin; // 🌧️🍰 雨中跳舞、草莓洋裝正在轉圈就別歸零（12/29）
     // 黑炭：頭上冒一小團黑煙，搖搖頭
     const smoke = on && kind === 3 && pt > 1.0 && pt < 2.5;
     this.eatSmoke.forEach((m, i) => {
@@ -1672,6 +1672,7 @@ export class ProceduralFox {
       tailWag = Math.sin(t * 12) * 0.6;
     } else if (P === 'heart') {
       // 💕 比愛心：兩手捧著臉頰、身體左右輕輕搖（頭上會冒 ❤️，大家看得到）
+      if (this.twirlT != null) (this.root.rotation.y = this.twirlT), (this._rainOn = true); // 🍰 草莓蛋糕洋裝：捧著臉轉兩圈（scene/sweetShow.js）
       armsT[0].set(-0.25, 0.7, 0.27);
       armsT[1].set(0.25, 0.7, 0.27);
       torsoRZ = Math.sin(t * 3) * 0.08;
@@ -2037,7 +2038,7 @@ export class ProceduralFox {
       this.root.rotation.y = sitting ? 0 : this.magic.spin;
       this._mgOn = true;
     } else if (this._mgOn) (this.root.rotation.y = 0), (this._mgOn = false);
-    if (this._rainOn && this.rainT == null) (this.root.rotation.y = 0), (this._rainOn = false); // 🌧️ 雨中跳舞轉到一半停下來
+    if (this._rainOn && this.rainT == null && this.twirlT == null) (this.root.rotation.y = 0), (this._rainOn = false); // 🌧️ 雨中跳舞轉到一半停下來
     if (P === 'ride') {
       // 踩腳踏車：腳一上一下（手握把手在上面的姿勢裡）；🐛 12/22 後座不踩（別人畫面裡後座的人在移動，腳會跟著踩）
       // 👗 12/24 作者回報「裙子與腳會干涉」：腳放低到踏板的位置，不要縮在肚子前面

@@ -135,6 +135,9 @@ import { initRainParty, isRainy } from './scene/rainParty.js'; // 🌧️ 穿青
 import { kiteSky } from './player/kite.js';
 import { kiteC } from './game/kite.js';
 import { initRobotPals } from './scene/robotPals.js'; // 🤖 紙箱機器人站一起燈會閃
+import { initWafuShow } from './scene/wafuShow.js'; // 👘 1 月和風造型的特效
+import { initSweetShow } from './scene/sweetShow.js'; // 🍓 2 月草莓造型的特效
+import { initSchoolShow } from './scene/schoolShow.js'; // 🎓 4 月學院外套的特效
 import { initMagicShow } from './scene/magicShow.js'; // 🪄 魔法裝在魔法陣旁邊的動作
 import { createEggFx2 } from './scene/eggFx2.js';
 import { initNewYear } from './ui/newYearUI.js';
@@ -4023,6 +4026,18 @@ async function init() {
     others: () => [...remotes.players.values()].map((r) => ({ fox: r.character, at: r.pos })),
     beep: () => audio.sfx('beep'),
   });
+  // 👘🍓🎓 12/29 月票造型的小特效（1 月和風、2 月草莓、4 月學院）：大家共用同一份「誰在哪、在做什麼」
+  const WALKS = new Set(['idle', 'walk', 'run']);
+  let showWho = [];
+  const whoNow = () => [{ key: 'self', self: true, fox: player.character, at: player.position, state: actions.state, ry: player.rotationY }, ...[...remotes.players.values()].map((r) => ({ key: r.id, fox: r.character, at: r.pos, state: WALKS.has(r.state) ? 'free' : r.state, ry: r.ry }))];
+  const showOpt = {
+    scene,
+    low: lowPower,
+    people: () => showWho, // 每幀只整理一次，三套一起用
+    pop: (id, e) => bubbles.show(id, e ?? '🎍', { emoji: true }),
+    clack: () => audio.sfx('geta'),
+  };
+  const outfitShows = [initWafuShow(showOpt), initSweetShow(showOpt), initSchoolShow(showOpt)];
   const kitePals = initKitePals({
     me: () => ({ fox: player.character, at: player.position }),
     others: () => [...remotes.players.values()].map((r) => ({ fox: r.character, at: r.pos })),
@@ -12747,6 +12762,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     lantern.update();
     magicShow.update(dt); // 🪄 魔法裝的動作
     robotPals(dt); // 🤖 紙箱機器人
+    showWho = whoNow();
+    for (const o of outfitShows) o.update(dt); // 👘🍓🎓
     (player.character.inWorld = !wardrobe), (player.character.onBugSuit = bugSfx); // 🪁 試衣間裡先拿在手上看
     kitePals(dt); // 🪁
     rainParty(dt); // 🌧️
