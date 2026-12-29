@@ -238,6 +238,7 @@ export class FittingRoom {
     if (os.some((o) => o.kind === 'bugsuit')) return `<p class="fit-tip">${t('🐛 坐著不動 10 秒會結成蛹，站起來變蝴蝶 1 分鐘，再變回毛毛蟲')}</p>`;
     if (os.some((o) => o.st === 'raincoat')) return `<p class="fit-tip">${t('🌧️ 穿雨衣按「💃 跳舞」：頭上會下雨、小青蛙陪你踩水，雨停了有彩虹；拿雨傘、跟朋友一起跳更好玩')}</p>`;
     if (os.some((o) => o.kind === 'kite')) return `<p class="fit-tip">${t('🪁 在戶外會飛起來：跑步飛更高、跳一下會翻圈，朋友也在旁邊放會互相追。買一次，釣過的魚都能換')}</p>`;
+    if (os.some((o) => o.kind === 'foil')) return `<p class="fit-tip">${t('🎈 走路會往後飄、跳一下往上彈、跳舞會跟著搖')}</p>`; // 12/29 作者「可」
     if (os.some((o) => o.set === 'heart')) return line(t('🪄 穿洋裝：拜拜會變魔法；3 件一起穿：會飄起來射出光'), [id('coat') === 'hm_dress', id('clip') === 'hm_clip', id('hand') === 'hm_wand']);
     if (os.some((o) => o.set === 'robot')) return `<p class="fit-tip">${t('🤖 跳舞、拜拜時燈會亮；朋友也穿，站在一起會一起嗶嗶閃。穿身體時背包、圍巾會先收起來')}</p>`;
     return '';
