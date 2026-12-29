@@ -7958,6 +7958,8 @@ export const EN = {
   "呼～好暖": "Ahh, so warm",
   "再來一口！": "One more bite!",
   "💡 按 F（手機按「涮一口」）可以吃火鍋": "💡 Press F (or tap “Hot pot” on phone) to eat from the hot pot",
+  "🪁 小舖有新家具和魚風箏！有紅框和 NEW 的就是新品": "🪁 The shop has new furniture and a fish kite! New items have a red frame and a NEW tag",
+  "迷你門松、雙層鏡餅小燈、福氣春聯燈籠架，還有可以 6 個人一起坐、一起吃料理的團圓大圓桌，中間有熱騰騰的火鍋，坐下就能涮一口": "Mini kadomatsu, a two-tier kagami mochi lamp, a lucky couplet lantern stand, and a big round reunion table where 6 people can sit and eat together, with a steaming hot pot in the middle. Sit down and take a bite",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",
