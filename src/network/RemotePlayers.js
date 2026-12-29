@@ -534,6 +534,12 @@ export class RemotePlayers {
     return false;
   }
 
+  /** 🛏️ 床上有沒有人躺（只算躺著的，站在床邊的不算；樓上樓下分開） */
+  anyLying(x, z, y, r) {
+    for (const p of this.players.values()) if (p.state === 'sleep' && Math.hypot(p.pos.x - x, p.pos.z - z) < r && Math.abs((p._y ?? y) - y) < 1.2) return true;
+    return false;
+  }
+
   anyNear(x, z, r) {
     for (const p of this.players.values()) if (Math.hypot(p.pos.x - x, p.pos.z - z) < r) return true;
     return false;

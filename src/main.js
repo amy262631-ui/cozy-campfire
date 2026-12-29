@@ -638,7 +638,8 @@ async function init() {
   input.onRunToggle = (on) => hud.toast(on ? t('🏃 跑步模式（再按一次 Shift 變回走路）') : t('🚶 走路模式'), 1800);
   forest.seatTaken = (seat) => remotes.anyNear(seat.x, seat.z, 0.45); // 🪵 圓木有沒有人坐
   // 🛋️ 帳篷裡的沙發、坐墊、床：有人坐了就不能再坐（11/07：以前兩個人會疊在同一個位置）
-  if (rooms.home) rooms.home.seatTaken = (seat) => remotes.anyNear(seat.x, seat.z, 0.3);
+  // 🛏️ 躺下的人在床中心往床尾 0.3 公尺（homeRoom 的 off），要量那一點，不然剛好量不到、兩個人疊在一起（玩家 12/30 回報）
+  if (rooms.home) rooms.home.seatTaken = (seat) => (seat.sleep ? remotes.anyLying(seat.x + Math.sin(seat.a) * 0.3, seat.z + Math.cos(seat.a) * 0.3, seat.y, 0.4) : remotes.anyNear(seat.x, seat.z, 0.3));
   rooms.tent_focus.seatTaken = rooms.treehouse_music.seatTaken = (seat) => remotes.anyNear(seat.x, seat.z, 0.35); // 🪑 坐墊（作者 12/3）
   // 🪢 鞦韆、🪑 小搖椅：有人坐著才搖（自己坐、或附近有別人坐著）
   const seatedNear = (x, z, r) => (['sofa', 'eat', 'sleep', 'bounce'].includes(actions.state) && Math.hypot(player.position.x - x, player.position.z - z) < r) || remotes.anySeatedNear?.(x, z, r);
