@@ -83,7 +83,7 @@ export function buildSignModel(style) {
   } else if (style === 'lantern') {
     k.cyl(DARK, [0.042, 0.05, 1.32, 12], [-0.36, 0.66, 0]).ball(DARK, 0.05, [-0.36, 1.33, 0]);
     k.cyl(DARK, [0.022, 0.026, 0.52, 10], [-0.12, 1.24, 0], [0, 0, PI / 2]).cyl(DARK, [0.016, 0.016, 0.22, 8], [-0.27, 1.15, 0], [0, 0, -PI / 4]);
-    k.box(DARK, [0.76, 0.42, 0.045], [0.05, 0.75, 0], undefined, 0.03).box(WOOD, [0.69, 0.35, 0.05], [0.05, 0.75, 0.008], undefined, 0.025);
+    k.box(DARK, [0.76, 0.42, 0.045], [0.05, 0.75, 0], undefined, 0.03).box(WOOD, [0.69, 0.35, 0.036], [0.05, 0.75, 0.015], undefined, 0.025);
     k.cyl(0x4a3a2c, [0.005, 0.005, 0.09, 5], [0.1, 1.2, 0]);
     k.cyl(0x3a2a22, [0.058, 0.066, 0.03, 16], [0.1, 1.15, 0]).cyl(0x3a2a22, [0.066, 0.058, 0.03, 16], [0.1, 0.945 + 0.02, 0]);
     k.add(new THREE.LatheGeometry([[0.055, -0.085], [0.1, -0.055], [0.118, 0], [0.1, 0.055], [0.055, 0.085]].map(([x, y]) => new THREE.Vector2(x, y)), 20), 0xffa65c, [0.1, 1.058, 0], [0, 0, 0], 1, true);
@@ -103,7 +103,7 @@ export function buildSignModel(style) {
     k.cyl(DARK, [0.042, 0.05, 1.4, 12], [-0.44, 0.7, 0]).ball(DARK, 0.05, [-0.44, 1.41, 0]);
     k.cyl(DARK, [0.022, 0.026, 0.68, 10], [-0.12, 1.33, 0], [0, 0, PI / 2]).ball(DARK, 0.03, [0.23, 1.33, 0]);
     for (const x of [-0.24, 0.2]) k.cyl(0xe2d8c4, [0.006, 0.006, 0.2, 5], [x, 1.23, 0]);
-    k.box(0xe8c878, [0.68, 0.36, 0.035], [-0.02, 0.95, 0], undefined, 0.05).box(0x33466f, [0.63, 0.31, 0.045], [-0.02, 0.95, 0.008], undefined, 0.04);
+    k.box(0xe8c878, [0.68, 0.36, 0.035], [-0.02, 0.95, 0], undefined, 0.05).box(0x33466f, [0.63, 0.31, 0.033], [-0.02, 0.95, 0.014], undefined, 0.04);
     const S = (x, y, z, r, c = 0xffe07a) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * TAU + PI / 2; const q = i % 2 ? r * 0.52 : r; return new THREE.Vector2(cos(a) * q, sin(a) * q); })), { depth: r * 0.25, bevelEnabled: true, bevelSize: r * 0.12, bevelThickness: r * 0.16, bevelSegments: 3 }); g.translate(0, 0, -r * 0.12); k.add(g, c, [x, y, z], [0, 0, 0], 1, true); twinkle.push([x, y, z]); };
     S(0.1, 1.47, 0, 0.1);
     S(-0.31, 1.13, 0.03, 0.038, 0xfff0b0);
@@ -114,9 +114,10 @@ export function buildSignModel(style) {
   } else if (style === 'galaxy') {
     for (const x of [-0.29, 0.29]) k.cyl(0x8f9cc8, [0.03, 0.036, 0.56, 12], [x, 0.28, -0.012]).ball(0xe8cf8a, 0.042, [x, 0.03, 0], [1.2, 0.6, 1.2]);
     const half = (r, dy = 0) => { const p = [[-r, 0.0 - dy], [r, 0.0 - dy]]; for (let i = 0; i <= 28; i++) { const a = (i / 28) * PI; p.push([cos(a) * r, 0.2 + sin(a) * r * 0.86]); } return p; };
+    // 每一層的背面要錯開，貼齊會閃（作者 12/29 19:56）
     k.shape(0xe8cf8a, half(0.465, 0.022), 0.045, [0, 0.475, -0.025]);
-    k.shape(0x222c5e, half(0.435), 0.056, [0, 0.48, -0.025]);
-    k.shape(0x2f3d7c, half(0.33).map(([x, y]) => [x, y * 0.94 + 0.02]), 0.06, [0, 0.49, -0.025]);
+    k.shape(0x222c5e, half(0.435), 0.067, [0, 0.48, -0.036]);
+    k.shape(0x2f3d7c, half(0.33).map(([x, y]) => [x, y * 0.94 + 0.02]), 0.035, [0, 0.49, 0]);
     // 小月亮＋土星＋一圈會亮的星星
     // 🌙 標準彎月：大圓挖掉一個小圓，兩端尖尖的（作者 12/28 21:04）
     const [R, r, d] = [0.064, 0.053, 0.029];
@@ -131,7 +132,7 @@ export function buildSignModel(style) {
     for (let i = 0; i < 11; i++) { const a = PI * (0.03 + (i / 10) * 0.94); const [x, y] = [cos(a) * 0.45, 0.68 + sin(a) * 0.39]; k.add(new THREE.OctahedronGeometry(0.018 + (i % 3) * 0.008, 0), i % 2 ? 0xcfe6ff : 0xfff2b0, [x, y, 0.045], [0, 0, 0], [1, 1.35, 0.6], true); twinkle.push([x, y, 0.045]); }
     glow = { x: 0, y: 0.9, z: 0.05, color: 0x9ab8ff };
   } else if (style === 'empty') {
-    k.cyl(DARK, [0.03, 0.04, 0.74, 10], [0, 0.37, 0]).box(WOOD, [0.54, 0.28, 0.035], [0, 0.62, 0.02], undefined, 0.03).box(0xe6cba0, [0.49, 0.235, 0.04], [0, 0.62, 0.027], undefined, 0.025);
+    k.cyl(DARK, [0.03, 0.04, 0.74, 10], [0, 0.37, 0]).box(WOOD, [0.54, 0.28, 0.035], [0, 0.62, 0.02], undefined, 0.03).box(0xe6cba0, [0.49, 0.235, 0.028], [0, 0.62, 0.033], undefined, 0.025);
     tuft(k, 0.05, 0.05, 1.1);
   } else {
     k.cyl(DARK, [0.042, 0.052, 0.98, 12], [0, 0.49, 0]);
