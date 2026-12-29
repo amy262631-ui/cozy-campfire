@@ -86,7 +86,7 @@ export function initSweetShow({ scene, people, pop, low = false }) {
   }
   /** 採集：胸前口袋蹦出一顆 */
   function hop(at, ry) {
-    const a = ry + (Math.random() < 0.5 ? -1 : 1) * (0.45 + Math.random() * 0.4);
+    const a = ry + (Math.random() < 0.5 ? -1 : 1) * (1.15 + Math.random() * 0.35); // 往兩邊蹦：鏡頭在背後，往前會被自己擋住
     const [x, z] = [Math.sin(a), Math.cos(a)];
     bits.add('hop', V(at.x + x * 0.34, at.y + 0.45, at.z + z * 0.34), V(x * 0.7, 2.1, z * 0.7), 0.06, white, 2.3, 0.5, at.y);
   }

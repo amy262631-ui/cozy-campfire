@@ -8,7 +8,7 @@ import { shapes as wafuShapes, LEAF } from './wafuShow.js';
 /**
  * 🌸 3 月月票造型的小特效（作者 12/29 20:50「珍珠人魚裝 也要有點特效」）
  *   櫻花齊胸襦裙：坐下＝身邊落一圈櫻花，在地上停一下
- *   青竹書生長衫：看星星＝展開一把摺扇，慢慢搧、飄出竹葉
+ *   青竹書生長衫：坐下（看星星也算）＝展開一把摺扇，慢慢搧、飄出竹葉
  *   珍珠人魚裝：釣到魚＝冒一圈泡泡和小珍珠；走路尾巴後面偶爾一顆泡泡
  */
 const TAU = Math.PI * 2;
@@ -144,7 +144,7 @@ export function initSpringShow({ scene, camera, people, low = false }) {
       m.position.z = i * 0.0012;
     });
     const wave = open * Math.sin(t * 3.2);
-    f.g.position.set(0.55, 0.36 + open * 0.02, 0.2);
+    f.g.position.set(0.61, 0.38 + open * 0.02, 0.2);
     f.g.rotation.set(-0.12 + wave * 0.24, -0.15, -0.45 + wave * 0.05);
     f.g.scale.setScalar(Math.max(0.001, ease(t / 0.25) * (1 - ease((t - FAN + 0.25) / 0.25))) * 1.15);
     if (t > 1.1 && t < FAN - 1.2 && t > 1.1 + f.n * 0.42) {
@@ -177,7 +177,7 @@ export function initSpringShow({ scene, camera, people, low = false }) {
         here.set(key, state);
         const ok = now - (s.last ?? -1e9) > 8000; // 站起來又坐下：8 秒內不重複
         if (id === 'hf_dress' && start && sit && !was && ok) (s.last = now), sakura(at);
-        if (id === 'hf_robe' && start && state === 'stargaze' && !fans.some((f) => f.key === key)) fan(key, at, ry, o.c2);
+        if (id === 'hf_robe' && start && sit && !was && ok && !fans.some((f) => f.key === key)) (s.last = now), fan(key, at, ry, o.c2);
         if (id !== 'mm_dress') continue;
         const fish = !!fox.heldFish?.visible;
         if (fish && !s.fish && ok) (s.last = now), pearls(at, ry, o);
@@ -190,7 +190,7 @@ export function initSpringShow({ scene, camera, people, low = false }) {
         if (Math.floor(g0 / 1.6) !== Math.floor(s.go / 1.6)) bits.add('bubble', V(at.x - Math.sin(ry) * 0.4, at.y + 0.16, at.z - Math.cos(ry) * 0.4), V((Math.random() - 0.5) * 0.3, 0.42, (Math.random() - 0.5) * 0.3), 0.055 + Math.random() * 0.035, tint(o.c1, 0.35), 2.2);
       }
       for (const k of seen.keys()) if (!here.has(k)) seen.delete(k);
-      for (let i = fans.length - 1; i >= 0; i--) if (tick(fans[i], dt, here.get(fans[i].key) === 'stargaze')) drop(fans[i]), fans.splice(i, 1);
+      for (let i = fans.length - 1; i >= 0; i--) if (tick(fans[i], dt, SEAT.has(here.get(fans[i].key)))) drop(fans[i]), fans.splice(i, 1);
       bits.step(dt);
     },
   };

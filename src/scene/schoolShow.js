@@ -80,7 +80,7 @@ export function initSchoolShow({ scene, people, pop, low = false }) {
     g.position.set(at.x, at.y, at.z);
     g.rotation.y = ry;
     const book = new THREE.Group();
-    book.position.set(0, 0.46, 0.64);
+    book.position.set(-0.76, 0.6, 0.3); // 放在身體旁邊：鏡頭在背後，放前面自己看不到（作者 12/30 06:14）
     book.rotation.x = -0.95; // 斜斜的朝著讀的人
     const cover = new THREE.Color(color).offsetHSL(0, 0.04, 0.12); // 比外套亮一點，疊在身上才看得到
     const [L, R] = [half(-1, cover), half(1, cover)];
@@ -97,7 +97,7 @@ export function initSchoolShow({ scene, people, pop, low = false }) {
     return p;
   }
   /** 筆尖走的路：一串連在一起的圈圈，像在寫草書 */
-  const path = (u, o) => o.set(0.42 + u * 0.46 + Math.sin(u * TAU * 4) * 0.04, 0.72 + Math.cos(u * TAU * 4) * 0.07 + u * 0.06, 0.45);
+  const path = (u, o) => o.set(0.55 + u * 0.46 + Math.sin(u * TAU * 4) * 0.04, 0.72 + Math.cos(u * TAU * 4) * 0.07 + u * 0.06, 0.45);
   function tick(p, dt) {
     p.t += dt;
     const { t } = p;
@@ -105,7 +105,7 @@ export function initSchoolShow({ scene, people, pop, low = false }) {
     p.R.rotation.z = (1 - op) * 1.5;
     p.L.rotation.z = -(1 - op) * 1.5;
     p.book.scale.setScalar(Math.max(0.001, ease(t / 0.35) * (1 - ease((t - T + 0.2) / 0.2))) * 1.15);
-    p.book.position.y = 0.46 + Math.sin(t * 2.2) * 0.018;
+    p.book.position.y = 0.6 + Math.sin(t * 2.2) * 0.018;
     const f = t > 0.6 && t < 2.6 ? ((t - 0.6) % 0.66) / 0.5 : 0; // 翻三頁
     p.leaf.visible = f > 0 && f < 1;
     p.leaf.rotation.z = ease(f) * Math.PI;

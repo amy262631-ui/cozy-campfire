@@ -249,7 +249,7 @@ export class FittingRoom {
       ids.has('st_over') && t('🍓 吊帶褲：採集的時候，口袋會蹦出草莓'),
       ids.has('sc_blazer') && t('📖 西裝外套：按「🤔 想一想」會浮出一本書和羽毛筆；朋友也穿，一起想會多一圈蠟燭'),
       ids.has('hf_dress') && t('🌸 襦裙：坐下來，身邊會落一圈櫻花'),
-      ids.has('hf_robe') && t('🎋 書生長衫：看星星時會展開摺扇，飄出竹葉'),
+      ids.has('hf_robe') && t('🎋 書生長衫：坐下來會展開摺扇，飄出竹葉'),
       ids.has('mm_dress') && t('🧜‍♀️ 人魚裝：釣到魚會冒出泡泡和小珍珠，走路尾巴後面也有泡泡'),
     ].filter(Boolean);
     if (fx.length) return fx.map((x) => `<p class="fit-tip">${x}</p>`).join('');

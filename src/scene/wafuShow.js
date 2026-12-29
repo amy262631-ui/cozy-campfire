@@ -142,7 +142,7 @@ export function initWafuShow({ scene, people, pop, clack, low = false }) {
             if (s.rest > REST) (s.rest = REST - REST_AGAIN), drift(at, at.y, coat.o);
           } else if (s.v > RUN) s.run = (s.run ?? 0) + dt;
           else if (s.v < 0.8) {
-            if (s.run > 0.8 && now - (s.gustAt ?? -1e9) > 6000) (s.gustAt = now), gust(at, at.y, low ? 9 : 15);
+            if (s.run > 0.45 && now - (s.gustAt ?? -1e9) > 6000) (s.gustAt = now), gust(at, at.y, low ? 9 : 15);
             s.run = 0;
           }
         } else s.rest = s.run = 0;

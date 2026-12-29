@@ -8027,7 +8027,7 @@ export const EN = {
   "🍓 吊帶褲：採集的時候，口袋會蹦出草莓": "🍓 Overalls: a strawberry pops out of the pocket when you gather things",
   "📖 西裝外套：按「🤔 想一想」會浮出一本書和羽毛筆；朋友也穿，一起想會多一圈蠟燭": "📖 Blazer: tap \"🤔 Think\" and a book and quill float up. Think together with a friend wearing one too for a ring of candles",
   "🌸 襦裙：坐下來，身邊會落一圈櫻花": "🌸 Ruqun dress: sit down and cherry petals fall in a ring around you",
-  "🎋 書生長衫：看星星時會展開摺扇，飄出竹葉": "🎋 Scholar robe: a folding fan opens while you stargaze and bamboo leaves drift out",
+  "🎋 書生長衫：坐下來會展開摺扇，飄出竹葉": "🎋 Scholar robe: sit down and a folding fan opens while bamboo leaves drift out",
   "🧜‍♀️ 人魚裝：釣到魚會冒出泡泡和小珍珠，走路尾巴後面也有泡泡": "🧜‍♀️ Mermaid outfit: catch a fish for bubbles and tiny pearls. Your tail leaves bubbles as you walk, too",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",

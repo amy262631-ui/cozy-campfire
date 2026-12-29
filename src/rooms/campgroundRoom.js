@@ -1341,6 +1341,29 @@ export function createCampgroundRoom() {
     return [best.x, best.z];
   }
 
+  /**
+   * 🛟 12/30 作者 06:29「平板進帳篷營地沒有帳篷、跑出一串錯誤」：以前一頂帳篷出錯，後面全部都不蓋
+   *   → 先照原樣蓋；出錯就少放擺設再蓋一次；還是不行才只留空地。別頂帳篷不受影響
+   */
+  function safePlot(p, tent) {
+    let err = null;
+    for (const v of tent ? [tent, { ...tent, dc: [], sm: [], yard: null, mk: null, garden: [], hens: [] }, { ...tent, shape: 'bell', style: 'classic', frame: 'gold', sign: 'wood', dc: [], sm: [], yard: null, mk: null, garden: [], hens: [] }] : [null]) {
+      try {
+        return buildPlot(p, v);
+      } catch (e) {
+        err ??= e;
+        console.error('[帳篷營地] 第', p.i + 1, '號蓋不起來', e);
+      }
+    }
+    const sp = plotSpots(p, 0.7);
+    setTimeout(() => {
+      throw err; // 讓畫面上的小提示照樣跳出來，才知道是什麼問題
+    });
+    const gg = new THREE.Group();
+    gg.userData.crops = [];
+    return { g: new THREE.Group(), gg, door: sp.door, out: sp.out, collider: null, yards: [], coop: null, coopCol: null };
+  }
+
   function setTents(list = []) {
     curTents = list;
     let changed = false;
@@ -1370,7 +1393,7 @@ export function createCampgroundRoom() {
         });
         p.gg = null;
       }
-      const built = buildPlot(p, tent);
+      const built = safePlot(p, tent);
       plotsGroup.add(built.g);
       if (built.gg) gardensGroup.add(built.gg);
       return { ...p, tent, key, ...built };
