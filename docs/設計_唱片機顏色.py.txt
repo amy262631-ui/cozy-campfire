@@ -1,0 +1,22 @@
+import subprocess,base64,json
+from playwright.sync_api import sync_playwright
+from PIL import Image,ImageDraw,ImageFont
+import io
+R='/home/claude/cc-shop'
+subprocess.run([R+'/node_modules/.bin/esbuild','/tmp/van/gram.js','--bundle','--outfile=/tmp/van/o.js','--log-level=error','--loader:.glb=dataurl','--define:import.meta.env={}'],check=True,cwd=R)
+open('/tmp/van/i.html','w').write('<meta charset=utf8><body></body><script src=o.js></script>')
+D=[('黑色（現在）',0x25211f,0x57504c,0xe8746a),('櫻花粉',0xf5a8bc,0xffd3de,0xfff4e2),('天空藍',0x86c4e8,0xc4e4f6,0xfff4e2),('薄荷綠',0x8fd2b4,0xc8ecdc,0xfff4e2),('奶油黃',0xf6d27a,0xfdebb8,0xe8866a),('薰衣草',0xb6a2e0,0xdcd0f4,0xfff4e2)]
+A=[('粉嫩',1,D[1],(0xf0b8c4,0xd98fa2,0xfad2da)),('森林',2,D[3],(0x9cc4a0,0x6f9c78,0xbcdcbc)),('海藍',3,D[2],(0x93bcd8,0x6492b4,0xb8d8ec)),('夜色',4,D[5],(0x6f6a9c,0x4c4874,0x8c86b8)),('蒂芬妮藍',5,D[4],(0x8fd8d0,0xf6ead2,0xb6ebe4)),('奶油白',6,D[4],(0xf4e6ca,0xc9a07c,0xfdf4e2))]
+f=ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',24);fb=ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',30)
+S=300;o=Image.new('RGB',(6*(S+8)+8,2*(S+90)+10),(251,246,236));d=ImageDraw.Draw(o)
+with sync_playwright() as p:
+  b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox'])
+  def sh(*a):
+    g=b.new_page();g.on('pageerror',lambda e:print('ERR',str(e)[:300]));g.goto('file:///tmp/van/i.html');x=g.evaluate('a=>shot(...a)',list(a));g.close();return Image.open(io.BytesIO(base64.b64decode(x))).convert('RGB').resize((S,S),3)
+  d.text((12,4),'A  只換唱盤：唱盤自己選顏色，木櫃和喇叭照舊',font=fb,fill=(70,50,35))
+  d.text((12,S+94),'B  整台一起換：木櫃、喇叭、唱盤都跟著選的顏色',font=fb,fill=(70,50,35))
+  for i,(n,*c) in enumerate(D):
+    o.paste(sh(0,c,None,600),(8+i*(S+8),48));d.text((8+i*(S+8)+S//2,48+S+4),n,font=f,fill=(70,50,35),anchor='ma')
+  for i,(n,c,q,w) in enumerate(A):
+    o.paste(sh(c,list(q[1:]),list(w),600),(8+i*(S+8),S+138));d.text((8+i*(S+8)+S//2,S+138+S+4),n,font=f,fill=(70,50,35),anchor='ma')
+o.save('/tmp/out/227_唱片機顏色.png')
