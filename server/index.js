@@ -96,7 +96,7 @@ import { BOARD_ON, BOARD_GAMES, BOARD_MIN, BOARD_MAX as BG_MAX, BOARD_WIN, BOARD
 import crypto from 'node:crypto';
 import { SHOP, hashPassword, checkPassword, validateCredentials, newHome, available, validCell, TENT_STYLES, TENT_SHAPES, homeId, GIFTS, GIFT_FURNITURE, CATALOG_BY_ID, gridOf, expandPrice, expandHome, maxItems, ownMax, stackAt, stackCheck, moveStack, hasLoft } from './homes.js';
 import { cleanNameText, AUTHOR_MARK } from '../src/game/nameRules.js';
-import { DISC_COLORS, hasColors, ALL_COLORS, fishFits, LOGIN_GIFTS, isLoftCell, ITEMS_CAP, ALL_ITEMS_CAP, roomFor, MOUNT_PRICE, MOUNT_WALLS_MAX, fixWallSides } from '../src/game/furnitureCatalog.js';
+import { isDisc, hasColors, ALL_COLORS, fishFits, LOGIN_GIFTS, isLoftCell, ITEMS_CAP, ALL_ITEMS_CAP, roomFor, MOUNT_PRICE, MOUNT_WALLS_MAX, fixWallSides } from '../src/game/furnitureCatalog.js';
 import { YARD_BY_ID, hasYard, isBigYard, isDoorYard, normYard, YARD_SMALL_MAX } from '../src/game/yardCatalog.js';
 import { SIGN_BY_ID } from '../src/game/signCatalog.js';
 import { HOLIDAYS, HOL_TASK_GAIN, HOL_STEP_GAIN, HOL_GOLD_GAIN, holidayNow, nextHoliday, holGoal, taipeiHM, holBonus } from '../src/game/holiday.js';
@@ -6221,7 +6221,7 @@ io.on('connection', (socket) => {
   socket.on('homeDisc', (data = {}, ack) => {
     const n = Number(data?.n);
     const h = player && roomId === 'home' && homeOwner === player.vid ? homes[player.vid] : null;
-    if (!h || !DISC_COLORS[n] || !h.items?.some((it) => it.i === 'pass_gramophone')) return ack?.({ ok: false });
+    if (!h || !isDisc(n) || !h.items?.some((it) => it.i === 'pass_gramophone')) return ack?.({ ok: false });
     if ((h.disc ?? 0) === n) return ack?.({ ok: true });
     if (n) h.disc = n;
     else delete h.disc;

@@ -1,4 +1,4 @@
-import { DISC_COLORS } from './furnitureCatalog.js';
+import { isDisc, discOf } from './furnitureCatalog.js';
 import * as THREE from 'three';
 import { kit } from '../scene/bakeColors.js';
 import { markShared } from './furniture.js';
@@ -620,8 +620,8 @@ export function buildPass4(id, g, opts = {}) {
   for (const key of Object.keys(P)) put(once(`${id}:${key}`, P[key]), MT[key], !TINT[key]);
   switch (id) {
     case 'pass_gramophone': {
-      const n = DISC_COLORS[opts.disc] ? opts.disc : 0;
-      put(once(`gr:disc${n}`, disc(DISC_COLORS[n].c)), MT.base);
+      const n = isDisc(opts.disc) ? opts.disc : 0;
+      put(once(`gr:disc${n}`, disc(discOf(n))), MT.base);
       break;
     }
     case 'pass_sink': {

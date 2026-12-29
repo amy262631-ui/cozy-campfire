@@ -69,6 +69,17 @@ export const DISC_COLORS = [
   { zh: '奶油黃', c: [0xf6d27a, 0xfdebb8, 0xe8866a] },
   { zh: '薰衣草', c: [0xb6a2e0, 0xdcd0f4, 0xfff4e2] },
 ];
+/** 🎨 自己調的唱盤顏色（作者 12/29 18:57「A」）：0x1000000＋顏色，跟第幾個分得開 */
+export const DISC_FREE = 0x1000000;
+export const isDisc = (n) => Number.isInteger(n) && ((n >= 0 && n < DISC_COLORS.length) || (n >= DISC_FREE && n < DISC_FREE * 2));
+/** → [唱盤, 溝紋, 中間]；自己調的：溝紋淡一點、中間奶油白 */
+export const discOf = (n) => {
+  if (!isDisc(n)) return DISC_COLORS[0].c;
+  if (n < DISC_FREE) return DISC_COLORS[n].c;
+  const c = n - DISC_FREE;
+  const up = (s) => { const v = (c >> s) & 255; return Math.round(v + (255 - v) * 0.4) << s; };
+  return [c, up(16) | up(8) | up(0), 0xfff4e2];
+};
 /** 這種魚放得進這個魚缸嗎（魚王算 6 星） */
 export const fishFits = (tank, fish) => !!tank?.fish && !tank.aq && !!fish && !fish.junk && (fish.legend ? 6 : fish.rarity) <= tank.fish;
 /** 這件家具算不算這個分類（cat 或 cat2） */

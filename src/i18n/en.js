@@ -8002,6 +8002,8 @@ export const EN = {
   "📀 唱盤顏色": "📀 Record color",
   "奶油黃": "Butter Yellow",
   "現在換不了，等一下再試": "Can't change it right now, try again soon",
+  "🌈 顏色": "🌈 Color",
+  "🌗 深淺": "🌗 Shade",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",
