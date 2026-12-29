@@ -7974,6 +7974,7 @@ export const EN = {
   "🌙 關掉露台的燈": "🌙 Turn off the deck lights",
   "🌠 躺在露台看星星（位子 {n}）": "🌠 Lie back and stargaze (seat {n})",
   "🌠 旁邊還有一張躺椅，找朋友一起看": "🌠 There's another lounger beside you. Invite a friend",
+  "💡 珍珠有三種用法：① 賣給熊老闆（高價收）② 手作月光珍珠燈：圖鑑 → 🔨 手作 ③ 換項鍊：小舖 → 👒 穿搭 → 🧣 圍巾（3 顆或 10 顆）": "💡 Three uses for pearls: ① Sell to Mr. Bear (high price) ② Craft a moonlight pearl lamp: Guide → 🔨 Craft ③ Trade for a necklace: Shop → 👒 Outfits → 🧣 Scarves (3 or 10)",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",

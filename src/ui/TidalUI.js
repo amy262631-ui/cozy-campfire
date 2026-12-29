@@ -12,7 +12,7 @@ import { GATHER_BY_ID } from '../game/gathering.js';
 import { aquaToast } from './AquaDex.js';
 import { shuckGame, rakeGame, saltGame } from './TideGames.js';
 
-export function setupTidal({ net, hud, audio, actions, player, lake, modal, confirmBuy, coins, found, markFound, setBasket, inLake, tears }) {
+export function setupTidal({ net, hud, audio, actions, player, lake, modal, confirmBuy, coins, found, markFound, setBasket, inLake, tears, tipOnce }) {
   const layer = lake.tidal;
   let busy = false;
   let askedAt = -1e9;
@@ -159,6 +159,8 @@ export function setupTidal({ net, hud, audio, actions, player, lake, modal, conf
       }
       if (r.broke) setTimeout(() => hud.toast(t('{name}用壞了，到岸上的「🧰 潮間帶工具」再買一把', { name: toolName(r.broke) }), 4500), 3000);
       else if (r.left != null && r.left > 0 && r.left <= 3) setTimeout(() => hud.toast(t('{name}還能用 {n} 次', { name: toolName(r.tool), n: r.left }), 3000), 3000);
+      // 🫧 作者 12/29：第一次撬到珍珠，告訴他可以賣、手作、換項鍊（不想戴項鍊的人也有用）（等前面的提示看完）
+      if (r.got.id === 'tl_pearl') setTimeout(() => tipOnce('pearl', t('💡 珍珠有三種用法：① 賣給熊老闆（高價收）② 手作月光珍珠燈：圖鑑 → 🔨 手作 ③ 換項鍊：小舖 → 👒 穿搭 → 🧣 圍巾（3 顆或 10 顆）')), r.broke ? 7000 : 4000);
     }, wait);
   };
 
