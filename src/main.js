@@ -10018,12 +10018,12 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     try {
       const r = snapRenderer();
       const sc = new THREE.Scene();
-      sc.background = new THREE.Color(0xf3e6d3);
       sc.add(new THREE.HemisphereLight(0xfff6ea, 0x8a7060, 1.6));
       const key2 = new THREE.DirectionalLight(0xfff0dc, 2.0);
       key2.position.set(2, 3, 3);
       sc.add(key2);
       const obj = makeObj();
+      sc.background = new THREE.Color(obj.userData.picBg ?? 0xf3e6d3); // 🪩 星空投影燈：夜空底，光點才看得清楚
       obj.userData.show?.(); // 🍁 平常躲著的（落葉堆裡的熊老闆）露出來
       sc.add(obj);
       // 只算看得到的部分（角色身上藏著釣竿、腳踏車等道具，算進去畫面會縮得很小）

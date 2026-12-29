@@ -36,7 +36,7 @@ cx.imageSmoothingQuality = 'high';
 
 function shoot(obj, { yaw = 0.45, up = 0.22, zoom = 1, focus = null }) {
   const sc = new THREE.Scene();
-  sc.background = new THREE.Color(0xf3e6d2);
+  sc.background = new THREE.Color(obj.userData.picBg ?? 0xf3e6d2); // picBg：🪩 星空投影燈用夜空底，光點才看得清楚
   sc.add(new THREE.HemisphereLight(0xffffff, 0xd8c0a0, 1.7), obj);
   const L = new THREE.DirectionalLight(0xffffff, 1.9);
   L.position.set(2, 4, 4);
@@ -45,7 +45,7 @@ function shoot(obj, { yaw = 0.45, up = 0.22, zoom = 1, focus = null }) {
   const box = new THREE.Box3();
   (focus ?? obj).traverseVisible((o) => o.isMesh && o.geometry && (o.geometry.computeBoundingBox(), box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))));
   const c = box.getCenter(new THREE.Vector3());
-  const r = box.getBoundingSphere(new THREE.Sphere()).radius / zoom;
+  const r = box.getBoundingSphere(new THREE.Sphere()).radius / (obj.userData.picZoom ?? zoom);
   const cam = new THREE.PerspectiveCamera(24, 1, 0.01, 60);
   const d = r / Math.sin((12 * Math.PI) / 180);
   cam.position.set(c.x + Math.sin(yaw) * d, c.y + d * up, c.z + Math.cos(yaw) * d);
@@ -149,7 +149,7 @@ window.take = (path) => {
     return shoot(g, (o.kind === 'foil' ? FOIL : VIEW[o.slot]) ?? {});
   }
   if (dir === 'd') return shootDish(key);
-  if (dir === 'f') return g.add(buildFurniture(key, key === 'bug_house' ? { bugs: [{ id: 'blue_morpho' }, { id: 'rhino' }, { id: 'ladybug' }, { id: 'snail' }] } : {})), g.children[0].userData.show?.(), g.children[0].userData.tick?.(0.05, 0.5), shoot(g, { yaw: 0.6, up: 0.4, zoom: 1.12 });
+  if (dir === 'f') return g.add(buildFurniture(key, key === 'bug_house' ? { bugs: [{ id: 'blue_morpho' }, { id: 'rhino' }, { id: 'ladybug' }, { id: 'snail' }] } : {})), g.children[0].userData.show?.(), g.children[0].userData.tick?.(0.05, 0.5), Object.assign(g.userData, { picBg: g.children[0].userData.picBg, picZoom: g.children[0].userData.picZoom }), shoot(g, { yaw: 0.6, up: 0.4, zoom: 1.12 });
   if (dir === 'y') return g.add(key.startsWith('lan_') ? buildLantern(key) : buildYard(key)), shoot(g, { yaw: 0.55, up: 0.3, zoom: 1.12 });
   if (dir === 'b' && PRODUCE_IDS.includes(key)) return g.add(buildProduce(key)), shoot(g, produceView(key)); // 🥕🥚 蔬菜、蛋、加工食材
   if (dir === 'b' && MUSH_MODELS.includes(key)) return g.add(buildMush(key).obj), shoot(g, { yaw: 0.12, up: key === 'earthstar' ? 0.62 : 0.3, zoom: 1.15 });

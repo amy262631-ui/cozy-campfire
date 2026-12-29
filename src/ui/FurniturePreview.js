@@ -60,7 +60,7 @@ export class FurniturePreview {
     obj.userData.show?.(); // 🍁 平常躲著的（落葉堆裡的熊老闆）露出來
     const box = new THREE.Box3();
     obj.traverseVisible((o) => {
-      if (!o.isMesh || !o.geometry) return;
+      if (!(o.isMesh || o.isPoints) || !o.geometry) return; // isPoints：🪩 星空投影燈上面的光點也要拍進去
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
       box.union(new THREE.Box3().copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
     });

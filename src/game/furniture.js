@@ -9,6 +9,7 @@ import { buildMerFeb } from './furnitureMerFeb.js'; // 🐻 12/23 熊老闆 1/29
 import { buildNY27 } from './furnitureNY27.js';
 import { buildKotatsu } from './furnitureKotatsu.js';
 import { buildJan15, mirrorMat } from './furnitureJan15.js';
+import { buildStarSky, starSkyShared } from './starSky.js'; // 🪩 星空投影燈的星空
 import { buildSoon } from './furnitureSoon.js'; // 🏕️ 12/28 還沒上架的 9 件＋醃缸、曬盤
 import { buildAquaTank } from './furnitureAqua.js';
 import { buildCraft } from './furnitureCraft.js'; // 🔨 12/24 手作家具新樣子（花、貝殼、蘑菇、蟲跟圖鑑同一種畫法）
@@ -934,27 +935,16 @@ export function buildFurniture(id, opts = {}) {
       break;
     // ================= 🎫 月票新家具（作者 11/22：月票商品再多一點）=================
     case 'pass_starlamp': {
-      // 🪩 星空投影燈：小圓球燈座，打開後上方一圈星星慢慢轉
+      // 🪩 星空投影燈：小圓球燈座，打開後上方一圈會發光的小鑽石慢慢轉
       buildGift(id, g);
-      const sky = new THREE.Group();
-      sky.position.y = 1.6;
+      markShared(...starSkyShared());
+      const sky = buildStarSky(); // 會發光的小鑽石＋銀河＋淡淡的燈光（starSky.js）
       g.add(sky);
-      const starM = glow(0xffdf80);
-      for (let i = 0; i < 26; i++) {
-        const a = i * 2.399;
-        const r = 0.25 + (i % 7) * 0.12;
-        const st = new THREE.Mesh(STAR_GEO, starM);
-        const r0 = 0.026 + (i % 3) * 0.011;
-        st.userData.r0 = r0;
-        st.rotation.set(0, Math.PI / 2 - a, i); // 站著朝外，哪邊看都是星星
-        st.position.set(Math.cos(a) * r, (i % 4) * 0.06, Math.sin(a) * r);
-        sky.add(st);
-      }
+      Object.assign(g.userData, { picBg: 0x232547, picZoom: 1.1 }); // 小舖實物圖：夜空底
       g.userData.on = true;
       g.userData.tick = (_dt, t) => {
         sky.visible = g.userData.on !== false;
-        sky.rotation.y = t * 0.15;
-        sky.children.forEach((s, i) => s.scale.setScalar(s.userData.r0 * (0.6 + 0.4 * Math.abs(Math.sin(t * 1.5 + i)))));
+        sky.userData.tick(t);
       };
       break;
     }
@@ -1236,7 +1226,7 @@ export function buildFurniture(id, opts = {}) {
   // 兩格寬的月票新家具：模型是以中心畫的，往右挪半格（跟雙人沙發一樣從第一格往右佔一格）
   if (['pass_tv', 'pass_bathtub', 'pass_moonhammock', 'pass_photowall'].includes(id)) for (const ch of g.children) ch.position.x += 0.4;
   g.traverse((o) => {
-    if (o.isMesh) {
+    if (o.isMesh && !o.userData.isBeam) {
       o.castShadow = true;
       o.receiveShadow = true;
       // 🐛 12/13 玩家「石頭罐某些角度罐體消失」：玻璃不寫深度，又跟半透明的二樓地板比誰先畫（照距離排，角度一變順序就換）
@@ -1252,11 +1242,6 @@ export function buildFurniture(id, opts = {}) {
 
 const FEST = new Set(['mer_cart', 'mer_scale', 'mer_parasol', 'mer_snowman', 'mer_crabnet']);
 const MER_GOLD = markShared(new THREE.MeshStandardMaterial({ color: 0xffc83a, vertexColors: true, metalness: 0.5, roughness: 0.3, emissive: 0x6a4400, emissiveIntensity: 0.4 })); // 🏅 金招牌
-/** 🪩 星空投影燈的小星星（大家共用） */
-const STAR_GEO = (() => {
-  const p = Array.from({ length: 10 }, (_, i) => new THREE.Vector2(Math.sin((i * Math.PI) / 5), Math.cos((i * Math.PI) / 5)).multiplyScalar(i % 2 ? 0.5 : 1));
-  return markShared(new THREE.ExtrudeGeometry(new THREE.Shape(p), { depth: 0.3, bevelEnabled: false }));
-})();
 const GOLDFISH_I = 24; // fishData.js 的金魚
 /** 🐠 魚缸裡的魚（y：游的高度、range：左右游多遠、k：大小、half：缸子半寬、tall：裡面多高）
  *   12/24 作者「魚類魚缸內圖案一起更新嗎」：跟圖鑑、舉在頭上的同一條；太大的縮到放得下，游的範圍也跟著變小，不會穿出玻璃 */
