@@ -1115,6 +1115,17 @@ export function createCampgroundRoom() {
         gl.scale.setScalar(o.s ?? 2.2);
         y.add(gl);
       }
+      if (y.userData.vanGlow) {
+        // 🚐🚃 打開才亮的光暈
+        const o = y.userData.vanGlow;
+        const gl = new THREE.Sprite(tentGlow);
+        gl.position.set(o.x, o.y, o.z);
+        gl.scale.setScalar(o.s);
+        gl.visible = false;
+        y.add(gl);
+        y.userData.glowOf = gl;
+        if (tent.vo > 0) y.userData.van(true, true);
+      }
       const f = frame(p.ry);
       yards.push({ id, obj: y, col: { x: p.x + f.fx * lz + f.rx * lx, z: p.z + f.fz * lz + f.rz * lx, r: yardRadius(id) * yardScale(id) } });
     }
@@ -1331,7 +1342,10 @@ export function createCampgroundRoom() {
     plots = plots.map((p, i) => {
       const tent = list[i] ?? null;
       const key = tentKey(tent);
-      if (key === p.key) return { ...p, tent };
+      if (key === p.key) {
+        for (const y of p.yards ?? []) y.obj.userData.van?.(tent?.vo > 0, true); // 🚐🚃 開著還是收著
+        return { ...p, tent };
+      }
       changed = true;
       if (p.g) {
         for (const tw of [...towers]) if (tw.parent === p.g) towers.delete(tw), tw.userData.free();
@@ -1436,7 +1450,7 @@ export function createCampgroundRoom() {
       const anchor = st.anchor ?? (st.swing ? y.obj.userData.seatAnchors?.[i] : null) ?? null;
       const w = anchor ? anchor.getWorldPosition(new THREE.Vector3()) : y.obj.localToWorld(new THREE.Vector3(st.x, st.y, st.z));
       const dir = UP.set(Math.sin(st.face), 0, Math.cos(st.face)).transformDirection(y.obj.matrixWorld);
-      return { i, x: w.x, y: w.y, z: w.z, face: Math.atan2(dir.x, dir.z), sleep: !!st.sleep, driver: !!st.driver, inside: !!st.inside, swing: !!st.swing, hid: p.tent.hid, item: y.id, anchor, treeSwing: y.treeSwing ?? null };
+      return { i, x: w.x, y: w.y, z: w.z, face: Math.atan2(dir.x, dir.z), sleep: !!st.sleep, star: !!st.star, driver: !!st.driver, inside: !!st.inside, swing: !!st.swing, hid: p.tent.hid, item: y.id, anchor, treeSwing: y.treeSwing ?? null };
     });
   }
   /** 站在哪一格的門口擺設旁邊 */
@@ -1723,6 +1737,15 @@ export function createCampgroundRoom() {
       const y = p?.yards?.find((q) => q.id === 'cny_lion');
       if (!y?.obj.userData.dance?.()) return Infinity;
       return Math.hypot(pos.x - y.col.x, pos.z - y.col.z);
+    },
+    /** 🚐🚃 這戶的小餐車／露台打開或收起來；回傳 { d 離 pos 多遠, id }（沒有＝null） */
+    vanSet(hid, on, pos) {
+      const p = plots.find((q) => q.tent?.hid === hid);
+      if (p) p.tent.vo = on ? 1 : 0; // 這戶等一下重建也照這個
+      const y = p?.yards?.find((q) => q.obj.userData.van);
+      if (!y) return null;
+      y.obj.userData.van(on);
+      return { d: Math.hypot(pos.x - y.col.x, pos.z - y.col.z), id: y.id };
     },
     /** 🎁 打開這戶門口的驚喜箱（k：0 小丑、1 彩帶、2 奶油）；回傳離 pos 多遠（沒有＝無限遠） */
     prankOpen(hid, k, pos) {

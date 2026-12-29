@@ -176,7 +176,7 @@ const ACTION_STATES = new Set([
   'pillion', // 🚲 12/21 坐腳踏車後座
   'drive', 'carpool', // 🚙 12/28 開越野車、坐別人的車
 ]);
-const EMOJIS = new Set(['😊', '😂', '🥰', '👍', '❤️', '🎉', '😴', '🥺', '😮', '🔥', '✨', '🍡', '🎵', '🌠', '🍵', '☕', '🍢']); // 🍢 12/19 打魚漿（旁邊的人看得到） // 🎵 彈吉他／鋼琴、🌠 看到流星、🍵☕ 喝茶（家具小功能用，表情面板不顯示）
+const EMOJIS = new Set(['😊', '😂', '🥰', '👍', '❤️', '🎉', '😴', '🥺', '😮', '🔥', '✨', '🍡', '🎵', '🌠', '🍵', '☕', '🍢', '🍞']); // 🍢 12/19 打魚漿（旁邊的人看得到） // 🎵 彈吉他／鋼琴、🌠 看到流星、🍵☕ 喝茶（家具小功能用，表情面板不顯示）
 const MAX_WISHES = 40;
 const MAX_NOTES = 60;
 /** 舊的留言、繪馬不刪，留著給大家翻頁看（最多這麼多則） */
@@ -735,6 +735,7 @@ function campList(zone = 0, selfVid = null) {
       dc: h.yard ? normYard(h.yard).dc : [], // 🎄 門口裝飾（拱門、門上花圈）
       on: onv.has(vid),
       mk: market.shelf(h), // 🛍️ 週末小攤
+      vo: (vanOn.get(vid) ?? 0) > Date.now() ? 1 : undefined, // 🚐🚃 小餐車／露台開著
     };
   }
   return out;
@@ -2167,6 +2168,7 @@ const market = createMarket({
 });
 setInterval(() => market.tick(), 60000).unref?.();
 const prankAt = new Map(); // 🎁 每一戶的驚喜箱上次打開的時間
+const vanOn = new Map(); // 🚐🚃 每一戶的小餐車、露台燈開到什麼時候（只記在記憶體）
 const lionAt = new Map(); // 🦁 每一戶的舞獅上次敲鼓的時間
 // 🧧 12/23 作者：新春紅包（壓歲錢、拜年、財神籤）→ server/handlers/cnyRed.js
 const cnyRed = createCnyRed({
@@ -8268,6 +8270,8 @@ io.on('connection', (socket) => {
   // ⛺ 12/20 帳篷本身的小互動（吐司麵包屋的烤窯、麵包籃…）：同一頂帳篷裡的人都看得到動畫（作者：朋友去也能互動比較好玩）
   const HOME_FX = new Set(['onsenduck', 'toastoven', 'breadbasket', 'teastove', 'sugarjar', 'trainlever', 'ticketpunch', 'storybook', 'flybooks', 'lightwheel', 'towerscope', 'balloonrope', 'raincloud', 'bubblemachine', 'pearlshell', 'starcord', 'orrery', 'frogchoir', 'terusun', 'carousel', 'hotpot']);
   let lastHomeFx = 0;
+  let lastVan = 0;
+  const VAN_MS = 10 * 60 * 1000;
   // 🚲 12/22 坐上誰的後座：告訴同一個地方的人（別人畫面裡才知道後座要黏在哪台車；只靠距離找，車騎快時網路慢半拍會找不到）
   socket.on('pillionOn', (d = {}) => {
     if (!player || !rkey) return;
@@ -9497,6 +9501,30 @@ io.on('connection', (socket) => {
     lionAt.set(owner, Date.now());
     io.to(rkey).emit('towerFx', { hid: homeId(owner), g: 'lion' });
     tcount('lion', 1, 10); // 🥁 稱號
+    ack?.({ ok: true });
+  });
+  // 🚐🚃 12/29 露營車開小餐車、拖車屋露台亮燈：誰都能打開，10 分鐘後自己收；主人可以先收。同一區都看得到
+  socket.on('vanOpen', (data = {}, ack) => {
+    const owner = vidOfHid(String(data.hid ?? ''));
+    const h = owner && homes[owner];
+    const yd = h && normYard(h.yard)?.on;
+    if (!player || roomId !== 'campground' || !rkey || !h?.plot || !['camper', 'airstream'].includes(yd)) return ack?.({ ok: false });
+    const on = data.on !== false;
+    const now = Date.now();
+    if (!on && owner !== player.vid) return ack?.({ ok: false, reason: 'owner' });
+    if (now - lastVan < 1500) return ack?.({ ok: false, reason: 'busy' });
+    lastVan = now;
+    const until = on ? now + VAN_MS : 0;
+    on ? vanOn.set(owner, until) : vanOn.delete(owner);
+    const key0 = rkey;
+    const tell = (v) => io.to(key0).emit('towerFx', { hid: homeId(owner), g: 'van', on: v });
+    tell(on);
+    if (on)
+      setTimeout(() => {
+        if (vanOn.get(owner) !== until) return; // 又被打開過（時間重算）、或已經收了
+        vanOn.delete(owner);
+        tell(false);
+      }, VAN_MS).unref?.();
     ack?.({ ok: true });
   });
   // 🎁 2027/4 門口的驚喜箱：誰都能打開，隨機一種，同一區的人都看得到（每一個 5 秒開一次；不送松果）

@@ -9,6 +9,7 @@ import { buildSurprise } from './surpriseYard.js'; // 🎁 愚人節驚喜箱
 import { buildLion } from './lionYard.js'; // 🦁 舞獅門口擺飾
 import { buildYardSmall } from './yardSmall.js';
 import { buildYardBig } from './yardBig.js';
+import { buildVan } from './yardVans.js'; // 🚐🚃 露營車、銀色拖車屋
 
 /**
  * 🚙 門口擺設的 3D 模型（原尺寸；營地裡會跟帳篷一起縮小）。
@@ -27,7 +28,7 @@ const glowMat = (color) => {
 };
 
 export function buildYard(id) {
-  const nu = buildYardSmall(id) ?? buildYardBig(id); // 🎨 12/28 新外型（作者「門口擺飾優化」）
+  const nu = buildVan(id) ?? buildYardSmall(id) ?? buildYardBig(id); // 🎨 12/28 新外型（作者「門口擺飾優化」）
   if (nu) return nu;
   const g = new THREE.Group();
   const add = (geo, m, x = 0, y = 0, z = 0) => {
@@ -53,114 +54,6 @@ export function buildYard(id) {
   const dark = mat(0x5a3c26);
 
   switch (id) {
-    case 'camper': {
-      // 11/07 重新設計：圓角的復古小巴（紅色下半身＋奶油色上半身＋可愛的圓燈），原本是方盒子加半圓柱，作者覺得醜
-      const cream = mat(0xf6ecd8);
-      const red = mat(0x8a5a3c); // 11/07 作者：下半身改咖啡色
-      const teal = mat(0xd9b07a); // 車頂掀頂：奶茶色，跟咖啡色比較搭
-      const rbox = (w, h, d, r, m, x, y, z = 0) => add(new RoundedBoxGeometry(w, h, d, 3, r), m, x, y, z);
-      rbox(4.3, 0.95, 1.9, 0.28, red, 0, 0.82); // 下半身
-      rbox(4.3, 1.25, 1.88, 0.42, cream, 0, 1.78); // 上半身（圓圓的車頂）
-      rbox(4.34, 0.12, 1.92, 0.05, mat(0xfff8ec), 0, 1.25); // 中間的白色腰線
-      rbox(2.6, 0.22, 1.7, 0.1, teal, -0.35, 2.47); // 車頂的掀頂
-      // 車頭（+x）：大擋風玻璃、兩顆圓燈、小保險桿
-      rbox(0.04, 0.6, 1.45, 0.02, glowMat(0xbfe6ff), 2.155, 1.82); // 擋風玻璃（貼在車頭上）
-      for (const z of [-0.6, 0.6]) {
-        add(new THREE.CircleGeometry(0.15, 16), glowMat(0xfff3c8), 2.161, 0.9, z).rotation.y = Math.PI / 2;
-        add(new THREE.TorusGeometry(0.15, 0.025, 6, 16), mat(0xe8e2d6), 2.165, 0.9, z).rotation.y = Math.PI / 2;
-      }
-      add(new THREE.CircleGeometry(0.2, 3), mat(0xfff8ec), 2.162, 1.25, 0).rotation.y = Math.PI / 2; // 車頭的小 V 標
-      rbox(0.18, 0.16, 1.95, 0.06, mat(0xe8e2d6), 2.2, 0.42);
-      rbox(0.18, 0.16, 1.95, 0.06, mat(0xe8e2d6), -2.2, 0.42);
-      // 側面：圓角小窗（亮著暖暖的燈）、門（門上一個圓窗）
-      for (const sz of [1, -1]) {
-        for (const x of [-1.5, -0.55]) {
-          const w = rbox(0.75, 0.55, 0.04, 0.12, glowMat(0xffd98a), x, 1.85, sz * 0.95);
-          w.scale.z = 1;
-        }
-      }
-      rbox(0.75, 1.5, 0.05, 0.12, mat(0xe9dcc4), 1.2, 1.25, 0.955); // 門
-      add(new THREE.CircleGeometry(0.17, 16), glowMat(0xffd98a), 1.2, 1.72, 0.985);
-      for (const [x, z] of [[-1.35, 0.9], [1.35, 0.9], [-1.35, -0.9], [1.35, -0.9]]) wheel(x, z, 0.36);
-      // 條紋遮陽棚（門那一側）＋兩根細柱＋小燈串
-      // 短短的條紋遮陽棚（不會伸到隔壁帳篷）＋小燈串
-      for (let i = 0; i < 6; i++) {
-        const st = box(0.42, 0.04, 0.6, mat(i % 2 ? 0xfff3e2 : 0xe0a83a), -1.3 + i * 0.42, 2.32, 1.22);
-        st.rotation.x = 0.22;
-      }
-      for (let i = 0; i < 7; i++) add(new THREE.IcosahedronGeometry(0.055, 0), glowMat([0xffd98a, 0xff9a8a, 0x9ad8ff][i % 3]), -1.4 + i * 0.37, 2.16 - Math.sin((i / 6) * Math.PI) * 0.16, 1.5);
-      break;
-    }
-    case 'airstream': {
-      // 11/07 改版（最貴的擺設，要看起來高級）：拋光鋁殼＋一圈圈鉚釘接縫、車頭環繞式車窗、
-      // 薄荷色細腰線、輪罩、扇形邊遮陽棚＋燈串、車尾木頭露台（兩張躺椅、小桌燈、盆栽）
-      const silver = mat(0xe8ecf0, { metalness: 0.22, roughness: 0.3 });
-      const seam = mat(0xb8c0c8, { metalness: 0.3, roughness: 0.35 });
-      const shell = add(new THREE.CapsuleGeometry(1.05, 2.8, 10, 24), silver, 0, 1.45, 0);
-      shell.rotation.z = Math.PI / 2;
-      shell.scale.set(1, 1, 0.85);
-      // 鉚釘接縫（直的一圈一圈）
-      for (const x of [-1.05, -0.35, 0.35, 1.05]) {
-        const ring = add(new THREE.TorusGeometry(1.055, 0.012, 4, 32), seam, x, 1.45, 0);
-        ring.rotation.y = Math.PI / 2;
-        ring.scale.set(0.85, 1, 1);
-      }
-      // 薄荷色細腰線（左右兩側）
-      for (const sz of [1, -1]) box(3.6, 0.07, 0.02, mat(0x6fc2b0), 0, 1.08, sz * 0.9);
-      // 車頭環繞式車窗（深色玻璃帶）
-      const wrap = add(new THREE.SphereGeometry(1.06, 24, 8, -Math.PI / 2.6, Math.PI / 1.3, 1.15, 0.38), glowMat(0x9fc4d8), 1.4, 1.45, 0);
-      wrap.scale.set(1, 1, 0.86);
-      // 側窗：圓角、有鉻框
-      for (const sz of [1, -1]) {
-        for (const x of [-1.15, -0.2]) {
-          add(new RoundedBoxGeometry(0.62, 0.42, 0.05, 2, 0.12), seam, x, 1.75, sz * 0.875);
-          add(new RoundedBoxGeometry(0.54, 0.34, 0.06, 2, 0.1), glowMat(0xffd98a), x, 1.75, sz * 0.88);
-        }
-      }
-      // 門：鉻框＋圓窗
-      add(new RoundedBoxGeometry(0.72, 1.5, 0.06, 2, 0.14), seam, 0.75, 1.2, 0.87);
-      add(new RoundedBoxGeometry(0.62, 1.4, 0.07, 2, 0.12), mat(0xdfe5ea, { metalness: 0.2, roughness: 0.3 }), 0.75, 1.2, 0.875);
-      add(new THREE.CircleGeometry(0.13, 16), glowMat(0xffd98a), 0.75, 1.62, 0.912);
-      // 底盤、輪罩（輪子半藏起來比較有質感）
-      box(4.2, 0.22, 1.5, mat(0x5a5f66), 0, 0.48);
-      for (const z of [0.72, -0.72]) {
-        wheel(-0.15, z, 0.36);
-        // 輪罩：側面半圓的鋁板蓋住輪子上半部
-        add(new THREE.CircleGeometry(0.44, 16, 0, Math.PI), mat(0xe8ecf0, { metalness: 0.22, roughness: 0.3, side: THREE.DoubleSide }), -0.15, 0.5, z * 1.24);
-      }
-      box(0.9, 0.08, 0.08, mat(0x3a3a3a), 2.75, 0.55); // 拖桿
-      // 扇形邊遮陽棚（門那一側，短短的，不會伸到隔壁）＋燈串
-      for (let i = 0; i < 7; i++) {
-        const c = i % 2 ? 0xfff6ea : 0x6fc2b0;
-        const st = box(0.42, 0.04, 0.55, mat(c), -1.0 + i * 0.42, 2.25, 1.15);
-        st.rotation.x = 0.25;
-        const sc = add(new THREE.CircleGeometry(0.21, 10, Math.PI, Math.PI), mat(c, { side: THREE.DoubleSide }), -1.0 + i * 0.42, 2.17, 1.42);
-        sc.rotation.x = -0.1;
-      }
-      for (let i = 0; i < 9; i++) add(new THREE.IcosahedronGeometry(0.055, 0), glowMat([0xffd98a, 0xff9a8a, 0x9ad8ff][i % 3]), -1.0 + i * 0.32, 2.0 - Math.sin((i / 8) * Math.PI) * 0.18, 1.45);
-      // 🪵 車尾木頭露台：兩張躺椅（兩個人坐也不擠）、小桌＋燈、盆栽
-      box(1.5, 0.12, 2.5, wood, -2.75, 0.06, 0.15);
-      for (let i = 0; i < 6; i++) box(0.02, 0.005, 2.5, dark, -3.45 + i * 0.28, 0.123, 0.15);
-      // 躺椅並排、背靠拖車、面向車尾外面（兩張中間隔 1.4，兩個人坐不會撞）
-      const lounge = (z) => {
-        box(0.75, 0.1, 0.5, mat(0xf3ead8), -2.85, 0.35, z);
-        const back = box(0.08, 0.5, 0.5, mat(0xf3ead8), -2.47, 0.6, z);
-        back.rotation.z = -0.35;
-        box(0.7, 0.06, 0.52, wood, -2.85, 0.27, z);
-        for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(0.025, 0.2, dark, -2.85 + sx * 0.3, 0.2, z + sz * 0.2, 5);
-      };
-      lounge(-0.55);
-      lounge(0.85);
-      cyl(0.17, 0.04, wood, -2.95, 0.5, 0.15, 12); // 兩張中間的小圓桌
-      cyl(0.03, 0.36, dark, -2.95, 0.3, 0.15, 6);
-      add(new THREE.SphereGeometry(0.07, 10, 8), glowMat(0xffe0a0), -2.95, 0.6, 0.15); // 桌燈
-      g.userData.glow = { x: -2.95, y: 0.7, z: 0.15, color: 0xffd090 };
-      for (const z of [-1.0, 1.3]) {
-        cyl(0.13, 0.22, mat(0xc98a5a), -3.35, 0.23, z, 10);
-        add(new THREE.IcosahedronGeometry(0.2, 0), mat(0x5f9a4f), -3.35, 0.48, z);
-      }
-      break;
-    }
     // ---- 🪑 門口桌椅 ----
     // ---- 🏮 日系風門口（作者 11/19） ----
     // ---- 🏰 歐風門口（作者 11/19） ----

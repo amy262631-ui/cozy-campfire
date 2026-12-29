@@ -12,8 +12,8 @@ export const YARD_ITEMS = [
   { id: 'canoe', icon: '🛶', zh: '獨木舟', price: 200, note: '靠在架子上的木頭獨木舟和船槳' },
   { id: 'tarp', icon: '⛱️', zh: '天幕和露營椅', price: 260, note: '撐開的天幕下面放兩張露營椅' },
   { id: 'jeep', icon: '🚙', zh: '越野車', price: 480, note: '車頂載著行李的森林綠越野車' },
-  { id: 'camper', icon: '🚐', zh: '露營車', price: 650, note: '奶油色的復古露營車，窗戶亮著暖暖的燈' },
-  { id: 'airstream', icon: '🚃', zh: '銀色拖車屋', price: 900, note: '拋光鋁殼的圓弧拖車屋，車尾有木頭露台和兩張躺椅' },
+  { id: 'camper', icon: '🚐', zh: '露營車', price: 650, note: '可以打開的小餐車！窗板掀起來就亮燈、冒熱氣，朋友走過來能拿一杯熱可可或一片吐司；也能坐門口的小凳子、進車裡睡一下' },
+  { id: 'airstream', icon: '🚃', zh: '銀色拖車屋', price: 900, note: '露台會亮燈、放黑膠音樂！兩張躺椅可以跟朋友一起躺著看星星；車上還有保冷箱，能看自己的料理' },
   // ---- 🪑 門口桌椅（slot: 'seat'，跟上面的大型擺設分開擺，兩格可以同時有）----
   { id: 'bench', icon: '🪵', zh: '原木長椅', price: 30, note: '一根大圓木剖半做成的長椅，可以坐兩個人', slot: 'seat' },
   { id: 'bistro', icon: '☕', zh: '小圓桌和椅子', price: 50, note: '白色小圓桌配兩張折疊椅，適合喝茶聊天', slot: 'seat' },
@@ -113,8 +113,8 @@ export const YARD_USES = {
   canoe: { use: ['canoe'] },
   tarp: { seats: [{ x: -0.62, y: 0.45, z: 0.2, face: 0 }, { x: 0.62, y: 0.45, z: 0.2, face: 0 }] },
   jeep: { use: ['drive'], seats: [{ x: 0.28, y: 0.62, z: -0.42, face: Math.PI / 2, driver: true }, { x: 0.28, y: 0.62, z: 0.42, face: Math.PI / 2 }, { x: -0.75, y: 0.62, z: 0.42, face: Math.PI / 2 }, { x: -0.75, y: 0.62, z: -0.42, face: Math.PI / 2 }] }, // 🚙 12/28 四個位子（前 2、後 2），開車時也是這四個（social/campCar.js）
-  camper: { seats: [{ x: 1.2, y: 0.25, z: 1.25, face: 0.75 }, { x: -0.6, y: 1.0, z: 0, face: Math.PI / 2, sleep: true, inside: true }] },
-  airstream: { use: ['cooler'], seats: [{ x: -2.85, y: 0.42, z: -0.55, face: -Math.PI / 2 }, { x: -2.85, y: 0.42, z: 0.85, face: -Math.PI / 2 }] }, // 車尾露台的兩張躺椅
+  camper: { use: ['van'], seats: [{ x: 1.2, y: 0.25, z: 1.25, face: 0.75 }, { x: -0.6, y: 1.0, z: 0, face: Math.PI / 2, sleep: true, inside: true }] },
+  airstream: { use: ['van', 'cooler'], seats: [{ x: -2.85, y: 0.42, z: -0.55, face: -Math.PI / 2, star: true }, { x: -2.85, y: 0.42, z: 0.85, face: -Math.PI / 2, star: true }] }, // 車尾露台的兩張躺椅
   bench: { seats: [{ x: -0.6, y: 0.42, z: 0, face: 0 }, { x: 0.6, y: 0.42, z: 0, face: 0 }] },
   bistro: { seats: [{ x: -0.64, y: 0.45, z: 0, face: Math.PI / 2 }, { x: 0.64, y: 0.45, z: 0, face: -Math.PI / 2 }] },
   firestool: { seats: [{ x: -0.64, y: 0.35, z: 0.1, face: Math.PI / 2 }, { x: 0.64, y: 0.35, z: 0.1, face: -Math.PI / 2 }] },

@@ -54,6 +54,7 @@ import { setupGoalMat } from './ui/goalMat.js';
 import { merJanGadget } from './ui/merJanGadget.js';
 import { merWeekHtml } from './ui/merWeekView.js';
 import { aquaDexTab, aquaToast } from './ui/AquaDex.js';
+import { createVans } from './ui/vans.js'; // 🚐🚃 露營車、拖車屋的互動
 import { createHotpot } from './ui/hotpot.js'; // 🍲 大圓桌火鍋
 import { createCampCar } from './social/campCar.js'; // 🚙 開車在營區繞
 import { AQUA_ITEMS, nightWaterOn } from './game/aquatic.js';
@@ -5542,6 +5543,7 @@ async function init() {
       }
     });
   }
+  const vans = createVans({ net, audio, hud, actions, camp: rooms.campground, player, room: () => roomMgr?.current, emoji: (e) => (bubbles.show('self', e, { emoji: true }), net.emoji(e)) }); // 🚐🚃 露營車小餐車、拖車屋露台
   actions.onYard = async (plot, seats, yard) => {
     if (yard.id === 'lantern') return lantern.openRiddle(plot.tent.hid, yard.lan, plot.tent.name); // 🏮 元宵花燈
     if (yard.id === 'market') return market.openStall(plot.tent); // 🛍️ 週末小攤
@@ -5568,11 +5570,12 @@ async function init() {
     }
     for (const st of yard.treeSwing ? [] : seats) {
       if (!st.sleep) k++;
-      const label = st.sleep ? (st.inside ? t('🛏️ 進車裡睡一下') : t('🛏️ 躺下')) : st.driver ? t('🚙 坐駕駛座') : sitN > 1 ? t('🪑 坐第 {n} 個位置', { n: k }) : t('🪑 坐下');
-      opts.push({ label, fn: () => sitYard(st) && yard.id === 'swing' && actions.onFun?.('swing') }); // 🪢 雙人鞦韆椅也算盪鞦韆（12/7 稱號）
+      const label = st.star ? t('🌠 躺在露台看星星（位子 {n}）', { n: k }) : st.sleep ? (st.inside ? t('🛏️ 進車裡睡一下') : t('🛏️ 躺下')) : st.driver ? t('🚙 坐駕駛座') : sitN > 1 ? t('🪑 坐第 {n} 個位置', { n: k }) : t('🪑 坐下');
+      opts.push({ label, fn: () => sitYard(st) && (st.star ? vans.gaze() : yard.id === 'swing' && actions.onFun?.('swing')) }); // 🪢 雙人鞦韆椅也算盪鞦韆（12/7 稱號）
     }
     for (const use of u.use ?? []) {
-      if (use === 'mail') opts.push(mine ? { label: t('📬 打開我的信箱'), fn: () => inbox.open() } : { label: t('✉️ 在郵筒留一句話'), fn: () => writeYardNote(hid, owner) });
+      if (use === 'van') opts.unshift(...vans.options(yard, hid, mine));
+      else if (use === 'mail') opts.push(mine ? { label: t('📬 打開我的信箱'), fn: () => inbox.open() } : { label: t('✉️ 在郵筒留一句話'), fn: () => writeYardNote(hid, owner) });
       else if (use === 'picnic') {
         if (mine) opts.push({ label: t('🍽️ 把料理放上桌'), fn: putPicnic });
         const pic = info?.picnic;
@@ -8754,10 +8757,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     showBanned(until);
     if (reason) document.getElementById('ban-card')?.insertAdjacentText('beforeend', `\n${t('原因：{r}', { r: t(reason) })}`); // 🛡️ 12/20 管理員停權會寫原因
   });
-  net.on('towerFx', ({ hid, g, k, by } = {}) => {
+  net.on('towerFx', ({ hid, g, k, by, on } = {}) => {
     if (g === 'prank') return prankPlay(hid, k, by); // 🎁 有人打開驚喜箱
     if (g === 'tub') return fruitUI?.played(hid); // 🌳 有人採自己種的果子
     if (g === 'lion') return lionPlay(hid); // 🦁 有人敲了門口的鼓
+    if (g === 'van') return vans.played(hid, on); // 🚐🚃 小餐車、露台燈
     rooms.campground?.towerFlash?.(hid); // 🗼 12/23 燈塔開燈
   });
   /** 🎁 驚喜箱打開：0 小丑、1 彩帶、2 奶油（打開的人臉上沾奶油 1 分鐘，大家都看得到） */
