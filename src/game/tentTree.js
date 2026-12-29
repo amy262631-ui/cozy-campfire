@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * 🌳⛵ 私人樹屋、船屋「從外面看」換精緻版（作者 12/29 10:53「月票帳篷已銷售的 也想精緻一點」、10:54「私人樹屋與船屋優化就好」）
+ * 🌳 私人樹屋「從外面看」精緻版（作者 12/29 10:54「私人樹屋與船屋優化就好」；圖 216、葉子 11:16 選 218 的 C）
  *   樣子、比例、顏色、大小、門口、陽台座位、鞦韆的位置都跟本來一樣，只是變精緻；屋裡不動
  */
 const { PI, sin, cos, abs, min, max, hypot, atan2, round } = Math;
@@ -9,8 +9,6 @@ const TAU = PI * 2;
 const V = (p) => new THREE.Vector3(...p);
 const GLOW = 0xffdca0;
 const LEAFS = [0x4f8a3c, 0x5f9c45, 0x3f7533, 0x6aa84f];
-let sd = 5;
-const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
 
 /** 曲面直接放進 k（單色） */
 const patch = (o, c, nu, nv, f) => { const L = []; o.surf(L, nu, nv, f); o.k.add(L[0], c); };
@@ -31,7 +29,6 @@ export function treehouse(o, { noSwing = false } = {}) {
   const [P, W, D, WALL, RH] = [1.6, 2.7, 2.4, 2.6, 1.4];
   const [WOOD, WOOD2, PALE] = [0x8a5f3c, 0x6b462c, 0xa87a4e];
   const [BARK, BARK2] = [0x5e4029, 0x4c3321];
-  sd = 5;
   // 樹幹：有粗細、有一條一條樹皮的紋，底下長開成樹根
   const [TX, TZ, TH] = [-3.5, 1.6, P + WALL + RH + 1.5];
   const cx = (y) => TX + 0.14 * sin(y * 0.6) - 0.05 * y * 0.3;
@@ -179,43 +176,47 @@ export function treehouse(o, { noSwing = false } = {}) {
   limb(BARK2, [[cx(5.2), 5.0, cz(5.2)], [-2.6, 6.1, 0.8], [-1.6, 6.9, 0.2]], 0.22, 0.1, 7, 6);
   // 樹冠：照原本的多角形葉團，每一團多切幾刀、上面亮下面暗，邊邊冒出幾片小葉子
   const TOP = P + WALL + RH;
-  const flat = (g) => { const u = g.index ? g.toNonIndexed() : g; u.computeVertexNormals(); return u; };
-  const shade = (g, base, x, y, z, r, ry, lv = [1.22, 1.06, 0.92, 0.78]) => {
-    const u = flat(g); const [pp, nn] = [u.attributes.position, u.attributes.normal]; const by3 = [[], [], [], []];
-    for (let q = 0; q < pp.count; q += 3) { const s = nn.getY(q) * 0.7 + ((pp.getY(q) + pp.getY(q + 1) + pp.getY(q + 2)) / (3 * r)) * 0.4; by3[s > 0.6 ? 0 : s > 0.12 ? 1 : s > -0.4 ? 2 : 3].push(q); }
-    by3.forEach((l, t) => { if (!l.length) return; const [A, B] = [[], []]; for (const q of l) for (let e = 0; e < 3; e++) A.push(pp.getX(q + e), pp.getY(q + e), pp.getZ(q + e)), B.push(nn.getX(q + e), nn.getY(q + e), nn.getZ(q + e)); const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(A, 3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(B, 3)); o.k.add(m, base.clone().multiplyScalar(lv[t]), [x, y, z], [0, ry, 0]); });
-  };
-  const LF = globalThis.LEAF_KIND ?? 0;
-  const ball = (x, y, z, r, i) => {
-    const base = new THREE.Color(LEAFS[i % 4]);
-    if (LF === 0) {
-      // 一：跟本來一樣大塊的多角形，只多了上面亮、下面暗
-      const g = new THREE.IcosahedronGeometry(r, 0); g.rotateX(i * 0.7); g.rotateZ(i * 0.4); g.scale(1, 0.75, 1);
-      shade(g, base, x, y, z, r, i * 1.3, [1.12, 1.03, 0.94, 0.84]);
-    } else if (LF === 1) {
-      // 二：一片一片的葉子疊起來
-      const core = new THREE.IcosahedronGeometry(r * 0.86, 1); core.scale(1, 0.8, 1); shade(core, base.clone().multiplyScalar(0.72), x, y, z, r, 0);
-      const n = round(26 + r * r * 22);
-      for (let q = 0; q < n; q++) {
-        const v = 1 - (2 * (q + 0.5)) / n; if (v < -0.75) continue; const a = q * 2.39996 + i; const h = Math.sqrt(1 - v * v);
-        const N = new THREE.Vector3(cos(a) * h, v, sin(a) * h);
-        const L = 0.5; const w = 0.3; const g = new THREE.BufferGeometry();
-        g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, w / 2, 0.05, L * 0.45, 0, 0, L, 0, 0, 0, 0, 0, L, -w / 2, 0.05, L * 0.45], 3)); g.computeVertexNormals();
-        const down = new THREE.Vector3(0, -1, 0).addScaledVector(N, v).normalize(); const f = down.multiplyScalar(0.92).addScaledVector(N, 0.42).normalize(); const X = new THREE.Vector3().crossVectors(N, f).normalize(); const Yy = new THREE.Vector3().crossVectors(f, X);
-        g.applyMatrix4(new THREE.Matrix4().makeBasis(X, Yy, f)); g.computeVertexNormals();
-        o.k.add(g, base.clone().multiplyScalar(0.98 + v * 0.22 + 0.1 * sin(q * 3.7)), [x + N.x * r * 0.88, y + N.y * r * 0.74, z + N.z * r * 0.88]);
-      }
-    } else {
-      // 三：每一團都由幾個大小不同的多角形擠成一朵蓬蓬的
-      const parts = [[0, 0, 0, 0.82], [0.52, -0.08, 0.3, 0.56], [-0.5, -0.05, 0.34, 0.54], [0.05, 0.42, 0.1, 0.6], [0.1, -0.1, -0.55, 0.56], [-0.2, 0.05, 0.62, 0.46]];
-      parts.forEach(([a, b, c, q], e) => { const g = new THREE.IcosahedronGeometry(r * q, 1); g.scale(1, 0.84, 1); g.translate(a * r, b * r * 0.9, c * r); shade(g, base.clone().multiplyScalar(0.95 + ((e * 3) % 4) * 0.045), x, y, z, r, i * 1.3, [1.16, 1.04, 0.92, 0.8]); });
-    }
-  };
-  [
+  // 葉子（作者 12/29 11:16 選 C）：每一團由 6 個大小不同的多角形擠成一朵蓬蓬的，上面亮、下面暗；包在別團裡面看不到的面不畫
+  const crown = [
     [-1.6, TOP + 1.5, -1.2, 2.0], [0.4, TOP + 1.2, -1.0, 1.6], [-0.4, TOP + 2.6, -0.8, 1.5], [1.9, TOP + 0.75, -0.8, 1.3],
     [-3.3, TOP + 0.9, 1.2, 1.4], [-2.8, TOP - 0.5, 0.9, 1.0], [-3.0, TOP + 1.6, -1.9, 1.3], [0.8, TOP + 2.3, 0.6, 1.1],
     [-1.4, TOP + 1.05, 1.2, 1.0], [3.0, TOP - 0.3, 0.2, 0.9], [-2.4, TOP - 0.3, 2.0, 0.75], [1.6, TOP + 1.6, -2.0, 1.2], [bx - 0.6, by + 0.5, TZ + 0.65, 0.85],
-  ].forEach(([x, y, z, r], i) => ball(x, y, z, r, i === 12 ? 3 : i));
+  ];
+  const lumps = [];
+  crown.forEach(([x, y, z, r], n) => {
+    const i = n === 12 ? 3 : n;
+    [[0, 0, 0, 0.82], [0.52, -0.08, 0.3, 0.56], [-0.5, -0.05, 0.34, 0.54], [0.05, 0.42, 0.1, 0.6], [0.1, -0.1, -0.55, 0.56], [-0.2, 0.05, 0.62, 0.46]].forEach(([a, b, c, q], e) => {
+      const [cs, sn] = [cos(i * 1.3), sin(i * 1.3)];
+      lumps.push({ x: x + (a * cs + c * sn) * r, y: y + b * r * 0.9, z: z + (c * cs - a * sn) * r, q: r * q, r, e, i, cy: y });
+    });
+  });
+  const inside = (p, me) => lumps.some((l) => l !== me && ((p[0] - l.x) / l.q) ** 2 + ((p[1] - l.y) / (l.q * 0.84)) ** 2 + ((p[2] - l.z) / l.q) ** 2 < 0.8);
+  for (const l of lumps) {
+    const g = new THREE.IcosahedronGeometry(l.q, 1);
+    const u = g.index ? g.toNonIndexed() : g;
+    u.scale(1, 0.84, 1);
+    u.rotateY(l.i * 1.3);
+    u.translate(l.x, l.y, l.z);
+    u.computeVertexNormals();
+    const [pp, nn] = [u.attributes.position, u.attributes.normal];
+    const by = [[], [], [], []];
+    for (let q = 0; q < pp.count; q += 3) {
+      const m = [0, 1, 2].map((d) => (pp.getComponent(q, d) + pp.getComponent(q + 1, d) + pp.getComponent(q + 2, d)) / 3);
+      if (inside(m, l)) continue;
+      const s = nn.getY(q) * 0.7 + ((m[1] - l.cy) / l.r) * 1.2;
+      by[s > 0.6 ? 0 : s > 0.12 ? 1 : s > -0.4 ? 2 : 3].push(q);
+    }
+    const base = new THREE.Color(LEAFS[l.i % 4]).multiplyScalar(0.95 + ((l.e * 3) % 4) * 0.045);
+    by.forEach((list, t) => {
+      if (!list.length) return;
+      const [A, B] = [[], []];
+      for (const q of list) for (let e = 0; e < 3; e++) A.push(pp.getX(q + e), pp.getY(q + e), pp.getZ(q + e)), B.push(nn.getX(q + e), nn.getY(q + e), nn.getZ(q + e));
+      const m = new THREE.BufferGeometry();
+      m.setAttribute('position', new THREE.Float32BufferAttribute(A, 3));
+      m.setAttribute('normal', new THREE.Float32BufferAttribute(B, 3));
+      o.k.add(m, base.clone().multiplyScalar([1.16, 1.04, 0.92, 0.8][t]));
+    });
+  }
   if (noSwing) return; // 營地裡：鞦韆另外做（會盪、可以坐）
   for (const d of [-0.3, 0.3]) o.rod(0xd9b983, [bx + d, by, TZ + 0.6], [bx + d, 0.5, TZ + 0.6], 0.02, 5);
   o.k.box(PALE, [0.78, 0.07, 0.36], [bx, 0.5, TZ + 0.6], undefined, 0.03);

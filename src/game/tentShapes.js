@@ -109,7 +109,7 @@ export function buildTentShell(shapeId, mats, { outside = false, noPole = false,
     return m;
   };
   // 🎨 12/29 這 10 款「從外面看」換精緻版（tentOutside.js）；屋裡照舊用下面的
-  if (outside && buildOutside(sh.id, mats, add, { brass: brassMat(), glass: glassMat(), frost: frostMat() })) return g;
+  if (outside && buildOutside(sh.id, mats, add, { brass: brassMat(), glass: glassMat(), frost: frostMat(), noSwing })) return g;
   const openCyl = (r, h, y, mat, segs = 32) =>
     add(new THREE.CylinderGeometry(r, r, h, segs, 1, true, GAP, Math.PI * 2 - GAP * 2), mat, 0, y + h / 2, 0);
   const flaps = (x, h, z, mat = mats.accent) => {
@@ -272,10 +272,7 @@ export function buildTentShell(shapeId, mats, { outside = false, noPole = false,
   if (sh.id === 'houseboat') buildHouseboat(sh, mats, add, outside);
   if (sh.id === 'machiya') buildMachiya(sh, mats, add, outside, buildCabin); // 🏯
   if (sh.id === 'stardome') buildStarDome(sh, mats, add, outside, g);
-  if (sh.id === 'treehouse') {
-    if (outside) buildTreeHouseOutside(mats, add, noSwing);
-    else buildTreeHouseInside(sh, mats, add, g);
-  }
+  if (sh.id === 'treehouse' && !outside) buildTreeHouseInside(sh, mats, add, g); // 外面在 tentTree.js
   return g;
 }
 
@@ -840,114 +837,8 @@ function leafBall(add, x, y, z, r, i) {
   return m;
 }
 
-/** 🌳 私人樹屋（外面）：大樹幹撐著一間小木屋，樹冠蓋在屋頂上，繩梯爬上門口，旁邊有鞦韆 */
 /** 🌳 樹屋外面的鞦韆和陽台座位位置（營地用：鞦韆另外做成會盪的、陽台椅子可以坐） */
 export const TREEHOUSE_SPOTS = { branch: { x: -5.8, y: 4.0, z: 2.2 }, table: { x: 2.0, y: 1.6, z: 2.95 }, chairs: [{ x: 1.38, y: 2.0, z: 2.95, face: Math.PI / 2 }, { x: 2.62, y: 2.0, z: 2.95, face: -Math.PI / 2 }] };
-function buildTreeHouseOutside(mats, add, noSwing = false) {
-  const P = 1.6; // 平台高度
-  const W = 2.7;
-  const D = 2.4;
-  const WALL = 2.6;
-  const RH = 1.4;
-  // 樹幹＋樹根
-  // 樹幹在屋子左後角，從地上一路穿過屋簷長到樹冠裡
-  const TX = -3.5;
-  const TZ = 1.6;
-  const TH = P + WALL + RH + 1.4;
-  add(new THREE.CylinderGeometry(0.55, 0.9, TH, 9), barkMat(), TX, TH / 2, TZ);
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2 + 0.3;
-    const root = add(new THREE.ConeGeometry(0.38, 1.5, 5), barkMat(), TX + Math.cos(a) * 0.9, 0.3, TZ + Math.sin(a) * 0.9);
-    root.rotation.set(Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1);
-  }
-  // 平台＋斜撐
-  add(new THREE.BoxGeometry(W * 2 + 0.6, 0.22, D * 2 + 1.4), mats.wood, 0, P, 0.35);
-  for (const [x, z] of [[W, D + 1.0], [-W, D + 1.0], [W, -D], [-W, -D]]) add(new THREE.CylinderGeometry(0.12, 0.14, P, 6), barkMat(), x, P / 2, z);
-  // 牆（木板）
-  const box = (w, h, d, x, y, z, m = mats.canvas) => add(new THREE.BoxGeometry(w, h, d), m, x, y, z);
-  box(W * 2, WALL, 0.12, 0, P + WALL / 2, -D);
-  box(0.12, WALL, D * 2, W, P + WALL / 2, 0);
-  box(0.12, WALL, D * 2, -W, P + WALL / 2, 0);
-  box(W - 0.6, WALL, 0.12, -(W + 0.6) / 2, P + WALL / 2, D);
-  box(W - 0.6, WALL, 0.12, (W + 0.6) / 2, P + WALL / 2, D);
-  box(1.2, WALL - 1.9, 0.12, 0, P + 1.9 + (WALL - 1.9) / 2, D);
-  // 山牆
-  const tri = new THREE.Shape();
-  tri.moveTo(-W, 0);
-  tri.lineTo(W, 0);
-  tri.lineTo(0, RH);
-  tri.closePath();
-  for (const z of [D + 0.06, -D - 0.06]) add(new THREE.ShapeGeometry(tri), mats.accentDouble ?? mats.canvas, 0, P + WALL, z);
-  // 斜屋頂
-  const slope = Math.atan2(RH, W);
-  const len = Math.hypot(W + 0.5, RH + 0.35);
-  for (const sx of [-1, 1]) {
-    const r = add(new THREE.BoxGeometry(len, 0.14, D * 2 + 0.9), mats.accentDouble ?? mats.accent, (sx * (W + 0.5)) / 2 - sx * 0.05, P + WALL + RH / 2 - 0.1, 0);
-    r.rotation.z = -sx * slope;
-  }
-  // 門
-  box(1.1, 1.85, 0.08, 0, P + 0.93, D + 0.02, mats.wood);
-  add(new THREE.SphereGeometry(0.06, 8, 6), mats.gold ?? brassMat(), 0.38, P + 0.95, D + 0.09);
-  // 圓窗（亮著）
-  const round = (x, y, z, ry, r = 0.36) => {
-    const w = add(new THREE.CircleGeometry(r, 16), mats.window ?? glowMat(), x, y, z);
-    w.rotation.y = ry;
-    const fr = add(new THREE.TorusGeometry(r, 0.06, 6, 16), mats.wood, x, y, z);
-    fr.rotation.y = ry;
-  };
-  round(-1.75, P + 1.45, D + 0.07, 0);
-  round(1.75, P + 1.45, D + 0.07, 0);
-  round(W + 0.07, P + 1.5, 0.6, Math.PI / 2);
-  round(-W - 0.07, P + 1.5, 0.6, -Math.PI / 2);
-  round(0, P + WALL + 0.55, D + 0.08, 0, 0.28);
-  // 門口小陽台欄杆（前面中間留給繩梯）
-  const fz = D + 1.0;
-  for (const sx of [-1, 1]) {
-    for (let x = 0.8; x <= W + 0.25; x += 0.42) box(0.06, 0.7, 0.06, sx * x, P + 0.45, fz, mats.wood);
-    box(W - 0.5, 0.07, 0.07, (sx * (W + 0.3 + 0.8)) / 2, P + 0.82, fz, mats.wood);
-  }
-  // 繩梯：從陽台垂到地上
-  for (const sx of [-1, 1]) {
-    const rope = add(new THREE.CylinderGeometry(0.025, 0.025, P + 0.1, 5), ropeMat(), sx * 0.32, P / 2, fz + 0.25);
-    rope.rotation.x = 0.12;
-  }
-  for (let i = 0; i < 6; i++) {
-    const y = 0.2 + i * (P / 6.2);
-    box(0.72, 0.06, 0.1, 0, y, fz + 0.25 + (P / 2 - y) * 0.12, mats.wood);
-  }
-  // 陽台的小桌子＋兩張椅子（作者 11/09：可以坐）
-  const tbx = 2.0;
-  const tbz = D + 0.55;
-  add(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 12), mats.wood, tbx, P + 0.62, tbz);
-  add(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 6), mats.wood, tbx, P + 0.36, tbz);
-  for (const sx of [-1, 1]) {
-    const cx = tbx + sx * 0.62;
-    box(0.36, 0.06, 0.36, cx, P + 0.4, tbz, mats.wood);
-    box(0.06, 0.4, 0.36, cx + sx * 0.18, P + 0.6, tbz, mats.wood);
-    for (const [dx, dz] of [[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]]) box(0.04, 0.3, 0.04, cx + dx, P + 0.25, tbz + dz, mats.wood);
-  }
-  add(new THREE.CylinderGeometry(0.06, 0.07, 0.12, 8), mats.accent, tbx, P + 0.71, tbz);
-  // 陽台掛的小燈籠
-  add(new THREE.CylinderGeometry(0.012, 0.012, 0.4, 4), ropeMat(), -1.0, P + WALL - 0.25, D + 0.5);
-  add(new THREE.SphereGeometry(0.13, 10, 8), glowMat(0xffc46b), -1.0, P + WALL - 0.55, D + 0.5);
-  // 樹冠：屋頂上面一大團、四周幾團
-  const top = P + WALL + RH;
-  const balls = [
-    [-1.6, top + 1.5, -1.2, 2.0], [0.4, top + 1.2, -1.0, 1.6], [-0.4, top + 2.6, -0.8, 1.5], [1.9, top + 0.6, -0.8, 1.3],
-    [-3.3, top + 0.9, 1.2, 1.4], [-2.8, top - 0.6, 0.9, 1.0], [-3.0, top + 1.6, -1.9, 1.3], [0.8, top + 2.3, 0.6, 1.1],
-    [-1.4, top + 0.9, 1.2, 1.0], [2.9, top - 0.5, 0.3, 0.9], [-2.2, top - 0.4, 2.0, 0.75], [1.6, top + 1.6, -2.0, 1.2],
-  ];
-  balls.forEach(([x, y, z, r], i) => leafBall(add, x, y, z, r, i));
-  // 樹幹往左伸一根粗樹枝，掛一個木板鞦韆
-  const bx = TX - 2.3;
-  const by = P + WALL - 0.2;
-  const branch = add(new THREE.CylinderGeometry(0.1, 0.2, 2.8, 6), barkMat(), (TX + bx) / 2 - 0.2, by + 0.25, TZ + 0.6);
-  branch.rotation.z = Math.PI / 2 + 0.2;
-  leafBall(add, bx - 0.5, by + 0.4, TZ + 0.6, 0.85, 3);
-  if (noSwing) return; // 營地裡：鞦韆另外做（會盪、可以坐）
-  for (const dz of [-0.28, 0.28]) add(new THREE.CylinderGeometry(0.015, 0.015, by - 0.5, 4), ropeMat(), bx, (by + 0.5) / 2, TZ + 0.6 + dz);
-  box(0.4, 0.06, 0.7, bx, 0.5, TZ + 0.6, mats.wood);
-}
 
 /** 🌳 私人樹屋（屋裡）：跟小木屋一樣有二樓（同一套樓梯和閣樓），多了一根穿過屋子的大樹幹、看得到樹葉的窗、垂下來的藤蔓小燈 */
 function buildTreeHouseInside(sh, mats, add, g) {
