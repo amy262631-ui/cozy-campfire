@@ -13,7 +13,7 @@ import { createBits } from './outfitBits.js';
 const TAU = Math.PI * 2;
 const BOW = { kimono_red: 'petal', haori_navy: 'leaf' };
 const SHOE = { zori_red: 'petal', geta_navy: 'leaf' };
-const LEAF = [0x8fc25e, 0xb4d878, 0x6fa852];
+export const LEAF = [0x8fc25e, 0xb4d878, 0x6fa852];
 const WHITE = new THREE.Color(1, 1, 1);
 const RUN = 3.9; // 走路 3、跑步 5.1（公尺／秒）
 const REST = 5; // 站多久飄花瓣（秒）；之後每 REST_AGAIN 秒一次
@@ -23,7 +23,7 @@ const wearing = (w, k, T) => {
   const [id, c] = splitColor(w?.[k] ?? '');
   return T[id] ? { kind: T[id], o: colorOf(OUTFIT_BY_ID[id], c) } : null;
 };
-function shapes() {
+export function shapes() {
   const p = new THREE.Shape(); // 梅花花瓣：圓圓的，上面一點點凹
   p.moveTo(0, -1);
   p.bezierCurveTo(-0.95, -0.6, -1.05, 0.75, -0.3, 0.95);

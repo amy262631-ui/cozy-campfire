@@ -138,6 +138,7 @@ import { initRobotPals } from './scene/robotPals.js'; // 🤖 紙箱機器人站
 import { initWafuShow } from './scene/wafuShow.js'; // 👘 1 月和風造型的特效
 import { initSweetShow } from './scene/sweetShow.js'; // 🍓 2 月草莓造型的特效
 import { initSchoolShow } from './scene/schoolShow.js'; // 🎓 4 月學院外套的特效
+import { initSpringShow } from './scene/springShow.js'; // 🌸🎋🧜‍♀️ 3 月漢服、人魚裝的特效
 import { initMagicShow } from './scene/magicShow.js'; // 🪄 魔法裝在魔法陣旁邊的動作
 import { createEggFx2 } from './scene/eggFx2.js';
 import { initNewYear } from './ui/newYearUI.js';
@@ -4032,12 +4033,13 @@ async function init() {
   const whoNow = () => [{ key: 'self', self: true, fox: player.character, at: player.position, state: actions.state, ry: player.rotationY }, ...[...remotes.players.values()].map((r) => ({ key: r.id, fox: r.character, at: r.pos, state: WALKS.has(r.state) ? 'free' : r.state, ry: r.ry }))];
   const showOpt = {
     scene,
+    camera,
     low: lowPower,
     people: () => showWho, // 每幀只整理一次，三套一起用
     pop: (id, e) => bubbles.show(id, e ?? '🎍', { emoji: true }),
     clack: () => audio.sfx('geta'),
   };
-  const outfitShows = [initWafuShow(showOpt), initSweetShow(showOpt), initSchoolShow(showOpt)];
+  const outfitShows = [initWafuShow(showOpt), initSweetShow(showOpt), initSchoolShow(showOpt), initSpringShow(showOpt)];
   const kitePals = initKitePals({
     me: () => ({ fox: player.character, at: player.position }),
     others: () => [...remotes.players.values()].map((r) => ({ fox: r.character, at: r.pos })),
