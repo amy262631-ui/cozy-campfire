@@ -5,6 +5,7 @@
 export const SOURCES = [
   { id: '4388', zh: '4388', match: ['4388'] },
   { id: '9453', zh: '9453', match: ['9453'] },
+  { id: 'gggames', zh: 'gggames.cc', match: ['gggames'] }, // 12/29 作者「可」：從「其他網站」獨立出來
   { id: 'foundplay', zh: 'Foundplay', match: ['foundplay'] },
   { id: 'indielisted', zh: 'Indielisted', match: ['indielisted'] },
   { id: 'gyebo', zh: '韓國 gyebo', match: ['gyebo', 'aroido'] },
