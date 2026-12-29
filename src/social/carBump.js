@@ -2,7 +2,7 @@
  * 🚙💥 車子碰到人、碰到別台車（作者 12/29 07:51「車子撞人物會穿過」「物理特性準確點」）
  *   車＝照車身的長方形（圓角），人＝圓形。車重人輕：人被推著走，離開車子後靠地面摩擦慢慢停；兩台車一樣重，各退一點
  *   每個人只搬「自己」：走路的人自己讓開，開車的人自己停下；別人的位置在開車的人畫面上先推，等對方的位置傳來再接上（不會看到穿過去）
- *   坐著、釣魚、睡覺的人和營地居民：推不動，車子停下或滑開
+ *   坐著、釣魚、睡覺的人和營地居民：推不動，車子慢下來、自己往旁邊滑開繞過去
  */
 export const CAR_L = 0.97; // 車身半長（已經乘 0.7）
 export const CAR_W = 0.7; // 半寬
@@ -127,6 +127,7 @@ export function createCarBump({ player, actions, remotes, net, at, jolt }) {
       if (speed < 0.2 && p.npc) continue; // 車停著、居民自己走過來：不要把車推走
       if (stop(h, 0) > 2) jolt(net.id);
       back(h, Math.min(h.pen, (speed + 2.5) * dt));
+      if (speed > 0.2) player.moveBy(-h.sx * 1.6 * dt, -h.sz * 1.6 * dt, room); // 一直往前開：車子自己往旁邊滑，繞過去
     }
     for (const o of seen.values()) {
       const h = hitCar(me(), o);
