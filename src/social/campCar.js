@@ -12,6 +12,7 @@ import { createCarBump } from './carBump.js';
  */
 const S = 0.8; // 開出來的車和車裡的人（作者 12/29 08:23「可」選 8 成，圖 203）
 const PARK = 0.7; // 停在門口的車
+const VAN = 0.56; // 🚐 躺在露營車裡（12/29 作者 11:09「頭會跑出來」→ 縮小才整個躺在床上）
 const GROW = 0.5; // 上下車大小慢慢變，全程半秒
 const ease = (from, to, dt) => (Math.abs(to - from) <= (0.3 / GROW) * dt ? to : from + Math.sign(to - from) * (0.3 / GROW) * dt);
 const SEATS = YARD_USES.jeep.seats;
@@ -189,19 +190,21 @@ export function createCampCar({ scene, net, actions, player, remotes, hud, audio
         }
       if (inCamp()) camp.carsOut(out);
       // 車裡的人（坐在停著的車上也要縮小，頭才不會穿出車頂）
-      const parked = st === 'sofa' && actions.seat?.item === 'jeep';
+      const inVan = st === 'sleep' && !!actions.seat?.inside;
+      const parked = inVan || (st === 'sofa' && actions.seat?.item === 'jeep');
       const mine = st === 'drive' ? { ...at(net.id), id: net.id } : st === 'carpool' && at(me.of) ? { ...at(me.of), id: me.of } : null;
       if (mine) seatIn(player.mesh, mine, me.seat);
-      if (mine || parked || small || size !== 1) player.mesh.scale.setScalar((size = ease(size, mine ? S : parked ? PARK : 1, dt)));
+      if (mine || parked || small || size !== 1) player.mesh.scale.setScalar((size = ease(size, mine ? S : inVan ? VAN : parked ? PARK : 1, dt)));
       small = !!mine || parked;
       for (const p of remotes.players.values()) {
         const of = p.state === 'drive' ? p.id : p.state === 'carpool' ? p.carOf : null;
         const c = of && inCamp() ? at(of) : null;
         const sit = !c && inCamp() && p.state === 'sofa' && camp.inJeep(p.pos.x, p.pos.z);
+        const van = inCamp() && p.state === 'sleep' && camp.inVan(p.pos.x, p.pos.z);
         const i = p.state === 'drive' ? 0 : p.carSeat || 1;
         if (c) seatIn(p.group, { ...c, id: of }, i);
-        if (c || sit || p.inCar || (p.carSize ?? 1) !== 1) p.group.scale.setScalar((p.carSize = ease(p.carSize ?? 1, c ? S : sit ? PARK : 1, dt)));
-        p.inCar = !!c || sit;
+        if (c || sit || van || p.inCar || (p.carSize ?? 1) !== 1) p.group.scale.setScalar((p.carSize = ease(p.carSize ?? 1, c ? S : van ? VAN : sit ? PARK : 1, dt)));
+        p.inCar = !!c || sit || van;
         p.tagUp = p.inCar ? (c ? 0.92 + i * 0.17 : 0.8) : 0; // 名字放到車頂上面，4 個人錯開
       }
     },

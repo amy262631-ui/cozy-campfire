@@ -1772,6 +1772,11 @@ export function createCampgroundRoom() {
       for (const p of plots) for (const y of p.yards ?? []) if (y.id === 'jeep' && y.obj.visible && Math.hypot(x - y.col.x, z - y.col.z) < 0.8) return true;
       return false;
     },
+    /** 🚐 這個位置是不是躺在露營車裡 */
+    inVan(x, z) {
+      for (const p of plots) for (const y of p.yards ?? []) if (y.id === 'camper' && Math.hypot(x - y.col.x, z - y.col.z) < 0.7) return true;
+      return false;
+    },
     /** 🌳 這戶的木桶果樹晃一晃 */
     tubShake(hid) {
       plots.find((q) => q.tent?.hid === hid)?.yards?.find((q) => q.id === 'fruit_tub')?.obj.userData.shake?.();

@@ -113,7 +113,7 @@ export const YARD_USES = {
   canoe: { use: ['canoe'] },
   tarp: { seats: [{ x: -0.62, y: 0.45, z: 0.2, face: 0 }, { x: 0.62, y: 0.45, z: 0.2, face: 0 }] },
   jeep: { use: ['drive'], seats: [{ x: 0.28, y: 0.62, z: -0.42, face: Math.PI / 2, driver: true }, { x: 0.28, y: 0.62, z: 0.42, face: Math.PI / 2 }, { x: -0.75, y: 0.62, z: 0.42, face: Math.PI / 2 }, { x: -0.75, y: 0.62, z: -0.42, face: Math.PI / 2 }] }, // 🚙 12/28 四個位子（前 2、後 2），開車時也是這四個（social/campCar.js）
-  camper: { use: ['van'], seats: [{ x: 1.2, y: 0.25, z: 1.25, face: 0.75 }, { x: -0.6, y: 1.0, z: 0, face: Math.PI / 2, sleep: true, inside: true }] },
+  camper: { use: ['van'], seats: [{ x: 1.2, y: 0.25, z: 1.25, face: 0.75 }, { x: -0.5, y: 1.13, z: 0, face: Math.PI / 2, sleep: true, inside: true }] },
   airstream: { use: ['van', 'cooler'], seats: [{ x: -2.85, y: 0.42, z: -0.55, face: -Math.PI / 2, star: true }, { x: -2.85, y: 0.42, z: 0.85, face: -Math.PI / 2, star: true }] }, // 車尾露台的兩張躺椅
   bench: { seats: [{ x: -0.6, y: 0.42, z: 0, face: 0 }, { x: 0.6, y: 0.42, z: 0, face: 0 }] },
   bistro: { seats: [{ x: -0.64, y: 0.45, z: 0, face: Math.PI / 2 }, { x: 0.64, y: 0.45, z: 0, face: -Math.PI / 2 }] },

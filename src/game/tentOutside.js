@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Kit } from '../rooms/kit.js';
+import { houseboat, boatWater } from './tentBoat.js'; // ⛵ 船屋
 
 /**
  * 🏕️ 帳篷換新外型第 3 批（作者 12/28 20:51「照建議」）：只有「從外面看」的樣子換，屋裡、大小、門口位置都不變
@@ -24,7 +25,7 @@ const mats2 = {};
 const pm = (k, f) => (mats2[k] ??= f());
 
 /** 一次建一頂：C＝帆布、A＝收邊（各合成一塊），k＝其他 */
-class Out {
+export class Out {
   constructor(mats) {
     this.m = mats;
     this.C = [];
@@ -523,12 +524,14 @@ const T = {
   },
 };
 
-export const OUTSIDE_NEW = ['bell', 'aframe', 'dome', 'yurt', 'circus', 'mushroom', 'greenhouse', 'cabin', 'whale', 'stardome'];
+export const OUTSIDE_NEW = ['bell', 'aframe', 'dome', 'yurt', 'circus', 'mushroom', 'greenhouse', 'cabin', 'whale', 'stardome', 'houseboat'];
+T.houseboat = houseboat;
 /** 蓋一頂（只有外面）；add＝tentShapes 的 add(geo, mat) */
 export function buildOutside(id, mats, add, opt = {}) {
   if (!T[id]) return false;
   const o = new Out(mats);
   T[id](o, opt, pm);
   o.build(add);
+  if (id === 'houseboat') boatWater(add, pm);
   return true;
 }
