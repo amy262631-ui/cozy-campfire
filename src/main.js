@@ -54,6 +54,7 @@ import { setupGoalMat } from './ui/goalMat.js';
 import { merJanGadget } from './ui/merJanGadget.js';
 import { merWeekHtml } from './ui/merWeekView.js';
 import { aquaDexTab, aquaToast } from './ui/AquaDex.js';
+import { createHotpot } from './ui/hotpot.js'; // 🍲 大圓桌火鍋
 import { createCampCar } from './social/campCar.js'; // 🚙 開車在營區繞
 import { AQUA_ITEMS, nightWaterOn } from './game/aquatic.js';
 import { LayoutSlots } from './ui/LayoutSlots.js';
@@ -631,6 +632,14 @@ async function init() {
   const seatedNear = (x, z, r) => (['sofa', 'eat', 'sleep', 'bounce'].includes(actions.state) && Math.hypot(player.position.x - x, player.position.z - z) < r) || remotes.anySeatedNear?.(x, z, r);
   rooms.campground.occupied = seatedNear;
   if (rooms.home) rooms.home.occupied = seatedNear;
+  /** 🍲 這附近坐著幾個人（大圓桌火鍋） */
+  if (rooms.home)
+    rooms.home.seatedCount = (c, r) => {
+      const at = (a, p) => ((a === 'sofa' || a === 'eat') && Math.hypot(p.x - c.x, p.z - c.z) < r ? 1 : 0);
+      let n = at(actions.state, player.position);
+      for (const p of remotes.players.values()) n += at(p.state, p.pos);
+      return n;
+    };
   // 特殊魚的出現條件：營火時間、整點釣魚大賽
   fishing.roll = () => (net.online ? net.request('fishRoll') : null); // 🎣 這一竿的魚由伺服器決定
   fishing.context = () => ({ event: !!currentEvent()?.active, contest: !!(miniState?.active && miniState.kind === 'fish') });
@@ -8763,8 +8772,9 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (d < 13 && roomMgr?.current.id === 'campground') audio.sfx('lion');
   };
   // ⛺ 12/20 別人在同一頂帳篷按了烤窯、麵包籃 → 我這邊也播動畫和聲音
-  net.on('homeFx', ({ g } = {}) => {
+  net.on('homeFx', ({ id, g, n } = {}) => {
     if (roomMgr?.current.id !== 'home') return;
+    if (g === 'hotpot') return hotpot.other(id, n);
     if (g === 'carousel') return carousel.turn(); // 🎠 別人上了發條
     const gd = rooms.home.gadgets?.find((x) => x.id === g);
     if (!gd?.mesh?.userData.pop?.()) return;
@@ -11109,6 +11119,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     bubbles.show('self', e, { emoji: true });
     net.emoji(e);
   };
+  const hotpot = createHotpot({ actions, bubbles, audio, net, remotes, player, home: rooms.home, tipOnce }); // 🍲 12/29 大圓桌火鍋：坐著按 F 涮一口
   // ---------- 🍽️ 餐桌請客（11/14）：主人擺料理、客人坐下吃一份（每人每天一份） ----------
   function openDine(cell, mine, seated) {
     const h = homeRoom.home;

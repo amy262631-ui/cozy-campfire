@@ -216,7 +216,7 @@ export const FURNITURE_CATALOG = [
   { id: 'ny_kadomatsu', icon: '🎍', zh: '迷你門松擺飾', cat: 'cny', cat2: 'deco', kind: 'small', box: 1, gift: 'box', color: false },
   { id: 'ny_kagami', icon: '🍊', zh: '雙層鏡餅小燈', cat: 'cny', cat2: 'light', kind: 'small', box: 1, gift: 'box', color: false },
   { id: 'ny_rack', icon: '🧧', zh: '福氣春聯燈籠架', cat: 'cny', cat2: 'deco', box: 1, gift: 'box', color: false },
-  { id: 'ny_roundtable', icon: '🍲', zh: '團圓紅木大圓桌', cat: 'cny', cat2: 'kitchen', box: 1, gift: 'box', color: false, dine: 6, wide: 0.8, chairs: ROUND_CHAIRS, chairY: 0.26, round: ROUND_CX }, // 6 張圓凳面向桌子中心（round＝桌子中心 x）
+  { id: 'ny_roundtable', icon: '🍲', zh: '團圓紅木大圓桌', cat: 'cny', cat2: 'kitchen', box: 1, gift: 'box', color: false, dine: 6, wide: 0.8, chairs: ROUND_CHAIRS, chairY: 0.26, round: ROUND_CX, hotpot: true }, // 6 張圓凳面向桌子中心（round＝桌子中心 x）
   //   一般新年家具（season: 'cny'＝1/1～2/20 才賣，買了永久）
   { id: 'ny_lantern', icon: '🏮', zh: '大紅喜氣燈籠', price: 60, cat: 'cny', cat2: 'light', season: 'cny', color: false },
   { id: 'ny_kumquat', icon: '🍊', zh: '大吉大利金桔盆栽', price: 90, cat: 'cny', cat2: 'plant', season: 'cny', color: false },

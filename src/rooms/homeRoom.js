@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { makeResolver, lowpoly, shadowAll } from './shared.js';
 import { disposeFurniture, buildFurniture, FURNITURE_BY_ID, markShared } from '../game/furniture.js';
 import { KOTATSU_SEATS } from '../game/furnitureKotatsu.js';
-import { CATALOG_BY_ID, stackAt, stackY, stackOffset, gridOf, GRID_BASE, LOFT_Z, loftRows, isLoftCell, hasLoft, moveStack, DINE_SLOTS, canPutOnTop, canAddTo, roomFor } from '../game/furnitureCatalog.js';
+import { CATALOG_BY_ID, stackAt, stackY, stackOffset, gridOf, GRID_BASE, LOFT_Z, loftRows, isLoftCell, hasLoft, moveStack, DINE_SLOTS, ROUND_CX, canPutOnTop, canAddTo, roomFor } from '../game/furnitureCatalog.js';
 import { DISH_BY_ID } from '../game/cooking.js';
 import { dishPose, tableDish } from './tableDish.js';
 import { styleOf, tentTexture } from '../game/tentStyles.js';
@@ -545,6 +545,20 @@ export function createHomeRoom({ lite = false } = {}) {
     return g ? { gadget: g } : null;
   };
   /** 🍽️ 這張餐桌上有沒有擺料理 */
+  /** 🍲 火鍋：每 0.4 秒數一次幾個人圍著坐（煙、泡泡變多；剛坐滿 6 人就飄紙花） */
+  let potT = 0;
+  const _pot = new THREE.Vector3();
+  const potAt = (m) => m.localToWorld(_pot.set(ROUND_CX, 0.26, 0));
+  const countPots = (seated) => {
+    potT = 0.4;
+    for (const m of tickers) {
+      const h = m.userData.hotpot;
+      if (!h) continue;
+      const n = Math.min(6, seated?.(potAt(m), 1) ?? 0);
+      if (n === 6 && h.people < 6) h.party();
+      h.people = n;
+    }
+  };
   const dineHasDish = (cell) => !!cell && (home?.dine?.[`${cell.x},${cell.z}`]?.length ?? 0) > 0;
   /** 🍵 坐著的位置旁邊（1.4 公尺內、同一層）有沒有茶具 */
   const teaNear = () => {
@@ -1073,7 +1087,7 @@ export function createHomeRoom({ lite = false } = {}) {
             const fx = f.round ?? dx; // 🍲 圓桌（round＝桌子中心 x）：圍一圈的圓凳都面向桌子中心
             const tx = c.x + fx * ca; // 椅子正前方的桌子那一點（面向它）
             const tz = c.z - fx * sa;
-            seats.push({ x: wx, z: wz, y: y0, a: Math.atan2(tx - wx, tz - wz), sleep: false, loft: isLoftCell(z), dine: { x, z }, kotatsu: !!f.kotatsu }); // ♨️ 暖桌：坐下縮進棉被
+            seats.push({ x: wx, z: wz, y: y0, a: Math.atan2(tx - wx, tz - wz), sleep: false, loft: isLoftCell(z), dine: { x, z, hotpot: !!f.hotpot }, kotatsu: !!f.kotatsu }); // ♨️ 暖桌：坐下縮進棉被
           }
         }
         // 🛁 2/1 浴室系列：每個人一個位置（bathAt）
@@ -2134,6 +2148,11 @@ export function createHomeRoom({ lite = false } = {}) {
         actions.onGadget?.('tea', mine, teaNear());
         return true;
       }
+      // 🍲 12/29 坐在大圓桌旁按 F：從火鍋夾一口（吃到一半再按不理）
+      if (name === 'roast' && actions.dineSeat?.hotpot && (actions.state === 'sofa' || actions.state === 'eat')) {
+        if (actions.state === 'sofa' && rest) actions.onHotpot?.();
+        return true;
+      }
       if (actions.state === 'sofa' && name === 'interact' && actions.dineSeat && rest) {
         actions.onGadget?.('dine', mine, { cell: actions.dineSeat, seated: true });
         return true;
@@ -2205,6 +2224,7 @@ export function createHomeRoom({ lite = false } = {}) {
           }
           actions.rest(kind, s.a);
           actions.dineSeat = s.dine ?? null; // 🍽️ 坐在餐桌的椅子上：按 E 吃桌上的料理
+          if (s.dine?.hotpot) actions.onHotpotSit?.();
           actions.kotatsu = !!s.kotatsu; // ♨️ 1/15 暖桌：縮在棉被裡（ActionStateMachine 換姿勢、冒「呼～」）
           if (s.star) actions.onStarSeat?.(s); // 🎈 看星座位：鏡頭抬頭看
           if (s.vanity) actions.onVanity?.(); // 🪞 坐到化妝台前：打開換造型
@@ -2225,6 +2245,21 @@ export function createHomeRoom({ lite = false } = {}) {
         return true;
       }
       return false;
+    },
+    /** 🍲 手機的 F 按鈕：坐在大圓桌旁變「🥢 涮一口」 */
+    roastHint: (actions) => (actions?.dineSeat?.hotpot && (actions.state === 'sofa' || actions.state === 'eat') ? ['🥢', t('涮一口')] : null),
+    /** 🍲 某人（世界座標）從火鍋夾菜：最近的那一鍋滾一下 */
+    hotpotPop(p) {
+      let best = null;
+      let bd = 1.6;
+      for (const m of tickers) {
+        if (!m.userData.hotpot) continue;
+        const q = potAt(m);
+        const d = Math.hypot(q.x - p.x, q.z - p.z);
+        if (d < bd) (bd = d), (best = m);
+      }
+      best?.userData.hotpot.pop();
+      return !!best;
     },
     interactHint(actions) {
       if (actions?.state === 'sofa' && rest && actions.bathSeat?.bathKind === 'soak') return ['🧴', t('入浴劑')];
@@ -2277,6 +2312,7 @@ export function createHomeRoom({ lite = false } = {}) {
         if (!m.visible) continue;
         m.getWorldPosition(_tickPos); // 家具在帳篷裡的位置要換成世界座標（帳篷有縮放、位移），不然永遠算成「離很遠」
         m.userData.near = Math.hypot(lastPos.x - _tickPos.x, lastPos.z - _tickPos.z) < 1.8; // ⛄ 雪人：有人走近就揮手
+        if (m.userData.hotpot && (potT -= dt) <= 0) countPots(this.seatedCount);
         m.userData.tick(dt, time);
       }
       // 🏡 12/18：收起來的小精靈在家裡散步

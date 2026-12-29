@@ -8266,7 +8266,7 @@ io.on('connection', (socket) => {
     ack?.({ ok: false });
   });
   // ⛺ 12/20 帳篷本身的小互動（吐司麵包屋的烤窯、麵包籃…）：同一頂帳篷裡的人都看得到動畫（作者：朋友去也能互動比較好玩）
-  const HOME_FX = new Set(['onsenduck', 'toastoven', 'breadbasket', 'teastove', 'sugarjar', 'trainlever', 'ticketpunch', 'storybook', 'flybooks', 'lightwheel', 'towerscope', 'balloonrope', 'raincloud', 'bubblemachine', 'pearlshell', 'starcord', 'orrery', 'frogchoir', 'terusun', 'carousel']);
+  const HOME_FX = new Set(['onsenduck', 'toastoven', 'breadbasket', 'teastove', 'sugarjar', 'trainlever', 'ticketpunch', 'storybook', 'flybooks', 'lightwheel', 'towerscope', 'balloonrope', 'raincloud', 'bubblemachine', 'pearlshell', 'starcord', 'orrery', 'frogchoir', 'terusun', 'carousel', 'hotpot']);
   let lastHomeFx = 0;
   // 🚲 12/22 坐上誰的後座：告訴同一個地方的人（別人畫面裡才知道後座要黏在哪台車；只靠距離找，車騎快時網路慢半拍會找不到）
   socket.on('pillionOn', (d = {}) => {
@@ -8310,7 +8310,7 @@ io.on('connection', (socket) => {
       carAt.set(homes[homeOwner], now);
       bump('carousel');
     }
-    socket.to(rkey).emit('homeFx', { id: socket.id, g: d.g });
+    socket.to(rkey).emit('homeFx', { id: socket.id, g: d.g, ...(d.g === 'hotpot' ? { n: Math.min(23, Math.max(0, Number(d.n) | 0)) } : {}) }); // 🍲 n＝夾到什麼、說什麼
     // 🗼 12/23 燈塔開燈：帳篷營地同一區的人也看得到塔頂的光變亮
     const hm = homes[homeOwner];
     if (((d.g === 'lightwheel' && hm?.shape === 'lighthouse') || (d.g === 'balloonrope' && hm?.shape === 'balloon')) && hm.plot) io.to(key(chan.ch, campRid(hm.plot.z))).emit('towerFx', { hid: homeId(homeOwner) });

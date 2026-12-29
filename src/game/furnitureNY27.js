@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildHotpot } from './hotpotModel.js';
 import { ROUND_CX, ROUND_CHAIRS } from './furnitureCatalog.js';
 
 /**
@@ -7,7 +8,7 @@ import { ROUND_CX, ROUND_CHAIRS } from './furnitureCatalog.js';
  *     ny_kadomatsu   迷你門松擺飾：三根斜切竹子＋松枝、梅花，草繩綁的竹編盆
  *     ny_kagami      雙層鏡餅小燈：木台上兩層白年糕＋橘子，會發光（燈類，按 E 開關）
  *     ny_rack        福氣春聯燈籠架：木架掛「福」字斗方、兩顆小燈籠、一串金鈴；按 E 搖一搖、鈴響、灑金箔（userData.shake）
- *     ny_roundtable  團圓紅木大圓桌（兩格寬）：附 6 張圓凳、6 份料理（dine）、中間轉盤一直慢慢轉
+ *     ny_roundtable  團圓紅木大圓桌（兩格寬）：附 6 張圓凳、6 份料理（dine）、中間鴛鴦火鍋（坐著按 F 涮一口）
  *   🏮 一般新年家具（1/1～2/20 季節限定，season: 'cny'）
  *     ny_lantern     大紅喜氣燈籠（燈類）　ny_kumquat 大吉大利金桔盆栽（植物）　ny_ingot 招財元寶抱枕堆（可以坐）
  *     （🧨 喜氣門框春聯組是門口擺設，在 rooms/yardModels.js）
@@ -165,7 +166,7 @@ export function buildNY27(id, g, h) {
       break;
     }
     case 'ny_roundtable': {
-      // 🍲 團圓紅木大圓桌（兩格寬）：紅木圓桌面、金邊、中間玻璃轉盤（上面一壺茶、兩個醬料瓶，一直慢慢轉），6 張圓凳
+      // 🍲 團圓紅木大圓桌（兩格寬）：紅木圓桌面、金邊、中間玻璃轉盤慢慢轉、上面一鍋鴛鴦火鍋，6 張圓凳
       const cx = ROUND_CX;
       const wood = mat(0x7a2a1e);
       cyl(0.42, 0.42, 0.045, wood, cx, 0.42, 0, 32).userData.tableTop = true;
@@ -177,22 +178,10 @@ export function buildNY27(id, g, h) {
       g.add(lazy);
       const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.012, 28), mat(0xd8e8e0, { transparent: true, opacity: 0.65, roughness: 0.1 }));
       lazy.add(disc);
-      const pot = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), mat(0xfaf6ee));
-      pot.scale.y = 0.85;
-      pot.position.set(0.07, 0.04, 0);
-      lazy.add(pot);
-      const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.01, 0.05, 6), mat(0xfaf6ee));
-      spout.position.set(0.12, 0.05, 0);
-      spout.rotation.z = -0.9;
-      lazy.add(spout);
-      const lid = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), mat(RED));
-      lid.position.set(0.07, 0.08, 0);
-      lazy.add(lid);
-      for (const [x, z, c] of [[-0.08, 0.05, 0x3a2418], [-0.08, -0.05, 0xc84a2a]]) {
-        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.07, 10), mat(c));
-        b.position.set(x, 0.035, z);
-        lazy.add(b);
-      }
+      const hp = buildHotpot(); // 🍲 12/29 鴛鴦火鍋（原本是茶壺、醬料瓶）
+      hp.position.set(cx, 0.458, 0);
+      g.add(hp);
+      g.userData.hotpot = hp.userData;
       // 6 張紅木圓凳（座位在 furnitureCatalog 的 chairs；面向桌子中心）
       const stoolTop = mat(0x8a3424);
       for (const [x, z] of ROUND_CHAIRS) {
@@ -206,6 +195,7 @@ export function buildNY27(id, g, h) {
       }
       g.userData.tick = (dt) => {
         lazy.rotation.y += dt * 0.25;
+        hp.userData.tick(dt);
       };
       break;
     }

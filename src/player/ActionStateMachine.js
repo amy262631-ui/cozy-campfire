@@ -617,6 +617,7 @@ export class ActionStateMachine {
     if (this.state === 'sofa' && this.bathSeat?.bathKind === 'soak') return t('<kbd>E</kbd> 🧴 加入浴劑　·　移動就起身');
     if (this.state === 'sofa' && this.seat?.kind === 'big' && saltOn()) return t('<kbd>E</kbd> 🧴 加入浴劑　·　移動就起身'); // ♨️ 溫泉谷大池子
     if (this.state === 'sofa' && this.room?.rideSeat?.()) return t('<kbd>E</kbd> 🎠 上發條　·　移動就起身');
+    if (this.state === 'sofa' && this.dineSeat?.hotpot) return this.room?.mine ? t('<kbd>E</kbd> 🍽️ 擺料理　·　<kbd>F</kbd> 🥢 涮一口　·　移動就起身') : t('<kbd>E</kbd> 🍽️ 吃一份　·　<kbd>F</kbd> 🥢 涮一口　·　移動就起身');
     if (this.state === 'sofa' && this.dineSeat) return this.room?.mine ? t('<kbd>E</kbd> 🍽️ 擺料理　·　移動就起身') : t('<kbd>E</kbd> 🍽️ 吃一份　·　移動就起身');
     if (this.state === 'blanket' && this.seat?.fire) return P.seatBlanket;
     if (this.state === 'free') {

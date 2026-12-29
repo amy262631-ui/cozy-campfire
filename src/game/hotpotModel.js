@@ -1,10 +1,11 @@
-// 🍲 團圓大圓桌中間的火鍋（圖 207，等作者說可以；放到 src/game/hotpotModel.js，furnitureNY27.js 的 ny_roundtable 拿掉茶壺和醬料瓶改成 buildHotpot，放 (cx, 0.458, 0)，tick 要呼叫）
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { once, vmat } from './furnitureMerFeb.js';
 import { markShared } from './furniture.js';
 
-/** 🍲 團圓大圓桌中間的鴛鴦火鍋（作者 12/29 08:50「桌子中間有火鍋 熱騰騰」；模擬圖 207） */
+/** 🍲 團圓大圓桌中間的鴛鴦火鍋（作者 12/29 08:50「桌子中間有火鍋 熱騰騰」；模擬圖 207、08:55「互動可」）
+ *   userData.people＝幾個人圍著坐（煙、泡泡變多）、pop()＝有人夾菜，湯滾一下、party()＝坐滿 6 人飄小紅紙花
+ *   會動的一開始就建好，每幀只改位置 */
 const { PI, sin, cos } = Math;
 const R = 0.15;
 const IN = 0.138;
@@ -78,6 +79,11 @@ function softDot() {
   return markShared(new THREE.CanvasTexture(c));
 }
 
+const BITS = 36;
+const FALL = 5;
+const dummy = new THREE.Object3D();
+const tint = new THREE.Color();
+
 export function buildHotpot() {
   const g = new THREE.Group();
   const add = (id, make, mat) => {
@@ -145,20 +151,52 @@ export function buildHotpot() {
     g.add(m);
     return m;
   });
+  const paper = new THREE.InstancedMesh(once('hp_paper', (k) => k.add(new THREE.PlaneGeometry(0.036, 0.024), 0xffffff)), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), BITS);
+  for (let i = 0; i < BITS; i++) paper.setColorAt(i, tint.setHex([0xe2382e, 0xf2645a, 0xffd36a][i % 3]));
+  paper.frustumCulled = false;
+  paper.visible = false;
+  paper.userData.noShadow = true;
+  g.add(paper);
+  const U = g.userData;
+  U.people = 0;
+  let boil = 0; // 有人夾菜：湯滾一下
+  let fall = 9; // 紙花飄了幾秒
   let time = 0;
-  g.userData.tick = (dt) => {
+  let sim = 0;
+  U.pop = () => (boil = 1.4);
+  U.party = () => (fall = 0);
+  U.tick = (dt) => {
     time += dt;
-    hot.position.y = sin(time * 5) * 0.0014;
-    mild.position.y = sin(time * 4.2 + 1) * 0.0014;
+    boil = Math.max(0, boil - dt);
+    const amp = 0.0014 + Math.min(1, boil) * 0.0035;
+    sim += dt * (1 + U.people * 0.12 + Math.min(1, boil) * 1.5);
+    hot.position.y = sin(time * (boil ? 13 : 5)) * amp;
+    mild.position.y = sin(time * (boil ? 12 : 4.2) + 1) * amp;
     for (const m of bub) {
-      const u = (time * 1.1 + m.userData.i * 0.37) % 1;
-      m.scale.setScalar(u < 0.85 ? 0.3 + u : 0.001);
+      const u = (sim * 1.1 + m.userData.i * 0.37) % 1;
+      m.scale.setScalar(u < 0.85 ? (0.3 + u) * (1 + U.people * 0.06 + Math.min(1, boil) * 0.5) : 0.001);
     }
+    const big = 1 + U.people * 0.1 + Math.min(1, boil) * 0.35;
     puff.forEach((m, i) => {
       const u = (time * 0.26 + i / 7) % 1;
-      m.position.set(sin(i * 2.4) * 0.05 + sin(time + i * 2) * 0.012, Y + 0.04 + u * 0.32, cos(i * 2.4) * 0.04);
-      m.scale.setScalar((0.11 + u * 0.13) * sin(Math.min(1, u * 1.1) * PI) + 0.001);
+      m.position.set(sin(i * 2.4) * 0.05 + sin(time + i * 2) * 0.012, Y + 0.04 + u * 0.32 * (1 + U.people * 0.05), cos(i * 2.4) * 0.04);
+      m.scale.setScalar((0.11 + u * 0.13) * big * sin(Math.min(1, u * 1.1) * PI) + 0.001);
     });
+    if (fall < FALL) {
+      fall += dt;
+      paper.visible = fall < FALL;
+      for (let i = 0; i < BITS; i++) {
+        const u = Math.min(1, Math.max(0, fall - (i % 7) * 0.12) / (FALL - 1));
+        const a = i * 2.4 + sin(fall * 1.6 + i) * 0.25;
+        const r = 0.12 + ((i * 37) % 23) / 23 * 0.55;
+        dummy.position.set(sin(a) * r, 0.95 - u * 1.05 + sin(i * 5) * 0.06, cos(a) * r);
+        dummy.rotation.set(fall * 3 + i, i, fall * 2.2 + i * 2);
+        dummy.scale.setScalar(u <= 0 || u > 0.97 ? 0.001 : 1);
+        dummy.updateMatrix();
+        paper.setMatrixAt(i, dummy.matrix);
+      }
+      paper.instanceMatrix.needsUpdate = true;
+    }
   };
   return g;
 }
