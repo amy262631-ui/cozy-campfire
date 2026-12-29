@@ -7,6 +7,7 @@ import { glints, glintTick } from '../game/starSky.js';
  * 🔭 望遠鏡看星星（作者 12/29 13:00「看到營地天空」、13:03「不要營地 很假」、13:04「可以」；圖 223）
  *   圓圓的視野裡就是營地那片天空（World.js 的 sky：同一批星星、月亮、流星），只多一道淡淡的銀河
  *   滑一滑找 6 個營地星座，對準一下下就連成線；不送松果，找到哪幾個存在帳號（伺服器 starFind）
+ *   家具「星空望遠鏡」（plain）只看星星和流星，沒有星座（作者 12/29 13:22「只看星星和流星」）
  *   ⚡ 看的時候只畫天空、不畫房間，比平常還省；關掉就全部收起來
  */
 const RAD = Math.PI / 180;
@@ -17,10 +18,10 @@ export function createStarGaze({ renderer, world, input, audio, net, room }) {
   let known = 0; // 這次上線已經知道找到哪幾個（再打開時不用等伺服器）
 
   /** 星座的星星、連線、銀河 */
-  function buildSky() {
+  function buildSky(plain) {
     const g = new THREE.Group();
     const list = [];
-    const cons = CONSTELLATIONS.map((q) => {
+    const cons = (plain ? [] : CONSTELLATIONS).map((q) => {
       const c = dirOf(q.az, q.el);
       const right = new THREE.Vector3().crossVectors(c, new THREE.Vector3(0, 1, 0)).normalize();
       const up = new THREE.Vector3().crossVectors(right, c);
@@ -86,7 +87,8 @@ export function createStarGaze({ renderer, world, input, audio, net, room }) {
     on.idle = 0;
   }
 
-  function open({ onSea } = {}) {
+  /** onSea：「改看海」按鈕；plain：只看星星和流星；onMeteor：看到第一顆流星（回傳要說的話） */
+  function open({ onSea, plain = false, onMeteor } = {}) {
     if (on) return;
     const sky = world.sky;
     const scene = new THREE.Scene();
@@ -94,12 +96,12 @@ export function createStarGaze({ renderer, world, input, audio, net, room }) {
     el.className = 'sgz';
     el.innerHTML = `<div class="sgz-view"></div><i class="sgz-ring"></i><i class="sgz-hint" hidden></i>
       <b class="sgz-title">${t('🔭 看星星')}</b><button type="button" class="sgz-x" aria-label="${t('關閉')}">✕</button>
-      <div class="sgz-num"></div><div class="sgz-name"></div><div class="sgz-cap"></div>
+      <div class="sgz-num"${plain ? ' hidden' : ''}></div><div class="sgz-name"></div><div class="sgz-cap"></div>
       ${onSea ? `<button type="button" class="sgz-sea">${t('🌊 改看海')}</button>` : ''}`;
     document.body.append(el);
     document.body.classList.add('gazing');
     const starU = sky.children.find((o) => o.isPoints && o.material.uniforms?.uTime)?.material.uniforms.uPR;
-    on = { el, scene, sky, parent: sky.parent, vis: sky.visible, starU, pr: starU?.value ?? 1, cam: new THREE.PerspectiveCamera(50, 1, 0.1, 400), az: -120, el2: 46, vx: 0, vy: 0, mask: known, hold: 0, idle: 0, met: 5, keys: new Set(), num: el.querySelector('.sgz-num'), cap: el.querySelector('.sgz-cap'), name: el.querySelector('.sgz-name'), hint: el.querySelector('.sgz-hint'), ...buildSky() };
+    on = { el, scene, sky, parent: sky.parent, vis: sky.visible, starU, pr: starU?.value ?? 1, cam: new THREE.PerspectiveCamera(50, 1, 0.1, 400), az: -120, el2: 46, vx: 0, vy: 0, mask: known, hold: 0, idle: 0, met: 5, keys: new Set(), plain, onMeteor, msgT: 0, num: el.querySelector('.sgz-num'), cap: el.querySelector('.sgz-cap'), name: el.querySelector('.sgz-name'), hint: el.querySelector('.sgz-hint'), ...buildSky(plain) };
     if (starU) starU.value = on.pr * 1.5; // 望遠鏡裡星星大一點
     scene.add(sky, on.g);
     sky.visible = true;
@@ -109,7 +111,8 @@ export function createStarGaze({ renderer, world, input, audio, net, room }) {
     say(t('左右、上下滑，轉望遠鏡'));
     audio.sfx('kuji');
     const me = on;
-    net.request?.('starInfo', {})?.then?.((r) => {
+    if (plain) on.met = 2.5;
+    else net.request?.('starInfo', {})?.then?.((r) => {
       if (on !== me || !r?.ok) return;
       known = on.mask |= r.mask ?? 0;
       count();
@@ -209,8 +212,12 @@ export function createStarGaze({ renderer, world, input, audio, net, room }) {
     }
     const name = near?.got && near.c.k > 0.55 ? `${near.c.q.icon} ${t(near.c.q.zh)}` : '';
     if (on.name.textContent !== name) on.name.textContent = name;
-    const all = skyCount(on.mask) >= SKY_N;
-    if (name) say(t(near.c.q.say));
+    const all = on.plain || skyCount(on.mask) >= SKY_N;
+    on.msgT -= dt;
+    if (on.msgT > 0) {
+      /* 流星的話還在 */
+    } else if (on.plain) say(t('左右、上下滑，轉望遠鏡'));
+    else if (name) say(t(near.c.q.say));
     else if (near && !near.got) say(t('好像有什麼圖案⋯⋯'));
     else if (all) say(t('🌌 6 個都找到了，這片天空你最熟'));
     else if (on.idle > 6) say(t('金色的小光點那邊，好像有什麼'));
@@ -229,6 +236,7 @@ export function createStarGaze({ renderer, world, input, audio, net, room }) {
       world.meteorMode = 'shower'; // 只有這一顆：出現在正在看的方向
       world.spawnMeteor(on.cam);
       world.meteorMode = m;
+      if (on.plain && on.msgT <= 0) say(on.onMeteor?.() || t('🌠 流星！快許願')), (on.msgT = 4);
       on.met = world.eventShower ? 1 + Math.random() * 1.6 : 9 + Math.random() * 10;
     }
     glintTick(time);

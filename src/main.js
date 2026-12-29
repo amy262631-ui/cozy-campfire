@@ -11064,7 +11064,6 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   });
 
   // ---------- 🎵 帳篷裡的小功能家具（按 E） ----------
-  const starTalk = () => { const a = [t('✨ 看到北斗七星了，像一支大勺子'), t('✨ 那顆最亮的是織女星'), t('✨ 獵戶座的三顆星排成一直線'), t('✨ 銀河像一條淡淡的牛奶河'), t('✨ 月亮旁邊有一顆好亮的星星'), t('✨ 好像看到一隻星星做的狐狸')]; return a[Math.floor(Math.random() * a.length)]; };
   async function openFridge(mine) {
     const info = net.online ? await net.request('fridgeInfo') : null;
     const box = info?.fridge;
@@ -11656,16 +11655,22 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       bubbles.show('self', '🎵', { emoji: true });
       net.emoji('🎵');
     } else if (id === 'telescope') {
-      if (!net.online) return hud.toast(isNight() ? starTalk() : t('☀️ 白天看不到星星，晚上再來看看吧'));
-      const r = await net.request('telescope');
-      if (r?.reason === 'day') return hud.toast(t('☀️ 白天看不到星星，晚上再來看看吧'));
-      if (!r?.ok) return;
-      if (r.meteor) {
-        bubbles.show('self', '🌠', { emoji: true });
-        net.emoji('🌠');
-        audio.sfx('bell');
-        hud.toast(r.got ? t('🌠 看到流星了！快許個願～（+{n} 🌰）', { n: r.got }) : t('🌠 流星一顆接一顆劃過去…'), 4500);
-      } else hud.toast(starTalk(), 4000);
+      // 🔭 12/29 作者「只看星星和流星」：打開看真的天空；營火時間看到流星，每場照舊送一次松果
+      const r = net.online ? net.request('telescope') : null;
+      let got = null;
+      r?.then?.((x) => (got = x));
+      let told = false;
+      return starGaze.open({
+        plain: true,
+        onMeteor: () => {
+          if (told || !got?.meteor) return '';
+          told = true;
+          bubbles.show('self', '🌠', { emoji: true });
+          net.emoji('🌠');
+          audio.sfx('bell');
+          return got.got ? t('🌠 看到流星了！快許個願～（+{n} 🌰）', { n: got.got }) : '';
+        },
+      });
     } else if (id === 'fridge') openFridge(mine);
   };
   actions.onWarm = () => hud.toast(t('🔥 小暖爐暖呼呼的'));

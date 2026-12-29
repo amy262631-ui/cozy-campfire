@@ -10536,3 +10536,4 @@ body.gazing #ui { visibility: hidden; }
 .sgz.wide .sgz-num { left: 20px; bottom: auto; top: 60px; transform: none; }
 .sgz.wide .sgz-cap { left: 20px; right: auto; top: auto; bottom: 24px; width: calc(50% - var(--r) - 40px); text-align: left; }
 .sgz.wide .sgz-sea { left: auto; right: 14px; bottom: 20px; transform: none; min-width: 0; }
+.sgz-num[hidden] { display: none; }
