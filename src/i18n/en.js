@@ -7998,7 +7998,7 @@ export const EN = {
   "抬頭看一眼，就叫得出每一顆星星的名字。": "One glance up, and you can name every star.",
   "用燈塔小屋塔頂的望遠鏡，找到 {n} 個營地星座（去朋友的燈塔也算）": "Find {n} camp constellations with the telescope atop a Lighthouse (a friend's counts too)",
   "🗼 沿著旋轉樓梯爬到塔頂，用望遠鏡看滿天星星，找出藏起來的 6 個營地星座": "🗼 Climb the spiral stairs to the top, stargaze through the telescope, and find 6 hidden camp constellations",
-  "熱氣球有二樓可以看星星；燈塔可以一路爬到塔頂，用望遠鏡找 6 個營地星座，是星空月票的帳篷": "The balloon has a second floor for stargazing; climb the lighthouse to the top and find 6 camp constellations with the telescope (Starry Pass tent)",
+  "熱氣球有二樓可以看星星；燈塔可以一路爬到塔頂，用望遠鏡找 6 個營地星座，是星空月票的帳篷": "The balloon has a second floor for stargazing; climb the lighthouse to the top and find 6 camp constellations with the telescope (Starry pass)",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",
