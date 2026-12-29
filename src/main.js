@@ -55,6 +55,7 @@ import { merJanGadget } from './ui/merJanGadget.js';
 import { merWeekHtml } from './ui/merWeekView.js';
 import { aquaDexTab, aquaToast } from './ui/AquaDex.js';
 import { createVans } from './ui/vans.js'; // 🚐🚃 露營車、拖車屋的互動
+import { createDiceParty } from './ui/diceParty.js'; // 🎲 12/29 桌遊組
 import { createStarGaze } from './ui/StarGaze.js'; // 🔭 12/29 望遠鏡看星星、找星座
 import { createHotpot } from './ui/hotpot.js'; // 🍲 大圓桌火鍋
 import { createCampCar } from './social/campCar.js'; // 🚙 開車在營區繞
@@ -2075,6 +2076,7 @@ async function init() {
   let lampRefresh = null;
   const carousel = setupCarousel({ net, hud, audio, popEmoji: (e) => popEmoji(e), inHome: () => roomMgr?.current === rooms.home }); // 🎠
   let squirrels = null; // 🐿️ 4/2 松鼠搗蛋（ui/SquirrelUI.js）
+  let diceParty = null; // 🎲 12/29 迷你桌遊組（ui/diceParty.js）
   let starGaze = null; // 🔭 12/29 望遠鏡看星星（ui/StarGaze.js）
   let tmap = null; // 🗺️ 1/25 每週藏寶圖（ui/TreasureMapUI.js）
   let hand = null; // 🤝 12/26 牽手（ui/HandHold.js）
@@ -11130,6 +11132,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     net.emoji(e);
   };
   starGaze = createStarGaze({ renderer, world: forest.world, input, audio, net, room: () => roomMgr?.current?.id }); // 🔭 12/29 燈塔望遠鏡看星星
+  diceParty = createDiceParty({ scene, home: rooms.home, player, actions, remotes, bubbles, audio, net, room: () => roomMgr?.current?.id, myName: () => myName || profile.name }); // 🎲 12/29 桌遊組：坐旁邊就玩起來
   const hotpot = createHotpot({ actions, bubbles, audio, net, remotes, player, home: rooms.home, tipOnce }); // 🍲 12/29 大圓桌火鍋：坐著按 F 涮一口
   // ---------- 🍽️ 餐桌請客（11/14）：主人擺料理、客人坐下吃一份（每人每天一份） ----------
   function openDine(cell, mine, seated) {
@@ -12793,7 +12796,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     plazaZzz.update(dt);
     tmap?.update(dt, elapsed); // 🗺️ 靠近才看得到 ✕
     squirrels?.update(dt, elapsed); // 🐿️
-    bubbles.update(dt, (id, v) => parrots?.headOf(id, v) ?? headOf(id, v)); // 🦜 鸚鵡的泡泡在鸚鵡頭上
+    diceParty?.update(dt);
+    bubbles.update(dt, (id, v) => diceParty?.headOf(id, v) || (parrots?.headOf(id, v) ?? headOf(id, v))); // 🦜 鸚鵡的泡泡在鸚鵡頭上
     pomodoro.update(dt);
     audio.setFireStrength(campfire.strength);
     audio.updateListener(camera);

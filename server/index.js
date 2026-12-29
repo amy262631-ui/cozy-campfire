@@ -6217,6 +6217,8 @@ io.on('connection', (socket) => {
     io.to(rkey).emit('song', { song, by: player.id, name: player.name });
   });
 
+  socket.on('timeNow', (data, ack) => ack?.({ now: Date.now() })); // 🎲 桌遊組：大家照同一個時間開局
+
   // 📀 12/29 作者「唱盤的顏色讓玩家選擇」：帳篷主人在點歌畫面換，免費、隨時能改
   socket.on('homeDisc', (data = {}, ack) => {
     const n = Number(data?.n);

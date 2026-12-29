@@ -4,6 +4,7 @@ import { rbox, tube, seg, puff } from './furnitureSoft.js';
 import { roundRect } from './furnitureKitchen.js';
 import { egg, star, slab, tail, patch, horn } from './furnitureDolls.js';
 import { buildParts } from './furnitureTables.js';
+import { kit } from '../scene/bakeColors.js';
 import { TAU, W, DIM, INK, GOLD, dec, flat, pol, poly, print, ringRect, heartS, bloom, potG, flame } from './furnitureDecor.js';
 
 /**
@@ -497,20 +498,29 @@ T.q_minipot = [{
     for (const [x, z, h] of [[0.01, 0, 0.12], [-0.03, 0.015, 0.085], [0.038, 0.012, 0.075]]) tail(k, W, [[x, 0.18, z], [x + 0.012, 0.18 + h * 0.33, z], [x - 0.01, 0.18 + h * 0.66, z], [x + 0.006, 0.18 + h, z]], [0.005, 0.0105, 0.0085, 0.002], 12, 7);
   },
 }, { gem: 0.42 }];
+/** 一顆骰子（上、前、右是幾點） */
+const PIPS = { 1: [[0, 0]], 2: [[-1, 1], [1, -1]], 3: [[-1, 1], [0, 0], [1, -1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]], 5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] };
+function die(k, [t, f, r], at) {
+  rbox(k, 0.05, 0.05, 0.05, 0.0095, 0xfffcf6, 0, 0, 0, { at });
+  for (const [n, rx, ry] of [[t, -PI / 2, 0], [f, 0, 0], [r, 0, PI / 2], [7 - f, 0, PI], [7 - r, 0, -PI / 2]]) for (const [u, v] of PIPS[n]) {
+    const p = new THREE.Vector3(u * 0.0118, v * 0.0118, 0.0253).applyEuler(new THREE.Euler(rx, ry, 0));
+    k.add(new THREE.CircleGeometry(n === 1 ? 0.0082 : 0.0047, 10), n === 1 ? 0xd8443a : 0x3a2a24, p.x, p.y, p.z, { r: [rx, ry, 0], at });
+  }
+}
+let DIE = null;
+/** 🎲 桌遊組旁邊有人坐：跳起來的骰子（ui/diceParty.js；大家共用一份形狀） */
+export const dieGeo = () => {
+  if (DIE) return DIE;
+  const k = kit();
+  die(k, [5, 1, 3], { p: [0, 0, 0], r: [0, 0, 0] });
+  return (DIE = k.geo());
+};
 T.q_dice = [{
   base(k) {
     rbox(k, 0.27, 0.018, 0.27, 0.007, 0x9a6a42, 0, 0.009, 0);
     rbox(k, 0.244, 0.006, 0.244, 0.002, 0xf6ead0, 0, 0.0185, 0);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) print(k, 0xb08458, roundRect(0.055, 0.055, 0.004), -0.087 + i * 0.058, 0.0222, -0.087 + j * 0.058, 0, 2);
-    const V = (n) => ({ 1: [[0, 0]], 2: [[-1, 1], [1, -1]], 3: [[-1, 1], [0, 0], [1, -1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]], 5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] })[n];
-    for (const [x, z, a, [t, f, r]] of [[0.066, 0.055, 0.35, [5, 1, 3]], [-0.022, 0.082, 1.0, [1, 4, 2]]]) {
-      const at = { p: [x, 0.0475, z], r: [0, a, 0] };
-      rbox(k, 0.05, 0.05, 0.05, 0.0095, 0xfffcf6, 0, 0, 0, { at });
-      for (const [n, rx, ry] of [[t, -PI / 2, 0], [f, 0, 0], [r, 0, PI / 2], [7 - f, 0, PI], [7 - r, 0, -PI / 2]]) for (const [u, v] of V(n)) {
-        const p = new THREE.Vector3(u * 0.0118, v * 0.0118, 0.0253).applyEuler(new THREE.Euler(rx, ry, 0));
-        k.add(new THREE.CircleGeometry(n === 1 ? 0.0082 : 0.0047, 10), n === 1 ? 0xd8443a : 0x3a2a24, p.x, p.y, p.z, { r: [rx, ry, 0], at });
-      }
-    }
+    for (const [x, z, a, n] of [[0.066, 0.055, 0.35, [5, 1, 3]], [-0.022, 0.082, 1.0, [1, 4, 2]]]) die(k, n, { p: [x, 0.0475, z], r: [0, a, 0] });
     // 小狐狸、小兔子、小人棋子
     const pawn = (x, z, c) => lathe(k, [[0, 0], [0.0195, 0], [0.021, 0.004], [0.018, 0.01], [0.011, 0.02], [0.009, 0.034], [0.0125, 0.037], [0, 0.039]], c, x, 0.0218, z, 18);
     for (const [x, z, c] of [[-0.085, -0.058, 0xe0604e], [0.03, -0.085, 0x5a9ad8], [-0.03, -0.028, 0xf4c552]]) {

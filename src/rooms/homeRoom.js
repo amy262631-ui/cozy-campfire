@@ -647,6 +647,7 @@ export function createHomeRoom({ lite = false } = {}) {
   shadowAll(group);
 
   // ---- 家具 ----
+  const diceSets = []; // 🎲 屋裡的迷你桌遊組
   const furnitureGroup = new THREE.Group();
   group.add(furnitureGroup);
   const colliders = [{ x: 0, z: 0, r: 0.12 }]; // 中柱
@@ -1013,6 +1014,7 @@ export function createHomeRoom({ lite = false } = {}) {
     tickers.length = 0;
     seats.length = 0;
     seats.push(...shellSeats);
+    diceSets.length = 0;
     gadgets.length = 0;
     gadgets.push(...shellGadgets);
     stoves.length = 0;
@@ -1050,6 +1052,7 @@ export function createHomeRoom({ lite = false } = {}) {
         m.userData.item = it.i;
         m.userData.layer = lv; // ✋ 拖曳布置：點到第幾層，就拖那一層（連同上面疊的）
         furnitureGroup.add(m);
+        if (it.i === 'q_dice') diceSets.push(m); // 🎲 旁邊有人坐就玩起來（ui/diceParty.js）
         m.traverse((o) => o.userData.swim && swimmers.push(o));
         if (it.i === 'rocking' || it.i === 'mer_rocker' || it.i === 'xm_reindeer') {
           m.rotation.order = 'YXZ'; // 🪑 小搖椅：沿著椅子自己的前後方向搖
@@ -2249,6 +2252,7 @@ export function createHomeRoom({ lite = false } = {}) {
     },
     /** 🍲 手機的 F 按鈕：坐在大圓桌旁變「🥢 涮一口」 */
     roastHint: (actions) => (actions?.dineSeat?.hotpot && (actions.state === 'sofa' || actions.state === 'eat') ? ['🥢', t('涮一口')] : null),
+    diceSets,
     /** 🍲 某人（世界座標）從火鍋夾菜：最近的那一鍋滾一下 */
     hotpotPop(p) {
       let best = null;
