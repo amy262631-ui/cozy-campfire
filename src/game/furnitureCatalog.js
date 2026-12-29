@@ -60,6 +60,15 @@ export const PASS_COLORS = [
 ];
 /** 全部配色（id＝陣列位置；5～7 是月票限定，買的時候要有月票） */
 export const ALL_COLORS = [...FURNITURE_COLORS, ...PASS_COLORS];
+/** 📀 唱片機的唱盤顏色（作者 12/29 18:47「A 可以選顏色」；圖 227）：[唱盤, 溝紋, 中間]；順序不能改，存檔 h.disc 記第幾個 */
+export const DISC_COLORS = [
+  { zh: '黑色', c: [0x25211f, 0x57504c, 0xe8746a] },
+  { zh: '櫻花粉', c: [0xf5a8bc, 0xffd3de, 0xfff4e2] },
+  { zh: '天空藍', c: [0x86c4e8, 0xc4e4f6, 0xfff4e2] },
+  { zh: '薄荷綠', c: [0x8fd2b4, 0xc8ecdc, 0xfff4e2] },
+  { zh: '奶油黃', c: [0xf6d27a, 0xfdebb8, 0xe8866a] },
+  { zh: '薰衣草', c: [0xb6a2e0, 0xdcd0f4, 0xfff4e2] },
+];
 /** 這種魚放得進這個魚缸嗎（魚王算 6 星） */
 export const fishFits = (tank, fish) => !!tank?.fish && !tank.aq && !!fish && !fish.junk && (fish.legend ? 6 : fish.rarity) <= tank.fish;
 /** 這件家具算不算這個分類（cat 或 cat2） */

@@ -1,3 +1,4 @@
+import { DISC_COLORS } from './furnitureCatalog.js';
 import * as THREE from 'three';
 import { kit } from '../scene/bakeColors.js';
 import { markShared } from './furniture.js';
@@ -126,9 +127,6 @@ const gram = {
     // 轉盤
     rbox(k, 0.42, 0.055, 0.36, 0.015, 0xb67a4a, -0.055, 0.495, 0.01);
     k.cyl(0.158, 0.158, 0.012, GOLD, -0.075, 0.527, 0.02, { seg: 32 });
-    k.cyl(0.15, 0.15, 0.012, 0x25211f, -0.075, 0.535, 0.02, { seg: 32 });
-    for (const r of [0.07, 0.095, 0.12, 0.14]) k.add(new THREE.TorusGeometry(r, 0.0016, 3, 32), 0x57504c, -0.075, 0.541, 0.02, { r: [PI / 2, 0, 0] });
-    k.cyl(0.05, 0.05, 0.004, 0xe8746a, -0.075, 0.5425, 0.02, { seg: 20 });
     k.cyl(0.02, 0.02, 0.003, 0xfff0d8, -0.075, 0.545, 0.02);
     k.ball(0.007, GOLD, -0.075, 0.55, 0.02, seg(7, 5));
     k.cyl(0.018, 0.02, 0.05, GOLD, 0.11, 0.54, 0.1, { seg: 12 });
@@ -144,6 +142,13 @@ const gram = {
       flower(k, c, x, y, z + 0.005, 0.36, [-0.5, 0, 0]);
     }
   },
+};
+
+/** 唱盤本身：顏色主人可以選（DISC_COLORS） */
+const disc = ([a, b, c]) => (k) => {
+  k.cyl(0.15, 0.15, 0.012, a, -0.075, 0.535, 0.02, { seg: 32 });
+  for (const r of [0.07, 0.095, 0.12, 0.14]) k.add(new THREE.TorusGeometry(r, 0.0016, 3, 32), b, -0.075, 0.541, 0.02, { r: [PI / 2, 0, 0] });
+  k.cyl(0.05, 0.05, 0.004, c, -0.075, 0.5425, 0.02, { seg: 20 });
 };
 
 // ---------- 📺 LED 大電視（螢幕 1.14×0.64、中心高 0.73） ----------
@@ -601,7 +606,7 @@ function tvScreen(g) {
     tex.needsUpdate = true;
   };
 }
-export function buildPass4(id, g) {
+export function buildPass4(id, g, opts = {}) {
   const P = PARTS[id];
   if (!P) return false;
   MT ??= mats();
@@ -614,6 +619,11 @@ export function buildPass4(id, g) {
   };
   for (const key of Object.keys(P)) put(once(`${id}:${key}`, P[key]), MT[key], !TINT[key]);
   switch (id) {
+    case 'pass_gramophone': {
+      const n = DISC_COLORS[opts.disc] ? opts.disc : 0;
+      put(once(`gr:disc${n}`, disc(DISC_COLORS[n].c)), MT.base);
+      break;
+    }
     case 'pass_sink': {
       const m = put(once('sk:mirror', (k) => k.cyl(0.143, 0.143, 0.01, W, 0, 0.93, -0.157, { r: [PI / 2, 0, 0], seg: 32 })), mirrorMat(markShared) ?? MT.plain);
       m.castShadow = false;

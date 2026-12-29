@@ -1,13 +1,15 @@
 import { SONGS } from '../audio/music.js';
 import { t } from '../i18n/i18n.js';
 import { addCloseX } from './CloseX.js';
+import { DISC_COLORS } from '../game/furnitureCatalog.js';
 
 /**
  * 樹屋點唱機的選歌面板。onPick(index) 由主程式決定要送給伺服器或直接播放。
  */
 export class JukeboxPanel {
-  constructor({ onPick, root = document.getElementById('ui') }) {
+  constructor({ onPick, onDisc, root = document.getElementById('ui') }) {
     this.onPick = onPick;
+    this.onDisc = onDisc;
     root.insertAdjacentHTML(
       'beforeend',
       `
@@ -15,6 +17,9 @@ export class JukeboxPanel {
         <div class="jukebox-card">
           <div class="jukebox-title">${t('🎵 森林點唱機')}</div>
           <div class="jukebox-sub">${t('選一首歌，這裡的大家都會聽到')}</div>
+          <div class="jukebox-disc" hidden><b>${t('📀 唱盤顏色')}</b><div>${DISC_COLORS.map(
+            (d, i) => `<button type="button" class="deco-sw jukebox-sw" data-d="${i}" title="${t(d.zh)}" aria-label="${t(d.zh)}" style="--c:#${d.c[0].toString(16).padStart(6, '0')};--m:#${d.c[2].toString(16)}"></button>`,
+          ).join('')}</div></div>
           <div class="jukebox-list">
             ${SONGS.map(
               (s, i) => `
@@ -43,6 +48,11 @@ export class JukeboxPanel {
         this.close();
       }),
     );
+    this.el.querySelectorAll('.jukebox-sw').forEach((b) =>
+      b.addEventListener('click', async () => {
+        if (await this.onDisc?.(Number(b.dataset.d))) this.#disc(Number(b.dataset.d)); // 換好才亮，畫面不關，可以多試幾個
+      }),
+    );
     this.el.querySelector('#jukebox-close').addEventListener('click', () => this.close());
     addCloseX(this.el.querySelector('#jukebox-close'), '.jukebox-card'); // 右上角 ✕
     window.addEventListener('keydown', (e) => {
@@ -54,7 +64,14 @@ export class JukeboxPanel {
     return this.el.classList.contains('show');
   }
 
-  open(current) {
+  #disc(n) {
+    this.el.querySelectorAll('.jukebox-sw').forEach((b) => b.classList.toggle('on', Number(b.dataset.d) === n));
+  }
+
+  /** disc：唱片機的主人才給（目前第幾個顏色）→ 多一排唱盤顏色 */
+  open(current, disc = null) {
+    this.el.querySelector('.jukebox-disc').hidden = disc == null;
+    if (disc != null) this.#disc(disc);
     this.el.querySelectorAll('.jukebox-song').forEach((b) =>
       b.classList.toggle('current', Number(b.dataset.i) === current),
     );

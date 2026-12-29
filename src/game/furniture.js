@@ -9,6 +9,7 @@ import { buildMerFeb } from './furnitureMerFeb.js'; // 🐻 12/23 熊老闆 1/29
 import { buildNY27 } from './furnitureNY27.js';
 import { buildKotatsu } from './furnitureKotatsu.js';
 import { buildJan15, mirrorMat } from './furnitureJan15.js';
+import { RETINT, retintGeo } from './furnitureRetint.js'; // 🎨 畫在形狀上的顏色也要跟著買的顏色
 import { buildStarSky, starSkyShared } from './starSky.js'; // 🪩 星空投影燈的星空
 import { buildSoon } from './furnitureSoon.js'; // 🏕️ 12/28 還沒上架的 9 件＋醃缸、曬盤
 import { buildAquaTank } from './furnitureAqua.js';
@@ -1221,7 +1222,7 @@ export function buildFurniture(id, opts = {}) {
       // 🧧 12/11 2027/1 新年家具在 furnitureNY27.js
       // 🦐 12/11 蝦蟹缸在 furnitureAqua.js
       if (FEST.has(id)) buildFest(id, g);
-      else if (!(id !== 'pass_kotatsu' && buildSoon(id, g, { mirror: id === 'jan_wavymirror' ? mirrorMat(share) : null })) && !buildSoft(id, g) && !buildTable(id, g) && !buildTrinket(id, g) && !buildDecor(id, g) && !buildWall(id, g) && !buildGift(id, g) && !buildDoll(id, g) && !buildStudy(id, g) && !buildKitchen(id, g) && !buildCraft(id, g) && !buildEgg(id, g) && !buildPass2(id, g) && !buildPass3(id, g) && !buildPass4(id, g) && !buildSea(id, g) && !buildOnsenFurn(id, g) && !buildMerFeb(id, g) && !buildMerMar(id, g) && !buildCarousel(id, g) && !buildSakura(id, g) && !buildRain(id, g) && !buildGoal(id, g, { box, cyl, mat }) && !buildBath(id, g, { box, cyl, ball, add, mat, torus, merge: mergeByMat }) && !buildMerJan(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildAquaTank(id, g, { box, cyl, ball, cone, mat, glass }, opts) && !buildNY27(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildKotatsu(id, g, { box, cyl, ball, add, mat, torus, shared: markShared }) && !buildJan15(id, g, { box, cyl, ball, add, mat, glow, shared: markShared }) && !buildExtraFurniture(id, g, { box, cyl, ball, add, mat }) && !buildEnnichiFurniture(id, g, { box, cyl, ball, cone, mat, glass }, opts)) box(0.3, 0.3, 0.3, mat(0xffffff));
+      else if (!(id !== 'pass_kotatsu' && buildSoon(id, g, { mirror: id === 'jan_wavymirror' ? mirrorMat(share) : null })) && !buildSoft(id, g) && !buildTable(id, g) && !buildTrinket(id, g) && !buildDecor(id, g) && !buildWall(id, g) && !buildGift(id, g) && !buildDoll(id, g) && !buildStudy(id, g) && !buildKitchen(id, g) && !buildCraft(id, g) && !buildEgg(id, g) && !buildPass2(id, g) && !buildPass3(id, g) && !buildPass4(id, g, opts) && !buildSea(id, g) && !buildOnsenFurn(id, g) && !buildMerFeb(id, g) && !buildMerMar(id, g) && !buildCarousel(id, g) && !buildSakura(id, g) && !buildRain(id, g) && !buildGoal(id, g, { box, cyl, mat }) && !buildBath(id, g, { box, cyl, ball, add, mat, torus, merge: mergeByMat }) && !buildMerJan(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildAquaTank(id, g, { box, cyl, ball, cone, mat, glass }, opts) && !buildNY27(id, g, { box, cyl, ball, add, mat, cone, torus }) && !buildKotatsu(id, g, { box, cyl, ball, add, mat, torus, shared: markShared }) && !buildJan15(id, g, { box, cyl, ball, add, mat, glow, shared: markShared }) && !buildExtraFurniture(id, g, { box, cyl, ball, add, mat }) && !buildEnnichiFurniture(id, g, { box, cyl, ball, cone, mat, glass }, opts)) box(0.3, 0.3, 0.3, mat(0xffffff));
   }
   // 兩格寬的月票新家具：模型是以中心畫的，往右挪半格（跟雙人沙發一樣從第一格往右佔一格）
   if (['pass_tv', 'pass_bathtub', 'pass_moonhammock', 'pass_photowall'].includes(id)) for (const ch of g.children) ch.position.x += 0.4;
@@ -1236,7 +1237,7 @@ export function buildFurniture(id, opts = {}) {
     }
   });
   fixCoplanar(g); // 🐛 12/10 玩家「家具表面閃爍」：兩塊貼在同一面的方塊搶著畫 → 小的那塊往外推 2 公釐
-  if (opts.color) tint(g, FURNITURE_COLORS[opts.color] ?? PASS_COLORS.find((c) => c.id === opts.color));
+  if (opts.color) tint(g, FURNITURE_COLORS[opts.color] ?? PASS_COLORS.find((c) => c.id === opts.color), id);
   return g;
 }
 
@@ -1271,6 +1272,7 @@ const tintCache = new Map();
  */
 const tintableCache = new Map();
 export function canTint(id) {
+  if (RETINT[id]) return true; // 🎨 12/29 顏色畫在形狀上的（furnitureRetint.js）
   if (tintableCache.has(id)) return tintableCache.get(id);
   let ok = false;
   try {
@@ -1288,8 +1290,9 @@ export function canTint(id) {
   tintableCache.set(id, ok);
   return ok;
 }
-function tint(g, cv) {
+function tint(g, cv, id) {
   if (!cv?.hue && cv?.hue !== 0) return;
+  if (RETINT[id]) g.traverse((o) => o.isMesh && o.userData.noTint && o.material?.isMeshStandardMaterial && !o.material.transparent && o.material.vertexColors && (o.geometry = retintGeo(o.geometry, cv, id, share)));
   const hsl = {};
   // 🎫 跳色：這件家具「面積最大」的顏色用主色，其他有顏色的小部分（坐墊、抽屜、床墊）用第二個顏色
   let mainMat = null;

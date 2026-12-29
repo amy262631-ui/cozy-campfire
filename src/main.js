@@ -522,6 +522,11 @@ async function init() {
 
   // 點唱機
   const jukebox = new JukeboxPanel({
+    onDisc: async (n) => {
+      const r = await net.request('homeDisc', { n });
+      r?.ok ? audio.sfx('tap') : hud.toast(t('現在換不了，等一下再試'));
+      return !!r?.ok;
+    },
     onPick: (i) => {
       audio.start();
       audio.sfx('needle');
@@ -11649,7 +11654,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (id === 'radio') {
       // 📀 12/15 作者：「就跟樹屋功能相同」→ 打開點唱機歌單，帳篷裡的大家一起聽（來作客的也能點）
       audio.sfx('needle');
-      jukebox.open(audio.songIndex);
+      jukebox.open(audio.songIndex, mine && net.online && g?.item === 'pass_gramophone' ? (rooms.home.home?.disc ?? 0) : null); // 12/29 主人可以換唱盤顏色
     } else if (id === 'guitar') {
       audio.sfx('strum');
       bubbles.show('self', '🎵', { emoji: true });

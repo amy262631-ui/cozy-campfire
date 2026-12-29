@@ -1032,10 +1032,11 @@ export function createHomeRoom({ lite = false } = {}) {
         const pk = (it.i === 'pickle_jar' && home.pk > 0) || (it.i === 'dry_tray' && home.dk > 0) ? 1 : 0; // 🏺 醃好了、🧺 曬好了 → 冒 ✨
         const gf = it.i === 'enn_tank' ? home.gfTank ?? [] : null; // 🏮 緣日金魚缸：帶回家的金魚
         const bh = it.i === 'bug_house' ? bugsFor(it) : null;
-        const rk = `${it.i}|${it.c ?? 0}|${it.fish ?? ''}|${rackSig}${mts ? `|${JSON.stringify(mts)}` : ''}${pk ? '|pk' : ''}${gf ? `|${gf.join(',')}` : ''}${bh ? `|${JSON.stringify(bh)}` : ''}${roost.has(it) ? `|${roost.get(it).join(',')}` : ''}`;
-        const m = reuse.get(rk)?.pop() ?? buildFurniture(it.i, { rack: home.rack, color: it.c, fish: it.fish, mounts: mts, ready: pk, gf, bugs: bh, birds: roost.get(it) });
+        const dc = it.i === 'pass_gramophone' ? home.disc || 0 : 0; // 📀 唱盤顏色（主人選的，家裡的唱片機都一樣）
+        const rk = `${it.i}|${it.c ?? 0}|${it.fish ?? ''}|${rackSig}${mts ? `|${JSON.stringify(mts)}` : ''}${pk ? '|pk' : ''}${gf ? `|${gf.join(',')}` : ''}${bh ? `|${JSON.stringify(bh)}` : ''}${roost.has(it) ? `|${roost.get(it).join(',')}` : ''}${dc ? `|disc${dc}` : ''}`;
+        const m = reuse.get(rk)?.pop() ?? buildFurniture(it.i, { disc: dc, rack: home.rack, color: it.c, fish: it.fish, mounts: mts, ready: pk, gf, bugs: bh, birds: roost.get(it) });
         m.userData.reuseKey = rk;
-        if (lite) fuseStill(m, `${it.i}|${it.c ?? 0}`); // ⚡ 12/28 新的大件家具：每件合成一塊
+        if (lite) fuseStill(m, `${it.i}|${it.c ?? 0}${dc ? `|${dc}` : ''}`); // ⚡ 12/28 新的大件家具：每件合成一塊
         if (lite && !COMPACT_NO.has(gadgetKind(it.i)) && (it.i === 'rocking' || it.i === 'mer_rocker' || it.i === 'xm_reindeer' || m.userData.tick || gadgetKind(it.i) || !isStill(m))) compactItem(m, { lamp: gadgetKind(it.i) === 'lamp' }); // ⚡ 會動、可以互動的：自己裡面合
         m.visible = true;
         m.userData.upHidden = m.userData.underHidden = false;

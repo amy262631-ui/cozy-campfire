@@ -10537,3 +10537,15 @@ body.gazing #ui { visibility: hidden; }
 .sgz.wide .sgz-cap { left: 20px; right: auto; top: auto; bottom: 24px; width: calc(50% - var(--r) - 40px); text-align: left; }
 .sgz.wide .sgz-sea { left: auto; right: 14px; bottom: 20px; transform: none; min-width: 0; }
 .sgz-num[hidden] { display: none; }
+
+/* 📀 12/29 唱片機：點歌畫面多一排唱盤顏色（只有主人看得到） */
+.jukebox-disc { padding: 8px 10px 10px; border-radius: 12px; background: rgba(255, 245, 230, 0.07); text-align: center; }
+.jukebox-disc[hidden] { display: none; }
+.jukebox-disc b { display: block; margin-bottom: 8px; font-size: 13px; }
+.jukebox-disc div { display: flex; justify-content: space-between; }
+.jukebox-sw { width: 40px; height: 40px; background: radial-gradient(circle, #6b4a30 0 8%, var(--m) 9% 32%, var(--c) 34%); }
+.jukebox-sw.on { border-color: #ffd58a; box-shadow: 0 0 0 3px rgba(255, 200, 110, 0.75); }
+.jukebox { z-index: 45; } /* 蓋過上面的小按鈕、小舖鈕，不然關閉鈕會被擋住 */
+.jukebox-card { box-sizing: border-box; max-height: 88dvh; }
+.jukebox-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.jukebox-song, .jukebox-disc, .jukebox-title, .jukebox-sub, .jukebox-close { flex-shrink: 0; }

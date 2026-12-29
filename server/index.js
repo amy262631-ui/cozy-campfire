@@ -96,7 +96,7 @@ import { BOARD_ON, BOARD_GAMES, BOARD_MIN, BOARD_MAX as BG_MAX, BOARD_WIN, BOARD
 import crypto from 'node:crypto';
 import { SHOP, hashPassword, checkPassword, validateCredentials, newHome, available, validCell, TENT_STYLES, TENT_SHAPES, homeId, GIFTS, GIFT_FURNITURE, CATALOG_BY_ID, gridOf, expandPrice, expandHome, maxItems, ownMax, stackAt, stackCheck, moveStack, hasLoft } from './homes.js';
 import { cleanNameText, AUTHOR_MARK } from '../src/game/nameRules.js';
-import { hasColors, ALL_COLORS, fishFits, LOGIN_GIFTS, isLoftCell, ITEMS_CAP, ALL_ITEMS_CAP, roomFor, MOUNT_PRICE, MOUNT_WALLS_MAX, fixWallSides } from '../src/game/furnitureCatalog.js';
+import { DISC_COLORS, hasColors, ALL_COLORS, fishFits, LOGIN_GIFTS, isLoftCell, ITEMS_CAP, ALL_ITEMS_CAP, roomFor, MOUNT_PRICE, MOUNT_WALLS_MAX, fixWallSides } from '../src/game/furnitureCatalog.js';
 import { YARD_BY_ID, hasYard, isBigYard, isDoorYard, normYard, YARD_SMALL_MAX } from '../src/game/yardCatalog.js';
 import { SIGN_BY_ID } from '../src/game/signCatalog.js';
 import { HOLIDAYS, HOL_TASK_GAIN, HOL_STEP_GAIN, HOL_GOLD_GAIN, holidayNow, nextHoliday, holGoal, taipeiHM, holBonus } from '../src/game/holiday.js';
@@ -574,6 +574,7 @@ const publicHome = (h) =>
         gfTank: h.gfTank ?? [], // 🏮 緣日金魚缸裡游的金魚（最新 5 條）
         pk: pickleState(h.pickle ?? []).ready, // 🏺 醃好幾顆鹹鴨蛋（陶缸上冒 ✨）
         dk: dryState(h.dry ?? []).ready.length, // 🧺 12/19 竹篩曬盤曬好幾樣
+        disc: h.disc || undefined, // 📀 12/29 唱片機的唱盤顏色（第幾個；0＝黑色不送）
         song: h.song ?? null, // 📀 帳篷點的歌（null＝還沒點過 → 預設星空搖籃曲）
         cinv: h.cinv ?? {},
         yard: (() => { const y = normYard(h.yard ?? { own: [] }); return { own: y.own, on: y.on, sm: y.sm, dc: y.dc }; })(),
@@ -6214,6 +6215,19 @@ io.on('connection', (socket) => {
       saveJson('homes.json', homes);
     } else room.song = song;
     io.to(rkey).emit('song', { song, by: player.id, name: player.name });
+  });
+
+  // 📀 12/29 作者「唱盤的顏色讓玩家選擇」：帳篷主人在點歌畫面換，免費、隨時能改
+  socket.on('homeDisc', (data = {}, ack) => {
+    const n = Number(data?.n);
+    const h = player && roomId === 'home' && homeOwner === player.vid ? homes[player.vid] : null;
+    if (!h || !DISC_COLORS[n] || !h.items?.some((it) => it.i === 'pass_gramophone')) return ack?.({ ok: false });
+    if ((h.disc ?? 0) === n) return ack?.({ ok: true });
+    if (n) h.disc = n;
+    else delete h.disc;
+    saveJson('homes.json', homes);
+    io.to(`home:${player.vid}`).emit('homeUpdate', { owner: homeId(player.vid), home: publicHome(h) });
+    ack?.({ ok: true });
   });
 
   // 聊天：專注帳篷裡不能聊；每 0.8 秒最多一則；最多 40 字
