@@ -141,6 +141,8 @@ export function initSchoolShow({ scene, people, pop, low = false }) {
         const [id, c] = splitColor(fox?.wearNow?.coat ?? '');
         if (id !== 'sc_blazer') continue;
         here.add(key);
+        const mine = plays.find((p) => p.key === key); // 書和筆跟著人轉
+        if (mine) mine.g.position.set(at.x, at.y, at.z), (mine.g.rotation.y = ry);
         const was = seen.get(key);
         seen.set(key, state);
         if (state !== 'think' || was === 'think' || was == null || plays.some((p) => p.key === key)) continue;

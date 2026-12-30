@@ -1977,6 +1977,8 @@ export class ProceduralFox {
         const r = Math.hypot(w.x, w.z);
         if (r < 0.95) tg = w.set(r > 0.5 ? (w.x / r) * 0.5 : w.x, 0.42, r > 0.5 ? (w.z / r) * 0.5 : w.z);
       }
+      // 🎋 書生長衫坐下拿扇子：右手舉在胸前旁邊、跟著搧（scene/springShow.js）
+      if (i === 1 && this.fanW != null && (P === 'sit' || P === 'lookUp')) tg = (this._mgTg ??= new THREE.Vector3()).set(0.37 + this.fanW * 0.02, 0.47 + this.fanW * 0.015, 0.3);
       if (i === 1 && this.kite?.out) tg = kiteHand(this); // 🪁 手伸到身體外面拿線
       if (i === 1 && this.balloon?.out && (P === 'idle' || P === 'walk' || P === 'run' || P === 'sit')) tg = balloonHand(this); // 🎈
       // 💖 愛心魔法少女：胸前蝴蝶結很大，釣魚、烤棉花糖、騎車、蓋毯子時手往兩邊讓開，不插進蝴蝶結

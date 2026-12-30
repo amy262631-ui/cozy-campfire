@@ -99,6 +99,7 @@ export function buildExtraOutfit(o, g, { m1 }) {
     tinsel.setMatrixAt(k, dummy.matrix);
     tinsel.setColorAt(k, col.setHex(RIBBON_COLORS[k % RIBBON_COLORS.length]).multiplyScalar(0.55 + Math.random() * 0.45).lerp(new THREE.Color(0xffffff), k % 7 === 0 ? 0.55 : 0)); // 摻一點銀色
   }
+  tinsel.userData.fluff = true; // 炸開的細絲不算帽子的邊（漫畫髮夾才不會被推到半空中，作者 12/30 19:19）
   g.add(tinsel);
   // ⭐ 彩帶裡夾著亮片小星星（金、銀、紅、藍），一閃一閃
   const starShape = new THREE.Shape();
@@ -119,6 +120,7 @@ export function buildExtraOutfit(o, g, { m1 }) {
     s.position.z += 0.02;
     s.lookAt(s.position.clone().add(nrm).add(new THREE.Vector3(0, 0, 0.6)));
     s.rotateZ(Math.random() * Math.PI);
+    s.userData.fluff = true;
     g.add(s);
     sparkles.push({ s, ph: k * 1.37, m: s.material });
   }
@@ -132,6 +134,7 @@ export function buildExtraOutfit(o, g, { m1 }) {
     pivot.quaternion.setFromUnitVectors(up, nrm.lerp(up, 0.55).normalize());
     const num = new THREE.Mesh(new THREE.PlaneGeometry(0.23, 0.23), new THREE.MeshBasicMaterial({ map: digitMap(ch, i), transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, toneMapped: false, fog: false }));
     num.position.set(0, 0.13, 0.01);
+    num.userData.fluff = true;
     pivot.add(num);
     g.add(pivot);
     digits.push({ pivot, num, ph: i * 1.3, q0: pivot.quaternion.clone() });

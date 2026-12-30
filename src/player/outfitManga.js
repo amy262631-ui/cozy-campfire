@@ -70,7 +70,7 @@ export function stickOut(g, covers) {
       for (let j = -2; j <= 2; j++) {
         const p = e.position.clone().addScaledVector(ux, (i / 2) * w).addScaledVector(uy, (j / 2) * (j > 0 ? up : down)).addScaledVector(d, FAR);
         rc.set(head.localToWorld(p.clone()), aim);
-        const hit = rc.intersectObjects(covers, true).find((h) => h.object.visible);
+        const hit = rc.intersectObjects(covers, true).find((h) => h.object.visible && !h.object.userData.fluff);
         if (hit) push = Math.max(push, FAR - head.worldToLocal(hit.point.clone()).distanceTo(p) + 0.03);
       }
     e.position.addScaledVector(d, Math.min(push, 0.42));

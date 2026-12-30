@@ -7,7 +7,7 @@ import { createBits } from './outfitBits.js';
 /**
  * 🍓 2 月月票草莓蛋糕造型的小特效（作者 12/29 20:09「草莓蛋糕洋裝 需要效果嗎」、20:10「可」）
  *   草莓蛋糕洋裝 💕 比愛心：轉兩圈，裙邊飛出小草莓＋奶油小花（顏色跟著衣服）
- *   草莓吊帶褲 🧺 採集（採、抓、挖、撬）：口袋蹦出一顆草莓，彈兩下（5 秒內只一次）
+ *   草莓吊帶褲 🧺 採集（採、抓、挖、撬）：每次都從口袋蹦出一顆草莓，彈兩下（作者 12/30 19:17：連續採也要看得到）
  *   坐著吃東西：頭上冒 🍰（每次坐下只冒一次）
  *   兩個穿草莓的一起比愛心：中間冒出一個插蠟燭的小蛋糕
  */
@@ -133,7 +133,7 @@ export function initSweetShow({ scene, people, pop, low = false }) {
           if (id === 'st_dress') (s.tw = 0), twirl(at, o);
           party(key, at, o, now);
         }
-        if (start && id === 'st_over' && GATHER.has(state) && now - (s.hopAt ?? -1e9) > 5000) (s.hopAt = now), hop(at, ry);
+        if (start && id === 'st_over' && GATHER.has(state) && now - (s.hopAt ?? -1e9) > 900) (s.hopAt = now), hop(at, ry);
         if (start && state === 'eat' && !s.fed) (s.fed = true), pop(key, '🍰');
         if (!SEAT.has(state)) s.fed = false;
         if (s.tw != null && ((s.tw += dt) > TWIRL || state !== 'heart')) s.tw = null;
