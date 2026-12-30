@@ -10874,7 +10874,9 @@ io.on('connection', (socket) => {
   let hooked = null; // { fish, size, at }
   let lastRoll = 0;
   let lastCatch = 0;
-  socket.on('fishRoll', (_d, ack) => {
+  socket.on('fishRoll', (d, ack) => {
+    // 🚧 12/30 他的畫面在湖邊、伺服器以為他在營火（換地方沒換成）：跟他說，前端會自己接回去
+    if (player && ROOM_DEFS[d?.at] && d.at !== roomId) return ack?.({ ok: false, reason: 'where', at: roomId });
     if (!player || (roomId !== 'lake_dock' && roomId !== 'forest_main')) return ack?.({ ok: false, reason: 'place' });
     const now = Date.now();
     if (now - lastRoll < FISH_ROLL_GAP) return ack?.({ ok: false, reason: 'tooFast', wait: FISH_ROLL_GAP - (now - lastRoll) });

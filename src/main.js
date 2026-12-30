@@ -654,7 +654,20 @@ async function init() {
       return n;
     };
   // 特殊魚的出現條件：營火時間、整點釣魚大賽
-  fishing.roll = () => (net.online ? net.request('fishRoll') : null); // 🎣 這一竿的魚由伺服器決定
+  // 🎣 這一竿的魚由伺服器決定；順便核對人在哪裡（12/30 玩家回報「有人在營火上釣魚」＝畫面在湖邊、伺服器以為在營火）
+  fishing.roll = async () => {
+    if (!net.online) return null;
+    const at = roomMgr.current.id;
+    const r = await net.request('fishRoll', { at });
+    if (r?.reason !== 'where' || roomMgr.current.id !== at) return r;
+    const s = await net.switchRoom(at, { x: player.position.x, z: player.position.z, ry: player.rotationY });
+    if (s?.ok) {
+      applySnapshot(s);
+      return net.request('fishRoll', { at });
+    }
+    if (s?.reason === 'full') roomMgr.sendBack(r.at === 'home' ? 'forest_main' : r.at);
+    return r;
+  };
   fishing.context = () => ({ event: !!currentEvent()?.active, contest: !!(miniState?.active && miniState.kind === 'fish') });
 
   // ---------- 表情、聊天 ----------
@@ -9191,7 +9204,17 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     },
   });
   social.onHand = () => hand.ask(); // 已經牽著也可以再牽一個（最多 4 個）
-  roomMgr.onSwitched = (room, res) => {
+  // 🚧 12/30 要去的地方滿了：伺服器沒讓他過去，畫面也要回到原本的地方（不然別人會看到他在營火上釣魚）
+  roomMgr.sendBack = (to) => {
+    hud.toast(fullMsg(), 4000);
+    if (to === 'campground') forceZone = campZone; // 回到剛剛那一區
+    setTimeout(() => roomMgr.switchTo(rooms[to] ? to : 'forest_main', switchOnServer), 450);
+  };
+  roomMgr.onSwitched = (room, res, from) => {
+    if (from && room.id !== 'home' && res && !res.ok && res.reason === 'full') {
+      roomMgr.sendBack(from === 'home' ? (room.id === 'forest_main' ? 'campground' : 'forest_main') : from);
+      return false;
+    }
     // 🛟 12/5（作者：平板畫面會跑回營火）：記住現在在哪裡；畫面被瀏覽器收回、自動重新整理後回到原地（不只自己的帳篷）
     try {
       sessionStorage.setItem('cozy-last-room', JSON.stringify({ id: room.id, mine: room.id === 'home' ? !!(res?.ok ? res.mine : room.mine) : undefined, hid: room.id === 'home' && res?.ok && !res.mine ? res.owner : undefined, zone: room.id === 'campground' ? res?.zone ?? null : null, at: Date.now() }));

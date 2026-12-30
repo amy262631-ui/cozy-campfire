@@ -103,14 +103,14 @@ export class RoomManager {
     } catch {
       /* 離線或逾時：當作單人模式 */
     }
-    this.onSwitched?.(target, netResult);
+    const stay = this.onSwitched?.(target, netResult, from) !== false; // false：那裡滿了，馬上要送回原本的地方
 
     await wait(250);
     this.fadeEl.classList.remove('show');
     this.input.enabled = true;
     this.input.markActive();
     this.busy = false;
-    this.hud.toast(t('來到了 {place}', { place: target.label }));
+    if (stay) this.hud.toast(t('來到了 {place}', { place: target.label }));
   }
 
   /** 每幀：檢查是否走進入口、更新房間動畫 */
