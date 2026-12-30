@@ -2033,7 +2033,8 @@ export class ProceduralFox {
     if (this._hopT > 0) {
       this._hopT = Math.max(0, this._hopT - dt);
       hopY = Math.sin((1 - this._hopT / 0.35) * Math.PI) * 0.22;
-      for (const a of this.arms) a.position.y += hopY * 0.8; // 手舉起來一點
+      // 手舉起來一點；🥧 12/31 作者「手往上飛、盤子不動」：端著烤盤、拿平底鍋時不甩手，跟著盤子一起跳
+      if (!this._stir) for (const a of this.arms) a.position.y += hopY * 0.8;
     }
     this.root.position.y = this._baseY + hopY + (this._flyLift ?? 0); // 🦋 變蝴蝶時離地一點點
     // 🪄 魔法裝：飄起來、轉圈（坐著就只舉手，腳才不會穿過木頭）
