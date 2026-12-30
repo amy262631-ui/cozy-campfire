@@ -1645,7 +1645,7 @@ async function init() {
     const m = fishingUI.el.modal;
     const rot = document.createElement('div');
     rot.className = 'wd-rot';
-    rot.innerHTML = `<div><button type="button" class="wd-act" id="fit-undo">${t('↺ 上一步')}</button><button type="button" data-wr="1" aria-label="${t('往左轉')}">⟲</button></div><div><button type="button" class="wd-act" id="fit-off">${t('🧺 全脫')}</button><button type="button" data-wr="-1" aria-label="${t('往右轉')}">⟳</button></div>`;
+    rot.innerHTML = `<div><button type="button" class="wd-act" id="fit-undo">${t('↺ 上一步')}</button><button type="button" data-wr="1" aria-label="${t('往左轉')}">⟲</button></div><div><button type="button" class="wd-act" id="fit-off">${t('🧺 全身卸下')}</button><button type="button" data-wr="-1" aria-label="${t('往右轉')}">⟳</button></div>`;
     m.appendChild(rot);
     rot.querySelector('#fit-undo').addEventListener('click', () => fit.undo());
     rot.querySelector('#fit-off').addEventListener('click', () => fit.off());

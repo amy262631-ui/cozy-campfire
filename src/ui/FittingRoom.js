@@ -101,7 +101,7 @@ export class FittingRoom {
         const nw = OUTFITS.some((o) => o.slot === s && !this.#owns(o) && this.#sale(o) && newMark(o).cls);
         return `<button type="button" data-slot="${s}" class="${s === cur ? 'on' : ''}"><i>${ic}</i><span>${t(zh)}</span>${wear[s] ? '<u></u>' : ''}${nw ? '<b class="fit-new"></b>' : ''}</button>`;
       })
-      .join('')}</div>`;
+      .join('')}<button type="button" class="fit-clear" data-fitoff${Object.keys(wear).length ? '' : ' disabled'} aria-label="${t('🧺 全身卸下')}"><i>🧺</i><span>${t('全卸下')}</span></button></div>`; // 作者 12/30 20:07、20:11
   }
   #card(o, shown) {
     const on = shown.wear[o.slot] === o.id;
@@ -355,11 +355,13 @@ export class FittingRoom {
     this.#done();
   }
   off() {
-    if (!Object.keys(this.shown().wear).length) return;
+    const n = Object.keys(this.shown().wear).length;
+    if (!n) return;
     this.#keep();
     this.trying = {};
     this.bare = {};
     this.#setMine({});
+    this.d.toast(t('🧺 卸下 {n} 件了，按「↺ 上一步」可以穿回來', { n }));
     this.#done();
   }
   #done() {
@@ -433,6 +435,7 @@ export class FittingRoom {
     body.querySelectorAll('[data-save]').forEach((b) => b.addEventListener('click', () => this.#saved({ i: Number(b.dataset.save) })));
     body.querySelectorAll('[data-delset]').forEach((b) => b.addEventListener('click', () => this.#saved({ i: Number(b.dataset.delset), del: 1 })));
     body.querySelectorAll('[data-useset]').forEach((b) => b.addEventListener('click', () => this.#useSet(Number(b.dataset.useset))));
+    body.querySelector('[data-fitoff]')?.addEventListener('click', () => this.off());
     body.querySelector('[data-tidy]')?.addEventListener('click', () => ((this.tidy = new Set()), (this.filter = 'own'), (this.trying = {}), (this.bare = {}), this.d.apply(), this.d.redraw()));
     body.querySelector('[data-tidyoff]')?.addEventListener('click', () => ((this.tidy = null), this.d.redraw()));
     body.querySelector('[data-tossgo]')?.addEventListener('click', () => this.#toss({ ids: [...this.tidy] }));

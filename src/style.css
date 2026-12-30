@@ -9952,6 +9952,8 @@ body.wardrobe #pc-chip { position: relative; z-index: 60; }
 .fit-tabs button { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 44px; padding: 3px 0 4px; border: 0; border-radius: 11px; background: rgba(255, 235, 205, 0.08); color: inherit; cursor: pointer; }
 .fit-tabs i { font-style: normal; font-size: 18px; line-height: 22px; }
 .fit-tabs span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; line-height: 14px; }
+.fit-tabs .fit-clear { background: none; border: 1.5px dashed rgba(255, 210, 160, 0.5); }
+.fit-tabs .fit-clear:disabled { opacity: 0.4; cursor: default; }
 .fit-tabs .on { background: #f2b84b; color: #3a2412; font-weight: 700; }
 .fit-tabs u { position: absolute; left: 6px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: #8fd08a; }
 .fit-new { position: absolute; right: 5px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: #ff6a5a; }
