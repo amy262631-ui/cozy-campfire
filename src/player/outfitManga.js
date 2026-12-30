@@ -31,10 +31,12 @@ function spot(g, side, up, out, tilt = 0) {
   e.lookAt(e.position.clone().add(d));
   e.rotateZ(tilt);
   e.userData.dir = d;
+  e.userData.out = out;
   g.add(e);
   (g.userData.spots ??= []).push(e);
   return e;
 }
+const BEND = 1.25;
 const angryGeo = () => {
   const L = [];
   for (let i = 0; i < 4; i++) {
@@ -43,7 +45,12 @@ const angryGeo = () => {
     q.forEach((x) => x.rotateZ((i * Math.PI) / 2 + 0.2));
     L.push(...q);
   }
-  return merge(L);
+  const g = merge(L);
+  // 順著頭的弧度微微彎（平平一片的話，邊邊會翹在空中）
+  const pa = g.attributes.position;
+  for (let i = 0; i < pa.count; i++) pa.setZ(i, pa.getZ(i) - BEND * (pa.getX(i) ** 2 + pa.getY(i) ** 2));
+  g.computeVertexNormals();
+  return g;
 };
 const dropGeo = () => merge([ball(0.047, [0, -0.03, 0], [1, 1.08, 0.75]), new THREE.ConeGeometry(0.0405, 0.1, 18).scale(1, 1, 0.75).translate(0, 0.044, 0)]);
 const zGeo = () => {
@@ -65,21 +72,58 @@ export function stickOut(g, covers) {
     const ux = new THREE.Vector3(1, 0, 0).applyQuaternion(e.quaternion);
     const uy = new THREE.Vector3(0, 1, 0).applyQuaternion(e.quaternion);
     const aim = head.localToWorld(d.clone()).sub(head.localToWorld(new THREE.Vector3())).normalize().negate();
-    let push = 0;
+    // 💧 寬帽簷下面的小水滴：往下躲到帽簷下面貼著臉，不要被推到帽簷外面掛在空中
+    if (e.userData.duck) {
+      const top = (dy) => {
+        let m = 0;
+        for (const y of [up, up / 2, 0, -down]) {
+          const p = e.position.clone().addScaledVector(uy, y - dy).addScaledVector(d, FAR);
+          rc.set(head.localToWorld(p.clone()), aim);
+          const hit = rc.intersectObjects(covers, true).find((h) => h.object.visible && !h.object.userData.fluff);
+          if (hit) m = Math.max(m, FAR - head.worldToLocal(hit.point.clone()).distanceTo(p));
+        }
+        return m;
+      };
+      if (top(0) > 0.12) for (const dy of [0.03, 0.06, 0.09, 0.12]) if (top(dy) < 0.08) { e.position.addScaledVector(uy, -dy); break; }
+    }
+    // 量符號底下每一點的表面有多高（h＝比符號中心高多少；沒東西就用頭皮）
+    const pts = [];
+    let hits = 0;
     for (let i = -2; i <= 2; i++)
       for (let j = -2; j <= 2; j++) {
-        const p = e.position.clone().addScaledVector(ux, (i / 2) * w).addScaledVector(uy, (j / 2) * (j > 0 ? up : down)).addScaledVector(d, FAR);
+        if (i * i + j * j > 5) continue; // 四個角沒有圖案
+        const x = (i / 2) * w;
+        const y = (j / 2) * (j > 0 ? up : down);
+        const p = e.position.clone().addScaledVector(ux, x).addScaledVector(uy, y).addScaledVector(d, FAR);
         rc.set(head.localToWorld(p.clone()), aim);
         const hit = rc.intersectObjects(covers, true).find((h) => h.object.visible && !h.object.userData.fluff);
-        if (hit) push = Math.max(push, FAR - head.worldToLocal(hit.point.clone()).distanceTo(p) + 0.03);
+        // 沒有頭髮的地方＝頭皮；bend＝符號自己彎下去的量
+        const h = hit ? FAR - head.worldToLocal(hit.point.clone()).distanceTo(p) : -e.userData.out - (x * x + y * y) * 1.3;
+        hits += hit ? 1 : 0;
+        pts.push([x, y, h + (e.userData.bend ?? 0) * (x * x + y * y)]);
       }
+    if (!hits) continue;
+    const on = pts;
+    const lift = (a, b) => Math.max(...on.map(([x, y, h]) => h - a * x - b * y));
+    // 🩹 12/30 作者 21:00「跟其他髮品也都要檢查」：一片平平的只有一個角碰到、其他地方懸空 → 順著表面的斜度轉一下再貼（比較貼的那種才用）
+    const M = (f) => on.reduce((t, q) => t + f(q), 0) / on.length;
+    const [mx, my, mh] = [M((q) => q[0]), M((q) => q[1]), M((q) => q[2])];
+    const sxx = M((q) => (q[0] - mx) ** 2), syy = M((q) => (q[1] - my) ** 2), sxy = M((q) => (q[0] - mx) * (q[1] - my));
+    const sxh = M((q) => (q[0] - mx) * (q[2] - mh)), syh = M((q) => (q[1] - my) * (q[2] - mh));
+    const det = sxx * syy - sxy * sxy;
+    let [a, b] = det > 1e-9 ? [(sxh * syy - syh * sxy) / det, (syh * sxx - sxh * sxy) / det] : [0, 0];
+    const gap = (A, B) => lift(A, B) - M((q) => q[2] - A * q[0] - B * q[1]); // 平均離表面多遠
+    if (Math.hypot(a, b) > 0.8 || gap(a, b) > gap(0, 0) - 0.004) a = b = 0;
+    const push = Math.max(0, lift(a, b) + 0.016);
+    if (a || b) e.quaternion.multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-a, -b, 1).normalize()));
     e.position.addScaledVector(d, Math.min(push, 0.42));
   }
 }
 
 export function buildManga(g, st) {
   if (st === 'angry') {
-    const e = spot(g, -1.0, 0.36, 0.045);
+    const e = spot(g, -1.0, 0.36, 0.024);
+    e.userData.bend = BEND;
     e.userData.r = [0.125, 0.125, 0.125]; // 符號多大：左右、往上、往下
     const m = mesh(e, once('angry', angryGeo), mat('angry', 0xe23a3a));
     const k0 = 1.05;
@@ -94,6 +138,7 @@ export function buildManga(g, st) {
     const list = [[-0.98, 0.52, 1.25, 0], [-1.28, 0.28, 0.75, 1.3]].map(([s, u, k, p]) => {
       const e = spot(g, s, u, 0.045);
       e.userData.r = [0.05 * k, 0.1 * k, 0.09 * k + 0.063]; // 往下多算滑下去的那一段
+      e.userData.duck = u < 0.4;
       const m = mesh(e, once('drop', dropGeo), blue);
       const w = new THREE.Mesh(once('shine', () => ball(0.011, [-0.018, -0.018, 0.031], [1, 1.6, 0.6])), mat('white', 0xffffff));
       w.userData.shared = true;
