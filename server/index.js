@@ -10308,6 +10308,7 @@ io.on('connection', (socket) => {
     const err = shrimp.startMatch(chan, player);
     if (err) return ack?.({ ok: false, reason: err, match: shrimp.matchView(chan) });
     tcount('smHost');
+    tcount('smJoin'); // 自己開的那場也是參加（12/30 檢查）
     socket.to(rkey).emit('shrimpMatchCall', { nm: player.name }); // 「XXX 開了一場釣蝦比賽」
     ack?.({ ok: true, match: shrimp.matchView(chan) });
   });
