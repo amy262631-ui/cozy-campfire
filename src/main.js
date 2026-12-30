@@ -11749,7 +11749,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     popEmoji('🎵');
     hud.toast(t('🎹 叮叮咚咚～ 再按 E 再彈一段，移動就起來'), 3000);
   };
-  /** 🛝 12/7 稱號：泡澡、彈簧床、鞦韆（伺服器 'fun'：同一種 2 分鐘算一次、一天最多 5 次） */
+  /** 🛝 12/7 稱號：泡澡、彈簧床、鞦韆（伺服器 'fun'：同一種 2 分鐘算一次） */
   actions.onFun = (k) => net.online && open1211() && net.socket?.emit('fun', { k });
   rooms.home.onFlush = () => audio.sfx('flush'); // 🚽 站起來自動沖水
   net.on('bathWater', (d) => rooms.home.setSalt?.(d)); // 🧴 有人加了入浴劑

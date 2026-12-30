@@ -5903,9 +5903,9 @@ export const EN = {
   "幫別人的菜園澆水 {n} 格": "Water {n} plots in other people's gardens",
   "在石塔疊石頭 {n} 顆": "Stack {n} stones on the cairns",
   "在告示牌留言、掛繪馬 {n} 次": "Post on the notice board or hang wish plaques {n} times",
-  "在帳篷浴缸泡澡 {n} 次": "Take {n} baths in a tent bathtub",
-  "盪鞦韆 {n} 次（輪胎鞦韆、鞦韆椅、樹屋鞦韆都算）": "Swing {n} times (tire swing, swing seat and treehouse swing all count)",
-  "在彈簧床上跳 {n} 次": "Bounce on a trampoline bed {n} times",
+  "在帳篷浴缸泡澡 {n} 次（隔 2 分鐘再進去才算下一次）": "Take {n} baths in a tent bathtub (wait 2 minutes, then get in again for the next one)",
+  "盪鞦韆 {n} 次（輪胎鞦韆、鞦韆椅、樹屋鞦韆都算；隔 2 分鐘再坐上去才算下一次）": "Swing {n} times (tire swing, swing seat and treehouse swing all count; wait 2 minutes, then hop on again for the next one)",
+  "跳上彈簧床 {n} 次（隔 2 分鐘再跳上去才算下一次）": "Hop on a trampoline bed {n} times (wait 2 minutes, then hop on again for the next one)",
   "⭐ 我的": "⭐ Mine",
   "還沒有稱號，點上面的分類看看有哪些隱藏稱號": "No titles yet — tap a category above to see the hidden ones",
   // 😴 12/7 瞌睡稱號

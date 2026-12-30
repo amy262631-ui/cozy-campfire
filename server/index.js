@@ -6984,7 +6984,7 @@ io.on('connection', (socket) => {
   });
   /**
    * 🛝 12/7 作者「盪鞦韆、彈跳床、泡澡也能有稱號」：前端坐上去時送 'fun' { k }
-   *   這些都在前端判斷（伺服器沒有座位資料）→ 防洗：同一種 2 分鐘內只算一次、一天最多算 5 次
+   *   這些都在前端判斷（伺服器沒有座位資料）→ 防洗：同一種 2 分鐘內只算一次
    *   泡澡、彈簧床要在帳篷裡；鞦韆在帳篷（輪胎鞦韆）或帳篷營地（雙人鞦韆椅、樹屋鞦韆）
    */
   socket.on('fun', (data = {}) => {
@@ -6995,7 +6995,7 @@ io.on('connection', (socket) => {
     socket.data.funAt ??= {};
     if (now - (socket.data.funAt[k] ?? 0) < 120000) return;
     socket.data.funAt[k] = now;
-    tcount(k, 1, 5);
+    tcount(k); // 12/30 作者 19:43：拿掉一天 5 次，隔 2 分鐘算一次就好（說明有寫）
   });
   socket.on('dineEat', (data = {}, ack) => {
     if (!wal || !player || roomId !== 'home' || !homeOwner) return ack?.({ ok: false });
