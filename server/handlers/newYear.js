@@ -68,7 +68,8 @@ export function createNewYear(api) {
       c.trash ??= {};
       const list = (c.trash.fire ??= []);
       const [a, b] = NY_SHOW.boxN;
-      const n = a + Math.floor(Math.random() * (b - a + 1));
+      const here = NY_SHOW.rooms.reduce((s, r) => s + (c.rooms.get(r)?.players.size ?? 0), 0); // 在營火、湖畔看煙火的人
+      const n = Math.min(NY_SHOW.boxMax, Math.max(a + Math.floor(Math.random() * (b - a + 1)), here * NY_SHOW.boxCap));
       const exp = Date.now() + NY_SHOW.keepMin * 60000;
       for (let i = 0; i < n; i++) {
         const ang = Math.random() * Math.PI * 2;

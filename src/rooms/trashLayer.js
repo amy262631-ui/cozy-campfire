@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TRASH_BY_ID } from '../game/trash.js';
 import { t } from '../i18n/i18n.js';
 import { buildTrashShape, TRASH_SHAPED } from './trashShapes.js';
@@ -44,6 +45,28 @@ export function buildRedEnvelope() {
   return g;
 }
 /** 🎁 小禮物盒（大的會發光） */
+/** 🎆 跨年禮物盒人多時會灑到 60 個：五塊合成一塊、大家共用，一個盒子只畫一次（12/30） */
+let nyBox = null;
+function buildNyGift() {
+  if (!nyBox) {
+    const src = buildXGift(false, true);
+    src.rotation.y = 0;
+    src.updateMatrixWorld(true);
+    const parts = src.children.map((m) => {
+      const g = m.geometry.clone().applyMatrix4(m.matrixWorld);
+      const c = m.material.color;
+      g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count }, () => [c.r, c.g, c.b]).flat(), 3));
+      return g;
+    });
+    nyBox = { geo: mergeGeometries(parts), mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }) };
+  }
+  const m = new THREE.Mesh(nyBox.geo, nyBox.mat);
+  m.castShadow = true;
+  const g = new THREE.Group();
+  g.add(m);
+  g.rotation.y = Math.random() * Math.PI;
+  return g;
+}
 function buildXGift(big, ny = false) {
   const g = new THREE.Group();
   // 🎆 跨年禮物盒：香檳金盒子＋紅緞帶（跟聖誕的分得出來）
@@ -89,6 +112,7 @@ function buildHolEgg(gold) {
 export function buildTrashModel(id, bright) {
   if (isHolEgg(id)) return buildHolEgg(id === 'hgold');
   if (id === 'cnyred') return buildRedEnvelope();
+  if (id === 'nygift') return buildNyGift();
   if (isXGift(id)) return buildXGift(id === 'xbig', id === 'nygift');
   const own = buildTrashShape(id, bright); // ♻️ 12/24 34 種各自的樣子（下面是稀有 7 種，和以後新加還沒畫的）
   if (own) return own;
@@ -310,6 +334,7 @@ export function createTrashLayer(group, { y = () => 0 } = {}) {
     if (TRASH_SHAPED.includes(it.item)) return;
     it.g.traverse((o) => {
       if (!o.isMesh || o.geometry === ringGeo) return;
+      if (o.geometry === nyBox?.geo) return; // 🎆 跨年禮物盒大家共用，不能丟
       o.geometry.dispose();
       if (!TRASH_BY_ID[it.item]) o.material.dispose();
     });
