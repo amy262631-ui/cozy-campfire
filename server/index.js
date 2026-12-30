@@ -9689,7 +9689,7 @@ io.on('connection', (socket) => {
     const { salt, hash } = hashPassword(data.pass);
     accounts[lower] = { u: user, salt, hash, vid: player.vid, at: Date.now() };
     saveJson('accounts.json', accounts);
-    console.log(`[帳號] 新帳號：${user}`);
+    console.log(`[帳號] 新帳號：${user}（暱稱 ${player.name}・${homeId(player.vid)}）`); // 作者 12/30：連暱稱一起記
     ack?.({ ok: true, user });
   });
   // 🎭 作者換成分身：只有作者問得到；第一次問就幫他準備一個（人還沒來過，進去跟新玩家一樣）

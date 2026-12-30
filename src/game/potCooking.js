@@ -157,9 +157,9 @@ export const POT_RECIPES = [
   { id: 'scallion_pancake', icon: '🥞', zh: '蔥油餅', need: ['scallion', 'scallion', 'egg'], fx: ['speed', 1], from: '2026-11-22' },
   // ---- ❓ 隱藏（顯示 ??? 和提示）----
   { id: 'stargazy', icon: '🥧', zh: '仰望星空派', need: ['f*', 't:telescope'], kind: 'hidden', hint: '任意一條魚＋可以看星星的東西', fx: ['fish', 2] },
-  { id: 'king_feast', icon: '👑', zh: '魚王盛宴', need: ['f7', '@veg', '@veg', '@veg'], kind: 'hidden', hint: '魚王＋三種蔬菜', fx: ['fish', 2] },
+  { id: 'king_feast', icon: '👑', zh: '魚王盛宴', need: ['f7', '@veg', '@veg', '@veg'], kind: 'hidden', hint: '湖裡的「黃金鯉魚王」＋三份蔬菜（一樣的也可以）', fx: ['fish', 2] },
   { id: 'sakura_chazuke', icon: '🍵', zh: '櫻花鮭魚茶泡飯', need: ['f5', '@flower'], kind: 'hidden', hint: '台灣的國寶魚＋一朵花', fx: ['gather', 2] },
-  { id: 'galaxy_jelly', icon: '🌌', zh: '銀河星砂凍', need: ['f14', 'star_sand'], kind: 'hidden', hint: '星空的魚＋星砂', fx: ['idle', 2] },
+  { id: 'galaxy_jelly', icon: '🌌', zh: '銀河星砂凍', need: ['f14', 'star_sand'], kind: 'hidden', hint: '早晚 9:30 才釣得到的「星空鯉」＋晚上營火旁撿的「星砂小瓶」', fx: ['idle', 2] },
   { id: 'unicorn_parfait', icon: '🦄', zh: '彩虹獨角魚聖代', need: ['f44', 'gold_berry'], kind: 'hidden', hint: '帶來好運的魚＋金色的果實', fx: ['speed', 2] },
   { id: 'pinecone_bake', icon: '🌰', zh: '焗烤松果魚', need: ['f41', '#nut', '#nut'], distinct: true, kind: 'hidden', hint: '營地吉祥物魚＋兩種堅果', fx: ['idle', 2] },
   { id: 'panda_bento', icon: '🐼', zh: '熊貓便當', need: ['f40', '#green', '#white'], kind: 'hidden', hint: '黑白配色的魚＋綠色的菜＋白色的菜', fx: ['gather', 2] },
@@ -219,11 +219,11 @@ export const POT_RECIPES = [
   { id: 'scallion_crab', icon: '🦀', zh: '蔥爆溪蟹', need: ['@crab', 'scallion', 'garlic'], fx: ['speed', 2], from: '2026-12-13' },
   { id: 'crab_onigiri', icon: '🍙', zh: '蟹肉飯糰', need: ['@crab', 'rice'], fx: ['idle', 1], from: '2026-12-13' },
   { id: 'jelly_jelly', icon: '🍮', zh: '水母果凍', need: ['@jelly', '@fruit'], fx: ['speed', 1], from: '2026-12-13' },
-  { id: 'rainbow_tempura', icon: '🌈', zh: '彩虹蝦天婦羅', need: ['aq_rainbowshrimp', 'egg', 'potato'], kind: 'hidden', hint: '非常少見的蝦＋蛋＋馬鈴薯', fx: ['fish', 2], from: '2026-12-13' },
+  { id: 'rainbow_tempura', icon: '🌈', zh: '彩虹蝦天婦羅', need: ['aq_rainbowshrimp', 'egg', 'potato'], kind: 'hidden', hint: '水底籠子抓到的「彩虹蝦」＋雞蛋＋馬鈴薯', fx: ['fish', 2], from: '2026-12-13' },
   { id: 'goldclam_congee', icon: '✨', zh: '黃金蜆仔粥', need: ['aq_goldclam', 'rice', 'scallion'], kind: 'hidden', hint: '金色的蜆＋米＋青蔥', fx: ['gather', 2], from: '2026-12-13' },
   { id: 'mooncrab_bake', icon: '🌙', zh: '月光蟹黃燒', need: ['aq_mooncrab', 'pumpkin'], kind: 'hidden', hint: '會發光的螃蟹＋橘色的大瓜', fx: ['idle', 2], from: '2026-12-13' },
   // ---- 🪺 12/15 鴨蛋、鹹鴨蛋（作者 12/15）----
-  { id: 'salt_sweetpotato', icon: '🍠', zh: '金沙地瓜', need: ['sweetpotato', 'salt_egg'], kind: 'hidden', hint: '鹹香的蛋＋甜甜的根', fx: ['idle', 2], from: '2026-12-15' },
+  { id: 'salt_sweetpotato', icon: '🍠', zh: '金沙地瓜', need: ['sweetpotato', 'salt_egg'], kind: 'hidden', hint: '陶缸醃的「鹹鴨蛋」＋菜園的地瓜', fx: ['idle', 2], from: '2026-12-15' },
   { id: 'salt_cabbage', icon: '🥬', zh: '鹹蛋炒高麗菜', need: ['cabbage', 'salt_egg'], kind: 'hidden', hint: '鹹香的蛋＋一顆大大的葉菜', fx: ['gather', 2], from: '2026-12-15' },
   { id: 'three_egg', icon: '🥚', zh: '三色蛋', need: ['egg', 'duck_egg', 'salt_egg'], strict: true, kind: 'hidden', hint: '三種不一樣的蛋', fx: ['speed', 2], from: '2026-12-15' },
   // 🌟 12/23 提示寫「三種不一樣的蛋」→ 換成金蛋也算
