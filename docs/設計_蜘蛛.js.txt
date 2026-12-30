@@ -1,4 +1,4 @@
-// 模擬圖原始檔（12/30）：3 種蜘蛛＋🕸️ 蜘蛛小窩（作者 21:41「A B」）
+// 模擬圖原始檔（12/30；小跳蛛作者 21:48 選 B 絨毛＝jumpB）：3 種蜘蛛＋🕸️ 蜘蛛小窩（作者 21:41「A B」）
 import * as THREE from 'three';
 import { ProceduralFox } from '../src/player/characters/ProceduralFox.js';
 import { buildBugHouse } from '../src/game/furnitureBugs.js';
@@ -10,9 +10,9 @@ const add = (g, geo, m, x = 0, y = 0, z = 0, s = null, r = null) => { const e = 
 const S = new THREE.SphereGeometry(1, 28, 20);
 const tube = (g, pts, r, m, n = 14) => add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => V(...p))), n, r, 8), m);
 /** 絨毛：一層一層半透明的殼，越外層毛越少（軟軟的，不會刺刺的） */
-const NOISE = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), d = x.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const v = Math.random() * 255; d.data.set([v, v, v, 255], i * 4); } x.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); return t; })();
+const NOISE = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), d = x.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const v = Math.random() * 255; d.data.set([v, v, v, 255], i * 4); } x.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1.6, 1); return t; })();
 function plush(g, c1, c2, x, y, z, r) {
-  for (let i = 1; i <= 14; i++) { const u = i / 14; add(g, S, new THREE.MeshStandardMaterial({ color: new THREE.Color(c1).lerp(new THREE.Color(c2), u), roughness: 1, alphaMap: NOISE, alphaTest: 0.12 + u * 0.72 }), x, y - u * 0.006, z, r.map((v) => v + u * 0.05)); }
+  for (let i = 1; i <= 14; i++) { const u = i / 14; add(g, S, new THREE.MeshStandardMaterial({ color: new THREE.Color(c1).lerp(new THREE.Color(c2), u), roughness: 1, alphaMap: NOISE, alphaTest: 0.12 + u * 0.72 }), x, y - u * 0.006, z, r.map((v) => v + u * 0.075)); }
 }
 /** 蜘蛛：面向 +z；k＝jump 小跳蛛、dew 露珠蜘蛛、star 星光蜘蛛 */
 function spider(k, look = 0) {
@@ -22,7 +22,7 @@ function spider(k, look = 0) {
   add(g, S, body, 0, 0.12, -0.36, [0.4, 0.38, 0.42]);
   const h = new THREE.Group(); h.position.set(0, 0.06, 0.1); h.rotation.z = look; g.add(h);
   add(h, S, body, 0, 0, 0, [0.34, 0.3, 0.3]);
-  if (k === 'jumpB') { plush(g, 0x8f6240, 0xc4976a, 0, 0.12, -0.36, [0.38, 0.36, 0.4]); plush(h, 0x8f6240, 0xc4976a, 0, 0.01, -0.04, [0.315, 0.275, 0.25]); }
+  if (k === 'jumpB') { plush(g, 0x8a5a38, 0xdcb282, 0, 0.12, -0.36, [0.375, 0.355, 0.395]); plush(h, 0x8a5a38, 0xdcb282, 0, 0.035, -0.06, [0.3, 0.262, 0.245]); }
   add(h, S, lite, 0, -0.1, 0.16, [0.22, 0.15, 0.16]);
   // 眼睛：兩顆大的＋旁邊兩顆小的
   const blk = M(0x15101a, { roughness: 0.12 }), wh = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -73,7 +73,7 @@ function nest(o = {}) {
   for (const [x, y, r] of [[-0.21, 0.54, 0.5], [-0.2, 0.4, 1.2], [0.175, 0.58, -0.4], [0.215, 0.45, -1.1]]) add(g, S, M(0x8cc860), x, y, -0.035, [0.035, 0.018, 0.008], [0.2, 0, r]);
   for (const [x, z, s] of [[0.19, 0.12, 1], [0.235, 0.06, 0.7]]) { add(g, new THREE.CylinderGeometry(0.01 * s, 0.013 * s, 0.05 * s, 10), M(0xfff4e0), x, 0.115 * (0.7 + 0.3 * s), z); add(g, new THREE.SphereGeometry(0.032 * s, 18, 10, 0, 7, 0, 1.6), M(0xe8605a), x, 0.13 * (0.7 + 0.3 * s), z); }
   if (o.web) { const w = web(o.web.r, o.web); w.position.set(0, 0.42, -0.02); g.add(w); }
-  const sp = spider(o.k ?? 'jump', 0.15); sp.scale.setScalar(0.17); sp.position.set(...(o.at ?? [0, 0.42, 0.06])); sp.rotation.set(o.rx ?? 0.1, o.ry ?? 0, 0); g.add(sp);
+  const sp = spider(o.k ?? 'jumpB', 0.15); sp.scale.setScalar(0.17); sp.position.set(...(o.at ?? [0, 0.42, 0.06])); sp.rotation.set(o.rx ?? 0.1, o.ry ?? 0, 0); g.add(sp);
   const gl = new THREE.MeshPhysicalMaterial({ color: 0xe8f6ff, transparent: true, opacity: 0.12, roughness: 0.03, depthWrite: false, side: THREE.DoubleSide });
   const pts = []; for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI * 0.5; pts.push(new THREE.Vector2(Math.cos(a) * 0.285, 0.42 + Math.sin(a) * 0.285)); } add(g, new THREE.LatheGeometry([new THREE.Vector2(0.285, 0.075), ...pts], 48), gl);
   add(g, S, wood, 0, 0.73, 0, [0.03, 0.034, 0.03]);
@@ -84,7 +84,7 @@ function nest(o = {}) {
 }
 const wild = (k, o, look, ry) => { const g = new THREE.Group(); const w = web(1.35, o); w.position.z = -0.25; g.add(w); const br = M(0x6a4a34); tube(g, [[-1.5, -1.6, -0.3], [-1.35, 0, -0.32], [-1.55, 1.6, -0.3]], 0.11, br, 24); tube(g, [[1.45, -1.6, -0.3], [1.5, 0.2, -0.32], [1.3, 1.6, -0.3]], 0.09, br, 24); for (const [x, y, r] of [[-1.3, 0.9, 0.8], [1.25, 1.05, -0.7], [1.35, -0.8, -1], [-1.25, -0.9, 1.1]]) add(g, S, M(0x5f8a4a), x, y, -0.15, [0.2, 0.1, 0.03], [0, 0, r]); const s = spider(k, look); s.rotation.y = ry; s.rotation.x = 0.15; g.add(s); return g; };
 const SC = {
-  a: () => [wild('jump', { rings: 5, spokes: 12, th: 0.009, op: 0.55 }, 0.22, 0.3), 0x24333c, 1.6, 2.4, [0, 0.25, 4.4], [0, 0, 0]],
+  a: () => [wild('jumpB', { rings: 5, spokes: 12, th: 0.009, op: 0.55 }, 0.22, 0.3), 0x24333c, 1.6, 2.4, [0, 0.25, 4.4], [0, 0, 0]],
   a2: () => [wild('jumpB', { rings: 5, spokes: 12, th: 0.009, op: 0.55 }, 0.22, 0.3), 0x24333c, 1.6, 2.4, [0, 0.25, 4.4], [0, 0, 0]],
   e2: () => [nest({ k: 'jumpB', web: { r: 0.185, rings: 6, spokes: 14, th: 0.0018 }, at: [0.0, 0.40, 0.05] }), 0xefe0c8, 2.1, 1.7, [0.15, 0.62, 1.5], [0, 0.36, 0]],
   b: () => [wild('dew', { rings: 6, spokes: 14, th: 0.009, dew: 0.03, op: 0.7 }, 0, -0.35), 0x24333c, 1.6, 2.4, [0, 0.25, 4.4], [0, 0, 0]],
@@ -93,7 +93,7 @@ const SC = {
   e: () => [nest({ web: { r: 0.185, rings: 6, spokes: 14, th: 0.0018 }, at: [0.0, 0.40, 0.05] }), 0xefe0c8, 2.1, 1.7, [0.15, 0.62, 1.5], [0, 0.36, 0]],
   f: () => [nest({ k: 'dew', name: '露露', web: { r: 0.2, rings: 7, spokes: 16, th: 0.0018, dew: 0.005, pat: { f: heart, col: 0xff9ab8 } }, at: [0.06, 0.15, 0.13], rx: -0.1, ry: 0.2 }), 0xefe0c8, 2.1, 1.7, [0.15, 0.62, 1.5], [0, 0.36, 0]],
   g: () => { const G = new THREE.Group(); const f = new ProceduralFox({ species: 'cat', fur: 1 }); const o = f.root ?? f.group ?? f; G.add(o); o.position.set(-0.55, 0, 0.1); o.rotation.y = 0.65; const tb = new THREE.Group(); add(tb, new THREE.CylinderGeometry(0.46, 0.46, 0.05, 40), M(0xc08a58), 0, 0.42, 0); add(tb, new THREE.CylinderGeometry(0.05, 0.07, 0.42, 14), M(0x8a5a36), 0, 0.21, 0); add(tb, new THREE.CylinderGeometry(0.25, 0.27, 0.04, 30), M(0x8a5a36), 0, 0.02, 0); tb.position.set(0.55, 0, 0); G.add(tb); const n = nest({ k: 'star', name: '星星', web: { r: 0.2, rings: 7, spokes: 15, th: 0.0022, pat: { f: starP, col: 0xf2b830 } }, at: [-0.02, 0.15, 0.13], rx: -0.1 }); n.position.set(0.55, 0.445, 0); G.add(n); add(G, new THREE.CircleGeometry(4, 40), M(0xd9b98c), 0, 0, 0, null, [-Math.PI / 2, 0, 0]); return [G, 0xf3e2c6, 2.0, 1.8, [0.1, 1.25, 3.1], [0, 0.55, 0]]; },
-  h: () => { const g = new THREE.Group(); buildBugHouse(g, [{ id: 'ladybug', sh: 0 }, null, { id: 'snail', sh: 0 }, null, null]); const w = web(0.13, { rings: 5, spokes: 12, th: 0.0016 }); w.position.set(-0.22, 0.44, 0.05); g.add(w); const s = spider('jump', 0.15); s.scale.setScalar(0.12); s.position.set(-0.22, 0.42, 0.1); g.add(s); const s2 = spider('star'); s2.scale.setScalar(0.12); s2.position.set(0.14, 0.17, 0.14); s2.rotation.y = -0.3; g.add(s2); return [g, 0xefe0c8, 2.1, 1.7, [0.1, 0.75, 1.6], [0, 0.36, 0]]; },
+  h: () => { const g = new THREE.Group(); buildBugHouse(g, [{ id: 'ladybug', sh: 0 }, null, { id: 'snail', sh: 0 }, null, null]); const w = web(0.13, { rings: 5, spokes: 12, th: 0.0016 }); w.position.set(-0.22, 0.44, 0.05); g.add(w); const s = spider('jumpB', 0.15); s.scale.setScalar(0.12); s.position.set(-0.22, 0.42, 0.1); g.add(s); const s2 = spider('star'); s2.scale.setScalar(0.12); s2.position.set(0.14, 0.17, 0.14); s2.rotation.y = -0.3; g.add(s2); return [g, 0xefe0c8, 2.1, 1.7, [0.1, 0.75, 1.6], [0, 0.36, 0]]; },
 };
 window.shot = (k, W, H) => { R.setSize(W, H, false); const [o, bg, hl, dl, cam, at] = SC[k](); const sc = new THREE.Scene(); sc.background = new THREE.Color(bg); sc.add(o, new THREE.HemisphereLight(0xffffff, 0xc8b098, hl)); const L = new THREE.DirectionalLight(0xfff0dc, dl); L.position.set(2, 4, 5); sc.add(L); const c = new THREE.PerspectiveCamera(36, W / H, 0.1, 50); c.position.set(...cam); c.lookAt(...at); R.render(sc, c); return R.domElement.toDataURL('image/png'); };
 document.title = 'ok';
