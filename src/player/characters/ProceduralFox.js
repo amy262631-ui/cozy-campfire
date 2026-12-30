@@ -1690,7 +1690,8 @@ export class ProceduralFox {
       tailWag = 0;
     } else if (P === 'think') {
       // 🤔 想一想：右手托下巴、左手抱胸、頭歪一邊
-      armsT[0].set(-0.06, 0.44, 0.3);
+      // 🧥 有袖子：左手垂在旁邊（作者 12/30 19:47：抱胸那隻的袖子沒接到肩膀，像一顆球黏在身體中間）
+      if (!this.outfit?.sleeves?.length) armsT[0].set(-0.06, 0.44, 0.3);
       armsT[1].set(0.12, 0.62, 0.32);
       headRZ = 0.2 + Math.sin(t * 1.5) * 0.04;
       headRX = -0.05;
