@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /**
  * 📎 2027/1 月票髮夾 3 款（作者 12/6 定案；clip3d.js 只接線，規範 14 另開新檔）
@@ -46,14 +47,21 @@ function ribbon(color, len, n, w, tassel) {
     parent.add(end);
     const tm = new THREE.MeshStandardMaterial({ color: tassel, roughness: 0.6 });
     end.add(Object.assign(new THREE.Mesh(new THREE.SphereGeometry(w * 0.45, 10, 8), tm)));
-    for (let k = 0; k < 7; k++) {
-      const th = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.05, 4), tm);
-      const a = (k / 7) * Math.PI * 2;
-      th.position.set(Math.cos(a) * w * 0.22, -0.03, Math.sin(a) * w * 0.22);
-      end.add(th);
+    // 流蘇的鬚：中間一根＋外圈 8 根，微微散開、長短不一（合成一塊）
+    const ths = [];
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      const r = k < 8 ? 1 : 0;
+      const h = 0.05 + (k % 3) * 0.005;
+      const geo = new THREE.CylinderGeometry(0.0027, 0.0019, h, 4).translate(0, -h / 2, 0);
+      geo.rotateZ(Math.cos(a) * 0.1 * r).rotateX(-Math.sin(a) * 0.1 * r);
+      ths.push(geo.translate(Math.cos(a) * w * 0.2 * r, -0.006, Math.sin(a) * w * 0.2 * r));
     }
+    end.add(new THREE.Mesh(mergeGeometries(ths), tm));
+    ths.forEach((x) => x.dispose());
+    joints.push(end); // 流蘇自己也是一節：會垂、會晃
   }
-  return { root: DYN(root), joints };
+  return { root: DYN(root), joints, seg };
 }
 
 export function buildExtraClip(kind, g, { add, std, hairColor = 0x5a3a2a, c1, c2 }) {
@@ -79,7 +87,8 @@ export function buildExtraClip(kind, g, { add, std, hairColor = 0x5a3a2a, c1, c2
     b.root.position.set(0.022, -0.01, 0.002);
     b.root.rotation.z = -0.32;
     g.add(b.root);
-    swing.push(...a.joints.map((j, i) => ({ j, k: 0.22, i, n: 7 })), ...b.joints.map((j, i) => ({ j, k: 0.2, i, n: 7, ph: 1.3 })));
+    swing.push(...a.joints.map((j, i) => ({ j, k: 0.22, i, n: 8 })), ...b.joints.map((j, i) => ({ j, k: 0.2, i, n: 8, ph: 1.3 })));
+    g.userData.drape = [{ ...a, side: -0.1 }, { ...b, side: 0.16 }];
   } else if (kind === 'curler') {
     // 🌀 粉紅魔鬼氈髮捲（橫的），一撮頭髮從頭上捲上去（頭髮顏色跟玩家一樣）
     g.userData.fit = 'front';
@@ -156,16 +165,72 @@ export function buildExtraClip(kind, g, { add, std, hairColor = 0x5a3a2a, c1, c2
     const t2 = ribbon(0xffffff, 0.1, 5, 0.016, 0x8a5ad0);
     t2.root.position.set(-0.03, -0.04, 0.004);
     g.add(t2.root);
-    swing.push({ j: hang, k: 0.6, i: 0, n: 1 }, ...t2.joints.map((j, i) => ({ j, k: 0.25, i, n: 5 })));
+    swing.push({ j: hang, k: 0.6, i: 0, n: 1 }, ...t2.joints.map((j, i) => ({ j, k: 0.25, i, n: 6 })));
+    g.userData.drape = [{ ...t2, side: -0.12 }, { root: hang, joints: [hang], seg: 0.075, side: 0.08 }];
     hang.traverse((x) => (x.userData.dyn = true));
   } else return false;
   g.userData.swing = swing;
   return true;
 }
 
+/**
+ * 🎀 12/30 作者 20:50「流蘇有點僵硬，是否能更自然往下」：緞帶原本照髮夾的角度往外伸 → 照重力往下垂，
+ *   順著頭（頭髮）的弧度滑下來，過了最寬的地方就直直往下。戴上去的時候算一次，存成每一節平常的角度（q0），晃動加在上面
+ */
+export function drapeClip(g, hairObj) {
+  const head = g.parent;
+  if (!g.userData.drape || !head) return;
+  head.updateWorldMatrix(true, true);
+  g.updateMatrix();
+  const rc = new THREE.Raycaster();
+  const o0 = head.localToWorld(new THREE.Vector3());
+  const V = () => new THREE.Vector3();
+  /** 頭的中心往 d 方向，頭（或頭髮）的表面有多遠 */
+  const surf = (d) => {
+    let r = 1 / Math.hypot(d.x / 0.407, d.y / 0.3515, d.z / 0.37);
+    if (hairObj?.parent) {
+      rc.set(o0, head.localToWorld(d.clone()).sub(o0).normalize());
+      for (const h of rc.intersectObject(hairObj, true)) if (h.object.visible) r = Math.max(r, head.worldToLocal(h.point.clone()).length());
+    }
+    return r;
+  };
+  const m4 = new THREE.Matrix4();
+  for (const { root, joints, seg, side } of g.userData.drape) {
+    if (root !== joints[0]) root.rotation.set(0, 0, 0);
+    let p = root.position.clone().applyMatrix4(g.matrix);
+    const L = seg * g.scale.x;
+    let par = g.quaternion.clone();
+    let dir = V();
+    joints.forEach((j, i) => {
+      const u = i / Math.max(1, joints.length - 1);
+      const out = p.clone().setY(0).normalize();
+      const sideways = V().crossVectors(new THREE.Vector3(0, 1, 0), out);
+      const want = new THREE.Vector3(0, -1, 0).addScaledVector(sideways, side * (1 - u * 0.7)).normalize();
+      const q = p.clone().addScaledVector(want, L);
+      for (let k = 0; k < 5; k++) {
+        const d = q.clone().normalize();
+        const r = surf(d) + 0.016 + 0.018 * u;
+        if (q.length() >= r) break;
+        q.copy(d.multiplyScalar(r));
+        q.sub(p).setLength(L).add(p);
+      }
+      const now = q.clone().sub(p).normalize();
+      if (i) now.lerp(dir, 0.35).normalize(); // 前後兩節不要突然折一下
+      dir = now;
+      const y = dir.clone().negate();
+      const x = V().crossVectors(y, out).normalize();
+      const Q = new THREE.Quaternion().setFromRotationMatrix(m4.makeBasis(x, y, V().crossVectors(x, y)));
+      j.userData.q0 = par.clone().invert().multiply(Q);
+      par = Q;
+      p = p.clone().addScaledVector(dir, L);
+    });
+  }
+}
+
 /** 每幀：頭往哪邊動，緞帶、流蘇往反方向甩一下再彈回來（每個人自己的，不用網路） */
 const _p = new THREE.Vector3();
 const _q = new THREE.Quaternion();
+const _e = new THREE.Euler();
 export function animateClip(g, dt) {
   dt = Math.min(dt, 1 / 30); // 很卡的時候（一秒幾格）彈簧不要爆掉
   const sw = g.userData.swing;
@@ -197,6 +262,11 @@ export function animateClip(g, dt) {
     q.x = (q.x ?? 0) + q.vx * dt;
     // 沒在動的時候：一陣小風從根部往尾巴傳過去，輕輕飄
     const wave = Math.sin(t * 2.2 - (q.i ?? 0) * 0.8 + (q.ph ?? 0)) * 0.05 * (1.2 - soft);
+    if (q.j.userData.q0) {
+      if (q.x > 0.02) (q.x = 0.02), (q.vx = Math.min(0, q.vx)); // 往裡面甩會碰到頭 → 停住
+      q.j.quaternion.setFromEuler(_e.set(q.x + Math.min(0, wave * 0.5), 0, q.z + wave)).premultiply(q.j.userData.q0);
+      continue;
+    }
     q.j.rotation.z = q.z + wave;
     q.j.rotation.x = (q.j.userData.rx0 ?? 0) + q.x + wave * 0.5;
   }

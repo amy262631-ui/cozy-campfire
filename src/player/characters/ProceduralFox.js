@@ -22,7 +22,7 @@ import { mermaidWear, mermaidTick } from '../outfitMermaid.js'; // 🧜‍♀️
 import { setBugOn, placeBugOn, bugOnTick } from '../bugOn.js';
 import { setParrot, placeParrot, parrotTick } from '../parrotOn.js'; // 🦜 3/15
 import { buildClip, clipFit, clipOut } from '../clip3d.js';
-import { animateClip } from '../clipJan.js';
+import { animateClip, drapeClip } from '../clipJan.js';
 import { mergeStatic } from '../../scene/mergeStatic.js';
 import { createCatchMesh, fishScale, applyHoldOffset, disposeFishMesh } from '../../fishing/fishModel.js';
 import { buildSleeve, buildPuff, makeStir, tuckUnderChefHat } from '../outfitChef.js'; // 👨‍🍳 2027/1 廚師服袖子
@@ -1192,6 +1192,7 @@ export class ProceduralFox {
       clipFit(g, OUTFIT_BY_ID[wear.hair]?.hair ?? (wear.hair ? 'x' : ''), !!wear.head, this.outfit.hair);
       g.traverse((o) => o.isMesh && (o.castShadow = true));
       this.head.add(g);
+      drapeClip(g, this.outfit.hair); // 🎀 流蘇、緞帶照重力往下垂
       this.outfit.clip = g;
     } else if (co?.kind === 'mgpin' || co?.kind === 'hclip' || co?.kind === 'pclip' || co?.kind === 'foxmask' || co?.kind === 'manga') { // 🦊 狐狸面具也掛在頭的右前側 // 💖 hclip＝愛心蝴蝶結髮夾（12/18）
       // 🪄 12/18 魔法少女髮夾（🔥 小火苗、🌙 彎月）：頭的右前側；戴假髮時跟著頭髮蓬度往外一點
