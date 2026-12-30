@@ -127,8 +127,13 @@ export class RoomManager {
     const p = this.player.position;
     for (const e of room.entrances ?? []) {
       if (e.closed?.()) continue; // 🧭 12/20 週末才開的入口
-      if (Math.hypot(p.x - e.x, p.z - e.z) < e.r) return e.to;
+      if (Math.hypot(p.x - e.x, p.z - e.z) >= e.r) continue;
+      // 🚪 12/30 作者 20:06：自己走進去才換地方；被別人擠進門口的不算（自己走出來、再走進去才算）
+      const v = this.player.velocity;
+      if (this.actions.state === 'free' && Math.hypot(v.x, v.z) < 0.05) this._shoved = true;
+      return this._shoved ? null : e.to;
     }
+    this._shoved = false;
     return null;
   }
 }
