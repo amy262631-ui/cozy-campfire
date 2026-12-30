@@ -6128,6 +6128,8 @@ io.on('connection', (socket) => {
   });
   squirrels.wire(socket, () => ({ player, wal, rkey, roomId })); // 🐿️
   hands.wire(socket, () => ({ player, rkey, roomId, zone: campZone, owner: homeOwner }));
+  // 🚧 12/30 前端核對自己在哪裡（只回一個字，很省）
+  socket.on('where', (_d, ack) => ack?.({ ok: !!player, at: roomId }));
   socket.on('switchRoom', (data = {}, ack) => {
     if (!player) return ack?.({ ok: false, reason: 'notJoined' });
     player.nys = 0; // 🎆 換地方：仙女棒收起來（只能在營火廣場拿著）

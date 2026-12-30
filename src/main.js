@@ -660,13 +660,8 @@ async function init() {
     const at = roomMgr.current.id;
     const r = await net.request('fishRoll', { at });
     if (r?.reason !== 'where' || roomMgr.current.id !== at) return r;
-    const s = await net.switchRoom(at, { x: player.position.x, z: player.position.z, ry: player.rotationY });
-    if (s?.ok) {
-      applySnapshot(s);
-      return net.request('fishRoll', { at });
-    }
-    if (s?.reason === 'full') roomMgr.sendBack(r.at === 'home' ? 'forest_main' : r.at);
-    return r;
+    await net.resync();
+    return roomMgr.current.id === at ? net.request('fishRoll', { at }) : r;
   };
   fishing.context = () => ({ event: !!currentEvent()?.active, contest: !!(miniState?.active && miniState.kind === 'fish') });
 
@@ -8457,6 +8452,16 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     refreshOnline();
   }
   // 🏕️ 12/9 重新連線後回不了帳篷（帳篷收掉、滿了⋯）：畫面也跟著回營火（作者：畫面在朋友家，別人看他在營火、營火的人跑進帳篷）
+  // 🚧 12/30 重連那一下剛好換地方、網路慢：伺服器和畫面的地點對不上 → 重連後馬上對、之後每 20 秒對一次，自己接回去
+  net.on('resynced', ({ room, res }) => {
+    if (roomMgr.busy || roomMgr.current.id !== room) return;
+    if (res.ok) return applySnapshot(res);
+    if (room === 'home') return net.updateJoinData({ room: 'forest_main', hid: undefined }), roomMgr.sendBack('forest_main', true);
+    roomMgr.sendBack('forest_main', res.reason !== 'full');
+  });
+  setInterval(() => {
+    if (!document.hidden && !roomMgr.busy) net.whereCheck(roomMgr.current.id);
+  }, 20000);
   net.on('homeLost', (r) => {
     if (!inHome()) return;
     shopPanel.close();
@@ -9205,8 +9210,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   });
   social.onHand = () => hand.ask(); // 已經牽著也可以再牽一個（最多 4 個）
   // 🚧 12/30 要去的地方滿了：伺服器沒讓他過去，畫面也要回到原本的地方（不然別人會看到他在營火上釣魚）
-  roomMgr.sendBack = (to) => {
-    hud.toast(fullMsg(), 4000);
+  roomMgr.sendBack = (to, quiet) => {
+    if (!quiet) hud.toast(fullMsg(), 4000);
     if (to === 'campground') forceZone = campZone; // 回到剛剛那一區
     setTimeout(() => roomMgr.switchTo(rooms[to] ? to : 'forest_main', switchOnServer), 450);
   };

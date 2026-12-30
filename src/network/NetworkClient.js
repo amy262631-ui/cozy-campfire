@@ -66,7 +66,8 @@ export class NetworkClient {
     this.socket = socket;
 
     socket.on('connect', () => {
-      const join = () => socket.emit('join', this._joinData, (res) => {
+      let sent = ''; // 送出「重新加入」時說的地點
+      const join = () => ((sent = this._joinData.room), socket.emit('join', this._joinData, (res) => {
         // 選的分流剛好滿了：改成自動挑一個有空位的
         if (res?.reason === 'chFull' && this._joinData.ch) {
           this.#emit('channelFull', { ch: this._joinData.ch });
@@ -98,7 +99,9 @@ export class NetworkClient {
         this.#emit('joined', res);
         // 剛連上時網頁就在背景（例如手機鎖螢幕後重連）：告訴伺服器先不用送別人的走動
         if (typeof document !== 'undefined' && document.hidden) socket.emit('bg', true);
-      });
+        // 🚧 12/30「有人在營火上釣魚」：等伺服器回答的這一下剛好換了地方 → 伺服器還以為在舊地方，馬上再說一次
+        if (this._joinData.room !== sent) this.resync();
+      }));
       join();
     });
 
@@ -194,6 +197,25 @@ export class NetworkClient {
         resolve(res);
       });
     });
+  }
+
+  /**
+   * 🚧 核對「我的畫面在哪」跟「伺服器以為我在哪」一不一樣（12/30）；不一樣就再換一次。
+   *   以伺服器回的名單為準：'resynced' { room, res }
+   */
+  async whereCheck(room) {
+    if (!this.online || !room || this._joinData?.room !== room) return;
+    const r = await this.request('where');
+    if (r?.ok && r.at !== room && this.online && this._joinData.room === room) await this.resync();
+  }
+
+  async resync() {
+    const { room, hid, x, z, ry, zone } = this._joinData;
+    if (!room || !this.online) return;
+    const res = await this.request('switchRoom', { room, hid, x, z, ry, zone, back: true });
+    if (this._joinData.room !== room || !res) return;
+    this._last = null;
+    this.#emit('resynced', { room, res });
   }
 
   /**
