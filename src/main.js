@@ -101,6 +101,7 @@ import { setupNightWater } from './ui/NightWaterUI.js'; // 🔦 12/11 夜間照�
 import { setupTidal } from './ui/TidalUI.js'; // 🦪 12/25 潮間帶
 import { setupEnnichi } from './ui/EnnichiUI.js'; // 🏮 營地緣日
 import { shrimpOpen } from './game/shrimpPond.js';
+import { setupSpiderNest } from './ui/SpiderNestUI.js'; // 🕸️ 2/22
 import { setupShrimpGame } from './ui/ShrimpGame.js'; // 🎣 12/12 釣蝦場（1/15 開）
 import { setupOctopus } from './ui/OctopusGame.js'; // 🐙🦑 12/12 章魚壺、夜釣（1/8 開）
 import { RideAgainBtn } from './ui/RideAgainBtn.js'; // 🚲 12/9 營地下車後再騎上去
@@ -11333,6 +11334,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     }
     show();
   }
+  // 🕸️ 2/22 蜘蛛小窩（ui/SpiderNestUI.js）
+  const openSpiderNest = setupSpiderNest({ net, hud, audio, modal, home: () => homeRoom.home, basket: () => basket, setBasket: (b) => (basket = b), bugBook: () => bugBook, popEmoji });
   let storyAt = 0; // 📖 上一句小故事
   let gazeIv = 0; // 🌙 月亮屋抬頭看星空的計時
   actions.onGadget = async (id, mine, g) => {
@@ -11595,6 +11598,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (id === 'parrot') return parrots.greet(mine, popEmoji); // 🦜
     if (id === 'carousel') return carousel.wind(g); // 🎠
     if (id === 'bughouse') return openBugHouse(mine, g?.nth ?? 0);
+    if (id === 'spidernest') return openSpiderNest(mine, g);
     if (id === 'mount') return openMount(mine);
     if (id === 'pickle') {
       // 🏺 12/15 作者：按一下＝先收醃好的鹹鴨蛋，再把鴨蛋放進去

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildLampBug } from '../rooms/lampBugModels.js';
+import { isSpider } from '../game/spiders.js';
 
 /**
  * 🦋 蟲停在身上（2/22；作者 12/24）：停在頭的右上方，帽子、頭髮外面；翅膀慢慢開合，時間到飛走
@@ -34,7 +35,7 @@ export function placeBugOn(fox) {
   const b = fox.bugObj;
   if (!b) return;
   const head = fox.head;
-  b.obj.visible = false;
+  b.obj.removeFromParent(); // 量的時候蟲自己不能在頭上，不然每換一次帽子就往外飄一點
   const prt = fox.parrot?.obj; // 🦜 找位置時先當作鸚鵡不在，才不會停到鸚鵡頭上
   const prtIn = prt?.parent;
   prt?.removeFromParent();
@@ -66,7 +67,14 @@ export function placeBugOn(fox) {
   b.dir = best.dir;
   b.obj.position.copy(best.dir).multiplyScalar(best.top + 0.008);
   b.obj.quaternion.copy(best.q);
-  b.obj.visible = true;
+  if (isSpider(fox.bugOn?.id)) {
+    // 🕷️ 蜘蛛是坐著的：腳踩在頭上、臉朝前（其他蟲是背朝外趴著）
+    const up = best.dir.clone().add(new THREE.Vector3(0, 0.5, 0)).normalize();
+    const z = new THREE.Vector3(0.12, 0, 1).addScaledVector(up, -up.z).normalize();
+    b.obj.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(up, z), up, z));
+    b.obj.position.addScaledVector(up, 0.07 * k).addScaledVector(z, -0.17 * k);
+  }
+  head.add(b.obj);
   b.home = b.obj.position.clone();
   prtIn?.add(prt);
 }

@@ -26,6 +26,7 @@ import { FURNITURE_CATALOG, FURNITURE_CATS, FURNITURE_COLORS, PASS_COLORS } from
 import { FISH, isCrown } from '../fishing/fishData.js';
 import { createFishMesh } from '../fishing/fishModel.js';
 import { buildBugHouse } from './furnitureBugs.js';
+import { buildSpiderNest } from './furnitureSpider.js'; // 🕸️
 import { buildPass2 } from './furniturePass2.js'; // 🎹🛏️🌸🛷 月票家具重做
 import { buildSoft } from './furnitureSoft.js'; // 🛋️ 一般大件家具優化第 1 批（軟的）
 import { buildKitchen } from './furnitureKitchen.js'; // 🍳 一般大件家具優化第 2 批（廚房）
@@ -1056,6 +1057,9 @@ export function buildFurniture(id, opts = {}) {
       break;
     case 'bug_house': // 🦋 2/22 蟲屋（furnitureBugs.js）
       buildBugHouse(g, opts.bugs ?? [], markShared);
+      break;
+    case 'spider_nest': // 🕸️ 2/22 蜘蛛小窩；沒給 nest＝商品預覽，放一隻示意
+      buildSpiderNest(g, opts.nest === undefined ? { id: 'spi_jump', n: 3 } : opts.nest, markShared);
       break;
     case 'fish_mount': {
       // 🐟 魚拓標本牆（作者 11/29；「太樸素」→ 改豪華）：深色胡桃木框＋墨綠絨布底板＋金邊；上面拱形招牌、兩支交叉的小釣竿；

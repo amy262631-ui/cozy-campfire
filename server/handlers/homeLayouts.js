@@ -75,6 +75,7 @@ export function createHomeLayouts(api) {
       }
       const it = { i, x, z, r: Math.floor(api.num(raw.r, 0, 3, 0)), l: chk.l };
       if (c) it.c = c;
+      if (i === 'spider_nest' && raw.n >= 0 && raw.n < 99) it.n = raw.n | 0; // 🕸️
       const fi = raw.fish == null ? -1 : Math.floor(api.num(raw.fish, -1, FISH.length - 1, -1));
       if (fi >= 0 && f.fish && !api.junk.has(fi) && fi in (wal?.dex ?? {}) && fishFits(f, FISH[fi])) it.fish = fi;
       h2.items.push(it);

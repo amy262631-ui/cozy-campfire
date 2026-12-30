@@ -251,6 +251,7 @@ export const FURNITURE_CATALOG = [
   { id: 'prt_perch', icon: '🦜', zh: '鸚鵡棲木', price: 120, cat: 'deco', color: false, from: '2027-03-15' }, // 🦜 沒帶出門的鸚鵡會站上來（2 隻）
   { id: 'prt_cage', icon: '🪺', zh: '金色鳥籠', price: 250, cat: 'deco', color: false, from: '2027-03-15' }, // 1 隻，門開著
   { id: 'bug_house', icon: '🦋', zh: '蟲屋', price: 250, cat: 'deco', color: false, from: '2027-02-22', top: 0.8 },
+  { id: 'spider_nest', icon: '🕸️', zh: '蜘蛛小窩', price: 150, cat: 'deco', kind: 'small', color: false, from: '2027-02-22' }, // 🕸️ 作者 12/30：養一隻蜘蛛，每天餵一次，網會長大、織圖案
   // 🌸 2027/3/1 櫻花系列（作者 12/23；買了永久；模型 furnitureSakura.js）
   { id: 'hanami_mat', icon: '🌸', zh: '賞花野餐墊', price: 60, cat: 'sit', seat: 0.08, wide: 0.8, walk: true, color: false, from: '2027-03-01' },
   { id: 'sakura_lamp', icon: '🌸', zh: '櫻花枝立燈', price: 45, cat: 'light', color: false, from: '2027-03-01' },

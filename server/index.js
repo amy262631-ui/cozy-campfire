@@ -106,6 +106,8 @@ import { grantTitleList, TITLE_BY_ID, SOCIAL_N } from '../src/game/titles.js';
 import { createCustomTitles } from './handlers/customTitles.js';
 import { createWeekPick } from './handlers/weekPick.js'; // 🎁 12/9 每週任務做完自己挑
 import { createAquaCage } from './handlers/aquaCage.js'; // 🪤 12/11 水底籠子
+import { spiderNestAct } from './handlers/spiders.js'; // 🕸️ 2/22 蜘蛛小窩
+import { isSpider, nestSlots } from '../src/game/spiders.js';
 import { createLampBugs, SEEN_TYPES } from './handlers/lampBugs.js'; // 🔦 2/22 迷霧森林照蟲
 import { lampOn, lampOpen, BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX } from '../src/game/lampBugs.js';
 import { createTreasureMap } from './handlers/treasureMap.js'; // 🗺️ 1/25 每週藏寶圖
@@ -551,7 +553,7 @@ const publicHome = (h) =>
         sps: homeSpirits(h), // ✨ 住在家裡的小精靈
         tent: !!h.tent,
         inv: h.inv,
-        items: h.items,
+        items: (nestSlots(h.items), h.items), // 🕸️ 蜘蛛小窩的固定號碼
         grid: gridOf(h),
         open: h.open !== false,
         style: h.style ?? 'classic',
@@ -566,6 +568,7 @@ const publicHome = (h) =>
         notes: liveHomeNotes(h.notes), // 12/5：留言本跟著改名
         gifts: h.gifts ?? [],
         rack: h.rack ?? [],
+        spN: h.spN?.length ? h.spN : undefined, // 🕸️ 蜘蛛小窩裡的蜘蛛
         bugH: h.bugH?.length ? h.bugH : undefined, // 🦋 蟲屋裡的蟲 [{ id, sh } | null]
         car: Date.now() - (carAt.get(h) ?? 0) < 40000 ? Date.now() - carAt.get(h) : undefined, // 🎠 旋轉木馬已經轉了幾毫秒（後來進門的人也對得上）
         prt: h.prt?.length ? h.prt : undefined, // 🦜 沒帶出門的鸚鵡（站在棲木、鳥籠上）
@@ -6873,6 +6876,7 @@ io.on('connection', (socket) => {
         if (!roomFor(h2, i)) return ack?.({ ok: false, reason: 'tooMany', n }); // 地墊、隔間牆、家具分開算
         const it = { i, x, z, r: Math.floor(num(raw.r, 0, 3, 0)), l: chk.l };
         if (c) it.c = c;
+        if (i === 'spider_nest' && raw.n >= 0 && raw.n < 99) it.n = raw.n | 0; // 🕸️ 一鍵布置、復原：還是原本那隻
         const fi = raw.fish == null ? -1 : Math.floor(num(raw.fish, -1, FISH_COUNT - 1, -1));
         if (fi >= 0 && f.fish && !JUNK.has(fi) && fi in (wal?.dex ?? {}) && fishFits(f, FISH[fi])) it.fish = fi;
         else if (aqTankFish(f, raw.fish, wal?.gdex)) it.fish = raw.fish; // 🦐 蝦蟹缸
@@ -7306,6 +7310,19 @@ io.on('connection', (socket) => {
     saveJson('homes.json', homes);
     io.to(`home:${player.vid}`).emit('homeUpdate', { owner: homeId(player.vid), home: publicHome(h) });
     ack?.({ ok: true, basket: wal.bk, bugH: h.bugH });
+  });
+  // 🕸️ 2/22 蜘蛛小窩：放、餵、取名字、拿出來（handlers/spiders.js）
+  socket.on('spiderNest', (data, ack) => {
+    const h = player?.vid ? homes[player.vid] : null;
+    if (!wal || !h || roomId !== 'home' || homeOwner !== player.vid) return ack?.({ ok: false });
+    const d = data ?? {};
+    const r = spiderNestAct(h, wal, d, dayKey());
+    if (r.err) return ack?.({ ok: false, reason: r.err });
+    if (d.a === 'put' || d.a === 'feed') bump(d.a === 'put' ? 'spiderPut' : 'spiderFeed');
+    saveJson('players.json', players);
+    saveJson('homes.json', homes);
+    io.to(`home:${player.vid}`).emit('homeUpdate', { owner: homeId(player.vid), home: publicHome(h) });
+    ack?.({ ok: true, basket: wal.bk, spN: h.spN, nest: r.nest, grew: r.grew });
   });
   // 🦜 3/15 鸚鵡（handlers/parrots.js）：買、帶著、站哪裡、餵水果、教說話
   const parrotDone = (ack, r, extra = {}) => {
@@ -8287,7 +8304,7 @@ io.on('connection', (socket) => {
     ack?.({ ok: false });
   });
   // ⛺ 12/20 帳篷本身的小互動（吐司麵包屋的烤窯、麵包籃…）：同一頂帳篷裡的人都看得到動畫（作者：朋友去也能互動比較好玩）
-  const HOME_FX = new Set(['onsenduck', 'toastoven', 'breadbasket', 'teastove', 'sugarjar', 'trainlever', 'ticketpunch', 'storybook', 'flybooks', 'lightwheel', 'towerscope', 'balloonrope', 'raincloud', 'bubblemachine', 'pearlshell', 'starcord', 'orrery', 'frogchoir', 'terusun', 'carousel', 'hotpot']);
+  const HOME_FX = new Set(['spidernest', 'onsenduck', 'toastoven', 'breadbasket', 'teastove', 'sugarjar', 'trainlever', 'ticketpunch', 'storybook', 'flybooks', 'lightwheel', 'towerscope', 'balloonrope', 'raincloud', 'bubblemachine', 'pearlshell', 'starcord', 'orrery', 'frogchoir', 'terusun', 'carousel', 'hotpot']);
   let lastHomeFx = 0;
   let lastVan = 0;
   const VAN_MS = 10 * 60 * 1000;
@@ -10124,6 +10141,7 @@ io.on('connection', (socket) => {
       chal('dexNew');
     }
     saveJson('players.json', players);
+    if (isSpider(r.id)) tcount('spider'); // 🏅 蜘蛛的好朋友
     bump('lampCatch'), chal('bug'), chal('mistGather');
     if (item.rarity >= 2) chal('bug2');
     if (item.rarity >= 3) chal('mistRare');

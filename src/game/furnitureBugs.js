@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { mergeStatic } from '../scene/mergeStatic.js';
 import { buildLampBug } from '../rooms/lampBugModels.js';
 import { makeRadialTexture } from '../scene/textures.js';
+import { buildWeb } from '../rooms/spiderModels.js';
+import { isSpider } from './spiders.js';
 
 /**
  * 🦋 蟲屋（作者 12/24 看過模擬圖「可以」；2/22 開）：木頭小屋＋玻璃，裡面青苔、樹枝、蘑菇；放 5 隻抓到的蟲
@@ -16,6 +18,8 @@ const Y = 0.1;
 const AIR = [[0.05, 0.33, 0.07, 0], [-0.2, 0.36, 0.08, 0.25], [0.22, 0.24, 0.11, -0.25], [-0.03, 0.18, 0.13, 0.15], [0.2, 0.4, 0.02, -0.2]];
 const BRANCH = [[-0.17, 0.175, 0.0, -0.95], [0.21, 0.375, 0.0, -0.95], [-0.2, 0.36, 0.015, 0.75], [0.03, 0.255, -0.02, -1.2], [-0.29, 0.1, 0.0, -0.9]];
 const FLOOR = [[-0.2, 0.05, 0.12, 2.1], [0.12, 0.05, 0.14, 2.6], [-0.02, 0.05, 0.05, 1.2], [0.25, 0.05, -0.02, 4], [-0.27, 0.05, -0.05, 0.6]];
+/** 🕷️ 蜘蛛：正面看著你；角落的（第 5 個是 1）有一張小網 */
+const SPI = [[-0.22, 0.34, 0.04, 0.15, 1], [0.16, 0.07, 0.09, -0.3, 0], [0.24, 0.27, 0.06, -0.15, 1], [-0.03, 0.07, 0.12, 0.1, 0], [-0.25, 0.07, 0.1, 0.35, 0]];
 const FLY = new Set(['luna_moth', 'atlas_moth', 'blue_morpho', 'honeybee', 'firefly', 'winter_firefly']);
 const WALK = new Set(['snail', 'cricket', 'grasshopper', 'katydid', 'firefly_larva']);
 const GLOW = { firefly: 0xd8ff7a, winter_firefly: 0x9fd8ff, firefly_larva: 0xb8ff60 };
@@ -97,7 +101,7 @@ export function buildBugHouse(g, bugs = [], markShared = () => {}) {
   g.add(glassG);
 
   // ---- 裡面的蟲 ----
-  const n = { a: 0, b: 0, f: 0 };
+  const n = { a: 0, b: 0, f: 0, s: 0 };
   const live = [];
   for (const b of bugs.slice(0, 5)) {
     if (!b?.id) continue;
@@ -105,10 +109,17 @@ export function buildBugHouse(g, bugs = [], markShared = () => {}) {
     if (!m) continue;
     m.obj.traverse((o) => o.isMesh && (markShared(o.geometry), o.material.map && markShared(o.material))); // 形狀、翅膀貼圖跟森林共用，清家具時留著
     const p = new THREE.Group();
-    const how = FLY.has(b.id) ? 'a' : WALK.has(b.id) ? 'f' : 'b';
-    const [x, y, z, r] = { a: AIR, b: BRANCH, f: FLOOR }[how][n[how]++];
+    const how = isSpider(b.id) ? 's' : FLY.has(b.id) ? 'a' : WALK.has(b.id) ? 'f' : 'b';
+    const [x, y, z, r, net] = { a: AIR, b: BRANCH, f: FLOOR, s: SPI }[how][n[how]++];
+    if (net) {
+      const w = buildWeb({ r: 0.13, rings: 5, spokes: 12 });
+      markShared(w.mesh.geometry);
+      w.mesh.position.set(x, Y + y + 0.015, z - 0.005);
+      g.add(w.mesh);
+    }
     p.position.set(x, Y + y, z);
     if (how === 'f') (m.obj.rotation.x = -Math.PI / 2), (p.rotation.y = r);
+    else if (how === 's') p.rotation.y = r;
     else p.rotation.set(how === 'a' ? -0.22 : -0.45, 0, r);
     m.obj.scale.setScalar(m.wings.length && b.id !== 'honeybee' ? 0.36 : b.id === 'snail' ? 0.38 : 0.34);
     p.add(m.obj);
@@ -134,7 +145,8 @@ export function buildBugHouse(g, bugs = [], markShared = () => {}) {
         } else if (o.how === 'f') {
           o.p.rotation.y = o.r + Math.sin(u * 0.25) * 0.5;
           o.p.position.x = o.x + Math.sin(u * 0.25) * 0.02;
-        } else o.p.rotation.z = o.r + Math.sin(u * 0.8) * 0.05;
+        } else if (o.how === 's') o.p.rotation.set(0, o.r + Math.sin(u * 0.5) * 0.15, Math.sin(u * 0.8) * 0.09); // 歪頭看你
+        else o.p.rotation.z = o.r + Math.sin(u * 0.8) * 0.05;
         for (const w of o.m.wings) w.w.rotation.y = -w.x * (0.3 + Math.sin(u * (o.m.wings.length && o.how === 'a' ? 3 : 1.2)) * 0.32);
         if (o.m.glow) o.m.glow.material.opacity = 0.45 + Math.sin(u * 2.2) * 0.25;
       }

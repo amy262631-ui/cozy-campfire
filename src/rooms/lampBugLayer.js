@@ -4,6 +4,8 @@ import { buildNightHalo } from './aquaModels.js';
 import { buildLampBug, LAMP_SCALE } from './lampBugModels.js';
 import { LAMP_TREES, LAMP_NEAR, LAMP_PATIENCE, LAMP_PATIENCE_STRONG, LAMP_BEAM, LAMP_BEAM_STRONG } from '../game/lampBugs.js';
 import { makeRadialTexture } from '../scene/textures.js';
+import { isSpider } from '../game/spiders.js';
+import { buildWildWeb } from './spiderModels.js';
 
 /**
  * 🔦 迷霧森林晚上照蟲（規則 game/lampBugs.js、伺服器 handlers/lampBugs.js、接線 ui/LampBugUI.js）
@@ -81,6 +83,7 @@ export function createLampBugLayer(group, { lite = false } = {}) {
   const drop = (o) => {
     group.remove(o.obj, o.eyes);
     for (const m of o.mats) m.dispose();
+    if (o.web) group.remove(o.web.obj), o.web.mats.forEach((m) => m.dispose());
     o.eyes.traverse((x) => x.material?.dispose());
     live.delete(o.k);
   };
@@ -115,6 +118,13 @@ export function createLampBugLayer(group, { lite = false } = {}) {
       const d = dot(0xfff2c0, 0.9, 0.5); // ✨ 異色：身邊一圈淡淡的光
       d.position.set(0, 0, 0.12);
       o.eyes.add(d);
+    }
+    if (isSpider(id)) {
+      // 🕸️ 網：沒照到也會偶爾反光一閃（順著光找得到牠）
+      o.web = buildWildWeb(id);
+      o.web.obj.position.copy(o.obj.position);
+      o.web.obj.rotation.y = a;
+      group.add(o.web.obj);
     }
     o.obj.visible = false;
     group.add(o.obj, o.eyes);
@@ -240,7 +250,11 @@ export function createLampBugLayer(group, { lite = false } = {}) {
           o.bye += dt;
           const e = o.bye / 1.3;
           const grow = o.id === 'firefly_larva' || o.id === 'baby_stick'; // 這兩隻不會飛：躲到樹後面
-          if (grow) o.obj.position.set(o.x, o.y - e * 0.12, o.z), o.obj.scale.setScalar(LAMP_SCALE * Math.max(0.01, 1 - e));
+          if (o.web) {
+            // 🕷️ 拉著絲咻一下溜上去
+            o.obj.position.set(o.x, o.y + e * e * 2.6, o.z);
+            o.web.mat.opacity = 0.8 * (1 - e);
+          } else if (grow) o.obj.position.set(o.x, o.y - e * 0.12, o.z), o.obj.scale.setScalar(LAMP_SCALE * Math.max(0.01, 1 - e));
           else o.obj.position.set(o.x + Math.sin(o.a + Math.sin(e * 5) * 0.5) * e * 1.4, o.y + e * 2.2, o.z + Math.cos(o.a + Math.sin(e * 5) * 0.5) * e * 1.4);
           for (const w of o.wings) w.w.rotation.y = -w.x * (0.5 + Math.sin(u * 34) * 0.8);
           if (e >= 1) drop(o);
@@ -258,6 +272,7 @@ export function createLampBugLayer(group, { lite = false } = {}) {
           for (const w of o.wings) w.w.rotation.y = -w.x * (0.16 + Math.max(0, Math.sin(u * 1.1)) * 0.28); // 翅膀慢慢開合
           if (!o.wings.length) o.obj.rotation.z = Math.sin(u * 1.6) * 0.07;
         }
+        if (o.web) o.web.mat.opacity = 0.1 + o.k2 * 0.75 + (1 - o.k2) * (torchOn ? 0.5 : 0.3) * Math.max(0, Math.sin(u * 0.8) - 0.82) * 5;
         // 眼睛反光：近一點才看得到，偶爾眨一下；照到後變淡
         const d = me ? Math.hypot(me.position.x - o.x, me.position.z - o.z) : 99;
         const far = Math.min(1, Math.max(0, (9 - d) / 3));

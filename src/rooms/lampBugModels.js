@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { SPIDER_DEFS, furNoise } from './spiderModels.js';
 
 /**
- * 🔦🦋 全部 21 種蟲的模型（前 7 種照蟲、後 14 種捕蟲網；作者 12/24 看過模擬圖，「縮一半 可」）
+ * 🔦🦋 全部 24 種蟲的模型（🕷️ 3 種蜘蛛的形狀在 spiderModels.js）（前 7 種照蟲、後 14 種捕蟲網；作者 12/24 看過模擬圖，「縮一半 可」）
  *   每一種只做一次、共用；整隻合成一塊（顏色寫在頂點裡），蛾另外多兩片會拍的翅膀 → 一隻 1～3 塊
  *   頭朝上（+y）、背朝外（+z），趴在樹幹上
  *   buildLampBug(id) → { obj, mats, wings, eye: [x, y, z], glow }；用完 mats 自己 dispose，形狀和貼圖共用不用清
@@ -435,9 +436,10 @@ const DEFS = {
     },
   },
 };
+for (const [id, d] of Object.entries(SPIDER_DEFS)) DEFS[id] = { ...d, body: () => d.make(parts()) }; // 🕷️ 2/22
 /** ✨ 異色蟲：甲蟲變金色、蛾和蝴蝶變櫻花粉、其他變冰藍（眼睛、腮紅不變）；抓到那種才做 */
 const RAMP = { gold: ['#a8701c', '#ffd24a', '#fff4c0'], pink: ['#c0508a', '#ff9ac8', '#fff0f8'], ice: ['#3a78c8', '#8ad8ff', '#f0fcff'] };
-const rampOf = (id) => (DEFS[id].wing ? 'pink' : DEFS[id].rough ? 'gold' : 'ice');
+const rampOf = (id) => DEFS[id].ramp ?? (DEFS[id].wing ? 'pink' : DEFS[id].rough ? 'gold' : 'ice');
 const lum = (r, g, b) => Math.sqrt(0.3 * r + 0.59 * g + 0.11 * b);
 function tint(id) {
   const [a, m, b] = RAMP[rampOf(id)].map((c) => new THREE.Color(c));
@@ -448,15 +450,19 @@ const KEEP = [0x15100c, 0xffffff, 0xff9a9a, 0xf6b8a8].map((c) => new THREE.Color
 function shinyOf(id) {
   const o = def(id);
   const f = tint(id);
-  const body = o.body.clone();
-  const c = body.attributes.color;
-  for (let i = 0; i < c.count; i++) {
-    const [r, g, b] = [c.getX(i), c.getY(i), c.getZ(i)];
-    if (KEEP.some((k) => Math.abs(k.r - r) + Math.abs(k.g - g) + Math.abs(k.b - b) < 0.02)) continue;
-    const t = f(Math.min(1, lum(r, g, b) * 1.15));
-    c.setXYZ(i, t.r, t.g, t.b);
-  }
-  if (!o.wing) return { body };
+  const dye = (geo) => {
+    const out = geo.clone();
+    const c = out.attributes.color;
+    for (let i = 0; i < c.count; i++) {
+      const [r, g, b] = [c.getX(i), c.getY(i), c.getZ(i)];
+      if (KEEP.some((k) => Math.abs(k.r - r) + Math.abs(k.g - g) + Math.abs(k.b - b) < 0.02)) continue;
+      const t = f(Math.min(1, lum(r, g, b) * 1.15));
+      c.setXYZ(i, t.r, t.g, t.b);
+    }
+    return out;
+  };
+  const body = dye(o.body);
+  if (!o.wing) return { body, ...(o.fur ? { fur: dye(o.fur) } : {}) };
   const cv = document.createElement('canvas');
   cv.width = cv.height = 256;
   const x = cv.getContext('2d');
@@ -480,7 +486,7 @@ function def(id, sh = 0) {
   }
   if (!made.has(id)) {
     const d = DEFS[id];
-    made.set(id, { body: d.body(), ...(d.wing ? { wing: wingGeo(d.wing[1], d.wing[2]), tex: wingTex(d.wing[0]) } : {}) });
+    made.set(id, { body: d.body(), ...(d.fur ? { fur: d.fur() } : {}), ...(d.wing ? { wing: wingGeo(d.wing[1], d.wing[2]), tex: wingTex(d.wing[0]) } : {}) });
   }
   return made.get(id);
 }
@@ -495,6 +501,11 @@ export function buildLampBug(id, sh = 0) {
   const mats = [new THREE.MeshStandardMaterial({ vertexColors: true, roughness: d.rough ?? 0.8, metalness: d.rough ? 0.2 : 0 })];
   const shared = (m) => ((m.userData.shared = true), m); // 形狀大家共用：別人離開時不要清掉
   obj.add(shared(new THREE.Mesh(s.body, mats[0])));
+  if (s.fur) {
+    // 🧸 絨毛（小跳蛛）
+    mats.push(new THREE.MeshStandardMaterial({ vertexColors: true, alphaMap: furNoise(), alphaTest: 0.5, roughness: 1 }));
+    obj.add(shared(new THREE.Mesh(s.fur, mats[1])));
+  }
   const wings = [];
   if (s.wing) {
     mats.push(new THREE.MeshStandardMaterial({ map: s.tex, side: THREE.DoubleSide, roughness: 0.9 }));

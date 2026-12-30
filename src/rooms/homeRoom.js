@@ -1,3 +1,4 @@
+import { webLevel, nestSlots } from '../game/spiders.js';
 import { createFishMesh, disposeFishMesh } from '../fishing/fishModel.js'; // 🫧 泡泡屋的魚
 import * as THREE from 'three';
 import { makeResolver, lowpoly, shadowAll } from './shared.js';
@@ -97,6 +98,7 @@ const GADGET_HINT = {
   carousel: ['🎠', '上發條', '轉緊發條'], // 🎠 3/1
   parrot: ['🦜', '鸚鵡', '看看鸚鵡'], // 🦜 3/15
   bughouse: ['🦋', '蟲屋', '看看蟲屋、放蟲蟲'], // 🦋 2/22
+  spidernest: ['🕸️', '蜘蛛小窩', '看看蜘蛛'], // 🕸️ 2/22
   mount: ['🐟', '做標本', '把釣過的魚做成標本'], // 🐛 12/17 漏了這行 → 走近魚拓標本牆每一格都出錯，人整個卡住
 };
 /** 保險：以後有家具漏了提示，也只顯示「✨ 互動」，不會卡死 */
@@ -120,6 +122,7 @@ export function gadgetKind(id) {
   if (id === 'fish_mount') return 'mount'; // 🐟 魚拓標本牆：按 E 做標本
   if (id === 'pass_carousel') return 'carousel'; // 🎠 3/1
   if (id === 'prt_perch' || id === 'prt_cage') return 'parrot'; // 🦜 3/15
+  if (id === 'spider_nest') return 'spidernest'; // 🕸️ 2/22
   if (id === 'bug_house') return 'bughouse'; // 🦋 2/22 蟲屋：按 E 放蟲
   if (id === 'pickle_jar') return 'pickle'; // 🏺 12/15 醃鹹蛋陶缸
   if (id === 'dry_tray') return 'dry'; // 🧺 12/19 竹篩曬盤
@@ -185,7 +188,7 @@ function fitScale(sh, g) {
   return { k: Math.max(1, (half * Math.SQRT2 + WALL_GAP) / sh.R), x: 0 };
 }
 /** 按了以後裡面的零件會變的家具（福袋、籤筒、煙火⋯）：不合 */
-const COMPACT_NO = new Set(['carousel', 'parrot', 'mer_tanghulu', 'mer_treasure', 'mer_tangyuan', 'mer_yam', 'mer_petalpile', 'mer_leafpile', 'mer_honey', 'mer_garden', 'mer_juice', 'mer_egg', 'mer_lucky', 'mer_fuku', 'mer_kuji', 'mer_mochi', 'ny_rack', 'nyfire', 'ennyoyo', 'enndaruma', 'xmtree', 'glowtree', 'snowglobe', 'tv', 'starlamp', 'photo', 'mount', 'bughouse', 'pickle', 'dry']);
+const COMPACT_NO = new Set(['carousel', 'parrot', 'mer_tanghulu', 'mer_treasure', 'mer_tangyuan', 'mer_yam', 'mer_petalpile', 'mer_leafpile', 'mer_honey', 'mer_garden', 'mer_juice', 'mer_egg', 'mer_lucky', 'mer_fuku', 'mer_kuji', 'mer_mochi', 'ny_rack', 'nyfire', 'ennyoyo', 'enndaruma', 'xmtree', 'glowtree', 'snowglobe', 'tv', 'starlamp', 'photo', 'mount', 'bughouse', 'spidernest', 'pickle', 'dry']);
 /** @param lite 手機、平板：不會動的家具合起來畫（furnBatch.js） */
 export function createHomeRoom({ lite = false } = {}) {
   const group = new THREE.Group();
@@ -967,6 +970,7 @@ export function createHomeRoom({ lite = false } = {}) {
       const k = Math.max(0, bugHouses.indexOf(it)) * 5;
       return (home.bugH ?? []).slice(k, k + 5);
     };
+    nestSlots(home.items); // 🕸️ 每個小窩固定住哪一隻
     // 🦜 沒帶出門的鸚鵡：照擺放順序站上去（棲木 2 隻、鳥籠 1 隻）
     const roost = new Map();
     let rn = 0;
@@ -1034,9 +1038,11 @@ export function createHomeRoom({ lite = false } = {}) {
         const pk = (it.i === 'pickle_jar' && home.pk > 0) || (it.i === 'dry_tray' && home.dk > 0) ? 1 : 0; // 🏺 醃好了、🧺 曬好了 → 冒 ✨
         const gf = it.i === 'enn_tank' ? home.gfTank ?? [] : null; // 🏮 緣日金魚缸：帶回家的金魚
         const bh = it.i === 'bug_house' ? bugsFor(it) : null;
+        const sn = it.i === 'spider_nest' ? home.spN?.[it.n] ?? null : undefined;
+        const snK = sn === undefined ? '' : `|${sn ? [sn.id, sn.sh, sn.nm, webLevel(sn.n), sn.p].join() : '-'}`;
         const dc = it.i === 'pass_gramophone' ? home.disc || 0 : 0; // 📀 唱盤顏色（主人選的，家裡的唱片機都一樣）
-        const rk = `${it.i}|${it.c ?? 0}|${it.fish ?? ''}|${rackSig}${mts ? `|${JSON.stringify(mts)}` : ''}${pk ? '|pk' : ''}${gf ? `|${gf.join(',')}` : ''}${bh ? `|${JSON.stringify(bh)}` : ''}${roost.has(it) ? `|${roost.get(it).join(',')}` : ''}${dc ? `|disc${dc}` : ''}`;
-        const m = reuse.get(rk)?.pop() ?? buildFurniture(it.i, { disc: dc, rack: home.rack, color: it.c, fish: it.fish, mounts: mts, ready: pk, gf, bugs: bh, birds: roost.get(it) });
+        const rk = `${it.i}|${it.c ?? 0}|${it.fish ?? ''}|${rackSig}${mts ? `|${JSON.stringify(mts)}` : ''}${pk ? '|pk' : ''}${gf ? `|${gf.join(',')}` : ''}${bh ? `|${JSON.stringify(bh)}` : ''}${snK}${roost.has(it) ? `|${roost.get(it).join(',')}` : ''}${dc ? `|disc${dc}` : ''}`;
+        const m = reuse.get(rk)?.pop() ?? buildFurniture(it.i, { disc: dc, rack: home.rack, color: it.c, fish: it.fish, mounts: mts, ready: pk, gf, bugs: bh, nest: sn, birds: roost.get(it) });
         m.userData.reuseKey = rk;
         if (lite) fuseStill(m, `${it.i}|${it.c ?? 0}${dc ? `|${dc}` : ''}`); // ⚡ 12/28 新的大件家具：每件合成一塊
         if (lite && !COMPACT_NO.has(gadgetKind(it.i)) && (it.i === 'rocking' || it.i === 'mer_rocker' || it.i === 'xm_reindeer' || m.userData.tick || gadgetKind(it.i) || !isStill(m))) compactItem(m, { lamp: gadgetKind(it.i) === 'lamp' }); // ⚡ 會動、可以互動的：自己裡面合
@@ -1074,7 +1080,7 @@ export function createHomeRoom({ lite = false } = {}) {
       // 🛋️ 可以坐、躺的家具（按 E）
       stack.forEach((it) => {
         const gk = gadgetKind(it.i);
-        if (gk) gadgets.push({ id: gk, item: it.i, nth: it.i === 'bug_house' ? bugHouses.indexOf(it) : 0, x: c.x, z: c.z, cell: { x, z }, loft: isLoftCell(z), mesh: furnitureGroup.children.find((o) => o.userData.cell?.x === x && o.userData.cell?.z === z && o.userData.item === it.i) });
+        if (gk) gadgets.push({ id: gk, item: it.i, nth: it.i === 'bug_house' ? bugHouses.indexOf(it) : it.i === 'spider_nest' ? it.n : 0, x: c.x, z: c.z, cell: { x, z }, loft: isLoftCell(z), mesh: furnitureGroup.children.find((o) => o.userData.cell?.x === x && o.userData.cell?.z === z && o.userData.item === it.i) });
         if (it.i === 'stove' || it.i === 'box12_fire') stoves.push({ x: c.x, z: c.z, loft: isLoftCell(z) }); // 🔥 聖誕壁爐也暖暖的
       });
       stack.forEach((it, lv) => {
