@@ -10262,9 +10262,9 @@ io.on('connection', (socket) => {
   };
   const atPond = () => !!player && !!wal && roomId === 'lake_dock' && !!chan;
   socket.on('shrimpInfo', (_d, ack) => ack?.(wal ? { ok: true, open: shrimpOpen(), bait: wal.sbait ?? {}, best: wal.sbest ?? {}, hang: wal.shang ?? null, now: Date.now(), board: shrimp.board(), match: roomId === 'lake_dock' ? shrimp.matchView(chan) : null } : { ok: false }));
-  socket.on('shrimpSit', (_d, ack) => {
+  socket.on('shrimpSit', (data = {}, ack) => {
     if (!atPond() || sGap()) return ack?.({ ok: false, reason: 'far' });
-    const r = shrimp.sit(room, player);
+    const r = shrimp.sit(room, player, chan, Number.isInteger(data?.s) ? data.s : null);
     ack?.(r.err ? { ok: false, reason: r.err } : { ok: true, s: r.s });
   });
   socket.on('shrimpStand', (_d, ack) => (player && shrimp.stand(player), ack?.({ ok: true })));
@@ -10314,6 +10314,7 @@ io.on('connection', (socket) => {
   socket.on('shrimpMatchJoin', (_d, ack) => {
     if (!atPond() || sGap()) return ack?.({ ok: false, reason: 'far' });
     const err = shrimp.joinMatch(chan, player);
+    if (err === 'back') return ack?.({ ok: true, match: shrimp.matchView(chan) }); // 斷線重連：本來就在比，不重複算參加次數
     if (err) return ack?.({ ok: false, reason: err, match: shrimp.matchView(chan) });
     tcount('smJoin');
     ack?.({ ok: true, match: shrimp.matchView(chan) });

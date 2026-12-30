@@ -8031,6 +8031,8 @@ export const EN = {
   "🌸 襦裙：坐下來，身邊會落一圈櫻花": "🌸 Ruqun dress: sit down and cherry petals fall in a ring around you",
   "🎋 書生長衫：坐下來會展開摺扇，飄出竹葉": "🎋 Scholar robe: sit down and a folding fan opens while bamboo leaves drift out",
   "🧜‍♀️ 人魚裝：釣到魚會冒出泡泡和小珍珠，走路尾巴後面也有泡泡": "🧜‍♀️ Mermaid outfit: catch a fish for bubbles and tiny pearls. Your tail leaves bubbles as you walk, too",
+  "🦐 湖畔的釣蝦場開了！點這裡重新整理": "🦐 The lakeside shrimp pond is open! Tap here to refresh",
+  "剛剛斷線了，再坐一次就能繼續釣": "You got disconnected. Sit down again to keep fishing",
   "吐司麵包屋": "Toast Bakery House",
   "詐騙": "Scam",
   "色情": "Sexual content",

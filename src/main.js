@@ -100,6 +100,7 @@ import { setupFruitTrees } from './ui/FruitTreeUI.js'; // 🌳 3/15 搖樹、木
 import { setupNightWater } from './ui/NightWaterUI.js'; // 🔦 12/11 夜間照水
 import { setupTidal } from './ui/TidalUI.js'; // 🦪 12/25 潮間帶
 import { setupEnnichi } from './ui/EnnichiUI.js'; // 🏮 營地緣日
+import { shrimpOpen } from './game/shrimpPond.js';
 import { setupShrimpGame } from './ui/ShrimpGame.js'; // 🎣 12/12 釣蝦場（1/15 開）
 import { setupOctopus } from './ui/OctopusGame.js'; // 🐙🦑 12/12 章魚壺、夜釣（1/8 開）
 import { RideAgainBtn } from './ui/RideAgainBtn.js'; // 🚲 12/9 營地下車後再騎上去
@@ -8453,6 +8454,16 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   }
   // 🏕️ 12/9 重新連線後回不了帳篷（帳篷收掉、滿了⋯）：畫面也跟著回營火（作者：畫面在朋友家，別人看他在營火、營火的人跑進帳篷）
   // 🚧 12/30 重連那一下剛好換地方、網路慢：伺服器和畫面的地點對不上 → 重連後馬上對、之後每 20 秒對一次，自己接回去
+  /** 🔄 畫面下面那顆「重新整理」（同時只有一顆） */
+  function reloadBtn(txt) {
+    if (document.getElementById('new-ver')) return;
+    document.getElementById('ui').insertAdjacentHTML('beforeend', `<button type="button" class="new-ver" id="new-ver">${txt}</button>`);
+    document.getElementById('new-ver').addEventListener('click', () => location.reload());
+  }
+  // 🦐 1/8 0 點還在線上的人：釣蝦場是進遊戲時蓋好的，要重新整理才看得到（12/30 檢查）
+  if (!shrimpOpen()) {
+    const ts = setInterval(() => shrimpOpen() && (clearInterval(ts), reloadBtn(t('🦐 湖畔的釣蝦場開了！點這裡重新整理'))), 20000);
+  }
   net.on('resynced', ({ room, res }) => {
     if (roomMgr.busy || roomMgr.current.id !== room) return;
     if (res.ok) return applySnapshot(res);
@@ -8530,10 +8541,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     myCode = res.code ?? null;
     // 伺服器更新過、自己的畫面還是舊版：提醒重新整理
     const mine = document.querySelector('script[src*="assets/index-"]')?.getAttribute('src')?.match(/index-([\w-]+)\.js/)?.[1];
-    if (res.ver && mine && res.ver !== mine && !document.getElementById('new-ver')) {
-      document.getElementById('ui').insertAdjacentHTML('beforeend', `<button type="button" class="new-ver" id="new-ver">${t('🔄 點這裡重新整理，讓營地保持最順暢')}</button>`);
-      document.getElementById('new-ver').addEventListener('click', () => location.reload());
-    }
+    if (res.ver && mine && res.ver !== mine) reloadBtn(t('🔄 點這裡重新整理，讓營地保持最順暢'));
     if (res.myHome) setMyHome(res.myHome);
     try {
       if (sessionStorage.getItem('cozy-back-home') === '1') {

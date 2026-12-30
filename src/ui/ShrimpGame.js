@@ -101,10 +101,9 @@ export function setupShrimpGame(ctx) {
     }
     const left = Math.max(0, Math.ceil((m.until - (Date.now() + S.mskew)) / 1000));
     const me = m.list.find((x) => x.id === net.id);
-    const top = m.list
-      .slice(0, 3)
-      .map((x, i) => `${['🥇', '🥈', '🥉'][i]}${x.nm} ${x.g}g`)
-      .join('　');
+    // 自己排第一個：手機很窄，不然只看得到第一名（12/30 檢查）
+    const rank = m.list.map((x, i) => [`${['🥇', '🥈', '🥉'][i] ?? `#${i + 1}`}${x === me ? t('你') : x.nm} ${x.g}g`, x]);
+    const top = [...rank.filter((r) => r[1] === me), ...rank.slice(0, 3).filter((r) => r[1] !== me)].map((r) => r[0]).join('　');
     box.innerHTML = `<span class="sg-mt">🏁 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span><span class="sg-ml">${top}</span>${me ? '' : `<button type="button" class="sg-mbtn" data-m="join">${t('加入')}</button>`}`;
   }
 
@@ -122,6 +121,8 @@ export function setupShrimpGame(ctx) {
     lake.shrimpSpot = seat;
     S.seat = seat;
     S.lane = seatLane(seat, PW, PD);
+    S.bx = (S.lane.x0 + S.lane.x1) / 2; // 上次掛的餌還在：浮標也要在自己這一格（12/30）
+    S.by = (S.lane.y0 + S.lane.y1) / 2;
     S.spots = [newSpot(), newSpot()];
     actions.start('shrimp');
     S.open = true;
@@ -161,6 +162,28 @@ export function setupShrimpGame(ctx) {
     requestAnimationFrame(loop);
     setTimeout(() => S.open && teach(), 600);
   }
+  /** 🔌 12/30 釣到一半斷線重連：伺服器忘了我坐哪 → 坐回同一張椅子、比賽接著比（不然一直說「坐到池邊才能釣」） */
+  async function resit() {
+    if (!S.open || S.sitting) return;
+    S.sitting = true;
+    let r = null;
+    for (let i = 0; i < 8 && S.open && net.online; i++) {
+      await new Promise((ok) => setTimeout(ok, 700)); // 等伺服器收到我現在站在哪
+      r = await request('shrimpSit', { s: S.seat.s });
+      if (r?.ok || (r && r.reason !== 'far')) break;
+    }
+    S.sitting = false;
+    if (!S.open || !net.online) return;
+    if (!r?.ok || r.s !== S.seat.s) return close(), hud.toast(t('剛剛斷線了，再坐一次就能繼續釣'), 4000); // 位子被坐走了
+    const q = await request('shrimpInfo');
+    if (!S.open || !q?.ok) return;
+    S.info = q;
+    S.match = q.match;
+    if (q.match) S.mskew = (q.match.now ?? Date.now()) - Date.now();
+    renderBaits();
+    renderMatch();
+  }
+  net.on('joined', resit);
   function close() {
     if (!S.open) return;
     S.open = false;

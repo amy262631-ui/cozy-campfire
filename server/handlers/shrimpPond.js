@@ -6,7 +6,7 @@
  *         wal.shang = { b: 餌, at: 掛上去的時間 }（現在掛著的餌，釣到／跑掉就沒了）
  *         wal.sbest = { 蝦 id: 最大幾公分 }
  *   全營地：campMeta.shrimpWk = { wk: 這週（週五日期）, top: { vid: { nm, id, cm } } }、campMeta.shrimpKing = 上週冠軍 { wk, nm, id, cm }
- *   比賽（每一區的湖畔一場）：c.sm = { k, host, hostNm, until, s: { socketId: { nm, vid, g, n } } }
+ *   比賽（每一區的湖畔一場）：c.sm = { k, host, hostNm, until, s: { vid: { nm, sid, g, n } } }（12/30：成績跟著人，不跟著連線；斷線重連回來還在）
  *
  *   回傳給 index.js 的函式都不直接碰 socket（ack 由 index 送），計數用 cntUp(vid, k)
  */
@@ -49,7 +49,7 @@ export function createShrimpPond({ players, saveJson, campMeta, saveCamp, discov
   const matchView = (c) => {
     const m = c?.sm;
     if (!m) return null;
-    return { k: m.k, host: m.hostNm, until: m.until, now: Date.now(), list: Object.entries(m.s).map(([id, x]) => ({ id, nm: x.nm, g: Math.round(x.g * 10) / 10, n: x.n })).sort((a, b) => b.g - a.g) };
+    return { k: m.k, host: m.hostNm, until: m.until, now: Date.now(), list: Object.values(m.s).map((x) => ({ id: x.sid, nm: x.nm, g: Math.round(x.g * 10) / 10, n: x.n })).sort((a, b) => b.g - a.g) };
   };
   const sendMatch = (c) => io.to(key(c.ch, ROOM)).emit('shrimpMatch', matchView(c));
   function endMatch(c) {
@@ -57,8 +57,8 @@ export function createShrimpPond({ players, saveJson, campMeta, saveCamp, discov
     if (!m) return;
     const v = matchView(c);
     c.sm = null;
-    const win = v.list[0];
-    if (win && win.g > 0 && v.list.length >= 2) cntUp(m.s[win.id]?.vid, 'smWin'); // 只有一個人比不算贏
+    const win = Object.entries(m.s).sort((a, b) => b[1].g - a[1].g)[0];
+    if (win && win[1].g > 0 && v.list.length >= 2) cntUp(win[0], 'smWin'); // 只有一個人比不算贏
     io.to(key(c.ch, ROOM)).emit('shrimpMatchEnd', v);
   }
   setInterval(() => {
@@ -72,6 +72,13 @@ export function createShrimpPond({ players, saveJson, campMeta, saveCamp, discov
     for (const q of room?.players.values() ?? []) if (q !== me && q.sseat === s && (q.a === 'shrimp' || now - (q.sseatAt ?? 0) < 4000)) return true;
     return false;
   };
+  /** 🏁 斷線重連回來：比賽裡的名字換成新的連線（true＝本來就在比） */
+  const rejoinMatch = (c, p) => {
+    const me = c?.sm?.s[p.vid];
+    if (!me) return false;
+    if (me.sid !== p.id) (me.sid = p.id), sendMatch(c);
+    return true;
+  };
   /** 自己坐的位子還算數嗎（坐著、離座位不遠） */
   const seated = (p) => p.sseat != null && POND_SEATS[p.sseat] && Math.hypot(p.x - POND_SEATS[p.sseat].x, p.z - POND_SEATS[p.sseat].z) < 1.2;
 
@@ -79,14 +86,15 @@ export function createShrimpPond({ players, saveJson, campMeta, saveCamp, discov
     board,
     matchView,
     /** 🪑 坐下：找離自己最近的空位（10 個固定座位，作者 12/12） */
-    sit(room, p) {
+    sit(room, p, c, want) {
       if (!shrimpOpen()) return { err: 'later' };
       const list = seatsByDist(p.x, p.z);
       if (!list.length) return { err: 'far' };
-      const free = list.find((q) => !seatTaken(room, q.s, p));
+      const free = (want != null && list.find((q) => q.s === want && !seatTaken(room, q.s, p))) || list.find((q) => !seatTaken(room, q.s, p)); // want：斷線重連，坐回原本那張
       if (!free) return { err: POND_SEATS.some((q) => !seatTaken(room, q.s, p)) ? 'side' : 'full' }; // side：這一邊滿了、別邊還有
       p.sseat = free.s;
       p.sseatAt = Date.now();
+      rejoinMatch(c, p);
       return { s: free.s };
     },
     stand(p) {
@@ -156,9 +164,10 @@ export function createShrimpPond({ players, saveJson, campMeta, saveCamp, discov
       // 比賽中：算總重
       let match = null;
       const m = c?.sm;
-      if (m && m.s[p.id] && Date.now() < m.until) {
-        m.s[p.id].g += got.g;
-        m.s[p.id].n++;
+      if (m && m.s[p.vid] && Date.now() < m.until) {
+        m.s[p.vid].sid = p.id;
+        m.s[p.vid].g += got.g;
+        m.s[p.vid].n++;
         sendMatch(c);
         match = true;
       }
@@ -174,7 +183,7 @@ export function createShrimpPond({ players, saveJson, campMeta, saveCamp, discov
       if (!shrimpOpen()) return 'later';
       if (!nearPond(p.x, p.z, MATCH_JOIN_R)) return 'far';
       if (c.sm) return 'busy';
-      c.sm = { k: ++seq, host: p.id, hostNm: p.name, until: Date.now() + MATCH_SEC * 1000, s: { [p.id]: { nm: p.name, vid: p.vid, g: 0, n: 0 } } };
+      c.sm = { k: ++seq, host: p.id, hostNm: p.name, until: Date.now() + MATCH_SEC * 1000, s: { [p.vid]: { nm: p.name, sid: p.id, g: 0, n: 0 } } };
       sendMatch(c);
       return null;
     },
@@ -182,8 +191,8 @@ export function createShrimpPond({ players, saveJson, campMeta, saveCamp, discov
       const m = c?.sm;
       if (!m || Date.now() >= m.until) return 'none';
       if (!nearPond(p.x, p.z, MATCH_JOIN_R)) return 'far';
-      if (m.s[p.id]) return 'already';
-      m.s[p.id] = { nm: p.name, vid: p.vid, g: 0, n: 0 };
+      if (rejoinMatch(c, p)) return 'back';
+      m.s[p.vid] = { nm: p.name, sid: p.id, g: 0, n: 0 };
       sendMatch(c);
       return null;
     },
