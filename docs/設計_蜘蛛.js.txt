@@ -9,23 +9,20 @@ const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0
 const add = (g, geo, m, x = 0, y = 0, z = 0, s = null, r = null) => { const e = new THREE.Mesh(geo, m); e.position.set(x, y, z); if (s) e.scale.set(...s); if (r) e.rotation.set(...r); g.add(e); return e; };
 const S = new THREE.SphereGeometry(1, 28, 20);
 const tube = (g, pts, r, m, n = 14) => add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => V(...p))), n, r, 8), m);
-/** 毛茸茸：身上一圈短短的毛 */
-function fuzz(g, c, x, y, z, r, n, m, len = 0.09) {
-  const geo = new THREE.CapsuleGeometry(0.011, len, 3, 5).translate(0, len * 0.3, 0);
-  const I = new THREE.InstancedMesh(geo, m, n), d = new THREE.Object3D();
-  for (let i = 0; i < n; i++) { const u = 1 - (2 * (i + 0.5)) / n, a = i * 2.39996, q = Math.sqrt(1 - u * u); const v = V(q * Math.cos(a), u, q * Math.sin(a)); d.position.copy(v).multiply(V(...r)).add(V(x, y, z)); d.quaternion.setFromUnitVectors(V(0, 1, 0), v.clone().add(V(0, -0.9, 0.0)).normalize()); d.updateMatrix(); I.setMatrixAt(i, d.matrix); }
-  g.add(I);
+/** 絨毛：一層一層半透明的殼，越外層毛越少（軟軟的，不會刺刺的） */
+const NOISE = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), d = x.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const v = Math.random() * 255; d.data.set([v, v, v, 255], i * 4); } x.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); return t; })();
+function plush(g, c1, c2, x, y, z, r) {
+  for (let i = 1; i <= 14; i++) { const u = i / 14; add(g, S, new THREE.MeshStandardMaterial({ color: new THREE.Color(c1).lerp(new THREE.Color(c2), u), roughness: 1, alphaMap: NOISE, alphaTest: 0.12 + u * 0.72 }), x, y - u * 0.006, z, r.map((v) => v + u * 0.05)); }
 }
 /** 蜘蛛：面向 +z；k＝jump 小跳蛛、dew 露珠蜘蛛、star 星光蜘蛛 */
 function spider(k, look = 0) {
   const g = new THREE.Group();
-  const C = { jump: [0x9a6a44, 0xc99b6c, 0x6e4a30], dew: [0xa9d8c8, 0xe6f7ee, 0x6fb0a0], star: [0x2f3f86, 0x5b72c8, 0x1f2a5c] }[k];
+  const C = { jumpB: [0x9a6a44, 0xe2bd90, 0x7a5236], jump: [0xa87548, 0xf0d3a8, 0x7a5236], dew: [0xa9d8c8, 0xe6f7ee, 0x6fb0a0], star: [0x2f3f86, 0x5b72c8, 0x1f2a5c] }[k];
   const body = M(C[0]), lite = M(C[1]), leg = M(C[2]);
-  const sh = k === 'jump' ? 1 : 0;
   add(g, S, body, 0, 0.12, -0.36, [0.4, 0.38, 0.42]);
   const h = new THREE.Group(); h.position.set(0, 0.06, 0.1); h.rotation.z = look; g.add(h);
   add(h, S, body, 0, 0, 0, [0.34, 0.3, 0.3]);
-  if (sh) { fuzz(g, 0, 0, 0.12, -0.36, [0.39, 0.37, 0.41], 1100, M(0xb07f55), 0.075); fuzz(h, 0, 0, 0.02, -0.02, [0.33, 0.29, 0.25], 520, M(0xa8764c), 0.05); }
+  if (k === 'jumpB') { plush(g, 0x8f6240, 0xc4976a, 0, 0.12, -0.36, [0.38, 0.36, 0.4]); plush(h, 0x8f6240, 0xc4976a, 0, 0.01, -0.04, [0.315, 0.275, 0.25]); }
   add(h, S, lite, 0, -0.1, 0.16, [0.22, 0.15, 0.16]);
   // 眼睛：兩顆大的＋旁邊兩顆小的
   const blk = M(0x15101a, { roughness: 0.12 }), wh = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -41,7 +38,11 @@ function spider(k, look = 0) {
     const p = [[s * 0.2, 0, 0.02 + dz * 0.1], [s * (0.24 + dx * 0.2), 0.16, 0.02 + dz * 0.32], [s * (0.3 + dx * 0.33), 0.02, 0.02 + dz * 0.5], [s * (0.31 + dx * 0.4), -0.2, 0.02 + dz * 0.58]];
     tube(g, p, 0.052, leg); add(g, S, lite, ...p[3], [0.068, 0.062, 0.068]); add(g, S, lite, ...p[1].map((v, q) => (q === 1 ? v - 0.005 : v)), [0.058, 0.058, 0.058]);
   }
-  if (k === 'jump') for (const [x, y, z] of [[-0.12, 0.42, -0.25], [0.12, 0.42, -0.25], [0, 0.46, -0.42]]) add(g, S, M(0xf2dcb8), x, y, z, [0.07, 0.05, 0.07]);
+  if (k === 'jump') {
+    // 背上兩條奶油色的紋路、頭上一小撮圓圓的呆毛
+    for (const [z, w] of [[-0.3, 0.2], [-0.5, 0.185]]) tube(g, [-1, -0.5, 0, 0.5, 1].map((u) => { const a = u * 1.0, zz = (z + 0.36) / 0.42, q = Math.sqrt(1 - zz * zz); return [Math.sin(a) * q * 0.405, 0.12 + Math.cos(a) * q * 0.385, z]; }), 0.03, lite);
+    for (const [x, r2, y2] of [[-0.05, 0.05, 0.3], [0.05, 0.055, 0.31], [0, 0.06, 0.34]]) add(h, S, lite, x, y2, 0.02, [r2, r2 * 1.1, r2]);
+  }
   if (k === 'dew') for (const [x, y, z, r] of [[-0.18, 0.42, -0.24, 0.06], [0.14, 0.46, -0.3, 0.075], [0.02, 0.5, -0.48, 0.05], [0.28, 0.34, -0.34, 0.045]]) add(g, S, new THREE.MeshPhysicalMaterial({ color: 0xe8fbff, roughness: 0.02, transparent: true, opacity: 0.75, clearcoat: 1 }), x, y, z, [r, r, r]);
   if (k === 'star') { const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.42 : 1, a = Math.PI / 2 + (i / 10) * Math.PI * 2; st[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
     const geo = new THREE.ExtrudeGeometry(st, { depth: 0.2, bevelEnabled: false }), y = new THREE.MeshBasicMaterial({ color: 0xffe38a });
@@ -84,6 +85,8 @@ function nest(o = {}) {
 const wild = (k, o, look, ry) => { const g = new THREE.Group(); const w = web(1.35, o); w.position.z = -0.25; g.add(w); const br = M(0x6a4a34); tube(g, [[-1.5, -1.6, -0.3], [-1.35, 0, -0.32], [-1.55, 1.6, -0.3]], 0.11, br, 24); tube(g, [[1.45, -1.6, -0.3], [1.5, 0.2, -0.32], [1.3, 1.6, -0.3]], 0.09, br, 24); for (const [x, y, r] of [[-1.3, 0.9, 0.8], [1.25, 1.05, -0.7], [1.35, -0.8, -1], [-1.25, -0.9, 1.1]]) add(g, S, M(0x5f8a4a), x, y, -0.15, [0.2, 0.1, 0.03], [0, 0, r]); const s = spider(k, look); s.rotation.y = ry; s.rotation.x = 0.15; g.add(s); return g; };
 const SC = {
   a: () => [wild('jump', { rings: 5, spokes: 12, th: 0.009, op: 0.55 }, 0.22, 0.3), 0x24333c, 1.6, 2.4, [0, 0.25, 4.4], [0, 0, 0]],
+  a2: () => [wild('jumpB', { rings: 5, spokes: 12, th: 0.009, op: 0.55 }, 0.22, 0.3), 0x24333c, 1.6, 2.4, [0, 0.25, 4.4], [0, 0, 0]],
+  e2: () => [nest({ k: 'jumpB', web: { r: 0.185, rings: 6, spokes: 14, th: 0.0018 }, at: [0.0, 0.40, 0.05] }), 0xefe0c8, 2.1, 1.7, [0.15, 0.62, 1.5], [0, 0.36, 0]],
   b: () => [wild('dew', { rings: 6, spokes: 14, th: 0.009, dew: 0.03, op: 0.7 }, 0, -0.35), 0x24333c, 1.6, 2.4, [0, 0.25, 4.4], [0, 0, 0]],
   c: () => [wild('star', { rings: 6, spokes: 15, th: 0.009, op: 0.5, pat: { f: starP, col: 0xffe38a } }, 0, 0.35), 0x1a2238, 1.6, 2.6, [0, 0.25, 4.4], [0, 0, 0]],
   d: () => [nest({ web: { r: 0.09, rings: 3, spokes: 9, th: 0.0018 }, at: [0.02, 0.14, 0.12], rx: -0.1 }), 0xefe0c8, 2.1, 1.7, [0.15, 0.62, 1.5], [0, 0.36, 0]],
