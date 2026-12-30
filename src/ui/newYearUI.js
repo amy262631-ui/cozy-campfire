@@ -165,7 +165,7 @@ export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, r
         wake?.();
       }
       fw.update(dt);
-      sp.update(dt);
+      sp.update(dt, camera.position);
     },
   };
 }
