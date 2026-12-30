@@ -17,7 +17,7 @@ const RIB = 11;
 const SPREAD = 2.5;
 const SEAT = new Set(['sofa', 'eat', 'sit', 'roast', 'swing', 'stargaze', 'blanket', 'fish', 'boat']);
 const FAN_SEAT = new Set(['sofa', 'sit', 'stargaze']); // 手上沒有別的東西才拿扇子
-const FAN_AGAIN = 25000; // 一直坐著：隔多久再搧一次
+const HOLD = FAN - 0.9; // 坐著就停在「打開」一直搧（作者 12/30 19:56），站起來才往下走收起來
 const ease = (u) => ((u = Math.max(0, Math.min(1, u))), u * u * (3 - 2 * u));
 
 /** 泡泡：透明的圓、邊緣亮、左上一點反光 */
@@ -125,7 +125,7 @@ export function initSpringShow({ scene, camera, people, low = false }) {
   function fan(key, fox, color) {
     const f = makeFan(color);
     fox.torso.add(f.g); // 跟著身體，扇柄貼在右手上
-    fans.push({ key, fox, ...f, t: 0, n: 0 });
+    fans.push({ key, fox, ...f, t: 0, w: 0, n: 0, next: 1.1 });
   }
   const drop = (f) => {
     f.g.removeFromParent();
@@ -134,23 +134,24 @@ export function initSpringShow({ scene, camera, people, low = false }) {
     f.mat.dispose();
   };
   function tick(f, dt, still) {
-    if (!still) f.t = Math.max(f.t, FAN - 0.9); // 站起來就先收
-    f.t += dt;
+    if (!still) f.t = Math.max(f.t, HOLD); // 站起來就收
+    f.t = still && f.t <= HOLD ? Math.min(f.t + dt, HOLD) : f.t + dt;
+    f.w += dt;
     const { t } = f;
     const open = ease((t - 0.25) / 0.6) * (1 - ease((t - FAN + 0.8) / 0.5));
     f.ribs.forEach((m, i) => {
       m.rotation.z = (0.5 - i / (RIB - 1)) * SPREAD * open;
       m.position.z = i * 0.0012;
     });
-    const wave = open * Math.sin(t * 3.2);
+    const wave = open * Math.sin(f.w * 2.9);
     f.fox.fanW = t < FAN - 0.25 ? wave : null; // 右手舉在胸前、跟著搧（ProceduralFox）
     f.g.position.copy(f.fox.arms[1].position);
     f.g.position.y += 0.015;
     f.g.position.z += 0.075;
     f.g.rotation.set(-0.1 + wave * 0.24, -0.12, -0.5 + wave * 0.06);
     f.g.scale.setScalar(Math.max(0.001, ease(t / 0.25) * (1 - ease((t - FAN + 0.25) / 0.25))) * 1.15);
-    if (t > 1.1 && t < FAN - 1.2 && t > 1.1 + f.n * 0.42) {
-      f.n++;
+    if (still && f.w > f.next) {
+      f.next = f.w + (++f.n < 6 ? 0.42 : 5 + Math.random() * 3); // 剛展開飄幾片，之後偶爾一片
       const p = f.g.localToWorld(V((Math.random() - 0.5) * 0.3, 0.24, 0.05));
       const d = V((Math.random() - 0.3) * 0.7, 0.35, 0.8).transformDirection(f.fox.torso.matrixWorld).multiplyScalar(0.95);
       bits.add('leaf', p, d, 0.045 + Math.random() * 0.016, new THREE.Color(LEAF[f.n % 3]), 2.6);
@@ -179,7 +180,7 @@ export function initSpringShow({ scene, camera, people, low = false }) {
         here.set(key, state);
         const ok = now - (s.last ?? -1e9) > 8000; // 站起來又坐下：8 秒內不重複
         if (id === 'hf_dress' && start && sit && !was && ok) (s.last = now), sakura(at);
-        if (id === 'hf_robe' && fox.torso && FAN_SEAT.has(state) && now - (s.last ?? -1e9) > (start ? 8000 : FAN_AGAIN) && !fans.some((f) => f.key === key)) (s.last = now), fan(key, fox, o.c2);
+        if (id === 'hf_robe' && fox.torso && FAN_SEAT.has(state) && !fans.some((f) => f.key === key)) fan(key, fox, o.c2);
         if (id !== 'mm_dress') continue;
         const fish = !!fox.heldFish?.visible;
         if (fish && !s.fish && ok) (s.last = now), pearls(at, ry, o);
