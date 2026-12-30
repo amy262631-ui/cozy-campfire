@@ -8210,6 +8210,11 @@ body.touch .bait-btn.lure-btn, body.touch .bait-btn.bottle-btn.stk { bottom: cal
 .mount-slot em { font-style: normal; color: #9ee6a0; font-size: 11px; }
 .mount-slots.bug-house, .mount-slots.bug-pick { grid-template-columns: repeat(3, 1fr); }
 .bug-pick { max-height: 52vh; overflow: auto; }
+.nest-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0 8px; }
+.nest-card b { color: #ffd27a; }
+.nest-card small { opacity: 0.85; font-size: 13px; }
+.nest-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.nest-btns button { margin: 0; }
 .bug-slot.empty i { font-style: normal; font-size: 28px; line-height: 64px; opacity: 0.6; }
 .mount-fish { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; max-height: 50vh; overflow: auto; }
 .mount-fish button { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; cursor: pointer; }

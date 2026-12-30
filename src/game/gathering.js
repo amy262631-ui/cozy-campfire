@@ -205,6 +205,10 @@ export const GATHER_ITEMS = [
   { id: 'atlas_moth', type: 'bug', icon: '🦋', zh: '皇蛾', rarity: 3, color: 0xc4682e, night: true, lamp: true, from: '2027-02-22', hint: '晚上拿燈照樹幹，翅膀大得像一片落葉' },
   // ---- 🌳 3/15 果樹（fruitTrees.js；tree＝只有搖樹、自己種的樹才有，地上的採集點不會長）----
   { id: 'loquat', type: 'fruit', icon: '🟠', zh: '枇杷', rarity: 2, color: 0xf6a63a, tree: true, from: '2027-03-15', hint: '春天才結果；去迷霧森林搖搖枇杷樹' },
+  // ---- 🕷️ 2/22 蜘蛛（作者 12/30；照蟲一起開；規則 spiders.js）----
+  { id: 'spi_jump', type: 'bug', icon: '🕷️', zh: '小跳蛛', rarity: 1, color: 0xa8764c, night: true, lamp: true, from: '2027-02-22', hint: '晚上拿燈照樹幹，毛茸茸的，會歪頭看你' },
+  { id: 'spi_dew', type: 'bug', icon: '🕷️', zh: '露珠蜘蛛', rarity: 2, color: 0xa9d8c8, night: true, lamp: true, from: '2027-02-22', hint: '晚上拿燈照樹幹，網上掛著亮晶晶的水珠' },
+  { id: 'spi_star', type: 'bug', icon: '🕷️', zh: '星光蜘蛛', rarity: 3, color: 0x3a4c9c, night: true, lamp: true, from: '2027-02-22', hint: '晚上拿燈照樹幹，網織成一顆星星，很少見' },
 ];
 /** 🗓️ 每月限定的東西（不算進全收集） */
 export const isLimited = (x) => !!(x?.month || x?.months);
