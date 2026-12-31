@@ -147,6 +147,7 @@ export function initNewYear({ scene, camera, net, hud, forest, roomOf, player, r
         const left = Math.ceil((countEnd - now) / 1000);
         if (left <= 0) {
           countEnd = 0;
+          if (!fw.on) play(NY_SHOW.ms); // 🎆 12/31 作者「很怕失敗」：倒數到 0 自己先放，不用等伺服器說開始（它最多晚 5 秒；沒收到也放得出來）
           hnyUntil = now + 4000;
           box.hidden = false;
           box.innerHTML = `<b class="ny-hny">${countId === 'cny' ? t('🧧 新年快樂！恭喜發財') : countId === 'jk' ? t('🎆 日本、韓國新年快樂！') : t('🎆 新年快樂！2027')}</b>`;
