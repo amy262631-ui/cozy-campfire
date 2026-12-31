@@ -26,6 +26,9 @@ export function setupParrots({ net, hud, audio, player, remotes, bubbles, modal,
   const setMine = (p) => ((pt = p ?? null), wear());
   net.on('parrot', ({ id, pt: p }) => id !== net.id && remotes.setParrot(id, p));
 
+  let home = null; // 🏠 朋友帳篷裡正在說話的那隻
+  let heardN = 0;
+  let hearing = false;
   // ---------- 說話 ----------
   const last = new Map();
   const say = (key, id, fox, p) => {
@@ -53,6 +56,12 @@ export function setupParrots({ net, hud, audio, player, remotes, bubbles, modal,
   const headOf = (id, out) => {
     if (!String(id).startsWith('prt:')) return null;
     const key = id.slice(4);
+    if (key === 'home') {
+      if (!home?.obj.parent || roomId() !== 'home') return false;
+      home.obj.getWorldPosition(out);
+      out.y -= 0.42;
+      return true;
+    }
     const f = key === 'self' ? player.character : remotes.get(key)?.character;
     if (!f?.parrot) return false;
     f.parrot.obj.getWorldPosition(out);
@@ -167,12 +176,23 @@ export function setupParrots({ net, hud, audio, player, remotes, bubbles, modal,
     open,
     setMine,
     headOf,
-    /** 帳篷的棲木、鳥籠：自己的打開面板；別人家的打招呼 */
-    greet(isMine, pop) {
+    /** 帳篷的棲木、鳥籠：自己的打開面板；別人家的說主人教過的句子（12/31），一次一句輪著說 */
+    async greet(isMine, pop, g) {
       if (isMine) return open();
+      const birds = g?.mesh?.userData.birds ?? [];
+      if (!birds.length) return hud.toast(t('🦜 鸚鵡現在不在家，晚點再來看看'), 2600);
+      if (hearing) return;
+      hearing = true;
+      const n = heardN++;
+      const b = birds[n % birds.length]; // 兩隻輪流
+      const r = net.online ? await net.request('parrotHear', { k: b.k }) : null;
+      hearing = false;
+      if (!b.obj.parent) return; // 問的時候離開了
+      const list = r?.ok && r.w.length ? r.w : BASE_WORDS.map((x) => t(x));
+      home = b;
+      b.b.talk = 1.6;
       audio.sfx('ding');
-      pop('🦜');
-      hud.toast(t('🦜 「你好！」'), 2000);
+      bubbles.show('prt:home', `🦜 ${list[Math.floor(n / birds.length) % list.length]}`);
     },
     FEED_DAY,
   };

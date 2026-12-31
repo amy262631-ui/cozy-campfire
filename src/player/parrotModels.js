@@ -259,8 +259,9 @@ export function buildParrotFurn(id, g, birds = []) {
     add(birds[0], sw, 0, -0.492, 0.92);
     g.add(w, sw);
   }
-  g.userData.tick = (_dt, time) => {
-    list.forEach((b, i) => idleParrot(b, time, i + 1.7));
+  g.userData.birds = list.map((b, i) => ({ k: birds.filter(Boolean)[i], obj: b.obj, b })); // 🦜 按一下會說話（ParrotUI greet）
+  g.userData.tick = (dt, time) => {
+    list.forEach((b, i) => ((b.talk = Math.max(0, (b.talk ?? 0) - dt)), idleParrot(b, time, i + 1.7, { talk: b.talk > 0, fly: b.talk > 0 ? 0.35 : 0 })));
     if (sw) sw.rotation.x = Math.sin(time * 1.5) * (list.length ? 0.09 : 0.02);
   };
   g.userData.tick(0, 0);

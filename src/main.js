@@ -11674,7 +11674,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       popEmoji('☕');
       return hud.toast(t('☕ 煮了一杯香香的咖啡，暖呼呼的'));
     }
-    if (id === 'parrot') return parrots.greet(mine, popEmoji); // 🦜
+    if (id === 'parrot') return parrots.greet(mine, popEmoji, g); // 🦜
     if (id === 'carousel') return carousel.wind(g); // 🎠
     if (id === 'bughouse') return openBugHouse(mine, g?.nth ?? 0);
     if (id === 'spidernest') return openSpiderNest(mine, g);

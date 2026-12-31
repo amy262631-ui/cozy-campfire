@@ -51,6 +51,12 @@ export function createParrots({ dayKey }) {
   /** 沒帶出門的：站在帳篷的棲木、鳥籠上 */
   const homeList = (w) => PARROTS.map((x) => x.id).filter((k) => w?.prt?.b?.[k] && w.prt.on !== k);
 
+  /** 朋友來帳篷按棲木、鳥籠：這隻學過的句子；安靜＝不講教過的（回傳 []，前端說「你好！」） */
+  function heard(w, k) {
+    if (!parrotOpen() || !homeList(w).includes(k)) return null;
+    return w.prt.q ? [] : (w.prt.b[k].w ?? []);
+  }
+
   function buy(w, k) {
     if (!parrotOpen() || !Object.hasOwn(PARROT_BY_ID, k)) return { err: 'later' };
     if (bird(w, k)) return { err: 'owned' };
@@ -104,5 +110,5 @@ export function createParrots({ dayKey }) {
     b.w.splice(i, 1);
     return {};
   }
-  return { pub, view, homeList, buy, set, feed, teach, forget };
+  return { pub, view, homeList, heard, buy, set, feed, teach, forget };
 }

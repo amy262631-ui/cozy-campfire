@@ -7385,6 +7385,13 @@ io.on('connection', (socket) => {
     if (!r.err) bump('parrotFeed');
     parrotDone(ack, r, { fav: r.fav, up: r.up, basket: wal.bk });
   });
+  // 🏠 12/31 作者「可」：去別人帳篷按鸚鵡，說主人教牠的句子
+  socket.on('parrotHear', (data = {}, ack) => {
+    if (!player || roomId !== 'home') return ack?.({ ok: false });
+    const w = players[homeOwner];
+    const words = w ? parrots.heard(w, String(data.k ?? '')) : null;
+    ack?.(words ? { ok: true, w: words } : { ok: false });
+  });
   let lastTeach = 0;
   socket.on('parrotTeach', (data = {}, ack) => {
     if (noBird(ack)) return;

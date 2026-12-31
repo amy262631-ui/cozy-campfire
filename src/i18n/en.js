@@ -9116,4 +9116,5 @@ export const EN = {
   "玄鳳黃": "Cockatiel Yellow",
   "鳳頭白": "Cockatoo White",
   "🦜 說話時，帽子上的鸚鵡會學你最後幾個字；戴別的帽子，連帽會收起來": "🦜 When you chat, the parrot on the hood repeats your last words. Wear another hat and the hood folds away",
+  "🦜 鸚鵡現在不在家，晚點再來看看": "🦜 No parrot at home right now. Come back later",
 };
