@@ -1,0 +1,1 @@
+(setsid nohup bash /tmp/rn.sh "$@" >/dev/null 2>&1 &); sleep 4; while pgrep -f "rn.sh $1" >/dev/null; do sleep 2; done; ls /home/claude/cc-shop/server/data | wc -l; cut -c1-420 /tmp/a.txt | grep -v "^- "

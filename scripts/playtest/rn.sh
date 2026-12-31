@@ -1,0 +1,1 @@
+cd /home/claude/cc-shop; npx vite build 2>&1 | grep -i "error" ; [ -d server/data ] || exit 1; cp -r server/data /tmp/data_bk; (T=420 PYTHONUNBUFFERED=1 timeout 430 bash /tmp/shot/run.sh $1 "$2" >/tmp/a.txt 2>&1); rm -rf server/data; mv /tmp/data_bk server/data; ls server/data | wc -l; grep -v "proxy\|pass_sink" /tmp/a.txt | cut -c1-1500

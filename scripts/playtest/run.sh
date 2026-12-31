@@ -1,0 +1,1 @@
+pkill -9 -f "user-data-dir=/tmp/shot/prof"; pkill -9 -f "^node .*server/index.js$"; sleep 1; rm -f /tmp/shot/prof*/Singleton*; cd /tmp/shot; timeout ${T:-110} python3 "$@" 2>&1 | grep -v "agent-proxy"
