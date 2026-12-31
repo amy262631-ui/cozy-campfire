@@ -9090,4 +9090,7 @@ export const EN = {
   "明天回來，送你 {icon} {name}": "Come back tomorrow for {icon} {name}",
   "{n} 天後回來，送你 {icon} {name}": "Come back in {n} days for {icon} {name}",
   "好，明天見 🌙": "OK, see you tomorrow 🌙",
+  "你有 {n} 顆松果，夠搭一頂自己的帳篷了 ⛺": "You have {n} pinecones — enough for your own tent ⛺",
+  "🏕️ 搭起我的帳篷（{p} 🌰）": "🏕️ Set up my tent ({p} 🌰)",
+  "⛺ 歡迎回家！這頂帳篷是你的了，關掉網頁再來都還在": "⛺ Welcome home! This tent is yours — it will be here when you come back",
 };

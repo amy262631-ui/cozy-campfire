@@ -6382,6 +6382,9 @@ body.stage-2 .idea-chip {
 .fish-modal-card:has(.seeyou-gift) .fish-modal-close { display: none; }
 .seeyou-gift img { display: block; margin: 0 auto; border-radius: 18px; background: rgba(255, 245, 230, 0.12); }
 .seeyou-gift > i { display: block; font-style: normal; font-size: 64px; line-height: 1.3; }
+.seeyou-gift .seeyou-have { font-size: 14px; margin: 0 0 6px; opacity: 0.9; }
+.seeyou-link { background: none; color: #ffd9b0; font-size: 13px; padding: 6px; margin: 0; text-decoration: underline; }
+.seeyou-save:disabled { opacity: 0.5; }
 .seeyou-gift p { font-size: 17px; margin: 10px 0; }
 .camp-btn.tip-glow { animation: tipGlow 1.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .camp-btn.tip-glow { animation: none; outline: 3px solid #ffc440; } }

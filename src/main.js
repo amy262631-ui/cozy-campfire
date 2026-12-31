@@ -10081,8 +10081,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       audio.sfx('bell');
       if (id === 'tent') {
         setStage(4, true);
-        hud.toast(t('⛺ 你有自己的帳篷了！按「🧭 去哪裡 → 🏠 我的帳篷」進去布置'), 5000);
-        if (net.online && !hasAccount()) setTimeout(showSaveNudge, 1200);
+        if (!quiet) hud.toast(t('⛺ 你有自己的帳篷了！按「🧭 去哪裡 → 🏠 我的帳篷」進去布置'), 5000);
+        if (net.online && !hasAccount()) setTimeout(whenFree, quiet ? 150000 : 1200, showSaveNudge); // 🌱 quiet＝新手卡片直接買：先讓他逛自己的家，2 分半後再請他存檔
       }
       else if (id.startsWith('shape_')) {
         const sh = TENT_SHAPE_BY_ID[id.slice(6)];
@@ -12342,15 +12342,30 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         hud.onMeClick?.({ focusAccount: true });
       });
       body.querySelector('#seeyou-ok')?.addEventListener('click', () => modal.close());
+      // 🏕️ 12/31 作者「好」：第一天就有家 → 按一下直接買好、帶他進去
+      body.querySelector('#seeyou-tent')?.addEventListener('click', async (e) => {
+        const b = e.currentTarget;
+        if (b.disabled) return;
+        b.disabled = true;
+        const ok = await buyItem('tent', 0, true);
+        if (!body.isConnected || !modal.isOpen) return; // 等的時候自己關掉了：買好了，但不硬拉走
+        modal.close();
+        if (!ok) return;
+        if (actions.state !== 'free') actions.stop();
+        goHome();
+        setTimeout(() => inMyHome() && hud.toast(t('⛺ 歡迎回家！這頂帳篷是你的了，關掉網頁再來都還在'), 6000), 2500);
+      });
     };
     if (gift) {
       const n = myNb.next - myNb.d;
+      const tent = !!myHome && !myHome.tent && pinecones >= TENT_PRICE;
       const pic = gift.type === 'outfit' ? `<img src="/pics/o/${gift.id}.webp" alt="" width="120" height="120">` : `<i>${gift.icon}</i>`;
       return modal.open(t('🎉 你學會了！'), `
       <div class="seeyou seeyou-gift">${pic}
         <p><b>${n === 1 ? t('明天回來，送你 {icon} {name}', { icon: gift.icon, name: nbName(gift) }) : t('{n} 天後回來，送你 {icon} {name}', { n, icon: gift.icon, name: nbName(gift) })}</b></p>
-        <button type="button" class="seeyou-save" id="seeyou-ok">${t('好，明天見 🌙')}</button>
-        ${saved ? '' : `<button type="button" class="seeyou-save seeyou-alt" id="seeyou-save">${t('👤 建立帳號存檔（30 秒）')}</button>`}
+        ${tent ? `<p class="seeyou-have">${t('你有 {n} 顆松果，夠搭一頂自己的帳篷了 ⛺', { n: pinecones })}</p><button type="button" class="seeyou-save" id="seeyou-tent">${t('🏕️ 搭起我的帳篷（{p} 🌰）', { p: TENT_PRICE })}</button>` : ''}
+        <button type="button" class="seeyou-save${tent ? ' seeyou-alt' : ''}" id="seeyou-ok">${tent ? t('之後再說') : t('好，明天見 🌙')}</button>
+        ${saved ? '' : `<button type="button" class="seeyou-save ${tent ? 'seeyou-link' : 'seeyou-alt'}" id="seeyou-save">${t('👤 建立帳號存檔（30 秒）')}</button>`}
       </div>`, wire);
     }
     modal.open(t('🌙 明天見！'), `
