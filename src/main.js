@@ -94,6 +94,7 @@ import { tmOpen } from './game/treasureMap.js';
 import { setupSquirrels } from './ui/SquirrelUI.js'; // 🐿️ 4/2 松鼠搗蛋
 import { mazeMakeup, mazeOpen } from './game/mistMaze.js';
 import { setupHandHold } from './ui/HandHold.js'; // 🤝 12/26 牽手
+import { setupCocoa } from './ui/CocoaUI.js'; // ☕ 12/31 請新朋友喝熱可可
 import { setupParrots } from './ui/ParrotUI.js'; // 🦜 3/15 鸚鵡
 import { parrotOpen } from './game/parrots.js';
 import { setupFruitTrees } from './ui/FruitTreeUI.js'; // 🌳 3/15 搖樹、木桶果樹
@@ -2122,6 +2123,7 @@ async function init() {
   let starGaze = null; // 🔭 12/29 望遠鏡看星星（ui/StarGaze.js）
   let tmap = null; // 🗺️ 1/25 每週藏寶圖（ui/TreasureMapUI.js）
   let hand = null; // 🤝 12/26 牽手（ui/HandHold.js）
+  let cocoa = null; // ☕ 12/31 請新朋友喝熱可可（ui/CocoaUI.js）
   let parrots = null; // 🦜 3/15 鸚鵡（ui/ParrotUI.js）
   let myPt = null;
   let fruitUI = null; // 🌳 3/15 搖樹、木桶果樹（ui/FruitTreeUI.js）
@@ -9280,6 +9282,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     },
   });
   social.onHand = () => hand.ask(); // 已經牽著也可以再牽一個
+  cocoa = setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, actions, isNew: () => myAge < 1, walking: () => !!autoWalk, tipOnce }); // ☕ 12/31 請新朋友喝熱可可
   // 🚧 12/30 要去的地方滿了：伺服器沒讓他過去，畫面也要回到原本的地方（不然別人會看到他在營火上釣魚）
   roomMgr.sendBack = (to, quiet) => {
     if (!quiet) hud.toast(fullMsg(), 4000);
@@ -12859,6 +12862,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     placeFurnPop();
     pillionTick();
     hand?.update(dt); // 🤝
+    cocoa?.update(); // ☕
     mazeView();
     const action = actions.update(dt, input.hasMoveInput);
     player.update(dt, input, cameraRig.yaw, room, elapsed, action);

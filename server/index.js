@@ -113,6 +113,7 @@ import { lampOn, lampOpen, BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX } from '../src/gam
 import { createTreasureMap } from './handlers/treasureMap.js'; // 🗺️ 1/25 每週藏寶圖
 import { createRideCarry } from './handlers/rideCarry.js';
 import { createHandHold } from './handlers/handHold.js'; // 🤝 12/26 牽手
+import { createCocoa } from './handlers/cocoa.js'; // ☕ 12/31 請新朋友喝熱可可
 import { createParrots } from './handlers/parrots.js'; // 🦜 3/15 鸚鵡
 import { createSquirrels } from './handlers/squirrels.js'; // 🐿️ 4/2 松鼠搗蛋
 import { sqOn } from '../src/game/squirrel.js';
@@ -4987,6 +4988,7 @@ setInterval(nightWater.tick, 5000);
 const lampBugs = createLampBugs({ totals, saveJson, boost: (ty) => (ty === 'fruit' && sqOn() ? 'acorn' : todaySpecial().gather) }); // 🔦 2/22 迷霧森林照蟲（🐿️ 松鼠搗蛋那幾天橡實多一些）
 const treasureMap = createTreasureMap({ dayKey: () => dayKey() }); // 🗺️ 1/25
 const rides = createRideCarry({ io }); // 🚲🚙 12/31 載人跨區不掉人
+const cocoa = createCocoa({ io, players, dayKey: () => dayKey(), save: () => saveJson('players.json', players), bump: (k) => bump(k) }); // ☕ 12/31 請新朋友喝熱可可
 const hands = createHandHold({ io, bump: (k) => bump(k) }); // 🤝 12/26 牽手（最多 20 個人一串）
 const squirrels = createSquirrels({ io, players, totals, saveJson, dayKey: () => dayKey(), hands, bump: (k) => bump(k), onGot: (vid) => titleCheckVid(vid), isEmpty: (rk) => !io.sockets.adapter.rooms.get(rk)?.size }); // 🐿️ 4/2 松鼠搗蛋
 setInterval(squirrels.tick, 1000);
@@ -5077,7 +5079,7 @@ function rpCatchUp(sock, ch, rk) {
   }
 }
 
-const publicInfo = (p) => ({ hd: p.hd || undefined, hk: p.hk, ht: p.ht, id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, oc: p.oc, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, bg: p.bg?.[2] > Date.now() ? p.bg : undefined, pt: (p.vid && parrots.pub(players[p.vid])) || undefined, ow: p.ow > Date.now() ? p.ow : undefined, ...rpPublic(p), ti: p.vid ? titles.tiOf(players[p.vid]) : undefined, eg: p.eg || undefined, nys: p.nys || undefined, wk: open1204() ? wkRank(p.vid) || undefined : undefined, s: packState(p) }); // dk：🦆 小鴨跟到幾點
+const publicInfo = (p) => ({ cf: (p.vid && cocoa.left(players[p.vid])) || undefined, hd: p.hd || undefined, hk: p.hk, ht: p.ht, id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, oc: p.oc, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, bg: p.bg?.[2] > Date.now() ? p.bg : undefined, pt: (p.vid && parrots.pub(players[p.vid])) || undefined, ow: p.ow > Date.now() ? p.ow : undefined, ...rpPublic(p), ti: p.vid ? titles.tiOf(players[p.vid]) : undefined, eg: p.eg || undefined, nys: p.nys || undefined, wk: open1204() ? wkRank(p.vid) || undefined : undefined, s: packState(p) }); // dk：🦆 小鴨跟到幾點
 
 /** 某個分流的某個房間，給新進玩家的完整資料 */
 function roomSnapshot(c, rid, selfId) {
@@ -6133,6 +6135,7 @@ io.on('connection', (socket) => {
   });
   squirrels.wire(socket, () => ({ player, wal, rkey, roomId })); // 🐿️
   hands.wire(socket, () => ({ player, rkey, roomId, zone: campZone, owner: homeOwner }));
+  cocoa.wire(socket); // ☕
   // 🚧 12/30 前端核對自己在哪裡（只回一個字，很省）
   socket.on('where', (_d, ack) => ack?.({ ok: !!player, at: roomId }));
   socket.on('switchRoom', (data = {}, ack) => {

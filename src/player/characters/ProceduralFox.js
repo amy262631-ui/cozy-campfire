@@ -16,6 +16,7 @@ import { buildCream } from '../cream.js'; // 🍰 驚喜箱的奶油臉
 import { stickOut } from '../outfitManga.js';
 import { boxTick, BODY_BOX } from '../outfitBox.js'; // 📦 紙箱機器人
 import { kiteOn, kiteOff, kiteTick, kiteHand } from '../kite.js'; // 🪁 我的魚風箏
+import { buildCocoaMug } from '../cocoaMug.js'; // ☕ 熱可可
 import { balloonOn, balloonOff, balloonTick, balloonHand } from '../balloon.js'; // 🎈 造型氣球
 import { bugSuitOn, bugSuitOff, bugSuitTick } from '../outfitBug.js'; // 🐛🦋 毛毛蟲變蝴蝶裝
 import { mermaidWear, mermaidTick } from '../outfitMermaid.js'; // 🧜‍♀️ 珍珠人魚的魚尾
@@ -929,6 +930,12 @@ export class ProceduralFox {
     this.eatFood.material.color.set(color);
   }
 
+  /** ☕ 接下來這一口喝的是熱可可（自己和朋友的畫面都由 cocoa 通知叫） */
+  sipCocoa() {
+    if (!this.cocoaMug) this.eatBowl.parent.add((this.cocoaMug = buildCocoaMug()));
+    this._cocoaEnd = performance.now() + 5000;
+  }
+
   setPose(name) {
     if (name === this.pose) return;
     this.pose = name;
@@ -1253,9 +1260,20 @@ export class ProceduralFox {
     const kind = this.eatKind;
     // 手上的棉花糖：咬一口小一點，咬第二口就吃完了
     // 🍲 吃料理：碗捧在左手，吃到 1.4 秒（開始開心反應）才收起來；不拿棉花糖
-    this.eatBowl.visible = on && this.eatDish && pt < 1.45;
+    if (this._cocoaEnd && !on && (this._cupOn || performance.now() > this._cocoaEnd)) this._cocoaEnd = 0; // 喝完了，或 5 秒內沒喝到（正在忙）
+    const cup = on && !!this._cocoaEnd;
+    this._cupOn = cup; // ☕ 熱可可：不拿碗、不拿棉花糖，右手捧杯子
+    if (this.cocoaMug) {
+      this.cocoaMug.visible = cup;
+      if (cup) {
+        this.cocoaMug.position.copy(this.arms[1].position).add(this._cupOff ?? (this._cupOff = new THREE.Vector3(-0.04, 0.025, 0.07)));
+        this.cocoaMug.rotation.x = pt < 1.4 ? -0.35 : 0;
+        this.cocoaMug.userData.tick(t);
+      }
+    }
+    this.eatBowl.visible = on && this.eatDish && pt < 1.45 && !cup;
     if (this.eatBowl.visible) this.eatBowl.position.copy(this.arms[0].position).add(this._bowlOff ?? (this._bowlOff = new THREE.Vector3(0.06, 0.04, 0.06)));
-    const left = !on || this.eatDish ? 0 : pt < 0.5 ? 1 : pt < 0.9 ? 0.62 : pt < (kind === 0 ? 1.25 : 1.15) ? 0.4 : 0;
+    const left = !on || cup || this.eatDish ? 0 : pt < 0.5 ? 1 : pt < 0.9 ? 0.62 : pt < (kind === 0 ? 1.25 : 1.15) ? 0.4 : 0;
     this.eatMallow.visible = left > 0;
     if (left > 0) {
       this.eatMallow.position.copy(this.arms[1].position).add(this._eatOff ?? (this._eatOff = new THREE.Vector3(-0.02, 0.07, 0.05)));

@@ -405,6 +405,7 @@ export class RemotePlayers {
     p.hd = info.hd ?? null; // 🤝 牽著前面的誰
     p.hk = info.hk ?? null; // [帶路的人, 排第幾]
     p.ht = info.ht ?? null; // 帶路的人：[幾個人, 開放加入]
+    p.cf = info.cf ?? 0; // ☕ 今天剛來的新朋友：還能被請幾次熱可可
     this.scene.add(p.group);
     return p;
   }
