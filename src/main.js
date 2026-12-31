@@ -6644,12 +6644,14 @@ async function init() {
   let pillionSaid = 0;
   let pillionLostAt = 0; // 從什麼時候開始看不到騎車的人
   let pillionName = '';
-  const pillionFollow = (from, zone, how) => {
+  let pillionN = 0;
+  const pillionFollow = (from, zone, how, n) => {
+    if (n !== pillionN) return; // 12/31 車主又換區了：只去最新的那一區
     const inCar = campCar.rides(from);
     if ((!inCar && (actions.state !== 'pillion' || actions.pillionOf !== from)) || roomMgr.current !== rooms.campground) return;
     pillionCarryUntil = performance.now() + 6000;
     if (inCar) campCar.carrying();
-    if (zoneBusy) return void setTimeout(() => pillionFollow(from, zone, how), 300); // 剛換過區還在忙：等一下再跟
+    if (zoneBusy) return void setTimeout(() => pillionFollow(from, zone, how, n), 300); // 剛換過區還在忙：等一下再跟
     switchZone(zone, how).then(() => {
       pillionCarryUntil = performance.now() + 6000; // 12/31 手機慢：從「到了」開始算，不要還在載入就超過時間
       pillionLostAt = 0;
@@ -6657,7 +6659,7 @@ async function init() {
       net.socket?.emit('pillionOn', { of: from });
     });
   };
-  net.on('pillionCarry', ({ from, zone, how } = {}) => pillionFollow(from, zone, how));
+  net.on('pillionCarry', ({ from, zone, how } = {}) => pillionFollow(from, zone, how, ++pillionN));
   // 騎車的人回營火、去別的地方（不是換區）：後座馬上下車
   net.on('playerLeft', ({ id, to }) => {
     if (actions.state === 'pillion' && id === actions.pillionOf && to && to !== 'campground') pillionLostAt = -1;

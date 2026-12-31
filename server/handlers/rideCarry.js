@@ -9,13 +9,13 @@ export function createRideCarry({ io }) {
   const on = new Map(); // 乘客 socket.id → { of 車主, at }
   const ctx = (id) => io.sockets.sockets.get(id)?.data.handCtx?.() ?? null; // 跟牽手共用：{ player, rkey, roomId, zone }
 
-  function check(rider) {
+  function check(rider, again) {
     const r = on.get(rider);
     if (!r) return;
     if (Date.now() - r.at > KEEP) return void on.delete(rider);
     const a = ctx(rider);
     const b = ctx(r.of);
-    if (!a?.rkey || !b?.rkey || a.rkey === b.rkey || a.roomId !== 'campground' || b.roomId !== 'campground') return;
+    if (!a?.rkey || !b?.rkey || (a.rkey === b.rkey && !again) || a.roomId !== 'campground' || b.roomId !== 'campground') return;
     io.sockets.sockets.get(rider).emit('pillionCarry', { from: r.of, zone: b.zone, how: null });
   }
   return {
@@ -30,7 +30,7 @@ export function createRideCarry({ io }) {
       const mine = on.get(id);
       if (mine) mine.at = Date.now();
       check(id);
-      for (const [r, x] of on) if (x.of === id) (x.at = Math.max(x.at, Date.now() - KEEP + 9000)), check(r);
+      for (const [r, x] of on) if (x.of === id) (x.at = Math.max(x.at, Date.now() - KEEP + 9000)), check(r, true); // 同一區也說：乘客可能還排著要去別區
     },
     left: (id) => on.delete(id),
   };

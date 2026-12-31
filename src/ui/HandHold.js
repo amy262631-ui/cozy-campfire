@@ -356,6 +356,7 @@ export function setupHandHold({ camera, lowFx, bubbles, net, hud, audio, player,
         const say = bubbles?.items.get(r.id);
         if (say) V.y = Math.max(V.y, say.sprite.position.y + say.sprite.scale.y / 2 + 0.05);
         V.project(camera);
+        if (((1 - V.y) / 2) * innerHeight < 175) V.copy(r.group.position).setY(r.group.position.y - 0.35).project(camera); // 太靠近上面的選單：改放腳邊
       }
       const show = ok && V.z < 1 && Math.abs(V.x) < 0.95 && Math.abs(V.y) < 0.95;
       if (b.hidden === show) b.hidden = !show;
