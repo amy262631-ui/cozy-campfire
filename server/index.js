@@ -6638,7 +6638,7 @@ io.on('connection', (socket) => {
     wal.kid = 1;
     { const d = today(); d.kid ??= {}; d.kid.done = (d.kid.done ?? 0) + 1; saveJson('stats.json', stats); }
     award(20, 'kid', true);
-    cocoa.kidDone(player.vid); // ☕ 3 分鐘沒人請他喝熱可可 → 熊老闆請
+    cocoa.kidDone(player.vid); // ☕ 20 秒後冒出馬克杯，再 90 秒沒人請就由居民、熊老闆請
     ack?.({ ok: true });
   });
 

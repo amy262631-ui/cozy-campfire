@@ -5,13 +5,13 @@
  */
 import * as THREE from 'three';
 import { t } from '../i18n/i18n.js';
-import { COCOA_NEAR } from '../game/cocoa.js';
+import { COCOA_NEAR, COCOA_WAIT } from '../game/cocoa.js';
 
 const SEE = 9; // 多遠看得到頭上的馬克杯
 /** 馬克杯圖案（作者 12/31 選 B：圓圈裡畫馬克杯；自己畫的，每支手機都長一樣） */
 const MUG = `<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="2.2" opacity=".85"><path d="M13 9c-2.5-3 2-4 0-7"/><path d="M21 9c-2.5-3 2-4 0-7"/></g><path d="M29 18h3.5a5 5 0 0 1 0 11H28" fill="none" stroke="#e9bf86" stroke-width="3.2"/><path d="M5 15h25v14a7 7 0 0 1-7 7H12a7 7 0 0 1-7-7z" fill="#fff1d8" stroke="#a8703c" stroke-width="1.8"/><ellipse cx="17.5" cy="15" rx="12.5" ry="3.6" fill="#6a3f26" stroke="#a8703c" stroke-width="1.8"/><rect x="10" y="10.5" width="6.5" height="5.5" rx="1.8" fill="#fff" transform="rotate(-10 13 13)"/><rect x="18" y="10.8" width="6.2" height="5.2" rx="1.8" fill="#ffd9e2" transform="rotate(12 21 13)"/><path d="M17.5 31c-6-4-4.6-7.6-2.2-7.6 1.300 0 2.200 1.300 2.200 1.300s.9-1.300 2.200-1.300c2.400 0 3.800 3.600-2.200 7.600z" fill="#f0788c"/></svg>`;
 
-export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, actions, isNew, walking, tipOnce, setHome }) {
+export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, actions, isNew, walking, tipOnce, setHome, covered }) {
   const V = new THREE.Vector3();
   const can = new Map(); // 新朋友 id → 我還能不能請他（第一次看到時問伺服器一次）
   let sipAt = -1e9; // 上次被請喝是什麼時候
@@ -59,6 +59,7 @@ export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, 
     if (now > nextAt) {
       nextAt = now + 300;
       pick();
+      drinkLater(now);
     }
     pills.forEach((b, i) => {
       const r = near[i];
@@ -87,7 +88,22 @@ export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, 
     });
   }
 
-  net.on('cocoa', ({ from, to, fn, tn, by } = {}) => {
+  net.on('cocoaOn', ({ id } = {}) => {
+    const r = remotes.get(id);
+    if (r) (r.cf = 1), can.delete(id); // 剛做完新手任務：重新問一次能不能請
+  });
+  /** 能好好喝的時候：沒在釣魚、烤東西、走路，也沒有視窗蓋著 */
+  const calm = () => ['free', 'sofa'].includes(actions.state) && !walking() && !covered();
+  let later = []; // 忙的時候被請：先記著，停下來再喝（作者 12/31 16:44：任務中、釣魚中被請沒感受）
+  net.on('cocoa', (d = {}) => {
+    if (d.to === net.id && !calm()) return void later.push({ d, end: performance.now() + COCOA_WAIT });
+    drink(d);
+  });
+  function drinkLater(now) {
+    if (!later.length) return;
+    if (calm() || now > later[0].end) drink(later.shift().d);
+  }
+  const drink = ({ from, to, fn, tn, by }) => {
     const me = net.id === to ? from ?? 'bear' : net.id === from ? to : null; // 熊老闆不在這張地圖：from 是空的
     for (const id of [from, to]) {
       const ch = id === net.id ? player.character : remotes.get(id)?.character;
@@ -112,15 +128,17 @@ export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, 
     }[by];
     if (LINE) return void hud.toast(LINE(), 5500);
     hud.toast(net.id === to ? t('☕ {name} 請你喝熱可可，歡迎來到營地！', { name: fn }) : t('☕ 你請 {name} 喝了熱可可', { name: tn }), 4500);
-  });
+  };
 
   // 第一次被請：杯子留給他（喝完再說，不跟上一句疊在一起）
   net.on('cocoaMug', ({ home } = {}) => {
     if (home) setHome(home);
-    setTimeout(() => {
+    const say = () => {
+      if (later.length || performance.now() - sipAt < 5500) return void setTimeout(say, 2000); // 還沒喝到、剛喝：喝完再說
       audio.sfx('bell');
       hud.toast(home?.tent ? t('☕ 杯子送你留作紀念！回帳篷按「🛠️ 布置」擺出來') : t('☕ 杯子送你留作紀念！有了自己的帳篷，就能擺在家裡'), 6000);
-    }, 6000);
+    };
+    setTimeout(say, 6000);
   });
 
   return { update };

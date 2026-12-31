@@ -5,6 +5,9 @@
  *   前端 ui/CocoaUI.js、伺服器 server/handlers/cocoa.js 共用
  */
 export const COCOA_BACK = 5 * 60000; // 離開多久以內回來，還算同一趟
-export const COCOA_BEAR = 3 * 60000; // 新手任務做完多久還沒人請 → 熊老闆請
-export const COCOA_BEAR2 = 8 * 60000; // 任務沒做完的人：進來多久還沒人請 → 熊老闆請
+/** 作者 12/31 16:44「通常在釣魚完成之後，不然都在任務階段沒感受」：新手任務做完才冒出馬克杯 */
+export const COCOA_READY = 20000; // 做完任務多久冒出馬克杯（先讓「你學會了」卡片跳完）
+export const COCOA_READY2 = 6.5 * 60000; // 任務一直沒做完的人：進來多久才冒
+export const COCOA_BEAR = 90000; // 冒出馬克杯多久還沒人請 → 露露、小橡、熊老闆請
+export const COCOA_WAIT = 120000; // 正在釣魚、走路時被請：等他停下來再喝，最多等多久
 export const COCOA_NEAR = 3; // 多近才能請
