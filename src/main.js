@@ -94,6 +94,7 @@ import { tmOpen } from './game/treasureMap.js';
 import { setupSquirrels } from './ui/SquirrelUI.js'; // 🐿️ 4/2 松鼠搗蛋
 import { mazeMakeup, mazeOpen } from './game/mistMaze.js';
 import { setupHandHold } from './ui/HandHold.js'; // 🤝 12/26 牽手
+import { echoOf } from './player/outfitParrot.js'; // 🦜 學舌
 import { setupCocoa } from './ui/CocoaUI.js'; // ☕ 12/31 請新朋友喝熱可可
 import { setupParrots } from './ui/ParrotUI.js'; // 🦜 3/15 鸚鵡
 import { parrotOpen } from './game/parrots.js';
@@ -717,6 +718,17 @@ async function init() {
     aboveFish(r.character, out);
     return true;
   };
+  /** 🦜 鸚鵡連帽斗篷：說完話 1.2 秒後，帽子上的鸚鵡學最後幾個字；肩上的鸚鵡也跟著動。聊天的 🎣 消息關掉就不學 */
+  const parrotEcho = (id, text) => {
+    const w = echoOf(text);
+    if (!w) return;
+    setTimeout(() => {
+      const fox = id === 'self' ? player.character : remotes.get(id)?.character;
+      if (!fox?.prtHood || document.body.classList.contains('feed-off') || roomMgr?.current.id === 'tent_focus') return;
+      bubbles.show(`echo:${id}`, w, { of: id, side: true });
+      if (fox.parrot) fox.parrot.talk = 1.4;
+    }, 1200);
+  };
   const social = new SocialPanel({
     onEmote: (id) => {
       actions.emote(id);
@@ -735,6 +747,7 @@ async function init() {
     },
     onChat: (text) => {
       bubbles.show('self', text);
+      parrotEcho('self', text);
       social.addLog(myName, text, { mine: true });
       net.chat(text);
       if (!net.online) social.addLog('', t('（單人模式：只有你自己看得到）'), { system: true });
@@ -8995,6 +9008,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   net.on('lakeNews', (item) => lakeNews.push(item));
   net.on('chat', ({ id, name, text }) => {
     if (id === net.id) return;
+    if (id !== 'staff') parrotEcho(id, text); // 🦜
     if (id !== 'staff') bubbles.show(id, text); // 💬 12/9 作者從後台公開說話：沒有人物，只出現在聊天框
     const line = social.addLog(name, text);
     // 🛡️ 12/20 管理員：點聊天紀錄裡的名字 → 管理

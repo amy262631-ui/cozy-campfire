@@ -19,6 +19,7 @@ import { kiteOn, kiteOff, kiteTick, kiteHand } from '../kite.js'; // 🪁 我的
 import { buildCocoaMug } from '../cocoaMug.js'; // ☕ 熱可可
 import { balloonOn, balloonOff, balloonTick, balloonHand } from '../balloon.js'; // 🎈 造型氣球
 import { bugSuitOn, bugSuitOff, bugSuitTick } from '../outfitBug.js'; // 🐛🦋 毛毛蟲變蝴蝶裝
+import { parrotCapeWear } from '../outfitParrot.js'; // 🦜 鸚鵡連帽斗篷
 import { mermaidWear, mermaidTick } from '../outfitMermaid.js'; // 🧜‍♀️ 珍珠人魚的魚尾
 import { setBugOn, placeBugOn, bugOnTick } from '../bugOn.js';
 import { setParrot, placeParrot, parrotTick } from '../parrotOn.js'; // 🦜 3/15
@@ -1007,7 +1008,8 @@ export class ProceduralFox {
       this.blanket.body.visible = this.blanket.hood.visible = visible;
       if (this.outfit?.back) this.outfit.back.visible = !visible;
       if (this.outfit?.head) this.outfit.head.visible = !visible;
-      if (this.outfit?.hair) this.outfit.hair.visible = !visible;
+      if (this.prtHood) this.prtHood.visible = !visible;
+      if (this.outfit?.hair) this.outfit.hair.visible = !visible && !this.prtHood;
     }
   }
 
@@ -1027,7 +1029,7 @@ export class ProceduralFox {
 
   #placeAccessory() {
     if (!this.accessory) return;
-    const top = this.outfit?.head?.userData.hatTop ?? 0;
+    const top = this.outfit?.head?.userData.hatTop ?? (this.prtHood ? 0.42 : 0);
     if (top) {
       // 帽子：插在帽子右側外面一點，往上翹，整朵露出來
       this.accessory.position.set(0.24, Math.max(0.3, top - 0.1), 0.06);
@@ -1158,7 +1160,7 @@ export class ProceduralFox {
     // 耳朵太長（兔耳）時帽子稍微往上
     if (this.outfit.head && this.species.ears === 'long') this.outfit.head.position.y = 0.03;
     // 🎒 背了背包、翅膀、披風：尾巴往後下方翹開，不會插進背上的東西
-    const backOn = fit.back || this._boxB || OUTFIT_BY_ID[wear.coat]?.st === 'raincoat'; // ☂️ 雨衣背後有連帽，尾巴也要讓開
+    const backOn = fit.back || this._boxB || ['raincoat', 'parrotCape'].includes(OUTFIT_BY_ID[wear.coat]?.st); // ☂️ 雨衣背後有連帽，尾巴也要讓開
     const low = ['wings', 'lanternpack', 'backpack', 'cape', 'shell', 'pinepack'].includes(OUTFIT_BY_ID[wear.back]?.kind); // 🎒 12/24：背這些時尾巴垂到最下面，不擋花紋
     this.tail.rotation.x = low ? -1.5 : backOn ? -0.75 : 0;
     this.tail.position.set(0, low ? 0.15 : backOn ? 0.2 : 0.28, backOn ? -0.34 : -0.3);
@@ -1212,6 +1214,12 @@ export class ProceduralFox {
         else if (this.outfit.hair) clipOut(g, this.outfit.hair); // 頭髮厚的往外推，不要被頭髮蓋住
         this.outfit.clip = g;
       }
+    }
+    parrotCapeWear(this, coatO?.st, splitColor(wearRaw.coat ?? '')[1] || 0, !!wear.head); // 🦜 連帽、手上的羽毛
+    if (this.prtCape && wear.back === 'dt_star_cape') this.outfit.back?.scale.set(1.22, 1, 1.28); // 星空披風披在羽毛外面
+    if (this.prtHood) {
+      this.headStone.position.y = 0.5; // 石頭頂在連帽上
+      this.fishY = Math.max(this.fishY, 1.58); // 舉魚高一點，不卡到頭頂翹毛
     }
     if (this._bugB) bugSuitOn(this, bugWas); // 🐛🦋 帽子、後面幾節、蛹、翅膀
     if (this.parrot) placeParrot(this); // 🦜 換帽子、頭髮：重新站好

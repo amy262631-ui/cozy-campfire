@@ -15,7 +15,7 @@ const TABS = [
   ['head', '👒', '帽子'], ['neck', '🧣', '圍巾'], ['coat', '👗', '衣服'], ['hair', '💇', '頭髮'], ['clip', '📎', '髮夾'], ['face', '😊', '臉部'], ['set', '✨', '整套'],
   ['back', '🎒', '背後'], ['hand', '✋', '手拿'], ['feet', '👟', '鞋子'], ['apron', '🍳', '圍裙'], ['body', '🐾', '外型'], ['rod', '🎣', '釣竿'],
 ];
-const SETS = [['heart', '💖 愛心魔法少女'], ['chef', '👨‍🍳 廚師套裝'], ['detective', '🔍 偵探組'], ['watson', '🩺 助手組'], ['maid', '🎀 女僕裝'], ['ennichi', '🏮 緣日'], ['straw', '🍓 草莓蛋糕'], ['hanfu', '🌸 櫻花漢服'], ['mermaid', '🧜‍♀️ 珍珠人魚'], ['seaprince', '👑 小海王子'], ['school', '⚓ 水手學院'], ['duffel', '🧥 冬日牛角扣'], ['stroll', '👜 春日散步'], ['rain', '☂️ 雨天'], ['robot', '🤖 紙箱機器人']];
+const SETS = [['heart', '💖 愛心魔法少女'], ['chef', '👨‍🍳 廚師套裝'], ['detective', '🔍 偵探組'], ['watson', '🩺 助手組'], ['maid', '🎀 女僕裝'], ['ennichi', '🏮 緣日'], ['straw', '🍓 草莓蛋糕'], ['hanfu', '🌸 櫻花漢服'], ['mermaid', '🧜‍♀️ 珍珠人魚'], ['seaprince', '👑 小海王子'], ['school', '⚓ 水手學院'], ['duffel', '🧥 冬日牛角扣'], ['stroll', '👜 春日散步'], ['rain', '☂️ 雨天'], ['robot', '🤖 紙箱機器人'], ['parrot', '🦜 鸚鵡']];
 const hex = (n) => `#${(n >>> 0).toString(16).padStart(6, '0')}`;
 const pic = (id, c = 0) => `/pics/o/${id}${c && !isPaintC(c) && !OUTFIT_BY_ID[id]?.fishPick ? `~${c}` : ''}.webp`;
 
@@ -235,6 +235,7 @@ export class FittingRoom {
     const id = (sl) => String(w[sl] ?? '').split('~')[0];
     const line = (txt, has) => `<p class="fit-tip">${txt}<i>${t('現在 {n}／3 件', { n: has.filter(Boolean).length })}</i></p>`;
     if (os.some((o) => o.set === 'chef')) return line(t('🍳 穿 1 件：煮料理會翻炒、用烤箱會端烤盤；3 件一起穿：頭上再冒 👨‍🍳✨'), [id('head') === 'chef_hat', id('coat') === 'chef_coat', OUTFIT_BY_ID[id('apron')]?.set === 'chef']);
+    if (os.some((o) => o.st === 'parrotCape')) return `<p class="fit-tip">${t('🦜 說話時，帽子上的鸚鵡會學你最後幾個字；戴別的帽子，連帽會收起來')}</p>`;
     if (os.some((o) => o.kind === 'bugsuit')) return `<p class="fit-tip">${t('🐛 坐著不動 10 秒會結成蛹，站起來變蝴蝶 1 分鐘，再變回毛毛蟲')}</p>`;
     if (os.some((o) => o.st === 'raincoat')) return `<p class="fit-tip">${t('🌧️ 穿雨衣按「💃 跳舞」：頭上會下雨、小青蛙陪你踩水，雨停了有彩虹；拿雨傘、跟朋友一起跳更好玩')}</p>`;
     if (os.some((o) => o.kind === 'kite')) return `<p class="fit-tip">${t('🪁 在戶外會飛起來：跑步飛更高、跳一下會翻圈，朋友也在旁邊放會互相追。買一次，釣過的魚都能換')}</p>`;

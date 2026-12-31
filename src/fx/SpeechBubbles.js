@@ -66,17 +66,19 @@ export class SpeechBubbles {
     this.items = new Map(); // id → { sprite, life, dur, emoji }
   }
 
-  show(id, text, { emoji = false } = {}) {
+  /** of：泡泡跟著誰（一個人要同時有兩個泡泡時用）；side：小泡泡，放在頭的右邊（🦜 學舌） */
+  show(id, text, { emoji = false, of = id, side = false } = {}) {
     this.remove(id);
     const { tex, w, h } = makeTexture(text, emoji);
     // 作者 11/27：坐在天鵝船（有頂篷）上說話，泡泡被船頂擋住 → 跟名牌一樣畫在最上層（depthTest: false）
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, fog: false }));
     sprite.renderOrder = 30;
-    const height = emoji ? 0.36 : (h / 60) * 0.18;
+    const height = emoji ? 0.36 : (h / 60) * (side ? 0.165 : 0.18);
+    if (side) sprite.center.set(-0.35, 0.5);
     sprite.scale.set((height * w) / h, height, 1);
     sprite.userData.baseScale = sprite.scale.clone();
     this.scene.add(sprite);
-    this.items.set(id, { sprite, life: 0, dur: emoji ? 3 : 6 + Math.min(4, text.length * 0.12), emoji, h: height });
+    this.items.set(id, { sprite, life: 0, dur: emoji || side ? 3 : 6 + Math.min(4, text.length * 0.12), emoji, h: height, of, side });
   }
 
   remove(id) {
@@ -93,7 +95,7 @@ export class SpeechBubbles {
     const v = (this._v ??= new THREE.Vector3()); // ⚡ 施工區 19：每幀共用
     for (const [id, it] of this.items) {
       it.life += dt;
-      if (it.life > it.dur || !getHead(id, v)) {
+      if (it.life > it.dur || !getHead(it.of, v)) {
         this.remove(id);
         continue;
       }
@@ -103,7 +105,7 @@ export class SpeechBubbles {
       it.sprite.scale.copy(it.sprite.userData.baseScale).multiplyScalar(s);
       it.sprite.material.opacity = Math.min(1, (it.dur - it.life) / 0.5);
       const rise = it.emoji ? Math.min(0.15, it.life * 0.2) : 0;
-      it.sprite.position.set(v.x, v.y + 0.88 + it.h / 2 + rise, v.z); // 在名牌上方
+      it.sprite.position.set(v.x, v.y + (it.side ? 0.34 : 0.88 + it.h / 2 + rise), v.z); // 在名牌上方
     }
   }
 }

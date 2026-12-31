@@ -9109,4 +9109,11 @@ export const EN = {
   "請第一次來的新朋友喝熱可可 {n} 位（同一個網路的不算）": "Treat {n} first-time visitors to hot cocoa (same network doesn't count)",
   "🏕️ 露露請你喝熱可可：「星星很亮，配熱的剛剛好」": "🏕️ Lulu treats you to hot cocoa: \"The stars are bright. Perfect with something warm\"",
   "🏕️ 小橡請你喝熱可可：「柴我來撿，你先暖暖手」": "🏕️ Oak treats you to hot cocoa: \"I'll get the firewood. You warm your hands\"",
+  "鸚鵡連帽斗篷": "Parrot Hooded Cape",
+  "小鸚鵡綠": "Budgie Green",
+  "金剛藍黃": "Macaw Blue & Yellow",
+  "金剛紅": "Macaw Red",
+  "玄鳳黃": "Cockatiel Yellow",
+  "鳳頭白": "Cockatoo White",
+  "🦜 說話時，帽子上的鸚鵡會學你最後幾個字；戴別的帽子，連帽會收起來": "🦜 When you chat, the parrot on the hood repeats your last words. Wear another hat and the hood folds away",
 };

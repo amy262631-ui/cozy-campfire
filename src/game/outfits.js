@@ -296,6 +296,8 @@ export const OUTFITS = [
   { id: 'foil_heart', slot: 'hand', kind: 'foil', st: 'heart', c1: 0xf28a9c, c2: 0xf28a9c, colors: [[0xf28a9c, 0xf28a9c], [0xf9c4a4, 0xf9c4a4], [0xc3a5e6, 0xc3a5e6]], czh: ['莓果紅', '蜜桃橘', '薰衣草'], icon: '❤️', zh: '愛心氣球', src: 'fish', from: '2027-02-03', price: 150 },
   { id: 'foil_whale', slot: 'hand', kind: 'foil', st: 'whale', c1: 0x8fc3ea, c2: 0x8fc3ea, colors: [[0x8fc3ea, 0x8fc3ea], [0xf5b5c6, 0xf5b5c6], [0x9adcc8, 0x9adcc8]], czh: ['天空藍', '粉紅', '薄荷綠'], icon: '🐳', zh: '鯨魚氣球', src: 'fish', from: '2027-02-03', price: 150 },
   { id: 'foil_trio', slot: 'hand', kind: 'foil', st: 'trio', c1: 0xf28a9c, c2: 0xffd76a, colors: [[0xf28a9c, 0xffd76a], [0xf9c4a4, 0xf6a9bd], [0xc3a5e6, 0x9cc4f2]], czh: ['繽紛', '蜜桃', '星空'], icon: '🎈', zh: '一束造型氣球', src: 'pass', month: '2027-02', price: 200 },
+  // 🦜 2027/3/15 鸚鵡連帽斗篷（作者 12/31：月票，跟鸚鵡同一天開、之後一直賣；5 色＝5 隻鸚鵡；模型 player/outfitParrot.js）
+  { id: 'prt_cape', slot: 'coat', kind: 'pcoat', st: 'parrotCape', c1: 0x7cc84a, c2: 0x4f9e3c, colors: [[0x7cc84a, 0x4f9e3c], [0x2f86d8, 0xffc62e], [0xe23c34, 0x2f7fd0], [0xffe97e, 0x8a909c], [0xfffdf8, 0xffdc3a]], czh: ['小鸚鵡綠', '金剛藍黃', '金剛紅', '玄鳳黃', '鳳頭白'], icon: '🦜', zh: '鸚鵡連帽斗篷', src: 'pass', set: 'parrot', month: '2027-03', stay: true, from: '2027-03-15', price: 230 },
 ];
 // 🪄 hold：12/18 作者「魔法少女三套明年推，先隱藏銷售，後面要改設計」→ 小舖、衣櫃、月票每月造型都先不出現（有的人照樣看得到自己的）
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish' && !o.gone); // gone：不賣了（12/18 女僕圍裙併進洋裝）

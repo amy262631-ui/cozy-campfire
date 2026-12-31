@@ -16,7 +16,7 @@ const hat = (fox) => {
   const w = fox._wear?.head;
   const o = w && OUTFIT_BY_ID[splitColor(w)[0]];
   if (BIG_HEAD.has(o?.kind)) return 'big';
-  return !!w && !o?.band;
+  return !!fox.prtHood || (!!w && !o?.band); // 🦜 戴著鸚鵡連帽：站肩膀，兩張臉才不會疊在一起
 };
 export function clearParrot(fox) {
   fox.parrot?.obj.removeFromParent(); // 形狀、材質共用，不用清
