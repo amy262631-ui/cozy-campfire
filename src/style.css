@@ -8690,10 +8690,10 @@ body:has(#fish-modal.show) :is(.mer-btn, .hand-btn) { display: none; } /* 打開
 
 /* ---------- 💬 作者 12/2：聊天像時下 app 遊戲 ---------- */
 /* 快捷語：一排可以左右滑的小膠囊，點一下就送出 */
-.chat-quick { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1 1 100%; order: 0; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+.chat-quick { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: 1 1 100%; order: 0; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
 .chat-quick::-webkit-scrollbar { display: none; }
 .chat-input.has-text .chat-quick { display: none; }
-.chat-input .chat-quick button { flex: 1 1 auto; padding: 6px 8px; border-radius: 999px; background: #fff3e0; color: #5a3410; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.chat-input .chat-quick button { flex: 1 0 auto; padding: 7px 5px; border-radius: 999px; background: #fff3e0; color: #5a3410; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .chat-input { flex-wrap: wrap; row-gap: 6px; }
 .chat-input .chat-more, .chat-input .chat-br { display: none; }
 /* 自己說的話：靠右、橘色 */

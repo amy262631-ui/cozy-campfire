@@ -2529,6 +2529,7 @@ export const EN = {
   "9:30 營火見 🔥": "See you at the campfire at 9:30 🔥",
   "好喔！👍": "OK! 👍",
   "等我一下～": "Wait for me~",
+  "恭喜！🎉": "Congrats! 🎉",
   "謝謝！💕": "Thanks! 💕",
   "一起釣魚嗎？🎣": "Fish together? 🎣",
   "嗨～ 👋": "Hi~ 👋",
