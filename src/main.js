@@ -6650,7 +6650,12 @@ async function init() {
     pillionCarryUntil = performance.now() + 6000;
     if (inCar) campCar.carrying();
     if (zoneBusy) return void setTimeout(() => pillionFollow(from, zone, how), 300); // 剛換過區還在忙：等一下再跟
-    switchZone(zone, how).then(() => (inCar ? campCar.say() : net.socket?.emit('pillionOn', { of: from }))); // 到新的區再跟大家說一次
+    switchZone(zone, how).then(() => {
+      pillionCarryUntil = performance.now() + 6000; // 12/31 手機慢：從「到了」開始算，不要還在載入就超過時間
+      pillionLostAt = 0;
+      if (inCar) return campCar.carrying(), campCar.say(); // 到新的區再跟大家說一次
+      net.socket?.emit('pillionOn', { of: from });
+    });
   };
   net.on('pillionCarry', ({ from, zone, how } = {}) => pillionFollow(from, zone, how));
   // 騎車的人回營火、去別的地方（不是換區）：後座馬上下車
@@ -6691,7 +6696,7 @@ async function init() {
     if (!r || r.state !== 'ride') {
       // 🐛 12/22 作者「一起過去但是後面下車」：一瞬間沒收到騎車的人就下車 → 看不到人等 5 秒、他下車了等 0.6 秒，真的沒有再下車
       const now = performance.now();
-      pillionLostAt ||= now;
+      if (!pillionLostAt) (pillionLostAt = now), net.socket?.emit('pillionOn', { of: actions.pillionOf }); // 看不到車主：問伺服器他是不是到別區了
       if (pillionLostAt > 0 && now - pillionLostAt < (r ? 600 : 5000)) return;
       pillionLostAt = 0;
       actions.stop();
@@ -9197,7 +9202,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   };
   // 🤝 12/26 牽手：帶路的人換地圖，後面的人一起過去
   hand = setupHandHold({
-    net, hud, audio, player, remotes, actions, input, modal, sharePop, tipOnce,
+    camera, lowFx: lowPower, bubbles, net, hud, audio, player, remotes, actions, input, modal, sharePop, tipOnce,
     maze: mazeRoom,
     roomId: () => roomMgr?.current?.id,
     room: () => roomMgr.current,
@@ -9217,7 +9222,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (roomMgr.current.id !== room) roomMgr.switchTo(room, switchOnServer);
     },
   });
-  social.onHand = () => hand.ask(); // 已經牽著也可以再牽一個（最多 4 個）
+  social.onHand = () => hand.ask(); // 已經牽著也可以再牽一個
   // 🚧 12/30 要去的地方滿了：伺服器沒讓他過去，畫面也要回到原本的地方（不然別人會看到他在營火上釣魚）
   roomMgr.sendBack = (to, quiet) => {
     if (!quiet) hud.toast(fullMsg(), 4000);
