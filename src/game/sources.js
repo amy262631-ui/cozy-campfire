@@ -9,6 +9,7 @@ export const SOURCES = [
   { id: 'foundplay', zh: 'Foundplay', match: ['foundplay'] },
   { id: 'indielisted', zh: 'Indielisted', match: ['indielisted'] },
   { id: 'gyebo', zh: '韓國 gyebo', match: ['gyebo', 'aroido'] },
+  { id: 'wildidea', zh: '奇想集創館', match: ['wildidea'] }, // 12/31 作者投稿（網址帶 ?src=wildidea）
   { id: 'itch', zh: 'itch.io', match: ['itch.io', 'itch.zone'] },
   { id: 'threads', zh: 'Threads', match: ['threads'] },
   { id: 'ig', zh: 'Instagram', match: ['instagram'] },
