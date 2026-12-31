@@ -111,6 +111,7 @@ import { isSpider, nestSlots } from '../src/game/spiders.js';
 import { createLampBugs, SEEN_TYPES } from './handlers/lampBugs.js'; // 🔦 2/22 迷霧森林照蟲
 import { lampOn, lampOpen, BUG_ON_MIN, HOUSE_SLOTS, HOUSE_MAX } from '../src/game/lampBugs.js';
 import { createTreasureMap } from './handlers/treasureMap.js'; // 🗺️ 1/25 每週藏寶圖
+import { createRideCarry } from './handlers/rideCarry.js';
 import { createHandHold } from './handlers/handHold.js'; // 🤝 12/26 牽手
 import { createParrots } from './handlers/parrots.js'; // 🦜 3/15 鸚鵡
 import { createSquirrels } from './handlers/squirrels.js'; // 🐿️ 4/2 松鼠搗蛋
@@ -4985,7 +4986,8 @@ const nightWater = createNightWater({ channels, io, key, players, saveJson, disc
 setInterval(nightWater.tick, 5000);
 const lampBugs = createLampBugs({ totals, saveJson, boost: (ty) => (ty === 'fruit' && sqOn() ? 'acorn' : todaySpecial().gather) }); // 🔦 2/22 迷霧森林照蟲（🐿️ 松鼠搗蛋那幾天橡實多一些）
 const treasureMap = createTreasureMap({ dayKey: () => dayKey() }); // 🗺️ 1/25
-const hands = createHandHold({ io, bump: (k) => bump(k) }); // 🤝 12/26 牽手（最多 10 個人一串）
+const rides = createRideCarry({ io }); // 🚲🚙 12/31 載人跨區不掉人
+const hands = createHandHold({ io, bump: (k) => bump(k) }); // 🤝 12/26 牽手（最多 20 個人一串）
 const squirrels = createSquirrels({ io, players, totals, saveJson, dayKey: () => dayKey(), hands, bump: (k) => bump(k), onGot: (vid) => titleCheckVid(vid), isEmpty: (rk) => !io.sockets.adapter.rooms.get(rk)?.size }); // 🐿️ 4/2 松鼠搗蛋
 setInterval(squirrels.tick, 1000);
 const parrots = createParrots({ dayKey: () => dayKey() }); // 🦜 3/15
@@ -5075,7 +5077,7 @@ function rpCatchUp(sock, ch, rk) {
   }
 }
 
-const publicInfo = (p) => ({ hd: p.hd || undefined, id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, oc: p.oc, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, bg: p.bg?.[2] > Date.now() ? p.bg : undefined, pt: (p.vid && parrots.pub(players[p.vid])) || undefined, ow: p.ow > Date.now() ? p.ow : undefined, ...rpPublic(p), ti: p.vid ? titles.tiOf(players[p.vid]) : undefined, eg: p.eg || undefined, nys: p.nys || undefined, wk: open1204() ? wkRank(p.vid) || undefined : undefined, s: packState(p) }); // dk：🦆 小鴨跟到幾點
+const publicInfo = (p) => ({ hd: p.hd || undefined, hk: p.hk, ht: p.ht, id: p.id, name: p.name, fur: p.fur, sp: p.sp, tl: p.tl || undefined, er: p.er || undefined, rw: p.rw, ot: p.ot, oc: p.oc, pb: p.pb, rd: p.rd || undefined, sr: p.sr || undefined, sn: (p.sr && p.sn) || undefined, spk: p.spk || undefined, dk: p.dk > Date.now() ? p.dk : undefined, bg: p.bg?.[2] > Date.now() ? p.bg : undefined, pt: (p.vid && parrots.pub(players[p.vid])) || undefined, ow: p.ow > Date.now() ? p.ow : undefined, ...rpPublic(p), ti: p.vid ? titles.tiOf(players[p.vid]) : undefined, eg: p.eg || undefined, nys: p.nys || undefined, wk: open1204() ? wkRank(p.vid) || undefined : undefined, s: packState(p) }); // dk：🦆 小鴨跟到幾點
 
 /** 某個分流的某個房間，給新進玩家的完整資料 */
 function roomSnapshot(c, rid, selfId) {
@@ -6200,6 +6202,7 @@ io.on('connection', (socket) => {
     enter(chan, next);
     socket.to(rkey).emit('playerJoined', publicInfo(player));
     hands.moved(socket.id);
+    if (next === 'campground') rides.moved(socket.id);
     ack?.({ ok: true, ...roomSnapshot(chan, curRid(), socket.id) });
     console.log(`[換房] ${player.name} → ${ROOM_DEFS[roomId].label}`);
   });
@@ -8313,6 +8316,7 @@ io.on('connection', (socket) => {
     if (!player || !rkey) return;
     const of = String(d.of ?? '').slice(0, 40);
     if (!of) return;
+    rides.say(socket.id, of);
     socket.to(rkey).emit('pillionOn', { id: socket.id, of });
   });
   // 🚙 12/28 開越野車：誰坐哪台車、第幾個位子（of＝自己＝我在開；車子是哪一戶的由伺服器填，沒有越野車就不能開）
@@ -8324,6 +8328,7 @@ io.on('connection', (socket) => {
     if (!of || !Number.isInteger(seat) || seat < 0 || seat > 3) return;
     const mine = of === socket.id;
     if (mine && !hasYard(homes[player.vid], 'jeep')) return;
+    rides.say(socket.id, of);
     socket.to(rkey).emit('carOn', { id: socket.id, of, seat, hid: mine ? homeId(player.vid) : null });
   });
   socket.on('carHorn', () => {
@@ -11853,6 +11858,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
+    rides.left(socket.id);
     clearTimeout(eggTimer);
     if (!player) return;
     if (roomId === 'home' && homeOwner && player.vid) wasInHome.set(player.vid, { owner: homeOwner, at: Date.now() }); // 🏕️ 12/9 斷線前在誰家（重連回得去，就算主人剛關門）

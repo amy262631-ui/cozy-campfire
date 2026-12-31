@@ -149,7 +149,7 @@ export function createCampCar({ scene, net, actions, player, remotes, hud, audio
             }
           if (me.seat) (player.position.x = c.x), (player.position.z = c.z), (player.rotationY = c.ry), player.velocity?.set?.(0, 0, 0);
         } else if (now > me.carry) {
-          me.lost ||= now;
+          if (!me.lost) (me.lost = now), say(); // 看不到車主：問伺服器他是不是到別區了
           if (me.lost < 0 || now - me.lost > (remotes.get(me.of) ? 600 : 5000)) {
             me.lost = 0;
             actions.stop();

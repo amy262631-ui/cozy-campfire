@@ -31,7 +31,6 @@ export const wearOfCodes = (ot, oc) => {
 
 const POS_SMOOTH = 10; // 位置插值係數（越大越貼近最新位置，越小越平滑）
 const ROT_SMOOTH = 10;
-const HAND_GAP = 0.8; // 🤝 牽著手前後離多遠（跟 ui/HandHold.js 的 GAP 一樣）
 const SNAP_DIST = 4; // 一次跳太遠（例如重連）就直接瞬移
 
 /** 遠端玩家的動作狀態 → 角色姿勢 */
@@ -190,35 +189,27 @@ class RemotePlayer {
     const [x, z, ry, a, d, e = 0, zz = 0] = s;
     const t = this.target;
     Object.assign(t, { x, z, ry, a, d, e, zz });
-    if (snap || Math.hypot(x - this.pos.x, z - this.pos.z) > SNAP_DIST) {
+    if (snap || (!this.roped && Math.hypot(x - this.pos.x, z - this.pos.z) > SNAP_DIST)) {
       this.pos.set(x, 0, z);
       this.ry = ry;
     }
   }
 
   /**
-   * 🤝 12/27 被牽著的人（作者「中間隔一段距離」）：網路會慢半拍，照網路的位置畫會落在 2 公尺外
-   *   → 每支手機自己把他畫在前面那個人旁邊、像繩子一樣跟著；停下來才慢慢回到他真正站的位置
+   * 🤝 牽手隊伍（12/31 改）：每支手機自己把他畫在「帶路的人走過的路」上，排第幾就往回第幾格（ui/HandHold.js 的 slot）
+   *   不再一個跟一個：中間有人卡住、網路慢，後面的人也不會斷開；路還不夠長（剛牽、剛換地圖）照網路的位置
    */
   #rope(dt, px, pz) {
-    const t = this.target;
-    const f = this.hd && (t.a === 'idle' || t.a === 'walk' || t.a === 'run') ? RemotePlayers.handFront?.(this.hd) : null;
-    let dx = f ? f.x - px : 99;
-    let dz = f ? f.z - pz : 0;
-    let d = Math.hypot(dx, dz);
-    if (d > 7) return void (this.hl = 0); // 沒牽手、剛換地圖還沒站好
-    this.hl = Math.max(HAND_GAP, Math.min(this.hl || d, d) - dt * 4); // 剛牽上：慢慢靠近，不要一下跳過去
-    if (f.speed < 0.4) {
-      const k = 1 - Math.exp(-3 * dt);
-      px += (t.x - px) * k;
-      pz += (t.z - pz) * k;
-      dx = f.x - px;
-      dz = f.z - pz;
-      d = Math.hypot(dx, dz);
-    } else if (d > HAND_GAP * 0.9) this.ry = lerpAngle(this.ry, Math.atan2(dx, dz), 1 - Math.exp(-ROT_SMOOTH * dt));
-    const m = d > this.hl ? (d - this.hl) / d : 0;
-    this.pos.x = px + dx * m;
-    this.pos.z = pz + dz * m;
+    const a = this.target.a;
+    const g = this.hk && (a === 'idle' || a === 'walk' || a === 'run') ? RemotePlayers.handSlot?.(this) : null;
+    if (!(this.roped = !!g)) return;
+    let dx = g.x - px;
+    let dz = g.z - pz;
+    const d = Math.hypot(dx, dz);
+    const k = d > 6 ? 1 : Math.min(1 - Math.exp(-14 * dt), d > 0.01 ? (10 * dt) / d : 1); // 最快每秒 10 公尺，不會一下跳過去
+    this.pos.x = px + dx * k;
+    this.pos.z = pz + dz * k;
+    if (d > 0.08) this.ry = lerpAngle(this.ry, Math.atan2(dx, dz), 1 - Math.exp(-ROT_SMOOTH * dt));
   }
 
   /** far：離鏡頭很遠（看不清楚）→ 骨架／姿勢動畫降到每秒約 10 次（施工區 19：遠處的人不用每幀算） */
@@ -290,7 +281,7 @@ class RemotePlayer {
     }
     if (t.a !== 'eat') this._eatD = null;
     this._animAcc = (this._animAcc ?? 0) + dt;
-    if (!far || this._animAcc >= 0.1) {
+    if ((!far && !this.calm) || this._animAcc >= (far ? 0.1 : 0.066)) {
       c.update(this._animAcc, elapsed, this.speed);
       this._animAcc = 0;
     }
@@ -412,6 +403,8 @@ export class RemotePlayers {
     }
     this.players.set(info.id, p);
     p.hd = info.hd ?? null; // 🤝 牽著前面的誰
+    p.hk = info.hk ?? null; // [帶路的人, 排第幾]
+    p.ht = info.ht ?? null; // 帶路的人：[幾個人, 開放加入]
     this.scene.add(p.group);
     return p;
   }
