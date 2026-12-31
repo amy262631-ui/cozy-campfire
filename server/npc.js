@@ -346,6 +346,45 @@ export function createResidents(api) {
     console.log(`[居民] ${n.name} ${why} ｜${n.room} (${f(n.x)},${f(n.z)}) → (${f(to?.x ?? 0)},${f(to?.z ?? 0)}) ｜擋路：${b ? `${b.name ?? '?'}（${b.a ?? '?'}，${b.zz ? '掛機' : '在線'}）` : '沒有'}`);
   }
 
+  /**
+   * ☕ 12/31 作者：沒人請新朋友喝熱可可 → 露露、小橡走過去請他（規則在 handlers/cocoa.js）
+   *   at()：新朋友現在在哪 { x, z }（走了＝null）；serve(n)：走到了；fail()：走不到或人不見了
+   *   回傳 false＝現在沒有居民可以去
+   */
+  function visit(at, serve, fail) {
+    const p0 = at();
+    const free = list.filter((n) => n.room === 'forest_main' && !n.busy);
+    if (!p0 || !free.length) return false;
+    const n = pick(free);
+    /** 站在他旁邊 1.1 公尺：不踩進營火河畔、不擠進圓木那一圈，挑離自己最近的 */
+    const beside = (p) => {
+      const c = Array.from({ length: 12 }, (_, i) => ({ x: p.x + Math.sin(i * 0.5236) * 1.1, z: p.z + Math.cos(i * 0.5236) * 1.1 })).filter((q) => pondQ(q.x, q.z, 0.3) >= 1 && Math.hypot(q.x, q.z) > 3.2);
+      if (!c.length) return polar(Math.atan2(p.x, p.z), 3.3); // 他坐在圓木上：站在他背後的外圈
+      return c.reduce((a, b) => (Math.hypot(a.x - n.x, a.z - n.z) <= Math.hypot(b.x - n.x, b.z - n.z) ? a : b));
+    };
+    const go = (tries) => {
+      const p = at();
+      if (!p) return end(fail);
+      if (Math.hypot(p.x - n.x, p.z - n.z) < 2.4) {
+        n.plan = [{ type: 'face', to: p }, { type: 'call', fn: () => end(() => serve(n)) }, act('eat', 2.6, 2.6), act('idle', 2, 3)];
+        return;
+      }
+      if (tries > 3) return end(fail);
+      n.plan = [{ type: 'go', to: beside(p) }, { type: 'call', fn: () => go(tries + 1) }];
+    };
+    const end = (fn) => {
+      n.busy = false;
+      fn?.();
+    };
+    n.busy = true;
+    n.step = null;
+    n.wait = 0;
+    n.e = n.d = 0;
+    setAction(n, 'idle');
+    go(0);
+    return true;
+  }
+
   function update(dt) {
     for (const n of list) {
       if (n.wait > 0) {
@@ -449,6 +488,9 @@ export function createResidents(api) {
         n.ry = s.ry;
         n.dirty = true;
         n.step = null;
+      } else if (s.type === 'call') {
+        n.step = null;
+        s.fn();
       } else if (s.type === 'room') {
         changeRoom(n, s.to);
         n.step = null;
@@ -483,7 +525,7 @@ export function createResidents(api) {
     for (const n of list) api.room(n.room).npcs.delete(n.id);
   }
 
-  return { list, update, remove };
+  return { visit, list, update, remove };
 }
 
 /** 傳給前端的居民資料（npc: true → 名牌顯示成營地居民） */

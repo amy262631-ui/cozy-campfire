@@ -1,11 +1,11 @@
 /**
  * ☕ 請新朋友喝熱可可（規則 src/game/cocoa.js、畫面 src/ui/CocoaUI.js）；index.js 只接線
  *   wal.ccOn＝第一趟還沒結束、wal.ccOff＝什麼時候離開的、wal.cc＝這一趟被誰請過 [玩家編號⋯]；第一趟結束就只留 wal.ccEnd
- *   沒人請 → 熊老闆請（wal.ccBear）；第一次被請送一個馬克杯（wal.ccMug）；請過幾位＝wal.cnt.cocoa（稱號「暖心的人」，同一個網路的不算）
+ *   沒人請 → 露露、小橡走過去請，別的地圖由熊老闆請（都記 wal.ccBear）；第一次被請送一個馬克杯（wal.ccMug）；請過幾位＝wal.cnt.cocoa（稱號「暖心的人」，同一個網路的不算）
  */
 import { COCOA_BACK, COCOA_BEAR, COCOA_BEAR2, COCOA_NEAR } from '../../src/game/cocoa.js';
 
-export function createCocoa({ io, players, dayKey, save, bump, socketsOf, giveMug, bearOf, titled }) {
+export function createCocoa({ io, players, dayKey, save, bump, socketsOf, giveMug, bearOf, residentsOf, titled }) {
   const first = (w) => !!w?.fd && w.fd === dayKey();
   /** 1＝第一次來的這一趟，可以被請 */
   const left = (w) => (w?.ccOn ? 1 : 0);
@@ -29,7 +29,7 @@ export function createCocoa({ io, players, dayKey, save, bump, socketsOf, giveMu
     w.ccOff = Date.now();
     save();
   }
-  // ---------- 🐻 沒人請 → 熊老闆請 ----------
+  // ---------- 🏕️🐻 沒人請 → 居民、熊老闆請 ----------
   const TEST = Number(process.env.COCOA_SEC) || 0; // 本機測試：幾秒後熊老闆就請（Render 不要設）
   const BUSY = new Set(['fish', 'reel', 'roast', 'showFish', 'eat', 'addWood', 'walk', 'run']);
   const timers = new Map(); // 玩家編號 → { at, t }
@@ -53,11 +53,29 @@ export function createCocoa({ io, players, dayKey, save, bump, socketsOf, giveMu
     const c = s && ctx(s.id);
     if (!left(w) || w.ccBear || w.cc?.length || !c?.player) return;
     if (BUSY.has(c.player.a) && tries < 12) return arm(vid, 10000, tries + 1); // 正在釣魚、走路：10 秒後再看（最多等 2 分鐘）
-    w.ccBear = 1;
-    save();
-    bump?.('cocoaBear');
-    if (c.rkey) io.to(c.rkey).emit('cocoa', { from: bearOf(c.rkey), to: s.id, tn: c.player.name, bear: 1 });
-    mug(vid, w);
+    /** by：lulu 露露、oak 小橡、bear 熊老闆；from：那個角色的 id（熊老闆不在這張地圖＝null） */
+    const serve = (by, from) => {
+      const now = ctx(s.id);
+      if (!left(w) || w.ccBear || w.cc?.length || !now?.player) return; // 走過去的時候已經有人請了
+      w.ccBear = 1;
+      save();
+      bump?.('cocoaBear');
+      if (now.rkey) io.to(now.rkey).emit('cocoa', { from, to: s.id, tn: now.player.name, by });
+      mug(vid, w);
+    };
+    const boss = () => {
+      const now = ctx(s.id);
+      serve('bear', now?.rkey ? bearOf(now.rkey) : null);
+    };
+    const home = residentsOf?.(c.rkey); // 只有營火廣場有居民
+    // 熊老闆也在營火廣場：三個輪流（1/3 是他）；不然露露、小橡走過去
+    if (!home || (bearOf(c.rkey) && Math.random() < 1 / 3)) return boss();
+    const rk = c.rkey;
+    const at = () => {
+      const x = ctx(s.id);
+      return x?.player && x.rkey === rk && !w.cc?.length ? { x: x.player.x, z: x.player.z } : null;
+    };
+    if (!home.visit(at, (n) => serve(n.def.key, n.id), boss)) boss();
   }
   /** 第一次被請：杯子送他留作紀念（沒帳篷也先放背包，買了帳篷就看得到） */
   function mug(vid, w) {

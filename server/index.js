@@ -4994,6 +4994,7 @@ const cocoa = createCocoa({ io, players, dayKey: () => dayKey(), save: () => sav
     for (const c of channels.values()) if (c.merchant?.n.room && key(c.ch, c.merchant.n.room) === rk) return c.merchant.n.id;
     return null;
   },
+  residentsOf: (rk) => [...channels.values()].find((c) => key(c.ch, 'forest_main') === rk)?.residents ?? null, // 🏕️ 露露、小橡
   giveMug: (vid) => {
     const h = (homes[vid] ??= newHome());
     h.inv.mug = (h.inv.mug ?? 0) + 1;

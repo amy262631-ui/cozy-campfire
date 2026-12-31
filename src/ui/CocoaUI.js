@@ -87,7 +87,7 @@ export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, 
     });
   }
 
-  net.on('cocoa', ({ from, to, fn, tn, bear } = {}) => {
+  net.on('cocoa', ({ from, to, fn, tn, by } = {}) => {
     const me = net.id === to ? from ?? 'bear' : net.id === from ? to : null; // 熊老闆不在這張地圖：from 是空的
     for (const id of [from, to]) {
       const ch = id === net.id ? player.character : remotes.get(id)?.character;
@@ -105,7 +105,12 @@ export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, 
       player.character.sipCocoa?.();
     }
     audio.sfx('plop');
-    if (bear) return void hud.toast(from ? t('🐻 熊老闆請你喝熱可可：「第一次來吧？暖暖身子！」') : t('🐻 熊老闆託人送來一杯熱可可：「第一次來吧？暖暖身子！」'), 5500);
+    const LINE = {
+      lulu: () => t('🏕️ 露露請你喝熱可可：「星星很亮，配熱的剛剛好」'),
+      oak: () => t('🏕️ 小橡請你喝熱可可：「柴我來撿，你先暖暖手」'),
+      bear: () => (from ? t('🐻 熊老闆請你喝熱可可：「第一次來吧？暖暖身子！」') : t('🐻 熊老闆託人送來一杯熱可可：「第一次來吧？暖暖身子！」')),
+    }[by];
+    if (LINE) return void hud.toast(LINE(), 5500);
     hud.toast(net.id === to ? t('☕ {name} 請你喝熱可可，歡迎來到營地！', { name: fn }) : t('☕ 你請 {name} 喝了熱可可', { name: tn }), 4500);
   });
 

@@ -9107,4 +9107,6 @@ export const EN = {
   "暖心的人": "Warm-Hearted",
   "第一次來的人，手上都會多一杯熱熱的東西。": "Newcomers always end up holding something warm.",
   "請第一次來的新朋友喝熱可可 {n} 位（同一個網路的不算）": "Treat {n} first-time visitors to hot cocoa (same network doesn't count)",
+  "🏕️ 露露請你喝熱可可：「星星很亮，配熱的剛剛好」": "🏕️ Lulu treats you to hot cocoa: \"The stars are bright. Perfect with something warm\"",
+  "🏕️ 小橡請你喝熱可可：「柴我來撿，你先暖暖手」": "🏕️ Oak treats you to hot cocoa: \"I'll get the firewood. You warm your hands\"",
 };
