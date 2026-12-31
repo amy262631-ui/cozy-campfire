@@ -1,6 +1,6 @@
 /**
  * ☕ 請新朋友喝熱可可（規則 game/cocoa.js、伺服器 handlers/cocoa.js）
- *   老朋友看得到：今天剛來的新朋友頭上有 ☕，走近變成「☕ 請他喝」；按了兩個人一起捧著喝、冒 💕
+ *   老朋友看得到：今天剛來的新朋友（第一次來的這一趟）頭上有馬克杯，走近變成「☕ 請他喝」；按了兩個人一起捧著喝、冒 💕
  *   main.js 只呼叫一次 setupCocoa(...)，每幀 update()
  */
 import * as THREE from 'three';
@@ -13,7 +13,8 @@ const MUG = `<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="
 
 export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, actions, isNew, walking, tipOnce }) {
   const V = new THREE.Vector3();
-  const given = new Set(); // 這次進來請過的人（伺服器也會擋）
+  const can = new Map(); // 新朋友 id → 我還能不能請他（第一次看到時問伺服器一次）
+  let sipAt = -1e9; // 上次被請喝是什麼時候
   let near = [];
   let nextAt = 0;
   let busy = false;
@@ -23,9 +24,9 @@ export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, 
     busy = true;
     const r = await net.request('cocoaGive', { to: id });
     busy = false;
-    if (r?.ok) return given.add(id);
-    if (r?.reason === 'again' || r?.reason === 'full') given.add(id);
-    const why = { again: t('你今天請過他了 ☕'), full: t('他今天喝飽了，下次再請別的新朋友 ☕'), far: t('再走近一點 ☕') };
+    if (r?.ok || r?.reason === 'again' || r?.reason === 'end') can.set(id, false);
+    if (r?.ok) return;
+    const why = { again: t('你請過他了 ☕'), far: t('再走近一點 ☕') };
     hud.toast(why[r?.reason] ?? t('等一下再試'), 2500);
   };
 
@@ -43,8 +44,14 @@ export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, 
   const dist = (r) => Math.hypot(r.pos.x - player.position.x, r.pos.z - player.position.z);
   const pick = () => {
     if (isNew() || !['free', 'sofa'].includes(actions.state)) return (near = []);
-    near = [...remotes.players.values()].filter((r) => r.cf > 0 && !given.has(r.id) && dist(r) < SEE).sort((a, b) => dist(a) - dist(b)).slice(0, 3);
-    if (near.length) tipOnce('cocoa', t('☕ 頭上有 ☕ 的是今天剛來的新朋友，走近請他喝一杯熱可可吧'));
+    const news = [...remotes.players.values()].filter((r) => r.cf && dist(r) < SEE);
+    for (const { id } of news)
+      if (!can.has(id)) {
+        can.set(id, false);
+        net.request('cocoaCan', { to: id }).then((r) => (r ? can.set(id, !!r.ok) : can.delete(id)));
+      }
+    near = news.filter((r) => can.get(r.id)).sort((a, b) => dist(a) - dist(b)).slice(0, 3);
+    if (near.length) tipOnce('cocoa', t('☕ 頭上有馬克杯的是第一次來的新朋友，走近請他喝一杯熱可可吧'));
   };
 
   function update() {
@@ -55,7 +62,7 @@ export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, 
     }
     pills.forEach((b, i) => {
       const r = near[i];
-      let show = !!r?.group.parent && !given.has(r.id);
+      let show = !!r?.group.parent && !!can.get(r.id);
       if (show) {
         // 跟「🤝 加入」同一個位置：名字、稱號上面，說話時再放到泡泡上面
         V.copy(r.group.position);
@@ -80,9 +87,7 @@ export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, 
     });
   }
 
-  net.on('cocoa', ({ from, to, fn, tn, left } = {}) => {
-    const r = remotes.get(to);
-    if (r) r.cf = left;
+  net.on('cocoa', ({ from, to, fn, tn } = {}) => {
     const me = net.id === to ? from : net.id === from ? to : null;
     for (const id of [from, to]) {
       const ch = id === net.id ? player.character : remotes.get(id)?.character;
@@ -91,7 +96,9 @@ export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, 
     }
     if (!me) return;
     // 正在走路帶路、釣魚、烤棉花糖：不打斷，只說一聲
-    if (['free', 'sofa'].includes(actions.state) && !walking()) {
+    // 很多人一起請的時候，8 秒內不重複喝（不然新朋友一直被定住不能走）
+    if (['free', 'sofa'].includes(actions.state) && !walking() && (net.id === from || performance.now() - sipAt > 8000)) {
+      if (net.id === to) sipAt = performance.now();
       const o = remotes.get(me);
       if (o && actions.state === 'free') player.rotationY = Math.atan2(o.pos.x - player.position.x, o.pos.z - player.position.z); // 面對面喝
       actions.eatDish(0x6a3f26);

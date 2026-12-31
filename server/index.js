@@ -5755,6 +5755,7 @@ io.on('connection', (socket) => {
       wal.fd = dayKey();
       if (session) today().src[src].n++;
     }
+    cocoa.join(wal); // ☕ 第一次來的這一趟
     socket.data.vid = wal ? String(data.vid).slice(0, 24) : null;
     if (socket.data.vid) archived['players.json'].delete(socket.data.vid); // 🧠 12/17 舊玩家回來：馬上搬回平常那份（存檔照常、不等舊資料 10 分鐘比對）
     // 👥 11/10 作者回報：手機切去「商店資訊」再回來，自己的角色多一隻（舊連線被手機暫停，伺服器還沒發現斷線，要等約 45 秒）
@@ -11865,6 +11866,7 @@ io.on('connection', (socket) => {
     rides.left(socket.id);
     clearTimeout(eggTimer);
     if (!player) return;
+    if (player.vid && !socketsOf(player.vid).some((s) => s !== socket)) cocoa.leave(players[player.vid]); // ☕
     if (roomId === 'home' && homeOwner && player.vid) wasInHome.set(player.vid, { owner: homeOwner, at: Date.now() }); // 🏕️ 12/9 斷線前在誰家（重連回得去，就算主人剛關門）
     leave();
     clearInterval(sitTimer);
