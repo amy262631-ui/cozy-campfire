@@ -9093,7 +9093,7 @@ export const EN = {
   "你有 {n} 顆松果，夠搭一頂自己的帳篷了 ⛺": "You have {n} pinecones — enough for your own tent ⛺",
   "🏕️ 搭起我的帳篷（{p} 🌰）": "🏕️ Set up my tent ({p} 🌰)",
   "⛺ 歡迎回家！這頂帳篷是你的了，關掉網頁再來都還在": "⛺ Welcome home! This tent is yours — it will be here when you come back",
-  "☕ 請他喝": "☕ Treat",
+  "請他喝": "Treat",
   "你今天請過他了 ☕": "You already treated them today ☕",
   "他今天喝飽了，下次再請別的新朋友 ☕": "They're full for today — treat another newcomer next time ☕",
   "再走近一點 ☕": "Get a bit closer ☕",

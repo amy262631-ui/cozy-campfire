@@ -7,7 +7,9 @@ import * as THREE from 'three';
 import { t } from '../i18n/i18n.js';
 import { COCOA_NEAR } from '../game/cocoa.js';
 
-const SEE = 9; // 多遠看得到頭上的 ☕
+const SEE = 9; // 多遠看得到頭上的馬克杯
+/** 馬克杯圖案（作者 12/31 選 B：圓圈裡畫馬克杯；自己畫的，每支手機都長一樣） */
+const MUG = `<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="2.2" opacity=".85"><path d="M13 9c-2.5-3 2-4 0-7"/><path d="M21 9c-2.5-3 2-4 0-7"/></g><path d="M29 18h3.5a5 5 0 0 1 0 11H28" fill="none" stroke="#e9bf86" stroke-width="3.2"/><path d="M5 15h25v14a7 7 0 0 1-7 7H12a7 7 0 0 1-7-7z" fill="#fff1d8" stroke="#a8703c" stroke-width="1.8"/><ellipse cx="17.5" cy="15" rx="12.5" ry="3.6" fill="#6a3f26" stroke="#a8703c" stroke-width="1.8"/><rect x="10" y="10.5" width="6.5" height="5.5" rx="1.8" fill="#fff" transform="rotate(-10 13 13)"/><rect x="18" y="10.8" width="6.2" height="5.2" rx="1.8" fill="#ffd9e2" transform="rotate(12 21 13)"/><path d="M17.5 31c-6-4-4.6-7.6-2.2-7.6 1.300 0 2.200 1.300 2.200 1.300s.9-1.300 2.200-1.300c2.400 0 3.800 3.600-2.200 7.600z" fill="#f0788c"/></svg>`;
 
 export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, actions, isNew, walking, tipOnce }) {
   const V = new THREE.Vector3();
@@ -33,7 +35,7 @@ export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, 
     b.className = 'hand-join cocoa-pill';
     b.hidden = true;
     b.addEventListener('pointerdown', (e) => e.stopPropagation());
-    b.addEventListener('click', (e) => (e.stopPropagation(), b._id && b._close && give(b._id)));
+    b.addEventListener('click', (e) => (e.stopPropagation(), b._id && (b._close ? give(b._id) : hud.toast(t('再走近一點 ☕'), 2000))));
     document.getElementById('ui').appendChild(b);
     return b;
   });
@@ -67,9 +69,10 @@ export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, 
       if (b.hidden === show) b.hidden = !show;
       if (!show) return;
       const close = dist(r) < COCOA_NEAR;
-      if (b._close !== close || !b._l) {
+      if (b._close !== close) {
         b._close = close;
-        b.textContent = b._l = close ? t('☕ 請他喝') : '☕';
+        b.innerHTML = close ? `${MUG}<span>${t('請他喝')}</span>` : MUG;
+        b.setAttribute('aria-label', t('請他喝'));
         b.classList.toggle('far', !close);
       }
       b._id = r.id;
