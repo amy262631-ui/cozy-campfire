@@ -2,11 +2,9 @@
  * 👒 試衣間（作者 12/23「造型改成像衣櫃，能搭配帽子、頭髮、衣服再去買」）
  *   buyLooks：試穿的整套一起買（先全部檢查過、松果夠，才一次扣；有一件不行就都不扣）
  *   wearAll ：一次換整套（上一步、全脫、我的搭配）；沒有的東西自動略過
- *   wearSet ：💾 我的搭配（3 格，存在帳號上，換裝置也在）
+ *   wearSet ：💾 我的搭配（6 格，作者 12/31；存在帳號上，換裝置也在）
  */
-export const WEAR_SETS = 3;
-
-import { okC } from '../../src/game/outfits.js';
+import { okC, WEAR_SETS } from '../../src/game/outfits.js';
 import { kiteMine } from '../../src/game/kite.js';
 
 export function createFitting(api) {

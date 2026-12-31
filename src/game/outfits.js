@@ -390,3 +390,6 @@ export const nextDateOutfit = (owned = [], open = () => true) => DATE_OUTFITS.fi
 
 /** 💸 作者 12/4「造型太貴」降價前的價格：12/4 買過的人上線時退差價（server 的 fishWearRefund），只能加不能改 */
 export const FISH_OUTFIT_OLD_PRICE = {'fish_hat': 300, 'fish_vest': 500, 'vest_berry': 500, 'vest_bear': 600, 'vest_flower': 500, 'vest_plaid': 700, 'vest_black': 700, 'vest_wine': 800, 'life_vest': 600, 'rain_boots': 400, 'fish_creel': 800, 'shoe_canvas': 300, 'shoe_hike': 500, 'shoe_snow': 500, 'shoe_loafer': 600, 'shoe_frog': 500};
+
+/** 💾 衣櫃「我的搭配」幾格（作者 12/31：3 → 6） */
+export const WEAR_SETS = 6;

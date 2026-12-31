@@ -1,4 +1,4 @@
-import { OUTFITS, OUTFIT_BY_ID, okC, isPaintC, paintC, paintOfC, HAIR_PALETTE } from '../game/outfits.js';
+import { WEAR_SETS, OUTFITS, OUTFIT_BY_ID, okC, isPaintC, paintC, paintOfC, HAIR_PALETTE } from '../game/outfits.js';
 import { kiteFish, kiteC, GOLD } from '../game/kite.js';
 import { FISH } from '../fishing/fishData.js';
 import { isOpen } from '../game/dailySpecial.js';
@@ -208,7 +208,7 @@ export class FittingRoom {
     this.#done();
   }
   #setPage(shown) {
-    const mine = [0, 1, 2]
+    const mine = Array.from({ length: WEAR_SETS }, (_, i) => i)
       .map((i) => {
         const s = this.info.sets[i];
         if (!s) return `<button type="button" class="fit-save" data-save="${i}">＋<small>${t('存現在這套')}</small></button>`;
