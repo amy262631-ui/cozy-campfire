@@ -6378,6 +6378,14 @@ body.stage-2 .idea-chip {
   opacity: 0.7;
 }
 
+.seeyou-gift { text-align: center; }
+.fish-modal-card:has(.seeyou-gift) .fish-modal-close { display: none; }
+.seeyou-gift img { display: block; margin: 0 auto; border-radius: 18px; background: rgba(255, 245, 230, 0.12); }
+.seeyou-gift > i { display: block; font-style: normal; font-size: 64px; line-height: 1.3; }
+.seeyou-gift p { font-size: 17px; margin: 10px 0; }
+.camp-btn.tip-glow { animation: tipGlow 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .camp-btn.tip-glow { animation: none; outline: 3px solid #ffc440; } }
+
 .seeyou-alt {
   background: rgba(255, 245, 230, 0.12);
   color: #fff3e2;
@@ -7039,7 +7047,7 @@ body.touch .camp-btn[hidden] { display: none; }
 .share-pop { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 8px; padding: 9px 8px 9px 14px; border-radius: 999px; background: rgba(40, 28, 18, 0.95); border: 1.5px solid #ffc46b; color: #fff3e0; font-size: 13px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); max-width: calc(100vw - 24px); animation: sp-in 0.35s ease-out; }
 .share-pop b { color: #ffd98a; }
 .share-pop .sp-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.share-pop.happy { width: max-content; }
+.share-pop.happy, .share-pop.install-pop { width: max-content; }
 .share-pop .sp-go { flex: none; border: 0; border-radius: 999px; padding: 7px 12px; font-weight: 700; font-size: 13px; background: linear-gradient(#ffb35c, #f08a3c); color: #3a1d06; cursor: pointer; }
 .share-pop .sp-x { flex: none; border: 0; background: none; color: #fff3e0; opacity: 0.6; padding: 4px 6px; cursor: pointer; font-size: 14px; }
 @keyframes sp-in { from { opacity: 0; transform: translate(-50%, 12px); } }

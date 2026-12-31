@@ -149,6 +149,11 @@ export function rollFish(ctx = {}) {
     const hi = ok.map((w, i) => (FISH[i].rarity >= ctx.minRarity && !FISH[i].junk ? w : 0));
     if (hi.some((w) => w > 0)) ok = hi;
   }
+  // 🌱 12/31 新手的第一條：只抽 ★1 的魚（好拉，不會是垃圾、河神大鯉魚）
+  if (ctx.first) {
+    const easy = ok.map((w, i) => (FISH[i].rarity === 1 && !FISH[i].junk ? w : 0));
+    if (easy.some((w) => w > 0)) ok = easy;
+  }
   const total = ok.reduce((s, w) => s + w, 0);
   let r = Math.random() * total;
   for (let i = 0; i < FISH.length; i++) {

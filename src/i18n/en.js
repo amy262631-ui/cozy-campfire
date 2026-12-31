@@ -9083,4 +9083,11 @@ export const EN = {
   "書生高束髮": "Scholar's High Ponytail",
   "狼尾短髮": "Short Wolf Cut",
   "蓬鬆層次短髮": "Fluffy Layered Cut",
+  "釣一條魚": "Catch a fish",
+  "走到發光的水邊（{n} 公尺）": "Walk to the glowing water ({n} m)",
+  "👫 邀朋友一起來烤火，新朋友來了你和他都 +10 🌰": "👫 Invite a friend to the fire — you both get +10 🌰",
+  "🎉 你學會了！": "🎉 You did it!",
+  "明天回來，送你 {icon} {name}": "Come back tomorrow for {icon} {name}",
+  "{n} 天後回來，送你 {icon} {name}": "Come back in {n} days for {icon} {name}",
+  "好，明天見 🌙": "OK, see you tomorrow 🌙",
 };

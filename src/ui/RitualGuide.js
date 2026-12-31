@@ -8,12 +8,15 @@ const LAST_KEY = 'cozy-campfire-last-quest';
 const QUIET_KEY = 'cozy-campfire-quest-quiet';
 /**
  * 🌱 新手小任務（11/07 改版，有小學生在玩：一次一件事、大字、每句 12 字內）
- * 1 走到營火旁邊 → 2 坐在木頭上 → 3 丟一根木頭 → 4 烤一個棉花糖 → 5 去湖邊釣一條魚 → 6 去小舖看帳篷
- * 做完 6 步送 20 松果。之後買了帳篷，再跳第 7 步「去我的帳篷」。
+ * 12/31 作者：6 步只有 2 成的人做完 → 縮成 3 步，全部在營火旁
+ * 1 坐在木頭上 → 2 烤一個棉花糖 → 3 在營火河畔釣一條魚
+ * 做完送 20 松果。之後買了帳篷，再跳「去我的帳篷」。
  */
-const INTRO = ['k_fire', 'k_sit', 'k_wood', 'k_roast', 'k_fish', 'k_shop'];
+const INTRO = ['k_sit', 'k_roast', 'k_fish'];
+/** 全部做完、松果也送了的記號（舊版做完的人是 'k_shop'） */
+const INTRO_END = 'k_done';
 const INTRO_KEY = 'cozy-kid-intro';
-/** 第 7 步（有帳篷之後）做過了沒 */
+/** 「去我的帳篷」（有帳篷之後）做過了沒 */
 const HOME_KEY = 'cozy-kid-home';
 const store = (k, v) => {
   try {
@@ -53,15 +56,6 @@ function buildTasks(touch) {
   };
   const kidBack = (s) => ({ step: 0, text: t('先回到營火旁'), sub: t('點「🧭 去哪裡」→「🔥 中央營火」'), target: null, go: true });
   const kid = {
-    k_fire: {
-      icon: '👉',
-      name: t('走到營火旁邊'),
-      auto: (s) => s.inForest && dist(s.pos, s.fire) < 3.2,
-      guide(s) {
-        if (!s.inForest) return kidBack(s);
-        return { ...kidWalk(s, s.fire, 2.6, t('走到營火旁邊')), walk: 'fire' }; // 👉 帶我去（11/14：第一步掉最多人）
-      },
-    },
     k_sit: {
       icon: '🪵',
       name: t('坐在木頭上'),
@@ -73,16 +67,6 @@ function buildTasks(touch) {
         return { step: d > 0.6 ? 0 : 1, text: t('坐在木頭上'), sub: d > 0.6 ? t('走到發光的圓木旁') : k(t('按 E 坐下'), t('點右下「🪵 坐下」')), target: seat, walk: d > 0.6 ? 'seat' : null };
       },
     },
-    k_wood: {
-      icon: '🔥',
-      name: t('丟一根木頭'),
-      on: 'wood',
-      guide(s) {
-        if (!s.inForest) return kidBack(s);
-        if (dist(s.pos, s.fire, 1.6) > 0.3) return kidWalk(s, s.fire, 0.3, t('丟一根木頭進營火'));
-        return { step: 1, text: t('丟一根木頭進營火'), sub: k(t('按 E 添柴'), t('點右下「🪵 添柴」')), target: null };
-      },
-    },
     k_roast: {
       icon: '🍡',
       name: t('烤一個棉花糖'),
@@ -90,32 +74,22 @@ function buildTasks(touch) {
       guide(s) {
         if (!s.inForest) return kidBack(s);
         if (s.state === 'roast') return { step: 2, text: t('變金黃色就收回！'), sub: k(t('再按一次 F'), t('再點一次「🍡 烤」')), target: null };
-        if (dist(s.pos, s.fire, 1.6) > 0.3) return kidWalk(s, s.fire, 0.3, t('烤一個棉花糖'));
+        // 坐在圓木上（外圈離火比較遠也一樣）直接就能烤，不要叫人再走過去
+        if (!s.seatFire && dist(s.pos, s.fire, 1.6) > 0.3) return kidWalk(s, s.fire, 0.3, t('烤一個棉花糖'));
         return { step: 1, text: t('烤一個棉花糖'), sub: k(t('按 F 開始烤'), t('點右下「🍡 烤」')), target: null };
       },
     },
     k_fish: {
       icon: '🎣',
-      name: t('去湖邊釣一條魚'),
+      name: t('釣一條魚'),
       on: 'fish',
+      // 作者 12/31：不要去碼頭，直接在營火旁釣（營火河畔，離營火 4 公尺，不換地圖）；在湖邊釣到也算
       guide(s) {
-        if (s.roomId === 'lake_dock') {
-          if (s.state === 'fish') return { step: 2, text: t('浮標沉下去就拉！'), sub: k(t('浮標整個沉下去時按 F'), t('浮標整個沉下去時點「🎣」')), target: null };
-          const dd = dist(s.pos, s.dockEnd, 0.6);
-          return { step: 1, text: t('走到碼頭盡頭'), sub: k(t('按 F 開始釣魚'), t('點右下「🎣 釣魚」')), target: s.dockEnd, walk: dd > 1.2 ? 'dock' : null };
-        }
+        if (s.state === 'fish') return { step: 2, text: t('浮標沉下去就拉！'), sub: k(t('浮標整個沉下去時按 F'), t('浮標整個沉下去時點「🎣」')), target: null };
         if (!s.inForest) return kidBack(s);
-        const d = dist(s.pos, s.lakeGate, 0.5);
-        return { step: 0, text: t('去湖邊釣一條魚'), sub: t('走進發光的路口（{n} 公尺）', { n: Math.ceil(d) }), target: s.lakeGate, walk: 'lake' }; // 👉 帶我去（11/15：釣魚這步掉比較多）
-      },
-    },
-    k_shop: {
-      icon: '🛒',
-      name: t('去小舖看帳篷'),
-      on: 'shop',
-      // 11/23 作者：最後一步掉很多人（釣完魚人在湖邊，要自己走回營火找小舖）→ 任務卡直接放「👉 打開小舖」，在哪裡都能按，打開就算完成
-      guide(s) {
-        return { step: 0, text: t('看看小舖有什麼'), sub: t('帳篷 {p} 顆，你有 {n} 顆 🌰', { p: s.tentPrice, n: s.coins ?? 0 }), target: null, walk: 'shop', walkLabel: t('👉 打開小舖') };
+        const spot = s.pondSpot();
+        const d = dist(s.pos, spot, 0.4);
+        return { step: d > 0.6 ? 0 : 1, text: t('釣一條魚'), sub: d > 0.6 ? t('走到發光的水邊（{n} 公尺）', { n: Math.ceil(d) }) : k(t('按 F 開始釣魚'), t('點右下「🎣 釣魚」')), target: spot, walk: 'pond' };
       },
     },
     k_home: {
@@ -275,6 +249,8 @@ export class RitualGuide {
     this.onComplete = onComplete;
     /** 第一次來（還沒完成過任何小任務）：一進來就直接開始任務，不先擋一張歡迎卡 */
     this.newbie = RitualGuide.isNewbie();
+    /** 這次進來才把新手任務做完的時間（0＝不是）：剛做完那一段少跳提示 */
+    this.justDone = 0;
     /** 分享（做成圖片卡）；沒有的話就只分享文字 */
     this.onShare = onShare;
     /** 某個任務現在能不能出（例如松果不夠就不出「裝飾心願大樹」） */
@@ -312,7 +288,7 @@ export class RitualGuide {
     this.dotsEl = root.querySelector('#ritual-dots');
     this.actionsEl = root.querySelector('#ritual-actions');
     this.arrow = root.querySelector('#ritual-arrow');
-    // 👉 帶我去：新手第 1、2 步，按了角色自己走過去（坐下那步走到了就幫他坐）；main.js 的 onWalk 負責走
+    // 👉 帶我去：按了角色自己走過去（走到了就幫他坐下、甩竿）；main.js 的 onWalk 負責走
     this.walkBtn = root.querySelector('#ritual-walk');
     this.walkBtn.addEventListener('click', () => {
       if (!this._walk) return;
@@ -388,7 +364,7 @@ export class RitualGuide {
   /** 老玩家換新裝置（伺服器說玩超過一天）：還沒開始做的新手小任務就不跑了 */
   skipIntroIfVeteran() {
     if (this.#introDone().length || !this.task?.kid || this.id !== INTRO[0]) return;
-    store(INTRO_KEY, JSON.stringify([...INTRO]));
+    store(INTRO_KEY, JSON.stringify([...INTRO, INTRO_END]));
     store(HOME_KEY, '1');
     store(FIRST_KEY, '1');
     this.newbie = false;
@@ -418,11 +394,23 @@ export class RitualGuide {
     return (this.newbie || done.length > 0) && INTRO.some((id) => !done.includes(id));
   }
 
-  /** 🏠 第 7 步：新手小任務做完、買了帳篷，還沒進過自己的帳篷 → 帶他去（main.js 在帳篷資料更新時呼叫） */
+  /** 舊版 6 步做到剩小舖（或丟木頭）的人：現在 3 步都做過了，但 20 顆松果還沒拿 → main.js 連上後補送 */
+  get introOwed() {
+    const done = this.#introDone();
+    return INTRO.every((id) => done.includes(id)) && !done.includes(INTRO_END) && !done.includes('k_shop');
+  }
+
+  /** 松果送了：記起來 */
+  markIntroPaid() {
+    const done = this.#introDone();
+    if (!done.includes(INTRO_END)) store(INTRO_KEY, JSON.stringify([...done, INTRO_END]));
+  }
+
+  /** 🏠 最後一步：新手小任務做完、買了帳篷，還沒進過自己的帳篷 → 帶他去（main.js 在帳篷資料更新時呼叫） */
   checkHome(hasTent, inMyHome) {
     if (!hasTent || store(HOME_KEY)) return;
     const done = this.#introDone();
-    if (!done.includes('k_shop')) return;
+    if (!INTRO.every((id) => done.includes(id))) return;
     if (inMyHome) {
       store(HOME_KEY, '1');
       return;
@@ -513,8 +501,6 @@ export class RitualGuide {
     const walk = g.walk && !this.walking ? g.walk : null;
     this._walk = g.walk ?? null;
     if (this.walkBtn.hidden === !!walk) this.walkBtn.hidden = !walk;
-    const wl = g.walkLabel ?? t('👉 帶我去'); // 第 6 步：「👉 打開小舖」
-    if (this.walkBtn.textContent !== wl) this.walkBtn.textContent = wl;
     this.walkBtn.classList.toggle('nudge', !!walk && (s.idle ?? 0) > 6); // 🌱 6 秒沒動：「帶我去」一閃一閃＋小手指（作者 12/1 新手數字）
     const key = `${g.step}|${g.text}|${g.sub ?? ''}`;
     if (key !== this._key) {
@@ -621,12 +607,13 @@ export class RitualGuide {
       setTimeout(() => this.done && this.id !== next && this.#start(next), 1800);
       return;
     }
-    // 6 步都做完了：送 20 顆松果（main.js 問伺服器）
+    // 都做完了：送 20 顆松果（main.js 問伺服器）
+    const last = this.id;
     this.titleEl.textContent = `🌱 ${t('新手小任務完成！')}`;
     this.subEl.hidden = false;
     this.subEl.textContent = t('送你 20 顆松果 🌰');
     this.onIntroDone?.();
-    setTimeout(() => this.done && this.id === 'k_shop' && this.finish(), 7000);
+    setTimeout(() => this.done && this.id === last && this.finish(), 7000);
   }
 
   #complete(n) {

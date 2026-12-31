@@ -3473,7 +3473,7 @@ app.get(['/stats', '/api/stats'], (req, res) => {
   // 🌱 新手小任務每一步＋👤 新帳號（作者 11/12）
   const acctDay = {};
   for (const a of Object.values(accounts)) if (a.at) acctDay[dayKey(new Date(a.at))] = (acctDay[dayKey(new Date(a.at))] ?? 0) + 1;
-  const KID_COLS = [['start', '看到第 1 步'], ['k_fire', '①走到營火'], ['k_sit', '②坐下'], ['k_wood', '③丟木頭'], ['k_roast', '④烤棉花糖'], ['k_fish', '⑤釣魚'], ['k_shop', '⑥看小舖'], ['done', '🎉 做完']];
+  const KID_COLS = [['start', '看到第 1 步'], ['k_sit', '①坐下'], ['k_roast', '②烤棉花糖'], ['k_fish', '③釣魚'], ['done', '🎉 做完'], ['k_shop', '🛒 打開小舖'], ['k_fire', '（舊）走到營火'], ['k_wood', '（舊）丟木頭']];
   const kidRows = allDays.slice(0, 7).map((k) => {
     const kd = stats[k]?.kid ?? {};
     const base = kd.start || 0;
@@ -3481,7 +3481,7 @@ app.get(['/stats', '/api/stats'], (req, res) => {
     return `<tr><td>${k}</td>${KID_COLS.map(([id]) => `<td>${cell(id)}</td>`).join('')}<td>${acctDay[k] ?? 0}</td></tr>`;
   }).join('');
   const kidTable = `<h3>🌱 新手小任務：每一步走到幾個人（最近 7 天）</h3>
-<p><small>第一次來的新朋友，每一步做完算一次（括號是從「看到第 1 步」走到這裡的比例）。哪一步掉最多，就是新朋友卡住的地方。11/12 之後才開始記。</small><br>👤 帳號總數 <b>${Object.keys(accounts).length}</b> 個（最右邊一欄是那天新辦的帳號）</p>
+<p><small>第一次來的新朋友，每一步做完算一次（括號是從「看到第 1 步」走到這裡的比例）。哪一步掉最多，就是新朋友卡住的地方。12/31 寫好的新版只有 3 步（以前 6 步），步驟少了「做完」本來就會變高，要一起看「隔天回來」。11/12 之後才開始記。</small><br>👤 帳號總數 <b>${Object.keys(accounts).length}</b> 個（最右邊一欄是那天新辦的帳號）</p>
 <div class="wrap"><table><tr><th>日期</th>${KID_COLS.map(([, n]) => `<th>${n}</th>`).join('')}<th>👤 新帳號</th></tr>${kidRows}</table></div>`;
   // 🎫 營火月票的收入：這個月（台北時間）付款成功的訂單
   // 📅 作者 12/1「12 月份看不到 11 月份，要留」：可以切換看以前的月份（?m=2026-11），下面列每個月的總數
@@ -6614,7 +6614,7 @@ io.on('connection', (socket) => {
     d.kid[id] = (d.kid[id] ?? 0) + 1;
     saveJson('stats.json', stats);
   });
-  // 🌱 新手小任務 6 步做完：送 20 顆松果（每個錢包一次）
+  // 🌱 新手小任務做完：送 20 顆松果（每個錢包一次）
   socket.on('kidDone', (_d, ack) => {
     if (!wal || !player?.vid) return ack?.({ ok: false });
     if (wal.kid) return ack?.({ ok: true, again: true });
@@ -10931,7 +10931,8 @@ io.on('connection', (socket) => {
     const night = hr >= 18 || hr < 6;
     const luck = Math.max(fb?.k === 'fish' ? fb.v : 1, fireMul) * (onBoat ? BOAT_LUCK : 1) * (lure === 'glow' ? glowMul(night) : lure === 'bug' ? BUG_BAIT.mul : 1); // 🐛 活餌 ×1.2
     const pity = open1204() && m?.kind !== 'fish' && (wal?.pity ?? 0) >= PITY_N; // 🍀 保底
-    let fish = rollFish({ minRarity: pity ? 4 : 0, place, event: !!eventInfo().active, contest: m?.kind === 'fish', luck, boost: today.fish, boat: onBoat, night: hr >= 18 || hr < 6, open: isOpen, fire: fireOn && fr >= 0.75, rod: rodTier(wal?.rod) }); // 🎣 吃了「釣魚好運」：稀有魚機率變高
+    const first = !!wal && !wal.kid && !Object.keys(wal.dex ?? {}).length; // 🌱 12/31 新手任務還沒做完、一條魚都沒釣過 → 第一條保證是好拉的魚
+    let fish = rollFish({ first, minRarity: pity ? 4 : 0, place, event: !!eventInfo().active, contest: m?.kind === 'fish', luck, boost: today.fish, boat: onBoat, night: hr >= 18 || hr < 6, open: isOpen, fire: fireOn && fr >= 0.75, rod: rodTier(wal?.rod) }); // 🎣 吃了「釣魚好運」：稀有魚機率變高
     if (process.env.COOP_TEST === '1' && place === 'pond') fish = FISH.findIndex((f) => f.coop);
     if (process.env.FISH_TEST) fish = FISH.findIndex((f) => f.shape === process.env.FISH_TEST); // 本機測試：FISH_TEST=ray 每竿都是那條（用 shape 指定；Render 不要設） // 本機測試：營火河畔每竿都是河神大鯉魚（Render 不要設）
     const perk = rodPerk(wal?.rod, m?.kind === 'fish'); // 🎣 好釣竿的小加成（釣魚大賽中沒有）

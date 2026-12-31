@@ -28,7 +28,7 @@ import { makeNameTag, RemotePlayers, setRemoteHeight, setRemoteSpot, setCharScal
 import { wearOfCodes } from './network/RemotePlayers.js';
 import { BOAT_LIST, BOAT_FROM, BOAT_MS, FEED_PRICE, FEED_MS, BOATS, OWN_BOAT_PRICE, OWN_NAME_MAX, BOAT_COLORS } from './game/boats.js';
 import { FIRE_HOT, COOP_GAIN, COOP_MIN_TAPS, COOP_SEC } from './game/river.js';
-import { POND } from './game/pondShape.js';
+import { POND, pondWorld } from './game/pondShape.js';
 import { SpiritFollower } from './player/spiritFollower.js';
 import { buildSpirit, SPIRIT_TYPES, SPIRIT_BY_ID } from './player/spirit.js';
 import { parseSpirit } from './game/spiritRules.js';
@@ -367,6 +367,32 @@ async function init() {
   // ---------- UI、聲音、動作 ----------
   const hud = new HUD();
   let myAge = 99;
+  /** 🛒 新手任務做完後亮的小舖按鈕（12/31）：start 開始亮、seen 打開過小舖就收起來；'1'＝亮著、'2'＝看過了 */
+  const shopTip = {
+    on: false,
+    set(v) {
+      try {
+        localStorage.setItem('cozy-shop-tip', v);
+      } catch {
+        /* 無痕模式 */
+      }
+      this.on = v === '1';
+      this.draw?.();
+    },
+    start() {
+      this.set('1');
+    },
+    seen() {
+      if (!this.on) return;
+      this.set('2');
+      net.socket?.emit('kidStep', { id: 'k_shop' }); // 📊 /stats「🛒 打開小舖」
+    },
+  };
+  try {
+    shopTip.on = localStorage.getItem('cozy-shop-tip') === '1';
+  } catch {
+    /* 無痕模式 */
+  }
   /** 🎫 月票、☕ 贊助假髮：伺服器開了（PASS_ON=1）才顯示 */
   let payOn = false;
   let myStreak = 1;
@@ -422,7 +448,7 @@ async function init() {
     window.addEventListener(ev, unlockAudio, { capture: true, passive: true });
   }
   const mixer = new MixerPanel(audio);
-  setInterval(() => ritual && mixer.allowTip(!ritual.kidMode), 4000); // 🎵 12/15 作者：新手小任務做完才亮「有新歌」
+  setInterval(() => ritual && mixer.allowTip(!ritual.kidMode && !ritual.justDone), 4000); // 🎵 12/15 作者：新手小任務做完才亮「有新歌」
   new LanguagePicker();
   const pomodoro = new PomodoroPanel({ audio, hud });
   pomodoro.onWindow = () => {
@@ -580,7 +606,7 @@ async function init() {
     audio,
     cameraRig,
     onCatch: (index, size, perfect, shiny, trash) => {
-      setStage(2); // 🌱 第一次釣到魚：造型、約朋友打開
+      setStage(2, !!ritual?.kidMode); // 🌱 第一次釣到魚：造型、約朋友打開（12/31 新手任務中不跳說明，免得跟「做到了」疊在一起）
       ritual?.event('fish', { junk: !!FISH[index]?.junk });
       if (!FISH[index]?.junk && size > (todayLog.size ?? 0)) logToday({ fish: index, size }); // 分享文案用：今天最大的魚
       const rec = fishingUI.record(index, size);
@@ -1318,6 +1344,7 @@ async function init() {
   const TENT_HINT_AT = 30;
   function showTentHint() {
     if (myHome?.tent || modal.isOpen) return;
+    if (ritual?.kidMode || ritual?.justDone) return; // 🌱 12/31 新手任務中、剛做完：不跳（會跟「明天回來」的卡片搶），右邊的 🛒 會亮；下次進來再說
     try {
       if (localStorage.getItem('cozy-tent-hint')) return;
       localStorage.setItem('cozy-tent-hint', '1');
@@ -1394,7 +1421,7 @@ async function init() {
     else if (reason === 'fish' && !fishingUI.addCoin(delta, !!fishing.active, fl)) compactPortrait() || hud.toast(t('🌰 釣到魚，撿到 {n} 顆松果', { n: delta }) + fishLeftNote(fl));
     else if (reason === 'kid') {
       hud.toast(t('🌱 新手小任務完成！送你 {n} 顆松果 🌰', { n: delta }), 5000);
-      setTimeout(() => installHint?.('kid'), 40000); // 📲 作者 11/28：新手任務做完的人很投入 → 第一天就提醒加到桌面
+      setTimeout(() => installHint?.('kid'), 60000); // 📲 作者 11/28：第一天就提醒加到桌面；12/31 改成做完 1 分鐘後、停 30 秒
     }
     else if (reason === 'rpRestart') hud.toast(t('🧧 剛剛營地重新開機，沒發完的 {n} 顆松果退還給你了', { n: delta }), 6000); // 12/22
     else if (reason === 'staff') hud.toast(t('🎁 營地作者送你 {n} 顆松果！', { n: delta }), 5000);
@@ -3816,6 +3843,7 @@ async function init() {
     return kind;
   };
   setInterval(() => {
+    if (kidBusy() || Date.now() - (ritual?.justDone ?? 0) < 120000) return; // 🌱 12/31 新手任務中、剛做完 2 分鐘內先不插話
     const ny = newYear?.ny;
     const d = taipeiDay().key;
     const kind = nyChipSet();
@@ -4700,7 +4728,7 @@ async function init() {
     let goNow = null;
     if (tab === 'today') [body, goNow] = todayHtml(v);
     else if (tab === 'newbie') {
-      const st = ritual?.introStatus?.() ?? { done: 0, total: 6 };
+      const st = ritual?.introStatus?.() ?? { done: 0, total: 3 };
       // 作者 11/22：不是新來的玩家（沒在做新手小任務）一律算完成
       // 🌱 12/9 作者：新手 7 天禮也放在這一頁（第幾天上線就送，不用連續）
       const nbList = v.nb ? `<div class="dex-note">${t('🎁 新手 7 天禮：來營地的第幾天就送（不用連續），已經來了 {d} 天', { d: Math.min(v.nb.d, NB_DAYS) })}</div>${Object.entries(NB_GIFTS).map(([day, g]) => `<div class="qb-rew${v.nb.d >= Number(day) ? ' ok' : ''}">${t('第 {n} 天', { n: day })}：<b>${g.icon} ${t(g.zh)}</b>${v.nb.d >= Number(day) ? ' ✔' : ''}</div>`).join('')}` : '';
@@ -8247,6 +8275,37 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       setTimeout(() => showInappTip(), 10 * 60 * 1000);
     }
   }
+  // 🌱 新手任務做完那天先不說的事，第 2 天再一個一個說（記在這台裝置：'1'＝還沒說、'2'＝說過了）
+  const kidLater = (v) => {
+    try {
+      if (v === undefined) return localStorage.getItem('cozy-kid-later');
+      localStorage.setItem('cozy-kid-later', v);
+    } catch {
+      /* 無痕模式 */
+    }
+    return null;
+  };
+  /** 正在釣魚、開著視窗就等一下再說 */
+  const whenFree = (fn) => {
+    if (actions.state === 'fish' || modal.isOpen || document.querySelector('.share-pop')) return void setTimeout(whenFree, 5000, fn);
+    fn();
+  };
+  const day2Tips = () => {
+    if (kidLater() !== '1') return;
+    kidLater('2');
+    setTimeout(whenFree, 60000, () => hud.toast(STAGE_MSG[1](), 6500)); // 📖 圖鑑
+    // ✏️ 11/09 作者：隨機名字常撞名 → 還是隨機名字就輕輕提醒一次
+    setTimeout(whenFree, 3 * 60000, () => {
+      try {
+        if (!isAutoName(myName) || localStorage.getItem('cozy-name-nudge')) return;
+        localStorage.setItem('cozy-name-nudge', '1');
+      } catch {
+        return;
+      }
+      sharePop(t('✏️ 幫自己取個名字吧'), null, () => hud.onMeClick?.());
+    });
+    setTimeout(whenFree, 6 * 60000, () => inviteNudge('intro', t('👫 邀朋友一起來烤火，新朋友來了你和他都 +10 🌰')));
+  };
   // 📊 新手小任務統計：還沒連上伺服器就等一下再送（最多等 1 分鐘）
   const kidStep = (id, tries = 0) => {
     if (net.online && net.socket) net.socket.emit('kidStep', { id });
@@ -8268,25 +8327,16 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       }),
     // 完成小任務：問伺服器「今天第幾位完成」（單人模式沒有數字）
     onDone: async (id) => (net.online ? ((await net.quest(id))?.n ?? null) : null),
-    // 🌱 新手小任務 6 步做完：送 20 松果，再跳歡迎卡
+    // 🌱 新手小任務做完：送 20 松果。12/31 作者：以前 45 秒內跳 7 個提示太擠 → 第一天只留「明天見」和 1 分鐘後的「加到桌面」，
+    //   圖鑑說明、取名、邀朋友改到第 2 天（day2Tips）
     onIntroDone: async () => {
-      setTimeout(() => hud.toast(STAGE_MSG[1](), 6500), 3000); // 📖 圖鑑打開了（小任務時先不跳，這時才說）
-      if (net.online) await net.request('kidDone', {});
-      setTimeout(() => shopPanel.refresh(), 400); // 第 6 步按「打開小舖」時，小舖已經開著 → 送的 20 松果要馬上顯示
-      setTimeout(() => inviteNudge('intro', t('🎉 你學會了！邀朋友一起來烤火，新朋友來了你和他都 +10 🌰')), 45000); // 👫 11/14
-      setTimeout(() => showInappTip(), 25000); // 歡迎卡、取名提醒之後再說
-      setTimeout(showSeeYou, 8000);
-      setTimeout(() => newcomer && !welcome.visible && welcome.maybeShow(), 9000); // 老朋友換裝置自動跳過小任務時不跳
-      // ✏️ 11/09 作者：隨機名字常撞名 → 新手小任務做完，如果還是隨機名字，輕輕提醒一次去取名（只提醒一次）
-      setTimeout(() => {
-        try {
-          if (!isAutoName(myName) || localStorage.getItem('cozy-name-nudge')) return;
-          localStorage.setItem('cozy-name-nudge', '1');
-        } catch {
-          return;
-        }
-        sharePop(t('✏️ 幫自己取個名字吧'), null, () => hud.onMeClick?.());
-      }, 20000);
+      ritual.justDone = Date.now();
+      kidLater('1');
+      shopTip.start();
+      setTimeout(() => showSeeYou(true), 8000);
+      const r = net.online ? await net.request('kidDone', {}) : null;
+      if (r?.ok) ritual.markIntroPaid();
+      setTimeout(() => shopPanel.refresh(), 400);
     },
     onComplete: (task, firstTime, id) => {
       if (firstTime) setStage(1, !!task?.kid); // 🌱 作者 12/1：新手一進來第 1 步就完成，「圖鑑打開了」先不跳（太擠），小任務做完再說
@@ -8295,11 +8345,6 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     onKidStep: (id) => kidStep(id),
     // 👉 帶我去：角色自己走過去（frame() 裡的 stepAutoWalk 負責走）
     onWalk: (kind) => {
-      if (kind === 'shop') { // 🛒 新手第 6 步：直接打開小舖（打開就算完成）
-        ritual.walking = false;
-        shopPanel.open();
-        return;
-      }
       autoWalk = { kind, best: Infinity, stuckT: 0, sideT: 0, side: 1, tries: 0 };
       // 🔗 12/22 點朋友連結直接到營地的新手：這幾步要在營火做 → 先回營火廣場再走
       const at = roomMgr.current.id;
@@ -8312,6 +8357,10 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   });
   Object.defineProperty(cameraRig, 'noIdle', { get: () => !!(ritual?.newbie && ritual.active && ritual.task?.kid), configurable: true }); // 🌱 新手小任務進行中不進掛機巡航
   const garden = forest.cairnGarden;
+  const KID_POND = [-0.75, -0.4, -0.05, 0.3].map((a) => {
+    const [x, z] = pondWorld(Math.sin(a) * POND.a * 1.12, -Math.cos(a) * POND.b * 1.12);
+    return { x, z };
+  });
   const ritualState = {
     get idle() {
       return input.idleSeconds;
@@ -8359,9 +8408,12 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       const free = FIRE_SEATS.filter((s) => !forest.seatTaken?.(s));
       return (free.length ? free : FIRE_SEATS).reduce((a, b) => (Math.hypot(a.x - p.x, a.z - p.z) <= Math.hypot(b.x - p.x, b.z - p.z) ? a : b));
     },
-    tentPrice: TENT_PRICE,
-    get coins() {
-      return pinecones;
+    /** 🎣 營火河畔朝營火那一側、離自己最近又沒人的水邊（避開木牌） */
+    pondSpot() {
+      const p = player.position;
+      const far = (s) => Math.hypot(s.x - p.x, s.z - p.z);
+      const free = KID_POND.filter((s) => ![...remotes.players.values()].some((r) => Math.hypot(r.pos.x - s.x, r.pos.z - s.z) < 0.7));
+      return (free.length ? free : KID_POND).reduce((a, b) => (far(a) <= far(b) ? a : b));
     },
     shopFront: SHOP_FRONT,
     get inMyHome() {
@@ -8595,6 +8647,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     // 📰 重大更新公告：老朋友第一次看到才跳（這次就不跳歡迎卡）；新朋友直接記成看過
     // 老玩家在這台裝置沒做過小任務（被當成新手）：伺服器說玩超過 1 天，就當老朋友，照樣看到更新公告
     if ((res.wallet?.age ?? 0) >= 1) ritual?.skipIntroIfVeteran();
+    // 🌱 12/31 新手任務 6 步變 3 步：舊版做到剩小舖的人，現在算做完 → 補送 20 松果（伺服器記過就不會重複）
+    if (ritual?.introOwed) net.request('kidDone', {}).then((r) => r?.ok && ritual.markIntroPaid());
     // 🐛 12/6 作者：「歡迎卡只給新玩家」上線後老玩家還是會跳（晚 20 秒左右）
     //   ① 12/5 刪掉「老朋友跳歡迎卡」那行時，下面的 else 接到「有沒有沒看過的公告」→ 沒新公告的老朋友走進新手那條路
     //   ② 老朋友換裝置被當新手、自動跳過小任務 → onIntroDone 9 秒後也跳
@@ -8606,7 +8660,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       // 老朋友沒有新公告：什麼都不跳（12/5 作者：歡迎卡只給第一次來的人）
     } else {
       updNews.markSeen();
-      setTimeout(() => newcomer && !welcome.visible && !(ritual?.active && ritual.task?.kid) && welcome.maybeShow(), 90000); // 🌱 小任務還在做：不蓋住它（做完 9 秒後會自己出現）
+      setTimeout(() => newcomer && !ritual?.justDone && !welcome.visible && !(ritual?.active && ritual.task?.kid) && welcome.maybeShow(), 90000); // 🌱 小任務還在做：不蓋住它（12/31 做完任務的人也不跳）
     }
     // 伺服器判斷是不是贊助者：是的話頭上開一朵小花
     if (res.reward && res.reward !== myReward) {
@@ -8703,6 +8757,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (w.bg) player.character.setBugOn(w.bg); // 🦋 停在身上的蟲還沒飛走
       myAge = w.age ?? 99;
       if (myAge >= 1) ritual?.skipIntroIfVeteran(); // 老玩家換新裝置：不用再跑新手小任務
+      if (myAge >= 1) day2Tips(); // 🌱 第 2 天才說的事
       if (myAge >= 99) setStage(4, true);
       else if (myAge >= 1) setStage(4); // 第二天就全部打開
       myStreak = w.streak ?? 1;
@@ -9378,19 +9433,18 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   );
   const campBar = document.getElementById('camp-bar');
   const zoneBtn = document.getElementById('zone-btn');
-  // 🌱 新手任務「去小舖看帳篷」：不在營火廣場（例如剛在湖邊釣完魚）也給一顆「🛒 小舖」（作者 11/15：任務叫人點小舖，湖邊卻沒有按鈕）
-  const shopStepAway = () => ritual?.id === 'k_shop' && !ritual?.done && roomMgr?.current.id !== 'forest_main';
-  let shopAwayShown = false;
-  setInterval(() => shopStepAway() !== shopAwayShown && drawCampBar(), 1000);
+  // 🛒 12/31 作者：小舖不算任務了 → 新手任務做完，右邊出現一顆亮亮的「🛒 小舖」，不跳視窗；打開過一次就收起來
   function drawCampBar() {
     const id = roomMgr?.current.id;
-    shopAwayShown = shopStepAway();
-    campBar.classList.toggle('show', id === 'campground' || id === 'home' || shopAwayShown);
+    campBar.classList.toggle('show', id === 'campground' || id === 'home' || shopTip.on);
+    document.getElementById('cbar-shop').classList.toggle('tip-glow', shopTip.on);
     zoneBtn.hidden = id !== 'campground';
     // 手機：縮成小圓按鈕（只有圖示＋區名），比較不擋畫面
     zoneBtn.innerHTML = `🏕️<span class="cb-long"> ${t('{z} 區', { z: zoneName(campZone) })} ▾</span><b class="cb-short">${zoneName(campZone)}</b>`;
   }
   document.getElementById('cbar-shop').addEventListener('click', () => shopPanel.open());
+  shopTip.draw = drawCampBar;
+  drawCampBar();
   /** 換到另一區（同一個帳篷營地，換一群鄰居）；how：'next'／'prev' 從拱門走過來、其他＝從營地大門進來 */
   let zoneBusy = false;
   async function switchZone(z, how) {
@@ -9840,7 +9894,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     } catch {
       seen = true; // 無痕模式：不打擾
     }
-    if (!seen) {
+    if (!seen && !ritual?.kidMode) { // 🌱 12/31 新手任務中不跳，下次進來再說
       const bubble = document.createElement('div');
       bubble.className = 'pc-hint-bubble';
       bubble.textContent = t('💡 點這裡可查看今日松果收集進度！');
@@ -9959,7 +10013,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   }
   // 玩了一陣子才輕輕提醒一次（按 ✕ 或「怎麼做」之後 14 天內不再出現）
   //   作者 11/28（看數字：從手機桌面來的人隔天回來 25%，比別的來源高很多；只來 1 天的人最多）：
-  //   第 2 天以後玩滿 5 分鐘；第一天的新人改成玩滿 12 分鐘、或新手小任務做完 40 秒後（以前第一天完全不提醒）
+  //   第 2 天以後玩滿 5 分鐘；第一天的新人改成玩滿 12 分鐘、或新手小任務做完 1 分鐘後（以前第一天完全不提醒）
   let installShown = false;
   installHint = (why) => {
     try {
@@ -9969,7 +10023,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       if (Date.now() - last < 14 * 864e5) return;
       if (why === 'day2' && (myAge ?? 0) < 1) return;
       if (why === 'day1' && (myAge ?? 0) >= 1) return;
-      if (why !== 'kid' && actions.state === 'fish') return setTimeout(() => installHint(why), 60000); // 正在釣魚：等一下再說
+      if (why === 'kid' && inAppKind()) return showInappTip(); // 📌 在 LINE、IG 裡玩：先請他用瀏覽器打開（進度才存得住）
+      if (actions.state === 'fish' || modal.isOpen) return setTimeout(() => installHint(why), why === 'kid' ? 5000 : 60000); // 正在釣魚、看視窗：等一下再說
       installShown = true;
       const el = document.createElement('div');
       el.className = 'share-pop install-pop';
@@ -9984,7 +10039,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       });
       el.querySelector('.sp-x').addEventListener('click', done);
       document.body.appendChild(el);
-      setTimeout(() => el.isConnected && el.remove(), 15000);
+      setTimeout(() => el.isConnected && el.remove(), why === 'kid' ? 30000 : 15000);
     } catch {
       /* 沒有 localStorage 就算了 */
     }
@@ -10312,10 +10367,10 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     }
     sharePop(text, null, () => giftPanel.open(), t('👫 邀朋友'), 12000);
   }
-  // 一個人坐在營火旁 90 秒：「邀朋友來，每位 +10 🌰」
+  // （12/31 第一天不提醒）一個人坐在營火旁 90 秒：「邀朋友來，每位 +10 🌰」
   let aloneSec = 0;
   setInterval(() => {
-    const alone = roomMgr?.current.id === 'forest_main' && !!actions.seat?.fire && actions.state !== 'free' && remotes.count === 0 && stage >= 2;
+    const alone = myAge >= 1 && roomMgr?.current.id === 'forest_main' && !!actions.seat?.fire && actions.state !== 'free' && remotes.count === 0 && stage >= 2;
     aloneSec = alone ? aloneSec + 5 : 0;
     if (aloneSec >= 90) {
       aloneSec = -1e9; // 這次進來就不再算
@@ -10465,11 +10520,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     return ok ? (colors ? confirmBuy.color : 0) : false;
   };
   actions.onShop = () => shopPanel.open();
-  { // 🌱 新手小任務「去小舖看帳篷」：不管從哪裡打開小舖都算
+  { // 🛒 新手任務做完後亮的那顆：不管從哪裡打開小舖都算看過
     const open = shopPanel.open.bind(shopPanel);
     shopPanel.open = (tab) => {
       open(tab);
-      ritual?.event('shop');
+      shopTip.seen();
     };
   }
   shopPanel.passStar = () => myAuthor || !!(passState?.active && passState?.tier === 'star'); // 🌌 星空門牌（🪄 作者也可以）
@@ -12267,8 +12322,11 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
    * 🌙 新朋友的「明天見」卡片：告訴他明天回來有什麼，順便請他建帳號存檔（換手機、清瀏覽器也找得回來）
    * 前兩天各出現一次（教學做完，或玩滿 15 分鐘）
    */
-  function showSeeYou() {
-    if (myAge >= 2 || !net.online) return;
+  function showSeeYou(kid = false) {
+    if (!net.online) return;
+    // 🌱 12/31：剛做完新手任務 → 只說一件事：下一份禮物是什麼（沒有 7 天禮的人照舊）
+    const gift = kid && myNb?.next ? NB_GIFTS[myNb.next] : null;
+    if (kid ? !gift && myAge >= 2 : myAge >= 2) return;
     const today = new Date().toDateString();
     try {
       if (localStorage.getItem('cozy-seeyou') === today) return;
@@ -12278,6 +12336,23 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     }
     const next = Math.min(9, 2 + Math.min(myStreak + 1, 7));
     const saved = hasAccount();
+    const wire = (body) => {
+      body.querySelector('#seeyou-save')?.addEventListener('click', () => {
+        modal.close();
+        hud.onMeClick?.({ focusAccount: true });
+      });
+      body.querySelector('#seeyou-ok')?.addEventListener('click', () => modal.close());
+    };
+    if (gift) {
+      const n = myNb.next - myNb.d;
+      const pic = gift.type === 'outfit' ? `<img src="/pics/o/${gift.id}.webp" alt="" width="120" height="120">` : `<i>${gift.icon}</i>`;
+      return modal.open(t('🎉 你學會了！'), `
+      <div class="seeyou seeyou-gift">${pic}
+        <p><b>${n === 1 ? t('明天回來，送你 {icon} {name}', { icon: gift.icon, name: nbName(gift) }) : t('{n} 天後回來，送你 {icon} {name}', { n, icon: gift.icon, name: nbName(gift) })}</b></p>
+        <button type="button" class="seeyou-save" id="seeyou-ok">${t('好，明天見 🌙')}</button>
+        ${saved ? '' : `<button type="button" class="seeyou-save seeyou-alt" id="seeyou-save">${t('👤 建立帳號存檔（30 秒）')}</button>`}
+      </div>`, wire);
+    }
     modal.open(t('🌙 明天見！'), `
       <div class="seeyou">
         <p>${t('營地每天都有新東西，明天記得回來看看：')}</p>
@@ -12290,12 +12365,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         ${saved ? `<p class="seeyou-ok">${t('✅ 你已經有帳號了，換手機登入也找得回來')}</p>` : `<p class="seeyou-warn">${t('⚠️ 還沒建帳號：松果、帳篷只存在這台裝置，清掉瀏覽器資料或換手機就找不回來')}</p>
         <button type="button" class="seeyou-save" id="seeyou-save">${t('👤 建立帳號存檔（30 秒）')}</button>`}
         <p class="seeyou-tip">${t('💡 把這個網頁加到主畫面或書籤，下次一點就到')}</p>
-      </div>`, (body) => {
-      body.querySelector('#seeyou-save')?.addEventListener('click', () => {
-        modal.close();
-        hud.onMeClick?.({ focusAccount: true });
-      });
-    });
+      </div>`, wire);
   }
   setTimeout(() => showSeeYou(), 15 * 60000);
   function showSaveNudge() {
@@ -12698,18 +12768,20 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (input.userMoving || !okRoom || actions.state !== 'free') return stopAutoWalk();
     autoWalk.go = true;
     const p = player.position;
-    const tg = autoWalk.kind === 'pot' ? POT_POS : autoWalk.kind === 'stage' ? forest.stage.pos : autoWalk.kind === 'nytree' ? forest.wishTree.pos : autoWalk.kind === 'nywish' ? forest.shrineFront : autoWalk.kind === 'snow' ? forest.snowman.pos : autoWalk.kind === 'xbox' ? forest.xevBox.pos : autoWalk.kind === 'seat' ? ritualState.freeSeat() : autoWalk.kind === 'lake' ? ritualState.lakeGate : autoWalk.kind === 'dock' ? ritualState.dockEnd : { x: 0, z: 0 };
-    const stopAt = autoWalk.kind === 'pot' ? 1.2 : autoWalk.kind === 'stage' ? 0.9 : autoWalk.kind === 'nytree' ? 2.6 : autoWalk.kind === 'nywish' ? 1.2 : autoWalk.kind === 'snow' ? 2.4 : autoWalk.kind === 'xbox' ? 1.3 : autoWalk.kind === 'seat' ? 0.75 : autoWalk.kind === 'lake' ? 0 : autoWalk.kind === 'dock' ? 0.8 : 2.4;
+    const tg = autoWalk.kind === 'pot' ? POT_POS : autoWalk.kind === 'stage' ? forest.stage.pos : autoWalk.kind === 'nytree' ? forest.wishTree.pos : autoWalk.kind === 'nywish' ? forest.shrineFront : autoWalk.kind === 'snow' ? forest.snowman.pos : autoWalk.kind === 'xbox' ? forest.xevBox.pos : autoWalk.kind === 'seat' ? ritualState.freeSeat() : autoWalk.kind === 'lake' ? ritualState.lakeGate : autoWalk.kind === 'dock' ? ritualState.dockEnd : autoWalk.kind === 'pond' ? (autoWalk.to ??= ritualState.pondSpot()) : { x: 0, z: 0 };
+    const stopAt = autoWalk.kind === 'pot' ? 1.2 : autoWalk.kind === 'stage' ? 0.9 : autoWalk.kind === 'nytree' ? 2.6 : autoWalk.kind === 'nywish' ? 1.2 : autoWalk.kind === 'snow' ? 2.4 : autoWalk.kind === 'xbox' ? 1.3 : autoWalk.kind === 'seat' ? 0.75 : autoWalk.kind === 'lake' ? 0 : autoWalk.kind === 'pond' ? 0.3 : autoWalk.kind === 'dock' ? 0.8 : 2.4;
     let dx = tg.x - p.x;
     let dz = tg.z - p.z;
     const d = Math.hypot(dx, dz);
     // 🔥 去湖邊會經過營火：直線穿過營火和圓木那圈就繞著外圈走（不然會卡在圓木上）
-    if (autoWalk.kind === 'lake' || autoWalk.kind === 'pot' || autoWalk.kind === 'nywish') {
+    if (autoWalk.kind === 'lake' || autoWalk.kind === 'pond' || autoWalk.kind === 'pot' || autoWalk.kind === 'nywish') {
       const R = 2.7;
       const along = Math.max(0, Math.min(1, -(p.x * dx + p.z * dz) / (d * d || 1)));
       const cx = p.x + dx * along;
       const cz = p.z + dz * along;
-      if (Math.hypot(p.x, p.z) > R - 0.3 && Math.hypot(cx, cz) < R) {
+      const pr = Math.hypot(p.x, p.z);
+      // 🎣 12/31 從圓木上站起來時人在圈圈裡面：直線會撞到火的話，也先往外、再繞過去
+      if ((pr > R - 0.3 && Math.hypot(cx, cz) < R) || (autoWalk.kind === 'pond' && pr <= R - 0.3 && Math.hypot(cx, cz) < 1.5 && along > 0)) {
         const ap = Math.atan2(p.x, p.z);
         let diff = Math.atan2(tg.x, tg.z) - ap;
         diff = Math.atan2(Math.sin(diff), Math.cos(diff));
@@ -12722,7 +12794,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       const kind = autoWalk.kind;
       stopAutoWalk();
       if (kind === 'seat') actions.handleAction('interact'); // 圓木：走到了就幫他坐下
-      if (kind === 'dock') actions.handleAction('roast'); // 碼頭盡頭：走到了就幫他甩竿
+      if (kind === 'dock' || kind === 'pond') actions.handleAction('roast'); // 碼頭盡頭、營火河畔：走到了就幫他甩竿
       if (kind === 'xbox') actions.onXevBox?.(); // 🎁 走到聖誕樹下：直接幫他拆（12/19：不再看畫面上的盒子在不在，伺服器會確認距離和今天拆過沒）
       if (kind === 'stage') contest.open(); // 👗
       if (kind === 'pot') actions.onCook(); // 🍲
