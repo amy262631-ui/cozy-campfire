@@ -1970,8 +1970,8 @@ export class ProceduralFox {
       if (i === 1 && this._armOut && this.outfit?.hand?.visible) tg = (this._armTg ??= new THREE.Vector3()).copy(tg).add(this._armV ?? (this._armV = new THREE.Vector3(this._armOut, 0.02, 0)));
       // 🪄 魔法陣出現：右手（魔杖）高高舉起、左手往旁邊張開
       if (this.magic) tg = (this._mgTg ??= new THREE.Vector3()).copy(tg).lerp(i ? MAGIC_R : MAGIC_L, this.magic.e);
-      // 🥧 端烤盤：兩隻手扶著烤盤兩邊
-      if (this._stir?.hands) tg = (this._mgTg ??= new THREE.Vector3()).copy(tg).lerp(this._stir.hands[i], this._stir.e);
+      // 🥧 端烤盤：兩隻手扶著烤盤兩邊；🍳 平底鍋：右手握鍋柄
+      if (this._stir?.hands?.[i]) tg = (this._mgTg ??= new THREE.Vector3()).copy(tg).lerp(this._stir.hands[i], this._stir.e);
       // 🤝 12/26 牽手：手伸到兩個人中間握在一起（站著、走路、跑步才牽；太遠、手上舉著東西就照原本）
       const hh = this._hh?.[i];
       if (hh && (P === 'idle' || P === 'walk' || P === 'run') && !this.heldFish.visible && !this.log.visible) {

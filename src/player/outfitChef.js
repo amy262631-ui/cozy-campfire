@@ -206,19 +206,21 @@ export function makeStir(fox) {
   const pan = new THREE.Group();
   const iron = new THREE.MeshStandardMaterial({ color: 0x2a2a2e, roughness: 0.5, metalness: 0.3 });
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.035, 20), iron);
-  body.position.set(0, 0.02, 0.12);
+  body.position.set(0, 0.02, 0.24);
   pan.add(body);
   const food = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 6), new THREE.MeshStandardMaterial({ color: 0xe8b04a, roughness: 0.8 }));
   food.scale.set(1.3, 0.35, 1.3);
-  food.position.set(0, 0.045, 0.12);
+  food.position.set(0, 0.045, 0.24);
   pan.add(food);
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 8), new THREE.MeshStandardMaterial({ color: 0x7a5534 }));
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.017, 0.24, 8), new THREE.MeshStandardMaterial({ color: 0x7a5534 }));
   handle.rotation.x = Math.PI / 2;
-  handle.position.set(0, 0.02, 0.01);
+  handle.position.set(0, 0.02, 0.05);
   pan.add(handle);
-  // 放在身體（手的那一層）上、肚子前面，跟著手那一邊；不要擋到臉
+  // 🍳 12/31 作者「可以一起改」：右手握著鍋柄翻炒（本來鍋子自己浮在肚子前面）；鍋子一直跟著手，鍋面朝肚子前面，不要擋到臉
   const body0 = hand.parent;
-  pan.position.set(hand.position.x * 0.5, 0.3, 0.44);
+  pan.rotation.order = 'YXZ';
+  pan.rotation.y = -0.62;
+  const hands = [null, new THREE.Vector3()]; // 只動右手
   body0.add(pan);
   const steamM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false });
   const puffs = [];
@@ -228,14 +230,21 @@ export function makeStir(fox) {
   const TOSS = 3.9; // 最後大甩一次
   const puffG = new THREE.SphereGeometry(0.035, 8, 6);
   const hops = [0.4, 1.7, 3, TOSS + 0.1];
-  return {
+  const me = {
+    hands,
+    e: 0,
     update(dt) {
       t += dt;
+      const show = Math.min(1, t / 0.25) * Math.min(1, Math.max(0, (DUR - t) / 0.3)); // 拿出來、收起來
+      me.e = show;
       // 翻炒：鍋子往上一甩、料跳起來
       const big = Math.min(1, Math.max(0, (t - TOSS) / 0.8)); // 0→1：料飛上去再掉回鍋子
       const k = t < TOSS ? Math.sin(t * 9) : Math.sin(Math.min(1, big * 2) * Math.PI);
       pan.rotation.x = -0.25 + Math.max(0, k) * (t < TOSS ? 0.45 : 0.6);
       food.position.y = 0.045 + (t < TOSS ? Math.max(0, Math.sin(t * 9 - 0.6)) * 0.09 : Math.sin(big * Math.PI) * 0.42);
+      hands[1].set(0.29, 0.31 + Math.max(0, k) * 0.05, 0.36 - Math.max(0, k) * 0.03); // 手也跟著往上帶
+      pan.position.copy(hand.position);
+      pan.scale.setScalar(Math.max(0.01, show));
       food.rotation.x = big * Math.PI * 2;
       if (hops.length && t >= hops[0]) {
         hops.shift();
@@ -244,7 +253,7 @@ export function makeStir(fox) {
       if (t >= nextPuff && t < DUR - 0.4) {
         nextPuff = t + 0.22;
         const s = new THREE.Mesh(puffG, steamM.clone());
-        s.position.set((Math.random() - 0.5) * 0.08, 0.08, 0.12 + (Math.random() - 0.5) * 0.08);
+        s.position.set((Math.random() - 0.5) * 0.08, 0.08, 0.24 + (Math.random() - 0.5) * 0.08);
         s.userData.v = 0.35 + Math.random() * 0.2;
         pan.add(s);
         puffs.push(s);
@@ -267,4 +276,5 @@ export function makeStir(fox) {
       return false;
     },
   };
+  return me;
 }
