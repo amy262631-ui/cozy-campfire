@@ -1,0 +1,85 @@
+import * as THREE from 'three';
+import { kit } from '/home/claude/cozy-campfire/src/scene/bakeColors.js';
+const TAU=Math.PI*2, H=Math.PI/2;
+const lerp=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),t).getHex();
+// 五色＝五隻鸚鵡
+export const PAL={
+ green:{n:'綠色小鸚鵡',hood:0x7cc84a,face:0xffe45e,row:[0xa4dc62,0x7cc84a,0x4f9e3c],tip:0x3a8ac0,beak:0xf0bd62,cheek:0xff9db0,lin:0xffe98a,crest:[0x8fd65a,0x7cc84a,0x5aa83c],small:1},
+ blue:{n:'藍黃金剛',hood:0x2f86d8,face:0xfff8ec,row:[0xffc62e,0x3f98e8,0x1f62b8],tip:0xffc62e,beak:0x3a343c,cheek:0xffa8a8,lin:0xffdc7a,crest:[0x8ccf5a,0x2f86d8,0x1f62b8],small:1},
+ red:{n:'紅色金剛',hood:0xe23c34,face:0xfff4ea,row:[0xe23c34,0xffc93a,0x2f7fd0],tip:0x2f7fd0,beak:0xf6e6c4,cheek:0xffa0a0,lin:0xffd9c0,crest:[0xf0554a,0xe23c34,0xc22f2a],small:1},
+ tiel:{n:'玄鳳',hood:0xffe97e,face:0xfff3b0,row:[0xf4f4f2,0xb4bac4,0x8a909c],tip:0xffec8a,beak:0xc8b8b4,cheek:0xff8a3a,lin:0xfff6cf,crest:[0xffe25a,0xf4d23a,0xffd23c]},
+ too:{n:'白色鳳頭',hood:0xfffdf8,face:0xffffff,row:[0xffffff,0xfff6d0,0xffe88a],tip:0xffdc3a,beak:0x4a4448,cheek:0xffb4b4,lin:0xfff3b8,crest:[0xffdc3a,0xffe76a,0xffc91e]},
+};
+const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72,side:THREE.DoubleSide});
+const mesh=(k)=>{const m=k.done(mat);m.castShadow=true;return m};
+/** 圓圓的大羽毛（一片） */
+const feather=(k,c,x,y,z,a,w,h,tilt,tip)=>{
+  const at={p:[x,y,z],r:[0,a,0]};
+  k.ball(1,c,0,-h*.5,0,{s:[w,h*.62,.02],r:[-tilt,0,0],seg:9,seg2:6,at});
+  if(tip)k.ball(1,tip,0,-h*.9,h*tilt*.42+.006,{s:[w*.62,h*.24,.019],r:[-tilt,0,0],seg:7,seg2:5,at});
+  k.ball(1,lerp(c,0xffffff,.28),0,-h*.42,h*tilt*.2+.012,{s:[w*.1,h*.42,.012],r:[-tilt,0,0],seg:5,seg2:3,at});
+};
+export function cape(kind){
+  const p=PAL[kind],k=kit();
+  // 內襯：前面打開的一圈
+  const open=.62;
+  const pts=[[.225,.585],[.29,.53],[.345,.43],[.372,.32],[.395,.2],[.41,.15]].map(q=>new THREE.Vector2(...q));
+  k.add(new THREE.LatheGeometry(pts,26,open,TAU-open*2),p.lin,0,0,0);
+  // 三層羽毛（下層先、上層蓋住）
+  const rows=[[.31,.412,0,.078,.165,.2,12],[.425,.375,0,.078,.165,.3,11],[.545,.29,0,.078,.165,.62,9]];
+  rows.forEach(([y,r,,w,h,tilt,n],i)=>{const c=p.row[2-i];
+    for(let j=0;j<n;j++){const a=open+.05+(j+.5)*((TAU-open*2-.1)/n);feather(k,c,Math.sin(a)*r,y,Math.cos(a)*r,a,w*1.18,h*1.18,tilt,i===0?p.tip:0)}});
+  // 尾羽
+  for(const [x,l,q] of [[-.085,.25,p.row[2]],[.085,.25,p.row[2]],[0,.33,p.tip]])k.ball(1,q,x,.13-l*.12,-.43-l*.3,{s:[.052,.018,l*.5],r:[-.42,x*2.4,0],seg:12,seg2:8});
+  // 領口圓毛＋金色羽毛扣
+  k.add(new THREE.TorusGeometry(.232,.032,8,30,TAU-open*1.1),p.hood,0,.575,0,{r:[H,0,H+open*.55]});
+  for(const s of[-1,1])k.ball(.024,0xf0c25a,s*.052,.522,.292,{s:[1,1,.6]});
+  k.ball(1,0xf0c25a,0,.522,.3,{s:[.05,.009,.009],seg:8,seg2:6});
+  return mesh(k);
+}
+/** 手上的翅膀羽毛：揮手時張開 */
+export function wing(kind,s){
+  const p=PAL[kind],k=kit();
+  for(let i=0;i<4;i++)k.ball(1,i>1?p.row[2]:p.row[1],s*(.03+i*.012),-.035-i*.012,.03-i*.042,{s:[.022,.1+i*.012,.04],r:[.25+i*.14,0,s*.42],seg:10,seg2:8});
+  k.ball(1,p.hood,s*.018,.02,0,{s:[.05,.05,.07],seg:12,seg2:8});
+  return mesh(k);
+}
+function horn(k,P,W,T,c,n=9,m=12){
+  const pos=[],I=[],e=new THREE.Vector3(),X=new THREE.Vector3(1,0,0),N=new THREE.Vector3();
+  for(let i=0;i<=n;i++){const u=i/n,q=P(u);e.set(...P(Math.min(1,u+.01))).sub(new THREE.Vector3(...P(Math.max(0,u-.01)))).normalize();N.crossVectors(X,e).normalize();
+    for(let j=0;j<=m;j++){const t=j/m*TAU;pos.push(q[0]+Math.cos(t)*W(u),q[1]+N.y*Math.sin(t)*T(u),q[2]+N.z*Math.sin(t)*T(u))}}
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=i*(m+1)+j;I.push(a,a+m+1,a+1,a+1,a+m+1,a+m+2)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(I);g.computeVertexNormals();k.add(g,c);
+}
+/** 連帽：鸚鵡臉在額頭上，自己的臉露在下面 */
+export function hood(kind,R=.415){
+  const p=PAL[kind],k=kit();
+  const tilt=.3; // 開口往下一點，額頭蓋住
+  const a0=.86;
+  const shell=new THREE.SphereGeometry(R,30,16,0,TAU,a0,Math.PI-a0);
+  shell.rotateX(H+tilt);
+  k.add(shell,p.hood,0,.012,-.012,{s:[1.06,1.0,1.02]});
+  // 帽緣一圈
+  const rim=new THREE.TorusGeometry(R*Math.sin(a0),.02,6,30);rim.translate(0,0,R*Math.cos(a0));rim.rotateX(tilt);
+  k.add(rim,p.small?p.face:lerp(p.hood,0xffffff,.45),0,.012,-.012,{s:[1.06,1,1.02]});
+  const on=(a,e,r=R)=>[Math.sin(a)*Math.cos(e)*r*1.06,Math.sin(e)*r+.012,Math.cos(a)*Math.cos(e)*r*1.02-.012];
+  // 眼睛、臉頰
+  for(const s of[-1,1]){
+    const [x,y,z]=on(s*.46,.86,R+.004);const at={p:[x,y,z],r:[-.8,s*.46,0]};
+    k.ball(.078,p.face,0,0,-.016,{s:[1,1,.4],seg:16,seg2:10,at});
+    k.ball(.043,0x1c1512,0,.002,.014,{s:[1,1.1,.5],seg:14,seg2:9,at});
+    k.ball(.012,0xffffff,-.011,.016,.028,{seg:8,seg2:6,at});
+    const q=on(s*.86,.66,R+.004);k.ball(.036,p.cheek,...q,{s:[1,.75,.32],r:[-.62,s*.86,0],seg:12,seg2:8});
+  }
+  // 彎嘴：掛在帽緣正上方
+  const [,by,bz]=on(0,.76,R);
+  const B=u=>[0,by+.035-(1-Math.cos(u*1.75))*.085,bz-.02+Math.sin(u*1.75)*.092];
+  const w=u=>.062*Math.sqrt(Math.max(0,1-u**2.2))+.002;
+  horn(k,B,w,u=>w(u)*.8,p.beak);
+  k.ball(.032,lerp(p.beak,0xffffff,.25),0,by+.052,bz+.005,{s:[1.2,.55,.8]});
+  // 頭頂翹毛
+  const big=!p.small,T=big?[[0,1,0],[-.03,.9,1],[.03,.9,1],[-.06,.7,2],[.06,.7,2]]:[[0,.62,0],[-.035,.5,1],[.035,.5,1]];
+  T.forEach(([x,l,q])=>{const L=.26*l,f=u=>Math.sin(Math.PI*(.2+u*.8))**.75;
+    horn(k,u=>[x*(1+u*1.6),R-.01+u*L*.86,-.03-u*L*.55+u*u*L*.6],u=>(big?.034:.036)*f(u)+.001,u=>.02*f(u)+.001,p.crest[q],8,9)});
+  return mesh(k);
+}
