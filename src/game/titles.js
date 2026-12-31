@@ -115,6 +115,7 @@ export const TITLES = [
   { id: 'gift1', hint: '口袋裡的東西，總是想分給別人。', icon: '🎁', zh: '送禮小天使', cat: 'social', how: '送禮物或料理給朋友 {n} 次（同一個人一天算一次）', howN: 20, prog: (f) => [f.gift, 20] },
   { id: 'gift2', hint: '營地裡有個人，一年四季都在當聖誕老人。', icon: '🎅', zh: '營地聖誕老人', cat: 'social', how: '送禮物或料理給朋友 {n} 次（同一個人一天算一次）', howN: 100, prog: (f) => [f.gift, 100] },
   { id: 'giftGot', hint: '這個人的背包，常常塞滿別人送的東西。', icon: '💝', zh: '被寵愛的人', cat: 'social', how: '收到朋友送的禮物或料理 {n} 次（同一個人一天算一次）', howN: 30, prog: (f) => [f.giftGot, 30] },
+  { id: 'cocoa', hint: '第一次來的人，手上都會多一杯熱熱的東西。', icon: '☕', zh: '暖心的人', cat: 'social', how: '請第一次來的新朋友喝熱可可 {n} 位（同一個網路的不算）', howN: 10, prog: (f) => [f.cocoa, 10] },
   { id: 'trash1', hint: "湖邊越來越乾淨了，是誰在默默撿垃圾？", icon: '♻️', zh: '淨灘隊長', cat: 'eco', how: "撿起 {n} 個垃圾（地上撿、釣到的都算）", howN: 100, prog: (f) => [f.trash, 100] },
   { id: 'trash2', hint: "森林裡的動物們，私底下都在感謝某個人。", icon: '🌍', zh: '地球守護者', cat: 'eco', how: "撿起 {n} 個垃圾（地上撿、釣到的都算）", howN: 300, prog: (f) => [f.trash, 300] },
   // 🌊 12/19 放生達人三階（作者：放生要有回饋；放生每 10 條小精靈也長大一點）
@@ -321,6 +322,7 @@ export function factsOf(w) {
     henFeed: w?.cnt?.feed ?? 0,
     gift: w?.cnt?.gift ?? 0,
     giftGot: w?.cnt?.giftGot ?? 0,
+    cocoa: w?.cnt?.cocoa ?? 0, // ☕ 請過幾位新朋友喝熱可可
     // 🦐 12/12 水產稱號（12/18 起才有得算）
     clam: w?.cnt?.clam ?? 0,
     clamP: w?.cnt?.clamP ?? 0,

@@ -5,4 +5,6 @@
  *   前端 ui/CocoaUI.js、伺服器 server/handlers/cocoa.js 共用
  */
 export const COCOA_BACK = 5 * 60000; // 離開多久以內回來，還算同一趟
+export const COCOA_BEAR = 3 * 60000; // 新手任務做完多久還沒人請 → 熊老闆請
+export const COCOA_BEAR2 = 8 * 60000; // 任務沒做完的人：進來多久還沒人請 → 熊老闆請
 export const COCOA_NEAR = 3; // 多近才能請

@@ -9282,7 +9282,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     },
   });
   social.onHand = () => hand.ask(); // 已經牽著也可以再牽一個
-  cocoa = setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, actions, isNew: () => myAge < 1, walking: () => !!autoWalk, tipOnce }); // ☕ 12/31 請新朋友喝熱可可
+  cocoa = setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, actions, isNew: () => myAge < 1, walking: () => !!autoWalk, tipOnce, setHome: (h) => setMyHome(h) }); // ☕ 12/31 請新朋友喝熱可可
   // 🚧 12/30 要去的地方滿了：伺服器沒讓他過去，畫面也要回到原本的地方（不然別人會看到他在營火上釣魚）
   roomMgr.sendBack = (to, quiet) => {
     if (!quiet) hud.toast(fullMsg(), 4000);
@@ -12356,7 +12356,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
         if (!ok) return;
         if (actions.state !== 'free') actions.stop();
         goHome();
-        setTimeout(() => inMyHome() && hud.toast(t('⛺ 歡迎回家！這頂帳篷是你的了，關掉網頁再來都還在'), 6000), 2500);
+        setTimeout(() => inMyHome() && hud.toast(myHome?.inv?.mug ? t('⛺ 歡迎回家！剛剛的馬克杯在背包裡，按「🛠️ 布置」擺出來吧') : t('⛺ 歡迎回家！這頂帳篷是你的了，關掉網頁再來都還在'), 6000), 2500);
       });
     };
     if (gift) {

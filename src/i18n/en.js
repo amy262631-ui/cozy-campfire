@@ -9099,4 +9099,12 @@ export const EN = {
   "☕ 頭上有馬克杯的是第一次來的新朋友，走近請他喝一杯熱可可吧": "☕ A mug above someone means it's their first visit. Walk up and treat them to hot cocoa",
   "☕ {name} 請你喝熱可可，歡迎來到營地！": "☕ {name} treated you to hot cocoa. Welcome to the camp!",
   "☕ 你請 {name} 喝了熱可可": "☕ You treated {name} to hot cocoa",
+  "🐻 熊老闆請你喝熱可可：「第一次來吧？暖暖身子！」": "🐻 Mr. Bear treats you to hot cocoa: \"First time here? Warm up!\"",
+  "🐻 熊老闆託人送來一杯熱可可：「第一次來吧？暖暖身子！」": "🐻 Mr. Bear sent you a hot cocoa: \"First time here? Warm up!\"",
+  "☕ 杯子送你留作紀念！回帳篷按「🛠️ 布置」擺出來": "☕ Keep the mug! Go to your tent and tap \"🛠️ Decorate\" to place it",
+  "☕ 杯子送你留作紀念！有了自己的帳篷，就能擺在家裡": "☕ Keep the mug! Once you have your own tent, you can put it there",
+  "⛺ 歡迎回家！剛剛的馬克杯在背包裡，按「🛠️ 布置」擺出來吧": "⛺ Welcome home! Your mug is in the bag — tap \"🛠️ Decorate\" to place it",
+  "暖心的人": "Warm-Hearted",
+  "第一次來的人，手上都會多一杯熱熱的東西。": "Newcomers always end up holding something warm.",
+  "請第一次來的新朋友喝熱可可 {n} 位（同一個網路的不算）": "Treat {n} first-time visitors to hot cocoa (same network doesn't count)",
 };

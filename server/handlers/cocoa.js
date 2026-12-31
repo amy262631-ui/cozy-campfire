@@ -1,15 +1,16 @@
 /**
  * ☕ 請新朋友喝熱可可（規則 src/game/cocoa.js、畫面 src/ui/CocoaUI.js）；index.js 只接線
  *   wal.ccOn＝第一趟還沒結束、wal.ccOff＝什麼時候離開的、wal.cc＝這一趟被誰請過 [玩家編號⋯]；第一趟結束就只留 wal.ccEnd
+ *   沒人請 → 熊老闆請（wal.ccBear）；第一次被請送一個馬克杯（wal.ccMug）；請過幾位＝wal.cnt.cocoa（稱號「暖心的人」，同一個網路的不算）
  */
-import { COCOA_BACK, COCOA_NEAR } from '../../src/game/cocoa.js';
+import { COCOA_BACK, COCOA_BEAR, COCOA_BEAR2, COCOA_NEAR } from '../../src/game/cocoa.js';
 
-export function createCocoa({ io, players, dayKey, save, bump }) {
+export function createCocoa({ io, players, dayKey, save, bump, socketsOf, giveMug, bearOf, titled }) {
   const first = (w) => !!w?.fd && w.fd === dayKey();
   /** 1＝第一次來的這一趟，可以被請 */
   const left = (w) => (w?.ccOn ? 1 : 0);
   /** 進來時：第一趟開始／斷線回來接著算／離開太久就結束 */
-  function join(w) {
+  function join(w, vid) {
     if (!w) return;
     const go = w.ccOn ? !w.ccOff || Date.now() - w.ccOff < COCOA_BACK : first(w) && !w.ccEnd;
     if (go) w.ccOn = 1;
@@ -19,12 +20,51 @@ export function createCocoa({ io, players, dayKey, save, bump }) {
       w.ccEnd = 1;
     }
     delete w.ccOff;
+    if (go) arm(vid, w.kid ? COCOA_BEAR : COCOA_BEAR2);
   }
   /** 離開時（這個人已經沒有別的連線才叫） */
-  function leave(w) {
+  function leave(w, vid) {
+    disarm(vid);
     if (!w?.ccOn) return;
     w.ccOff = Date.now();
     save();
+  }
+  // ---------- 🐻 沒人請 → 熊老闆請 ----------
+  const TEST = Number(process.env.COCOA_SEC) || 0; // 本機測試：幾秒後熊老闆就請（Render 不要設）
+  const BUSY = new Set(['fish', 'reel', 'roast', 'showFish', 'eat', 'addWood', 'walk', 'run']);
+  const timers = new Map(); // 玩家編號 → { at, t }
+  function disarm(vid) {
+    clearTimeout(timers.get(vid)?.t);
+    timers.delete(vid);
+  }
+  /** 過 ms 之後看看要不要請；已經排了更早的就不動 */
+  function arm(vid, ms, tries = 0) {
+    const w = players[vid];
+    if (!left(w) || w.ccBear || w.cc?.length) return;
+    const wait = TEST ? Math.min(ms, TEST * 1000) : ms;
+    const at = Date.now() + wait;
+    if ((timers.get(vid)?.at ?? Infinity) <= at) return;
+    disarm(vid);
+    timers.set(vid, { at, t: setTimeout(() => (timers.delete(vid), bear(vid, tries)), wait) });
+  }
+  function bear(vid, tries) {
+    const w = players[vid];
+    const s = socketsOf(vid)[0];
+    const c = s && ctx(s.id);
+    if (!left(w) || w.ccBear || w.cc?.length || !c?.player) return;
+    if (BUSY.has(c.player.a) && tries < 12) return arm(vid, 10000, tries + 1); // 正在釣魚、走路：10 秒後再看（最多等 2 分鐘）
+    w.ccBear = 1;
+    save();
+    bump?.('cocoaBear');
+    if (c.rkey) io.to(c.rkey).emit('cocoa', { from: bearOf(c.rkey), to: s.id, tn: c.player.name, bear: 1 });
+    mug(vid, w);
+  }
+  /** 第一次被請：杯子送他留作紀念（沒帳篷也先放背包，買了帳篷就看得到） */
+  function mug(vid, w) {
+    if (w.ccMug) return;
+    w.ccMug = 1;
+    save();
+    giveMug(vid);
   }
   const ctx = (id) => io.sockets.sockets.get(id)?.data.handCtx?.() ?? null; // 跟牽手共用：{ player, rkey⋯ }
 
@@ -52,11 +92,21 @@ export function createCocoa({ io, players, dayKey, save, bump }) {
       if (w?.cc?.includes(me)) return ack?.({ ok: false, reason: 'again' });
       if (!left(w)) return ack?.({ ok: false, reason: 'end' });
       (w.cc ??= []).push(me);
+      disarm(him);
+      // 🏅 請過幾位不同的新朋友；同一個網路的不算（免得用自己的小帳號刷稱號）
+      const net = socket.data.netKey;
+      const mine = players[me];
+      if (mine && (!net || net !== io.sockets.sockets.get(to)?.data.netKey)) {
+        mine.cnt ??= {};
+        mine.cnt.cocoa = (mine.cnt.cocoa ?? 0) + 1;
+        titled?.(socket, mine);
+      }
       save();
       bump?.('cocoa');
-      io.to(A.rkey).emit('cocoa', { from: socket.id, to, fn: A.player.name, tn: B.player.name});
+      io.to(A.rkey).emit('cocoa', { from: socket.id, to, fn: A.player.name, tn: B.player.name });
+      mug(him, w);
       ack?.({ ok: true });
     });
   }
-  return { wire, left, join, leave };
+  return { wire, left, join, leave, kidDone: (vid) => arm(vid, COCOA_BEAR) };
 }

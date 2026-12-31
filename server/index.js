@@ -4988,7 +4988,19 @@ setInterval(nightWater.tick, 5000);
 const lampBugs = createLampBugs({ totals, saveJson, boost: (ty) => (ty === 'fruit' && sqOn() ? 'acorn' : todaySpecial().gather) }); // 🔦 2/22 迷霧森林照蟲（🐿️ 松鼠搗蛋那幾天橡實多一些）
 const treasureMap = createTreasureMap({ dayKey: () => dayKey() }); // 🗺️ 1/25
 const rides = createRideCarry({ io }); // 🚲🚙 12/31 載人跨區不掉人
-const cocoa = createCocoa({ io, players, dayKey: () => dayKey(), save: () => saveJson('players.json', players), bump: (k) => bump(k) }); // ☕ 12/31 請新朋友喝熱可可
+const cocoa = createCocoa({ io, players, dayKey: () => dayKey(), save: () => saveJson('players.json', players), bump: (k) => bump(k), socketsOf: (v) => socketsOf(v), titled: (s, w) => titles.check(s, w),
+  /** 🐻 同一個地方的熊老闆（不在就 null） */
+  bearOf: (rk) => {
+    for (const c of channels.values()) if (c.merchant?.n.room && key(c.ch, c.merchant.n.room) === rk) return c.merchant.n.id;
+    return null;
+  },
+  giveMug: (vid) => {
+    const h = (homes[vid] ??= newHome());
+    h.inv.mug = (h.inv.mug ?? 0) + 1;
+    saveJson('homes.json', homes);
+    for (const s of socketsOf(vid)) s.emit('cocoaMug', { home: publicHome(h) });
+  },
+}); // ☕ 12/31 請新朋友喝熱可可
 const hands = createHandHold({ io, bump: (k) => bump(k) }); // 🤝 12/26 牽手（最多 20 個人一串）
 const squirrels = createSquirrels({ io, players, totals, saveJson, dayKey: () => dayKey(), hands, bump: (k) => bump(k), onGot: (vid) => titleCheckVid(vid), isEmpty: (rk) => !io.sockets.adapter.rooms.get(rk)?.size }); // 🐿️ 4/2 松鼠搗蛋
 setInterval(squirrels.tick, 1000);
@@ -5755,7 +5767,6 @@ io.on('connection', (socket) => {
       wal.fd = dayKey();
       if (session) today().src[src].n++;
     }
-    cocoa.join(wal); // ☕ 第一次來的這一趟
     socket.data.vid = wal ? String(data.vid).slice(0, 24) : null;
     if (socket.data.vid) archived['players.json'].delete(socket.data.vid); // 🧠 12/17 舊玩家回來：馬上搬回平常那份（存檔照常、不等舊資料 10 分鐘比對）
     // 👥 11/10 作者回報：手機切去「商店資訊」再回來，自己的角色多一隻（舊連線被手機暫停，伺服器還沒發現斷線，要等約 45 秒）
@@ -5768,6 +5779,7 @@ io.on('connection', (socket) => {
         }
       }
     }
+    if (wal && socket.data.vid) cocoa.join(wal, socket.data.vid); // ☕ 第一次來的這一趟
     const ip = String(socket.handshake.headers['x-forwarded-for'] ?? socket.handshake.address ?? '').split(',')[0].trim();
     socket.data.cc = countryOf(ip); // 🌏 後台「現在在線」名字旁邊的國旗（只記國家）
     socket.data.netKey = ip ? crypto.createHash('sha256').update(ip).digest('hex').slice(0, 12) : ''; // 🔗 同網路比對用（雜湊，不留原本的 IP）
@@ -6625,6 +6637,7 @@ io.on('connection', (socket) => {
     wal.kid = 1;
     { const d = today(); d.kid ??= {}; d.kid.done = (d.kid.done ?? 0) + 1; saveJson('stats.json', stats); }
     award(20, 'kid', true);
+    cocoa.kidDone(player.vid); // ☕ 3 分鐘沒人請他喝熱可可 → 熊老闆請
     ack?.({ ok: true });
   });
 
@@ -11866,7 +11879,7 @@ io.on('connection', (socket) => {
     rides.left(socket.id);
     clearTimeout(eggTimer);
     if (!player) return;
-    if (player.vid && !socketsOf(player.vid).some((s) => s !== socket)) cocoa.leave(players[player.vid]); // ☕
+    if (player.vid && !socketsOf(player.vid).some((s) => s !== socket)) cocoa.leave(players[player.vid], player.vid); // ☕
     if (roomId === 'home' && homeOwner && player.vid) wasInHome.set(player.vid, { owner: homeOwner, at: Date.now() }); // 🏕️ 12/9 斷線前在誰家（重連回得去，就算主人剛關門）
     leave();
     clearInterval(sitTimer);

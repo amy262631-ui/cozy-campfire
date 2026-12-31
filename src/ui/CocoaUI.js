@@ -11,7 +11,7 @@ const SEE = 9; // 多遠看得到頭上的馬克杯
 /** 馬克杯圖案（作者 12/31 選 B：圓圈裡畫馬克杯；自己畫的，每支手機都長一樣） */
 const MUG = `<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="2.2" opacity=".85"><path d="M13 9c-2.5-3 2-4 0-7"/><path d="M21 9c-2.5-3 2-4 0-7"/></g><path d="M29 18h3.5a5 5 0 0 1 0 11H28" fill="none" stroke="#e9bf86" stroke-width="3.2"/><path d="M5 15h25v14a7 7 0 0 1-7 7H12a7 7 0 0 1-7-7z" fill="#fff1d8" stroke="#a8703c" stroke-width="1.8"/><ellipse cx="17.5" cy="15" rx="12.5" ry="3.6" fill="#6a3f26" stroke="#a8703c" stroke-width="1.8"/><rect x="10" y="10.5" width="6.5" height="5.5" rx="1.8" fill="#fff" transform="rotate(-10 13 13)"/><rect x="18" y="10.8" width="6.2" height="5.2" rx="1.8" fill="#ffd9e2" transform="rotate(12 21 13)"/><path d="M17.5 31c-6-4-4.6-7.6-2.2-7.6 1.300 0 2.200 1.300 2.200 1.300s.9-1.300 2.200-1.300c2.400 0 3.800 3.600-2.200 7.600z" fill="#f0788c"/></svg>`;
 
-export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, actions, isNew, walking, tipOnce }) {
+export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, actions, isNew, walking, tipOnce, setHome }) {
   const V = new THREE.Vector3();
   const can = new Map(); // 新朋友 id → 我還能不能請他（第一次看到時問伺服器一次）
   let sipAt = -1e9; // 上次被請喝是什麼時候
@@ -87,8 +87,8 @@ export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, 
     });
   }
 
-  net.on('cocoa', ({ from, to, fn, tn } = {}) => {
-    const me = net.id === to ? from : net.id === from ? to : null;
+  net.on('cocoa', ({ from, to, fn, tn, bear } = {}) => {
+    const me = net.id === to ? from ?? 'bear' : net.id === from ? to : null; // 熊老闆不在這張地圖：from 是空的
     for (const id of [from, to]) {
       const ch = id === net.id ? player.character : remotes.get(id)?.character;
       ch?.sipCocoa?.();
@@ -105,7 +105,17 @@ export function setupCocoa({ camera, bubbles, net, hud, audio, player, remotes, 
       player.character.sipCocoa?.();
     }
     audio.sfx('plop');
+    if (bear) return void hud.toast(from ? t('🐻 熊老闆請你喝熱可可：「第一次來吧？暖暖身子！」') : t('🐻 熊老闆託人送來一杯熱可可：「第一次來吧？暖暖身子！」'), 5500);
     hud.toast(net.id === to ? t('☕ {name} 請你喝熱可可，歡迎來到營地！', { name: fn }) : t('☕ 你請 {name} 喝了熱可可', { name: tn }), 4500);
+  });
+
+  // 第一次被請：杯子留給他（喝完再說，不跟上一句疊在一起）
+  net.on('cocoaMug', ({ home } = {}) => {
+    if (home) setHome(home);
+    setTimeout(() => {
+      audio.sfx('bell');
+      hud.toast(home?.tent ? t('☕ 杯子送你留作紀念！回帳篷按「🛠️ 布置」擺出來') : t('☕ 杯子送你留作紀念！有了自己的帳篷，就能擺在家裡'), 6000);
+    }, 6000);
   });
 
   return { update };
