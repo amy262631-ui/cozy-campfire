@@ -27,6 +27,7 @@ export class InputController {
   constructor() {
     this.state = { forward: false, backward: false, left: false, right: false, run: false };
     this.virtualMove = { x: 0, y: 0 };
+    this.padMove = { x: 0, y: 0 }; // 🎮 手把左搖桿（GamepadInput.js 每格寫進來）
     /** 👉 帶我去（新手小任務）：自動走路的方向（跟搖桿一樣的 x、y）；玩家自己一動就取消 */
     this.autoMove = null;
     this.lastActivity = performance.now();
@@ -79,6 +80,7 @@ export class InputController {
   #releaseAll() {
     for (const k of Object.keys(this.state)) this.state[k] = false;
     this.virtualMove.x = this.virtualMove.y = 0;
+    this.padMove.x = this.padMove.y = 0;
   }
 
   /** 註冊動作回呼：cb('interact' | 'roast' | 'blanket' | 'stargaze') */
@@ -112,7 +114,7 @@ export class InputController {
   }
 
   get isRunning() {
-    return !!this.runToggle || Math.hypot(this.virtualMove.x, this.virtualMove.y) > 0.95;
+    return !!this.runToggle || Math.hypot(this.virtualMove.x, this.virtualMove.y) > 0.95 || Math.hypot(this.padMove.x, this.padMove.y) > 0.95;
   }
 
   /** 是否有移動輸入（用來取消坐著的動作） */
@@ -126,13 +128,13 @@ export class InputController {
    */
   /** 玩家自己有按方向鍵或推搖桿（不算自動走路） */
   get userMoving() {
-    return this.state.forward || this.state.backward || this.state.left || this.state.right || Math.hypot(this.virtualMove.x, this.virtualMove.y) > 0.1;
+    return this.state.forward || this.state.backward || this.state.left || this.state.right || Math.hypot(this.virtualMove.x, this.virtualMove.y) > 0.1 || Math.hypot(this.padMove.x, this.padMove.y) > 0.1;
   }
 
   getMoveVector() {
     if (!this.enabled) return { x: 0, y: 0 };
-    let x = (this.state.right ? 1 : 0) - (this.state.left ? 1 : 0) + this.virtualMove.x;
-    let y = (this.state.forward ? 1 : 0) - (this.state.backward ? 1 : 0) + this.virtualMove.y;
+    let x = (this.state.right ? 1 : 0) - (this.state.left ? 1 : 0) + this.virtualMove.x + this.padMove.x;
+    let y = (this.state.forward ? 1 : 0) - (this.state.backward ? 1 : 0) + this.virtualMove.y + this.padMove.y;
     if (this.autoMove && Math.hypot(x, y) < 0.1) {
       x = this.autoMove.x;
       y = this.autoMove.y;

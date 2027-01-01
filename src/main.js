@@ -16,6 +16,7 @@ import { AUTHOR_MARK } from './game/nameRules.js';
 import { LURES, LURE_IDS, RELEASE_PER, RELEASE_DAY_MAX, ALL_LURES, BUG_BAIT, LURE_BAG_MAX } from './game/lures.js';
 import { XEV_GIFTS, XEV_BOX_GAIN, boxDays, SNOWMAN } from './game/xmasEvent.js';
 import { ThirdPersonCamera } from './camera/ThirdPersonCamera.js';
+import { createGamepad, padHtml } from './player/GamepadInput.js'; // 🎮 遊戲手把
 import { ZzzBubbles } from './fx/ZzzBubbles.js';
 import { HUD, compactScreen } from './ui/HUD.js';
 import { MobileControls, isTouchDevice } from './ui/MobileControls.js';
@@ -665,6 +666,7 @@ async function init() {
   rooms.lake_dock.boats?.setShowFn((riders) => riders.some((sid) => sid && (sid === net.id ? actions.state === 'showFish' : remotes.get(sid)?.state === 'showFish')));
   forest.fishing = fishing; // 營火河畔也用同一個釣魚遊戲
   // 🏃 電腦版 Shift 按一下切換跑步／走路
+  const gamepad = createGamepad({ input, cameraRig, toast: (m, ms) => hud.toast(m, ms) }); // 🎮
   input.onRunToggle = (on) => hud.toast(on ? t('🏃 跑步模式（再按一次 Shift 變回走路）') : t('🚶 走路模式'), 1800);
   forest.seatTaken = (seat) => remotes.anyNear(seat.x, seat.z, 0.45); // 🪵 圓木有沒有人坐
   // 🛋️ 帳篷裡的沙發、坐墊、床：有人坐了就不能再坐（11/07：以前兩個人會疊在同一個位置）
@@ -7526,7 +7528,7 @@ async function init() {
     } else hud.toast(t('⌨️ 你還在聊天框打字：按 Esc 先收起來，就能用 F 拉魚'), 3500);
   };
   social.onMashed = () => hud.toast(t('⌨️ 這串字沒送出（看起來是要拉魚）'), 2500);
-  fishing.onBite = keysToGame;
+  fishing.onBite = () => (gamepad.rumble(), keysToGame()); // 🎮 手把震一下
   net.on('coop', ({ id, by, name, left }) => {
     if (by === net.id || roomMgr?.current?.id !== 'forest_main') return;
     coopHelp = { id, name, until: Date.now() + left, p: 0.12, helpers: [] };
@@ -12879,6 +12881,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     cocoa?.update(); // ☕
     mazeView();
     const action = actions.update(dt, input.hasMoveInput);
+    gamepad.update(dt); // 🎮 沒接手把什麼都不做
     player.update(dt, input, cameraRig.yaw, room, elapsed, action);
     // 🗼 第一次踏上燈塔的旋轉樓梯：教一次怎麼爬（這台裝置只跳一次）
     if (room?.climbing && !climbTold) {
@@ -12989,7 +12992,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       const rh = actions.state === 'drive' ? ['📯', t('叭叭')] : (roomMgr.current.roastHint?.(actions) ?? null);
       const kidRoast = ritual?.active && ritual.task?.on === 'roast' && rh !== false;
       mobile.setRoast(kidRoast ? [rh?.[0] ?? '🍡', rh?.[1] ?? t('烤'), 'glow'] : rh);
-      const p = actions.prompt;
+      const p = padHtml(actions.prompt);
       hud.setPrompt(p && p.replace(/<kbd>([^<]*)<\/kbd>/g, (_, k) => {
         const icon = mobile.keyIcon(k);
         return icon ? `<kbd class="key-icon">${icon}</kbd>` : '';

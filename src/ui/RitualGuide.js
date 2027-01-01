@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GlowLight } from '../scene/GlowLight.js'; // 裝飾小燈用光暈代替真的光源（效能）
 import { t } from '../i18n/i18n.js';
+import { padText } from '../player/GamepadInput.js'; // 🎮
 
 const FIRST_KEY = 'cozy-campfire-first-quest';
 const LAST_KEY = 'cozy-campfire-last-quest';
@@ -498,6 +499,7 @@ export class RitualGuide {
       return;
     }
     const g = this.task.guide(s);
+    if (g.sub) g.sub = padText(g.sub);
     const walk = g.walk && !this.walking ? g.walk : null;
     this._walk = g.walk ?? null;
     if (this.walkBtn.hidden === !!walk) this.walkBtn.hidden = !walk;

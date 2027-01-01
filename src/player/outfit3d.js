@@ -1297,11 +1297,33 @@ export function buildOutfit(id, opts = {}) {
       lip.rotation.x = Math.PI / 2;
       lip.position.y = 0.38 * S;
       basket.add(lip);
-      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.12, 4), mat(0x5a9ad8)); // 魚尾巴從口探出來
-      tail.position.set(0.02, 0.44 * S, 0);
-      tail.rotation.z = -0.4;
-      tail.scale.set(1, 1, 0.3);
-      basket.add(tail);
+      // 🐟 魚尾巴從口探出來（作者 2027/1/1 15:16「修成像一點」：原本是一個壓扁的尖角）：圓圓的尾柄＋分叉的尾鰭＋淺色鰭條
+      const fish = new THREE.Group();
+      fish.position.set(0.012, 0.345 * S, 0.01);
+      fish.rotation.set(0.1, 0.35, -0.2);
+      const body = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.066, 0], [0.058, 0.05], [0.036, 0.1], [0.024, 0.135], [0.026, 0.155], [0, 0.17]].map((q) => new THREE.Vector2(...q)), 14), mat(0x5a9ad8));
+      body.scale.z = 0.62;
+      const fin = new THREE.Shape();
+      fin.moveTo(-0.02, 0);
+      fin.bezierCurveTo(-0.045, 0.035, -0.085, 0.085, -0.118, 0.15);
+      fin.bezierCurveTo(-0.122, 0.165, -0.108, 0.172, -0.094, 0.165);
+      fin.bezierCurveTo(-0.055, 0.145, -0.022, 0.118, 0, 0.082);
+      fin.bezierCurveTo(0.022, 0.118, 0.055, 0.145, 0.094, 0.165);
+      fin.bezierCurveTo(0.108, 0.172, 0.122, 0.165, 0.118, 0.15);
+      fin.bezierCurveTo(0.085, 0.085, 0.045, 0.035, 0.02, 0);
+      const finGeo = new THREE.ExtrudeGeometry(fin, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, curveSegments: 8 });
+      finGeo.translate(0, 0.135, -0.004);
+      const rays = mat(0xbfe0f6);
+      fish.add(body, new THREE.Mesh(finGeo, mat(0x3f7fc4)));
+      for (const sd of [-1, 1])
+        for (const [a, l] of [[0.34, 0.085], [0.52, 0.115], [0.66, 0.135]]) {
+          const ray = new THREE.Mesh(new THREE.CapsuleGeometry(0.0034, l * 0.8, 2, 6), rays);
+          ray.position.set(sd * Math.sin(a) * l * 0.72, 0.148 + Math.cos(a) * l * 0.72, 0);
+          ray.rotation.z = -sd * a;
+          ray.scale.z = 3.4; // 前後兩面都看得到
+          fish.add(ray);
+        }
+      basket.add(fish);
       for (const s2 of [-1, 1]) {
         const strap = add(new THREE.BoxGeometry(0.035, 0.44, 0.025), mat(0x6a4a2a), s2 * 0.11, 0.46, -0.28);
         strap.rotation.x = 0.1;

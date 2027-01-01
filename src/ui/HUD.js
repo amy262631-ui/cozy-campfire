@@ -1,3 +1,4 @@
+import { padHtml, padText } from '../player/GamepadInput.js'; // 🎮
 import { isOpen } from '../game/dailySpecial.js';
 import { zoneName } from '../rooms/campLayout.js';
 import { t } from '../i18n/i18n.js';
@@ -165,6 +166,7 @@ export class HUD {
   }
 
   setPrompt(html) {
+    html = padHtml(html); // 🎮 用手把時寫手把的按鈕
     if (html === this._prompt) return;
     this._prompt = html;
     this.el.prompt.innerHTML = html ?? '';
@@ -534,6 +536,7 @@ export class HUD {
   }
 
   toast(message, ms = 2600) {
+    message = padText(message); // 🎮
     // 作者 11/24（玩家：畫面太滿）：一模一樣的提示 3 秒內不重複跳；手機、平板同時最多 2 則
     const now = performance.now();
     this._recent ??= new Map();

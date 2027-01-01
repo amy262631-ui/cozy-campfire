@@ -84,6 +84,13 @@ export class ThirdPersonCamera {
     );
   }
 
+  /** 🎮 手把右搖桿轉鏡頭、後面兩顆拉近拉遠 */
+  nudge(yaw, pitch, zoom = 1) {
+    this.target.yaw += yaw;
+    this.target.pitch = THREE.MathUtils.clamp(this.target.pitch + pitch, MIN_PITCH, MAX_PITCH);
+    if (zoom !== 1) this.target.distance = THREE.MathUtils.clamp(this.target.distance * zoom, MIN_DIST, MAX_DIST);
+  }
+
   #setIdle(idle) {
     if (idle === this.isIdle) return;
     this.isIdle = idle;

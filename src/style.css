@@ -85,6 +85,10 @@ kbd {
   text-align: center;
 }
 
+/* 🎮 手把的按鈕：圓圓的，跟鍵盤的方塊分得出來 */
+kbd.pad-key { border-radius: 999px; background: rgba(124, 200, 74, 0.28); border-color: rgba(170, 230, 130, 0.7); font-weight: 800; }
+body.pad .hint kbd:not(:first-child) { display: none; }
+
 .idle-badge {
   position: absolute;
   top: 22px;
