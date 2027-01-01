@@ -52,7 +52,7 @@ import geoip from 'geoip-country';
 import { FISH, DEX_BONUS, dexGain, catchGain, FISH_MAX_CM, rollFish, rollSize, DEX_TOTAL, SHINY_CHANCE, SHINY_DEX_GAIN, SHINY_BONUS, SHINY_TOTAL, canShiny, isLimitedFish, isDexFish, isRodFish, crownCount } from '../src/fishing/fishData.js';
 import { BOAT_RACE, raceGrid, raceTouch, makeBoatRoute, raceCpsOf } from '../src/game/boatRace.js';
 import { RACE_LANTERNS, makeRaceRoute, HUNT_SPOTS, HUNT_COUNT, HUNT_GAIN, TOUCH_R, spotFree, HUNT_MIST, MIST_HUNT_SPOTS, huntShowTimes } from '../src/game/miniSpots.js';
-import { OUTFITS, OUTFIT_BY_ID, outfitCode, dailyOutfit, weeklyOutfit, nextDateOutfit, sponsorOutfits, XMAS_OUTFITS, XMAS_STREAK, CNY_OUTFITS, FISH_OUTFIT_OLD_PRICE, chefLook, mergedOf, okC } from '../src/game/outfits.js';
+import { OUTFITS, OUTFIT_BY_ID, outfitCode, dailyOutfit, weeklyOutfit, nextDateOutfit, sponsorOutfits, XMAS_OUTFITS, XMAS_STREAK, CNY_OUTFITS, FISH_OUTFIT_OLD_PRICE, CREEL_REFUND, chefLook, mergedOf, okC } from '../src/game/outfits.js';
 import { todaySpecial, SHINY_DAY_MULT, isOpen, open1204, openNext, open1211 } from '../src/game/dailySpecial.js';
 import { DECO_OPS, FLOOR_BY_ID, WALL_BY_ID, DECO_COLOR_BY_ID } from '../src/game/homeDeco.js';
 import { NB_FD as NB_FD0, NB_DAYS, NB_GIFTS, nbNextDay } from '../src/game/newbie.js';
@@ -5749,9 +5749,12 @@ io.on('connection', (socket) => {
     }
     if (wal) cleanEggBug(wal), fixEggField(wal), (player.eg = eggBits(wal) || undefined);
     // 💸 作者 12/4：釣客造型降價 → 之前用舊價錢買的，上線時退差價（每個人只算一次），跳通知
-    if (wal && !wal.fwRef) {
+    //   2027/1/1 竹編魚簍再降一次（600 → 350）：買過的退 250；12/4 那次還沒退過的，上面已經照現在的價錢一次退完，不再退
+    if (wal && (!wal.fwRef || !wal.crRef)) {
+      const old = wal.fwRef ? 0 : (wal.outfits ?? []).reduce((n, id) => n + Math.max(0, (FISH_OUTFIT_OLD_PRICE[id] ?? 0) - (OUTFIT_BY_ID[id]?.price ?? 0)), 0);
+      const back = old + (wal.fwRef && !wal.crRef && wal.outfits?.includes('fish_creel') ? CREEL_REFUND : 0);
       wal.fwRef = 1;
-      const back = (wal.outfits ?? []).reduce((n, id) => n + Math.max(0, (FISH_OUTFIT_OLD_PRICE[id] ?? 0) - (OUTFIT_BY_ID[id]?.price ?? 0)), 0);
+      wal.crRef = 1;
       if (back > 0) {
         wal.pc += back;
         saveJson('players.json', players);

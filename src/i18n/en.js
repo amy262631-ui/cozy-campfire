@@ -9121,4 +9121,5 @@ export const EN = {
   "🎮 手把接好了！左搖桿走路、右搖桿轉鏡頭，{a} 互動、{x} 釣魚、{b} 關視窗": "🎮 Controller ready! Left stick: walk, right stick: camera. {a} interact, {x} fish, {b} close",
   "🎮 可以用遊戲手把玩嗎？": "🎮 Can I play with a controller?",
   "可以！接上手把，按一下任何按鈕就好，鍵盤、滑鼠也能一起用。<br>・左搖桿：走路（推到底會跑）<br>・右搖桿：轉鏡頭，後面兩顆拉近、拉遠<br>・下面那顆：互動（等於 E）<br>・左邊那顆：釣魚、拉竿、烤棉花糖（等於 F）<br>・右邊那顆：關視窗<br>・上面那顆：看星星，左上 LB：裹毯子<br>背包、小舖裡選東西還是用滑鼠。": "Yes! Plug it in and press any button. Keyboard and mouse still work at the same time.<br>・Left stick: walk (push all the way to run)<br>・Right stick: camera; rear triggers zoom<br>・Bottom button: interact (same as E)<br>・Left button: fish, reel, roast marshmallows (same as F)<br>・Right button: close windows<br>・Top button: stargaze; LB: blanket<br>Use the mouse to pick things in the bag and shop.",
+  "👉 去小舖買": "👉 Buy at the shop",
 };

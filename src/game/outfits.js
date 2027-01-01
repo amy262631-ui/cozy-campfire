@@ -148,7 +148,7 @@ export const OUTFITS = [
   { id: 'vest_wine', slot: 'coat', kind: 'vest', deco: 'velvet', gent: 1, c1: 0x7a1f30, c2: 0x4a1220, icon: '🍷', zh: '酒紅絨面背心', src: 'fish', price: 600 },
   { id: 'life_vest', slot: 'coat', kind: 'lifejacket', c1: 0xf47a2a, c2: 0xf2f2ee, icon: '🛟', zh: '救生衣', src: 'fish', price: 400 },
   { id: 'rain_boots', slot: 'feet', kind: 'boots', c1: 0xf2c632, c2: 0x3a3632, icon: '🥾', zh: '黃色膠鞋', src: 'fish', price: 250 },
-  { id: 'fish_creel', slot: 'back', kind: 'creel', c1: 0xc99a5a, c2: 0x8a6234, icon: '🧺', zh: '竹編魚簍', src: 'fish', price: 600 },
+  { id: 'fish_creel', slot: 'back', kind: 'creel', c1: 0xc99a5a, c2: 0x8a6234, icon: '🧺', zh: '竹編魚簍', src: 'fish', price: 350 },
   // 👟 作者 11/29：鞋子多幾款（跟釣客造型一起 12/4 上）
   { id: 'shoe_canvas', slot: 'feet', kind: 'boots', st: 'sneaker', c1: 0xe0524a, c2: 0xf6f3ec, icon: '👟', zh: '紅色帆布鞋', src: 'fish', price: 150 },
   { id: 'shoe_hike', slot: 'feet', kind: 'boots', st: 'hike', c1: 0x8a5a34, c2: 0x2e2a26, lace: 0xf2a33a, icon: '🥾', zh: '登山靴', src: 'fish', price: 250 },
@@ -390,6 +390,8 @@ export const weeklyOutfit = (dayKey) => WEEKLY_OUTFITS[weekNum(dayKey) % WEEKLY_
 /** open：還沒到 from 的先不送（11/20 才加的 3 款），伺服器傳 isOpen 進來 */
 export const nextDateOutfit = (owned = [], open = () => true) => DATE_OUTFITS.find((o) => !owned.includes(o.id) && open(o)) ?? null;
 
+/** 💸 竹編魚簍 600 → 350（作者 2027/1/1「賣600價格太高」「好照建議」）：之前買過的人上線退這麼多（server 的 crRef，一人一次） */
+export const CREEL_REFUND = 250;
 /** 💸 作者 12/4「造型太貴」降價前的價格：12/4 買過的人上線時退差價（server 的 fishWearRefund），只能加不能改 */
 export const FISH_OUTFIT_OLD_PRICE = {'fish_hat': 300, 'fish_vest': 500, 'vest_berry': 500, 'vest_bear': 600, 'vest_flower': 500, 'vest_plaid': 700, 'vest_black': 700, 'vest_wine': 800, 'life_vest': 600, 'rain_boots': 400, 'fish_creel': 800, 'shoe_canvas': 300, 'shoe_hike': 500, 'shoe_snow': 500, 'shoe_loafer': 600, 'shoe_frog': 500};
 

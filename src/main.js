@@ -1793,6 +1793,13 @@ async function init() {
             fishingUI.openCreel('outfit');
           });
         });
+      // 🛒 還沒買的釣竿：寫價錢，點了直接到小舖的釣竿頁（作者 2027/1/1 15:15「不能點、也沒寫多少松果」）
+      for (const c of body.querySelectorAll('[data-rodshop]'))
+        c.addEventListener('click', () => {
+          exitWardrobe();
+          modal.close();
+          shopPanel.open('rod');
+        });
       body.querySelector('[data-rodx]')?.addEventListener('click', () => toggleXmasRod());
       body.querySelector('#wd-all')?.addEventListener('click', () => {
         exitWardrobe();
@@ -1830,7 +1837,7 @@ async function init() {
     const cards = ROD_SKINS.filter((r) => (!r.pass || payOn || look.rods?.includes(r.id)) && (!r.id || open1204() || look.rods?.includes(r.id))).map((r) => { // 🗓️ 作者 11/30：12/4 的釣竿先藏起來
       const has = owned.has(r.id);
       const on = (look.rod || '') === r.id;
-      return `<div class="dex-card outfit rod-card${on ? ' worn' : ''}${has ? '' : ' locked'}" ${has ? `data-rod="${r.id}"` : ''} title="${has ? '' : t(r.how)}"><img class="rod-pic" src="${rodPic(rodSkinOf(r.id))}" alt=""><b>${r.icon} ${t(r.zh)}</b>${rodPerkLines(r).map(([k, v]) => `<small class="rod-perk">${t(k, v)}</small>`).join('')}${has && isPaintRod(r.id) ? `<button type="button" class="mini-btn rod-paint-btn" data-rodpaint="${r.id}">${t('🎨 調顏色')}</button>` : ''}<em>${on ? t('使用中') : has ? t('點一下換上') : r.id && !open1204() ? t('🗓️ 12/4（五）開賣') : t('還沒拿到')}</em></div>`;
+      return `<div class="dex-card outfit rod-card${on ? ' worn' : ''}${has ? '' : ' locked'}" ${has ? `data-rod="${r.id}"` : 'data-rodshop role="button"'} title="${has ? '' : t(r.how)}"><img class="rod-pic" src="${rodPic(rodSkinOf(r.id))}" alt=""><b>${r.icon} ${t(r.zh)}</b>${rodPerkLines(r).map(([k, v]) => `<small class="rod-perk">${t(k, v)}</small>`).join('')}${has && isPaintRod(r.id) ? `<button type="button" class="mini-btn rod-paint-btn" data-rodpaint="${r.id}">${t('🎨 調顏色')}</button>` : ''}<em>${on ? t('使用中') : has ? t('點一下換上') : r.id && !open1204() ? t('🗓️ 12/4（五）開賣') : `🌰 ${r.price.toLocaleString()}`}</em>${has ? '' : `<small class="rod-go">${r.pass ? t('🔥✨ 月票才可買') : t('👉 去小舖買')}</small>`}</div>`;
     }).join('');
     const hasX = look.rods?.includes('xmas');
     const xCard = hasX || isXmas()
