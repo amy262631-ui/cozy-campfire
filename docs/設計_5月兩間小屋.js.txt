@@ -11,7 +11,7 @@ const arch = (w, h) => { const s = new THREE.Shape(); s.moveTo(-w, 0); s.lineTo(
 const hex = (r) => { const s = new THREE.Shape(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + PI / 6; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } s.closePath(); return s; };
 const group = (g, x, y, z, ry = 0, s = 1) => { const k = new THREE.Group(); k.position.set(x, y, z); k.rotation.y = ry; k.scale.setScalar(s); g.add(k); return k; };
 /* 貼在圓牆上：ang＝0 正面 */
-const prof = (pts) => { const c = new THREE.SplineCurve(pts.map((p) => new THREE.Vector2(...p))).getPoints(60); return (y) => { for (let i = 1; i < c.length; i++) if (c[i].y >= y) { const a = c[i - 1], b = c[i]; return a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y || 1); } return c.at(-1).x; }; };
+const prof = (pts) => { const c = new THREE.SplineCurve(pts.map((p) => new THREE.Vector2(...p))).getPoints(400); return (y) => { for (let i = 1; i < c.length; i++) if (c[i].y >= y) { const a = c[i - 1], b = c[i]; return a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y || 1); } return c.at(-1).x; }; };
 const stick = (g, R, ang, y, out = 0) => { const e = .06, r = R(y) + out, k = new THREE.Group(); k.position.set(Math.sin(ang) * r, y, Math.cos(ang) * r); k.rotation.order = 'YXZ'; k.rotation.set(Math.atan2(R(y + e) - R(y - e), 2 * e), ang, 0); g.add(k); return k; };
 /* 花瓣：一片彎彎的曲面 */
 function petal(g, { a0, W, H, R, out = 0, c1, c2, c3, y0 = 0, tip = .35, flare = 0, pw = 1.7, side = THREE.DoubleSide, rough = .6 }) {
@@ -84,15 +84,30 @@ export const HIV = prof([[2.75, 0], [3.15, .5], [3.28, 1.2], [3.15, 2.0], [2.78,
 const HC = [0xf3c15c, 0xf7cf78];
 const beeBig = (g, x, y, z, ry, s) => { const k = group(g, x, y, z, ry, s); ball(k, .2, 0xffcf4a, 0, 0, 0, [.95, .9, 1.15]); for (const q of [-.11, .02]) put(k, new THREE.TorusGeometry(.182 - Math.abs(q + .03) * .25, .03, 9, 28), 0x4a3426, 0, 0, q, null, [.97, .92, 1]); for (const q of [-1, 1]) { ball(k, .028, 0x3a281e, q * .075, .035, .205); ball(k, .033, 0xff9d8f, q * .12, -.03, .18, [1.1, .7, .5]); ball(k, .15, mat(0xf4fbff, { transparent: true, opacity: .85 }), q * .15, .2, -.05, [.55, 1, .2], [.2, 0, -q * .6]); tube(k, [[q * .05, .16, .12], [q * .08, .26, .17]], .009, 0x4a3426, 4); ball(k, .026, 0x4a3426, q * .08, .27, .175); } };
 const honeyDrip = (g, R, y, n, a0, a1, m) => { for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * i / (n - 1), l = [.5, .22, .72, .34, .58, .2, .42][i % 7]; const k = stick(g, R, a, y, .06), e = stick(g, R, a, y - l, .07); tube(g, [k.position.toArray(), stick(g, R, a, y - l / 2, .1).position.toArray(), e.position.toArray()], .085, m, 10); ball(e, .125, m, 0, 0, 0, [1, 1.25, .8]); } };
+/* 屋頂蜂蜜：整片是同一塊曲面，邊緣自然往下流（不是一條一條接上去） */
+function honeyCap(g, m) {
+  const TOP = 4.86, hp = []; for (const y of [2.3, 2.6, 2.9, 3.2, 3.5]) hp.push([HIV(y) + .14, y]); hp.push([2.06, 3.82], [1.72, 4.16], [1.22, 4.5], [.62, 4.76], [0, TOP]);
+  const RR = prof(hp);
+  const D = [[.0, .62, .105], [.42, .3, .1], [.8, .95, .115], [1.22, .42, .1], [1.62, .78, .11], [2.05, .28, .1], [2.45, .7, .11], [2.9, .4, .1], [3.35, .85, .11], [3.8, .35, .1], [4.2, .66, .105], [4.62, .3, .1], [5.0, .74, .11], [5.42, .98, .115], [5.84, .36, .1]];
+  const near = (a, c) => Math.abs(((a - c + PI * 3) % TAU) - PI), drip = (a) => { let v = 0; for (const [c, l, w] of D) v = Math.max(v, 0) + l / (1 + Math.pow(near(a, c) / w, 4)); return v; };
+  const edge = (a) => 3.72 + .05 * Math.sin(a * 5 + 1) - drip(a);
+  const U = 480, V = 70, P = [], I = [];
+  for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) {
+    const a = i / U * TAU, t = j / V, e = edge(a), y = e + (TOP - e) * (1 - Math.pow(1 - t, 1.9)) , sl = (edge(a + .006) - edge(a - .006)) / .012 / 2.5, d = (y - e) / Math.sqrt(1 + sl * sl), q = Math.min(1, d / .2);
+    const fall = Math.min(1, drip(a) / .45), th = .17 * Math.sqrt(1 - (1 - q) * (1 - q)) + .075 * fall * Math.exp(-Math.pow((y - e - .17) / .15, 2)) * q, up = Math.sqrt(Math.min(1, Math.max(0, (TOP - y) / .5)));
+    const r = RR(Math.min(y, TOP)) + th * up; P.push(Math.sin(a) * r, y + .13 * (1 - up), Math.cos(a) * r);
+  }
+  for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const q = j * (U + 1) + i; I.push(q, q + 1, q + U + 1, q + 1, q + U + 2, q + U + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals(); const k = m.clone(); k.side = 2; k.roughness = .22; put(g, geo, k);
+}
 export function hiveHouse(night) {
   const g = new THREE.Group(), win = glow(0xffe19a, night ? 1.6 : .35), honey = mat(0xf09c1e, { roughness: .15, emissive: 0xf09c1e, emissiveIntensity: night ? .5 : .12 });
   cyl(g, 3.2, 3.35, .16, 0xb98a58, 0, .08, 0, null, 48);
-  const N = 9; for (let i = 0; i < N; i++) { const y = .42 + i * .475, r = HIV(Math.min(y, 4.4)) - .18; put(g, new THREE.TorusGeometry(r, .33, 16, 64), HC[i % 2], 0, y, 0, [PI / 2, 0, 0], [1, 1, .86]); } // 一圈一圈疊起來
+  const N = 8; for (let i = 0; i < N; i++) { const y = .42 + i * .475, r = HIV(Math.min(y, 4.4)) - .18; put(g, new THREE.TorusGeometry(r, .33, 16, 64), HC[i % 2], 0, y, 0, [PI / 2, 0, 0], [1, 1, .86]); } // 一圈一圈疊起來
   put(g, new THREE.LatheGeometry(Array.from({ length: 30 }, (_, i) => new THREE.Vector2(HIV(i / 29 * 4.44) - .12, .16 + i / 29 * 4.28)), 48), HC[0]);
   ball(g, .55, HC[1], 0, 4.5, 0, [1, .55, 1]);
   // 頂上的蜂蜜＋小花
-  put(g, new THREE.LatheGeometry(new THREE.SplineCurve([[HIV(3.72) + .1, 3.68], [HIV(3.72) + .34, 3.76], [HIV(3.95) + .36, 3.98], [HIV(4.15) + .36, 4.3], [HIV(4.3) + .3, 4.64], [.55, 4.9], [0, 4.98]].map((p) => new THREE.Vector2(...p))).getPoints(40), 56), honey.clone()).material.side = 2;
-  for (let i = 0; i < 17; i++) { const a = i / 17 * TAU + .1, l = [.4, .58, .25, .62, .32][i % 5], q = (y, o) => [Math.sin(a) * (HIV(y) + o), y, Math.cos(a) * (HIV(y) + o)]; tube(g, [q(3.95, .24), q(3.74, .24), q(3.74 - l / 2, .22), q(3.74 - l, .2)], .15, honey, 14); ball(g, .19, honey, ...q(3.74 - l, .2), [1, 1.15, 1]); }
+  honeyCap(g, honey);
   { const k = group(g, 0, 4.98, 0); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; ball(k, .17, 0xffffff, Math.cos(a) * .25, .05, Math.sin(a) * .25, [1.2, .3, .62], [0, -a, 0]); } ball(k, .15, 0xffc94a, 0, .09, 0, [1, .6, 1]); }
   door(g, 3.62, { frame: 0xfff3da, wood: 0xb9793f, line: 0xfff3da, win, sill: 0x99602e, hexw: 1 });
   const R = (y) => HIV(y) + .16;
