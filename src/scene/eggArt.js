@@ -11,7 +11,7 @@ const hx = (n) => `#${n.toString(16).padStart(6, '0')}`;
 
 /** 畫一張包在蛋上的圖 */
 function paint(k, ci, W) {
-  const [c1, c2, c3] = EG_COLORS[ci].c;
+  const [c1, c2, c3] = Array.isArray(ci) ? ci : EG_COLORS[ci].c;
   const cv = document.createElement('canvas');
   cv.width = W;
   cv.height = W / 2;
@@ -135,6 +135,17 @@ export function eggMesh(k, c, r = 0.12) {
   return m;
 }
 export const eggParts = () => [(GEO ??= eggShell(1)), ...MAT.values()];
+
+/** 營火旁的大彩蛋：圖畫大一點（只有一顆） */
+let BIG = null;
+export function bigEggMat() {
+  if (BIG) return BIG;
+  const map = new THREE.CanvasTexture(paint(2, [0xfff1dc, 0xf7a98a, 0xa9d3f0], 1024));
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.anisotropy = 4;
+  return (BIG = new THREE.MeshStandardMaterial({ map, roughness: 0.42, side: THREE.DoubleSide }));
+}
 
 /** 視窗裡的小圖：把花紋貼成一顆圓圓的蛋（回傳圖片網址，同一種只算一次） */
 const PIC = new Map();

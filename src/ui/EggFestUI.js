@@ -3,11 +3,11 @@
  *   main.js 只呼叫一次 setupEggFest(...)；update 每幀、prompt／hint／interact 在蛋、桌子旁邊時比房間自己的先
  */
 import { t } from '../i18n/i18n.js';
-import { egOn, egKinds, EG_ROOMS, EG_PAINT, EG_FIND, EG_NEAR, EG_PATTERNS, EG_COLORS } from '../game/eggFest.js';
+import { egOn, egKinds, egAgo, EG_ROOMS, EG_PAINT, EG_FIND, EG_NEAR, EG_PATTERNS, EG_COLORS } from '../game/eggFest.js';
 import { createEggLayer } from '../rooms/eggFestLayer.js';
 import { eggPic } from '../scene/eggArt.js';
 
-export function setupEggFest({ net, hud, audio, actions, player, scene, modal, tipOnce, popEmoji, roomId, busyRoom, groundY, setBasket }) {
+export function setupEggFest({ net, hud, audio, actions, player, scene, modal, tipOnce, popEmoji, roomId, busyRoom, groundY, setBasket, tell }) {
   let layer = null;
   let at = '';
   let M = null; // 伺服器 view()
@@ -72,14 +72,15 @@ export function setupEggFest({ net, hud, audio, actions, player, scene, modal, t
     layer.enter(id);
     for (const e of r.l) layer.add(e, r.own.includes(e[0]));
     glow();
+    layer.camp(M.camp);
     if (id === 'forest_main') tipOnce('eg1', t('🥚 彩蛋節開始了！營火後面的小桌子可以畫彩蛋，畫好藏起來給別人找'));
   }
   net.on('egAdd', ({ r, e } = {}) => layer?.room === r && setTimeout(() => layer.room === r && layer.add(e, hid.has(e[0])), 250)); // 等一下下：自己藏的先收到編號
   net.on('egGone', ({ r, i, by, n } = {}) => {
-    if (M && n) M.camp = n;
+    if (M && n) (M.camp = n), layer?.camp(n);
     if (layer?.room === r && by !== net.id) layer.gone(i, !!by);
   });
-  net.on('egCamp', ({ n } = {}) => M && (M.camp = n));
+  net.on('egCamp', ({ n } = {}) => M && ((M.camp = n), layer?.camp(n)));
   net.on('egEnd', () => (layer?.clear(), (at = '')));
   net.on('egFound', ({ name, k, c } = {}) => {
     const el = hud.toast(t('🥚 {name} 找到你藏的彩蛋了！', { name }), 4500);
@@ -169,12 +170,37 @@ export function setupEggFest({ net, hud, audio, actions, player, scene, modal, t
     show(r);
     // 集滿 8 種：伺服器送展示架時本來就會跳通知（回帳篷按布置擺出來）
   }
+  // ---------- 🪺 大彩蛋 ----------
+  const pick1 = (a) => a[Math.floor(Math.random() * a.length)];
+  function big() {
+    if (!actions.perform('pick', 0.7)) return;
+    layer.poke();
+    popEmoji(layer.hatched ? '🐣' : '🥚');
+    audio.sfx(layer.hatched ? 'bell' : 'tap');
+    if (layer.hatched) return hud.toast(pick1([t('🐣 啾啾！牠好喜歡你'), t('🐣 小雞拍拍翅膀，跟你打招呼'), t('🐣 啾～謝謝大家一起孵我')]), 3000);
+    const left = M.goal - M.camp;
+    hud.toast(left > 0 ? t('🥚 裡面有東西在動！再找到 {n} 顆彩蛋就裂開了，3/28 晚上 8 點會孵出來', { n: left }) : t('🥚 300 顆都找到了！3/28 晚上 8 點就會孵出來'), 4500);
+  }
+  /** 孵蛋那天的提醒：10 分鐘前、1 分鐘前、孵出來（自己這邊照時間跳，不用等伺服器） */
+  let ago0 = egAgo();
+  function clock() {
+    const a = egAgo();
+    const pass = (s) => ago0 < s && a >= s && a < s + 30;
+    if (pass(-600)) tell(t('🥚 再 10 分鐘，營火旁的大彩蛋就要孵出來了！'), 'bigegg');
+    if (pass(-60)) tell(t('🥚 大彩蛋一直在晃，再 1 分鐘就孵出來了！'), 'bigegg');
+    if (layer?.room === 'forest_main') {
+      if (pass(-10)) audio.sfx('tap');
+      if (pass(0)) audio.sfx('party'), setTimeout(() => audio.sfx('daikichi'), 900), setTimeout(() => (popEmoji('🐣'), hud.toast(t('🐣 小雞孵出來了！'), 6000), M && layer.camp(M.camp)), 1600);
+    } else if (pass(0)) tell(t('🐣 營火旁的大彩蛋孵出小雞了，去看看牠'), 'bigegg');
+    ago0 = a;
+  }
   /** 現在按下去會做什麼：[圖示, 手機按鈕的字, 提示, 動作] */
   function can() {
     if (busy || !layer?.room || !M || actions.state !== 'free') return null;
     const p = player.position;
     const q = layer.near(p, EG_NEAR);
     if (q) return ['🥚', t('撿彩蛋'), t('<kbd>E</kbd> 🥚 撿起彩蛋'), () => find(q.o)];
+    if (layer.bigNear(p) < 1.95) return layer.hatched ? ['🐣', t('小雞'), t('<kbd>E</kbd> 🐣 跟小雞打招呼'), big] : ['🥚', t('大彩蛋'), t('<kbd>E</kbd> 🥚 摸摸大彩蛋'), big];
     if (layer.tableNear(p) < 1.75) return ['🎨', t('畫彩蛋'), t('<kbd>E</kbd> 🎨 畫彩蛋'), openTable];
     return null;
   }
@@ -191,6 +217,7 @@ export function setupEggFest({ net, hud, audio, actions, player, scene, modal, t
       if ((wait += dt) > 0.7) {
         wait = 0;
         if (roomId() !== at) load();
+        if (egOn()) clock();
       }
       setChip();
       if (!layer?.room) return;

@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { eggMesh } from '../scene/eggArt.js';
 import { buildEggTable, eggTuft } from './eggFestModels.js';
-import { EG_TABLE } from '../game/eggFest.js';
+import { createBigEgg } from './bigEgg.js';
+import { makeSign, SIGNS } from './shared.js';
+import { EG_TABLE, EG_BIG, EG_GOAL, egStage, egAgo } from '../game/eggFest.js';
 
 /**
  * 🥚 彩蛋節的畫面（規則 game/eggFest.js、伺服器 handlers/eggFest.js、接線 ui/EggFestUI.js）
@@ -17,6 +19,9 @@ export function createEggLayer(scene, groundY) {
   const flying = []; // 剛撿起來的：往上飄、變小
   let room = null;
   let table = null;
+  let big = null; // 🪺 大彩蛋
+  let sign = null;
+  let signN = -1;
   let lamp = null; // 還沒畫過的人：桌子上面亮亮的箭頭＋地上一圈光
 
   function add([i, x, z, k, c], own) {
@@ -72,6 +77,27 @@ export function createEggLayer(scene, groundY) {
       table.position.set(EG_TABLE.x, groundY(EG_TABLE.x, EG_TABLE.z), EG_TABLE.z);
       table.rotation.y = EG_TABLE.ry;
       root.add(table);
+      big ??= createBigEgg();
+      big.group.position.set(EG_BIG.x, groundY(EG_BIG.x, EG_BIG.z), EG_BIG.z);
+      big.group.rotation.y = EG_BIG.ry;
+      root.add(big.group);
+    },
+    /** 全營地找到幾顆：裂到哪、上面的牌子 */
+    camp(n) {
+      if (!big) return;
+      big.stage(egStage(n));
+      const k = big.hatched ? -2 : Math.min(n, EG_GOAL);
+      if (k === signN) return;
+      signN = k;
+      if (sign) SIGNS.delete(sign), big.group.remove(sign), sign.material.map?.dispose(), sign.material.dispose();
+      sign = makeSign(k < 0 ? '🐣' : `🥚 ${k}／${EG_GOAL}`, { height: 0.24 });
+      sign.position.y = k < 0 ? 2.75 : 2.0;
+      big.group.add(sign);
+    },
+    bigNear: (p) => (big?.group.parent ? Math.hypot(p.x - EG_BIG.x, p.z - EG_BIG.z) : Infinity),
+    poke: () => big?.poke(),
+    get hatched() {
+      return !!big?.hatched;
     },
     clear() {
       for (const o of live.values()) root.remove(o.g);
@@ -79,6 +105,7 @@ export function createEggLayer(scene, groundY) {
       live.clear();
       flying.length = 0;
       if (table) root.remove(table);
+      if (big) root.remove(big.group);
       if (lamp) root.remove(lamp);
       room = null;
     },
@@ -118,6 +145,7 @@ export function createEggLayer(scene, groundY) {
         if (u >= 1) root.remove(f.m), flying.splice(i, 1);
       }
       if (lamp?.parent) lamp.userData.tick(time);
+      if (big?.group.parent) big.update(dt, time, egAgo());
     },
   };
 }

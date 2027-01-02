@@ -93,7 +93,7 @@ import { setupCarousel } from './ui/carousel.js'; // 🎠 3/1 櫻花旋轉木馬
 import { setupTreasureMap } from './ui/TreasureMapUI.js'; // 🗺️ 1/25 每週藏寶圖
 import { tmOpen } from './game/treasureMap.js';
 import { setupEggFest } from './ui/EggFestUI.js'; // 🥚 3/26 彩蛋節
-import { EG_TABLE } from './game/eggFest.js';
+import { EG_TABLE, EG_BIG } from './game/eggFest.js';
 import { setupSquirrels } from './ui/SquirrelUI.js'; // 🐿️ 4/2 松鼠搗蛋
 import { mazeMakeup, mazeOpen } from './game/mistMaze.js';
 import { setupHandHold } from './ui/HandHold.js'; // 🤝 12/26 牽手
@@ -5140,6 +5140,7 @@ async function init() {
     busyRoom: () => !roomMgr || roomMgr.busy,
     groundY: (x, z) => Math.max(0, roomMgr?.current?.heightAt?.(x, z) ?? 0),
     setBasket: (b) => (basket = b),
+    tell: (x, kind) => nyTell(x, kind), // 提示＋👉 帶我去
   });
   squirrels = setupSquirrels({
     net, hud, audio, actions, player, scene, tipOnce,
@@ -12824,7 +12825,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (autoWalk.kind === 'lake' && rid === 'lake_dock') Object.assign(autoWalk, { kind: 'dock', best: Infinity, stuckT: 0, tries: 0 });
     if (autoWalk.hop && rid !== 'forest_main') return; // 正在回營火
     const okRoom = autoWalk.kind === 'dock' ? rid === 'lake_dock' : rid === 'forest_main';
-    if ((autoWalk.kind === 'xbox' || autoWalk.kind === 'snow' || autoWalk.kind === 'nytree' || autoWalk.kind === 'nywish' || autoWalk.kind === 'stage' || autoWalk.kind === 'egg') && rid !== 'forest_main') return; // 🎁⛄ 換房間中，等到了營火廣場再走
+    if ((autoWalk.kind === 'xbox' || autoWalk.kind === 'snow' || autoWalk.kind === 'nytree' || autoWalk.kind === 'nywish' || autoWalk.kind === 'stage' || autoWalk.kind === 'egg' || autoWalk.kind === 'bigegg') && rid !== 'forest_main') return; // 🎁⛄ 換房間中，等到了營火廣場再走
     // 🐛 12/22 坐著（烤完棉花糖還坐在木頭上）按「帶我去」沒反應 → 還沒開始走以前先幫他站起來；丟木頭的動作等它做完
     if (!input.userMoving && okRoom && actions.state !== 'free' && !autoWalk.go) {
       if (actions.state === 'addWood') return;
@@ -12834,8 +12835,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (input.userMoving || !okRoom || actions.state !== 'free') return stopAutoWalk();
     autoWalk.go = true;
     const p = player.position;
-    const tg = autoWalk.kind === 'pot' ? POT_POS : autoWalk.kind === 'egg' ? EG_TABLE : autoWalk.kind === 'stage' ? forest.stage.pos : autoWalk.kind === 'nytree' ? forest.wishTree.pos : autoWalk.kind === 'nywish' ? forest.shrineFront : autoWalk.kind === 'snow' ? forest.snowman.pos : autoWalk.kind === 'xbox' ? forest.xevBox.pos : autoWalk.kind === 'seat' ? ritualState.freeSeat() : autoWalk.kind === 'lake' ? ritualState.lakeGate : autoWalk.kind === 'dock' ? ritualState.dockEnd : autoWalk.kind === 'pond' ? (autoWalk.to ??= ritualState.pondSpot()) : { x: 0, z: 0 };
-    const stopAt = autoWalk.kind === 'pot' ? 1.2 : autoWalk.kind === 'egg' ? 1.5 : autoWalk.kind === 'stage' ? 0.9 : autoWalk.kind === 'nytree' ? 2.6 : autoWalk.kind === 'nywish' ? 1.2 : autoWalk.kind === 'snow' ? 2.4 : autoWalk.kind === 'xbox' ? 1.3 : autoWalk.kind === 'seat' ? 0.75 : autoWalk.kind === 'lake' ? 0 : autoWalk.kind === 'pond' ? 0.3 : autoWalk.kind === 'dock' ? 0.8 : 2.4;
+    const tg = autoWalk.kind === 'pot' ? POT_POS : autoWalk.kind === 'egg' ? EG_TABLE : autoWalk.kind === 'bigegg' ? EG_BIG : autoWalk.kind === 'stage' ? forest.stage.pos : autoWalk.kind === 'nytree' ? forest.wishTree.pos : autoWalk.kind === 'nywish' ? forest.shrineFront : autoWalk.kind === 'snow' ? forest.snowman.pos : autoWalk.kind === 'xbox' ? forest.xevBox.pos : autoWalk.kind === 'seat' ? ritualState.freeSeat() : autoWalk.kind === 'lake' ? ritualState.lakeGate : autoWalk.kind === 'dock' ? ritualState.dockEnd : autoWalk.kind === 'pond' ? (autoWalk.to ??= ritualState.pondSpot()) : { x: 0, z: 0 };
+    const stopAt = autoWalk.kind === 'pot' ? 1.2 : autoWalk.kind === 'egg' || autoWalk.kind === 'bigegg' ? 1.6 : autoWalk.kind === 'stage' ? 0.9 : autoWalk.kind === 'nytree' ? 2.6 : autoWalk.kind === 'nywish' ? 1.2 : autoWalk.kind === 'snow' ? 2.4 : autoWalk.kind === 'xbox' ? 1.3 : autoWalk.kind === 'seat' ? 0.75 : autoWalk.kind === 'lake' ? 0 : autoWalk.kind === 'pond' ? 0.3 : autoWalk.kind === 'dock' ? 0.8 : 2.4;
     let dx = tg.x - p.x;
     let dz = tg.z - p.z;
     const d = Math.hypot(dx, dz);

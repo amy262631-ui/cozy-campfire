@@ -11,7 +11,7 @@ import { tzFmt } from './tzFmt.js';
 
 export const EG_FROM = '2027-03-26';
 export const EG_TO = '2027-03-28';
-/** 本機先看：網址 ?eg=1；伺服器 EG_TEST=1 */
+/** 本機先看：網址 ?eg=1（?eg=2 已經孵出來）；伺服器 EG_TEST=同一個數字 */
 const T = (() => {
   try {
     if (typeof location !== 'undefined') return Number(new URLSearchParams(location.search).get('eg')) || 0;
@@ -35,8 +35,15 @@ export const EG_NEAR = 1.5; // 多近撿得到
 export const EG_GAP = 1.2; // 兩顆蛋離多遠
 /** 畫蛋的小桌子：營火後面，正面朝營火（4/6 起同一個位置住松鼠） */
 export const EG_TABLE = { x: 2, z: -6.1, ry: -0.3 };
-/** 不能藏的地方：營火邊、桌子邊 */
-export const egBad = (room, x, z) => room === 'forest_main' && (Math.hypot(x, z) < 2.4 || Math.hypot(x - EG_TABLE.x, z - EG_TABLE.z) < 1.9);
+/** 🪺 大彩蛋：營火後面偏左 */
+export const EG_BIG = { x: -2.5, z: -5, ry: 0.42 };
+export const EG_HATCH = Date.parse('2027-03-28T20:00:00+08:00'); // 3/28 晚上 8 點孵出來（沒到 300 顆一樣孵）
+/** 孵出來幾秒了（負的＝還沒） */
+export const egAgo = (now = Date.now()) => (T === 2 ? 600 : (now - EG_HATCH) / 1000);
+/** 裂到哪：每 100 顆多裂一點 */
+export const egStage = (n = 0) => Math.min(3, Math.floor((n / EG_GOAL) * 3));
+/** 不能藏的地方：營火邊、桌子邊、大彩蛋邊 */
+export const egBad = (room, x, z) => room === 'forest_main' && (Math.hypot(x, z) < 2.4 || Math.hypot(x - EG_BIG.x, z - EG_BIG.z) < 1.7 || Math.hypot(x - EG_TABLE.x, z - EG_TABLE.z) < 1.9);
 
 /** 花紋、底色：順序不能改（存檔、連線用第幾個） */
 export const EG_PATTERNS = [
