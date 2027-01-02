@@ -60,6 +60,8 @@ const GADGET_HINT = {
   orrery: ['🔭', '換季節', '轉星象儀，換一個季節的星空'],
   frogchoir: ['🐸', '請牠們唱', '請青蛙合唱團唱歌'], // 🐸 4/1 荷葉青蛙屋
   terusun: ['☀️', '拉娃娃', '拉一下晴天娃娃'],
+  tuliplamp: ['🌷', '開花', '讓大鬱金香打開、合起來'], // 🌷 5/1 鬱金香小屋
+  honeytap: ['🍯', '接蜂蜜水', '接一杯蜂蜜水'], // 🐝 5/1 蜂巢小屋
   teru: ['☀️', '搖一搖', '搖一搖晴天娃娃'], // 🌧️ 4/1 春雨系列
   onsenduck: ['🦆', '戳小鴨', '戳一下小鴨'], // ♨️ 12/24 開湯小木桶
   hydvase: ['💠', '換花色', '換繡球花的顏色'],
@@ -355,7 +357,7 @@ export function createHomeRoom({ lite = false } = {}) {
     spawn.x = offX;
     light.position.y = sh.light * ky;
     bulb.position.y = sh.light * ky;
-    bulb.visible = !['balloon', 'cloud', 'bubble', 'moonhouse', 'froghouse'].includes(sh.id); // 🎈 熱氣球有火爐；☁️🫧 天花板是天空、湖水，不掛燈泡
+    bulb.visible = !['balloon', 'cloud', 'bubble', 'moonhouse', 'froghouse', 'tuliphouse', 'hivehouse'].includes(sh.id); // 🎈 熱氣球有火爐；☁️🫧 天花板是天空、湖水，不掛燈泡
     light.distance = 9 * k;
     lightBase = 9 * k ** 1.5;
     hasPole = (sh.id === 'bell' || sh.id === 'circus') && !noPole;

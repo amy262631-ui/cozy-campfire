@@ -99,10 +99,11 @@ export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSup
     // 🏕️ 帳篷：同一天的合成一則
     const bits = [];
     // 整天只有同一個人來（最常見）：名字只寫一次
-    const all = new Set([...(r.visit ?? []), ...(r.like ?? []), ...(r.water ?? []), ...(r.dine ?? []).map((e) => e.n)]);
+    const all = new Set([...(r.visit ?? []), ...(r.like ?? []), ...(r.water ?? []), ...(r.flower ?? []), ...(r.dine ?? []).map((e) => e.n)]);
     if (all.size === 1) {
       if (r.like) bits.push(t('❤️ 按讚'));
       if (r.water) bits.push(t('💧 幫忙澆菜'));
+      if (r.flower) bits.push(t('💐 拿了花車的花'));
       for (const e of r.dine?.slice(-3) ?? []) {
         const d = DISH_BY_ID[e.x];
         bits.push(t('🍽️ 吃了你的{icon} {dish}', { icon: d?.icon ?? '', dish: d ? dishName(d, t) : '' }));
@@ -112,6 +113,7 @@ export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSup
     if (r.visit?.length) bits.push(who(r.visit));
     if (r.like?.length) bits.push(t('❤️ {names} 按讚', { names: who(r.like) }));
     if (r.water?.length) bits.push(t('💧 {names} 幫忙澆菜', { names: who(r.water) }));
+    if (r.flower?.length) bits.push(t('💐 {names} 拿了花車的花', { names: who(r.flower) }));
     for (const e of r.dine?.slice(-3) ?? []) {
       const d = DISH_BY_ID[e.x];
       bits.push(t('🍽️ {name} 吃了你的{icon} {dish}', { name: e.n, icon: d?.icon ?? '', dish: d ? dishName(d, t) : '' }));

@@ -1031,8 +1031,8 @@ export function createCampgroundRoom() {
     //   拖車屋：整台轉半圈（露台、躺椅朝小路，遮陽棚朝外）；露營車：門和遮陽棚翻到外側；天幕：椅子面向小路
     if (tent.yard && cs?.take !== 'big') {
       const y0 = tent.yard;
-      const ry = y0 === 'airstream' ? Math.PI / 2 : y0 === 'tarp' || y0 === 'sakura_tree' || y0 === 'rain_path' ? 0 : -Math.PI / 2; // 🌸 櫻花樹：長椅面向小路
-      const mirror = y0 === 'tarp' || y0 === 'sakura_tree' || y0 === 'rain_path' ? false : y0 === 'camper' ? side !== 1 : side === 1;
+      const ry = y0 === 'airstream' ? Math.PI / 2 : y0 === 'tarp' || y0 === 'sakura_tree' || y0 === 'rain_path' || y0 === 'flower_cart' ? 0 : -Math.PI / 2; // 🌸 櫻花樹：長椅面向小路
+      const mirror = y0 === 'tarp' || y0 === 'sakura_tree' || y0 === 'rain_path' || y0 === 'flower_cart' ? false : y0 === 'camper' ? side !== 1 : side === 1;
       place.push([y0, BIG_SPOT.x * side, BIG_SPOT.z, ry, mirror]);
     }
     // 🎄 門口燈串拱門：立在門前的小路上（走得過去，不擋路）
@@ -1804,6 +1804,10 @@ export function createCampgroundRoom() {
     inVan(x, z) {
       for (const p of plots) for (const y of p.yards ?? []) if (y.id === 'camper' && Math.hypot(x - y.col.x, z - y.col.z) < 0.7) return true;
       return false;
+    },
+    /** 💐 有人從這戶的花車拿了一朵花 */
+    cartPick(hid) {
+      plots.find((q) => q.tent?.hid === hid)?.yards?.find((q) => q.id === 'flower_cart')?.obj.userData.pick?.();
     },
     /** 🌳 這戶的木桶果樹晃一晃 */
     tubShake(hid) {

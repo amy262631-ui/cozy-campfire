@@ -7,6 +7,8 @@ import { buildCloud } from './newTentCloud.js'; // ☁️ 雲朵屋（3/1）
 import { buildMoon } from './newTentMoon.js'; // 🌙 月亮屋（4/1）
 import { buildFrog } from './newTentFrog.js'; // 🐸 荷葉青蛙屋（4/1）
 import { buildBubble } from './newTentBubble.js'; // 🫧 泡泡屋（3/1）
+import { buildTulip } from './newTentTulip.js'; // 🌷 鬱金香小屋（5/1）
+import { buildHive } from './newTentHive.js'; // 🐝 蜂巢小屋（5/1）
 import { buildLighthouse } from './newTentLighthouse.js'; // 🗼 燈塔小屋
 
 /**
@@ -30,6 +32,8 @@ export function buildNewTent(sh, add, outside, g, { noTower = false } = {}) {
   if (sh.id === 'bubble') return buildBubble(sh, add, outside, g, { mat, glow, tickersOf, gadget }), true;
   if (sh.id === 'moonhouse') return buildMoon(sh, add, outside, g, { mat, glow, tickersOf, gadget }), true;
   if (sh.id === 'froghouse') return buildFrog(sh, add, outside, g, { mat, glow, tickersOf, gadget }), true;
+  if (sh.id === 'tuliphouse') return buildTulip(sh, add, outside, g, { mat, glow, tickersOf, gadget }), true;
+  if (sh.id === 'hivehouse') return buildHive(sh, add, outside, g, { mat, glow, tickersOf, gadget }), true;
   if (sh.id === 'train') return buildTrain(sh, add, outside, g, { mat, glow, tickersOf, gadget }), true;
   return false;
 }

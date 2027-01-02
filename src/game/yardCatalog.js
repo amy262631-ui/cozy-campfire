@@ -49,6 +49,8 @@ export const YARD_ITEMS = [
   { id: 'prank_box', icon: '🎁', zh: '愚人節驚喜箱', price: 250, note: '打開會跳出什麼？可能是彈簧松果丑、滿天彩帶，也可能噴你一臉奶油', from: '2027-04-01' },
   // 🌳 2027/3/15 木桶果樹（作者 12/25）：種子從迷霧森林搖樹拿；買了永久；規則 game/fruitTrees.js、模型 rooms/fruitTreeModels.js
   { id: 'fruit_tub', icon: '🌳', zh: '木桶果樹', price: 120, note: '種下搖樹拿到的種子，4 天長大、之後每天結果，朋友路過可以幫忙澆水', from: '2027-03-15' },
+  // 💐 2027/5/1 復古花車（作者 1/2「超美」）：路過的朋友每天拿一朵野花；買了永久；模型 rooms/flowerCart.js、規則 server/handlers/flowerCart.js
+  { id: 'flower_cart', icon: '💐', zh: '復古花車', price: 1050, note: '條紋篷子下擺滿鮮花的小推車，路過的朋友每天可以拿走一朵野花', from: '2027-05-01' },
   // ---- 🏮 2027 元宵花燈（作者 12/23）：自己做、不佔格子、每家最多 2 盞；規則 game/lantern.js、模型 rooms/lanternYard.js ----
   { id: 'lan_rabbit', icon: '🐰', zh: '小兔子花燈', price: 0, craft: 'lan', slot: 'door', note: '圓滾滾的小兔子紙燈籠，長耳朵會跟著風晃', from: '2027-02-12' },
   { id: 'lan_goat', icon: '🐑', zh: '小羊花燈', price: 0, craft: 'lan', slot: 'door', note: '2027 羊年的小羊燈籠，一身捲捲的毛', from: '2027-02-12' },
@@ -66,7 +68,7 @@ export const YARD_BY_ID = Object.fromEntries(YARD_ITEMS.map((x) => [x.id, x]));
  * 存檔：homes[vid].yard = { own: [...買過的], on: 大型 id 或 null, sm: [小型 id，最多 3 個] }
  * 舊存檔的 seat（門口桌椅）、以前放在 on 的小東西，用 normYard() 自動搬到 sm，不會不見。
  */
-export const YARD_BIG = new Set(['hammock', 'canoe', 'tarp', 'jeep', 'camper', 'airstream', 'jp_garden', 'jp_torii', 'eu_rosearch', 'eu_fountain', 'cn_bamboo', 'cn_pavilion', 'enn_yatai', 'enn_mikoshi', 'sakura_tree', 'rain_path']);
+export const YARD_BIG = new Set(['hammock', 'canoe', 'tarp', 'jeep', 'camper', 'airstream', 'jp_garden', 'jp_torii', 'eu_rosearch', 'eu_fountain', 'cn_bamboo', 'cn_pavilion', 'enn_yatai', 'enn_mikoshi', 'sakura_tree', 'rain_path', 'flower_cart']);
 export const YARD_SMALL_MAX = 3;
 export const isBigYard = (id) => YARD_BIG.has(id);
 /** 🎄 門口裝飾（拱門、門上花圈）：另外一格 dc，可以同時擺 */
@@ -121,6 +123,7 @@ export const YARD_USES = {
   cn_pavilion: { seats: [{ x: -0.6, y: 0.5, z: 0, face: Math.PI / 2 }, { x: 0.6, y: 0.5, z: 0, face: -Math.PI / 2 }] }, // 🏯 小涼亭的兩張石凳
   cny_lion: { use: ['lion'] }, // 🦁 敲鼓
   fruit_tub: { use: ['tub'] }, // 🌳 種樹、採果、澆水（ui/FruitTreeUI.js）
+  flower_cart: { use: ['flower'] }, // 💐 拿一朵野花
   prank_box: { use: ['prank'] }, // 🎁 打開驚喜箱
   rain_path: { seats: [{ x: -0.27, y: 0.46, z: -0.33, face: 0 }, { x: 0.27, y: 0.46, z: -0.33, face: 0 }] }, // 💠 紙傘下的長椅
   sakura_tree: { seats: [{ x: -0.38, y: 0.46, z: 0.97, face: 0 }, { x: 0.38, y: 0.46, z: 0.97, face: 0 }] }, // 🌸 樹下長椅

@@ -17,7 +17,7 @@
 export const IB_MSG = 30;
 export const IB_TENT = 40;
 export const IB_DAYS = 14;
-const TENT = ['visit', 'like', 'water', 'dine'];
+const TENT = ['visit', 'like', 'water', 'dine', 'flower']; // flower：從門口花車拿走一朵花（5/1）
 export const REPLY_LEN = 40;
 export const REPLY_DAY = 5;
 const REPLY_GAP = 10000;

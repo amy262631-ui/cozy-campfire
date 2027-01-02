@@ -99,6 +99,7 @@ import { echoOf } from './player/outfitParrot.js'; // 🦜 學舌
 import { setupCocoa } from './ui/CocoaUI.js'; // ☕ 12/31 請新朋友喝熱可可
 import { setupParrots } from './ui/ParrotUI.js'; // 🦜 3/15 鸚鵡
 import { parrotOpen } from './game/parrots.js';
+import { setupFlowerShop } from './ui/FlowerShopUI.js'; // 💐 5/1 花車、鬱金香小屋、蜂巢小屋
 import { setupFruitTrees } from './ui/FruitTreeUI.js'; // 🌳 3/15 搖樹、木桶果樹
 import { setupNightWater } from './ui/NightWaterUI.js'; // 🔦 12/11 夜間照水
 import { setupTidal } from './ui/TidalUI.js'; // 🦪 12/25 潮間帶
@@ -2149,6 +2150,7 @@ async function init() {
   let cocoa = null; // ☕ 12/31 請新朋友喝熱可可（ui/CocoaUI.js）
   let parrots = null; // 🦜 3/15 鸚鵡（ui/ParrotUI.js）
   let myPt = null;
+  let flowerUI = null; // 💐 5/1 花店（ui/FlowerShopUI.js）
   let fruitUI = null; // 🌳 3/15 搖樹、木桶果樹（ui/FruitTreeUI.js）
   if (lampOpen()) net.on('joined', () => setTimeout(() => !bugBook && net.request('gatherInfo').then((r) => r?.ok && (bugBook = r.bugs ?? null)), 4000)); // 📏 在別的地方開圖鑑也看得到蟲的大小
   const refreshGather = async () => {
@@ -5697,6 +5699,7 @@ async function init() {
           },
         );
       } else if (use === 'prank') opts.push({ label: t('🎁 打開驚喜箱'), fn: async () => (await net.request('prankBox', { hid }))?.ok || hud.toast(t('盒子剛被打開過，等一下再試')) });
+      else if (use === 'flower') opts.push(...(await flowerUI.cartOptions(hid, mine, yard)));
       else if (use === 'lion') opts.push({ label: t('🥁 敲鼓，叫舞獅起來'), fn: async () => (await net.request('lionDrum', { hid }))?.ok || hud.toast(t('舞獅還在表演，等一下再敲')) });
       else if (use === 'bike') opts.push({ label: t('🚲 騎上去（營地裡跑比較快）'), fn: () => actions.ride() });
       else if (use === 'canoe') opts.push({ label: t('🛶 划到湖畔碼頭'), fn: () => hud.onGo('lake_dock') });
@@ -8901,6 +8904,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   net.on('towerFx', ({ hid, g, k, by, on } = {}) => {
     if (g === 'prank') return prankPlay(hid, k, by); // 🎁 有人打開驚喜箱
     if (g === 'tub') return fruitUI?.played(hid); // 🌳 有人採自己種的果子
+    if (g === 'cart') return flowerUI?.cartFx(hid); // 💐 有人拿了花車的花
     if (g === 'lion') return lionPlay(hid); // 🦁 有人敲了門口的鼓
     if (g === 'van') return vans.played(hid, on); // 🚐🚃 小餐車、露台燈
     rooms.campground?.towerFlash?.(hid); // 🗼 12/23 燈塔開燈
@@ -8922,6 +8926,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (g === 'hotpot') return hotpot.other(id, n);
     if (g === 'carousel') return carousel.turn(); // 🎠 別人上了發條
     const gd = rooms.home.gadgets?.find((x) => x.id === g);
+    if (flowerUI?.other(id, g, gd)) return; // 🌷🐝 花打開、別人請喝蜂蜜水
     if (!gd?.mesh?.userData.pop?.()) return;
     audio.sfx(g === 'onsenduck' ? 'plop' : g === 'trainlever' ? 'train' : g === 'ticketpunch' ? 'stone' : g === 'storybook' || g === 'flybooks' ? 'kuji' : g === 'lightwheel' ? 'needle' : g === 'balloonrope' ? 'balloon' : g === 'raincloud' ? 'splash' : g === 'bubblemachine' ? 'plunk' : g === 'pearlshell' || g === 'starcord' || g === 'terusun' ? 'bell' : g === 'orrery' ? 'needle' : g === 'frogchoir' ? 'frogs' : 'tap'); // 🚃
     if (g === 'toastoven') setTimeout(() => audio.sfx('bell'), 1500);
@@ -11428,6 +11433,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   // 🕸️ 2/22 蜘蛛小窩（ui/SpiderNestUI.js）
   const openSpiderNest = setupSpiderNest({ net, hud, audio, modal, home: () => homeRoom.home, basket: () => basket, setBasket: (b) => (basket = b), bugBook: () => bugBook, popEmoji });
   let storyAt = 0; // 📖 上一句小故事
+  let flowerGaze = () => {};
+  flowerUI = setupFlowerShop({ net, hud, audio, actions, player, camp: rooms.campground, remotes, popEmoji, gaze: (ms) => flowerGaze(ms), inCamp: () => roomMgr?.current?.id === 'campground', took: (r) => { for (const q of r.items) (basket[q.id] = q.count), gdex.add(q.id); } });
   let gazeIv = 0; // 🌙 月亮屋抬頭看星空的計時
   actions.onGadget = async (id, mine, g) => {
     // ⛺ 12/20 吐司麵包屋：烤窯烤一片吐司（窯口火變大，1 秒多後吐司咻一聲跳到盤子上）、麵包籃聞一聞
@@ -11566,6 +11573,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       clearInterval(gazeIv);
       gazeIv = iv;
     };
+    flowerGaze = gaze;
+    if (flowerUI.gadget(id, g)) return; // 🌷🐝 5/1 鬱金香小屋、蜂巢小屋
     // 🐸 12/23 荷葉青蛙屋（4/1）；只好看，沒有加成
     if (id === 'frogchoir') {
       if (!g?.mesh?.userData.pop?.()) return hud.toast(t('🐸 正在唱呢，聽一下'));

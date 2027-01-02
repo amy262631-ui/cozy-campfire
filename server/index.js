@@ -117,6 +117,7 @@ import { createCocoa } from './handlers/cocoa.js'; // ☕ 12/31 請新朋友喝�
 import { createParrots } from './handlers/parrots.js'; // 🦜 3/15 鸚鵡
 import { createSquirrels } from './handlers/squirrels.js'; // 🐿️ 4/2 松鼠搗蛋
 import { sqOn } from '../src/game/squirrel.js';
+import { createFlowerCart } from './handlers/flowerCart.js'; // 💐 5/1 門口花車
 import { createFruitTrees } from './handlers/fruitTrees.js'; // 🌳 3/15 搖樹、木桶果樹
 import { createNightWater } from './handlers/nightWater.js'; // 🔦 12/11 夜間照水（12/25 開）
 import { createOctopus } from './handlers/octopus.js'; // 🐙 12/12 湖中間的章魚壺（1/8 開）
@@ -5006,6 +5007,7 @@ const hands = createHandHold({ io, bump: (k) => bump(k) }); // 🤝 12/26 牽手
 const squirrels = createSquirrels({ io, players, totals, saveJson, dayKey: () => dayKey(), hands, bump: (k) => bump(k), onGot: (vid) => titleCheckVid(vid), isEmpty: (rk) => !io.sockets.adapter.rooms.get(rk)?.size }); // 🐿️ 4/2 松鼠搗蛋
 setInterval(squirrels.tick, 1000);
 const parrots = createParrots({ dayKey: () => dayKey() }); // 🦜 3/15
+const flowerCart = createFlowerCart({ dayKey: () => dayKey() }); // 💐 5/1
 const fruitTrees = createFruitTrees({ dayKey: () => dayKey() }); // 🌳 3/15
 const octo = createOctopus({ channels, io, key, players, saveJson, discover, giveTo }); // 🐙 12/12 章魚壺
 setInterval(octo.tick, 5000);
@@ -8335,7 +8337,7 @@ io.on('connection', (socket) => {
     ack?.({ ok: false });
   });
   // ⛺ 12/20 帳篷本身的小互動（吐司麵包屋的烤窯、麵包籃…）：同一頂帳篷裡的人都看得到動畫（作者：朋友去也能互動比較好玩）
-  const HOME_FX = new Set(['spidernest', 'onsenduck', 'toastoven', 'breadbasket', 'teastove', 'sugarjar', 'trainlever', 'ticketpunch', 'storybook', 'flybooks', 'lightwheel', 'towerscope', 'balloonrope', 'raincloud', 'bubblemachine', 'pearlshell', 'starcord', 'orrery', 'frogchoir', 'terusun', 'carousel', 'hotpot']);
+  const HOME_FX = new Set(['spidernest', 'onsenduck', 'toastoven', 'breadbasket', 'teastove', 'sugarjar', 'trainlever', 'ticketpunch', 'storybook', 'flybooks', 'lightwheel', 'towerscope', 'balloonrope', 'raincloud', 'bubblemachine', 'pearlshell', 'starcord', 'orrery', 'frogchoir', 'terusun', 'tuliplamp', 'honeytap', 'carousel', 'hotpot']);
   let lastHomeFx = 0;
   let lastVan = 0;
   const VAN_MS = 10 * 60 * 1000;
@@ -10209,6 +10211,27 @@ io.on('connection', (socket) => {
     spiritGain('gather');
     socket.to(rkey).emit('treeFx', { k: i });
     ack?.({ ok: true, ...got, n, seed: r.seed, bug: r.bug, m, bugs: m && lampOpen() ? lampBugs.book(wal, player.vid) : undefined, done: fruitTrees.view(wal).done });
+  });
+  // 💐 5/1 門口花車：路過的朋友每天拿一朵野花（handlers/flowerCart.js）
+  const cartHome = (vid) => (vid && homes[vid]?.tent && homes[vid].plot && hasYard(homes[vid], 'flower_cart') ? homes[vid] : null);
+  socket.on('cartInfo', (data = {}, ack) => {
+    const h = cartHome(vidOfHid(String(data.hid ?? '')));
+    if (!h || !player?.vid || roomId !== 'campground') return ack?.({ ok: false });
+    ack?.({ ok: true, ...flowerCart.info(h, homeId(player.vid), wal) });
+  });
+  socket.on('cartTake', (data = {}, ack) => {
+    const owner = vidOfHid(String(data.hid ?? ''));
+    const h = cartHome(owner);
+    if (!h || !wal || !player?.vid || owner === player.vid || roomId !== 'campground' || !rkey) return ack?.({ ok: false });
+    const r = flowerCart.take(h, homeId(player.vid), wal);
+    if (r.err) return ack?.({ ok: false, reason: r.err });
+    const got = takeFruit([[r.id, 1]]);
+    saveJson('homes.json', homes), saveJson('players.json', players);
+    bump('cartTake');
+    awayLog(owner, 'flower', player.vid);
+    for (const s2 of socketsOf(owner)) s2.emit('cartTaken', { name: player.name });
+    socket.to(rkey).emit('towerFx', { hid: homeId(owner), g: 'cart' });
+    ack?.({ ok: true, ...got });
   });
   /** 門口擺著木桶的那一家（沒擺出來就不能用） */
   const tubHome = (vid) => (vid && homes[vid]?.tent && hasYard(homes[vid], 'fruit_tub') ? homes[vid] : null);
