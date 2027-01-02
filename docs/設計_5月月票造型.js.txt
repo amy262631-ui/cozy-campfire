@@ -7,25 +7,22 @@ const tri = (x) => 2 * Math.abs(2 * (x - Math.floor(x + .5))) - 1; // 摺紙的�
 /** 💐 花束洋裝：人就是一束花，脖子一圈花、身體是包裝紙、腰上綁緞帶 */
 function bouquet(g, o) {
   const pap = C(o.c1, { roughness: .85, ...DS }), pap2 = C(o.c2, { roughness: .9, ...DS }), lace = C(0xfffdf8, DS);
-  skin(g, C(mix(o.c1, 0xffffff, .25)), .55, 1.85, 0, TAU, .014);
+  skin(g, C(mix(o.c1, 0xffffff, .25)), 1.2, 1.85, 0, TAU, .014);
   // 裙子三層：白薄紙、淺色紙、包裝紙（摺痕、下緣一片一片的圓邊）
   const sk = (m, top, y1, k, n, amp, wave) => surf(g, m, n * 8, 9, (u, t) => { const a = u * TAU, w = Math.pow(Math.abs(Math.cos(a * n / 2)), .7), yb = y1 - wave * w, y = top + (yb - top) * t, r = bodyR(top) + k + (.445 + k - bodyR(top)) * t ** .8 + amp * t * tri(a * n / TAU * 1); return [Math.sin(a) * r, y, Math.cos(a) * r / 1.02]; });
   sk(lace, .33, .12, .006, 16, .01, .035); sk(pap2, .33, .165, .024, 14, .012, .03); sk(pap, .345, .205, .042, 12, .014, .03);
-  // 上身交叉的包裝紙領
-  for (const s of [-1, 1]) surf(g, s > 0 ? pap : C(mix(o.c1, 0, .05), DS), 14, 8, (u, t) => { const y = .33 + .215 * t, a0 = s * (-.28 + .62 * t), a1 = s * 2.2, a = a0 + (a1 - a0) * u; return on(a, y, .026 + (s > 0 ? .008 : 0) + .012 * t); });
-  for (const s of [-1, 1]) line(g, Array.from({ length: 12 }, (_, i) => on(s * (-.28 + .62 * i / 11), .33 + .215 * i / 11, .038 + .012 * i / 11)), .0085, lace, 22);
+  // 上身交叉的包裝紙（平口，露出脖子和肩膀）
+  for (const s of [-1, 1]) surf(g, s > 0 ? pap : C(mix(o.c1, 0, .05), DS), 14, 8, (u, t) => { const y = .33 + .14 * t, a0 = s * (-.3 + .6 * t), a1 = s * 2.2; return on(a0 + (a1 - a0) * u, y, .024 + (s > 0 ? .006 : 0)); });
+  for (const s of [-1, 1]) line(g, Array.from({ length: 12 }, (_, i) => on(s * (-.3 + .6 * i / 11), .33 + .14 * i / 11, .034)), .0075, lace, 22);
   // 腰：緞帶＋前面大蝴蝶結＋垂下的帶子
   const belt = (y, r, k, m) => line(g, Array.from({ length: 41 }, (_, i) => on(i / 40 * TAU, y, k)), r, m, 60);
   belt(.342, .021, .034, C(o.rb, { roughness: .45 })); belt(.342, .006, .054, C(mix(o.rb, 0xffffff, .5)));
   for (const s of [-1, 1]) surf(g, C(o.rb, { roughness: .45, ...DS }), 4, 10, (u, t) => { const x = s * (.018 + .05 * t) + (u - .5) * (.036 + .018 * t), y = .335 - .17 * t - (t > .95 ? .018 * Math.abs(u - .5) * 2 : 0); return [x, y, .415 + .105 * Math.pow(t, .5)]; });
   bow(g, 0, .345, .405, 1.75, o.rb, false); carn(g, 0, .348, .435, .62, o.f1);
-  // 脖子一圈：薄紙花邊 → 葉子 → 花，貼著肩膀
-  surf(g, pap2, 168, 5, (u, t) => { const a = u * TAU, r = bodyR(.545) + .016 + .105 * t, y = .556 - .05 * t + .014 * t * Math.cos(a * 14); return [Math.sin(a) * r, y, Math.cos(a) * r]; });
-  surf(g, lace, 168, 5, (u, t) => { const a = u * TAU, r = bodyR(.55) + .016 + .082 * t, y = .57 - .036 * t + .012 * t * Math.cos(a * 14 + 3); return [Math.sin(a) * r, y, Math.cos(a) * r]; });
-  for (let i = 0; i < 20; i++) { const a = (i + .5) / 20 * TAU, e = sp(g, .05, C(i % 2 ? LEAF : LEAF2), Math.sin(a) * .335, .556, Math.cos(a) * .335, .46, .2, 1); e.rotation.set(.35, a, 0, 'YXZ'); }
-  const L = 'cdtcdcdtcdctcdcd'.split(''), col = [o.f1, o.f2, o.f4, o.f1, o.f3];
-  L.forEach((k, i) => { const a = i / L.length * TAU, q = grp(g, Math.sin(a) * .315, .565, Math.cos(a) * .315, 1); q.rotation.set(.8, a, 0, 'YXZ'); if (k === 'c') carn(q, 0, .004, 0, 1.0, i ? col[i % 5] : o.f1, true); else if (k === 'd') daisy(q, 0, .024, 0, .95, 0xffffff); else tulip(q, 0, -.012, 0, .95, o.f3); });
-  for (let i = 0; i < 22; i++) { const a = (i + .3) / 22 * TAU; sp(g, .013, C(0xfffdf8), Math.sin(a) * .365, .553 + (i % 2) * .012, Math.cos(a) * .365); }
+  // 領口：一圈薄紙花邊＋小花，貼在胸口，往上是脖子
+  surf(g, lace, 168, 4, (u, t) => { const a = u * TAU, r = bodyR(.478) + .012 + .05 * t, y = .482 - .045 * t + .009 * t * Math.cos(a * 16); return [Math.sin(a) * r, y, Math.cos(a) * r / 1.02]; });
+  const L = 'cdtcdcdtcdcdtcdcdt'.split(''), col = [o.f1, o.f2, o.f4, o.f1, o.f3];
+  L.forEach((k, i) => { const a = i / L.length * TAU, big = Math.cos(a) * .12, p = on(a, .476, .03), q = grp(g, ...p, 1); q.rotation.set(1.05, a, 0, 'YXZ'); for (const e of [-1, 1]) sp(q, .03, C(e > 0 ? LEAF : LEAF2), e * .046, -.006, .004, 1, .22, .5).rotation.y = e * .5; if (k === 'c') carn(q, 0, .0, 0, .62 + big, i ? col[i % 5] : o.f1, true); else if (k === 'd') daisy(q, 0, .012, 0, .62 + big, 0xffffff); else tulip(q, 0, -.012, 0, .58 + big, o.f3); });
   // 裙子上別幾朵小花
   for (let i = 0; i < 9; i++) { const a = .62 + i * .63, y = .245 + (i % 2) * .03, rr = y > .26 ? .452 : .475, q = grp(g, Math.sin(a) * rr, y, Math.cos(a) * rr / 1.02, 1); q.rotation.set(.75, a, 0, 'YXZ'); for (const e of [-1, 1]) sp(q, .026, C(LEAF), e * .036, .002, .004, 1, .25, .5).rotation.y = e * .5; i % 3 ? (i % 3 > 1 ? daisy(q, 0, .012, 0, .62, 0xffffff) : carn(q, 0, .006, 0, .58, o.f2, true)) : carn(q, 0, .006, 0, .62, o.f1, true); }
 }
