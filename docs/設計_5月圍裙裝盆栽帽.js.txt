@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { C, F, R, TAU, add, bodyR, bow, grp, lat, line, mix, on, regWear, skin, sleeve, sp } from '/home/claude/cozy-campfire/src/player/outfitPass.js';
 const LEAF = 0x7fb069, LEAF2 = 0x5f9455;
 /** 康乃馨（朝 +z 或 +y） */
-function carn(g, x, y, z, s, c, up) {
+export function carn(g, x, y, z, s, c, up) {
   const k = grp(g, x, y, z, s); if (!up) k.rotation.x = F;
   const l = mix(c, 0xffffff, .35);
   for (const [r, yy, n, q, col] of [[.05, 0, 9, .027, c], [.033, .02, 7, .025, l], [.0, .036, 1, .026, c]]) for (let i = 0; i < n; i++) { const a = i / n * TAU + yy * 30; const e = sp(k, q, C(col), Math.cos(a) * r, yy, Math.sin(a) * r, 1, .72, 1); e.rotation.set(Math.sin(a) * .6, 0, -Math.cos(a) * .6); }
