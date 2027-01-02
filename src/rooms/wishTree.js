@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeStatic } from '../scene/mergeStatic.js';
 import { packBulbs } from './xmasDecor.js';
 import { GlowLight } from '../scene/GlowLight.js'; // 裝飾小燈用光暈代替真的光源（效能）
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { buildOrnamentGeometry } from './treeOrnaments.js'; // 🎀 9 種吊飾的樣子
 import { makeSign, lowpoly, shadowAll } from './shared.js';
 import { ORNAMENTS, ORNAMENT_BY_ID } from '../game/ornaments.js';
 import { t } from '../i18n/i18n.js';
@@ -54,85 +54,15 @@ function makeSlots() {
     // 不要掛在別的葉團裡面
     const inside = LOBES.some((l) => l !== lobe && p.distanceTo(new THREE.Vector3(l.x, l.y, l.z)) < l.r * 0.92);
     if (inside || p.y < 1.4) continue;
+    // 吊飾往下垂，掛在上半部的會陷進葉子 → 往外移一點（最多 0.24），不影響抽位置的順序
+    const d = p.y - 0.24 - lobe.y; // 吊飾中間的高度
+    const need = Math.sqrt(Math.max(0, lobe.r * lobe.r - d * d)) + 0.05;
+    const push = Math.min(0.24, Math.max(0, need - h * lobe.r * 0.98));
+    p.x += Math.cos(a) * push;
+    p.z += Math.sin(a) * push;
     slots.push(p);
   }
   return slots;
-}
-
-const GEO = {
-  sphere: new THREE.IcosahedronGeometry(1, 1),
-  cone: new THREE.ConeGeometry(1, 1, 7),
-  cyl: new THREE.CylinderGeometry(1, 1, 1, 10),
-  oct: new THREE.OctahedronGeometry(1, 0),
-  moon: new THREE.TorusGeometry(0.7, 0.28, 6, 14, Math.PI * 1.25),
-};
-
-/**
- * 一種裝飾的模型：把幾個小零件合併成一個幾何（含頂點顏色），
- * 這樣整棵樹每種裝飾只要畫一次（InstancedMesh），手機也跑得動。
- */
-const _m = new THREE.Matrix4();
-const _q = new THREE.Quaternion();
-const _e = new THREE.Euler();
-export function buildOrnamentGeometry(id) {
-  const def = ORNAMENT_BY_ID[id];
-  const parts = [];
-  const add = (geo, sx, sy, sz, x = 0, y = 0, z = 0, rz = 0, color = def.color) => {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    _m.compose(new THREE.Vector3(x, y, z), _q.setFromEuler(_e.set(0, 0, rz)), new THREE.Vector3(sx, sy, sz));
-    g.applyMatrix4(_m);
-    const c = new THREE.Color(color);
-    const n = g.attributes.position.count;
-    const arr = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) arr.set([c.r, c.g, c.b], i * 3);
-    g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-    g.deleteAttribute('uv');
-    parts.push(g);
-  };
-  switch (id) {
-    case 'ribbon':
-      add(GEO.cone, 0.06, 0.11, 0.06, -0.06, 0, 0, Math.PI / 2);
-      add(GEO.cone, 0.06, 0.11, 0.06, 0.06, 0, 0, -Math.PI / 2);
-      add(GEO.sphere, 0.035, 0.035, 0.035);
-      add(GEO.cone, 0.025, 0.12, 0.02, -0.03, -0.09, 0, 0.3);
-      add(GEO.cone, 0.025, 0.12, 0.02, 0.03, -0.09, 0, -0.3);
-      break;
-    case 'heart':
-      add(GEO.sphere, 0.055, 0.055, 0.045, -0.04, 0.02);
-      add(GEO.sphere, 0.055, 0.055, 0.045, 0.04, 0.02);
-      add(GEO.cone, 0.085, 0.11, 0.045, 0, -0.06, 0, Math.PI);
-      break;
-    case 'lantern':
-      add(GEO.cyl, 0.07, 0.13, 0.07);
-      add(GEO.cyl, 0.045, 0.025, 0.045, 0, 0.075, 0, 0, 0x3a2214);
-      add(GEO.cyl, 0.045, 0.025, 0.045, 0, -0.075, 0, 0, 0x3a2214);
-      break;
-    case 'fish':
-      add(GEO.sphere, 0.1, 0.05, 0.04);
-      add(GEO.cone, 0.05, 0.07, 0.02, -0.12, 0, 0, Math.PI / 2);
-      break;
-    case 'star':
-      add(GEO.oct, 0.1, 0.1, 0.035);
-      add(GEO.oct, 0.1, 0.1, 0.035, 0, 0, 0, Math.PI / 4);
-      break;
-    case 'bell':
-      add(GEO.cone, 0.07, 0.12, 0.07);
-      add(GEO.sphere, 0.022, 0.022, 0.022, 0, -0.07, 0, 0, 0x9ab8d0);
-      add(GEO.cyl, 0.004, 0.12, 0.002, 0, -0.14, 0, 0, 0xffffff);
-      break;
-    case 'moon':
-      add(GEO.moon, 0.13, 0.13, 0.13, 0, 0, 0, 0.6);
-      break;
-    case 'firefly':
-      add(GEO.sphere, 0.06, 0.06, 0.06);
-      break;
-    case 'meteor':
-      add(GEO.oct, 0.07, 0.07, 0.03);
-      add(GEO.cone, 0.035, 0.22, 0.02, 0.09, 0.08, 0, 0.9, 0xeaf6ff);
-      break;
-  }
-  add(GEO.cyl, 0.004, 0.14, 0.004, 0, 0.13, 0, 0, 0xf2e6cc); // 掛繩
-  return mergeGeometries(parts);
 }
 
 export function buildWishTree(world) {
@@ -232,7 +162,7 @@ export function buildWishTree(world) {
   const xslots = slots.map((p) => {
     const y = Math.min(XMAS.top - 0.6, Math.max(XMAS.bottom + 0.15, p.y * XMAS.ys + XMAS.y0));
     const a = Math.atan2(p.x, p.z);
-    const r = xmasRadius(y) + 0.06;
+    const r = xmasRadius(y) + 0.2; // 吊飾往下垂，離樹面遠一點才不會陷進去
     return new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r);
   });
   let xmasOn = false;
@@ -240,9 +170,9 @@ export function buildWishTree(world) {
   const kinds = {};
   for (const o of ORNAMENTS) {
     const material = o.glow
-      ? new THREE.MeshBasicMaterial({ vertexColors: true })
-      : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true });
-    const mesh = new THREE.InstancedMesh(buildOrnamentGeometry(o.id), material, TREE_SLOTS);
+      ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })
+      : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide });
+    const mesh = new THREE.InstancedMesh(buildOrnamentGeometry(o), material, TREE_SLOTS);
     mesh.count = 0;
     mesh.frustumCulled = false;
     group.add(mesh);
