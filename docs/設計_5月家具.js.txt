@@ -1,0 +1,91 @@
+// 共用小工具（put、petal、leaf…）在 設計_5月兩間小屋.js.txt
+import * as THREE from 'three';
+import { mat, glow, put, ball, cyl, tube, prof, petal, leaf, group, TAU, PI } from './house.js';
+const W = 0xd9ad74, W2 = 0xb98a54, CR = 0xfff6ea, LF = 0x7fb069, LF2 = 0x5f9455;
+const mixc = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
+const box = (g, w, h, d, m, x, y, z, r) => put(g, new THREE.BoxGeometry(w, h, d), m, x, y, z, r);
+const at = (g, x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => { const k = new THREE.Group(); k.position.set(x, y, z); k.rotation.set(rx, ry, rz); k.scale.setScalar(s); g.add(k); return k; };
+/* 花（朝 +y） */
+const carn = (g, c, s = 1) => { const l = mixc(c, 0xffffff, .35); for (const [r, y, n, q, col] of [[.05, 0, 9, .028, c], [.033, .02, 7, .025, l], [0, .036, 1, .026, c]]) for (let i = 0; i < n; i++) { const a = i / n * TAU + y * 30; ball(g, q * s, col, Math.cos(a) * r * s, y * s, Math.sin(a) * r * s, [1, .75, 1]); } };
+const daisy = (g, c = 0xffffff, s = 1) => { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; ball(g, .032 * s, c, Math.cos(a) * .043 * s, 0, Math.sin(a) * .043 * s, [1, .25, .55], [0, -a, 0]); } ball(g, .024 * s, 0xffc94a, 0, .008 * s, 0, [1, .6, 1]); };
+const tul = (g, c, s = 1) => { ball(g, .036 * s, c, 0, .025 * s, 0, [1, 1.3, 1]); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; ball(g, .027 * s, mixc(c, 0xffffff, .28), Math.cos(a) * .019 * s, .038 * s, Math.sin(a) * .019 * s, [.85, 1.6, .85]); } };
+const sun = (g, s = 1) => { for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; ball(g, .04 * s, i % 2 ? 0xffb52e : 0xffd250, Math.cos(a) * .065 * s, 0, Math.sin(a) * .065 * s, [1, .2, .45], [0, -a, 0]); } ball(g, .045 * s, 0x8a5a34, 0, .01 * s, 0, [1, .45, 1]); };
+const lav = (g, c, s = 1) => { for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { const a = j / 3 * TAU + i; ball(g, (.018 - i * .0016) * s, c, Math.cos(a) * .014 * s, (i * .024 - .03) * s, Math.sin(a) * .014 * s); } };
+const FL = { c: carn, d: daisy, t: tul, l: lav, s: (g, c, s) => sun(g, s) };
+/* 一支花：從底下長到頂，往外歪 */
+const stem = (g, t, c, ax, az, h, s = 1, r0 = .25) => { const x = ax * h, z = az * h; tube(g, [[x * r0, 0, z * r0], [x * .6, h * .55, z * .6], [x, h, z]], .007 * s, LF2, 10); const k = at(g, x, h, z, az * .9, 0, -ax * .9); FL[t](k, c, s); if (t !== 'l') ball(g, .05 * s, LF, x * .62 + .03, h * .55, z * .62, [1, .2, .45], [0, 0, .7]); };
+
+/* 🌸 花瓣搖椅（月票 80） */
+export function chair() {
+  const g = new THREE.Group(), P1 = { c1: 0xffe2a8, c2: 0xf28aa0, c3: 0xfcc9d2 }, P2 = { c1: 0xffd98e, c2: 0xe4718a, c3: 0xf7b2c0 };
+  for (const s of [-1, 1]) { tube(g, [[s * .3, .2, .52], [s * .31, .075, .3], [s * .31, .035, 0], [s * .31, .075, -.32], [s * .3, .2, -.56]], .032, W, 30); ball(g, .042, CR, s * .3, .205, .525); ball(g, .042, CR, s * .3, .205, -.565); for (const z of [.22, -.24]) cyl(g, .024, .028, .28, W2, s * .29, .19, z, [z > 0 ? -.06 : .06, 0, s * .1]); }
+  for (const z of [.22, -.24]) cyl(g, .02, .02, .6, W2, 0, .17, z, [0, 0, PI / 2]);
+  const k = at(g, 0, .3, -.02, -.1); // 花苞椅身
+  ball(k, .36, LF2, 0, .02, 0, [1, .25, .95]); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; ball(k, .17, i % 2 ? LF : LF2, Math.sin(a) * .3, .05, Math.cos(a) * .29, [.6, .18, 1.1], [-.45, a, 0]); }
+  const R = prof([[.12, 0], [.36, .1], [.44, .28], [.43, .55], [.38, .95]]);
+  for (const [a, W0, H, p, o, f] of [[PI, .78, .98, P1, 0, .1], [PI - 1.02, .72, .86, P2, .035, .1], [PI + 1.02, .72, .86, P2, .035, .1], [PI - 1.95, .62, .5, P1, .06, .08], [PI + 1.95, .62, .5, P1, .06, .08], [0, .78, .2, P2, .02, .09]]) petal(k, { a0: a, W: W0, H, R, out: o, tip: .42, pw: 1.8, flare: f, ...p }).userData.noShade = 1;
+  ball(k, .37, CR, 0, .17, .0, [1, .33, .95]); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; const q = at(k, Math.cos(a) * .17, .285, Math.sin(a) * .16); ball(q, .016, 0xf5a3b4, 0, 0, 0, [1, .4, 1]); }
+  ball(k, .19, 0xffe29a, 0, .42, -.24, [1.1, .9, .42], [-.15, 0, 0]); { const q = at(k, 0, .42, -.165, PI / 2 - .15); daisy(q, 0xffffff, 1.2); }
+  { const q = at(k, 0, .93, -.42, 1.45); carn(q, 0xffffff, 1.0); for (const e of [-1, 1]) ball(q, .06, LF, e * .09, 0, 0, [1, .25, .5], [0, 0, e * .2]); }
+  return g;
+}
+/* 🌼 押花小夜燈（月票 80） */
+export function lamp(night) {
+  const g = new THREE.Group(), gl = new THREE.MeshStandardMaterial({ color: 0xfff4d6, transparent: true, opacity: night ? .5 : .42, roughness: .08, emissive: 0xffd58a, emissiveIntensity: night ? .75 : .12, side: 2, depthWrite: false });
+  cyl(g, .19, .215, .06, W, 0, .03, 0); cyl(g, .175, .19, .03, CR, 0, .075, 0); put(g, new THREE.TorusGeometry(.192, .012, 8, 40), W2, 0, .06, 0, [PI / 2, 0, 0]);
+  ball(g, .07, glow(0xffe2a0, night ? 2 : .7), 0, .24, 0, [1, 1.35, 1]); cyl(g, .03, .04, .1, 0xe8b85a, 0, .13, 0);
+  const prs = (a, y, t, c, s = 1) => { const k = at(g, Math.sin(a) * .168, y, Math.cos(a) * .168, PI / 2, 0, 0); k.rotation.set(PI / 2, 0, -a, 'YXZ'); k.rotation.set(0, a, 0); const q = at(k, 0, 0, 0, PI / 2); q.scale.set(s, s * .35, s); FL[t](q, c, 1); };
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .1, t = 'dctdcd'[i], c = [0xffffff, 0xf28aa0, 0xffb36b, 0xc3aee6, 0xffdf8a, 0xfbd0d8][i], y = .34 + (i % 2) * .065; tube(g, [[Math.sin(a + .1) * .168, .12, Math.cos(a + .1) * .168], [Math.sin(a + .06) * .17, .23, Math.cos(a + .06) * .17], [Math.sin(a) * .168, y, Math.cos(a) * .168]], .0048, LF2, 10); for (const [dy, s] of [[.19, 1], [.25, -1]]) { const b = a + .06 + s * .13; const k = at(g, Math.sin(b) * .17, dy, Math.cos(b) * .17, 0, b); ball(k, .032, LF, 0, 0, 0, [1, .5, .14], [0, 0, s * .6]); } prs(a, y, t, c, t === 'c' ? .85 : .95); }
+  for (let i = 0; i < 14; i++) { const a = i * 2.4; ball(g, .008, i % 2 ? 0xffc94a : 0xf5a3b4, Math.sin(a) * .17, .14 + ((i * 7) % 14) / 14 * .28, Math.cos(a) * .17); }
+  cyl(g, .182, .182, .39, gl, 0, .285, 0); cyl(g, .19, .19, .025, W, 0, .487, 0); put(g, new THREE.SphereGeometry(.18, 28, 12, 0, TAU, 0, PI / 2), CR, 0, .497, 0, null, [1, .5, 1]);
+  tube(g, [[-.17, .5, 0], [-.14, .68, 0], [0, .755, 0], [.14, .68, 0], [.17, .5, 0]], .0125, W2, 30); const t = at(g, 0, .59, 0); tul(t, 0xf28aa0, 1.5);
+  for (const s of [-1, 1]) ball(g, .045, 0xe9788f, s * .045, .49, .196, [1.1, .75, .4], [0, 0, s * .3]); ball(g, .018, 0xc95a72, 0, .488, .21);
+  if (night) { const l = new THREE.PointLight(0xffcf85, 3.4, 3.2, 1.4); l.position.set(0, .35, 0); g.add(l); const l2 = new THREE.PointLight(0xffcf85, 1.2, 2.5); l2.position.set(0, .5, .6); g.add(l2); }
+  return g;
+}
+const pot = (g, x, y, z, c, t, fc, s = 1) => { const k = at(g, x, y, z, 0, x * 2, 0, s); cyl(k, .085, .062, .13, c, 0, .065, 0); cyl(k, .095, .095, .035, mixc(c, 0xffffff, .25), 0, .135, 0); cyl(k, .08, .08, .01, 0x7a5238, 0, .15, 0); const q = at(k, 0, .145, 0); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; stem(q, t, Array.isArray(fc) ? fc[i % fc.length] : fc, Math.cos(a) * .42, Math.sin(a) * .42, .15 + (i % 2) * .05, .95); ball(q, .05, i % 2 ? LF : LF2, Math.cos(a) * .05, .025, Math.sin(a) * .05, [1, .6, 1]); } };
+/* 🪵 花店木架（150） */
+export function shelf() {
+  const g = new THREE.Group(), D = [[.24, .56], [.62, .42], [1.0, .28]];
+  for (const s of [-1, 1]) { box(g, .055, 1.5, .055, W, s * .62, .74, -.3, [0, 0, 0]); tube(g, [[s * .62, .03, .36], [s * .62, .62, .13], [s * .62, 1.2, -.24]], .03, W, 12); }
+  D.forEach(([y, d], i) => { box(g, 1.3, .045, d, CR, 0, y, -.3 + d / 2); box(g, 1.34, .085, .035, W, 0, y + .035, -.3 + d + .01); for (let q = 0; q < 5; q++) box(g, .006, .003, d * .96, 0xe6d6bb, -.52 + q * .26, y + .024, -.3 + d / 2); });
+  box(g, 1.3, 1.0, .025, mixc(W, 0xffffff, .28), 0, .74, -.325); for (let q = -2; q <= 2; q++) box(g, .008, 1.0, .005, W2, q * .22, .74, -.31);
+  // 條紋小遮棚
+  for (let i = 0; i < 9; i++) { const x = -.64 + i * .16, c = i % 2 ? CR : 0xf5a3b4; box(g, .16, .024, .4, c, x, 1.53, -.14, [.42, 0, 0]); put(g, new THREE.CylinderGeometry(.08, .08, .02, 18, 1, false, -PI / 2, PI), c, x, 1.445, .045, [PI / 2, 0, 0]); } cyl(g, .025, .025, 1.48, W2, 0, 1.615, -.325, [0, 0, PI / 2]);
+  // 花
+  pot(g, -.44, .265, .06, 0xdb946d, 't', [0xf28aa0, 0xffdf8a], 1.15); pot(g, 0, .265, .09, 0xfff3e2, 'c', [0xe9788f, 0xfcd0d6], 1.15); pot(g, .44, .265, .06, 0x9dbb8c, 'd', 0xffffff, 1.15);
+  pot(g, -.42, .645, -.06, 0xa9c8e6, 'l', [0xa990de, 0xc3aee6], 1.1); pot(g, .02, .645, -.05, 0xdb946d, 'd', [0xffffff, 0xfbd0d8], 1.1); pot(g, .44, .645, -.06, 0xfff3e2, 't', [0xffb36b, 0xffdf8a], 1.1);
+  pot(g, -.4, 1.025, -.16, 0xf5b9c4, 'c', [0xffe2a0, 0xffffff]); pot(g, .42, 1.025, -.16, 0xfff3e2, 's', 0);
+  cyl(g, .06, .05, .12, 0xcfd9dc, 0, 1.085, -.16); for (const s of [-1, 1]) tube(g, [[s * .05, 1.1, -.16], [s * .03, 1.2, -.16]], .008, W2, 4); cyl(g, .05, .05, .03, 0xf5a3b4, .15, 1.04, -.14, [PI / 2, 0, 0]);
+  { const k = at(g, .0, .045, .395, -.18); box(k, .36, .2, .025, 0x5d7a5a, 0, .13, 0); box(k, .4, .03, .035, W, 0, .235, 0); box(k, .4, .03, .035, W, 0, .025, 0); for (const s of [-1, 1]) box(k, .03, .24, .035, W, s * .185, .13, 0); const q = at(k, 0, .13, .02, PI / 2); daisy(q, 0xffffff, 1.1); for (const s of [-1, 1]) { ball(k, .02, 0xffdf8a, s * .1, .13, .014, [1, 1, .3]); } }
+  return g;
+}
+/* 💐 花束桶（60） */
+export function bucket() {
+  const g = new THREE.Group(), T = mat(0xbfd3d0, { roughness: .35, metalness: .25 });
+  put(g, new THREE.LatheGeometry([[0, 0], [.15, 0], [.158, .02], [.215, .38], [.222, .385], [.2, .385], [.19, .33], [0, .33]].map((p) => new THREE.Vector2(...p)), 36), T); for (const [y, r] of [[.1, .17], [.3, .203], [.385, .218]]) put(g, new THREE.TorusGeometry(r, .009, 7, 40), 0xa9c0bd, 0, y, 0, [PI / 2, 0, 0]);
+  for (const s of [-1, 1]) put(g, new THREE.TorusGeometry(.05, .011, 7, 18), W2, s * .225, .29, 0, [0, 0, 0]);
+  { const k = at(g, 0, .2, .187, -.15); box(k, .17, .11, .008, CR, 0, 0, .006); const q = at(k, 0, 0, .014, PI / 2); carn(q, 0xe9788f, .62); }
+  const P = [['c', 0xe9788f], ['d', 0xffffff], ['t', 0xffb36b], ['c', 0xfcd0d6], ['l', 0xa990de], ['d', 0xfbd0d8], ['t', 0xffdf8a], ['c', 0xffe2a0], ['s', 0], ['l', 0xc3aee6], ['d', 0xffffff], ['c', 0xf28aa0], ['t', 0xf28aa0], ['c', 0xffffff], ['d', 0xffffff], ['t', 0xffdf8a]];
+  const k = at(g, 0, .3, 0); P.forEach(([t, c], i) => { const a = i * 2.4, r = Math.sqrt((i + .4) / 16); stem(k, t, c, Math.cos(a) * r * .72, Math.sin(a) * r * .72, .44 - r * .13 + (t === 'l' ? .09 : 0), 1.35, .6); }); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; ball(k, .085, i % 2 ? LF : LF2, Math.cos(a) * .17, .1, Math.sin(a) * .17, [.4, 1.1, .2], [0, -a + PI / 2, 0]); }
+  return g;
+}
+/* 🌹 康乃馨花瓶（50） */
+export function vase() {
+  const g = new THREE.Group(); put(g, new THREE.LatheGeometry(new THREE.SplineCurve([[.06, 0], [.1, .03], [.125, .1], [.1, .18], [.055, .235], [.05, .265], [.072, .29]].map((p) => new THREE.Vector2(...p))).getPoints(30), 36), mat(0xfff8ee, { roughness: .25, side: 2 })); cyl(g, .06, .06, .01, 0xfff8ee, 0, .005, 0);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; ball(g, .012, i % 2 ? 0xf5a3b4 : 0xffdf8a, Math.sin(a) * .116, .06, Math.cos(a) * .116, [1, 1, .6]); }
+  for (const s of [-1, 1]) { ball(g, .0105, 0x5a3a2c, s * .032, .138, .113, [1, 1.1, .6]); ball(g, .013, 0xf5a3b4, s * .056, .118, .108, [1.2, .7, .4]); } put(g, new THREE.TorusGeometry(.0115, .0032, 6, 12, PI), 0x5a3a2c, 0, .127, .1215, [0, 0, PI]);
+  put(g, new THREE.TorusGeometry(.055, .01, 7, 26), 0xe9788f, 0, .242, 0, [PI / 2, 0, 0]); for (const s of [-1, 1]) ball(g, .03, 0xe9788f, s * .032, .242, .06, [1.1, .75, .45], [0, 0, s * .3]); ball(g, .013, 0xc95a72, 0, .242, .07);
+  const k = at(g, 0, .25, 0); stem(k, 'c', 0xe9667f, .0, .18, .36, 1.75, .1); stem(k, 'c', 0xf7a3b4, -.42, .05, .3, 1.6, .1); stem(k, 'c', 0xfcd0d6, .42, .08, .29, 1.6, .1); stem(k, 'd', 0xffffff, .2, .5, .22, 1.1, .1); stem(k, 'd', 0xffffff, -.25, .45, .2, 1.0, .1); stem(k, 'l', 0xfffdf8, .2, -.35, .38, .9, .1); stem(k, 'l', 0xfffdf8, -.25, -.3, .37, .9, .1);
+  for (const [a, l] of [[.5, .11], [2.4, .12], [3.8, .11], [5.5, .12]]) ball(k, l, LF, Math.cos(a) * .09, .09, Math.sin(a) * .09, [.9, .14, .36], [0, -a, .75]);
+  return g;
+}
+/* 🚿 澆水壺（40） */
+export function can() {
+  const g = new THREE.Group(), T = mat(0x9dc3b2, { roughness: .35 }), L = 0xfff3dc; put(g, new THREE.LatheGeometry([[0, 0], [.14, 0], [.15, .015], [.135, .24], [.14, .25], [.13, .255]].map((p) => new THREE.Vector2(...p)), 36), T); put(g, new THREE.SphereGeometry(.132, 28, 10, -PI / 2, PI, 0, PI / 2), T, 0, .25, 0, [0, PI / 2, 0], [1, .55, 1]); for (const [y, r] of [[.03, .149], [.25, .137]]) put(g, new THREE.TorusGeometry(r, .0095, 7, 40), L, 0, y, 0, [PI / 2, 0, 0]);
+  tube(g, [[.12, .07, 0], [.2, .12, 0], [.27, .25, 0], [.33, .33, 0]], .024, T, 20); { const k = at(g, .335, .335, 0, 0, 0, -.85); cyl(k, .062, .026, .06, T, 0, .03, 0); ball(k, .06, L, 0, .058, 0, [1, .35, 1]); for (let i = 0; i < 7; i++) { const a = i / 6 * TAU, r = i < 6 ? .036 : 0; ball(k, .0055, 0x6f9788, Math.cos(a) * r, .078 - r * .15, Math.sin(a) * r); } }
+  tube(g, [[-.13, .215, 0], [-.24, .24, 0], [-.27, .15, 0], [-.2, .06, 0], [-.135, .06, 0]], .016, W, 24); tube(g, [[-.07, .29, 0], [-.05, .4, 0], [.06, .4, 0], [.1, .27, 0]], .015, W, 24);
+  { const k = at(g, 0, .135, .142, PI / 2 - .05); daisy(k, 0xffffff, 1.35); for (const s of [-1, 1]) { ball(k, .035, LF, s * .085, 0, .02, [1, .2, .5], [0, s * .5, 0]); } } for (const s of [-1, 1]) { const k = at(g, Math.sin(s * .95) * .143, .1, Math.cos(s * .95) * .143, PI / 2 - .05, 0, 0); k.rotation.set(0, s * .95, 0); const q = at(k, 0, 0, 0, PI / 2); tul(q, 0xf28aa0, .5); }
+  for (let i = 0; i < 4; i++) ball(g, .011, mat(0xa9def5, { roughness: .1, transparent: true, opacity: .85 }), .4 + i * .016, .3 - i * .055 - (i % 2) * .02, (i % 2 ? .02 : -.02), [.8, 1.4, .8]);
+  return g;
+}
