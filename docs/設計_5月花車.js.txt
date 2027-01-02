@@ -1,0 +1,100 @@
+import * as THREE from 'three';
+import { kit } from '/home/claude/cozy-campfire/src/scene/bakeColors.js';
+const { PI } = Math, TAU = PI * 2;
+const C = { wood: 0xd9b083, wood2: 0xb98756, dark: 0x8a5f3c, cream: 0xfff6e6, pink: 0xf5a3b4, deep: 0xe9788f, pale: 0xfbd0d8, coral: 0xff9f86, butter: 0xffdf8a, leaf: 0x7fb069, leaf2: 0x5f9455, tin: 0xcfe0dc, tin2: 0xa9c6c0, lilac: 0xc3aee6, gold: 0xe8b85a, clay: 0xd98f6a };
+const rnd = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
+/** 花：t 種類、頭朝 (ax, az) 歪一點 */
+function flower(k, t, x, y, z, h, ax, az, c, s = 1) {
+  const hx = x + Math.sin(ax) * h, hz = z + Math.sin(az) * h, hy = y + h;
+  const g = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, y, z), new THREE.Vector3(x + (hx - x) * .25, y + h * .6, z + (hz - z) * .25), new THREE.Vector3(hx, hy, hz)), 5, .008, 5);
+  k.add(g, C.leaf2);
+  const at = { p: [hx, hy, hz], r: [az * 1.1 + .25, 0, -ax * 1.1] };
+  if (t === 'carn') { // 康乃馨：一層一層的皺褶
+    const light = new THREE.Color(c).lerp(new THREE.Color(0xffffff), .35).getHex();
+    k.cyl(.02, .012, .05, C.leaf, 0, -.015, 0, { seg: 7, at });
+    for (const [r, yy, n, q, col] of [[.05, .018, 9, .026, c], [.034, .042, 7, .025, light], [.014, .06, 4, .022, c]]) for (let i = 0; i < n; i++) { const a = i / n * TAU + yy * 30; k.ball(1, col, Math.cos(a) * r * s, yy * s, Math.sin(a) * r * s, { s: [q * s, q * .72 * s, q * s], r: [Math.sin(a) * .7, 0, -Math.cos(a) * .7], seg: 7, seg2: 5, at }); }
+  } else if (t === 'tulip') {
+    k.ball(.042 * s, c, 0, .035, 0, { s: [1, 1.3, 1], seg: 10, seg2: 8, at });
+    for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; k.ball(1, new THREE.Color(c).lerp(new THREE.Color(0xffffff), .25).getHex(), Math.cos(a) * .024, .05, Math.sin(a) * .024, { s: [.026, .052, .026], seg: 7, seg2: 6, at }); }
+  } else if (t === 'daisy') {
+    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; k.ball(1, c, Math.cos(a) * .045, .01, Math.sin(a) * .045, { s: [.03, .009, .016], r: [0, -a, 0], seg: 7, seg2: 5, at }); }
+    k.ball(.024, 0xffc94a, 0, .016, 0, { s: [1, .6, 1], seg: 8, seg2: 6, at });
+  } else if (t === 'lav') {
+    for (let i = 0; i < 6; i++) k.ball(.02 - i * .0018, c, Math.cos(i * 2.2) * .008, i * .024 - .03, Math.sin(i * 2.2) * .008, { seg: 6, seg2: 5, at });
+  }
+}
+/** 一桶花 */
+function bucket(k, x, y, z, r, h, col, list, seed, { n = 11, tall = .2, band } = {}) {
+  const R = rnd(seed);
+  k.cyl(r, r * .78, h, col, x, y + h / 2, z, { seg: 18 });
+  k.ring(r, .012, band ?? C.cream, x, y + h, z, { r: [PI / 2, 0, 0], seg: 20 });
+  k.cyl(r * .93, r * .93, .01, 0x6a4a34, x, y + h - .004, z, { seg: 14 });
+  for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + seed; k.ball(1, i % 2 ? C.leaf : C.leaf2, x + Math.cos(a) * r * .8, y + h + .035, z + Math.sin(a) * r * .8, { s: [.035, .07, .014], r: [Math.sin(a) * .7, -a, -Math.cos(a) * .7], seg: 7, seg2: 6 }); }
+  for (let i = 0; i < n; i++) { const a = i * 2.4 + seed, q = Math.sqrt((i + .4) / n); const [t, c] = list[i % list.length]; flower(k, t, x + Math.cos(a) * r * .55 * q, y + h - .02, z + Math.sin(a) * r * .55 * q, tall * (1.12 - q * .35) + R() * .03, Math.cos(a) * q * .62, Math.sin(a) * q * .62, c, 1.12); }
+}
+function wheel(k, x, y, z, R) {
+  k.add(new THREE.TorusGeometry(R, .038, 9, 40), C.dark, x, y, z);
+  k.add(new THREE.TorusGeometry(R * .93, .022, 8, 36), C.pale, x, y, z);
+  for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; k.cyl(.014, .02, R * .86, C.wood, x + Math.cos(a) * R * .46, y + Math.sin(a) * R * .46, z, { r: [0, 0, a - PI / 2], seg: 7 }); }
+  k.cyl(.075, .075, .09, C.wood2, x, y, z, { r: [PI / 2, 0, 0], seg: 16 }); k.ball(.04, C.gold, x, y, z + .045, { s: [1, 1, .6] });
+}
+export function cart() {
+  const k = kit();
+  // 車身
+  const W = 1.62, D = .78, Y = .56;
+  k.box(W, .07, D, C.wood2, 0, Y, 0);
+  for (let i = 0; i < 9; i++) k.box(W / 9 - .012, .25, .03, i % 2 ? 0xe2bd92 : C.wood, -W / 2 + W / 18 + i * W / 9, Y + .15, D / 2);
+  for (let i = 0; i < 9; i++) k.box(W / 9 - .012, .25, .03, C.wood, -W / 2 + W / 18 + i * W / 9, Y + .15, -D / 2);
+  for (const s of [-1, 1]) k.box(.03, .25, D, C.wood, s * W / 2, Y + .15, 0);
+  for (const s of [-1, 1]) { k.box(W + .07, .035, .06, C.cream, 0, Y + .285, s * D / 2); k.box(.06, .035, D, C.cream, s * W / 2, Y + .285, 0); }
+  // 車輪、支腳、推把
+  for (const s of [-1, 1]) wheel(k, -.36, .41, s * (D / 2 + .075), .37);
+  k.cyl(.022, .022, D + .2, C.dark, -.36, .41, 0, { r: [PI / 2, 0, 0], seg: 8 });
+  for (const s of [-1, 1]) { k.cyl(.03, .024, .55, C.wood2, .62, .275, s * .3, { seg: 10 }); k.cyl(.024, .02, .5, C.wood2, 1.0, .78, s * .26, { r: [0, 0, -1.15], seg: 9 }); }
+  k.cyl(.024, .024, .6, C.dark, 1.225, .88, 0, { r: [PI / 2, 0, 0], seg: 9 });
+  // 階梯花架
+  k.box(W - .12, .05, .3, C.cream, 0, Y + .34, -.2); k.box(W - .14, .28, .02, C.wood, 0, Y + .2, -.06);
+  // 篷子
+  const P = [[-.74, .34], [.74, .34], [-.74, -.34], [.74, -.34]], TOP = 1.98;
+  for (const [x, z] of P) k.cyl(.022, .022, TOP - Y - (z > 0 ? .12 : 0), C.cream, x, (TOP + Y) / 2 - (z > 0 ? .06 : 0), z, { seg: 9 });
+  const n = 11, L = 1.82, w = L / n, prof = [[-.5, 1.98], [-.2, 2.12], [.1, 2.1], [.38, 1.98], [.6, 1.8]];
+  for (let i = 0; i < n; i++) {
+    const c = i % 2 ? C.cream : C.pink, x = -L / 2 + w * (i + .5);
+    for (let j = 0; j < prof.length - 1; j++) { const [z0, y0] = prof[j], [z1, y1] = prof[j + 1], l = Math.hypot(z1 - z0, y1 - y0); k.box(w, .03, l + .035, c, x, (y0 + y1) / 2, (z0 + z1) / 2, { r: [Math.atan2(y0 - y1, z1 - z0), 0, 0] }); }
+    k.cyl(w / 2, w / 2, .03, c, x, 1.8 - .03, .612, { r: [PI / 2, 0, 0], seg: 20, s: [1, 1, 1.35] });
+    k.cyl(w / 2, w / 2, .03, c, x, 1.98 - .02, -.51, { r: [PI / 2, 0, 0], seg: 14 });
+  }
+  const SG = { p: [.4, -.79, -.1], r: [0, 0, 0] };
+  // 招牌：一朵大康乃馨＋緞帶
+  k.add(new THREE.CylinderGeometry(.17, .17, .035, 30), C.wood2, 0, 1.5, .52, { r: [PI / 2, 0, 0], s: [1.2, 1, 1], at: SG }); k.add(new THREE.CylinderGeometry(.148, .148, .04, 30), C.cream, 0, 1.5, .523, { r: [PI / 2, 0, 0], s: [1.2, 1, 1], at: SG });
+  for (const [r, m, q, col] of [[.062, 11, .03, C.deep], [.036, 7, .028, C.pink], [0, 1, .026, C.pale]]) for (let i = 0; i < m; i++) { const a = i / m * TAU; k.ball(q, col, Math.cos(a) * r, 1.525 + Math.sin(a) * r, .552 + (.062 - r) * .25, { at: SG, s: [1, 1, .5], seg: 8, seg2: 6 }); }
+  for (const s of [-1, 1]) k.ball(1, C.leaf, s * .05, 1.43, .55, { at: SG, s: [.05, .018, .01], r: [0, 0, s * .5], seg: 9, seg2: 6 });
+  // 上層：高花桶
+  bucket(k, -.56, Y + .365, -.2, .125, .2, C.tin, [['carn', C.pink], ['carn', C.deep], ['carn', C.pale]], 3, { tall: .27, n: 13 });
+  bucket(k, -.19, Y + .365, -.2, .125, .2, C.cream, [['tulip', C.butter], ['tulip', C.coral]], 5, { tall: .3, n: 11, band: C.pink });
+  bucket(k, .19, Y + .365, -.2, .125, .2, C.tin, [['lav', C.lilac], ['lav', 0xa88fd8], ['daisy', 0xffffff]], 7, { tall: .31, n: 15 });
+  bucket(k, .56, Y + .365, -.2, .125, .2, C.pale, [['carn', C.cream], ['carn', C.coral], ['daisy', 0xffffff]], 9, { tall: .27, n: 13 });
+  // 下層
+  bucket(k, -.6, Y + .13, .16, .115, .2, C.clay, [['daisy', 0xffffff], ['daisy', C.pale]], 11, { tall: .17, n: 11 });
+  bucket(k, -.3, Y + .13, .18, .12, .2, C.tin2, [['tulip', C.pink], ['tulip', C.cream]], 13, { tall: .18, n: 10 });
+  bucket(k, .02, Y + .13, .16, .12, .2, C.cream, [['carn', C.deep], ['carn', C.pink]], 15, { tall: .16, n: 12, band: C.deep });
+  bucket(k, .33, Y + .13, .18, .115, .2, C.clay, [['carn', C.butter], ['daisy', 0xffffff]], 17, { tall: .17, n: 11 });
+  // 包好的花束（放在右前角）
+  k.cyl(.12, .035, .24, 0xf7e8d2, .63, Y + .36, .2, { seg: 9, r: [.25, 0, -.2] });
+  for (let i = 0; i < 7; i++) { const a = i * 2.4; flower(k, i % 3 ? 'carn' : 'daisy', .655 + Math.cos(a) * .05, Y + .4, .23 + Math.sin(a) * .05, .11, Math.cos(a) * .45, Math.sin(a) * .45 + .15, i % 3 ? [C.pink, C.deep][i % 2] : 0xffffff, 1.1); }
+  for (const s of [-1, 1]) k.ball(1, C.deep, .635 + s * .04, Y + .3, .275, { s: [.042, .026, .016], r: [0, 0, s * .4], seg: 9, seg2: 6 }); k.ball(.016, C.deep, .635, Y + .3, .285);
+  // 免費拿一朵的小籃子（車子前面）
+  const bx = .98, bz = .62;
+  k.cyl(.19, .15, .2, 0xcf9f66, bx, .12, bz, { seg: 20 }); for (const y of [.06, .12, .18]) k.ring(.165 + y * .13, .014, y === .12 ? 0xe5bf8a : 0xb98a54, bx, y, bz, { r: [PI / 2, 0, 0], seg: 24 });
+  k.add(new THREE.TorusGeometry(.18, .014, 7, 24, PI), 0xb98a54, bx, .22, bz);
+  for (let i = 0; i < 12; i++) { const a = i * 2.4, q = Math.sqrt(i / 12); flower(k, ['daisy', 'carn', 'tulip'][i % 3], bx + Math.cos(a) * .1 * q, .18, bz + Math.sin(a) * .1 * q, .13, Math.cos(a) * q * .5, Math.sin(a) * q * .5, [0xffffff, C.pink, C.butter][i % 3], 1); }
+  // 地上：澆水壺、小盆栽
+  const wx = -1.08, wz = .5;
+  k.cyl(.1, .12, .2, C.tin2, wx, .1, wz, { seg: 18 }); k.ring(.1, .012, C.cream, wx, .2, wz, { r: [PI / 2, 0, 0], seg: 18 });
+  k.cyl(.015, .024, .27, C.tin2, wx - .18, .18, wz, { r: [0, 0, .85], seg: 9 }); k.cyl(.05, .02, .04, C.cream, wx - .295, .275, wz, { r: [0, 0, .85], seg: 12 });
+  k.add(new THREE.TorusGeometry(.085, .013, 7, 20, PI * 1.1), C.tin2, wx + .08, .17, wz, { r: [0, 0, -PI * .55] });
+  bucket(k, -1.02, 0, -.05, .14, .2, C.clay, [['carn', C.pale], ['carn', C.coral]], 21, { tall: .17, n: 12 });
+  // 掛燈＋三角旗
+  for (const s of [-1, 1]) { k.cyl(.006, .006, .1, C.dark, s * .58, 1.68, .48, { seg: 5 }); k.ball(.052, 0xffe9a8, s * .58, 1.59, .48, { s: [1, 1.15, 1] }); k.cyl(.03, .045, .03, C.gold, s * .58, 1.645, .48, { seg: 12 }); }
+  const m = k.done(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; return m;
+}
