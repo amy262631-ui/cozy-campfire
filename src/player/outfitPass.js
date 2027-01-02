@@ -789,7 +789,7 @@ export function buildPassSleeve(st, i, arm) {
   const g = new THREE.Group();
   g.scale.set(1 / arm.scale.x, 1 / arm.scale.y, 1 / arm.scale.z);
   put(g, `${st}|${i}|arm`, ARM[st], palOf(st, i));
-  if (st === 'sailor' || st === 'strawDress') Object.assign(g.userData, { cuff: 0.004, top: 0.16 }); // 短袖：舉手時袖口不要跑到手腕
+  if (st === 'sailor' || st === 'strawDress' || st === 'painter') Object.assign(g.userData, { cuff: 0.004, top: 0.16 }); // 短袖：舉手時袖口不要跑到手腕
   g.userData.wide = st === 'hanfu' || st === 'robe'; // 👘 寬袖：舉手時要另外算長度（ProceduralFox）
   return g;
 }

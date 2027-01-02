@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { C, F, R, TAU, add, bodyR, grp, line, mix, on, regWear, skin, sp } from './outfitPass.js';
+import { C, F, R, TAU, add, bodyR, grp, lat, line, mix, on, regWear, skin, sp } from './outfitPass.js';
 import { DS, surf } from './outfitFlower.js';
 
 /** 🎨 2027/4 月票第 3 套：小畫家套裝（作者 2027/1/2 16:49 看過模擬圖「可以」；原始檔 docs/設計_4月小畫家套裝.js.txt） */
@@ -30,9 +30,14 @@ function painter(g, o) {
   // 領巾：打在前面
   line(g, Array.from({ length: 31 }, (_, i) => { const a = i / 30 * TAU; return [Math.sin(a) * .276, .572 - Math.cos(a) * .012, Math.cos(a) * .27]; }), .02, C(o.bow), 48); for (const s of [-1, 1]) { const e = sp(g, .05, C(o.bow), s * .034, .508, .332, .56, 1, .26); e.rotation.z = s * .42; } sp(g, .0235, C(mix(o.bow, 0, .12)), 0, .552, .302, 1, .9, .7);
   // 褲子和背心沾到一點顏料
-  for (const [a, y, k, s, c] of [[.28, .2, .072, .62, 3], [-.3, .165, .08, .7, 1], [1.25, .2, .072, .7, 0], [-1.3, .18, .078, .75, 2], [2.2, .23, .066, .7, 5], [-2.4, .2, .072, .7, 4], [2.5, .46, .032, .7, 3], [-2.6, .42, .034, .62, 0], [-.95, .5, .03, .5, 1]]) { const K = R + .064, cs = (y - .36) / (.87 * K), rr = Math.sqrt(1 - cs * cs) * K + .002; let q; if (y < .32) { q = grp(g, Math.sin(a) * rr * 1.02, y, Math.cos(a) * rr, s); q.rotation.set(Math.atan2(-cs * .87, Math.sqrt(1 - cs * cs)) * -1, a, 0, 'YXZ'); } else q = st(g, a, y, k, s); const mm = C(PAINT[c], { roughness: .35 }); dot(q, .036, mm, 0, 0, 0, 1, .95, .16); for (const [b, r, z] of [[.5, .024, .62], [1.9, .026, .5], [3.3, .025, .66], [4.5, .026, .48], [5.6, .028, .4]]) dot(q, .034, mm, Math.cos(b) * r, Math.sin(b) * r, 0, z, z, .15); dot(q, .0105, mm, .066, .03, 0, 1, 1, .4); }
+  for (const [a, y, k, s, c] of [[.28, .2, .072, .62, 3], [-.3, .165, .08, .7, 1], [1.25, .2, .072, .7, 0], [-1.3, .18, .078, .75, 2], [2.2, .23, .066, .7, 5], [-2.4, .2, .072, .7, 4], [2.5, .46, .032, .7, 3], [-2.6, .42, .034, .62, 0], [-.95, .5, .03, .5, 1]]) { let K = R + .064; for (let n = 0; n < 4; n++) K = R + .022 + .042 * Math.min(1, ((Math.acos(Math.max(-1, (y - .36) / (.87 * K))) - 1.64) / 1.5) * 1.6); const cs = (y - .36) / (.87 * K), rr = Math.sqrt(1 - cs * cs) * K + .002; let q; if (y < .32) { q = grp(g, Math.sin(a) * rr * 1.02, y, Math.cos(a) * rr, s); q.rotation.set(Math.atan2(-cs * .87, Math.sqrt(1 - cs * cs)), a, 0, 'YXZ'); } else q = st(g, a, y, k, s); const mm = C(PAINT[c], { roughness: .35 }); dot(q, .036, mm, 0, 0, 0, 1, .95, .16); for (const [b, r, z] of [[.5, .024, .62], [1.9, .026, .5], [3.3, .025, .66], [4.5, .026, .48], [5.6, .028, .4]]) dot(q, .034, mm, Math.cos(b) * r, Math.sin(b) * r, 0, z, z, .15); dot(q, .0105, mm, .066, .03, 0, 1, 1, .4); }
 }
-const arm = (g, o) => { add(g, new THREE.SphereGeometry(.094, 16, 9, 0, TAU, 0, 1.9), C(0xfffaf0)); for (const y of [.05, .012, -.024]) { const t = add(g, new THREE.TorusGeometry(Math.sqrt(.0945 ** 2 - y * y), .007, 6, 24), C(o.st), 0, y, 0); t.rotation.x = F; } };
+/** 短袖：跟外套同色、從肩膀垂下來，袖口捲出一小圈條紋，手掌露在外面（作者 1/2 20:51「袖子好像特別低跟明顯」） */
+const arm = (g, o) => {
+  lat(g, [[0.084, 0.03], [0.087, 0.045], [0.084, 0.08], [0.071, 0.12], [0.044, 0.15], [0, 0.162]], C(o.vest, { roughness: 0.95, ...DS }), 1);
+  lat(g, [[0.083, 0.0], [0.0915, 0.003], [0.0925, 0.016], [0.0915, 0.031], [0.083, 0.035]], C(0xfffaf0, DS), 1);
+  add(g, new THREE.TorusGeometry(0.0925, 0.0036, 6, 24), C(o.st), 0, 0.0165, 0).rotation.x = F;
+};
 regWear('painter', painter, [
   { c1: 0x7f9fc8, st: 0x5b7fae, vest: 0xf2d9a8, bow: 0xf08a5c },
   { c1: 0xc9a06c, st: 0x7fae8a, vest: 0x8fb98c, bow: 0xffcf5a },

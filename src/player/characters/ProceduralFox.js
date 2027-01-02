@@ -2027,7 +2027,7 @@ export class ProceduralFox {
         tg = (this._mgTg ??= new THREE.Vector3()).set(front ? tg.x : i ? 0.37 : -0.37, front ? tg.y : tg.y + 0.03, front ? Math.max(tg.z, 0.4) : tg.z);
       }
       // 🎨 背心、吊帶褲比較厚：垂著的手往外一點，不然埋在衣服裡看不到（作者：衣服要看得到手）
-      if (this._thick && tg.y < 0.55 && tg.z < 0.24 && Math.abs(tg.x) < 0.36) tg = (this._mgTg ??= new THREE.Vector3()).set(i ? 0.36 : -0.36, tg.y, Math.max(tg.z, 0.13));
+      if (this._thick && tg.y < 0.55 && tg.z < 0.24 && Math.abs(tg.x) < 0.335) tg = (this._mgTg ??= new THREE.Vector3()).set(i ? 0.335 : -0.335, tg.y + 0.035, Math.max(tg.z, 0.12));
       // 📦 頭套：跳舞、舉高時手在頭箱外面（比在臉前面的不用動，從電視窗看得到）
       if (this._boxH && tg.y >= 0.55 && tg.y < 1.3 && tg.z < 0.22 && Math.abs(tg.x) < 0.54) tg = (this._mgTg ??= new THREE.Vector3()).set(i ? 0.54 : -0.54, tg.y, tg.z);
       a.position.lerp(tg, P === 'throw' ? 1 - Math.exp(-20 * dt) : k);
