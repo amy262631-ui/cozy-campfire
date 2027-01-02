@@ -86,8 +86,8 @@ export const fishFits = (tank, fish) => !!tank?.fish && !tank.aq && !!fish && !f
 export const inCat = (f, cat) => !!f && (f.cat === cat || f.cat2 === cat);
 export const hasColors = (f) => !!f && !f.gift && !f.craft && !f.quest && f.color !== false;
 
-/** 🍲 團圓大圓桌：6 張圓凳的位置（相對格子中心；桌子中心在 x 0.4，兩格寬）＋盤子位置（模型在 furnitureNY27.js） */
-export const ROUND_CX = 0.4;
+/** 🍲 團圓大圓桌：6 張圓凳的位置（相對格子中心；桌子中心＝格子正中間）＋盤子位置（模型在 furnitureNY27.js） */
+export const ROUND_CX = 0; // 1/2 作者「圓桌要放在格子中間」：原本 0.4（桌子中心壓在兩格的線上）→ 0＝正中間那一格，圓凳圍在四周
 const ROUND_SEAT_R = 0.74;
 export const ROUND_CHAIRS = Array.from({ length: 6 }, (_, k) => {
   const a = (k / 6) * Math.PI * 2 + Math.PI / 6;
@@ -236,7 +236,7 @@ export const FURNITURE_CATALOG = [
   { id: 'ny_kadomatsu', icon: '🎍', zh: '迷你門松擺飾', cat: 'cny', cat2: 'deco', kind: 'small', box: 1, gift: 'box', color: false },
   { id: 'ny_kagami', icon: '🍊', zh: '雙層鏡餅小燈', cat: 'cny', cat2: 'light', kind: 'small', box: 1, gift: 'box', color: false },
   { id: 'ny_rack', icon: '🧧', zh: '福氣春聯燈籠架', cat: 'cny', cat2: 'deco', box: 1, gift: 'box', color: false },
-  { id: 'ny_roundtable', icon: '🍲', zh: '團圓紅木大圓桌', cat: 'cny', cat2: 'kitchen', box: 1, gift: 'box', color: false, dine: 6, wide: 0.8, chairs: ROUND_CHAIRS, chairY: 0.26, round: ROUND_CX, hotpot: true }, // 6 張圓凳面向桌子中心（round＝桌子中心 x）
+  { id: 'ny_roundtable', icon: '🍲', zh: '團圓紅木大圓桌', cat: 'cny', cat2: 'kitchen', box: 1, gift: 'box', color: false, dine: 6, chairs: ROUND_CHAIRS, chairY: 0.26, round: ROUND_CX, hotpot: true }, // 6 張圓凳面向桌子中心（round＝桌子中心 x）
   //   一般新年家具（season: 'cny'＝1/1～2/20 才賣，買了永久）
   { id: 'ny_lantern', icon: '🏮', zh: '大紅喜氣燈籠', price: 60, cat: 'cny', cat2: 'light', season: 'cny', color: false },
   { id: 'ny_kumquat', icon: '🍊', zh: '大吉大利金桔盆栽', price: 90, cat: 'cny', cat2: 'plant', season: 'cny', color: false },

@@ -8,7 +8,7 @@ import { ROUND_CX, ROUND_CHAIRS } from './furnitureCatalog.js';
  *     ny_kadomatsu   迷你門松擺飾：三根斜切竹子＋松枝、梅花，草繩綁的竹編盆
  *     ny_kagami      雙層鏡餅小燈：木台上兩層白年糕＋橘子，會發光（燈類，按 E 開關）
  *     ny_rack        福氣春聯燈籠架：木架掛「福」字斗方、兩顆小燈籠、一串金鈴；按 E 搖一搖、鈴響、灑金箔（userData.shake）
- *     ny_roundtable  團圓紅木大圓桌（兩格寬）：附 6 張圓凳、6 份料理（dine）、中間鴛鴦火鍋（坐著按 F 涮一口）
+ *     ny_roundtable  團圓紅木大圓桌（桌子在格子正中間）：附 6 張圓凳、6 份料理（dine）、中間鴛鴦火鍋（坐著按 F 涮一口）
  *   🏮 一般新年家具（1/1～2/20 季節限定，season: 'cny'）
  *     ny_lantern     大紅喜氣燈籠（燈類）　ny_kumquat 大吉大利金桔盆栽（植物）　ny_ingot 招財元寶抱枕堆（可以坐）
  *     （🧨 喜氣門框春聯組是門口擺設，在 rooms/yardModels.js）
@@ -166,7 +166,7 @@ export function buildNY27(id, g, h) {
       break;
     }
     case 'ny_roundtable': {
-      // 🍲 團圓紅木大圓桌（兩格寬）：紅木圓桌面、金邊、中間玻璃轉盤慢慢轉、上面一鍋鴛鴦火鍋，6 張圓凳
+      // 🍲 團圓紅木大圓桌（桌子在格子正中間）：紅木圓桌面、金邊、中間玻璃轉盤慢慢轉、上面一鍋鴛鴦火鍋，6 張圓凳
       const cx = ROUND_CX;
       const wood = mat(0x7a2a1e);
       cyl(0.42, 0.42, 0.045, wood, cx, 0.42, 0, 32).userData.tableTop = true;
