@@ -1,0 +1,128 @@
+import * as THREE from 'three';
+const TAU = Math.PI * 2, PI = Math.PI, M = new Map();
+const mat = (c, o = {}) => { const k = c + JSON.stringify(o); if (!M.has(k)) M.set(k, new THREE.MeshStandardMaterial({ color: c, roughness: .75, ...o })); return M.get(k); };
+const glow = (c, k = 1) => mat(c, { emissive: c, emissiveIntensity: k });
+const v3 = (...a) => new THREE.Vector3(...a);
+const put = (g, geo, m, x = 0, y = 0, z = 0, r, s) => { const o = new THREE.Mesh(geo, typeof m === 'number' ? mat(m) : m); o.position.set(x, y, z); if (r) o.rotation.set(...r); if (s) o.scale.set(...s); g.add(o); return o; };
+const ball = (g, r, m, x, y, z, s, rot) => put(g, new THREE.SphereGeometry(r, 22, 15), m, x, y, z, rot, s);
+const cyl = (g, a, b, h, m, x, y, z, rot, n = 28) => put(g, new THREE.CylinderGeometry(a, b, h, n), m, x, y, z, rot);
+const tube = (g, pts, r, m, n = 30) => put(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => v3(...p))), n, r, 9), m);
+const arch = (w, h) => { const s = new THREE.Shape(); s.moveTo(-w, 0); s.lineTo(w, 0); s.lineTo(w, h); s.absarc(0, h, w, 0, PI, false); s.closePath(); return s; };
+const hex = (r) => { const s = new THREE.Shape(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + PI / 6; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } s.closePath(); return s; };
+const group = (g, x, y, z, ry = 0, s = 1) => { const k = new THREE.Group(); k.position.set(x, y, z); k.rotation.y = ry; k.scale.setScalar(s); g.add(k); return k; };
+/* 貼在圓牆上：ang＝0 正面 */
+const prof = (pts) => { const c = new THREE.SplineCurve(pts.map((p) => new THREE.Vector2(...p))).getPoints(60); return (y) => { for (let i = 1; i < c.length; i++) if (c[i].y >= y) { const a = c[i - 1], b = c[i]; return a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y || 1); } return c.at(-1).x; }; };
+const stick = (g, R, ang, y, out = 0) => { const e = .06, r = R(y) + out, k = new THREE.Group(); k.position.set(Math.sin(ang) * r, y, Math.cos(ang) * r); k.rotation.order = 'YXZ'; k.rotation.set(Math.atan2(R(y + e) - R(y - e), 2 * e), ang, 0); g.add(k); return k; };
+/* 花瓣：一片彎彎的曲面 */
+function petal(g, { a0, W, H, R, out = 0, c1, c2, c3, y0 = 0, tip = .35, flare = 0, pw = 1.7, side = THREE.DoubleSide, rough = .6 }) {
+  const U = 28, V = 34, P = [], C = [], I = [], a = new THREE.Color(c1), b = new THREE.Color(c2), e = new THREE.Color(c3), c = new THREE.Color();
+  for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) {
+    const u = i / U * 2 - 1, v = j / V, top = H * (1 - tip * Math.pow(Math.abs(u), pw)), y = y0 + v * top;
+    const w = W * (1 - .1 * v), th = a0 + u * w, r = R(Math.min(y, y0 + H)) + out * (1 - .55 * Math.pow(Math.abs(u), 3)) * Math.min(1, v * 5) + flare * Math.pow(v, 6) + .035 * Math.exp(-u * u * 60) * (1 - v);
+    P.push(Math.sin(th) * r, y, Math.cos(th) * r); c.copy(a).lerp(b, Math.min(1, v * 1.5)).lerp(e, Math.max(0, Math.pow(Math.abs(u), 3) * .55 + Math.pow(v, 5) * .6)); C.push(c.r, c.g, c.b);
+  }
+  for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const q = j * (U + 1) + i; I.push(q, q + 1, q + U + 1, q + 1, q + U + 2, q + U + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); geo.setIndex(I); geo.computeVertexNormals();
+  return put(g, geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, side }));
+}
+function leaf(g, pts, w, m, tw = 0) { // 寬葉子，中間凹一條
+  const c = new THREE.CatmullRomCurve3(pts.map((p) => v3(...p))), N = 26, U = 8, P = [], I = [];
+  for (let j = 0; j <= N; j++) { const t = j / N, p = c.getPointAt(t), T = c.getTangentAt(t), o = v3(p.x, 0, p.z).normalize(), s = v3().crossVectors(T, o).normalize(), n = v3().crossVectors(s, T).normalize(), ww = w * Math.pow(Math.sin(PI * Math.min(1, .12 + t * .88)), .75);
+    for (let i = 0; i <= U; i++) { const u = i / U * 2 - 1, q = p.clone().addScaledVector(s, u * ww).addScaledVector(n, -(1 - u * u) * ww * .32 + (i === U / 2 ? -.03 : 0)); P.push(q.x, q.y, q.z); } }
+  for (let j = 0; j < N; j++) for (let i = 0; i < U; i++) { const q = j * (U + 1) + i; I.push(q, q + 1, q + U + 1, q + 1, q + U + 2, q + U + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals(); put(g, geo, mat(m, { side: THREE.DoubleSide, roughness: .7 }));
+}
+const tulipMini = (g, x, z, h, c, s = 1, y = 0) => { const k = group(g, x, y, z, x * 3, s); cyl(k, .025, .03, h, 0x6aa35a, 0, h / 2, 0, null, 8); ball(k, .12, c, 0, h + .1, 0, [1, 1.3, 1]); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; ball(k, .085, new THREE.Color(c).lerp(new THREE.Color(0xffffff), .25).getHex(), Math.cos(a) * .06, h + .15, Math.sin(a) * .06, [.85, 1.55, .85]); } for (const q of [-1, 1]) ball(k, .2, 0x7fb069, q * .1, h * .38, 0, [.25, 1, .1], [0, 0, -q * .45]); };
+const tuft = (g, x, z, s = 1, y = 0) => { for (let i = 0; i < 5; i++) ball(g, .16 * s, i % 2 ? 0x7fb069 : 0x6aa35a, x + Math.cos(i * 1.9) * .14 * s, y + .08 * s, z + Math.sin(i * 1.9) * .12 * s, [1, .75, 1]); };
+function face(g, R, y, s = 1, ink = 0x5a3a2c) { for (const q of [-1, 1]) { const e = stick(g, R, q * .15 * s, y, .02); ball(e, .1 * s, ink, 0, 0, 0, [1, 1.1, .45]); ball(e, .03 * s, glow(0xffffff, .3), .03 * s, .04 * s, .04 * s); ball(stick(g, R, q * .29 * s, y - .16 * s, .0), .16 * s, 0xf08c98, 0, 0, 0, [1.1, .65, .22]); } const m = stick(g, R, 0, y - .07 * s, .03); put(m, new THREE.TorusGeometry(.11 * s, .03 * s, 8, 18, PI), ink, 0, 0, 0, [0, 0, PI]); }
+function door(g, F, { frame, wood, line, win, sill, dep = 1.1, hexw }) { put(g, new THREE.ExtrudeGeometry(arch(.84, 1.05), { depth: dep, bevelEnabled: false, curveSegments: 18 }), frame, 0, .16, F - dep); put(g, new THREE.ShapeGeometry(arch(.7, 1.05), 18), wood, 0, .16, F + .012); put(g, new THREE.TorusGeometry(.76, .085, 10, 28, PI), line, 0, 1.21, F + .02); for (const x of [-.76, .76]) cyl(g, .085, .085, 1.05, line, x, .685, F + .02, null, 12); for (const x of [-.35, 0, .35]) put(g, new THREE.BoxGeometry(.025, 1.45, .02), sill, x, .88, F + .02); ball(g, .065, 0xf2c14e, .47, .95, F + .07); put(g, hexw ? new THREE.ShapeGeometry(hex(.24)) : new THREE.CircleGeometry(.21, 22), win, 0, 1.42, F + .035); put(g, hexw ? new THREE.TorusGeometry(.24, .04, 7, 6) : new THREE.TorusGeometry(.21, .04, 7, 24), line, 0, 1.42, F + .04, hexw ? [0, 0, PI / 6] : null); put(g, new THREE.BoxGeometry(1.9, .14, .6), wood, 0, .07, F + .3); }
+
+/* 🌷 鬱金香小屋 */
+export const TUL = prof([[2.0, 0], [2.85, .5], [3.2, 1.35], [3.08, 2.4], [2.62, 3.4], [2.15, 4.2], [1.95, 4.9], [2.0, 5.9]]);
+const PK = { c1: 0xf6dc94, c2: 0xf0748f, c3: 0xfcc3cd }, PK2 = { c1: 0xefcf80, c2: 0xe0587a, c3: 0xf59db0 };
+export function tulipHouse(night, open = 0) {
+  const g = new THREE.Group(), win = glow(0xffdf9a, night ? 1.5 : .35);
+  cyl(g, 3.1, 3.3, .16, 0x8fbf6e, 0, .08, 0, null, 48);
+  for (let i = 0; i < 3; i++) petal(g, { a0: i / 3 * TAU + PI / 3, W: .9, H: 5.75, R: (y) => TUL(y) - .16, out: 0, y0: .1, tip: .5, pw: 1.45, flare: .3 + open, ...PK2 });
+  for (let i = 0; i < 3; i++) petal(g, { a0: i / 3 * TAU, W: 1.14, H: 5.6, R: TUL, out: .2, y0: .1, tip: .56, pw: 1.3, flare: .5 + open, ...PK });
+  for (const s of [-1, 1]) { leaf(g, [[s * 2.5, .05, .9], [s * 3.35, .9, 1.0], [s * 3.75, 2.1, .7], [s * 3.95, 3.15, .25]], .72, 0x7fb069); leaf(g, [[s * 1.9, .05, 2.1], [s * 2.55, .5, 2.5], [s * 2.95, 1.1, 2.55], [s * 3.45, 1.3, 2.5]], .5, 0x94c47c); leaf(g, [[s * 1.6, .05, -2.4], [s * 2.5, 1.2, -2.7], [s * 2.9, 2.6, -2.4]], .7, 0x6aa35a); }
+  door(g, 3.62, { frame: 0xfff6ea, wood: 0x86b573, line: 0xfff6ea, win, sill: 0x6f9f5e });
+  const R = (y) => TUL(y) + .2;
+  for (const s of [-1, 1]) { const w = stick(g, R, s * .62, 1.75, .03); put(w, new THREE.CircleGeometry(.44, 28), win, 0, 0, .03); put(w, new THREE.TorusGeometry(.44, .085, 10, 32), 0xfff6ea, 0, 0, .05); for (const r of [0, PI / 2]) put(w, new THREE.BoxGeometry(.86, .05, .05), 0xfff6ea, 0, 0, .05, [0, 0, r]); put(w, new THREE.BoxGeometry(.9, .18, .2), 0xc99a66, 0, -.55, .13); for (let i = 0; i < 5; i++) ball(w, .1, [0xffdf8a, 0xffffff, 0xe9788f][i % 3], -.34 + i * .17, -.42, .17, [1, .85, 1]); }
+  face(g, R, 2.72, 1.25);
+  // 花蕊小煙囪＋露珠
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; tube(g, [[0, 3.6, 0], [Math.cos(a) * .4, 4.5, Math.sin(a) * .4], [Math.cos(a) * .7, 5.0, Math.sin(a) * .7]], .05, 0xf6e2a0, 12); ball(g, .15, night ? glow(0xffd76a, 1.3) : mat(0xf3b83f), Math.cos(a) * .74, 5.1, Math.sin(a) * .74, [.8, 1.5, .8]); }
+  for (const [a, y, r] of [[-.35, 3.45, .09], [.48, 3.2, .07], [.2, 3.62, .06], [-.95, 2.9, .08], [1.05, 2.7, .07]]) ball(stick(g, R, a, y, .03), r, mat(0xeaf8ff, { roughness: .08, transparent: true, opacity: .8 }), 0, 0, 0, [1, 1.15, .7]);
+  for (const [x, z, h, c] of [[-1.5, 3.75, .5, 0xffdf8a], [-1.85, 3.5, .7, 0xe9788f], [1.5, 3.75, .55, 0xffffff], [1.88, 3.5, .72, 0xffb9a0], [-3.5, 1.9, .6, 0xffffff], [3.55, 1.9, .62, 0xffdf8a]]) { tulipMini(g, x, z, h, c, 1.15); tuft(g, x, z, .75); }
+  // 花瓣門牌燈
+  for (const s of [-1, 1]) { tube(g, [[s * 1.02, 1.5, 3.5], [s * 1.12, 1.95, 3.75], [s * 1.16, 1.8, 4.0]], .025, 0x6aa35a, 10); ball(g, .14, night ? glow(0xffc9a0, 1.6) : mat(0xfbd0d8), s * 1.16, 1.66, 4.0, [1, 1.2, 1]); }
+  if (night) { const l = new THREE.PointLight(0xffc890, 30, 9); l.position.set(0, 1.6, 5); g.add(l); const q = new THREE.PointLight(0xffb0b8, 40, 8); q.position.set(0, 4.2, 0); g.add(q); }
+  return g;
+}
+/* 鬱金香小屋裡面 */
+export function tulipRoom(night) {
+  const g = new THREE.Group(), B = THREE.BackSide;
+  cyl(g, 3.15, 3.15, .1, 0xf6e6c4, 0, -.05, 0, null, 60); for (let i = 0; i < 3; i++) put(g, new THREE.RingGeometry(.9 + i * .75, .96 + i * .75, 60), 0xe9d2a2, 0, .006, 0, [-PI / 2, 0, 0]);
+  const Rr = (y) => TUL(Math.max(.9, y)) ; const fl = night ? 0 : .7;
+  for (let i = 0; i < 3; i++) petal(g, { a0: PI + (i - 1) * TAU / 3, W: 1.16, H: 4.3, R: Rr, out: .2, tip: .34, flare: fl, c1: 0xf7dc9c, c2: 0xee7f99, c3: 0xf9bcc8, side: B });
+  for (let i = 0; i < 3; i++) petal(g, { a0: i / 3 * TAU, W: 1.12, H: 4.0, R: Rr, out: -.02, tip: .32, flare: fl, c1: 0xf9e3ae, c2: 0xf49bb0, c3: 0xfbcfd7, side: B });
+  for (let i = 0; i < 26; i++) { const a = PI / 2 + i / 25 * PI; ball(g, .2, i % 2 ? 0x8fbf6e : 0x7fb069, Math.sin(a) * 3.0, .1, Math.cos(a) * 3.0, [1, .8, 1]); }
+  for (const s of [-1, 1]) { const a = PI + s * 1.02, k = group(g, Math.sin(a) * 3.08, 1.75, Math.cos(a) * 3.08, a + PI); put(k, new THREE.CircleGeometry(.5, 28), glow(night ? 0x3b4a7c : 0xcfeaf7, .6), 0, 0, .05); put(k, new THREE.TorusGeometry(.5, .08, 10, 30), 0xfff6ea, 0, 0, .07); for (const r of [0, PI / 2]) put(k, new THREE.BoxGeometry(1, .05, .04), 0xfff6ea, 0, 0, .07, [0, 0, r]); }
+  // 大鬱金香燈
+  const L = group(g, 0, 0, -1.75); cyl(L, .5, .6, .16, 0xc99a66, 0, .08, 0); ball(L, .48, 0x8d5f3a, 0, .14, 0, [1, .3, 1]); cyl(L, .07, .09, 1.3, 0x6aa35a, 0, .8, 0); leaf(L, [[.05, .2, .05], [.5, .6, .3], [.75, 1.15, .35]], .22, 0x7fb069); leaf(L, [[-.05, .2, .05], [-.5, .55, .3], [-.8, 1.0, .35]], .22, 0x94c47c);
+  const T = group(L, 0, 1.4, 0); ball(T, .2, night ? glow(0xffdf8a, 2) : mat(0xffe9a8), 0, .35, 0); const TP = prof([[.1, 0], [.42, .2], [.5, .5], [.36, 1]]);
+  for (let i = 0; i < 6; i++) { const m = petal(T, { a0: i / 6 * TAU + .5, W: .62, H: i % 2 ? .95 : 1.02, R: TP, out: i % 2 ? .05 : 0, tip: .3, flare: night ? .02 : .32, c1: 0xffe2a0, c2: 0xf28aa0, c3: 0xfccad2 }); if (night) { m.material.emissive = new THREE.Color(0xff9a8a); m.material.emissiveIntensity = .55; } }
+  // 裡面擺一點家具比大小
+  const bd = group(g, -1.75, 0, -.5, .65); cyl(bd, .78, .7, .34, 0x94c47c, 0, .17, 0); cyl(bd, .74, .76, .16, 0xfff8ee, 0, .4, 0); ball(bd, .74, 0xf9c3cd, 0, .46, .12, [.98, .2, .9]); ball(bd, .3, 0xffffff, 0, .58, -.45, [1.2, .5, .7]);
+  const tb = group(g, 1.7, 0, -.55); cyl(tb, .5, .5, .07, 0xfff6ea, 0, .55, 0); cyl(tb, .06, .09, .52, 0x6aa35a, 0, .27, 0); cyl(tb, .1, .08, .15, 0xbfe0ec, -.1, .66, 0); for (let i = 0; i < 4; i++) ball(tb, .07, [0xe9788f, 0xffdf8a, 0xffffff, 0xf9c3cd][i], -.1 + Math.cos(i * 1.7) * .07, .8, Math.sin(i * 1.7) * .07); ball(tb, .07, 0xffffff, .2, .62, .1, [1, .9, 1]);
+  const l = new THREE.PointLight(night ? 0xffbf80 : 0xfff3dc, night ? 26 : 9, 9); l.position.set(0, 2.1, -.6); g.add(l);
+  return g;
+}
+
+/* 🐝 蜂巢小屋 */
+export const HIV = prof([[2.75, 0], [3.15, .5], [3.28, 1.2], [3.15, 2.0], [2.78, 2.8], [2.15, 3.55], [1.25, 4.15], [.35, 4.45]]);
+const HC = [0xf3c15c, 0xf7cf78];
+const beeBig = (g, x, y, z, ry, s) => { const k = group(g, x, y, z, ry, s); ball(k, .2, 0xffcf4a, 0, 0, 0, [.95, .9, 1.15]); for (const q of [-.11, .02]) put(k, new THREE.TorusGeometry(.182 - Math.abs(q + .03) * .25, .03, 9, 28), 0x4a3426, 0, 0, q, null, [.97, .92, 1]); for (const q of [-1, 1]) { ball(k, .028, 0x3a281e, q * .075, .035, .205); ball(k, .033, 0xff9d8f, q * .12, -.03, .18, [1.1, .7, .5]); ball(k, .15, mat(0xf4fbff, { transparent: true, opacity: .85 }), q * .15, .2, -.05, [.55, 1, .2], [.2, 0, -q * .6]); tube(k, [[q * .05, .16, .12], [q * .08, .26, .17]], .009, 0x4a3426, 4); ball(k, .026, 0x4a3426, q * .08, .27, .175); } };
+const honeyDrip = (g, R, y, n, a0, a1, m) => { for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * i / (n - 1), l = [.5, .22, .72, .34, .58, .2, .42][i % 7]; const k = stick(g, R, a, y, .06), e = stick(g, R, a, y - l, .07); tube(g, [k.position.toArray(), stick(g, R, a, y - l / 2, .1).position.toArray(), e.position.toArray()], .085, m, 10); ball(e, .125, m, 0, 0, 0, [1, 1.25, .8]); } };
+export function hiveHouse(night) {
+  const g = new THREE.Group(), win = glow(0xffe19a, night ? 1.6 : .35), honey = mat(0xf09c1e, { roughness: .15, emissive: 0xf09c1e, emissiveIntensity: night ? .5 : .12 });
+  cyl(g, 3.2, 3.35, .16, 0xb98a58, 0, .08, 0, null, 48);
+  const N = 9; for (let i = 0; i < N; i++) { const y = .42 + i * .475, r = HIV(Math.min(y, 4.4)) - .18; put(g, new THREE.TorusGeometry(r, .33, 16, 64), HC[i % 2], 0, y, 0, [PI / 2, 0, 0], [1, 1, .86]); } // 一圈一圈疊起來
+  put(g, new THREE.LatheGeometry(Array.from({ length: 30 }, (_, i) => new THREE.Vector2(HIV(i / 29 * 4.44) - .12, .16 + i / 29 * 4.28)), 48), HC[0]);
+  ball(g, .55, HC[1], 0, 4.5, 0, [1, .55, 1]);
+  // 頂上的蜂蜜＋小花
+  put(g, new THREE.LatheGeometry(new THREE.SplineCurve([[HIV(3.72) + .1, 3.68], [HIV(3.72) + .34, 3.76], [HIV(3.95) + .36, 3.98], [HIV(4.15) + .36, 4.3], [HIV(4.3) + .3, 4.64], [.55, 4.9], [0, 4.98]].map((p) => new THREE.Vector2(...p))).getPoints(40), 56), honey.clone()).material.side = 2;
+  for (let i = 0; i < 17; i++) { const a = i / 17 * TAU + .1, l = [.4, .58, .25, .62, .32][i % 5], q = (y, o) => [Math.sin(a) * (HIV(y) + o), y, Math.cos(a) * (HIV(y) + o)]; tube(g, [q(3.95, .24), q(3.74, .24), q(3.74 - l / 2, .22), q(3.74 - l, .2)], .15, honey, 14); ball(g, .19, honey, ...q(3.74 - l, .2), [1, 1.15, 1]); }
+  { const k = group(g, 0, 4.98, 0); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; ball(k, .17, 0xffffff, Math.cos(a) * .25, .05, Math.sin(a) * .25, [1.2, .3, .62], [0, -a, 0]); } ball(k, .15, 0xffc94a, 0, .09, 0, [1, .6, 1]); }
+  door(g, 3.62, { frame: 0xfff3da, wood: 0xb9793f, line: 0xfff3da, win, sill: 0x99602e, hexw: 1 });
+  const R = (y) => HIV(y) + .16;
+  for (const s of [-1, 1]) { const w = stick(g, R, s * .66, 1.7, .06); put(w, new THREE.ShapeGeometry(hex(.52)), win, 0, 0, .03); put(w, new THREE.TorusGeometry(.52, .095, 10, 6), 0xfff3da, 0, 0, .05, [0, 0, PI / 6]); for (const r of [PI / 6, PI / 2, PI * 5 / 6]) put(w, new THREE.BoxGeometry(.95, .045, .05), 0xfff3da, 0, 0, .04, [0, 0, r]);
+    for (const [x, y, r] of [[.95 * s, -.42, .22], [.95 * s, .05, .2], [1.32 * s, -.2, .17]]) { const q = stick(g, R, s * .66 + x / 3.3, 1.7 + y, .07); put(q, new THREE.ExtrudeGeometry(hex(r), { depth: .07, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 2 }), 0xe59a2c); put(q, new THREE.ShapeGeometry(hex(r * .7)), night ? glow(0xffc65a, 1) : mat(0xffe09a), 0, 0, .105); } }
+  face(g, R, 2.6, 1.25);
+  // 招牌燈：小蜂蜜罐
+  for (const s of [-1, 1]) { tube(g, [[s * 1.0, 1.6, 3.5], [s * 1.18, 2.0, 3.72], [s * 1.2, 1.9, 3.98]], .03, 0x99602e, 10); cyl(g, .13, .12, .22, night ? glow(0xffb43a, 1.6) : mat(0xf6b23c, { roughness: .2 }), s * 1.2, 1.68, 3.98); cyl(g, .135, .135, .05, 0xfff3da, s * 1.2, 1.815, 3.98); }
+  // 門口大蜂蜜罐＋花
+  const j = group(g, 2.15, 0, 3.45); cyl(j, .42, .38, .62, mat(0xf3a62c, { roughness: .2 }), 0, .33, 0); cyl(j, .36, .42, .1, 0xf9c66a, 0, .69, 0); cyl(j, .4, .4, .1, 0xfff3da, 0, .78, 0); put(j, new THREE.BoxGeometry(.4, .26, .03), 0xfff3da, 0, .34, .4); ball(j, .07, 0xe9788f, 0, .34, .42, [1, 1, .4]); tube(j, [[.1, .8, 0], [.25, 1.2, .05]], .03, 0xb9793f, 4); for (let i = 0; i < 4; i++) ball(j, .1, 0xc98a4a, .25 + i * .017, 1.2 + i * .06, .05, [1, .4, 1]);
+  const dais = (x, z, h, c) => { const k = group(g, x, 0, z); cyl(k, .025, .03, h, 0x6aa35a, 0, h / 2, 0, null, 8); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; ball(k, .1, c, Math.cos(a) * .13, h, Math.sin(a) * .13, [1, .25, .55], [0, -a, 0]); } ball(k, .075, 0xffc94a, 0, h + .02, 0, [1, .6, 1]); tuft(g, x, z, .8); };
+  for (const [x, z, h, c] of [[-1.55, 3.7, .5, 0xffffff], [-1.95, 3.45, .7, 0xf9c3cd], [-2.35, 3.3, .45, 0xffffff], [3.0, 2.9, .6, 0xf9c3cd], [-3.35, 2.1, .55, 0xffe29a], [3.45, 2.2, .45, 0xffffff]]) dais(x, z, h, c);
+  for (const b of [[-2.55, 3.75, 2.9, .9, 1.25], [2.75, 3.3, 2.9, -.8, 1.2], [1.35, 5.0, 2.0, -1.5, 1]]) beeBig(g, ...b);
+  if (night) { const l = new THREE.PointLight(0xffb860, 32, 9); l.position.set(0, 1.6, 5); g.add(l); }
+  return g;
+}
+/* 蜂巢小屋裡面：六角形房間，牆是一格一格的蜂巢 */
+export function hiveRoom(night) {
+  const g = new THREE.Group(), R = 3.25, ap = R * Math.cos(PI / 6);
+  const fl = new THREE.Shape(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; fl[i ? 'lineTo' : 'moveTo'](Math.cos(a) * R, Math.sin(a) * R); } put(g, new THREE.ShapeGeometry(fl), 0xe8b968, 0, 0, 0, [-PI / 2, 0, 0]);
+  for (let x = -5; x <= 5; x++) for (let y = -6; y <= 6; y++) { const px = x * .6, pz = (y + (x % 2 ? .5 : 0)) * .693; const A = Math.abs(px), Bz = Math.abs(pz); if (Bz > ap - .36 || A * Math.cos(PI / 6) + Bz * .5 > ap - .36) continue; put(g, new THREE.CircleGeometry(.365, 6), [0xf6d592, 0xf3cb7c, 0xf9dfa8][(x * 7 + y * 3 + 90) % 3], px, .008, pz, [-PI / 2, 0, 0]); }
+  for (const i of [-1, 0, 1]) { const a = PI + i * PI / 3, k = group(g, Math.sin(a) * ap, 0, Math.cos(a) * ap, a + PI); put(k, new THREE.BoxGeometry(R, 3.1, .1), 0xe2a244, 0, 1.55, -.06);
+    const r = .33; for (let c = -4; c <= 4; c++) for (let q = 0; q < 6; q++) { const x = c * r * 1.74 * .98 + (q % 2 ? r * .87 : 0), y = .42 + q * r * 1.53; if (Math.abs(x) > R / 2 - .26) continue; const h = (c * 5 + q * 3 + i * 2 + 60) % 7; const e = h === 0 ? glow(0xffc24a, night ? 1.5 : .5) : h === 3 ? mat(0xf09c1e, { roughness: .15 }) : mat([0xfbe3ac, 0xf7d58e][h % 2]); put(k, new THREE.TorusGeometry(r * .93, .055, 8, 6), 0xf5c463, x, y, .05, [0, 0, PI / 6]); put(k, new THREE.ShapeGeometry(hex(r * .9)), e, x, y, .02); if (h === 3) { ball(k, .05, e, x + .08, y - r * .72, .06, [1, 2, .7]); } }
+    put(k, new THREE.BoxGeometry(R, .14, .2), 0xb9793f, 0, .07, .06); put(k, new THREE.BoxGeometry(R + .05, .16, .24), 0xb9793f, 0, 3.1, .06); }
+  // 大蜂蜜桶（按 E 接一杯蜂蜜水）
+  const H = group(g, 0, 0, -1.95); for (const s of [-1, 1]) cyl(H, .07, .07, .5, 0x99602e, s * .42, .25, .1); put(H, new THREE.BoxGeometry(1.25, .1, .9), 0xb9793f, 0, .5, 0); const gl = mat(0xfff4d8, { transparent: true, opacity: .35, roughness: .05 }), ho = mat(0xf39a1a, { roughness: .1, emissive: 0xf39a1a, emissiveIntensity: night ? .6 : .2 });
+  cyl(H, .5, .48, .82, ho, 0, .98, 0); cyl(H, .55, .53, 1.15, gl, 0, 1.13, 0); cyl(H, .45, .55, .12, gl, 0, 1.76, 0); cyl(H, .5, .5, .12, 0xfff3da, 0, 1.87, 0); ball(H, .12, 0xe9788f, 0, 1.98, 0); put(H, new THREE.CylinderGeometry(.07, .07, .3, 14), 0xf2c14e, 0, .72, .62, [PI / 2, 0, 0]); cyl(H, .05, .05, .16, 0xf2c14e, 0, .66, .76); put(H, new THREE.BoxGeometry(.26, .05, .05), 0xe9788f, 0, .83, .68); cyl(H, .016, .02, .36, ho, 0, .42, .76); cyl(H, .13, .1, .22, mat(0xffffff, { transparent: true, opacity: .55 }), 0, .12, .76); cyl(H, .1, .09, .12, ho, 0, .09, .76); beeBig(H, .62, 1.75, .35, -.5, .7);
+  const bd = group(g, -1.65, 0, -.25, .55); put(bd, new THREE.CylinderGeometry(.85, .8, .32, 6), 0xc98a4a, 0, .16, 0); put(bd, new THREE.CylinderGeometry(.8, .82, .16, 6), 0xfff8ee, 0, .4, 0); put(bd, new THREE.CylinderGeometry(.74, .82, .14, 6), 0xffdf8a, 0, .5, .08); ball(bd, .3, 0xffffff, 0, .62, -.45, [1.2, .5, .7]);
+  const st = group(g, 1.75, 0, -.3); put(st, new THREE.CylinderGeometry(.5, .5, .08, 6), 0xfff3da, 0, .55, 0); cyl(st, .07, .1, .52, 0xb9793f, 0, .27, 0); cyl(st, .13, .11, .2, mat(0xf3a62c, { roughness: .2 }), -.1, .69, 0); cyl(st, .14, .14, .05, 0xfff3da, -.1, .81, 0); ball(st, .08, 0xffffff, .2, .64, .1, [1, .9, 1]);
+  for (const [x, y, z, r] of [[-.9, 2.75, -1.1, .28], [.95, 2.6, -1.0, .24], [0, 3.05, -.7, .2]]) { cyl(g, .01, .01, .9, 0x99602e, x, y + .6, z, null, 6); put(g, new THREE.CylinderGeometry(r, r, r * 1.1, 6), glow(0xffcf6a, night ? 1.7 : .7), x, y, z); for (const q of [-1, 1]) put(g, new THREE.CylinderGeometry(r * 1.08, r * 1.08, .05, 6), 0xb9793f, x, y + q * r * .58, z); }
+  const l = new THREE.PointLight(night ? 0xffb050 : 0xfff0cc, night ? 26 : 9, 9); l.position.set(0, 2.3, -.3); g.add(l);
+  return g;
+}
