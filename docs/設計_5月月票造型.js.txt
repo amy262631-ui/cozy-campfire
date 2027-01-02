@@ -1,0 +1,88 @@
+import * as THREE from 'three';
+import { C, F, R, TAU, add, bodyR, bow, grp, lat, line, mix, on, regWear, skin, sleeve, sp } from '/home/claude/cozy-campfire/src/player/outfitPass.js';
+import { carn } from './wear.js'; import { daisy, tulip } from './wear3.js';
+const LEAF = 0x7fb069, LEAF2 = 0x5f9455, DS = { side: THREE.DoubleSide };
+const surf = (g, m, U, V, f) => { const P = [], I = []; for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) P.push(...f(i / U, j / V)); for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const e = j * (U + 1) + i; I.push(e, e + U + 1, e + 1, e + 1, e + U + 1, e + U + 2); } const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals(); return add(g, geo, m); };
+const tri = (x) => 2 * Math.abs(2 * (x - Math.floor(x + .5))) - 1; // 摺紙的尖角
+/** 💐 花束洋裝：人就是一束花，脖子一圈花、身體是包裝紙、腰上綁緞帶 */
+function bouquet(g, o) {
+  const pap = C(o.c1, { roughness: .85, ...DS }), pap2 = C(o.c2, { roughness: .9, ...DS }), lace = C(0xfffdf8, DS);
+  skin(g, C(mix(o.c1, 0xffffff, .25)), .55, 1.85, 0, TAU, .014);
+  // 裙子三層：白薄紙、淺色紙、包裝紙（摺痕、下緣一片一片的圓邊）
+  const sk = (m, top, y1, k, n, amp, wave) => surf(g, m, n * 8, 9, (u, t) => { const a = u * TAU, w = Math.pow(Math.abs(Math.cos(a * n / 2)), .7), yb = y1 - wave * w, y = top + (yb - top) * t, r = bodyR(top) + k + (.445 + k - bodyR(top)) * t ** .8 + amp * t * tri(a * n / TAU * 1); return [Math.sin(a) * r, y, Math.cos(a) * r / 1.02]; });
+  sk(lace, .33, .12, .006, 16, .01, .035); sk(pap2, .33, .165, .024, 14, .012, .03); sk(pap, .345, .205, .042, 12, .014, .03);
+  // 上身交叉的包裝紙領
+  for (const s of [-1, 1]) surf(g, s > 0 ? pap : C(mix(o.c1, 0, .05), DS), 14, 8, (u, t) => { const y = .33 + .215 * t, a0 = s * (-.28 + .62 * t), a1 = s * 2.2, a = a0 + (a1 - a0) * u; return on(a, y, .026 + (s > 0 ? .008 : 0) + .012 * t); });
+  for (const s of [-1, 1]) line(g, Array.from({ length: 12 }, (_, i) => on(s * (-.28 + .62 * i / 11), .33 + .215 * i / 11, .038 + .012 * i / 11)), .0085, lace, 22);
+  // 腰：緞帶＋前面大蝴蝶結＋垂下的帶子
+  const belt = (y, r, k, m) => line(g, Array.from({ length: 41 }, (_, i) => on(i / 40 * TAU, y, k)), r, m, 60);
+  belt(.342, .021, .034, C(o.rb, { roughness: .45 })); belt(.342, .006, .054, C(mix(o.rb, 0xffffff, .5)));
+  for (const s of [-1, 1]) surf(g, C(o.rb, { roughness: .45, ...DS }), 4, 10, (u, t) => { const x = s * (.018 + .05 * t) + (u - .5) * (.036 + .018 * t), y = .335 - .17 * t - (t > .95 ? .018 * Math.abs(u - .5) * 2 : 0); return [x, y, .415 + .105 * Math.pow(t, .5)]; });
+  bow(g, 0, .345, .405, 1.75, o.rb, false); carn(g, 0, .348, .435, .62, o.f1);
+  // 脖子一圈：薄紙花邊 → 葉子 → 花，貼著肩膀
+  surf(g, pap2, 168, 5, (u, t) => { const a = u * TAU, r = bodyR(.545) + .016 + .105 * t, y = .556 - .05 * t + .014 * t * Math.cos(a * 14); return [Math.sin(a) * r, y, Math.cos(a) * r]; });
+  surf(g, lace, 168, 5, (u, t) => { const a = u * TAU, r = bodyR(.55) + .016 + .082 * t, y = .57 - .036 * t + .012 * t * Math.cos(a * 14 + 3); return [Math.sin(a) * r, y, Math.cos(a) * r]; });
+  for (let i = 0; i < 20; i++) { const a = (i + .5) / 20 * TAU, e = sp(g, .05, C(i % 2 ? LEAF : LEAF2), Math.sin(a) * .335, .556, Math.cos(a) * .335, .46, .2, 1); e.rotation.set(.35, a, 0, 'YXZ'); }
+  const L = 'cdtcdcdtcdctcdcd'.split(''), col = [o.f1, o.f2, o.f4, o.f1, o.f3];
+  L.forEach((k, i) => { const a = i / L.length * TAU, q = grp(g, Math.sin(a) * .315, .565, Math.cos(a) * .315, 1); q.rotation.set(.8, a, 0, 'YXZ'); if (k === 'c') carn(q, 0, .004, 0, 1.0, i ? col[i % 5] : o.f1, true); else if (k === 'd') daisy(q, 0, .024, 0, .95, 0xffffff); else tulip(q, 0, -.012, 0, .95, o.f3); });
+  for (let i = 0; i < 22; i++) { const a = (i + .3) / 22 * TAU; sp(g, .013, C(0xfffdf8), Math.sin(a) * .365, .553 + (i % 2) * .012, Math.cos(a) * .365); }
+  // 裙子上別幾朵小花
+  for (let i = 0; i < 9; i++) { const a = .62 + i * .63, y = .245 + (i % 2) * .03, rr = y > .26 ? .452 : .475, q = grp(g, Math.sin(a) * rr, y, Math.cos(a) * rr / 1.02, 1); q.rotation.set(.75, a, 0, 'YXZ'); for (const e of [-1, 1]) sp(q, .026, C(LEAF), e * .036, .002, .004, 1, .25, .5).rotation.y = e * .5; i % 3 ? (i % 3 > 1 ? daisy(q, 0, .012, 0, .62, 0xffffff) : carn(q, 0, .006, 0, .58, o.f2, true)) : carn(q, 0, .006, 0, .62, o.f1, true); }
+}
+const BQ = [
+  { c1: 0xf7b8c4, c2: 0xfde3e2, rb: 0xe4718a, f1: 0xe9788f, f2: 0xfcd0d6, f3: 0xffdf8a, f4: 0xfbd0d8 },
+  { c1: 0xe3c79f, c2: 0xfff1d6, rb: 0x86a873, f1: 0xff9f86, f2: 0xffe6b8, f3: 0xffb36b, f4: 0xffe29a },
+  { c1: 0xc5b4ea, c2: 0xece4fb, rb: 0x8f78c9, f1: 0xa990de, f2: 0xe2d6fa, f3: 0xf5a3b4, f4: 0xd8ccfa } ];
+const puff = (g, o) => { add(g, new THREE.SphereGeometry(.101, 18, 10, 0, TAU, 0, 1.9), C(mix(o.c1, 0xffffff, .25))); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; sp(g, .022, C(0xfffdf8), Math.sin(a) * .097, -.036, Math.cos(a) * .097, 1, .7, .7); } };
+regWear('bouquet', bouquet, BQ, puff);
+
+/** 🌿 花匠吊帶褲：捲袖格紋襯衫、胸前口袋插花、側邊掛小鏟子、膝蓋補丁、捲褲腳 */
+function gardener(g, o) {
+  skin(g, C(o.top, { roughness: .95 }), .58, 1.8, 0, TAU, .012);
+  for (let i = -7; i <= 7; i++) line(g, [.585, .52, .45, .38, .32].map((y) => on(i * .42, y, .0135)), .0045, C(o.st)); for (const y of [.35, .415, .48, .545]) line(g, Array.from({ length: 37 }, (_, i) => on(i / 36 * TAU, y, .0135)), .0045, C(o.st), 54);
+  const m = C(o.c1, { roughness: .95 }), d = C(mix(o.c1, 0, .18)), th = C(mix(o.c1, 0xffffff, .55));
+  surf(g, C(o.c1, { roughness: .95, ...DS }), 48, 14, (u, t) => { const a = u * TAU, p = 1.64 + 1.5 * t, k = R + .026 + .04 * Math.min(1, t * 1.6); return [Math.sin(a) * Math.sin(p) * k * 1.02, .36 + Math.cos(p) * k * .87, Math.cos(a) * Math.sin(p) * k]; });
+  line(g, [.3, .25, .2, .15, .105].map((y) => { const c = (y - .36) / (.87 * (R + .062)); return [0, y, Math.sqrt(1 - c * c) * (R + .064)]; }), .0045, d, 12); // 中線
+  for (const s of [-1, 1]) line(g, [[.42, .3], [.5, .262], [.66, .238], [.8, .24]].map(([a, y]) => on(s * a, y, .074 - (y - .238) * .5)), .006, th, 12); // 斜口袋
+  // 胸前圍兜
+  surf(g, C(o.c1, DS), 16, 8, (u, t) => on((-.64 + 1.28 * u) * (1 - .16 * t), .325 + .2 * t, .03));
+  line(g, Array.from({ length: 15 }, (_, i) => on((-.64 + 1.28 * i / 14) * .84, .522, .033)), .012, d, 30);
+  for (const s of [-1, 1]) { line(g, Array.from({ length: 8 }, (_, i) => on(s * .6 * (1 - .16 * i / 7), .34 + .165 * i / 7, .037)), .0032, th, 14); surf(g, C(o.c1, DS), 8, 5, (u, t) => on(Math.PI + s * (.5 * u) * (1 - .3 * t), .325 + .14 * t, .03)); }
+  line(g, Array.from({ length: 41 }, (_, i) => on(i / 40 * TAU, .328, .03)), .0125, C(mix(o.c1, 0, .1)), 60);
+  for (const s of [-1, 1]) {
+    line(g, [on(s * .47, .505, .038), on(s * .54, .565, .03), [s * .185, .622, .03], [s * .165, .61, -.11], on(Math.PI - s * .32, .5, .03), on(Math.PI - s * .2, .44, .034)], .019, m, 30);
+    const [x, y, z] = on(s * .47, .495, .052); sp(g, .021, C(0xe8b85a, { roughness: .35, metalness: .3 }), x, y, z, 1, 1, .5);
+    add(g, new THREE.CylinderGeometry(.168, .152, .13, 28, 1, true), m, s * .152, .1, .02);
+    const cf = add(g, new THREE.TorusGeometry(.146, .024, 9, 30), C(mix(o.c1, 0xffffff, .5)), s * .15, .045, .02); cf.rotation.x = F;
+  }
+  // 大口袋＋插著的花
+  const k = grp(g, ...on(0, .415, .04)); k.rotation.x = -.16;
+  for (const [x, y, t] of [[-.045, .088, 'd'], [.042, .092, 't'], [0, .108, 'c']]) { line(k, [[x * .5, .0, .004], [x, y, .006]], .006, C(LEAF2), 4); if (t === 'd') daisy(k, x, y, .014, .62, 0xffffff, F); if (t === 't') tulip(k, x, y - .018, .01, .62, 0xffcf5e); if (t === 'c') carn(k, x, y, .012, .66, 0xe9788f); }
+  for (const q of [-1, 1]) sp(k, .03, C(LEAF), q * .07, .055, .002, .5, 1.25, .25).rotation.z = -q * .7;
+  add(k, new THREE.CapsuleGeometry(.066, .05, 6, 20), C(mix(o.c1, 0xffffff, .16)), 0, -.008, .004, 1.18, .74, .26); add(k, new THREE.CapsuleGeometry(.0095, .13, 4, 8), th, 0, .05, .019).rotation.z = F; { const q = sp(k, .022, C(LEAF), -.012, -.012, .023, .55, 1.15, .25); q.rotation.z = .6; const e = sp(k, .022, C(LEAF), .012, -.012, .023, .55, 1.15, .25); e.rotation.z = -.6; }
+  // 腰側：皮套＋小鏟子、麻繩圈
+  { const a = .98, p = on(a, .3, .05), q = grp(g, ...p, 1, a); q.rotation.z = -.12; add(q, new THREE.CapsuleGeometry(.036, .05, 5, 14), C(0xa8703f), 0, -.03, 0, 1, 1, .5); add(q, new THREE.CylinderGeometry(.0125, .0155, .085, 10), C(0xd9a566), 0, .09, .004); sp(q, .0165, C(0xe9788f), 0, .135, .004); add(q, new THREE.CylinderGeometry(.008, .01, .05, 8), C(0xc9d2d6, { metalness: .5, roughness: .35 }), 0, .035, .004); }
+  { const a = -.98, q = grp(g, ...on(a, .27, .052), 1, a); for (const [r, z] of [[.036, 0], [.031, .01], [.04, .006]]) add(q, new THREE.TorusGeometry(r, .0075, 7, 22), C(0xd8b884), 0, 0, z); line(q, [[0, .036, .006], [.0, .07, 0]], .006, C(0xa8703f), 4); }
+  // 膝蓋補丁
+  { const q = grp(g, -.168, .165, .352, 1); q.rotation.set(.62, -.44, .12, 'YXZ'); add(q, new THREE.BoxGeometry(.085, .075, .012), C(o.pt), 0, 0, .008); for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { add(q, new THREE.BoxGeometry(.011, .004, .006), th, -.03 + i * .02, s * .037, .014); add(q, new THREE.BoxGeometry(.004, .011, .006), th, s * .042, -.026 + i * .017, .014); } for (const s of [-1, 1]) sp(q, .012, C(0xffffff), s * .008, 0, .016, 1, 1, .4); }
+  // 領巾
+  line(g, Array.from({ length: 31 }, (_, i) => { const a = i / 30 * TAU; return [Math.sin(a) * .272, .575 - Math.cos(a) * .012, Math.cos(a) * .262]; }), .024, C(o.sc), 48);
+}
+const GD = [
+  { c1: 0x7f9f6b, top: 0xfff6e6, st: 0xe8d9b8, pt: 0xf3c9a0, sc: 0xe9788f },
+  { c1: 0x6f93bf, top: 0xfff6ea, st: 0xf3c3c6, pt: 0xffdf8a, sc: 0xffc24a },
+  { c1: 0xb98a5c, top: 0xfffaf0, st: 0xc9dcb8, pt: 0x9dbb8c, sc: 0x7fb069 } ];
+regWear('gardener', gardener, GD, (g, o) => { sleeve(g, o.top, o.top); add(g, new THREE.TorusGeometry(.088, .021, 8, 22), C(mix(o.top, o.st, .5)), 0, -.03, 0).rotation.x = F; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; line(g, [[Math.sin(a) * .05, .083, Math.cos(a) * .05], [Math.sin(a) * .086, .042, Math.cos(a) * .086], [Math.sin(a) * .096, 0, Math.cos(a) * .096]], .004, C(o.st), 6); } });
+
+/** 🎀 康乃馨緞帶夾 */
+function ribbonClip(h, o) {
+  const p = new THREE.Vector3(-.262, .225, .17), g = grp(h, ...p, 1.28); g.lookAt(p.clone().multiplyScalar(2)); const m = C(o.c1, { roughness: .4, ...DS }), e = C(mix(o.c1, 0xffffff, .55), DS);
+  const tail = (s, L, bend) => { const f = (w) => (u, t) => { const x = s * (.012 + .05 * t + bend * Math.sin(t * 4) * .012) + (u - .5) * w * (1 + .35 * t), y = -.01 - L * t * (1 - .14 * (1 - Math.abs(u - .5) * 2)); return [x, y, .014 + .006 * Math.sin(t * 6 + s) - .03 * t * t]; }; surf(g, e, 6, 14, f(.05)); const q = f(.036); surf(g, m, 6, 14, (u, t) => { const v = q(u, t); return [v[0], v[1], v[2] + .002]; }); };
+  tail(-1, .15, 1); tail(1, .185, -1);
+  // 圓鼓鼓的緞帶圈（外圈白邊、中間有摺痕）
+  for (const s of [-1, 1]) for (const [a, x, q] of [[-.5, .068, .046], [.24, .084, .058]]) { const k = grp(g, 0, 0, a > 0 ? .012 : 0); k.rotation.z = s * a; sp(k, q * 1.1, e, s * x, 0, -.004, 1.32, .88, .36); sp(k, q, m, s * x, 0, .003, 1.32, .84, .46); for (const y of [-.014, .012]) line(k, [[s * .03, y * .4, .026], [s * x * .9, y, q * .46 + .004], [s * x * 1.25, y * 1.5, q * .36]], .003, C(mix(o.c1, 0, .13)), 8); }
+  for (let i = 0; i < 4; i++) { const a = [.5, 2.5, 3.9, 5.6][i], q = sp(g, .038, C(i % 2 ? LEAF : LEAF2), Math.cos(a) * .05, Math.sin(a) * .046, .026, 1, .42, .22); q.rotation.z = a; }
+  carn(g, 0, .002, .03, .78, o.f); daisy(g, .052, -.036, .034, .44, 0xffffff, F);
+  for (const [x, y, r] of [[.04, .044, .011], [.056, .032, .008], [-.046, -.036, .01]]) sp(g, r, C(0xfff7ec, { roughness: .2 }), x, y, .034);
+}
+regWear('ribClip', ribbonClip, [{ c1: 0xf08ea2, f: 0xe9667f }, { c1: 0xfff0d2, f: 0xf5a3b4 }, { c1: 0xb39ae0, f: 0xd9c8f7 }]);
