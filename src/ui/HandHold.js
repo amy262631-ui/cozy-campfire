@@ -348,7 +348,7 @@ export function setupHandHold({ camera, lowFx, bubbles, net, hud, audio, player,
   function placePills() {
     pills.forEach((b, i) => {
       const r = bosses[i];
-      const ok = r?.ht && r.group.parent && !team;
+      const ok = !!(r?.ht && r.group.parent) && !team; // 🐛 1/2 一定要是 true／false：附近沒有隊伍時是 undefined，下面比對不到，按鈕就卡在畫面上
       if (ok) {
         // 放在名字、稱號上面；他在說話就再放到泡泡上面，不重疊（作者 12/31 09:35）
         V.copy(r.group.position);
