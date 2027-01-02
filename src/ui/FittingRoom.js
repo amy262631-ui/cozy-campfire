@@ -1,5 +1,6 @@
 import { WEAR_SETS, OUTFITS, OUTFIT_BY_ID, okC, isPaintC, paintC, paintOfC, HAIR_PALETTE } from '../game/outfits.js';
 import { kiteFish, kiteC, GOLD } from '../game/kite.js';
+import { POT_FLOWERS, POT_STEP } from '../game/potHat.js'; // 🪴
 import { FISH } from '../fishing/fishData.js';
 import { isOpen } from '../game/dailySpecial.js';
 import { newMark, markSeen } from './newBadge.js';
@@ -15,9 +16,9 @@ const TABS = [
   ['head', '👒', '帽子'], ['neck', '🧣', '圍巾'], ['coat', '👗', '衣服'], ['hair', '💇', '頭髮'], ['clip', '📎', '髮夾'], ['face', '😊', '臉部'], ['set', '✨', '整套'],
   ['back', '🎒', '背後'], ['hand', '✋', '手拿'], ['feet', '👟', '鞋子'], ['apron', '🍳', '圍裙'], ['body', '🐾', '外型'], ['rod', '🎣', '釣竿'],
 ];
-const SETS = [['heart', '💖 愛心魔法少女'], ['chef', '👨‍🍳 廚師套裝'], ['detective', '🔍 偵探組'], ['watson', '🩺 助手組'], ['maid', '🎀 女僕裝'], ['ennichi', '🏮 緣日'], ['straw', '🍓 草莓蛋糕'], ['hanfu', '🌸 櫻花漢服'], ['mermaid', '🧜‍♀️ 珍珠人魚'], ['seaprince', '👑 小海王子'], ['school', '⚓ 水手學院'], ['duffel', '🧥 冬日牛角扣'], ['stroll', '👜 春日散步'], ['rain', '☂️ 雨天'], ['robot', '🤖 紙箱機器人'], ['parrot', '🦜 鸚鵡']];
+const SETS = [['heart', '💖 愛心魔法少女'], ['chef', '👨‍🍳 廚師套裝'], ['detective', '🔍 偵探組'], ['watson', '🩺 助手組'], ['maid', '🎀 女僕裝'], ['ennichi', '🏮 緣日'], ['straw', '🍓 草莓蛋糕'], ['hanfu', '🌸 櫻花漢服'], ['mermaid', '🧜‍♀️ 珍珠人魚'], ['seaprince', '👑 小海王子'], ['school', '⚓ 水手學院'], ['duffel', '🧥 冬日牛角扣'], ['stroll', '👜 春日散步'], ['rain', '☂️ 雨天'], ['robot', '🤖 紙箱機器人'], ['parrot', '🦜 鸚鵡'], ['florist', '💐 花店'], ['bouquet', '💐 花束']];
 const hex = (n) => `#${(n >>> 0).toString(16).padStart(6, '0')}`;
-const pic = (id, c = 0) => `/pics/o/${id}${c && !isPaintC(c) && !OUTFIT_BY_ID[id]?.fishPick ? `~${c}` : ''}.webp`;
+const pic = (id, c = 0) => `/pics/o/${id}${c && !isPaintC(c) && !OUTFIT_BY_ID[id]?.fishPick && !OUTFIT_BY_ID[id]?.grow ? `~${c}` : ''}.webp`;
 
 export class FittingRoom {
   /** d：main.js 給的東西（look()、slot()、coins()、pearls()、apply()、redraw()、request()…） */
@@ -45,7 +46,7 @@ export class FittingRoom {
     if (tryId && this.shown().wear[OUTFIT_BY_ID[tryId]?.slot] !== tryId) setTimeout(() => this.tap(tryId), 0); // 從小舖新品點進來：直接試穿那一件
     const r = await this.d.request('fitInfo', {});
     if (!r?.ok) return;
-    this.info = { toss: r.toss, sets: r.sets ?? [], pass: !!r.pass, looks: new Map((r.looks ?? []).map((x) => [x.id, x.price])) };
+    this.info = { pot: r.pot, toss: r.toss, sets: r.sets ?? [], pass: !!r.pass, looks: new Map((r.looks ?? []).map((x) => [x.id, x.price])) };
     this.d.redraw();
   }
   /** 離開：試穿的都脫掉 */
@@ -147,6 +148,29 @@ export class FittingRoom {
       }).join('')}</div>
       ${mine.length ? '' : `<small>${t('🎣 釣到魚就會出現在這裡')}</small>`}</div>`;
   }
+  /** 🪴 盆栽帽長到哪、開花後換種子 */
+  #pot(slot, shown) {
+    const o = slot === 'head' ? OUTFIT_BY_ID[shown.wear.head] : null;
+    if (!o?.grow || !this.#owns(o)) return '';
+    const c = this.d.look().wearC?.[o.id] | 0;
+    const m = this.info.pot?.m ?? 0;
+    const end = POT_STEP.at(-1);
+    const done = c >= 4;
+    const say = done ? t('🎉 開花了！是{f}', { f: t(POT_FLOWERS[c - 4]) }) : t('🪴 戴著就會長大，再 {n} 分鐘開花', { n: Math.max(1, end - m) });
+    return `<div class="hair-paint pot-grow"><b>${say}</b><div class="grow-bar"><i style="width:${done ? 100 : Math.round((Math.max(m, POT_STEP[c]) / end) * 100)}%"></i></div>
+      ${done ? `<button type="button" class="help-manual-btn" data-potswap>${t('🌼 換一顆種子（1 朵野花）')}</button>` : ''}</div>`;
+  }
+  async potSwap() {
+    if (this._busy) return;
+    this._busy = true;
+    const r = await this.d.request('potSwap', {});
+    this._busy = false;
+    if (!r?.ok) return this.d.toast(r?.reason === 'flower' ? t('🌼 還沒有野花，去草地上採一朵吧') : t('沒弄成，再試一次吧'));
+    this.info.pot = r.pot;
+    this.d.potted(r);
+    this.d.toast(t('🌱 種下新種子，這次會開什麼花呢'));
+    this.#done();
+  }
   /** 換假髮的顏色；live＝手指還在色盤上拖，先不存、不重畫清單 */
   hairColor({ rgb = null, acc = null, reset = false }, live = false) {
     const shown = this.shown();
@@ -187,7 +211,7 @@ export class FittingRoom {
     }
     const fl = [['all', t('都看')], ['own', t('我有的')], ['can', t('買得起')], ...(this.info.looks.size ? [['pass', t('🎫 月票')]] : [])];
     const flt = slot === 'set' ? '' : `<div class="fit-kinds">${kinds}<select data-flt aria-label="${t('篩選')}" class="${this.filter === 'all' ? '' : 'on'}">${fl.map(([id, zh]) => `<option value="${id}"${this.filter === id ? ' selected' : ''}>${zh}</option>`).join('')}</select></div>`;
-    return `${this.tabs()}${this.#paint(slot, shown)}${this.#kite(slot, shown)}${flt}${body}<button type="button" class="help-manual-btn wd-all" id="wd-all">${t('📖 看還沒拿到的造型')}</button>${this.#tidyBtn()}${this.#bar()}`;
+    return `${this.tabs()}${this.#paint(slot, shown)}${this.#kite(slot, shown)}${this.#pot(slot, shown)}${flt}${body}<button type="button" class="help-manual-btn wd-all" id="wd-all">${t('📖 看還沒拿到的造型')}</button>${this.#tidyBtn()}${this.#bar()}`;
   }
   /** 🗑️ 作者帳號才有：整理衣櫃 */
   #tidyBtn() {
@@ -239,6 +263,7 @@ export class FittingRoom {
     if (os.some((o) => o.kind === 'bugsuit')) return `<p class="fit-tip">${t('🐛 坐著不動 10 秒會結成蛹，站起來變蝴蝶 1 分鐘，再變回毛毛蟲')}</p>`;
     if (os.some((o) => o.st === 'raincoat')) return `<p class="fit-tip">${t('🌧️ 穿雨衣按「💃 跳舞」：頭上會下雨、小青蛙陪你踩水，雨停了有彩虹；拿雨傘、跟朋友一起跳更好玩')}</p>`;
     if (os.some((o) => o.kind === 'kite')) return `<p class="fit-tip">${t('🪁 在戶外會飛起來：跑步飛更高、跳一下會翻圈，朋友也在旁邊放會互相追。買一次，釣過的魚都能換')}</p>`;
+    if (os.some((o) => o.grow)) return `<p class="fit-tip">${t('🪴 戴著累積 30 分鐘，會從種子長到開花；開花後可以換種子再長')}</p>`;
     if (os.some((o) => o.kind === 'foil')) return `<p class="fit-tip">${t('🎈 走路會往後飄、跳一下往上彈、跳舞會跟著搖')}</p>`; // 12/29 作者「可」
     // 👘🍓🎓 12/29 月票造型的小特效（scene/wafuShow、sweetShow、springShow、schoolShow）
     const ids = new Set(os.map((o) => o.id));
@@ -251,6 +276,7 @@ export class FittingRoom {
       ids.has('sc_blazer') && t('📖 西裝外套：按「🤔 想一想」會浮出一本書和羽毛筆；朋友也穿，一起想會多一圈蠟燭'),
       ids.has('hf_dress') && t('🌸 襦裙：坐下來，身邊會落一圈櫻花'),
       ids.has('hf_robe') && t('🎋 書生長衫：坐下來會展開摺扇，飄出竹葉'),
+      ids.has('fl_basket') && t('🧺 提著走路，會飄下花瓣'),
       ids.has('mm_dress') && t('🧜‍♀️ 人魚裝：釣到魚會冒出泡泡和小珍珠，走路尾巴後面也有泡泡'),
     ].filter(Boolean);
     if (fx.length) return fx.map((x) => `<p class="fit-tip">${x}</p>`).join('');
@@ -312,7 +338,7 @@ export class FittingRoom {
       delete this.trying[o.slot];
       delete this.bare[o.slot];
       this.#setMine({ ...(lk.wear ?? {}), [o.slot]: id });
-    } else this.trying[o.slot] = { id, c: 0 };
+    } else this.trying[o.slot] = { id, c: o.grow ? 4 : 0 }; // 🪴 試戴先看開花的樣子
     this.#done();
   }
   color(id, c) {
@@ -342,7 +368,7 @@ export class FittingRoom {
     let mine = items.length > 0 && !Object.keys(this.bare).length && off.length > 0;
     for (const o of items) {
       if (this.#owns(o)) (wear[o.slot] = o.id), delete this.trying[o.slot], (mine = true);
-      else this.trying[o.slot] = { id: o.id, c: 0 };
+      else this.trying[o.slot] = { id: o.id, c: o.grow ? 4 : 0 };
     }
     if (mine) this.#setMine(wear);
     this.#done();
@@ -419,6 +445,7 @@ export class FittingRoom {
     body.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => ((this.kind = b.dataset.kind === 'all' ? 'all' : Number(b.dataset.kind)), this.d.redraw())));
     body.querySelector('[data-flt]')?.addEventListener('change', (e) => ((this.filter = e.target.value), this.d.redraw()));
     body.querySelectorAll('[data-fcol]').forEach((b) => b.addEventListener('click', (e) => (e.stopPropagation(), this.color(b.dataset.id, Number(b.dataset.fcol)))));
+    body.querySelector('[data-potswap]')?.addEventListener('click', () => this.potSwap()); // 🪴
     body.querySelectorAll('[data-kite]').forEach((b) => b.addEventListener('click', () => this.color(this.shown().wear.hand, Number(b.dataset.kite)))); // 🪁
     body.querySelector('.kp-row .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     // 🎨 假髮選色

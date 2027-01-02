@@ -13,6 +13,7 @@ import { createBits } from './outfitBits.js';
 const TAU = Math.PI * 2;
 const BOW = { kimono_red: 'petal', haori_navy: 'leaf' };
 const SHOE = { zori_red: 'petal', geta_navy: 'leaf' };
+const HAND = { fl_basket: 'petal' }; // 🧺 5/1 手提花籃：走路掉花瓣
 export const LEAF = [0x8fc25e, 0xb4d878, 0x6fa852];
 const WHITE = new THREE.Color(1, 1, 1);
 const RUN = 3.9; // 走路 3、跑步 5.1（公尺／秒）
@@ -126,7 +127,7 @@ export function initWafuShow({ scene, people, pop, clack, low = false }) {
       for (const { key, fox, at, state, self } of people()) {
         const w = fox?.wearNow;
         const coat = wearing(w, 'coat', BOW);
-        const shoe = wearing(w, 'feet', SHOE);
+        const shoe = wearing(w, 'feet', SHOE) ?? wearing(w, 'hand', HAND);
         if (!coat && !shoe) continue;
         here.add(key);
         const s = seen.get(key) ?? { st: state, x: at.x, z: at.z, go: 0 };

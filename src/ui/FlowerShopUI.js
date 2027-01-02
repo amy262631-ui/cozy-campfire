@@ -1,10 +1,11 @@
 import { t } from '../i18n/i18n.js';
 import { GATHER_BY_ID } from '../game/gathering.js';
+import { POT_FLOWERS } from '../game/potHat.js';
 
 /**
  * 💐 5 月花店：門口復古花車、🌷 鬱金香小屋的大花燈、🐝 蜂巢小屋的蜂蜜桶（前端接線；規則 server/handlers/flowerCart.js）
  */
-export function setupFlowerShop({ net, hud, audio, actions, player, camp, remotes, popEmoji, took, gaze, inCamp }) {
+export function setupFlowerShop({ net, hud, audio, actions, player, camp, remotes, popEmoji, took, gaze, inCamp, home, look }) {
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   let busy = false;
 
@@ -58,7 +59,23 @@ export function setupFlowerShop({ net, hud, audio, actions, player, camp, remote
       setTimeout(() => drink(t('🍯 大家乾杯！甜甜的蜂蜜水')), 2100);
       return true;
     }
+    if (id === 'flocan') {
+      if (!g?.mesh?.userData.pop?.()) return true;
+      net.socket?.emit('homeFx', { g: id });
+      watered(g);
+      return true;
+    }
     return false;
+  }
+  /** 🚿 花店澆水壺：倒水，旁邊的花晃一晃、開出小花 */
+  function watered(g, quiet) {
+    audio.sfx('splash');
+    setTimeout(() => {
+      const n = home().waterNear(g);
+      if (quiet) return;
+      popEmoji(n ? '🌸' : '💧');
+      hud.toast(n ? pick([t('🌸 喝飽水，旁邊開出小花了'), t('🌼 花搖搖頭：好涼喔'), t('🌷 咕嚕咕嚕，花都站直了')]) : t('🚿 旁邊放花束桶、花瓶或花店木架，澆水會開小花'), 3500);
+    }, 900);
   }
   function drink(text) {
     actions.eatDish?.(0xf7b84a);
@@ -69,6 +86,7 @@ export function setupFlowerShop({ net, hud, audio, actions, player, camp, remote
   /** 同一間屋子的別人按的；回傳 true＝處理好了 */
   function other(id, g, gd) {
     if (g === 'tuliplamp') return gd?.mesh?.userData.pop?.() && audio.sfx('bell'), true;
+    if (g === 'flocan') return gd?.mesh?.userData.pop?.() && watered(gd, true), true;
     if (g !== 'honeytap') return false;
     if (!gd?.mesh?.userData.pop?.()) return true;
     audio.sfx('tap');
@@ -76,5 +94,19 @@ export function setupFlowerShop({ net, hud, audio, actions, player, camp, remote
     setTimeout(() => (actions.state === 'free' || actions.state === 'sit' ? drink(t('🍯 {name} 請你喝一杯蜂蜜水', { name })) : hud.toast(t('🍯 {name} 請你喝一杯蜂蜜水', { name }), 3500)), 2100);
     return true;
   }
-  return { cartOptions, cartFx, gadget, other };
+  /** 🐝 小蜂箱花圃：小蜜蜂排成一圈轉給你看 */
+  function bees(yard) {
+    if (!yard.obj?.userData.buzz?.()) return;
+    audio.sfx('tap');
+    popEmoji('🐝');
+    hud.toast(pick([t('🐝 嗡嗡～小蜜蜂跳圓圈舞給你看'), t('🍯 小蜜蜂說：今天的花很香'), t('🐝 嗡嗡嗡，牠們在說你好')]), 3500);
+  }
+  // 🪴 盆栽帽長大了
+  net.on('potGrow', ({ c, wearC } = {}) => {
+    look.wearC(wearC);
+    popEmoji(c < 4 ? '🌱' : ['💗', '🌻', '🌷'][c - 4]);
+    audio.sfx(c < 4 ? 'tap' : 'bell');
+    hud.toast(c < 4 ? [null, t('🌱 帽子上的種子發芽了'), t('🌿 盆栽帽長出葉子了'), t('🌷 盆栽帽有花苞了，快開花了')][c] : t('🎉 盆栽帽開花了！是{f}', { f: t(POT_FLOWERS[c - 4]) }), 4000);
+  });
+  return { bees, cartOptions, cartFx, gadget, other };
 }

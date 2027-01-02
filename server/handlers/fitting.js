@@ -68,6 +68,10 @@ export function createFitting(api) {
       const o = OUTFIT_BY_ID[String(d?.wear?.[s] ?? '')];
       if (!o || o.slot !== s || !wal.outfits?.includes(o.id)) continue;
       wear[s] = o.id;
+      if (o.grow) {
+        if (wal.wearC?.[o.id]) wearC[o.id] = wal.wearC[o.id]; // 🪴 長到哪是伺服器算的
+        continue;
+      }
       const c = Math.floor(Number(d?.wearC?.[o.id]) || 0);
       if (c > 0 && okC(o, c) && (o.fishPick ? kiteMine(c, wal.dex, wal.shiny) : o.src !== 'fish' || api.colsOf(wal, o.id).includes(c))) wearC[o.id] = c;
     }

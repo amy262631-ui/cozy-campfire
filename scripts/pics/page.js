@@ -143,6 +143,7 @@ window.take = (path) => {
       }
       return shoot(g, { yaw: 0.45, up: 0.42, zoom: 1.12 });
     }
+    if (o.grow) return g.add(buildOutfit(`${o.id}~4`)), shoot(g, VIEW.head); // 🪴 盆栽帽：拍開花的樣子
     if (o.slot === 'head' ? HEAD_ON.includes(o.kind) : ON[o.slot]) return onFox(o, key);
     g.add(buildOutfit(key));
     g.traverse((x) => x.userData.strap && (x.visible = false)); // 背帶單獨看很怪，不拍

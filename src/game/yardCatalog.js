@@ -51,6 +51,8 @@ export const YARD_ITEMS = [
   { id: 'fruit_tub', icon: '🌳', zh: '木桶果樹', price: 120, note: '種下搖樹拿到的種子，4 天長大、之後每天結果，朋友路過可以幫忙澆水', from: '2027-03-15' },
   // 💐 2027/5/1 復古花車（作者 1/2「超美」）：路過的朋友每天拿一朵野花；買了永久；模型 rooms/flowerCart.js、規則 server/handlers/flowerCart.js
   { id: 'flower_cart', icon: '💐', zh: '復古花車', price: 1050, note: '條紋篷子下擺滿鮮花的小推車，路過的朋友每天可以拿走一朵野花', from: '2027-05-01' },
+  // 🐝 2027/5/1 小蜂箱花圃（作者 1/2「可以 好看」）：買了永久；模型 rooms/beeGarden.js
+  { id: 'bee_garden', icon: '🐝', zh: '小蜂箱花圃', price: 300, note: '三層小蜂箱旁邊種滿花，小蜜蜂會繞著花飛來飛去', from: '2027-05-01' },
   // ---- 🏮 2027 元宵花燈（作者 12/23）：自己做、不佔格子、每家最多 2 盞；規則 game/lantern.js、模型 rooms/lanternYard.js ----
   { id: 'lan_rabbit', icon: '🐰', zh: '小兔子花燈', price: 0, craft: 'lan', slot: 'door', note: '圓滾滾的小兔子紙燈籠，長耳朵會跟著風晃', from: '2027-02-12' },
   { id: 'lan_goat', icon: '🐑', zh: '小羊花燈', price: 0, craft: 'lan', slot: 'door', note: '2027 羊年的小羊燈籠，一身捲捲的毛', from: '2027-02-12' },
@@ -124,6 +126,7 @@ export const YARD_USES = {
   cny_lion: { use: ['lion'] }, // 🦁 敲鼓
   fruit_tub: { use: ['tub'] }, // 🌳 種樹、採果、澆水（ui/FruitTreeUI.js）
   flower_cart: { use: ['flower'] }, // 💐 拿一朵野花
+  bee_garden: { use: ['bee'] }, // 🐝 跟小蜜蜂打招呼
   prank_box: { use: ['prank'] }, // 🎁 打開驚喜箱
   rain_path: { seats: [{ x: -0.27, y: 0.46, z: -0.33, face: 0 }, { x: 0.27, y: 0.46, z: -0.33, face: 0 }] }, // 💠 紙傘下的長椅
   sakura_tree: { seats: [{ x: -0.38, y: 0.46, z: 0.97, face: 0 }, { x: 0.38, y: 0.46, z: 0.97, face: 0 }] }, // 🌸 樹下長椅

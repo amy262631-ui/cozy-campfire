@@ -117,6 +117,7 @@ import { createCocoa } from './handlers/cocoa.js'; // ☕ 12/31 請新朋友喝�
 import { createParrots } from './handlers/parrots.js'; // 🦜 3/15 鸚鵡
 import { createSquirrels } from './handlers/squirrels.js'; // 🐿️ 4/2 松鼠搗蛋
 import { sqOn } from '../src/game/squirrel.js';
+import { createPotHat } from './handlers/potHat.js'; // 🪴 5/1 盆栽帽
 import { createFlowerCart } from './handlers/flowerCart.js'; // 💐 5/1 門口花車
 import { createFruitTrees } from './handlers/fruitTrees.js'; // 🌳 3/15 搖樹、木桶果樹
 import { createNightWater } from './handlers/nightWater.js'; // 🔦 12/11 夜間照水（12/25 開）
@@ -5007,6 +5008,7 @@ const hands = createHandHold({ io, bump: (k) => bump(k) }); // 🤝 12/26 牽手
 const squirrels = createSquirrels({ io, players, totals, saveJson, dayKey: () => dayKey(), hands, bump: (k) => bump(k), onGot: (vid) => titleCheckVid(vid), isEmpty: (rk) => !io.sockets.adapter.rooms.get(rk)?.size }); // 🐿️ 4/2 松鼠搗蛋
 setInterval(squirrels.tick, 1000);
 const parrots = createParrots({ dayKey: () => dayKey() }); // 🦜 3/15
+const potHat = createPotHat(); // 🪴 5/1
 const flowerCart = createFlowerCart({ dayKey: () => dayKey() }); // 💐 5/1
 const fruitTrees = createFruitTrees({ dayKey: () => dayKey() }); // 🌳 3/15
 const octo = createOctopus({ channels, io, key, players, saveJson, discover, giveTo }); // 🐙 12/12 章魚壺
@@ -5975,6 +5977,7 @@ io.on('connection', (socket) => {
             if (wal.cnt.zz % 60 === 0) titles.check(socket, wal);
           }
           if (wal.cnt.min % 60 === 0) titles.check(socket, wal);
+          if (wal.wear?.head) potGrew(); // 🪴 盆栽帽長大
           // 🌙 12/11 夜貓子：半夜 2～5 點（台北）待在營地的分鐘
           const nh = taipeiHour();
           if (nh >= 2 && nh < 5) {
@@ -7260,9 +7263,24 @@ io.on('connection', (socket) => {
     console.log(`[衣櫃] 作者拿掉 ${ids.length} 件造型`);
     ack?.({ ok: true, n: ids.length, toss: Object.keys(wal.toss).length, ...wearDone() });
   });
+  // 🪴 5/1 盆栽帽：戴著每分鐘長一點，換階段同房間的人也看得到
+  const potGrew = () => {
+    const c = potHat.minute(wal);
+    if (c == null) return;
+    player.oc = wearColorCodes(wal);
+    saveJson('players.json', players);
+    if (rkey) socket.to(rkey).emit('outfit', { id: socket.id, ot: player.ot, oc: player.oc });
+    for (const s2 of socketsOf(player.vid)) s2.emit('potGrow', { c, wearC: wal.wearC });
+  };
+  socket.on('potSwap', (_d, ack) => {
+    if (!wal || !player?.vid) return ack?.({ ok: false });
+    const r = potHat.swap(wal);
+    if (r.err) return ack?.({ ok: false, reason: r.err });
+    ack?.({ ok: true, ...wearDone(), basket: wal.bk ?? {}, pot: potHat.view(wal) });
+  });
   socket.on('fitInfo', (_d, ack) => {
     if (!wal) return ack?.({ ok: false });
-    ack?.({ ok: true, toss: isAuthorW(wal, player?.vid) ? Object.keys(wal.toss ?? {}).length : undefined, sets: wal.wsets ?? [], pass: fitting.hasPass(wal, player?.vid), looks: passLooksNow().map((o) => ({ id: o.id, price: o.price })) });
+    ack?.({ ok: true, pot: potHat.view(wal), toss: isAuthorW(wal, player?.vid) ? Object.keys(wal.toss ?? {}).length : undefined, sets: wal.wsets ?? [], pass: fitting.hasPass(wal, player?.vid), looks: passLooksNow().map((o) => ({ id: o.id, price: o.price })) });
   });
   socket.on('buyLooks', (data = {}, ack) => {
     if (!player?.vid || !wal) return ack?.({ ok: false, reason: 'noWallet' });
@@ -8337,7 +8355,7 @@ io.on('connection', (socket) => {
     ack?.({ ok: false });
   });
   // ⛺ 12/20 帳篷本身的小互動（吐司麵包屋的烤窯、麵包籃…）：同一頂帳篷裡的人都看得到動畫（作者：朋友去也能互動比較好玩）
-  const HOME_FX = new Set(['spidernest', 'onsenduck', 'toastoven', 'breadbasket', 'teastove', 'sugarjar', 'trainlever', 'ticketpunch', 'storybook', 'flybooks', 'lightwheel', 'towerscope', 'balloonrope', 'raincloud', 'bubblemachine', 'pearlshell', 'starcord', 'orrery', 'frogchoir', 'terusun', 'tuliplamp', 'honeytap', 'carousel', 'hotpot']);
+  const HOME_FX = new Set(['spidernest', 'onsenduck', 'toastoven', 'breadbasket', 'teastove', 'sugarjar', 'trainlever', 'ticketpunch', 'storybook', 'flybooks', 'lightwheel', 'towerscope', 'balloonrope', 'raincloud', 'bubblemachine', 'pearlshell', 'starcord', 'orrery', 'frogchoir', 'terusun', 'tuliplamp', 'honeytap', 'flocan', 'carousel', 'hotpot']);
   let lastHomeFx = 0;
   let lastVan = 0;
   const VAN_MS = 10 * 60 * 1000;

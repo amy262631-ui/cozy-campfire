@@ -298,6 +298,13 @@ export const OUTFITS = [
   { id: 'foil_trio', slot: 'hand', kind: 'foil', st: 'trio', c1: 0xf28a9c, c2: 0xffd76a, colors: [[0xf28a9c, 0xffd76a], [0xf9c4a4, 0xf6a9bd], [0xc3a5e6, 0x9cc4f2]], czh: ['繽紛', '蜜桃', '星空'], icon: '🎈', zh: '一束造型氣球', src: 'pass', month: '2027-02', price: 200 },
   // 🦜 2027/3/15 鸚鵡連帽斗篷（作者 12/31：月票，跟鸚鵡同一天開、之後一直賣；5 色＝5 隻鸚鵡；模型 player/outfitParrot.js）
   { id: 'prt_cape', slot: 'coat', kind: 'pcoat', st: 'parrotCape', c1: 0x7cc84a, c2: 0x4f9e3c, colors: [[0x7cc84a, 0x4f9e3c], [0x2f86d8, 0xffc62e], [0xe23c34, 0x2f7fd0], [0xffe97e, 0x8a909c], [0xfffdf8, 0xffdc3a]], czh: ['小鸚鵡綠', '金剛藍黃', '金剛紅', '玄鳳黃', '鳳頭白'], icon: '🦜', zh: '鸚鵡連帽斗篷', src: 'pass', set: 'parrot', month: '2027-03', stay: true, from: '2027-03-15', price: 230 },
+  // 💐 2027/5/1 花店（作者 1/2 看過模擬圖；模型 player/outfitFlower.js；小舖一色一買、月票買一次 3 色都能換）
+  { id: 'fl_apron', slot: 'coat', kind: 'pdress', st: 'florist', c1: 0xf5cf72, c2: 0xfff6e6, colors: [[0xf5cf72, 0xfff6e6], [0x9dbb8c, 0xfff3e2], [0x9db9dc, 0xfff3e2]], czh: ['奶油黃', '鼠尾草綠', '奶油藍'], icon: '💐', zh: '花店圍裙裝', src: 'fish', set: 'florist', from: '2027-05-01', price: 350 },
+  { id: 'fl_pot', slot: 'head', kind: 'phat', st: 'pot', grow: 1, c1: 0xdb946d, c2: 0x7fb069, icon: '🪴', zh: '會長大的盆栽帽', src: 'fish', set: 'florist', from: '2027-05-01', price: 275 },
+  { id: 'fl_basket', slot: 'hand', kind: 'pbasket', st: 'fbasket', c1: 0xe9788f, c2: 0xf9c3cd, colors: [[0xe9788f, 0xf9c3cd], [0xffb45e, 0xffe2a0], [0xa990de, 0xe2d6fa]], czh: ['莓果粉', '蜜桃橘', '薰衣草'], icon: '🧺', zh: '手提花籃', src: 'fish', set: 'florist', from: '2027-05-01', price: 275 },
+  { id: 'fl_dress', slot: 'coat', kind: 'pdress', st: 'bouquet', c1: 0xa9cdf0, c2: 0xf6c95a, colors: [[0xa9cdf0, 0xf6c95a], [0xe3c79f, 0x86a873], [0xc5b4ea, 0xf7a877]], czh: ['晴空藍', '焦糖奶油', '薰衣草'], icon: '💐', zh: '花束洋裝', src: 'pass', set: 'bouquet', month: '2027-05', price: 230 },
+  { id: 'fl_over', slot: 'coat', kind: 'psuit', st: 'gardener', c1: 0x7f9f6b, c2: 0xe9788f, colors: [[0x7f9f6b, 0xe9788f], [0x6f93bf, 0xffc24a], [0xb98a5c, 0x7fb069]], czh: ['草地綠', '丹寧藍', '泥土棕'], icon: '🌿', zh: '花匠吊帶褲', src: 'pass', set: 'bouquet', month: '2027-05', price: 230 },
+  { id: 'fl_clip', slot: 'clip', kind: 'pclip', st: 'ribClip', c1: 0xf08ea2, c2: 0xe9667f, colors: [[0xf08ea2, 0xe9667f], [0xfff0d2, 0xf5a3b4], [0xb39ae0, 0xd9c8f7]], czh: ['莓果粉', '奶油白', '薰衣草'], icon: '🎀', zh: '康乃馨緞帶夾', src: 'pass', set: 'bouquet', month: '2027-05', price: 100 },
 ];
 // 🪄 hold：12/18 作者「魔法少女三套明年推，先隱藏銷售，後面要改設計」→ 小舖、衣櫃、月票每月造型都先不出現（有的人照樣看得到自己的）
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish' && !o.gone); // gone：不賣了（12/18 女僕圍裙併進洋裝）
@@ -324,7 +331,7 @@ export const paintC = (rgb, acc = -1) => (rgb & 0xffffff) + 0x1000000 + (acc + 1
 /** → { rgb, acc }（acc＝色盤第幾個，-1＝照原本） */
 export const paintOfC = (c) => ({ rgb: c & 0xffffff, acc: (c >> 25) - 1 });
 /** 這件能不能用這個顏色 */
-export const okC = (o, c) => !!o?.colors?.[c] || (!!o?.fishPick && kiteOk(c)) || (!!o?.paint && (c === 0 || (Number.isInteger(c) && isPaintC(c) && ((c >> 24) & 1) === 1 && (c >> 25) <= (o.paint > 1 ? HAIR_PALETTE.length : 0))));
+export const okC = (o, c) => !!o?.colors?.[c] || (!!o?.fishPick && kiteOk(c)) || (!!o?.grow && potOk(c)) || (!!o?.paint && (c === 0 || (Number.isInteger(c) && isPaintC(c) && ((c >> 24) & 1) === 1 && (c >> 25) <= (o.paint > 1 ? HAIR_PALETTE.length : 0))));
 /** 換成第 c 個顏色的造型資料（不能換色、c 不對 → 原本那份） */
 export const colorOf = (o, c) => {
   if (o?.paint && c && okC(o, c)) {
@@ -357,6 +364,7 @@ export const outfitCode = (id) => (OUTFIT_BY_ID[id] ? OUTFITS.indexOf(OUTFIT_BY_
 export const outfitOfCode = (n) => OUTFITS[n - 1] ?? null;
 
 import { isXmasDay } from './season.js';
+import { potOk } from './potHat.js'; // 🪴 盆栽帽長到哪
 import { kiteOk } from './kite.js'; // 🪁 魚風箏選哪一條魚
 export const XMAS_OUTFITS = OUTFITS.filter((o) => o.src === 'xmas');
 export const CNY_OUTFITS = OUTFITS.filter((o) => o.src === 'cny'); // 🦁 2027/1 新年：連續上線每 3 天送 1 款

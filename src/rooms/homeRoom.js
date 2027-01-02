@@ -64,6 +64,7 @@ const GADGET_HINT = {
   honeytap: ['🍯', '接蜂蜜水', '接一杯蜂蜜水'], // 🐝 5/1 蜂巢小屋
   teru: ['☀️', '搖一搖', '搖一搖晴天娃娃'], // 🌧️ 4/1 春雨系列
   onsenduck: ['🦆', '戳小鴨', '戳一下小鴨'], // ♨️ 12/24 開湯小木桶
+  flocan: ['🚿', '澆水', '用澆水壺幫旁邊的花澆水'], // 💐 5/1 花店
   hydvase: ['💠', '換花色', '換繡球花的顏色'],
   balloonrope: ['🔥', '起飛', '拉繩子，讓熱氣球起飛'], // 🎈 12/23 熱氣球小屋
   radio: ['📻', '換歌', '轉收音機換一首歌'],
@@ -105,6 +106,8 @@ const GADGET_HINT = {
 };
 /** 保險：以後有家具漏了提示，也只顯示「✨ 互動」，不會卡死 */
 const gadgetHint = (id) => GADGET_HINT[id] ?? ['✨', '互動', '互動'];
+/** 🪑 坐著會前後搖的椅子 */
+const ROCKING = new Set(['rocking', 'mer_rocker', 'xm_reindeer', 'flo_chair']);
 /** 家具 id → 小互動種類（沒有就是不能互動） */
 export function gadgetKind(id) {
   if (['radio', 'guitar', 'telescope', 'fridge'].includes(id)) return id;
@@ -139,6 +142,7 @@ export function gadgetKind(id) {
   if (id === 'teapot' || id === 'mug' || id === 'eu_teacart' || id === 'cn_teatable') return 'tea'; // 🍵 作者 11/30：下午茶推車、茶几和茶具也能喝茶
   if (id === 'onsen_tub') return 'onsenduck'; // ♨️ 開湯小木桶：戳小鴨
   if (id === 'rain_teru') return 'teru'; // ☀️ 晴天娃娃
+  if (id === 'flo_can') return 'flocan'; // 🚿 5/1 花店澆水壺
   if (id === 'rain_vase') return 'hydvase'; // 💠 繡球花瓶
   if (id === 'chime' || id === 'shellchime') return 'chime';
   if (id.startsWith('tank')) return 'feed';
@@ -1047,7 +1051,7 @@ export function createHomeRoom({ lite = false } = {}) {
         const m = reuse.get(rk)?.pop() ?? buildFurniture(it.i, { disc: dc, rack: home.rack, color: it.c, fish: it.fish, mounts: mts, ready: pk, gf, bugs: bh, nest: sn, birds: roost.get(it) });
         m.userData.reuseKey = rk;
         if (lite) fuseStill(m, `${it.i}|${it.c ?? 0}${dc ? `|${dc}` : ''}`); // ⚡ 12/28 新的大件家具：每件合成一塊
-        if (lite && !COMPACT_NO.has(gadgetKind(it.i)) && (it.i === 'rocking' || it.i === 'mer_rocker' || it.i === 'xm_reindeer' || m.userData.tick || gadgetKind(it.i) || !isStill(m))) compactItem(m, { lamp: gadgetKind(it.i) === 'lamp' }); // ⚡ 會動、可以互動的：自己裡面合
+        if (lite && !COMPACT_NO.has(gadgetKind(it.i)) && (ROCKING.has(it.i) || m.userData.tick || gadgetKind(it.i) || !isStill(m))) compactItem(m, { lamp: gadgetKind(it.i) === 'lamp' }); // ⚡ 會動、可以互動的：自己裡面合
         m.visible = true;
         m.userData.upHidden = m.userData.underHidden = false;
         // 展示櫃裡的東西：跟著櫃子的方向排在架子上
@@ -1062,7 +1066,7 @@ export function createHomeRoom({ lite = false } = {}) {
         furnitureGroup.add(m);
         if (it.i === 'q_dice') diceSets.push(m); // 🎲 旁邊有人坐就玩起來（ui/diceParty.js）
         m.traverse((o) => o.userData.swim && swimmers.push(o));
-        if (it.i === 'rocking' || it.i === 'mer_rocker' || it.i === 'xm_reindeer') {
+        if (ROCKING.has(it.i)) {
           m.rotation.order = 'YXZ'; // 🪑 小搖椅：沿著椅子自己的前後方向搖
           rockingChairs.push(m);
         }
@@ -2137,6 +2141,17 @@ export function createHomeRoom({ lite = false } = {}) {
       feedUntil = performance.now() + 4000;
     },
     /** 🌱 澆水：植物左右晃一晃 */
+    /** 💐 花店澆水壺：旁邊 2.4 公尺內的花店盆花晃一晃、開出小花；回傳幾盆 */
+    waterNear(g) {
+      let n = 0;
+      for (const m of furnitureGroup.children) {
+        if (!g?.mesh || !m.userData.bloom || Math.abs(m.position.y - g.mesh.position.y) > 1.5 || Math.hypot(m.position.x - g.mesh.position.x, m.position.z - g.mesh.position.z) > 2.4) continue;
+        m.userData.wiggle = 1;
+        m.userData.bloom();
+        n++;
+      }
+      return n;
+    },
     wiggle(g) {
       if (g?.mesh) g.mesh.userData.wiggle = 1;
     },

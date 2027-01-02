@@ -261,6 +261,13 @@ export const FURNITURE_CATALOG = [
   { id: 'rain_vase', icon: '💠', zh: '繡球花瓶', price: 50, cat: 'plant', kind: 'small', color: false, from: '2027-04-01' },
   { id: 'rain_boots', icon: '🌼', zh: '雨靴花盆', price: 40, cat: 'plant', kind: 'small', color: false, from: '2027-04-01' },
   { id: 'rain_snail', icon: '🐌', zh: '蝸牛小凳', price: 60, cat: 'sit', color: false, top: 0.39, seat: 0.36, from: '2027-04-01' },
+  // 💐 2027/5/1 花店系列（作者 1/2；買了永久；模型 furnitureFlower.js）
+  { id: 'flo_shelf', icon: '🪴', zh: '花店木架', price: 150, cat: 'plant', wide: 0.8, backWall: true, color: false, from: '2027-05-01' },
+  { id: 'flo_bucket', icon: '💐', zh: '花束桶', price: 60, cat: 'plant', color: false, from: '2027-05-01' },
+  { id: 'flo_vase', icon: '🌹', zh: '康乃馨花瓶', price: 50, cat: 'plant', kind: 'small', color: false, from: '2027-05-01' },
+  { id: 'flo_can', icon: '🚿', zh: '花店澆水壺', price: 40, cat: 'deco', kind: 'small', color: false, from: '2027-05-01' }, // 按 E 澆水，旁邊的花店盆花會開小花
+  { id: 'flo_chair', icon: '🌸', zh: '花瓣搖椅', price: 80, cat: 'sit', seat: 0.42, seat2: false, pass: 1, color: false, from: '2027-05-01' }, // 坐著會搖
+  { id: 'flo_lamp', icon: '🌼', zh: '押花小夜燈', price: 80, cat: 'light', kind: 'small', pass: 1, color: false, from: '2027-05-01' },
   // 🐻 熊老闆 1/29～2/26 新貨（作者 12/23 定案；模型在 furnitureMerFeb.js）
   { id: 'mer_tanghulu', icon: '🍡', zh: '熊老闆的糖葫蘆架', cat: 'deco', mer: true, color: false },
   { id: 'mer_treasure', icon: '💰', zh: '聚寶盆財神熊', cat: 'deco', mer: true, color: false },

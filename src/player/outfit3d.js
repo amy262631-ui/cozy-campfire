@@ -1,6 +1,7 @@
 import { buildExtraOutfit, animateNY } from './outfitNY.js';
 import { buildPassWear } from './outfitPass.js';
 import './outfitRain.js'; // ☂️ 4 月雨天造型
+import './outfitFlower.js'; // 💐 5/1 花店
 import './outfitWalk.js'; // 👕 2、3 月一般造型（登記到 outfitPass）
 import './outfitMermaid.js'; // 🧜‍♀️ 3 月月票：珍珠人魚
 import { buildCnyOutfit, addKoiCharm, tangPattern, addTangTrim } from './outfitCNY.js';
@@ -344,9 +345,13 @@ export function buildOutfit(id, opts = {}) {
       buildPassWear(g, o.st === 'raincoat' && opts.long ? 'raincoat_l' : o.st, cIdx || 0); // ☂️ 長髮蓋住連帽時，不畫青蛙臉（不然眼睛會從頭髮穿出來）
       if (o.kind === 'pbrolly') g.userData.tall = true; // 拍照時鏡頭要拉遠
       break;
+    case 'pbasket': // 🧺 手提花籃（原點＝提把，掛在手下面）
+      buildPassWear(g, o.st, cIdx || 0);
+      for (const m of g.children) m.position.set(0.05, -0.02, 0.03);
+      break;
     case 'phat':
       buildPassWear(g, o.st, cIdx || 0);
-      g.userData.hatTop = o.st === 'knit' ? 0.8 : 0.42;
+      g.userData.hatTop = o.st === 'knit' ? 0.8 : o.st === 'pot' ? 0.78 : 0.42;
       g.userData.low = true; // 往後戴的帽子：戴假髮時不用抬那麼高
       break;
     case 'pbag':

@@ -1522,7 +1522,7 @@ async function init() {
     ['🎅', '鬍子', ['beard']],
     ['🦺', '背心・外套', ['vest', 'lifejacket', 'psuit', 'pcoat', 'boxbody', 'bugsuit']],
     ['👗', '洋裝', ['maiddress', 'mgdress', 'hdress', 'pdress']],
-    ['👜', '包包', ['docbag', 'bagpicnic', 'baground', 'bagbear', 'bagtote', 'bagtackle', 'bagmess']],
+    ['👜', '包包', ['docbag', 'bagpicnic', 'baground', 'bagbear', 'bagtote', 'bagtackle', 'bagmess', 'pbasket']],
     ['☂️', '雨傘', ['pbrolly']],
     ['🪁', '風箏', ['kite']],
     ['🎈', '氣球', ['foil']],
@@ -1575,6 +1575,7 @@ async function init() {
     toast: (m) => hud.toast(m, 4000),
     sfx: (n) => audio.sfx(n),
     needPass: () => (fishingUI.el.modal.classList.remove('show'), openPass()),
+    potted: (r) => ((look.wearC = r.wearC), (basket = r.basket), applyWear()), // 🪴
     bought: (r) => {
       look.outfits = r.outfits;
       look.wear = r.wear;
@@ -5700,6 +5701,7 @@ async function init() {
         );
       } else if (use === 'prank') opts.push({ label: t('🎁 打開驚喜箱'), fn: async () => (await net.request('prankBox', { hid }))?.ok || hud.toast(t('盒子剛被打開過，等一下再試')) });
       else if (use === 'flower') opts.push(...(await flowerUI.cartOptions(hid, mine, yard)));
+      else if (use === 'bee') opts.push({ label: t('🐝 跟小蜜蜂打招呼'), fn: () => flowerUI.bees(yard) });
       else if (use === 'lion') opts.push({ label: t('🥁 敲鼓，叫舞獅起來'), fn: async () => (await net.request('lionDrum', { hid }))?.ok || hud.toast(t('舞獅還在表演，等一下再敲')) });
       else if (use === 'bike') opts.push({ label: t('🚲 騎上去（營地裡跑比較快）'), fn: () => actions.ride() });
       else if (use === 'canoe') opts.push({ label: t('🛶 划到湖畔碼頭'), fn: () => hud.onGo('lake_dock') });
@@ -11434,7 +11436,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   const openSpiderNest = setupSpiderNest({ net, hud, audio, modal, home: () => homeRoom.home, basket: () => basket, setBasket: (b) => (basket = b), bugBook: () => bugBook, popEmoji });
   let storyAt = 0; // 📖 上一句小故事
   let flowerGaze = () => {};
-  flowerUI = setupFlowerShop({ net, hud, audio, actions, player, camp: rooms.campground, remotes, popEmoji, gaze: (ms) => flowerGaze(ms), inCamp: () => roomMgr?.current?.id === 'campground', took: (r) => { for (const q of r.items) (basket[q.id] = q.count), gdex.add(q.id); } });
+  flowerUI = setupFlowerShop({ home: () => rooms.home, look: { wearC: (c) => ((look.wearC = c), applyWear()) }, net, hud, audio, actions, player, camp: rooms.campground, remotes, popEmoji, gaze: (ms) => flowerGaze(ms), inCamp: () => roomMgr?.current?.id === 'campground', took: (r) => { for (const q of r.items) (basket[q.id] = q.count), gdex.add(q.id); } });
   let gazeIv = 0; // 🌙 月亮屋抬頭看星空的計時
   actions.onGadget = async (id, mine, g) => {
     // ⛺ 12/20 吐司麵包屋：烤窯烤一片吐司（窯口火變大，1 秒多後吐司咻一聲跳到盤子上）、麵包籃聞一聞
