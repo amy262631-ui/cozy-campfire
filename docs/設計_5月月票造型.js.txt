@@ -27,7 +27,7 @@ function bouquet(g, o) {
   for (let i = 0; i < 9; i++) { const a = .62 + i * .63, y = .245 + (i % 2) * .03, rr = y > .26 ? .452 : .475, q = grp(g, Math.sin(a) * rr, y, Math.cos(a) * rr / 1.02, 1); q.rotation.set(.75, a, 0, 'YXZ'); for (const e of [-1, 1]) sp(q, .026, C(LEAF), e * .036, .002, .004, 1, .25, .5).rotation.y = e * .5; i % 3 ? (i % 3 > 1 ? daisy(q, 0, .012, 0, .62, 0xffffff) : carn(q, 0, .006, 0, .58, o.f2, true)) : carn(q, 0, .006, 0, .62, o.f1, true); }
 }
 const BQ = [
-  { c1: 0xf7b8c4, c2: 0xfde3e2, rb: 0xe4718a, f1: 0xe9788f, f2: 0xfcd0d6, f3: 0xffdf8a, f4: 0xfbd0d8 },
+  { c1: 0xa9cdf0, c2: 0xe3f0fc, rb: 0xf6c95a, f1: 0xffd466, f2: 0xfff6e0, f3: 0xffb36b, f4: 0xffe9a8 },
   { c1: 0xe3c79f, c2: 0xfff1d6, rb: 0x86a873, f1: 0xff9f86, f2: 0xffe6b8, f3: 0xffb36b, f4: 0xffe29a },
   { c1: 0xc5b4ea, c2: 0xece4fb, rb: 0x8f78c9, f1: 0xa990de, f2: 0xe2d6fa, f3: 0xf5a3b4, f4: 0xd8ccfa } ];
 const puff = (g, o) => { add(g, new THREE.SphereGeometry(.101, 18, 10, 0, TAU, 0, 1.9), C(mix(o.c1, 0xffffff, .25))); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; sp(g, .022, C(0xfffdf8), Math.sin(a) * .097, -.036, Math.cos(a) * .097, 1, .7, .7); } };

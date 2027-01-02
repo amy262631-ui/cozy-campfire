@@ -49,8 +49,8 @@ function florist(g, o) {
   for (const s of [-1, 1]) { const e = sp(g, .075, w, s * .078, .588, .2, 1.15, .24, .7); e.rotation.set(.75, s * .3, s * -.28); }
   carn(g, 0, .562, .268, .8, o.f1).rotation.x = 1.15;
 }
-const FL = [ // 康乃馨粉、鼠尾草綠、奶油藍
-  { c1: 0xf3a9b8, sk: 0xfff3e2, bow: 0xf3a9b8, f1: 0xe9788f, f2: 0xffdf8a },
+const FL = [ // 奶油黃、鼠尾草綠、奶油藍
+  { c1: 0xf5cf72, sk: 0xfff6e6, bow: 0xf5cf72, f1: 0xff9f86, f2: 0xffffff },
   { c1: 0x9dbb8c, sk: 0xfff3e2, bow: 0x9dbb8c, f1: 0xff9f86, f2: 0xfbd0d8 },
   { c1: 0x9db9dc, sk: 0xfff3e2, bow: 0x9db9dc, f1: 0xf5a3b4, f2: 0xffdf8a } ];
 regWear('florist', florist, FL, (g, o) => { sleeve(g, 0xfffaf0, o.c1); });
