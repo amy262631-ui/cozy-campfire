@@ -9124,4 +9124,7 @@ export const EN = {
   "👉 去小舖買": "👉 Buy at the shop",
   "🎫 月票造型": "🎫 Pass look",
   "🎫 有月票就能買，一直都有賣：小舖「🎫 月票」用松果買": "🎫 Buy any time with a pass: Shop → 🎫 Pass, paid in pinecones",
+  "營地的 Discord 群組": "The camp's Discord server",
+  "想找人一起釣魚、聊天、分享截圖，歡迎加入營地的 Discord！": "Looking for people to fish, chat and share screenshots with? Come join the camp's Discord!",
+  "👉 加入 Discord": "👉 Join the Discord",
 };

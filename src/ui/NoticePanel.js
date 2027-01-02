@@ -19,7 +19,14 @@ const PRESS_URL = 'https://metamoa.com/moazine/mistforest';
 /** 👥 作者 12/12：玩家自己開的臉書社團「迷霧森林攻略」，大家點連結就能去加入；感謝開社團、管社團的兩位玩家（名字照作者寫的，不翻譯） */
 const FB_GROUP_URL = 'https://www.facebook.com/groups/1334695775452948';
 const FB_THANKS = ['A.K.A.宇宙sama', '9999999萬月光麻糬'];
+/** 💬 作者 2027/1/2：營地的 Discord 群組，放在第二個分頁最上面給大家加入 */
+const DC_URL = 'https://discord.gg/kxhvprqaps';
 const PINNED = () => [
+  {
+    icon: '💬',
+    title: t('營地的 Discord 群組'),
+    html: `<span class="np-desc">${t('想找人一起釣魚、聊天、分享截圖，歡迎加入營地的 Discord！')}<br></span><a href="${DC_URL}" target="_blank" rel="noopener">${t('👉 加入 Discord')}</a>`,
+  },
   {
     icon: '👥',
     title: t('玩家開的臉書社團「迷霧森林攻略」'),
