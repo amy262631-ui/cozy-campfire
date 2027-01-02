@@ -9281,4 +9281,7 @@ export const EN = {
   "🐣 以後牠就叫「{n}」": "🐣 From now on its name is \"{n}\"",
   "🐣 名字拿掉了": "🐣 Name removed",
   "<kbd>E</kbd> 🐣 {n}": "<kbd>E</kbd> 🐣 {n}",
+  "小畫家套裝": "Little Painter Outfit",
+  "🎨 小畫家": "🎨 Little Painter",
+  "向日葵黃": "Sunflower yellow",
 };

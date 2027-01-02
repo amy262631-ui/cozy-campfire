@@ -16,7 +16,7 @@ const TABS = [
   ['head', '👒', '帽子'], ['neck', '🧣', '圍巾'], ['coat', '👗', '衣服'], ['hair', '💇', '頭髮'], ['clip', '📎', '髮夾'], ['face', '😊', '臉部'], ['set', '✨', '整套'],
   ['back', '🎒', '背後'], ['hand', '✋', '手拿'], ['feet', '👟', '鞋子'], ['apron', '🍳', '圍裙'], ['body', '🐾', '外型'], ['rod', '🎣', '釣竿'],
 ];
-const SETS = [['heart', '💖 愛心魔法少女'], ['chef', '👨‍🍳 廚師套裝'], ['detective', '🔍 偵探組'], ['watson', '🩺 助手組'], ['maid', '🎀 女僕裝'], ['ennichi', '🏮 緣日'], ['straw', '🍓 草莓蛋糕'], ['hanfu', '🌸 櫻花漢服'], ['mermaid', '🧜‍♀️ 珍珠人魚'], ['seaprince', '👑 小海王子'], ['school', '⚓ 水手學院'], ['duffel', '🧥 冬日牛角扣'], ['stroll', '👜 春日散步'], ['rain', '☂️ 雨天'], ['robot', '🤖 紙箱機器人'], ['parrot', '🦜 鸚鵡'], ['florist', '💐 花店'], ['bouquet', '💐 花束']];
+const SETS = [['heart', '💖 愛心魔法少女'], ['chef', '👨‍🍳 廚師套裝'], ['detective', '🔍 偵探組'], ['watson', '🩺 助手組'], ['maid', '🎀 女僕裝'], ['ennichi', '🏮 緣日'], ['straw', '🍓 草莓蛋糕'], ['hanfu', '🌸 櫻花漢服'], ['mermaid', '🧜‍♀️ 珍珠人魚'], ['seaprince', '👑 小海王子'], ['school', '⚓ 水手學院'], ['duffel', '🧥 冬日牛角扣'], ['stroll', '👜 春日散步'], ['rain', '☂️ 雨天'], ['robot', '🤖 紙箱機器人'], ['parrot', '🦜 鸚鵡'], ['florist', '💐 花店'], ['bouquet', '💐 花束'], ['painter', '🎨 小畫家']];
 const hex = (n) => `#${(n >>> 0).toString(16).padStart(6, '0')}`;
 const pic = (id, c = 0) => `/pics/o/${id}${c && !isPaintC(c) && !OUTFIT_BY_ID[id]?.fishPick && !OUTFIT_BY_ID[id]?.grow ? `~${c}` : ''}.webp`;
 

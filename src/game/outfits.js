@@ -305,6 +305,8 @@ export const OUTFITS = [
   { id: 'fl_dress', slot: 'coat', kind: 'pdress', st: 'bouquet', c1: 0xa9cdf0, c2: 0xf6c95a, colors: [[0xa9cdf0, 0xf6c95a], [0xe3c79f, 0x86a873], [0xc5b4ea, 0xf7a877]], czh: ['晴空藍', '焦糖奶油', '薰衣草'], icon: '💐', zh: '花束洋裝', src: 'pass', set: 'bouquet', month: '2027-05', price: 230 },
   { id: 'fl_over', slot: 'coat', kind: 'psuit', st: 'gardener', c1: 0x7f9f6b, c2: 0xe9788f, colors: [[0x7f9f6b, 0xe9788f], [0x6f93bf, 0xffc24a], [0xb98a5c, 0x7fb069]], czh: ['草地綠', '丹寧藍', '泥土棕'], icon: '🌿', zh: '花匠吊帶褲', src: 'pass', set: 'bouquet', month: '2027-05', price: 230 },
   { id: 'fl_clip', slot: 'clip', kind: 'pclip', st: 'ribClip', c1: 0xf08ea2, c2: 0xe9667f, colors: [[0xf08ea2, 0xe9667f], [0xfff0d2, 0xf5a3b4], [0xb39ae0, 0xd9c8f7]], czh: ['莓果粉', '奶油白', '薰衣草'], icon: '🎀', zh: '康乃馨緞帶夾', src: 'pass', set: 'bouquet', month: '2027-05', price: 100 },
+  // 🎨 2027/4 月票第 3 套（作者 1/2 16:49「可以」；模型 player/outfitPainter.js）
+  { id: 'pt_suit', slot: 'coat', kind: 'psuit', st: 'painter', c1: 0x7f9fc8, c2: 0xf2d9a8, colors: [[0x7f9fc8, 0xf2d9a8], [0xc9a06c, 0x8fb98c], [0x6f7f9a, 0xf5c65c]], czh: ['丹寧藍', '森林綠', '向日葵黃'], icon: '🎨', zh: '小畫家套裝', src: 'pass', set: 'painter', month: '2027-04', price: 230 },
 ];
 // 🪄 hold：12/18 作者「魔法少女三套明年推，先隱藏銷售，後面要改設計」→ 小舖、衣櫃、月票每月造型都先不出現（有的人照樣看得到自己的）
 export const FISH_OUTFITS = OUTFITS.filter((o) => o.src === 'fish' && !o.gone); // gone：不賣了（12/18 女僕圍裙併進洋裝）

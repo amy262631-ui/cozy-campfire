@@ -55,6 +55,7 @@ const FEET_SIT = [[-0.14, 0.07, 0.3], [0.14, 0.07, 0.3]]; // 坐下時腳伸到�
 const DOWN = new THREE.Vector3(0, -1, 0); // 袖子平常袖口朝下
 const SLEEVE_D = new THREE.Vector3();
 const NO_TURN = new THREE.Quaternion();
+const THICK = new Set(['painter', 'gardener']);
 const ARMS_REST = [[-0.29, 0.36, 0.1], [0.29, 0.36, 0.1]];
 const WIDE_COAT = ['maiddress', 'hdress', 'mgdress', 'pdress', 'pcoat']; // 👗 裙襬、下擺很寬的衣服
 const BAG_OUT = 0.06; // 👗 穿大裙子時，手提包再往外一點（手本身也張開 ARM_OUT）
@@ -1114,6 +1115,7 @@ export class ProceduralFox {
       }
     }
     this._bigBow = coatO?.kind === 'hdress';
+    this._thick = THICK.has(coatO?.st); // 🎨 背心比較厚：手放在外面
     const puff = coatO?.kind === 'hdress' || coatO?.kind === 'maiddress'; // 🎀 泡泡短袖
     if (coatO?.sleeve || puff) {
       for (const a of this.arms ?? []) {
@@ -2024,6 +2026,8 @@ export class ProceduralFox {
         const front = Math.abs(tg.x) < 0.24 || tg.z >= 0.22; // 拿東西時手在貝殼前面，不然在裙子兩邊
         tg = (this._mgTg ??= new THREE.Vector3()).set(front ? tg.x : i ? 0.37 : -0.37, front ? tg.y : tg.y + 0.03, front ? Math.max(tg.z, 0.4) : tg.z);
       }
+      // 🎨 背心、吊帶褲比較厚：垂著的手往外一點，不然埋在衣服裡看不到（作者：衣服要看得到手）
+      if (this._thick && tg.y < 0.55 && tg.z < 0.24 && Math.abs(tg.x) < 0.36) tg = (this._mgTg ??= new THREE.Vector3()).set(i ? 0.36 : -0.36, tg.y, Math.max(tg.z, 0.13));
       // 📦 頭套：跳舞、舉高時手在頭箱外面（比在臉前面的不用動，從電視窗看得到）
       if (this._boxH && tg.y >= 0.55 && tg.y < 1.3 && tg.z < 0.22 && Math.abs(tg.x) < 0.54) tg = (this._mgTg ??= new THREE.Vector3()).set(i ? 0.54 : -0.54, tg.y, tg.z);
       a.position.lerp(tg, P === 'throw' ? 1 - Math.exp(-20 * dt) : k);

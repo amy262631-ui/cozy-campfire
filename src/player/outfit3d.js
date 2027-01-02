@@ -2,6 +2,7 @@ import { buildExtraOutfit, animateNY } from './outfitNY.js';
 import { buildPassWear } from './outfitPass.js';
 import './outfitRain.js'; // ☂️ 4 月雨天造型
 import './outfitFlower.js'; // 💐 5/1 花店
+import './outfitPainter.js'; // 🎨 4 月月票：小畫家
 import './outfitWalk.js'; // 👕 2、3 月一般造型（登記到 outfitPass）
 import './outfitMermaid.js'; // 🧜‍♀️ 3 月月票：珍珠人魚
 import { buildCnyOutfit, addKoiCharm, tangPattern, addTangTrim } from './outfitCNY.js';

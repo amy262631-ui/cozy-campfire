@@ -109,8 +109,8 @@ function basket(g0, o) {
   for (const [t, x, y, z, c] of L) { const rx = z * 9, rz = -x * 7; if (t === 'c') { const q = carn(g, x, y, z, .62, c, true); q.rotation.set(rx, 0, rz); } else (t === 'd' ? daisy : tulip)(g, x, y, z, t === 'd' ? .72 : .78, c, rx, rz); }
 }
 regWear('fbasket', basket, [{ rb: 0xe9788f, f1: 0xe9788f, f2: 0xf9c3cd, f3: 0xffdf8a }, { rb: 0xffb45e, f1: 0xff9f86, f2: 0xffe2a0, f3: 0xffb36b }, { rb: 0xa990de, f1: 0xb79ae6, f2: 0xe2d6fa, f3: 0xf5a3b4 }]);
-const DS = { side: THREE.DoubleSide };
-const surf = (g, m, U, V, f) => { const P = [], I = []; for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) P.push(...f(i / U, j / V)); for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const e = j * (U + 1) + i; I.push(e, e + U + 1, e + 1, e + 1, e + U + 1, e + U + 2); } const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals(); return add(g, geo, m); };
+export const DS = { side: THREE.DoubleSide };
+export const surf = (g, m, U, V, f) => { const P = [], I = []; for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) P.push(...f(i / U, j / V)); for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const e = j * (U + 1) + i; I.push(e, e + U + 1, e + 1, e + 1, e + U + 1, e + U + 2); } const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals(); return add(g, geo, m); };
 const tri = (x) => 2 * Math.abs(2 * (x - Math.floor(x + .5))) - 1; // 摺紙的尖角
 /** 💐 花束洋裝：人就是一束花，脖子一圈花、身體是包裝紙、腰上綁緞帶 */
 function bouquet(g, o) {
