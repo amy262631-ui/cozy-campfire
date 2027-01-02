@@ -1,0 +1,87 @@
+import * as THREE from 'three';
+import { C, F, R, TAU, add, bodyR, bow, grp, lat, line, mix, on, regWear, skin, sleeve, sp } from '/home/claude/cozy-campfire/src/player/outfitPass.js';
+const LEAF = 0x7fb069, LEAF2 = 0x5f9455;
+/** 康乃馨（朝 +z 或 +y） */
+function carn(g, x, y, z, s, c, up) {
+  const k = grp(g, x, y, z, s); if (!up) k.rotation.x = F;
+  const l = mix(c, 0xffffff, .35);
+  for (const [r, yy, n, q, col] of [[.05, 0, 9, .027, c], [.033, .02, 7, .025, l], [.0, .036, 1, .026, c]]) for (let i = 0; i < n; i++) { const a = i / n * TAU + yy * 30; const e = sp(k, q, C(col), Math.cos(a) * r, yy, Math.sin(a) * r, 1, .72, 1); e.rotation.set(Math.sin(a) * .6, 0, -Math.cos(a) * .6); }
+  return k;
+}
+/* 花店圍裙裝 */
+function florist(g, o) {
+  const cr = C(0xfffaf0, { roughness: .95 }), m = C(o.c1, { roughness: .9 }), d = C(mix(o.c1, 0, .14)), w = C(0xfffdf8);
+  skin(g, cr, .6, 1.8, 0, TAU, .014); // 上衣
+  for (let i = -3; i <= 3; i++) if (Math.abs(i) > 1) line(g, [.56, .5, .44, .38].map((y) => on(i * .3, y, .016)), .0035, C(0xeaddc6));
+  // 裙子（上衣同色）＋圍裙蓋住前面三分之二
+  const sk = (k, c, y1, n, amp, p0 = 0, pl = TAU, top = .33) => {
+    const geo = new THREE.BufferGeometry(), P = [], I = [], V = 7, U = Math.round(90 * pl / TAU);
+    for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) { const a = p0 + pl * i / U, t = j / V, y = top + (y1 - top) * t, r = bodyR(top) + k + (.425 - bodyR(top)) * t ** .85 + Math.cos(a * n) * amp * t; P.push(Math.sin(a) * r, y, Math.cos(a) * r / 1.02); }
+    for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const e = j * (U + 1) + i; I.push(e, e + U + 1, e + 1, e + 1, e + U + 1, e + U + 2); }
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals(); return add(g, geo, c); };
+  sk(.014, C(o.sk, { side: THREE.DoubleSide }), .112, 20, .012);
+  sk(.03, C(o.c1, { side: THREE.DoubleSide }), .135, 14, .005, -2.1, 4.2);
+  const edge = (y, a0, k, r, c, n) => { const pts = []; for (let i = 0; i <= n; i++) { const a = -a0 + 2 * a0 * i / n, rr = .425 + k + Math.cos(a * 14) * .005; pts.push([Math.sin(a) * rr, y, Math.cos(a) * rr / 1.02]); } line(g, pts, r, C(c), n * 2); };
+  for (let i = 0; i < 27; i++) { const a = -2.08 + 4.16 * i / 26; const e = sp(g, .034, w, Math.sin(a) * .458, .135, Math.cos(a) * .449, 1, .85, .42); e.rotation.y = a; } // 荷葉邊
+  edge(.153, 2.08, .032, .009, mix(o.c1, 0, .14), 40);
+  // 胸前圍兜＋肩帶
+  const bib = new THREE.BufferGeometry(), P = [], I = [], U = 16, V = 8;
+  for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) { const y = .325 + .185 * j / V, hw = .66 - .1 * j / V; P.push(...on(-hw + 2 * hw * i / U, y, .028)); }
+  for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const e = j * (U + 1) + i; I.push(e, e + 1, e + U + 1, e + 1, e + U + 2, e + U + 1); }
+  bib.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); bib.setIndex(I); bib.computeVertexNormals(); add(g, bib, C(o.c1, { side: THREE.DoubleSide }));
+  line(g, Array.from({ length: 15 }, (_, i) => on(-.56 + 1.12 * i / 14, .508, .032)), .012, w, 30);
+  for (const s of [-1, 1]) {
+    line(g, [on(s * .5, .5, .034), on(s * .52, .56, .03), [s * .175, .612, .03], [s * .16, .6, -.11], on(Math.PI - s * .35, .5, .03), on(Math.PI + s * .1, .36, .032)], .0185, m, 30);
+    const [x, y, z] = on(s * .5, .488, .042); sp(g, .018, C(0xe8b85a, { roughness: .35 }), x, y, z, 1, 1, .5);
+  }
+  // 腰帶＋背後大蝴蝶結
+  const belt = []; for (let i = 0; i <= 40; i++) belt.push(on(i / 40 * TAU, .33, .034)); line(g, belt, .02, d, 60);
+  const bb = bow(g, 0, .335, -.39, 2.1, o.bow); bb.rotation.y = Math.PI;
+  // 兩個大口袋：左邊插花、右邊插剪刀
+  for (const s of [-1, 1]) {
+    const a = s * .5, k = grp(g, Math.sin(a) * .434, .228, Math.cos(a) * .428, 1, a); k.rotation.order = 'YXZ'; k.rotation.x = -.34;
+    add(k, new THREE.CapsuleGeometry(.056, .03, 5, 16), C(mix(o.c1, 0xffffff, .22)), 0, 0, 0, 1.18, .92, .24);
+    add(k, new THREE.CapsuleGeometry(.0105, .105, 4, 8), w, 0, .052, .01).rotation.z = F;
+    if (s < 0) { for (const [dx, dy, c, q] of [[-.034, .098, o.f1, .62], [.026, .112, o.f2, .68], [-.002, .078, 0xfffdf8, .5]]) carn(k, dx, dy, .012, q, c); for (const q of [-1, 1]) sp(k, .026, C(LEAF), q * .058, .078, .004, .55, 1.3, .3).rotation.z = -q * .6; }
+    else { for (const q of [-1, 1]) { const t = add(k, new THREE.TorusGeometry(.021, .0068, 7, 18), C(0xe9788f), q * .02, .088, .008, .85, 1.1, 1); t.rotation.z = -q * .3; line(k, [[q * .012, .066, .008], [0, .045, .008]], .006, C(0xcfd6da), 3); } }
+  }
+  // 圓領＋康乃馨別針
+  for (const s of [-1, 1]) { const e = sp(g, .075, w, s * .078, .588, .2, 1.15, .24, .7); e.rotation.set(.75, s * .3, s * -.28); }
+  carn(g, 0, .562, .268, .8, o.f1).rotation.x = 1.15;
+}
+const FL = [ // 康乃馨粉、鼠尾草綠、奶油藍
+  { c1: 0xf3a9b8, sk: 0xfff3e2, bow: 0xf3a9b8, f1: 0xe9788f, f2: 0xffdf8a },
+  { c1: 0x9dbb8c, sk: 0xfff3e2, bow: 0x9dbb8c, f1: 0xff9f86, f2: 0xfbd0d8 },
+  { c1: 0x9db9dc, sk: 0xfff3e2, bow: 0x9db9dc, f1: 0xf5a3b4, f2: 0xffdf8a } ];
+regWear('florist', florist, FL, (g, o) => { sleeve(g, 0xfffaf0, o.c1); });
+/* 花店頭巾（跟圍裙同色，小三角巾） */
+/* 會長大的盆栽帽 st 0 種子、1 發芽、2 長葉、3 花苞、4 開花 */
+function pot(g0, o) {
+  const g = grp(g0, 0, .285, -.02); g.rotation.set(-.1, 0, .06);
+  const t = C(0xdb946d, { roughness: .9 }), t2 = C(0xe9ab86), dk = C(0xc27a55);
+  lat(g, [[.0, .0], [.128, .0], [.137, .012], [.17, .165], [.168, .17]], t, 1);
+  lat(g, [[.168, .15], [.19, .153], [.194, .165], [.194, .2], [.188, .208], [.168, .208], [.164, .2]], t2, 1);
+  lat(g, [[.165, .192], [.1, .198], [0, .203]], C(0x7a5238), 1);
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .14 * Math.sqrt((i + .5) / 9); sp(g, .014, C(i % 2 ? 0x8f6344 : 0x66432d), Math.cos(a) * r, .202, Math.sin(a) * r, 1, .6, 1); }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; sp(g, .032, C(i % 2 ? LEAF : 0x95c47d), Math.sin(a) * .135, .008, Math.cos(a) * .135, 1, .45, 1); } // 底下一圈青苔，貼著頭
+  // 盆子的小臉：瞇眼微笑
+  for (const s of [-1, 1]) { line(g, [[s * .066, .082, .1445], [s * .05, .092, .148], [s * .034, .083, .1495]], .0055, C(0x5a3626), 8); sp(g, .015, C(0xf7b7a6), s * .083, .062, .131, 1.2, .7, .4); }
+  line(g, [[-.014, .066, .149], [0, .058, .149], [.014, .066, .149]], .005, C(0x5a3626), 8);
+  const leaf = (k, a, l, y, up = .5, c = LEAF) => { const q = grp(k, 0, y, 0, 1, a); const e = sp(q, l, C(c), 0, l * up, l * .85, .5, .16, 1); e.rotation.x = -up; const v = sp(q, l * .9, C(mix(c, 0xffffff, .3)), 0, l * up + l * .05, l * .85, .07, .15, .95); v.rotation.x = -up; };
+  const s = o.st;
+  if (s === 0) { const k = grp(g, .07, .2, .04); add(k, new THREE.CylinderGeometry(.006, .006, .12, 6), C(0xd9b083), 0, .05, 0); add(k, new THREE.BoxGeometry(.085, .055, .01), C(0xfff6e6), 0, .125, 0); sp(k, .012, C(0xe9788f), 0, .128, .006, 1, 1.25, .5); sp(g, .021, C(0xc99a5c), -.045, .212, .05, .8, 1, .8); }
+  if (s === 1) { line(g, [[0, .2, 0], [.004, .235, 0], [0, .262, 0]], .011, C(0x95c47d), 8); for (const q of [-1, 1]) { const e = sp(g, .04, C(0x95c47d), q * .037, .28, 0, 1, .32, .62); e.rotation.z = q * .5; } }
+  if (s >= 2) {
+    const h = [0, 0, .1, .17, .2][s]; line(g, [[0, .2, 0], [.008, .2 + h * .55, 0], [0, .2 + h, 0]], .012, C(LEAF2), 10);
+    const n = s === 2 ? 5 : 6; for (let i = 0; i < n; i++) leaf(g, i / n * TAU + .3, s === 2 ? .075 : .088, .205 + (i % 2) * .018, .55, i % 2 ? LEAF : LEAF2);
+    if (s === 2) for (const q of [-1, 1]) { const e = sp(g, .034, C(0x95c47d), q * .03, .312, 0, 1, .34, .6); e.rotation.z = q * .6; }
+  }
+  if (s === 3) { const y = .385; sp(g, .05, C(LEAF2), 0, y, 0, 1, .95, 1); sp(g, .043, C(o.f), 0, y + .032, 0, .92, 1.25, .92); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; sp(g, .024, C(LEAF), Math.cos(a) * .035, y + .022, Math.sin(a) * .035, .8, 1.7, .8); } }
+  if (s === 4) {
+    const k = grp(g, 0, .405, .012); k.rotation.x = .72;
+    if (o.k === 'sun') { for (const [r, n, l, c, yy] of [[.115, 16, .056, 0xffb52e, 0], [.098, 14, .05, 0xffd250, .014]]) for (let i = 0; i < n; i++) { const a = (i + yy * 30) / n * TAU; const e = sp(k, l, C(c), Math.cos(a) * r, yy, Math.sin(a) * r, 1, .18, .42); e.rotation.y = -a; } sp(k, .082, C(0x8a5a34), 0, .016, 0, 1, .42, 1); for (let i = 0; i < 20; i++) { const a = i * 2.4, r = .066 * Math.sqrt(i / 20); sp(k, .0095, C(i % 2 ? 0x6e4527 : 0xa87343), Math.cos(a) * r, .046 - r * .2, Math.sin(a) * r); } }
+    else if (o.k === 'carn') carn(k, 0, 0, 0, 2.15, o.f, true);
+    else if (o.k === 'tulip') { k.rotation.x = .22; sp(k, .082, C(o.f), 0, .05, 0, 1, 1.25, 1); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; sp(k, .058, C(i % 2 ? mix(o.f, 0xffffff, .25) : o.f), Math.cos(a) * .044, .072 , Math.sin(a) * .044, .8, 1.6, .8); } }
+  }
+}
+regWear('pot', pot, [{ st: 0 }, { st: 1 }, { st: 2 }, { st: 3, f: 0xf5a3b4 }, { st: 4, k: 'carn', f: 0xef8ba0 }, { st: 4, k: 'sun' }, { st: 4, k: 'tulip', f: 0xffb36b }]);
