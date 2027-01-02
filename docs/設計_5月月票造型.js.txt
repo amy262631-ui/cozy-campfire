@@ -29,7 +29,7 @@ function bouquet(g, o) {
 const BQ = [
   { c1: 0xa9cdf0, c2: 0xe3f0fc, rb: 0xf6c95a, f1: 0xffd466, f2: 0xfff6e0, f3: 0xffb36b, f4: 0xffe9a8 },
   { c1: 0xe3c79f, c2: 0xfff1d6, rb: 0x86a873, f1: 0xff9f86, f2: 0xffe6b8, f3: 0xffb36b, f4: 0xffe29a },
-  { c1: 0xc5b4ea, c2: 0xece4fb, rb: 0x8f78c9, f1: 0xa990de, f2: 0xe2d6fa, f3: 0xf5a3b4, f4: 0xd8ccfa } ];
+  { c1: 0xc5b4ea, c2: 0xece4fb, rb: 0xf7a877, f1: 0xffa479, f2: 0xfff1de, f3: 0xffd27a, f4: 0xa990de } ];
 const puff = (g, o) => { add(g, new THREE.SphereGeometry(.101, 18, 10, 0, TAU, 0, 1.9), C(mix(o.c1, 0xffffff, .25))); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; sp(g, .022, C(0xfffdf8), Math.sin(a) * .097, -.036, Math.cos(a) * .097, 1, .7, .7); } };
 regWear('bouquet', bouquet, BQ, puff);
 
