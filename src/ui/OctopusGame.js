@@ -116,6 +116,7 @@ export function setupOctopus({ net, hud, audio, actions, player, lake, found, se
     else layer.pull.cancel();
     setPose(res === 'ok');
     if (res === 'ok') {
+      el.hidden = true; // 👀 2027/1/2 作者：抓到的那一刻操控畫面就收掉，專心看章魚被舉起來
       // 🐙🦑 12/21 拉上來：舉在頭上 1.6 秒（大家看得到），再放下來
       const k = HELD_AQUA.findIndex(([, x]) => x.id === sp.id);
       setTimeout(() => {
