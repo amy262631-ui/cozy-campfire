@@ -1,0 +1,36 @@
+import * as THREE from 'three';
+import { C, F, R, TAU, add, bodyR, grp, line, mix, on, regWear, skin, sp } from '/home/claude/cozy-campfire/src/player/outfitPass.js';
+const DS = { side: THREE.DoubleSide };
+const surf = (g, m, U, V, f) => { const P = [], I = []; for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) P.push(...f(i / U, j / V)); for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const e = j * (U + 1) + i; I.push(e, e + U + 1, e + 1, e + 1, e + U + 1, e + U + 2); } const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals(); return add(g, geo, m); };
+/* 一片圓羽毛：根在上、往下垂，tilt 往外翹 */
+const fea = (g, a, y, r, w, h, tilt, c, tip) => { const q = grp(g, Math.sin(a) * r, y, Math.cos(a) * r, 1); q.rotation.set(-tilt, a, 0, 'YXZ'); sp(q, h * .6, C(c), 0, -h * .5, 0, w / (h * .6), 1, .15); if (tip) sp(q, h * .25, C(tip), 0, -h * .86, .004, w * .74 / (h * .25), 1, .28); sp(q, h * .4, C(mix(c, 0xffffff, .35)), 0, -h * .4, .012, .05, 1, .05); };
+/* 扶桑花（朝 +z） */
+const hib = (g, x, y, z, a, s, c, mid) => { const q = grp(g, x, y, z, s); q.rotation.set(-.15, a, 0, 'YXZ'); for (let i = 0; i < 5; i++) { const b = i / 5 * TAU + .3, e = sp(q, .042, C(c), Math.cos(b) * .04, Math.sin(b) * .04, 0, 1.05, .86, .28); e.rotation.z = b; const l = sp(q, .02, C(mix(c, 0xffffff, .45)), Math.cos(b) * .05, Math.sin(b) * .05, .009, 1.1, .6, .25); l.rotation.z = b; } sp(q, .018, C(mid), 0, 0, .012, 1, 1, .6); line(q, [[0, 0, .01], [.012, .014, .05]], .006, C(0xffd25a), 3); for (let i = 0; i < 4; i++) sp(q, .0075, C(0xffc02e), .012 + Math.cos(i * 1.6) * .008, .014 + Math.sin(i * 1.6) * .008, .05); };
+const mleaf = (g, a, y, r, s, c, rz) => { const q = grp(g, Math.sin(a) * r, y, Math.cos(a) * r, s); q.rotation.set(-.28, a, rz, 'YXZ'); for (let i = 0; i < 5; i++) { const t = (i - 2) * .46, e = sp(q, .07, C(i % 2 ? mix(c, 0xffffff, .1) : c), Math.sin(t) * .062, -.02 - Math.cos(t) * .055, 0, .4, 1, .13); e.rotation.z = t; } };
+function trop(g, o) {
+  const m = C(o.c1, { roughness: .9 }), d = C(mix(o.c1, 0, .14));
+  // 無袖上衣＋淺色肚子（像小鳥的肚子）＋小羽毛紋
+  skin(g, m, .6, 1.8, 0, TAU, .014);
+  surf(g, C(o.belly, DS), 18, 12, (u, t) => { const y = .325 + .135 * t, w = .74 * Math.sqrt(Math.max(.04, 1 - ((t - .1) / .95) ** 2)); return on((u * 2 - 1) * w, y, .024); });
+  for (const [y, n] of [[.412, 2], [.375, 3]]) for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * .23; line(g, [on(a - .055, y + .008, .03), on(a, y - .012, .031), on(a + .055, y + .008, .03)], .0045, C(mix(o.belly, o.c2, .55)), 6); }
+  // 短褲：圓鼓鼓，褲管收口
+  surf(g, C(o.sh, { roughness: .92, ...DS }), 48, 14, (u, t) => { const a = u * TAU, p = 1.64 + 1.5 * t, k = R + .024 + .04 * Math.min(1, t * 1.6); return [Math.sin(a) * Math.sin(p) * k * 1.02, .36 + Math.cos(p) * k * .87, Math.cos(a) * Math.sin(p) * k]; });
+  for (const s of [-1, 1]) { add(g, new THREE.CylinderGeometry(.17, .178, .11, 28, 1, true), C(o.sh, DS), s * .156, .125, .02); add(g, new THREE.TorusGeometry(.176, .0165, 8, 32), C(o.tip), s * .156, .075, .02).rotation.x = F; const a = s * .62; for (let i = 0; i < 3; i++) { const q = grp(g, ...on(s * (.45 + i * .34), .2 + (i % 2) * .045, .07), 1); q.rotation.set(.45, s * (.45 + i * .34), 0, 'YXZ'); for (let k = 0; k < 5; k++) { const b = k / 5 * TAU; sp(q, .0125, C(mix(o.sh, 0xffffff, .6)), Math.cos(b) * .016, Math.sin(b) * .016, 0, 1, 1, .4); } sp(q, .009, C(0xffd25a), 0, 0, .004, 1, 1, .5); } }
+  line(g, [.3, .25, .2, .15].map((y) => { const c = (y - .36) / (.87 * (R + .062)); return [0, y, Math.sqrt(1 - c * c) * (R + .064)]; }), .0045, C(mix(o.sh, 0, .18)), 12);
+  // 葉子腰帶：麻繩＋一圈葉子＋旁邊一朵扶桑花
+  for (const [a, z, rz, c] of [[-.82, .95, .5, 0x4f9a4c], [-.24, .85, -.55, 0x6fb35a], [-.52, 1.1, .05, 0x5aa850], [1.1, .8, .25, 0x6fb35a], [1.34, .9, -.2, 0x4f9a4c]]) mleaf(g, a, .335, .385, z, c, rz);
+  line(g, Array.from({ length: 45 }, (_, i) => on(i / 44 * TAU, .335 + Math.sin(i * 1.6) * .0025, .034)), .0155, C(0xd9b47c), 88); for (let i = 0; i < 40; i++) { const a = i / 40 * TAU, p = on(a, .335, .049); const e = sp(g, .012, C(0xc79a5e), ...p, .35, 1, .5); e.rotation.set(0, a, .6, 'YXZ'); }
+  { const a = -.52; hib(g, ...on(a, .34, .075), a, 1.3, o.fl, mix(o.fl, 0, .3)); }
+  // 兩層羽毛領
+  for (let i = 0; i < 17; i++) fea(g, (i + .5) / 17 * TAU, .548, .304, .072, .13, .6, o.row[1], o.tip);
+  for (let i = 0; i < 17; i++) fea(g, i / 17 * TAU, .585, .278, .064, .085, .72, o.row[0]);
+  line(g, Array.from({ length: 31 }, (_, i) => { const a = i / 30 * TAU; return [Math.sin(a) * .276, .588, Math.cos(a) * .27]; }), .0155, C(0xd9b47c), 48); for (const [a, c] of [[-.36, o.tip], [-.18, o.fl], [0, 0xffd25a], [.18, o.fl], [.36, o.tip]]) { sp(g, .021, C(c, { roughness: .4 }), Math.sin(a) * .296, .576 - Math.cos(a * 3) * .01, Math.cos(a) * .296); }
+}
+/* 小羽毛袖：肩膀上三片 */
+const arm = (g, o) => { add(g, new THREE.SphereGeometry(.092, 14, 8, 0, TAU, 0, 1.15), C(o.c1)); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, q = grp(g, Math.sin(a) * .07, .058, Math.cos(a) * .07); q.rotation.set(-.42, a, 0, 'YXZ'); sp(q, .05, C(i % 2 ? o.row[1] : o.row[0]), 0, -.034, .012, .66, 1, .2); } };
+regWear('trop', trop, [
+  { c1: 0x7cc84a, c2: 0x4f9e3c, belly: 0xfff0a0, sh: 0xf3dfb4, tip: 0x3a8ac0, row: [0xa4dc62, 0x6fbe44, 0x4f9e3c], fl: 0xff8a5c },
+  { c1: 0x3f98e8, c2: 0xe8a82a, belly: 0xffe08a, sh: 0xffdc86, tip: 0xffc62e, row: [0x6fb8f4, 0x2f86d8, 0x1f62b8], fl: 0xffffff },
+  { c1: 0xe8503f, c2: 0xe0a040, belly: 0xfff0d2, sh: 0x74abe0, tip: 0x2f7fd0, row: [0xffc93a, 0xe8503f, 0xc9372e], fl: 0xffe27a },
+  { c1: 0xb4bac4, c2: 0xe0b93a, belly: 0xfff6cf, sh: 0xffe58a, tip: 0xffe25a, row: [0xffe97e, 0xc3c8d1, 0x8a909c], fl: 0xff9a4a },
+  { c1: 0xfffaf0, c2: 0xe8c95a, belly: 0xffe98a, sh: 0x8fd0c4, tip: 0xffdc3a, row: [0xffe76a, 0xffffff, 0xfff6d0], fl: 0xff8f7a } ], arm);
