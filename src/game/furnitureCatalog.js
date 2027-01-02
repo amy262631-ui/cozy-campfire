@@ -439,6 +439,7 @@ export const FURNITURE_CATALOG = [
   { id: 'q_tro_clean', icon: '🏆', zh: '大掃除獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true },
   { id: 'q_tro_eggfest', icon: '🏆', zh: '雞蛋節獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true },
   { id: 'q_broom', icon: '🧹', zh: '小掃帚組', cat: 'deco', kind: 'small', quest: 1, trophy: true },
+  { id: 'egg_stand', icon: '🥚', zh: '彩蛋展示架', cat: 'deco', quest: 1, trophy: true, color: false }, // 🥚 3/26～28 彩蛋節集滿 8 種花紋送
   { id: 'q_eggbasket', icon: '🧺', zh: '彩蛋小籃子', cat: 'deco', kind: 'small', quest: 1, trophy: true },
   { id: 'q_tro_fishfest', icon: '🏆', zh: '釣魚大會獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true },
   { id: 'q_tro_cookday', icon: '🏆', zh: '料理日獎盃', cat: 'deco', kind: 'small', quest: 1, trophy: true },

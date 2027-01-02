@@ -115,6 +115,7 @@ import { createRideCarry } from './handlers/rideCarry.js';
 import { createHandHold } from './handlers/handHold.js'; // 🤝 12/26 牽手
 import { createCocoa } from './handlers/cocoa.js'; // ☕ 12/31 請新朋友喝熱可可
 import { createParrots } from './handlers/parrots.js'; // 🦜 3/15 鸚鵡
+import { createEggFest } from './handlers/eggFest.js'; // 🥚 3/26 彩蛋節
 import { createSquirrels } from './handlers/squirrels.js'; // 🐿️ 4/2 松鼠搗蛋
 import { sqOn } from '../src/game/squirrel.js';
 import { createPotHat } from './handlers/potHat.js'; // 🪴 5/1 盆栽帽
@@ -5007,6 +5008,8 @@ const cocoa = createCocoa({ io, players, dayKey: () => dayKey(), save: () => sav
 const hands = createHandHold({ io, bump: (k) => bump(k) }); // 🤝 12/26 牽手（最多 20 個人一串）
 const squirrels = createSquirrels({ io, players, totals, saveJson, dayKey: () => dayKey(), hands, bump: (k) => bump(k), onGot: (vid) => titleCheckVid(vid), isEmpty: (rk) => !io.sockets.adapter.rooms.get(rk)?.size }); // 🐿️ 4/2 松鼠搗蛋
 setInterval(squirrels.tick, 1000);
+const eggFest = createEggFest({ io, players, totals, saveJson, dayKey: () => dayKey(), nameOf: (v) => nameOfVid(v), bump: (k) => bump(k), notify: (v, by, e) => { awayLog(v, 'egg', by); for (const s of socketsOf(v)) s.emit('egFound', { name: nameOfVid(by), ...e }); }, gift: (v) => giveQuestFurn(v, 'egg_stand') }); // 🥚 3/26～28 彩蛋節
+setInterval(eggFest.tick, 8000);
 const parrots = createParrots({ dayKey: () => dayKey() }); // 🦜 3/15
 const potHat = createPotHat(); // 🪴 5/1
 const flowerCart = createFlowerCart({ dayKey: () => dayKey() }); // 💐 5/1
@@ -6156,6 +6159,7 @@ io.on('connection', (socket) => {
     if (rkey) socket.to(rkey).emit('spSpot', { id: socket.id, k: k ?? null });
   });
   squirrels.wire(socket, () => ({ player, wal, rkey, roomId })); // 🐿️
+  eggFest.wire(socket, () => ({ player, wal, roomId, chal })); // 🥚
   hands.wire(socket, () => ({ player, rkey, roomId, zone: campZone, owner: homeOwner }));
   cocoa.wire(socket); // ☕
   // 🚧 12/30 前端核對自己在哪裡（只回一個字，很省）
@@ -7779,6 +7783,7 @@ io.on('connection', (socket) => {
         io.emit('holGold', { name: player.name });
       }
       chal('hegg');
+      eggFest.extra(); // 🥚 3/28 雞蛋節：撿到的彩蛋，彩蛋節全營地那條也算
       return ack?.({ ok: true, egg: true, gold, gain: gold ? HOL_GOLD_GAIN : 0 });
     }
     const r = gotTrash(wal, player.vid, tr.item);

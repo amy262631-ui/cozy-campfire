@@ -92,6 +92,8 @@ import { setupLampBugs, bugSizeLine } from './ui/LampBugUI.js';
 import { setupCarousel } from './ui/carousel.js'; // 🎠 3/1 櫻花旋轉木馬
 import { setupTreasureMap } from './ui/TreasureMapUI.js'; // 🗺️ 1/25 每週藏寶圖
 import { tmOpen } from './game/treasureMap.js';
+import { setupEggFest } from './ui/EggFestUI.js'; // 🥚 3/26 彩蛋節
+import { EG_TABLE } from './game/eggFest.js';
 import { setupSquirrels } from './ui/SquirrelUI.js'; // 🐿️ 4/2 松鼠搗蛋
 import { mazeMakeup, mazeOpen } from './game/mistMaze.js';
 import { setupHandHold } from './ui/HandHold.js'; // 🤝 12/26 牽手
@@ -2143,6 +2145,7 @@ async function init() {
   for (const id of gatherRooms) rooms[id].gather.onFlip = () => refreshGather(); // 🦋 白天晚上換了：換一批（森林、湖邊）
   let lampRefresh = null;
   const carousel = setupCarousel({ net, hud, audio, popEmoji: (e) => popEmoji(e), inHome: () => roomMgr?.current === rooms.home }); // 🎠
+  let eggFest = null; // 🥚 3/26 彩蛋節（ui/EggFestUI.js）
   let squirrels = null; // 🐿️ 4/2 松鼠搗蛋（ui/SquirrelUI.js）
   let diceParty = null; // 🎲 12/29 迷你桌遊組（ui/diceParty.js）
   let starGaze = null; // 🔭 12/29 望遠鏡看星星（ui/StarGaze.js）
@@ -5130,6 +5133,14 @@ async function init() {
   rooms.lake_dock.nightWater.refresh = setupNightWater({ net, hud, audio, actions, player, remotes, lake: rooms.lake_dock, layer: () => rooms.lake_dock.nightWater, found, setCoins, social, get: () => ({ basket }), set: (o) => (({ basket = basket } = o), o.gdex && (gdex = new Set(o.gdex))) }).refresh; // 🔦 12/11 夜間照水（ui/NightWaterUI.js）
   lampRefresh = setupLampBugs({ net, hud, audio, actions, player, input, remotes, room: rooms.mist_forest, found, setCoins, tipOnce, addBug: (r) => ((basket[r.id] = r.count), (bugBook = r.bugs ?? bugBook), gdex.add(r.id), logToday({ gather: (todayLog.gather ?? 0) + 1 })), hasNet: () => rooms.mist_forest.gather.hasNet, noNet: () => rooms.mist_forest.gather.onNoNet?.(), inRoom: () => roomMgr?.current?.id === 'mist_forest' }).refresh; // 🔦 2/22 晚上照蟲（ui/LampBugUI.js）
   tmap = setupTreasureMap({ net, hud, audio, actions, player, scene, modal, confirmBuy: () => confirmBuy, tipOnce, roomId: () => roomMgr?.current?.id, groundY: (x, z) => Math.max(0, roomMgr?.current?.heightAt?.(x, z) ?? 0), getBasket: () => basket, setBasket: (b) => (basket = b), setHome: (h) => setMyHome(h), frame: bagFrame });
+  eggFest = setupEggFest({
+    net, hud, audio, actions, player, scene, modal, tipOnce,
+    popEmoji: (e) => popEmoji(e),
+    roomId: () => roomMgr?.current?.id,
+    busyRoom: () => !roomMgr || roomMgr.busy,
+    groundY: (x, z) => Math.max(0, roomMgr?.current?.heightAt?.(x, z) ?? 0),
+    setBasket: (b) => (basket = b),
+  });
   squirrels = setupSquirrels({
     net, hud, audio, actions, player, scene, tipOnce,
     popEmoji: (e) => popEmoji(e),
@@ -5142,7 +5153,7 @@ async function init() {
     holding: () => !!hand?.holding(),
     roomHas: () => actions.nearFire || ((h) => !!h && h[0] !== '🔦')(roomMgr?.current?.interactHint?.(actions)),
   });
-  actions.extraPrompt = () => tmap.prompt() ?? squirrels.prompt();
+  actions.extraPrompt = () => tmap.prompt() ?? eggFest.prompt() ?? squirrels.prompt();
   parrots = setupParrots({ net, hud, audio, player, remotes, bubbles, modal, confirmBuy: () => confirmBuy, tipOnce, getCoins: () => pinecones, setCoins: (n) => setCoins(n), getBasket: () => basket, setBasket: (b) => (basket = b), roomId: () => roomMgr?.current?.id, frame: bagFrame });
   if (myPt) parrots.setMine(myPt);
   fruitUI = setupFruitTrees({ net, hud, audio, actions, player, room: rooms.mist_forest, camp: rooms.campground, modal, tipOnce, refreshCamp: () => refreshCamp(), inRoom: () => roomMgr?.current?.id === 'mist_forest', took: (r) => { for (const q of r.items) (basket[q.id] = q.count), gdex.add(q.id); if (r.bugs) bugBook = r.bugs; logToday({ gather: (todayLog.gather ?? 0) + 1 }); } });
@@ -6774,7 +6785,7 @@ async function init() {
     openMerchant();
     return true;
   };
-  actions.beforeInteract = () => tryPillion() || campCar.tryOn() || tmap?.interact() || squirrels?.interact() || merBefore(); // 🚲 先看旁邊有沒有朋友在騎腳踏車
+  actions.beforeInteract = () => tryPillion() || campCar.tryOn() || tmap?.interact() || eggFest?.interact() || squirrels?.interact() || merBefore(); // 🚲 先看旁邊有沒有朋友在騎腳踏車
   const merNearMe = () => {
     for (const r of remotes.players.values()) if (r.mc && Math.hypot(r.pos.x - player.position.x, r.pos.z - player.position.z) < MER_NEAR) return true;
     return false;
@@ -12813,7 +12824,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (autoWalk.kind === 'lake' && rid === 'lake_dock') Object.assign(autoWalk, { kind: 'dock', best: Infinity, stuckT: 0, tries: 0 });
     if (autoWalk.hop && rid !== 'forest_main') return; // 正在回營火
     const okRoom = autoWalk.kind === 'dock' ? rid === 'lake_dock' : rid === 'forest_main';
-    if ((autoWalk.kind === 'xbox' || autoWalk.kind === 'snow' || autoWalk.kind === 'nytree' || autoWalk.kind === 'nywish' || autoWalk.kind === 'stage') && rid !== 'forest_main') return; // 🎁⛄ 換房間中，等到了營火廣場再走
+    if ((autoWalk.kind === 'xbox' || autoWalk.kind === 'snow' || autoWalk.kind === 'nytree' || autoWalk.kind === 'nywish' || autoWalk.kind === 'stage' || autoWalk.kind === 'egg') && rid !== 'forest_main') return; // 🎁⛄ 換房間中，等到了營火廣場再走
     // 🐛 12/22 坐著（烤完棉花糖還坐在木頭上）按「帶我去」沒反應 → 還沒開始走以前先幫他站起來；丟木頭的動作等它做完
     if (!input.userMoving && okRoom && actions.state !== 'free' && !autoWalk.go) {
       if (actions.state === 'addWood') return;
@@ -12823,8 +12834,8 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     if (input.userMoving || !okRoom || actions.state !== 'free') return stopAutoWalk();
     autoWalk.go = true;
     const p = player.position;
-    const tg = autoWalk.kind === 'pot' ? POT_POS : autoWalk.kind === 'stage' ? forest.stage.pos : autoWalk.kind === 'nytree' ? forest.wishTree.pos : autoWalk.kind === 'nywish' ? forest.shrineFront : autoWalk.kind === 'snow' ? forest.snowman.pos : autoWalk.kind === 'xbox' ? forest.xevBox.pos : autoWalk.kind === 'seat' ? ritualState.freeSeat() : autoWalk.kind === 'lake' ? ritualState.lakeGate : autoWalk.kind === 'dock' ? ritualState.dockEnd : autoWalk.kind === 'pond' ? (autoWalk.to ??= ritualState.pondSpot()) : { x: 0, z: 0 };
-    const stopAt = autoWalk.kind === 'pot' ? 1.2 : autoWalk.kind === 'stage' ? 0.9 : autoWalk.kind === 'nytree' ? 2.6 : autoWalk.kind === 'nywish' ? 1.2 : autoWalk.kind === 'snow' ? 2.4 : autoWalk.kind === 'xbox' ? 1.3 : autoWalk.kind === 'seat' ? 0.75 : autoWalk.kind === 'lake' ? 0 : autoWalk.kind === 'pond' ? 0.3 : autoWalk.kind === 'dock' ? 0.8 : 2.4;
+    const tg = autoWalk.kind === 'pot' ? POT_POS : autoWalk.kind === 'egg' ? EG_TABLE : autoWalk.kind === 'stage' ? forest.stage.pos : autoWalk.kind === 'nytree' ? forest.wishTree.pos : autoWalk.kind === 'nywish' ? forest.shrineFront : autoWalk.kind === 'snow' ? forest.snowman.pos : autoWalk.kind === 'xbox' ? forest.xevBox.pos : autoWalk.kind === 'seat' ? ritualState.freeSeat() : autoWalk.kind === 'lake' ? ritualState.lakeGate : autoWalk.kind === 'dock' ? ritualState.dockEnd : autoWalk.kind === 'pond' ? (autoWalk.to ??= ritualState.pondSpot()) : { x: 0, z: 0 };
+    const stopAt = autoWalk.kind === 'pot' ? 1.2 : autoWalk.kind === 'egg' ? 1.5 : autoWalk.kind === 'stage' ? 0.9 : autoWalk.kind === 'nytree' ? 2.6 : autoWalk.kind === 'nywish' ? 1.2 : autoWalk.kind === 'snow' ? 2.4 : autoWalk.kind === 'xbox' ? 1.3 : autoWalk.kind === 'seat' ? 0.75 : autoWalk.kind === 'lake' ? 0 : autoWalk.kind === 'pond' ? 0.3 : autoWalk.kind === 'dock' ? 0.8 : 2.4;
     let dx = tg.x - p.x;
     let dz = tg.z - p.z;
     const d = Math.hypot(dx, dz);
@@ -12991,6 +13002,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     zzz.update(dt);
     plazaZzz.update(dt);
     tmap?.update(dt, elapsed); // 🗺️ 靠近才看得到 ✕
+    eggFest?.update(dt, elapsed); // 🥚
     squirrels?.update(dt, elapsed); // 🐿️
     diceParty?.update(dt);
     bubbles.update(dt, (id, v) => diceParty?.headOf(id, v) || (parrots?.headOf(id, v) ?? headOf(id, v))); // 🦜 鸚鵡的泡泡在鸚鵡頭上
@@ -13008,7 +13020,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       else if (actions.state === 'free' && riderNear()) mobile.setInteract(['🚲', t('坐後座')]);
       else if (campCar.near()) mobile.setInteract(['🚙', t('上車')]); // 12/22 作者：平板沒有上車按鈕，要按「拜訪」才能上
       else mobile.setInteract(actions.state === 'free' || actions.seat || (actions.state === 'sofa' && actions.dineSeat) || (roomMgr.current === rooms.home && (actions.state === 'sofa' || actions.state === 'piano')) ? // 🍵🎹 作者 11/30：手機坐著也要有「喝茶」「再彈一段」按鈕
-         (tmap?.hint() ?? squirrels?.hint() ?? roomMgr.current.interactHint?.(actions) ?? null) : null); // 坐在圓木上：互動按鈕變成「起身」
+         (tmap?.hint() ?? eggFest?.hint() ?? squirrels?.hint() ?? roomMgr.current.interactHint?.(actions) ?? null) : null); // 坐在圓木上：互動按鈕變成「起身」
       // 🌱 12/17 作者：新手做到「烤一個棉花糖」時，手機一直亮的是「添柴」（E）→ 這一步改亮「🍡 烤」（F）
       const rh = actions.state === 'drive' ? ['📯', t('叭叭')] : (roomMgr.current.roastHint?.(actions) ?? null);
       const kidRoast = ritual?.active && ritual.task?.on === 'roast' && rh !== false;

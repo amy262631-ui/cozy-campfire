@@ -94,16 +94,17 @@ export function createAway(api) {
     for (const e of keep) {
       const n = api.nameOfVid(e.v) || '?';
       const fresh = e.at > seen;
-      if (TENT.includes(e.k) || e.k === 'bottle') {
+      if (TENT.includes(e.k) || e.k === 'bottle' || e.k === 'egg') {
         const d = api.dayKey(new Date(e.at));
-        const id = e.k === 'bottle' ? `b${d}${e.x}` : d;
+        const id = e.k === 'bottle' ? `b${d}${e.x}` : e.k === 'egg' ? `e${d}` : d; // egg：彩蛋節藏的蛋被找到（3/26～28），同一天合成一則
         let g = group.get(id);
-        if (!g) group.set(id, (g = e.k === 'bottle' ? { k: 'bottle', x: e.x ?? '', names: [] } : { k: 'tent' })), out.push(g);
+        if (!g) group.set(id, (g = e.k === 'bottle' ? { k: 'bottle', x: e.x ?? '', names: [] } : e.k === 'egg' ? { k: 'egg', names: [], n: 0 } : { k: 'tent' })), out.push(g);
         g.at = e.at;
         g.new ||= fresh;
         if (e.k === 'dine') (g.dine ??= []).push({ n, x: e.x ?? '' });
         else {
-          const L = e.k === 'bottle' ? g.names : (g[e.k] ??= []);
+          if (e.k === 'egg') g.n++;
+          const L = e.k === 'bottle' || e.k === 'egg' ? g.names : (g[e.k] ??= []);
           if (!L.includes(n)) L.push(n);
         }
         continue;

@@ -10330,6 +10330,32 @@ body.building .cocoa-pill, body.shop-open .cocoa-pill { display: none; }
 .sq-camp em { position: relative; display: block; font-size: 12px; line-height: 20px; font-weight: 700; font-style: normal; }
 @media (max-height: 500px) { .sq-card { bottom: 70px; } }
 
+/* 🥚 3/26 彩蛋節 */
+.eg-card .sq-row img, .eg-book .sq-row img { padding: 2px; box-sizing: border-box; }
+.eg-big { display: block; height: 76px; margin: -46px auto 2px; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4)); }
+.eg-mini { height: 26px; margin-right: 6px; vertical-align: middle; }
+.eg-ui { text-align: center; }
+.eg-ui b { display: block; margin: 4px 0 6px; font-size: 14px; }
+.eg-top { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: left; }
+.eg-pats, .eg-cols { display: grid; grid-template-columns: repeat(4, 44px); gap: 6px; }
+.eg-pats button, .eg-cols button { width: 44px; height: 44px; padding: 3px; border: 2px solid transparent; border-radius: 12px; background: rgba(255, 245, 230, 0.1); cursor: pointer; }
+.eg-pats img { display: block; height: 100%; margin: auto; }
+.eg-cols button { height: 34px; }
+.eg-pats .on, .eg-cols .on { border-color: #ffc861; box-shadow: 0 0 0 2px rgba(255, 200, 97, 0.35); }
+.eg-need { display: block; margin: 10px 0 6px; font-size: 13px; }
+.eg-left { flex: none; width: 124px; text-align: center; }
+.eg-left > img { width: 92px; }
+.eg-go { width: 100%; min-height: 46px; margin-top: 8px; }
+.eg-go:disabled { opacity: 0.45; }
+.eg-left small { display: block; margin-top: 4px; font-size: 12px; opacity: 0.85; }
+.eg-chip { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.eg-chip[hidden] { display: none; }
+.eg-chip img { height: 30px; }
+.eg-hold { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding: 7px 10px; border-radius: 12px; background: rgba(255, 214, 150, 0.14); font-size: 13px; text-align: left; }
+.eg-hold img { height: 34px; }
+.eg-book { margin-top: 12px; }
+@media (max-width: 430px) { .eg-top { gap: 10px; } .eg-left { width: 108px; } .eg-pats, .eg-cols { grid-template-columns: repeat(4, 42px); gap: 5px; } .eg-pats button, .eg-cols button { width: 42px; } }
+
 /* ↩️ 12/27 主人回覆留言（留言本、郵筒） */
 .nr { margin-top: 7px; text-align: left; }
 .nr-box { position: relative; padding: 6px 30px 7px 9px; border-left: 3px solid #ffc861; border-radius: 4px 10px 10px 4px; background: rgba(255, 200, 97, 0.13); }

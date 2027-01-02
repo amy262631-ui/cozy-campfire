@@ -95,6 +95,7 @@ export function setupInbox({ net, hud, audio, modal, updNews, replyNote, openSup
     if (r.k === 'noteRe') return { icon: '↩️', b: t('{name} 回覆了你的留言', { name: r.n }), s: q(r.x), act: null };
     if (r.k === 'reply') return { icon: '✉️', b: t('{name} 回了你的漂流瓶', { name: r.n }), s: q(r.x), act: ['bottle', t('看')] };
     if (r.k === 'bottle') return { icon: '💌', b: t('你的漂流瓶收到 {n} 顆愛心', { n: r.names.length }), s: `${q(`${r.x}⋯`)} ${who(r.names)}`, act: ['bottle', t('看')] };
+    if (r.k === 'egg') return { icon: '🥚', b: t('你藏的彩蛋被找到 {n} 顆', { n: r.n }), s: who(r.names), act: null };
     if (r.k === 'sup') return { icon: '🛠️', b: t('作者回覆你的來信了'), s: q(r.x), act: ['sup', t('看')] };
     // 🏕️ 帳篷：同一天的合成一則
     const bits = [];
