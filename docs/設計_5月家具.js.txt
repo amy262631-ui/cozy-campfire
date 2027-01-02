@@ -101,3 +101,26 @@ export function can() {
   for (let i = 0; i < 4; i++) ball(g, .011, mat(0xa9def5, { roughness: .1, transparent: true, opacity: .85 }), .4 + i * .016, .3 - i * .055 - (i % 2) * .02, (i % 2 ? .02 : -.02), [.8, 1.4, .8]);
   return g;
 }
+const heart = (g, c, k, x, y, z, d = .35) => { const s = new THREE.Shape(); for (let i = 0; i <= 40; i++) { const t = i / 40 * TAU, px = 16 * Math.sin(t) ** 3 * k, py = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * k; s[i ? 'lineTo' : 'moveTo'](px, py); } put(g, new THREE.ExtrudeGeometry(s, { depth: k * 16 * d, bevelEnabled: true, bevelSize: k * 2.5, bevelThickness: k * 3, bevelSegments: 4, curveSegments: 6 }), c, x, y, z); };
+/* 💐 母親節花束：包裝紙 3 色＋緞帶 3 色（可以站著擺） */
+const wrap = (g, c, top, w, off, k0) => { const U = 96, V = 16, P = [], I = []; for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) { const a = i / U * TAU, t = j / V, y = t * top, n = Math.abs(t - .3), r = t < .3 ? .062 + (.3 - t) * (w > .195 ? .3 : .2) : .062 + Math.pow((t - .3) / .7, .8) * w; const f = 1 + .05 * Math.cos(a * k0 + off) * Math.min(1, n * 4); const dy = t > .8 ? (t - .8) / .2 * (.03 * Math.cos(a * 5 + off) + .035 * Math.cos(a)) : 0; P.push(Math.sin(a) * r * f, y - dy, Math.cos(a) * r * f); } for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const q = j * (U + 1) + i; I.push(q, q + 1, q + U + 1, q + 1, q + U + 2, q + U + 1); } const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals(); put(g, geo, mat(c, { side: 2, roughness: .85, emissive: c, emissiveIntensity: .28 })).userData.noShade = 1; };
+function bouquet(pap, pap2, rb, set) {
+  const g = new THREE.Group(); wrap(g, pap2, .5, .19, 1.4, 12); wrap(g, pap, .45, .2, 0, 14);
+  put(g, new THREE.TorusGeometry(.07, .016, 9, 36), rb, 0, .135, 0, [PI / 2, 0, 0]); for (const s of [-1, 1]) { ball(g, .062, rb, s * .066, .14, .085, [1.15, .78, .45], [0, 0, s * .3]); const k = at(g, s * .026, .12, .09, -.18, 0, s * .32); box(k, .026, .13, .006, rb, 0, -.06, 0); } ball(g, .024, mixc(rb, 0x000000, .12), 0, .138, .1, [1, 1.1, .8]);
+  const k = at(g, 0, .3, 0); set.forEach(([t, c], i) => { const a = i * 2.4 + .6, r = i ? Math.sqrt(i / set.length) : 0; stem(k, t, c, Math.cos(a) * r * .72, Math.sin(a) * r * .72, .25 - r * .06 + (t === 'l' ? .05 : 0), t === 'c' ? 1.45 : 1.25, .3); });
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; ball(k, .06, i % 2 ? LF : LF2, Math.cos(a) * .17, .14, Math.sin(a) * .17, [.45, 1, .2], [0, -a + PI / 2, 0]); } for (let i = 0; i < 16; i++) { const a = i * 2.4, r = .07 + (i % 4) * .035; ball(k, .0115, 0xfffdf6, Math.cos(a) * r, .29 - r * .25, Math.sin(a) * r); }
+  { const c = at(g, .15, .3, .2, -.3, .35, -.12); box(c, .15, .105, .006, CR, 0, 0, 0); box(c, .134, .089, .002, 0xfffdf8, 0, 0, .004); heart(c, 0xe9788f, .0017, 0, .003, .005, .2); tube(c, [[0, -.04, -.006], [-.01, -.1, -.02], [-.03, -.17, -.06]], .005, W2, 8); } // 小卡
+  return g;
+}
+export const bq0 = () => bouquet(0xa9cdf0, 0xfffdf8, 0xf6c95a, [['c', 0xffd466], ['d', 0xffffff], ['c', 0xfff6e0], ['t', 0xffb36b], ['l', 0x8fb4ea], ['c', 0xffe9a8], ['d', 0xffffff], ['t', 0xffdf8a], ['c', 0xffb98f], ['l', 0xa9c8f0], ['d', 0xffffff], ['c', 0xffd466]]);
+export const bq1 = () => bouquet(0xe3c79f, 0xfff6e6, 0x86a873, [['c', 0xe9667f], ['d', 0xffffff], ['c', 0xf7a3b4], ['t', 0xffb36b], ['c', 0xfcd0d6], ['l', 0xa990de], ['d', 0xffffff], ['c', 0xe9788f], ['t', 0xffdf8a], ['c', 0xffffff], ['d', 0xfbd0d8], ['c', 0xf7a3b4]]);
+export const bq2 = () => bouquet(0xc5b4ea, 0xf3edfd, 0xf7a877, [['c', 0xffa479], ['d', 0xffffff], ['l', 0xa990de], ['c', 0xfff1de], ['t', 0xffd27a], ['c', 0xc9b5f2], ['d', 0xffffff], ['c', 0xffc39f], ['l', 0xa990de], ['t', 0xffb36b], ['c', 0xfff1de], ['d', 0xffffff]]);
+/* 🌹 康乃馨小盆栽（送滿 7 束，不賣） */
+export function cpot() {
+  const g = new THREE.Group(), T = mat(0xfff6ea, { roughness: .4 }); put(g, new THREE.LatheGeometry(new THREE.SplineCurve([[.1, 0], [.15, .03], [.17, .11], [.16, .2], [.155, .22]].map((p) => new THREE.Vector2(...p))).getPoints(24), 40), T); cyl(g, .1, .1, .01, T, 0, .005, 0); put(g, new THREE.TorusGeometry(.157, .018, 10, 40), 0xf6c95a, 0, .225, 0, [PI / 2, 0, 0]); cyl(g, .15, .15, .012, 0x7a5238, 0, .215, 0); cyl(g, .2, .175, .03, W, 0, -.0, 0);
+  for (const s of [-1, 1]) { ball(g, .013, 0x5a3a2c, s * .045, .125, .165, [1, 1.15, .5]); ball(g, .019, 0xf5a3b4, s * .078, .1, .152, [1.2, .7, .4]); } put(g, new THREE.TorusGeometry(.0155, .0042, 6, 14, PI), 0x5a3a2c, 0, .108, .17, [0, 0, PI]);
+  const k = at(g, 0, .215, 0); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, l = .13; ball(k, l, i % 2 ? LF : LF2, Math.cos(a) * .1, .06 + (i % 3) * .015, Math.sin(a) * .1, [.9, .1, .22], [0, -a, .6]); }
+  for (const [x, z, h, c, s] of [[0, .05, .4, 0xe9667f, 2.3], [-.5, .1, .31, 0xf7a3b4, 1.9], [.52, .12, .3, 0xfcd0d6, 1.9], [-.15, -.5, .36, 0xffffff, 1.8], [.3, -.42, .37, 0xf28aa0, 1.8]]) stem(k, 'c', c, x, z, h, s, .15); for (const [x, z] of [[-.1, .75], [.32, .6]]) { stem(k, 'd', 0xffffff, x, z, .17, 1.15, .2); }
+  { const c = at(g, .1, .33, .1, -.05, .25, -.16); tube(c, [[0, -.14, 0], [0, .03, 0]], .007, W, 3); heart(c, 0xf6c95a, .0031, 0, .075, -.01, .35); } // 金色愛心牌
+  return g;
+}
