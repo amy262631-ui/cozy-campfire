@@ -41,17 +41,19 @@ export const EGGS = [['dot', 0xffdf8a, 0xffffff, 0xff9f6b, '點點'], ['stripe',
 export function egg(i, r = .17) { const [k, a, b, c] = EGGS[i % 8], g = new THREE.Group(); put(g, eggGeo(r), skin(k, a, b, c), 0, r * 1.27, 0, [0, i * .7, 0]); return g; }
 const white = (g, r, x, y, z, rot) => put(g, eggGeo(r), mat(0xfff8ec, { roughness: .45 }), x, y, z, rot);
 
-/* 🐣 小雞：old＝長大（兔耳朵）；hat＝戴蛋殼 */
+/* 🐣 小雞：old＝長大戴的東西：1 小花圈、2 小草帽、3 小圍巾；hat＝戴蛋殼 */
 export function chick({ old = 0, hat = 0, s = 1 } = {}) {
   const g = new THREE.Group(), k = at(g, 0, 0, 0, 0, 0, 0, s), Y = 0xffdc62, Y2 = 0xffe994, O = 0xff9c3f;
   ball(k, .2, Y, 0, .2, 0, [1.02, .94, 1]); put(k, new THREE.SphereGeometry(.2035, 40, 28, 0, TAU, 0, .88), Y2, 0, .2, 0, [PI / 2 + .12, 0, 0], [1.02, 1, .94]); ball(k, .175, Y, 0, .395, .02, [1.06, .96, 1]); // 身體、肚子、頭
   for (const q of [-1, 1]) { ball(k, .088, 0xffcf45, q * .195, .215, .0, [.42, .92, 1.15], [.35, 0, q * .32]); const e = [q * .078, .41, .172]; ball(k, .0235, 0x3a2a22, ...e, [1, 1.15, .6]); ball(k, .0078, mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: .5 }), e[0] + .007, e[1] + .01, e[2] + .0135); ball(k, .03, 0xffa98a, q * .122, .366, .147, [1.15, .7, .35], [0, q * .6, 0]);
     for (const f of [-1, 0, 1]) ball(k, .026, O, q * .075 + f * .022, .014, .11 + (f ? 0 : .012), [.55, .5, 1.35], [0, f * .45, 0]); cyl(k, .012, .012, .05, O, q * .075, .03, .07, null, 8); }
   ball(k, .034, O, 0, .382, .193, [1.15, .55, .95]); ball(k, .027, 0xf0862c, 0, .368, .188, [1, .45, .85]); // 圓圓的嘴
-  for (const [a, l] of [[-.5, .05], [0, .066], [.5, .05]]) if (!hat) ball(k, l * .6, Y, Math.sin(a) * .035, .565 + Math.cos(a) * .014, 0, [.5, 1.35, .5], [0, 0, -a]);
+  for (const [a, l] of [[-.5, .05], [0, .066], [.5, .05]]) if (!hat && old !== 2) ball(k, l * .6, Y, Math.sin(a) * .035, .565 + Math.cos(a) * .014, 0, [.5, 1.35, .5], [0, 0, -a]);
   for (const q of [-.55, 0, .55]) ball(k, .05, Y, Math.sin(q) * .05, .25, -.19, [.55, .9, 1], [-.7, q * .5, 0]); // 尾巴
-  if (old) for (const q of [-1, 1]) { const e = at(k, q * .07, .53, -.01, -.1, 0, -q * .17); ball(e, .062, Y, 0, .115, 0, [.72, 2.25, .5]); ball(e, .04, 0xffb9a8, 0, .115, .022, [.68, 2.3, .35]); if (q > 0) { } }
-  if (old) { const e = at(k, .0, .262, .17, -.25); for (const q of [-1, 1]) ball(e, .05, 0x8fbf7c, q * .048, 0, 0, [1.1, .75, .45], [0, 0, q * .3]); ball(e, .02, 0x6fa35a, 0, 0, .012); put(k, new THREE.TorusGeometry(.143, .016, 8, 36), 0x8fbf7c, 0, .285, .01, [PI / 2 - .05, 0, 0]); } // 小領結
+  if (old === 1) { const e = at(k, 0, .49, .012, .1); for (let i = 0; i < 11; i++) { const a = i / 11 * TAU, f = at(e, Math.sin(a) * .148, 0, Math.cos(a) * .14, Math.cos(a) * .7, 0, -Math.sin(a) * .7), c = [0xffffff, 0xf7a3b4, 0xffb36b][i % 3]; for (let j = 0; j < 6; j++) { const b = j / 6 * TAU; ball(f, .021, c, Math.cos(b) * .023, .01, Math.sin(b) * .023, [1, .5, .8], [0, -b, 0]); } ball(f, .015, 0xffc94a, 0, .019, 0); const l = (i + .5) / 11 * TAU; ball(e, .034, i % 2 ? LF : LF2, Math.sin(l) * .152, -.008, Math.cos(l) * .144, [1, .35, .55], [0, l, 0]); } } // 小花圈
+  if (old === 2) { const e = at(k, .0, .515, -.005, -.12, 0, -.07); cyl(e, .215, .225, .016, 0xe7c27e, 0, 0, 0, null, 40); put(e, new THREE.TorusGeometry(.218, .011, 8, 44), 0xd6ab63, 0, .0, 0, [PI / 2, 0, 0]); put(e, new THREE.SphereGeometry(.13, 30, 14, 0, TAU, 0, PI / 2), 0xefd29a, 0, .004, 0, null, [1, .8, 1]); cyl(e, .131, .133, .03, 0xf58a5c, 0, .018, 0, null, 36); const f = at(e, .1, .03, .09, 1.1, .8, 0); for (let j = 0; j < 7; j++) { const b = j / 7 * TAU; ball(f, .024, 0xffffff, Math.cos(b) * .03, 0, Math.sin(b) * .03, [1, .35, .6], [0, -b, 0]); } ball(f, .019, 0xffc94a, 0, .008, 0, [1, .6, 1]); } // 小草帽
+  if (old === 3) { put(k, new THREE.TorusGeometry(.148, .036, 10, 40), 0x8fc3ea, 0, .282, .01, [PI / 2 - .06, 0, 0], [1, 1, .8]); for (const [x, l, r] of [[.055, .15, .1], [.095, .11, .3]]) { const e = at(k, x, .272, .192 - x * .22, -.1, x * 3, r * .7); box(e, .05, l, .018, 0x8fc3ea, 0, -l / 2, 0); box(e, .051, .018, .02, CR, 0, -l + .035, 0); } } // 小圍巾
+  if (old && old < 3) { const e = at(k, .0, .262, .17, -.25); for (const q of [-1, 1]) ball(e, .05, 0x8fbf7c, q * .048, 0, 0, [1.1, .75, .45], [0, 0, q * .3]); ball(e, .02, 0x6fa35a, 0, 0, .012); put(k, new THREE.TorusGeometry(.143, .016, 8, 36), 0x8fbf7c, 0, .285, .01, [PI / 2 - .05, 0, 0]); } // 小領結
   if (hat) { const h = at(k, .012, .425, .0, -.06, .4, -.09); put(h, eggGeo(.187, { v0: .6, zig: .055 }), skinShell(), 0, 0, 0); }
   return g;
 }
