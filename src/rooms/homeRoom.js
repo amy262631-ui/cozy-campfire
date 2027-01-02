@@ -1,4 +1,5 @@
 import { webLevel, nestSlots } from '../game/spiders.js';
+import { createHomeChick } from './homeChick.js'; // 🐣 彩蛋節的小雞
 import { createFishMesh, disposeFishMesh } from '../fishing/fishModel.js'; // 🫧 泡泡屋的魚
 import * as THREE from 'three';
 import { makeResolver, lowpoly, shadowAll } from './shared.js';
@@ -1231,6 +1232,7 @@ export function createHomeRoom({ lite = false } = {}) {
       }
     }
     placeHomeSpirits();
+    chick.set(home.ck); // 🐣
     rebatch(); // ⚡ 地墊、隔間牆合成一起畫
     hideUpper(); // 布置一樓時，二樓家具重畫後也要藏
     // 作者 11/22：在二樓底下擺料理（家具重畫）會一瞬間看到二樓家具 → 重畫完馬上照剛剛的狀態藏起來，不等下一幀
@@ -1384,6 +1386,8 @@ export function createHomeRoom({ lite = false } = {}) {
       if (sp.userData.life <= 0) sp.visible = false;
     }
   }
+  // 🐣 彩蛋節的小雞（rooms/homeChick.js）
+  const chick = createHomeChick({ group, randFree: () => randFree(), groundFree: (x, z, r) => groundFree(x, z, r) });
   /** 約別隻：找附近在散步或發呆的；3 隻以上有機會一起跳舞 */
   const meetStat = { try: 0, noMate: 0, blocked: 0, ok: 0 };
   function meetTry(w) {
@@ -2161,6 +2165,7 @@ export function createHomeRoom({ lite = false } = {}) {
     get seats() {
       return seats;
     },
+    chick, // 🐣
 
     onAction(name, actions) {
       if (name === 'stargaze' && actions.state !== 'stargaze') {
@@ -2343,6 +2348,7 @@ export function createHomeRoom({ lite = false } = {}) {
         if (m.userData.hotpot && (potT -= dt) <= 0) countPots(this.seatedCount);
         m.userData.tick(dt, time);
       }
+      chick.update(dt, time, lastPos); // 🐣
       // 🏡 12/18：收起來的小精靈在家裡散步
       if (wanderers.length) {
         camera?.getWorldPosition(_cam);

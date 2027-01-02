@@ -37,7 +37,7 @@ export const EG_GAP = 1.2; // 兩顆蛋離多遠
 export const EG_TABLE = { x: 2, z: -6.1, ry: -0.3 };
 /** 🪺 大彩蛋：營火後面偏左 */
 export const EG_BIG = { x: -2.5, z: -5, ry: 0.42 };
-export const EG_HATCH = Date.parse('2027-03-28T20:00:00+08:00'); // 3/28 晚上 8 點孵出來（沒到 300 顆一樣孵）
+export const EG_HATCH = Date.parse('2027-03-28T20:15:00+08:00'); // 3/28 晚上 8:15 孵出來（作者 1/2 19:04：8 點整跟晚上小活動撞在一起；沒到 300 顆一樣孵）
 /** 孵出來幾秒了（負的＝還沒） */
 export const egAgo = (now = Date.now()) => (T === 2 ? 600 : (now - EG_HATCH) / 1000);
 /** 裂到哪：每 100 顆多裂一點 */

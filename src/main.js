@@ -92,6 +92,8 @@ import { setupLampBugs, bugSizeLine } from './ui/LampBugUI.js';
 import { setupCarousel } from './ui/carousel.js'; // 🎠 3/1 櫻花旋轉木馬
 import { setupTreasureMap } from './ui/TreasureMapUI.js'; // 🗺️ 1/25 每週藏寶圖
 import { tmOpen } from './game/treasureMap.js';
+import { setupChick } from './ui/ChickUI.js'; // 🐣 彩蛋節的小雞
+import { buildChick } from './rooms/chickModel.js';
 import { setupEggFest } from './ui/EggFestUI.js'; // 🥚 3/26 彩蛋節
 import { EG_TABLE, EG_BIG } from './game/eggFest.js';
 import { setupSquirrels } from './ui/SquirrelUI.js'; // 🐿️ 4/2 松鼠搗蛋
@@ -2145,6 +2147,7 @@ async function init() {
   for (const id of gatherRooms) rooms[id].gather.onFlip = () => refreshGather(); // 🦋 白天晚上換了：換一批（森林、湖邊）
   let lampRefresh = null;
   const carousel = setupCarousel({ net, hud, audio, popEmoji: (e) => popEmoji(e), inHome: () => roomMgr?.current === rooms.home }); // 🎠
+  let chickUI = null; // 🐣 帳篷裡的小雞（ui/ChickUI.js）
   let eggFest = null; // 🥚 3/26 彩蛋節（ui/EggFestUI.js）
   let squirrels = null; // 🐿️ 4/2 松鼠搗蛋（ui/SquirrelUI.js）
   let diceParty = null; // 🎲 12/29 迷你桌遊組（ui/diceParty.js）
@@ -5133,6 +5136,16 @@ async function init() {
   rooms.lake_dock.nightWater.refresh = setupNightWater({ net, hud, audio, actions, player, remotes, lake: rooms.lake_dock, layer: () => rooms.lake_dock.nightWater, found, setCoins, social, get: () => ({ basket }), set: (o) => (({ basket = basket } = o), o.gdex && (gdex = new Set(o.gdex))) }).refresh; // 🔦 12/11 夜間照水（ui/NightWaterUI.js）
   lampRefresh = setupLampBugs({ net, hud, audio, actions, player, input, remotes, room: rooms.mist_forest, found, setCoins, tipOnce, addBug: (r) => ((basket[r.id] = r.count), (bugBook = r.bugs ?? bugBook), gdex.add(r.id), logToday({ gather: (todayLog.gather ?? 0) + 1 })), hasNet: () => rooms.mist_forest.gather.hasNet, noNet: () => rooms.mist_forest.gather.onNoNet?.(), inRoom: () => roomMgr?.current?.id === 'mist_forest' }).refresh; // 🔦 2/22 晚上照蟲（ui/LampBugUI.js）
   tmap = setupTreasureMap({ net, hud, audio, actions, player, scene, modal, confirmBuy: () => confirmBuy, tipOnce, roomId: () => roomMgr?.current?.id, groundY: (x, z) => Math.max(0, roomMgr?.current?.heightAt?.(x, z) ?? 0), getBasket: () => basket, setBasket: (b) => (basket = b), setHome: (h) => setMyHome(h), frame: bagFrame });
+  chickUI = setupChick({
+    net, hud, audio, actions, player, remotes, modal,
+    popEmoji: (e) => popEmoji(e),
+    home: () => rooms.home,
+    inHome: () => roomMgr?.current?.id === 'home' && !roomMgr.busy,
+    getBasket: () => basket,
+    setBasket: (b) => (basket = b),
+    myHome: (h) => setMyHome(h),
+    pic: (w) => snapshot(`chick|${w}`, () => buildChick(w)),
+  });
   eggFest = setupEggFest({
     net, hud, audio, actions, player, scene, modal, tipOnce,
     popEmoji: (e) => popEmoji(e),
@@ -5154,7 +5167,7 @@ async function init() {
     holding: () => !!hand?.holding(),
     roomHas: () => actions.nearFire || ((h) => !!h && h[0] !== '🔦')(roomMgr?.current?.interactHint?.(actions)),
   });
-  actions.extraPrompt = () => tmap.prompt() ?? eggFest.prompt() ?? squirrels.prompt();
+  actions.extraPrompt = () => tmap.prompt() ?? eggFest.prompt() ?? chickUI.prompt() ?? squirrels.prompt();
   parrots = setupParrots({ net, hud, audio, player, remotes, bubbles, modal, confirmBuy: () => confirmBuy, tipOnce, getCoins: () => pinecones, setCoins: (n) => setCoins(n), getBasket: () => basket, setBasket: (b) => (basket = b), roomId: () => roomMgr?.current?.id, frame: bagFrame });
   if (myPt) parrots.setMine(myPt);
   fruitUI = setupFruitTrees({ net, hud, audio, actions, player, room: rooms.mist_forest, camp: rooms.campground, modal, tipOnce, refreshCamp: () => refreshCamp(), inRoom: () => roomMgr?.current?.id === 'mist_forest', took: (r) => { for (const q of r.items) (basket[q.id] = q.count), gdex.add(q.id); if (r.bugs) bugBook = r.bugs; logToday({ gather: (todayLog.gather ?? 0) + 1 }); } });
@@ -6786,7 +6799,7 @@ async function init() {
     openMerchant();
     return true;
   };
-  actions.beforeInteract = () => tryPillion() || campCar.tryOn() || tmap?.interact() || eggFest?.interact() || squirrels?.interact() || merBefore(); // 🚲 先看旁邊有沒有朋友在騎腳踏車
+  actions.beforeInteract = () => tryPillion() || campCar.tryOn() || tmap?.interact() || eggFest?.interact() || chickUI?.interact() || squirrels?.interact() || merBefore(); // 🚲 先看旁邊有沒有朋友在騎腳踏車
   const merNearMe = () => {
     for (const r of remotes.players.values()) if (r.mc && Math.hypot(r.pos.x - player.position.x, r.pos.z - player.position.z) < MER_NEAR) return true;
     return false;
@@ -13003,6 +13016,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     zzz.update(dt);
     plazaZzz.update(dt);
     tmap?.update(dt, elapsed); // 🗺️ 靠近才看得到 ✕
+    chickUI?.update(dt); // 🐣
     eggFest?.update(dt, elapsed); // 🥚
     squirrels?.update(dt, elapsed); // 🐿️
     diceParty?.update(dt);
@@ -13021,7 +13035,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       else if (actions.state === 'free' && riderNear()) mobile.setInteract(['🚲', t('坐後座')]);
       else if (campCar.near()) mobile.setInteract(['🚙', t('上車')]); // 12/22 作者：平板沒有上車按鈕，要按「拜訪」才能上
       else mobile.setInteract(actions.state === 'free' || actions.seat || (actions.state === 'sofa' && actions.dineSeat) || (roomMgr.current === rooms.home && (actions.state === 'sofa' || actions.state === 'piano')) ? // 🍵🎹 作者 11/30：手機坐著也要有「喝茶」「再彈一段」按鈕
-         (tmap?.hint() ?? eggFest?.hint() ?? squirrels?.hint() ?? roomMgr.current.interactHint?.(actions) ?? null) : null); // 坐在圓木上：互動按鈕變成「起身」
+         (tmap?.hint() ?? eggFest?.hint() ?? chickUI?.hint() ?? squirrels?.hint() ?? roomMgr.current.interactHint?.(actions) ?? null) : null); // 坐在圓木上：互動按鈕變成「起身」
       // 🌱 12/17 作者：新手做到「烤一個棉花糖」時，手機一直亮的是「添柴」（E）→ 這一步改亮「🍡 烤」（F）
       const rh = actions.state === 'drive' ? ['📯', t('叭叭')] : (roomMgr.current.roastHint?.(actions) ?? null);
       const kidRoast = ritual?.active && ritual.task?.on === 'roast' && rh !== false;

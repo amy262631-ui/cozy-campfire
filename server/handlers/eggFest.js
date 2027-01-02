@@ -94,6 +94,7 @@ export function createEggFest({ io, players, totals, saveJson, dayKey, nameOf, b
       else if (--bk.egg <= 0) delete bk.egg;
       if (--bk[fl] <= 0) delete bk[fl];
       o.p++;
+      o.j = 1; // 有參加 → 孵蛋後送一隻小雞（handlers/chick.js）
       o.b.push([k, col]);
       save();
       bump('egPaint');
@@ -136,6 +137,7 @@ export function createEggFest({ io, players, totals, saveJson, dayKey, nameOf, b
       B.list.splice(B.list.indexOf(e), 1);
       B.n++;
       o.f++;
+      o.j = 1;
       o.n++;
       const fresh = !(o.g & (1 << e.k));
       o.g |= 1 << e.k;

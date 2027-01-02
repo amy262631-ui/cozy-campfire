@@ -179,7 +179,7 @@ export function setupEggFest({ net, hud, audio, actions, player, scene, modal, t
     audio.sfx(layer.hatched ? 'bell' : 'tap');
     if (layer.hatched) return hud.toast(pick1([t('🐣 啾啾！牠好喜歡你'), t('🐣 小雞拍拍翅膀，跟你打招呼'), t('🐣 啾～謝謝大家一起孵我')]), 3000);
     const left = M.goal - M.camp;
-    hud.toast(left > 0 ? t('🥚 裡面有東西在動！再找到 {n} 顆彩蛋就裂開了，3/28 晚上 8 點會孵出來', { n: left }) : t('🥚 300 顆都找到了！3/28 晚上 8 點就會孵出來'), 4500);
+    hud.toast(left > 0 ? t('🥚 裡面有東西在動！再找到 {n} 顆彩蛋就裂開了，3/28 晚上 8:15 會孵出來', { n: left }) : t('🥚 300 顆都找到了！3/28 晚上 8:15 就會孵出來'), 4500);
   }
   /** 孵蛋那天的提醒：10 分鐘前、1 分鐘前、孵出來（自己這邊照時間跳，不用等伺服器） */
   let ago0 = egAgo();

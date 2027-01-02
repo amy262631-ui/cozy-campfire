@@ -17,6 +17,7 @@ import { stickOut } from '../outfitManga.js';
 import { boxTick, BODY_BOX } from '../outfitBox.js'; // 📦 紙箱機器人
 import { kiteOn, kiteOff, kiteTick, kiteHand } from '../kite.js'; // 🪁 我的魚風箏
 import { buildCocoaMug } from '../cocoaMug.js'; // ☕ 熱可可
+import { petTick, petHand } from '../holdPet.js'; // 🐣 抱小雞
 import { balloonOn, balloonOff, balloonTick, balloonHand } from '../balloon.js'; // 🎈 造型氣球
 import { bugSuitOn, bugSuitOff, bugSuitTick } from '../outfitBug.js'; // 🐛🦋 毛毛蟲變蝴蝶裝
 import { parrotCapeWear } from '../outfitParrot.js'; // 🦜 鸚鵡連帽斗篷
@@ -1435,6 +1436,7 @@ export class ProceduralFox {
     bugSuitTick(this, dt, t, (this.pose === 'walk' || this.pose === 'run') && speed > 0.3); // 🐛🦋
     if (this.kite) kiteTick(this, dt, t); // 🪁
     if (this.balloon) balloonTick(this, dt, t); // 🎈
+    if (this.pet) petTick(this, this.pose ?? 'idle', t); // 🐣
     if (this.merm) mermaidTick(this, dt, t, (this.pose === 'walk' || this.pose === 'run') && speed > 0.3); // 🧜‍♀️ 魚尾擺動
     if (this.cream && (this.cream.left -= dt) <= 0) this.setCream(0);
     this.outfit?.clip?.userData.manga?.(t); // 💢 漫畫符號輕輕動
@@ -2009,6 +2011,7 @@ export class ProceduralFox {
       if (i === 1 && this.fanW != null && (P === 'sit' || P === 'lookUp')) tg = (this._mgTg ??= new THREE.Vector3()).set(0.37 + this.fanW * 0.02, 0.47 + this.fanW * 0.015, 0.3);
       if (i === 1 && this.kite?.out) tg = kiteHand(this); // 🪁 手伸到身體外面拿線
       if (i === 1 && this.balloon?.out && (P === 'idle' || P === 'walk' || P === 'run' || P === 'sit')) tg = balloonHand(this); // 🎈
+      if (this.pet?.out && (P === 'idle' || P === 'walk' || P === 'run' || P === 'sit')) tg = petHand(i); // 🐣 兩隻手抱著小雞
       // 💖 愛心魔法少女：胸前蝴蝶結很大，釣魚、烤棉花糖、騎車、蓋毯子時手往兩邊讓開，不插進蝴蝶結
       if (this._bigBow && BOW_ASIDE.has(P)) tg = (this._mgTg ??= new THREE.Vector3()).set(i ? Math.max(tg.x, 0.215) : -0.235, tg.y - 0.02, tg.z + 0.02);
       // 📦 紙箱身體：手要在箱子外面（本來在肚子兩邊，會被箱子蓋住）

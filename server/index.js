@@ -115,6 +115,7 @@ import { createRideCarry } from './handlers/rideCarry.js';
 import { createHandHold } from './handlers/handHold.js'; // 🤝 12/26 牽手
 import { createCocoa } from './handlers/cocoa.js'; // ☕ 12/31 請新朋友喝熱可可
 import { createParrots } from './handlers/parrots.js'; // 🦜 3/15 鸚鵡
+import { createChick } from './handlers/chick.js'; // 🐣 彩蛋節孵出來的小雞
 import { createEggFest } from './handlers/eggFest.js'; // 🥚 3/26 彩蛋節
 import { createSquirrels } from './handlers/squirrels.js'; // 🐿️ 4/2 松鼠搗蛋
 import { sqOn } from '../src/game/squirrel.js';
@@ -576,6 +577,7 @@ const publicHome = (h) =>
         spN: h.spN?.length ? h.spN : undefined, // 🕸️ 蜘蛛小窩裡的蜘蛛
         bugH: h.bugH?.length ? h.bugH : undefined, // 🦋 蟲屋裡的蟲 [{ id, sh } | null]
         car: Date.now() - (carAt.get(h) ?? 0) < 40000 ? Date.now() - carAt.get(h) : undefined, // 🎠 旋轉木馬已經轉了幾毫秒（後來進門的人也對得上）
+        ck: h.ck ? chick.view(h) : undefined, // 🐣 彩蛋節的小雞 { nm, n, w, fed }
         prt: h.prt?.length ? h.prt : undefined, // 🦜 沒帶出門的鸚鵡（站在棲木、鳥籠上）
         mounts: h.mounts ?? [], // 🐟 魚拓標本 [{ f, s, d }]
         fd: h.shape === 'bubble' ? bubbleFish(h) : undefined, // 🫧 泡泡屋外面游的魚
@@ -5010,6 +5012,8 @@ const squirrels = createSquirrels({ io, players, totals, saveJson, dayKey: () =>
 setInterval(squirrels.tick, 1000);
 const eggFest = createEggFest({ io, players, totals, saveJson, dayKey: () => dayKey(), nameOf: (v) => nameOfVid(v), bump: (k) => bump(k), notify: (v, by, e) => { awayLog(v, 'egg', by); for (const s of socketsOf(v)) s.emit('egFound', { name: nameOfVid(by), ...e }); }, gift: (v) => giveQuestFurn(v, 'egg_stand') }); // 🥚 3/26～28 彩蛋節
 setInterval(eggFest.tick, 8000);
+const chick = createChick({ io, players, homes, newHome, saveJson, dayKey: () => dayKey(), homeId, publicHome, clean: cleanNameText, bump: (k) => bump(k) }); // 🐣
+setInterval(chick.tick, 10000);
 const parrots = createParrots({ dayKey: () => dayKey() }); // 🦜 3/15
 const potHat = createPotHat(); // 🪴 5/1
 const flowerCart = createFlowerCart({ dayKey: () => dayKey() }); // 💐 5/1
@@ -6159,6 +6163,7 @@ io.on('connection', (socket) => {
     if (rkey) socket.to(rkey).emit('spSpot', { id: socket.id, k: k ?? null });
   });
   squirrels.wire(socket, () => ({ player, wal, rkey, roomId })); // 🐿️
+  chick.wire(socket, () => ({ player, wal, rkey, roomId })); // 🐣
   eggFest.wire(socket, () => ({ player, wal, roomId, chal })); // 🥚
   hands.wire(socket, () => ({ player, rkey, roomId, zone: campZone, owner: homeOwner }));
   cocoa.wire(socket); // ☕
