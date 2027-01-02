@@ -10,6 +10,10 @@ export const SOURCES = [
   { id: 'indielisted', zh: 'Indielisted', match: ['indielisted'] },
   { id: 'gyebo', zh: '韓國 gyebo', match: ['gyebo', 'aroido'] },
   { id: 'wildidea', zh: '奇想集創館', match: ['wildidea'] }, // 12/31 作者投稿（網址帶 ?src=wildidea）
+  // 1/1～1/2 作者自己上架的日韓平台（網址帶 ?src=代號）
+  { id: 'tsukutta', zh: '日本 Tsukutta', match: ['tsukutta'] },
+  { id: 'indiepick', zh: '日本 IndiePick', match: ['indiepick'] },
+  { id: 'dreamboat', zh: '韓國 Dreamboat', match: ['dreamboat'] },
   { id: 'itch', zh: 'itch.io', match: ['itch.io', 'itch.zone'] },
   { id: 'threads', zh: 'Threads', match: ['threads'] },
   { id: 'ig', zh: 'Instagram', match: ['instagram'] },

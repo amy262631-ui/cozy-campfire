@@ -1482,6 +1482,7 @@ async function init() {
     eco: [t('垃圾圖鑑全部收集完就拿到'), t('垃圾圖鑑收集完')],
     sponsor: [t('11 月支持營地限定：那個月贊助就送一頂（已經結束，之後的假髮改成月票用松果買）'), t('贊助限定（已結束）')],
     pass: [t('🎫 月票限定：有月票的人在「🏪 小舖 → 🎫 月票」用松果買（只賣那個月，隔年同月再回來）'), t('月票用松果買')],
+    passStay: [t('🎫 有月票就能買，一直都有賣：小舖「🎫 月票」用松果買'), t('月票用松果買')], // 假髮、愛心魔法少女這種不下架的
     xmas: [t('聖誕限定：11/27～1/6 連續上線每滿 3 天送一款'), t('聖誕期間連續上線 3 天')],
     cook: [t('自由料理鍋煮失敗（黑暗料理）10 次就拿到'), t('煮失敗 10 次')],
     quest: [t('😊 每週任務做完，可以挑一款臉部造型（照順序）'), t('每週任務挑')],
@@ -1551,7 +1552,7 @@ async function init() {
       })
       .join('');
   };
-  const howOf = (o) => { const k = o.src === 'sponsor' && o.month >= '2026-12' ? 'pass' : o.src === 'fish' && !open1204() ? 'fishSoon' : o.src; return HOW[k] ? k : 'daily'; }; // 沒寫拿法的新造型也不會讓整頁壞掉 // 12 月起的假髮：月票用松果買
+  const howOf = (o) => { const k = o.src === 'sponsor' && o.month >= '2026-12' ? 'pass' : o.src === 'fish' && !open1204() ? 'fishSoon' : o.src; if (k === 'pass' && (o.stay || o.slot === 'hair')) return 'passStay'; return HOW[k] ? k : 'daily'; }; // 沒寫拿法的新造型也不會讓整頁壞掉 // 12 月起的假髮：月票用松果買
   // 🎄 聖誕造型：聖誕期間、或已經拿到的才顯示（11 月先不出現，也不算在總數裡）
   /** 🙈 12/18 作者「之後 ??? 都是開放後才出現，免得大家提早知道（爆雷）」：月票、贊助的造型要到那個月才出現在圖鑑（有 from 的本來就等 from） */
   const lookMonthOn = (o) => !o.month || o.month <= taipeiDay().key.slice(0, 7);
@@ -1732,7 +1733,7 @@ async function init() {
       const wdCard = (o) => {
           const has = owned.has(o.id);
           const worn = look.wear?.[o.slot] === o.id;
-          const tag = o.src === 'fish' ? (o.set === 'chef' ? t('👨‍🍳 廚師套裝') : o.set === 'winter' ? t('🧥 冬天') : t('🎣 釣客造型')) : o.src === 'weekly' ? t('每週限定') : o.src === 'date' ? t('營火之約') : o.src === 'eco' ? t('淨灘小隊') : o.src === 'sponsor' && o.month < '2026-12' ? t('{m} 贊助限定', { m: o.month }) : o.src === 'sponsor' || o.src === 'pass' ? t('{m} 月票限定', { m: o.month }) : o.src === 'xmas' ? t('聖誕限定') : o.src === 'cny' ? t('🧧 新年限定') : o.src === 'sleigh' ? t('🛷 聖誕老人送的') : o.src === 'cook' ? t('煮失敗紀念') : o.src === 'redpack' ? t('🧧 撒松果') : o.src === 'week' ? t('🏆 週冠軍') : o.src === 'newbie' ? t('🌱 新手禮') : o.id === look.daily ? t('今天的') : t('每日');
+          const tag = o.src === 'fish' ? (o.set === 'chef' ? t('👨‍🍳 廚師套裝') : o.set === 'winter' ? t('🧥 冬天') : t('🎣 釣客造型')) : o.src === 'weekly' ? t('每週限定') : o.src === 'date' ? t('營火之約') : o.src === 'eco' ? t('淨灘小隊') : o.src === 'sponsor' && o.month < '2026-12' ? t('{m} 贊助限定', { m: o.month }) : (o.src === 'sponsor' || o.src === 'pass') && (o.stay || o.slot === 'hair') ? t('🎫 月票造型') : o.src === 'sponsor' || o.src === 'pass' ? t('{m} 月票限定', { m: o.month }) : o.src === 'xmas' ? t('聖誕限定') : o.src === 'cny' ? t('🧧 新年限定') : o.src === 'sleigh' ? t('🛷 聖誕老人送的') : o.src === 'cook' ? t('煮失敗紀念') : o.src === 'redpack' ? t('🧧 撒松果') : o.src === 'week' ? t('🏆 週冠軍') : o.src === 'newbie' ? t('🌱 新手禮') : o.id === look.daily ? t('今天的') : t('每日');
           return has
             ? `<div class="dex-card outfit${worn ? ' worn' : ''}" data-id="${o.id}">${dexPic(o)}<b>${t(o.zh)}</b><small>${lookCat(o)}・${tag}</small>${o.colors ? (worn && wardrobe ? `<span class="wd-cols">${o.colors.map((cc, i) => `<button type="button" class="wd-col${(look.wearC?.[o.id] | 0) === i ? ' on' : ''}${ownColsOf(look, o).includes(i) ? '' : ' buy'}" data-wcol="${i}" data-wid="${o.id}" style="background:${wdSw(o, cc)}" title="${t(o.czh?.[i] ?? '')}${ownColsOf(look, o).includes(i) ? '' : `・🌰 ${o.price}`}" aria-label="${t(o.czh?.[i] ?? '')}">${ownColsOf(look, o).includes(i) ? '' : '<i>🛒</i>'}</button>`).join('')}</span>` : `<small class="wd-colnote">${o.src === 'fish' ? (ownColsOf(look, o).length ? t('🎨 {n} 色・一色一買（有 {h} 色）', { n: o.colors.length, h: ownColsOf(look, o).length }) : t('🎨 {n} 色・一色一買', { n: o.colors.length })) : t('🎨 可換 {n} 色', { n: o.colors.length })}</small>`) : ''}<em>${!wardrobe ? t('👕 點一下去衣櫃試穿') : worn ? t('穿著中・點一下脫掉') : t('點一下穿上')}</em></div>`
             : `<div class="dex-card unknown${sold(o) ? ' seen' : ''}" title="${HOW[howOf(o)][0]}">${sold(o) ? dexPic(o) : `<i class="dex-emoji">${o.icon}</i>`}<b>${sold(o) ? t(o.zh) : t('？？？')}</b><small>${lookCat(o)}・${tag}</small><em>${HOW[howOf(o)][1]}</em></div>`;
@@ -1819,8 +1820,8 @@ async function init() {
   const ROD_SKINS = [
     { id: '', icon: '🎣', zh: '原本的木頭釣竿' },
     ...ROD_SHOP.map((r) => ({ ...r, how: '小舖「🎣 道具」用松果買' })), // 🎣 作者 11/29：釣竿收藏
-    { ...PAINT_ROD, how: '🎫 月票限定：小舖「🎣 道具」用松果買', pass: 1 }, // 🎨 月票調色釣竿
-    { ...PAINT_STAR, how: '🎫 月票限定：小舖「🎣 道具」用松果買', pass: 1 }, // 🌌 月票調色星河釣竿
+    { ...PAINT_ROD, how: '🎫 有月票就能買，一直都有賣：小舖「🎣 道具」用松果買', pass: 1 }, // 🎨 月票調色釣竿
+    { ...PAINT_STAR, how: '🎫 有月票就能買，一直都有賣：小舖「🎣 道具」用松果買', pass: 1 }, // 🌌 月票調色星河釣竿
   ];
   const rodPic = (id) =>
     snapshot(`rod:${id}`, () => {
@@ -10125,7 +10126,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       else if (!quiet) hud.toast((res.n ?? 1) > 1 ? t('{icon} 買了{name} ×{n}，回帳篷按「🛠️ 布置」擺出來', { icon: FURNITURE_BY_ID[id]?.icon ?? '', name: FURNITURE_BY_ID[id]?.name ?? '', n: res.n }) : t('{icon} 買了{name}，回帳篷按「🛠️ 布置」擺出來', { icon: FURNITURE_BY_ID[id]?.icon ?? '', name: FURNITURE_BY_ID[id]?.name ?? '' }));
       return true;
     }
-    const why = { later: t('🗓️ 11/20 才開賣喔'), poor: t('松果不夠喔 🌰'), owned: t('你已經有帳篷了'), noTent: t('先買帳篷，才能放家具 ⛺'), tooMany: t('這個已經買很多了'), tooFast: t('慢慢來 🙂'), maxed: t('已經是最大的帳篷了 🎉'), needPass: t('🎫 這是月票限定，有月票才能買'), off: t('🎫 月票商品還沒開放喔'), soon: t('🎄 11/27 才開賣喔'), season: t('🎄 聖誕家具只在 11/27～1/15 賣喔') };
+    const why = { later: t('🗓️ 11/20 才開賣喔'), poor: t('松果不夠喔 🌰'), owned: t('你已經有帳篷了'), noTent: t('先買帳篷，才能放家具 ⛺'), tooMany: t('這個已經買很多了'), tooFast: t('慢慢來 🙂'), maxed: t('已經是最大的帳篷了 🎉'), needPass: t('🎫 這個要有月票才能買'), off: t('🎫 月票商品還沒開放喔'), soon: t('🎄 11/27 才開賣喔'), season: t('🎄 聖誕家具只在 11/27～1/15 賣喔') };
     hud.toast(why[res?.reason] ?? t('沒買成，再試一次吧'));
     return false;
   };
@@ -10622,14 +10623,16 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
     } catch {
       /* 畫不出來就只顯示圖示 */
     }
-    if (!(await confirmBuy.ask({ icon: o.icon, name: kind === 'look' ? t(o.zh) : o.name, price: x.price, img, desc: kind === 'look' && o.colors ? t('🎫 月票限定・買一次 {n} 色都能換', { n: o.colors.length }) + (o.stay ? '' : `・${t('只賣這個月')}`) : o.stay ? t('🎫 月票限定') : t('🎫 月票限定・只賣這個月'), coins: pinecones, ...(kind === 'look' ? { spin: outfitSpin(o), yaw: outfitYaw(o), colors: o.colors?.map((cc, i) => ({ id: i, nm: t(o.czh?.[i] ?? ''), sw: wdSw(o, cc) })), look: () => ({}) } : {}) }))) return;
+    // 🗓️ 1/2：賣到什麼時候照實寫（假髮、stay 的一直賣；有 until 的寫到哪一天；其他只賣這個月）
+    const when = o.stay || (kind === 'look' && o.slot === 'hair') ? t('一直都有賣') : x.until ? t('只賣到 {d}，明年 {m} 月再回來', { d: x.until.slice(5).split('-').map(Number).join('/'), m: 1 }) : t('只賣這個月');
+    if (!(await confirmBuy.ask({ icon: o.icon, name: kind === 'look' ? t(o.zh) : o.name, price: x.price, img, desc: kind === 'look' && o.colors ? t('🎫 有月票就能買・買一次 {n} 色都能換', { n: o.colors.length }) + `・${when}`  : `${t('🎫 有月票就能買')}・${when}`, coins: pinecones, ...(kind === 'look' ? { spin: outfitSpin(o), yaw: outfitYaw(o), colors: o.colors?.map((cc, i) => ({ id: i, nm: t(o.czh?.[i] ?? ''), sw: wdSw(o, cc) })), look: () => ({}) } : {}) }))) return;
     const r = await net.request('passMonthBuy', { id });
     if (r?.ok) {
       audio.sfx('bell');
       if (r.outfits) look.outfits = r.outfits;
       if (r.home) setMyHome(r.home);
       hud.toast(kind === 'look' ? t('💇 買到「{icon} {name}」了！到「🎒 背包 → 👒 造型」戴上', { icon: o.icon, name: t(o.zh) }) : t('🎁 買到「{icon} {name}」了！回帳篷按「🛠️ 布置」擺出來', { icon: o.icon, name: o.name }), 5000);
-    } else hud.toast(r?.reason === 'poor' ? t('松果不夠喔') : r?.reason === 'needPass' ? t('🎫 這是月票限定，有月票才能買') : r?.reason === 'noTent' ? t('⛺ 先有帳篷，才能買家具') : r?.reason === 'notNow' ? t('這個月沒有賣這個喔') : t('現在買不了，等一下再試'));
+    } else hud.toast(r?.reason === 'poor' ? t('松果不夠喔') : r?.reason === 'needPass' ? t('🎫 這個要有月票才能買') : r?.reason === 'noTent' ? t('⛺ 先有帳篷，才能買家具') : r?.reason === 'notNow' ? t('這個月沒有賣這個喔') : t('現在買不了，等一下再試'));
     await shopPanel.onPassTab();
   };
   // 🎣 小舖「釣具」：特殊魚飼料（作者 11/20：在小舖買，不另外放攤子；11/27 開）
@@ -10768,7 +10771,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
           } else {
             if (!(await confirmBuy.ask({ icon: P.icon, img: rodPic(paintSkin(cols, P.id)), name: t(P.zh), price: P.price, coins: pinecones, desc: `${perkTxt}<br>${t('🎫 月票版才有：🧵 釣線跟竿子同色・💫 甩竿有光尾巴・🎉 釣到魚亮片爆開（大家都看得到）')}<br>${t('🎣 釣魚大賽期間沒有加成')}<br>${t('🎨 買了之後隨時可以免費換顏色；月票到期也會保留')}` }))) return;
             const r = await net.request('buyRod', { id: P.id, cols });
-            if (!r?.ok) return hud.toast(r?.reason === 'poor' ? t('松果不夠喔') : r?.reason === 'needPass' ? t('🎫 這是月票限定，有月票才能買') : t('現在買不了，等一下再試'));
+            if (!r?.ok) return hud.toast(r?.reason === 'poor' ? t('松果不夠喔') : r?.reason === 'needPass' ? t('🎫 這個要有月票才能買') : t('現在買不了，等一下再試'));
             look.rods = r.rods;
             look.rod = r.rod;
             look.rodPaints = { ...(look.rodPaints ?? {}), [P.id]: r.cols };
@@ -10803,7 +10806,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
   // 🎫 作者 11/28：沒有月票的人也能點月票商品「先看樣子」（看了才會想買），視窗裡的按鈕是「🎫 看月票」
   shopPanel.onNeedPass = async (id, kind) => {
     if (!id) {
-      hud.toast(t('🎫 這是月票限定，有月票才能買'));
+      hud.toast(t('🎫 這個要有月票才能買'));
       return openPass();
     }
     let info = null;
@@ -10831,7 +10834,7 @@ ${t('點連結會直接出現在我旁邊，免安裝打開就能玩：')}`,
       /* 畫不出來就只顯示圖示 */
     }
     if (!info) return openPass();
-    const go = await confirmBuy.ask({ ...info, title: t('👀 月票商品'), desc: `🌰 ${info.price}・${t('🎫 月票限定：有月票的人才能用松果買，買了永久是你的')}`, yes: t('🎫 看月票') });
+    const go = await confirmBuy.ask({ ...info, title: t('👀 月票商品'), desc: `🌰 ${info.price}・${t('🎫 有月票就能用松果買，買了永久是你的')}`, yes: t('🎫 看月票') });
     if (go) openPass();
   };
   shopPanel.onOpenPass = () => openPass();

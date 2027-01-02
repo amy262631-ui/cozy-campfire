@@ -381,7 +381,7 @@ export class FittingRoom {
     this._busy = true;
     const r = await this.d.request('buyLooks', { items });
     this._busy = false;
-    if (!r?.ok) return this.d.toast(r?.reason === 'poor' ? t('松果不夠喔') : r?.reason === 'pearl' ? t('🫧 珍珠不夠喔') : r?.reason === 'needPass' ? t('🎫 這是月票限定，有月票才能買') : t('沒買成，再試一次吧'));
+    if (!r?.ok) return this.d.toast(r?.reason === 'poor' ? t('松果不夠喔') : r?.reason === 'pearl' ? t('🫧 珍珠不夠喔') : r?.reason === 'needPass' ? t('🎫 這個要有月票才能買') : t('沒買成，再試一次吧'));
     this.d.bought(r);
     for (const x of items) if (this.trying[OUTFIT_BY_ID[x.id].slot]?.id === x.id) delete this.trying[OUTFIT_BY_ID[x.id].slot];
     this.hist = [];
